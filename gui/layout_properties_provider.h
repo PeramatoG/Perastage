@@ -8,7 +8,8 @@
 namespace layouts { class LayoutManager; }
 namespace gui::layoutproperties {
 enum Property {
-  Name, Paper, Orientation, X, Y, Width, Height, Frame, Background, ChannelColumn,
+  Name, Paper, Orientation, X, Y, Width, Height, Frame, OutlineColor, OutlineWidth,
+  Background, BackgroundColor, ChannelColumn,
   Font, Size, Bold, Italic, Alignment, Ink, Advanced, Labels, BringFront, SendBack, Info
 };
 struct Context {

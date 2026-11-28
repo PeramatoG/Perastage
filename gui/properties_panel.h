@@ -23,6 +23,7 @@ struct Font {
   bool operator==(const Font &) const = default;
 };
 struct Action {
+  std::string icon;
   bool operator==(const Action &) const = default;
 };
 using Value = std::variant<wxString, double, bool, Choice, wxColour, Font, Action>;
@@ -55,7 +56,7 @@ public:
 
 private:
   void Rebuild();
-  void AddRow(wxSizer &section, const Row &row);
+  void AddRow(wxSizer &section, const Row &row, wxSizer *actions = nullptr);
   void Submit(int id, const Value &value);
 
   Read read_;

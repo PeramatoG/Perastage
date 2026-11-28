@@ -228,28 +228,11 @@ void LayoutViewerPanel::DrawEventTableElement(
     glEnd();
   }
 
-  if (table.id == selectionState_.Current().id &&
-      selectionState_.Current().kind == LayoutElementKind::EventTable) {
-    glColor4ub(60, 160, 240, 255);
-    glLineWidth(2.0f);
-  } else {
-    glColor4ub(160, 160, 160, 255);
-    glLineWidth(1.0f);
-  }
-  glBegin(GL_LINE_LOOP);
-  glVertex2f(static_cast<float>(frameRect.GetLeft()),
-             static_cast<float>(frameRect.GetTop()));
-  glVertex2f(static_cast<float>(frameRight),
-             static_cast<float>(frameRect.GetTop()));
-  glVertex2f(static_cast<float>(frameRight), static_cast<float>(frameBottom));
-  glVertex2f(static_cast<float>(frameRect.GetLeft()),
-             static_cast<float>(frameRect.GetBottom()));
-  glEnd();
-
-  if (table.id == selectionState_.Current().id &&
-      selectionState_.Current().kind == LayoutElementKind::EventTable) {
-    DrawSelectionHandles(frameRect);
-  }
+  DrawElementOutline(frameRect, table.appearance,
+                     table.appearance.outline.value_or(true),
+                     selectionState_.Current() ==
+                         layouts::LayoutElementRef{LayoutElementKind::EventTable,
+                                                   table.id});
 }
 
 size_t LayoutViewerPanel::HashEventTableFields(

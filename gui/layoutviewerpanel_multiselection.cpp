@@ -48,8 +48,6 @@ bool LayoutViewerPanel::HandleSelectionDown(wxMouseEvent &event, const wxPoint &
       marqueeStart_ = marqueeEnd_ = pos;
       if (!mouseCapture_.TryAcquire("selection-marquee")) marqueeStart_.reset();
     }
-    if (selectionState_.Current().kind == LayoutElementKind::View2D)
-      EmitViewSelectionChanged(selectionState_.Current().id);
     Refresh();
     return true;
   }
@@ -70,7 +68,6 @@ bool LayoutViewerPanel::HandleSelectionDown(wxMouseEvent &event, const wxPoint &
     return false; // Ordinary empty-page drag pans.
   }
   if (!selectionState_.Matches(*hit)) selectionState_.Select(hit->kind, hit->id);
-  if (hit->kind == LayoutElementKind::View2D) EmitViewSelectionChanged(hit->id);
   Refresh();
   if (SelectedElementCount() == 1) {
     layouts::Layout2DViewFrame frame;
@@ -163,7 +160,7 @@ void LayoutViewerPanel::ReloadDocumentPlacement() {
 }
 
 void LayoutViewerPanel::ApplyInspectorSnapshot(const layouts::LayoutDefinition &page,
-                                               bool positionOnly) {
+                                               bool overlayOnly) {
   const auto ref = selectionState_.Current();
   if (ref.kind == LayoutElementKind::None || page.name != currentLayout.name) {
     SetLayoutDefinition(page);
@@ -171,7 +168,7 @@ void LayoutViewerPanel::ApplyInspectorSnapshot(const layouts::LayoutDefinition &
     return;
   }
   ReloadDocumentPlacement();
-  if (positionOnly) return;
+  if (overlayOnly) return;
   ++layoutVersion;
   captureInProgress = false;
   switch (ref.kind) {
@@ -238,4 +235,46 @@ void LayoutViewerPanel::DrawDocumentSelection() const {
   glColor4ub(60,160,240,255);
   if (SelectedElementCount() > 1 && !first) { combined.Inflate(4); outline(combined); }
   if (marqueeStart_) outline(wxRect(*marqueeStart_, marqueeEnd_));
+}
+
+void LayoutViewerPanel::DrawElementOutline(const wxRect &rect,
+    const layouts::LayoutElementAppearance &appearance, bool visible, bool selected) const {
+  if (!visible && !selected) return;
+  const double x = rect.GetLeft(), y = rect.GetTop();
+  const double right = x + rect.GetWidth(), bottom = y + rect.GetHeight();
+  const bool custom = visible && appearance.HasCustomOutline();
+  const double halfStroke = custom
+      ? appearance.outlineWidthPt.value_or(layouts::kDefaultOutlineWidthPt) *
+            viewportState_.Zoom() / 2.0
+      : 0.0;
+  if (custom) {
+    const auto color = appearance.outlineColor.value_or(layouts::kLayoutBlack);
+    glColor4ub(color[0], color[1], color[2], 255);
+    const double innerTop = std::min(y + halfStroke, (y + bottom) / 2.0);
+    const double innerBottom = std::max(bottom - halfStroke, innerTop);
+    const double innerLeft = std::min(x + halfStroke, (x + right) / 2.0);
+    const double innerRight = std::max(right - halfStroke, innerLeft);
+    glBegin(GL_QUADS);
+    const auto bar = [](double l, double t, double r, double b) {
+      glVertex2d(l, t); glVertex2d(r, t); glVertex2d(r, b); glVertex2d(l, b);
+    };
+    bar(x - halfStroke, y - halfStroke, right + halfStroke, innerTop);
+    bar(x - halfStroke, innerBottom, right + halfStroke, bottom + halfStroke);
+    bar(x - halfStroke, innerTop, innerLeft, innerBottom);
+    bar(innerRight, innerTop, right + halfStroke, innerBottom);
+    glEnd();
+  }
+  if (selected || !custom) {
+    const double offset = custom ? halfStroke + 2.0 : 0.0;
+    glColor4ub(selected ? 60 : 160, 160, selected ? 240 : 160, 255);
+    glLineWidth(selected ? 2.0f : 1.0f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2d(x - offset, y - offset);
+    glVertex2d(right + offset, y - offset);
+    glVertex2d(right + offset, bottom + offset);
+    glVertex2d(x - offset, bottom + offset);
+    glEnd();
+    glLineWidth(1.0f);
+  }
+  if (selected) DrawSelectionHandles(rect);
 }

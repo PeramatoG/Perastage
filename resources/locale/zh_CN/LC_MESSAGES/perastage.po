@@ -6882,6 +6882,14 @@ msgstr "无法更改此属性。"
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "按 Enter 应用，或按 Esc 取消。"
 
+#: gui/layout_properties_provider.cpp
+msgid "Outline width (pt)"
+msgstr "轮廓线宽（pt）"
+
+#: gui/layout_properties_provider.cpp
+msgid "Background color"
+msgstr "背景颜色"
+
 
 #~ msgid ""
 #~ "The viewer, editor and PDF use the same approved fonts and label "

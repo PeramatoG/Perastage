@@ -68,6 +68,29 @@ std::optional<layouttext::TypographyEdit> TextEdit(Property property, const Valu
   }
   return std::nullopt;
 }
+
+bool EditAppearance(layouts::LayoutManager &manager, const layouts::LayoutDefinition &page,
+                    LayoutElementRef ref, Property property, const Value &value) {
+  std::optional<layouts::LayoutElementAppearance> candidate;
+  layouts::VisitElement(page, ref, [&](const auto &item) { candidate = item.appearance; });
+  if (!candidate) return false;
+  if (property == Frame || property == Background) {
+    const auto *enabled = std::get_if<bool>(&value);
+    if (!enabled) return false;
+    if (property == Frame) candidate->outline = *enabled;
+    else candidate->solidBackground = *enabled;
+  } else if (property == OutlineWidth) {
+    const auto *width = std::get_if<double>(&value);
+    if (!width || !layouts::IsLayoutOutlineWidth(*width)) return false;
+    candidate->outlineWidthPt = *width;
+  } else {
+    const auto *color = std::get_if<wxColour>(&value);
+    if (!color || !color->IsOk()) return false;
+    auto &field = property == OutlineColor ? candidate->outlineColor : candidate->backgroundColor;
+    field = layouts::LayoutColor{color->Red(), color->Green(), color->Blue()};
+  }
+  return manager.SetElementAppearance(page.name, ref, *candidate);
+}
 } // namespace
 
 bool Edit(layouts::LayoutManager &manager, const Context &context,
@@ -95,23 +118,22 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
     const auto *amount = std::get_if<double>(&value);
     return amount && EditFrame(manager, *page, ref, property, *amount);
   }
+  if (property >= Frame && property <= BackgroundColor) {
+    if ((property == Background || property == BackgroundColor) &&
+        (ref.kind == LayoutElementKind::View2D || ref.kind == LayoutElementKind::Image))
+      return false;
+    return EditAppearance(manager, *page, ref, property, value);
+  }
   bool applied = false;
   const auto *flag = std::get_if<bool>(&value);
   layouts::VisitElement(*page, ref, [&](const auto &item) {
     using T = std::decay_t<decltype(item)>;
     if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition>) {
       auto candidate = item;
-      if (flag && property == Frame) candidate.drawFrame = *flag;
-      else if (flag && property == Background) candidate.solidBackground = *flag;
-      else if (const auto style = TextEdit(property, value)) {
+      if (const auto style = TextEdit(property, value)) {
         if (!layouttext::ApplyTypography(candidate, *style)) return;
       } else return;
       applied = manager.UpdateLayoutText(context.page, candidate);
-    } else if constexpr (std::is_same_v<T, layouts::Layout2DViewDefinition>) {
-      if (!flag || property != Frame) return;
-      auto candidate = item;
-      candidate.drawFrame = *flag;
-      applied = manager.UpdateLayout2DView(context.page, candidate);
     } else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
       if (!flag || property != ChannelColumn) return;
       auto candidate = item;

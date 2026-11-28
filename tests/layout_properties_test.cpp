@@ -35,6 +35,14 @@ void TestModelAndTypography() {
     const auto snapshot = Build(&page, {}, {page.name, {element}, 12});
     assert(snapshot.generation == 12 && FindRow(snapshot, X).editable);
     assert(std::holds_alternative<gui::properties::Action>(FindRow(snapshot, Advanced).value));
+    assert(snapshot.sections[0].label == "Transform");
+    assert(snapshot.sections[1].label == "Stacking order");
+    assert(snapshot.sections[2].label == "Appearance");
+    assert(FindRow(snapshot, Frame).editable);
+    assert(FindRow(snapshot, OutlineWidth).editable == (ref != K::Image));
+    const bool hasBackground = std::any_of(snapshot.sections[2].rows.begin(),
+        snapshot.sections[2].rows.end(), [](const auto &row) { return row.id == BackgroundColor; });
+    assert(hasBackground == (ref == K::Legend || ref == K::EventTable || ref == K::Text));
   }
   auto &text = page.textViews.front();
   text.text = "Producción\n第二行";

@@ -6674,3 +6674,11 @@ msgstr ""
 #: gui/properties_panel.cpp:161
 msgid "Press Enter to apply or Esc to cancel."
 msgstr ""
+
+#: gui/layout_properties_provider.cpp
+msgid "Outline width (pt)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp
+msgid "Background color"
+msgstr ""

@@ -41,6 +41,8 @@ public:
       std::string *error = nullptr);
   bool SetElementFrame(const std::string &page, LayoutElementRef element,
                        ViewportFramePoints frame);
+  bool SetElementAppearance(const std::string &page, LayoutElementRef element,
+                            LayoutElementAppearance appearance);
   std::size_t Revision() const { return revision; }
 
   bool CommitLabelPresentation(const std::string &page, const Layout2DViewDefinition &view,

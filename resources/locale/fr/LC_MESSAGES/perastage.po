@@ -7102,6 +7102,14 @@ msgstr "La propriété n’a pas pu être modifiée."
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Appuyez sur Entrée pour appliquer ou sur Échap pour annuler."
 
+#: gui/layout_properties_provider.cpp
+msgid "Outline width (pt)"
+msgstr "Épaisseur du contour (pt)"
+
+#: gui/layout_properties_provider.cpp
+msgid "Background color"
+msgstr "Couleur de fond"
+
 
 #~ msgid ""
 #~ "The viewer, editor and PDF use the same approved fonts and label "

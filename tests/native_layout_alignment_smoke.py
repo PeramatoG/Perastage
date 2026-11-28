@@ -32,6 +32,7 @@ def fixture(directory):
                      + chunk(b'IDAT', zlib.compress(b'\0' + bytes([220, 70, 40, 255]) * 2)) + chunk(b'IEND', b''))
     page = dict(name='Alignment smoke', pageSetup=dict(pageSize='A4', landscape=True),
                 view2dViews=[dict(id=1, zIndex=0, frame=frame(40, 40, 150, 100), camera=dict(view=0, zoom=1),
+                                 renderOptions=dict(showGrid=False),
                                  viewport=dict(mode='fixed', physical=dict(denominator=50, centerX=2, centerY=3),
                                                frameResidual=[.25, .375, .125, .25]))],
                 legendViews=[dict(id=1, zIndex=1, frame=frame(260, 180, 110, 60))],
@@ -41,7 +42,8 @@ def fixture(directory):
     other = dict(name='Other page', pageSetup=page['pageSetup'],
                  textViews=[dict(id=1, zIndex=0, frame=frame(20, 20, 100, 50), text='Other page')])
     config = dict(layouts_collection=json.dumps(dict(schemaVersion=1, layouts=[page, other])),
-                  layout_active_name=page['name'], layout_view_mode='layout_mode_view', ui_language='en')
+                  layout_active_name=page['name'], layout_view_mode='layout_mode_view',
+                  grid_show='1', ui_language='en')
     scene = io.BytesIO()
     with zipfile.ZipFile(scene, 'w') as archive:
         archive.writestr('GeneralSceneDescription.xml', '<?xml version="1.0" encoding="UTF-8"?>'
@@ -221,6 +223,18 @@ def exercise(app, directory, native):
             point = native.paper()
             native.click(*point(810, 550))
             baseline, scene = save()
+            def scene_grid_setting():
+                with zipfile.ZipFile(project) as archive:
+                    return json.loads(archive.read('config.json')).get('grid_show')
+
+            unchanged_grid = scene_grid_setting()
+            assert float(unchanged_grid) == 1.0, 'Loading Layout Mode changed the scene grid setting'
+            for _ in range(3):
+                native.click(*point(105, 85))
+                native.click(*point(810, 550))
+            selected, payload = save()
+            assert scene_grid_setting() == unchanged_grid, 'Selecting a Layout viewport applied its scene grid settings'
+            assert page(selected) == page(baseline) and payload == scene
             for (x, y), modifier in [((105, 85), None), ((310, 210), 'Control_L'),
                                      ((450, 320), 'Shift_L'), ((600, 415), 'Control_L'),
                                      ((720, 100), 'Shift_L')]:

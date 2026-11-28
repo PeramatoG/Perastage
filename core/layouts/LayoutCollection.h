@@ -17,6 +17,8 @@
  */
 #pragma once
 
+#include "LayoutElementAppearance.h"
+
 #include <array>
 #include <optional>
 #include <string>
@@ -90,6 +92,7 @@ struct Layout2DViewDefinition {
   Layout2DViewRenderOptions renderOptions;
   Layout2DViewLayers layers;
   FixtureLabelPresentation labelPresentation;
+  LayoutElementAppearance appearance;
 };
 
 inline ViewportFramePoints ResolveViewportFrame(const Layout2DViewDefinition &v) {
@@ -137,6 +140,7 @@ struct LayoutLegendDefinition {
   bool showChannelColumn = true;
   std::vector<ItemSettings> itemSettings;
   std::string fontFamily;
+  LayoutElementAppearance appearance;
 };
 
 struct LayoutEventTableDefinition {
@@ -145,6 +149,7 @@ struct LayoutEventTableDefinition {
   Layout2DViewFrame frame;
   std::array<std::string, 7> fields;
   std::string fontFamily;
+  LayoutElementAppearance appearance;
 };
 
 struct LayoutTextDefinition {
@@ -157,6 +162,7 @@ struct LayoutTextDefinition {
   bool useRichTextColors = false;
   bool solidBackground = true;
   bool drawFrame = true;
+  LayoutElementAppearance appearance;
 };
 
 struct LayoutImageDefinition {
@@ -167,6 +173,7 @@ struct LayoutImageDefinition {
   std::string originalImagePath;
   std::string projectResourcePath;
   float aspectRatio = 1.0f;
+  LayoutElementAppearance appearance;
 };
 
 struct LayoutDefinition {

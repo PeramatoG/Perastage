@@ -1,10 +1,10 @@
+#include "layout_element_surface.h"
 #include "layout_event_table_renderer.h"
 #include "document_text_renderer.h"
 #include "typography/font_resources.h"
 #include "projectutils.h"
 #include "logger.h"
 #include <wx/dcgraph.h>
-#include <wx/dcmemory.h>
 #include <wx/graphics.h>
 
 namespace gui {
@@ -19,10 +19,13 @@ wxImage RenderEventTableImage(const wxSize &size, double zoom,
       {fonts.regular, fonts.bold, fonts.catalog.get(), table.fontFamily});
   if (composedPlan) *composedPlan = plan;
   for (const auto &message : plan.diagnostics) ReportDocumentTypographyDiagnostic(message);
-  wxBitmap bitmap(size.x, size.y, 32);
-  wxMemoryDC memory(bitmap);
-  wxGCDC dc(memory);
-  dc.SetBackground(*wxWHITE_BRUSH); dc.Clear();
+  auto image = MakeLayoutElementSurface(size, table.appearance.solidBackground.value_or(true),
+      table.appearance.backgroundColor.value_or(layouts::kLayoutWhite));
+  if (!image.IsOk()) return {};
+  auto *context = wxGraphicsContext::Create(image);
+  if (!context) return {};
+  auto owner = std::make_unique<wxGCDC>(context);
+  auto &dc = *owner;
   if (auto *gc = dc.GetGraphicsContext()) {
     gc->PushState();
     gc->Clip(0, 0, plan.clip.width * zoom, plan.clip.height * zoom);
@@ -41,12 +44,15 @@ wxImage RenderEventTableImage(const wxSize &size, double zoom,
       }
     }
     gc->PopState();
-    gc->PushState(); gc->Scale(zoom, zoom);
-    gc->SetBrush(*wxTRANSPARENT_BRUSH);
-    gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(plan.borderWidth)));
-    gc->DrawRectangle(0, 0, plan.clip.width, plan.clip.height);
-    gc->PopState();
+    if (!table.appearance.HasCustomOutline()) {
+      gc->PushState(); gc->Scale(zoom, zoom);
+      gc->SetBrush(*wxTRANSPARENT_BRUSH);
+      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(plan.borderWidth)));
+      gc->DrawRectangle(0, 0, plan.clip.width, plan.clip.height);
+      gc->PopState();
+    }
   }
-  return bitmap.ConvertToImage();
+  owner.reset(); // Flush the image-backed graphics context.
+  return image;
 }
 }

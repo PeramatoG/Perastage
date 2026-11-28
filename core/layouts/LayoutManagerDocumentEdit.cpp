@@ -66,4 +66,25 @@ bool LayoutManager::SetElementFrame(const std::string &name, LayoutElementRef el
     return candidate;
   }, "edit layout element frame", nullptr, true);
 }
+
+bool LayoutManager::SetElementAppearance(const std::string &name, LayoutElementRef element,
+                                         LayoutElementAppearance appearance) {
+  if (appearance.outlineWidthPt && !IsLayoutOutlineWidth(*appearance.outlineWidthPt))
+    return false;
+  return EditElements(name, [&](const LayoutDefinition &page) {
+    auto candidate = page;
+    if (!VisitElement(candidate, element, [&](auto &item) {
+      if constexpr (requires { item.drawFrame; }) {
+        if (appearance.outline) item.drawFrame = *appearance.outline;
+        appearance.outline.reset();
+      }
+      if constexpr (requires { item.solidBackground; }) {
+        if (appearance.solidBackground) item.solidBackground = *appearance.solidBackground;
+        appearance.solidBackground.reset();
+      }
+      item.appearance = appearance;
+    })) throw std::invalid_argument("Layout element does not exist on this page.");
+    return candidate;
+  }, "style layout element", nullptr, true);
+}
 } // namespace layouts

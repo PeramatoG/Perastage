@@ -1,9 +1,11 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "properties_panel.h"
 #include "document_font_choice.h"
+#include "outline_icon.h"
 
 #include <cmath>
 #include <wx/button.h>
+#include <wx/bmpbuttn.h>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/clrpicker.h>
@@ -13,6 +15,7 @@
 #include <wx/stattext.h>
 #include <wx/statbox.h>
 #include <wx/textctrl.h>
+#include <wx/wrapsizer.h>
 
 namespace gui::properties {
 Panel::Panel(wxWindow *parent, Read read, Commit commit)
@@ -67,7 +70,19 @@ void Panel::Rebuild() {
   content->Add(title, 0, wxEXPAND | wxALL, FromDIP(8));
   for (const auto &section : sheet_.sections) {
     auto *box = new wxStaticBoxSizer(wxVERTICAL, body_, section.label);
-    for (const auto &row : section.rows) AddRow(*box, row);
+    wxWrapSizer *actions = nullptr;
+    for (const auto &row : section.rows) {
+      const auto *action = std::get_if<Action>(&row.value);
+      if (action && !action->icon.empty()) {
+        if (!actions) {
+          actions = new wxWrapSizer(wxHORIZONTAL);
+          box->Add(actions, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
+        }
+      } else {
+        actions = nullptr;
+      }
+      AddRow(*box, row, actions);
+    }
     content->Add(box, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(8));
   }
   body_->SetSizer(content);
@@ -91,7 +106,7 @@ void Panel::Submit(int id, const Value &value) {
   RequestRefresh();
 }
 
-void Panel::AddRow(wxSizer &section, const Row &row) {
+void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
   const auto submit = [this, id = row.id, generation = sheet_.generation](const Value &value) {
     if (generation == sheet_.generation) Submit(id, value);
   };
@@ -99,10 +114,19 @@ void Panel::AddRow(wxSizer &section, const Row &row) {
   const auto add = [&](wxWindow *window) {
     section.Add(window, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
   };
-  if (std::holds_alternative<Action>(row.value)) {
-    auto *button = new wxButton(parent, wxID_ANY, row.label);
+  if (const auto *action = std::get_if<Action>(&row.value)) {
+    wxButton *button;
+    if (actions) {
+      button = new wxBitmapButton(parent, wxID_ANY, LoadOutlineIcon(action->icon),
+                                  wxDefaultPosition, FromDIP(wxSize(30, 30)));
+      button->SetName(row.label);
+      button->SetToolTip(row.label);
+      actions->Add(button, 0, wxRIGHT, FromDIP(4));
+    } else {
+      button = new wxButton(parent, wxID_ANY, row.label);
+      add(button);
+    }
     button->Bind(wxEVT_BUTTON, [submit](wxCommandEvent &) { submit(Action{}); });
-    add(button);
     return;
   }
   if (const auto *value = std::get_if<bool>(&row.value)) {

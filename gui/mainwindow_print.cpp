@@ -335,6 +335,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     legendData.zIndex = legend.zIndex;
     legendData.showChannelColumn = legend.showChannelColumn;
     legendData.frame = legend.frame;
+    legendData.appearance = legend.appearance;
     legendData.fontFamily = legend.fontFamily;
     layoutLegends.push_back(std::move(legendData));
   }
@@ -343,6 +344,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     tableData.fields = table.fields;
     tableData.zIndex = table.zIndex;
     tableData.frame = table.frame;
+    tableData.appearance = table.appearance;
     tableData.fontFamily = table.fontFamily;
     layoutTables.push_back(std::move(tableData));
   }
@@ -504,6 +506,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
               data.frame = layouts::ResolveViewportFrame(view);
               data.zIndex = view.zIndex;
               data.drawFrame = view.drawFrame;
+              data.appearance = view.appearance;
               if (capturePanel)
                 data.symbolSnapshot =
                     capturePanel->GetBottomSymbolCacheSnapshot();

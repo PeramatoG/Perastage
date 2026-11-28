@@ -858,18 +858,6 @@ void MainWindow::OnLayoutViewEdit(wxCommandEvent &WXUNUSED(event)) {
   BeginLayout2DViewEdit();
 }
 
-void MainWindow::OnLayoutViewSelected(wxCommandEvent &event) {
-  if (!layoutModeActive || activeLayoutName.empty() || layout2DViewEditing)
-    return;
-
-  const int viewId = event.GetInt();
-  if (viewId <= 0)
-    return;
-
-  PersistLayout2DViewState();
-  RestoreLayout2DViewState(viewId);
-}
-
 void MainWindow::OnLayoutAdd2DView(wxCommandEvent &WXUNUSED(event)) {
   if (!layoutModeActive || activeLayoutName.empty())
     return;
@@ -1215,11 +1203,8 @@ void MainWindow::OnLayout2DViewOk(wxCommandEvent &WXUNUSED(event)) {
   if (auto *dialog = dynamic_cast<Layout2DViewDialog *>(editPanel ? editPanel->GetParent() : nullptr))
     dialog->ApplyViewportProperties(updatedView);
   updatedView.id = viewId;
-  if (matchedView) {
-    updatedView.zIndex = matchedView->zIndex;
-  } else if (editableView) {
-    updatedView.zIndex = editableView->zIndex;
-  }
+  updatedView.zIndex = matchedView->zIndex;
+  updatedView.appearance = matchedView->appearance;
 
   if (!layouts::LayoutManager::Get().UpdateLayout2DView(activeLayoutName,
                                                         updatedView)) {
@@ -1266,42 +1251,3 @@ void MainWindow::OnLayout2DViewCancel(wxCommandEvent &WXUNUSED(event)) {
 
 // Legacy notification hook: modal view changes publish only through OK.
 void MainWindow::PersistLayout2DViewState() {}
-
-// Restores the selected layout 2D view into the active 2D viewport while preserving startup clean-state semantics.
-void MainWindow::RestoreLayout2DViewState(int viewId) {
-  if (activeLayoutName.empty())
-    return;
-
-  const layouts::LayoutDefinition *layout = nullptr;
-  for (const auto &entry : layouts::LayoutManager::Get().GetLayouts().Items()) {
-    if (entry.name == activeLayoutName) {
-      layout = &entry;
-      break;
-    }
-  }
-  if (!layout)
-    return;
-
-  const layouts::Layout2DViewDefinition *match =
-      FindLayout2DViewById(layout, viewId);
-  if (!match)
-    return;
-
-  ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  const bool wasDirtyBeforeApply = cfg.IsDirty();
-  if (layoutModeActive && !standalone2DState)
-    standalone2DState = viewer2d::CaptureState(nullptr, cfg);
-  Viewer2DPanel *activePanel =
-      (layout2DViewEditing && layout2DViewEditPanel) ? layout2DViewEditPanel
-                                                     : viewport2DPanel;
-  Viewer2DRenderPanel *activeRenderPanel =
-      (layout2DViewEditing && layout2DViewEditRenderPanel)
-          ? layout2DViewEditRenderPanel
-          : viewport2DRenderPanel;
-  viewer2d::Viewer2DState state = viewer2d::FromLayoutDefinition(*match);
-  state.renderOptions.darkMode = cfg.GetFloat("view2d_dark_mode") != 0.0f;
-  viewer2d::ApplyState(activePanel, activeRenderPanel, cfg, state, false);
-  if (startupProjectLoadPending && !wasDirtyBeforeApply)
-    cfg.MarkSaved();
-  SyncLayerVisibilityPanels();
-}

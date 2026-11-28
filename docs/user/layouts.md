@@ -20,6 +20,11 @@ its stacking order and type-specific settings. Enter applies a number or name.
 Escape discards the pending entry. Image dimensions retain the image's aspect
 ratio, and viewport frames retain their fractional point precision.
 
+Every element shows **Transform**, **Stacking order**, then **Appearance**.
+Appearance controls the outline, its color and its width in document points.
+Text Boxes, Legends, and Event Tables also support a solid color or
+transparent background. Hover over an icon for its action name.
+
 When several elements are selected, the panel shows common frame values and
 marks differing values **Mixed**. Use the existing **Alignment** toolbar to
 edit the selection together.

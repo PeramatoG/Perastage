@@ -44,7 +44,6 @@
 
 wxDECLARE_EVENT(EVT_LAYOUT_VIEW_EDIT, wxCommandEvent);
 wxDECLARE_EVENT(EVT_LAYOUT_RENDER_READY, wxCommandEvent);
-wxDECLARE_EVENT(EVT_LAYOUT_VIEW_SELECTED, wxCommandEvent);
 
 class Viewer2DOffscreenRenderer;
 namespace startup {
@@ -68,7 +67,7 @@ public:
     selectionState_.SetChangeHandler(std::move(handler));
   }
   bool EditSelectedProperties();
-  void ApplyInspectorSnapshot(const layouts::LayoutDefinition &page, bool positionOnly);
+  void ApplyInspectorSnapshot(const layouts::LayoutDefinition &page, bool overlayOnly);
   void StackSelectedElement(bool toFront);
   bool AlignSelectedElements(alignment::Reference reference,
       alignment::Operation operation, bool origins = false);
@@ -216,6 +215,9 @@ private:
   void OnSendToBack(wxCommandEvent &event);
 
   void DrawSelectionHandles(const wxRect &frameRect) const;
+  void DrawElementOutline(const wxRect &frameRect,
+                          const layouts::LayoutElementAppearance &appearance,
+                          bool visible, bool selected) const;
   void DrawViewElement(const layouts::Layout2DViewDefinition &view,
                        Viewer2DPanel *capturePanel,
                        Viewer2DOffscreenRenderer *offscreenRenderer,
@@ -297,7 +299,6 @@ private:
   void ProcessDeferredRenderRebuild();
   bool AreTexturesReady() const;
   void EmitEditViewRequest();
-  void EmitViewSelectionChanged(int viewId);
   bool SelectElementAtPosition(const wxPoint &pos);
   bool GetElementFrame(gui::layoutselection::LayoutElementRef element,
                        layouts::Layout2DViewFrame &frame) const;

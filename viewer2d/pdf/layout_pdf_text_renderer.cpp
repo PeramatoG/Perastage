@@ -1,3 +1,4 @@
+#include "layout_pdf_element_appearance.h"
 #include "layout_pdf_text_renderer.h"
 #include "layout_pdf_page_mapping.h"
 #include "pdf_unicode_fonts.h"
@@ -14,7 +15,10 @@ void RenderLayoutTextPdf(std::ostringstream &out, const LayoutTextExportData &te
   const auto rect = fmt.Format(text.frame.x) + ' ' + fmt.Format(top - height) + ' ' +
                     fmt.Format(width) + ' ' + fmt.Format(height) + " re ";
   out << "q\n" << rect << "W n\n";
-  if (text.solidBackground) out << "1 1 1 rg " << rect << "f\n";
+  if (text.solidBackground) {
+    WriteLayoutPdfColor(out, text.appearance.backgroundColor.value_or(layouts::kLayoutWhite), fmt);
+    out << rect << "f\n";
+  }
 
   const auto plan = typography::ComposeTextBlock(text, width, height, ink.Catalog(), typography::FontUsage::Pdf);
   for (const auto &warning : plan.diagnostics) ink.AddDiagnostic(warning);
@@ -42,6 +46,9 @@ void RenderLayoutTextPdf(std::ostringstream &out, const LayoutTextExportData &te
         << ' ' << fmt.Format(line.width) << ' ' << fmt.Format(line.height) << " re f\n";
   }
   out << "Q\n";
-  if (text.drawFrame) out << "q\n0 0 0 RG 0.5 w " << rect << "S\nQ\n";
+  if (text.drawFrame) {
+    BeginLayoutPdfOutline(out, text.appearance, layouts::kDefaultOutlineWidthPt, fmt);
+    out << rect << "S\nQ\n";
+  }
 }
 }

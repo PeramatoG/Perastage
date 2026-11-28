@@ -42,7 +42,7 @@ void AddText(Sheet &sheet, const layouts::LayoutTextDefinition &text) {
   const auto editable = data.editable;
   sheet.sections.push_back({_("Content"), {
       {Info, _("Text"), wxString::FromUTF8(data.content), false, true},
-      {Advanced, _("Edit Text..."), Action{}},
+      {Advanced, _("Edit Text..."), Action{"pencil"}},
   }});
   auto &type = sheet.sections.emplace_back(Section{_("Typography"), {}}).rows;
   const auto add = [&](Property id, const wxString &label, std::optional<Value> value) {
@@ -57,10 +57,6 @@ void AddText(Sheet &sheet, const layouts::LayoutTextDefinition &text) {
   add(Alignment, _("Alignment"), data.alignment ? std::optional<Value>{Choice{
       {_("Align start"), _("Align center"), _("Align end"), _("Justify")}, int(*data.alignment)}} : std::nullopt);
   add(Ink, _("Color"), data.color ? std::optional<Value>{*data.color} : std::nullopt);
-  sheet.sections.push_back({_("Appearance"), {
-      {Background, _("Solid background"), text.solidBackground, true},
-      {Frame, _("Show outline"), text.drawFrame, true},
-  }});
 }
 
 void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
@@ -94,9 +90,39 @@ void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
   const auto profile = profiles.find(view.labelPresentation.profileId);
   rows.push_back({Info, _("Label profile"),
       profile != profiles.end() ? wxString::FromUTF8(profile->second.name) : _("Project default")});
-  rows.push_back({Frame, _("Show outline"), view.drawFrame, true});
-  rows.push_back({Advanced, _("Edit View..."), Action{}});
-  rows.push_back({Labels, _("Fixture label settings..."), Action{}});
+  rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}});
+  rows.push_back({Labels, _("Fixture label settings..."), Action{"tags"}});
+}
+
+wxColour ToWxColor(const layouts::LayoutColor &rgb) {
+  return wxColour(rgb[0], rgb[1], rgb[2]);
+}
+
+void AddAppearance(Sheet &sheet, const auto &item) {
+  using T = std::decay_t<decltype(item)>;
+  const auto &style = item.appearance;
+  const bool outline = [&] {
+    if constexpr (requires { item.drawFrame; }) return item.drawFrame;
+    else return style.outline.value_or(!std::is_same_v<T, layouts::LayoutImageDefinition>);
+  }();
+  auto &rows = sheet.sections.emplace_back(Section{_("Appearance"), {}}).rows;
+  rows.push_back({Frame, _("Show outline"), outline, true});
+  rows.push_back({OutlineColor, _("Outline color"),
+                  ToWxColor(style.outlineColor.value_or(layouts::kLayoutBlack)), outline});
+  rows.push_back({OutlineWidth, _("Outline width (pt)"),
+                  style.outlineWidthPt.value_or(layouts::kDefaultOutlineWidthPt), outline});
+
+  if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition> ||
+                std::is_same_v<T, layouts::LayoutLegendDefinition> ||
+                std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
+    const bool solid = [&] {
+      if constexpr (requires { item.solidBackground; }) return item.solidBackground;
+      else return style.solidBackground.value_or(true);
+    }();
+    rows.push_back({Background, _("Solid background"), solid, true});
+    rows.push_back({BackgroundColor, _("Background color"),
+                    ToWxColor(style.backgroundColor.value_or(layouts::kLayoutWhite)), solid});
+  }
 }
 
 } // namespace
@@ -149,6 +175,12 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
 
   layouts::VisitElement(*page, ref, [&](const auto &item) {
     using T = std::decay_t<decltype(item)>;
+    sheet.sections.push_back({_("Stacking order"), {
+        {Info, _("Z-order"), wxString::Format("%d", item.zIndex)},
+        {BringFront, _("Bring to Front"), Action{"bring-to-front"}},
+        {SendBack, _("Send to Back"), Action{"send-to-back"}},
+    }});
+    AddAppearance(sheet, item);
     if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition>) AddText(sheet, item);
     else if constexpr (std::is_same_v<T, layouts::Layout2DViewDefinition>)
       AddViewport(sheet, item, profiles);
@@ -156,18 +188,13 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
       sheet.sections.push_back({_("Legend"), {
           {ChannelColumn, _("Show channel column"), item.showChannelColumn, true},
           {Info, _("Font family"), FontName(item.fontFamily)},
-          {Advanced, _("Edit Legend and Symbols..."), Action{}},
+          {Advanced, _("Edit Legend and Symbols..."), Action{"pencil"}},
       }});
     } else if constexpr (std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
-      sheet.sections.push_back({_("Event Table"), {{Advanced, _("Edit Event Table..."), Action{}}}});
+      sheet.sections.push_back({_("Event Table"), {{Advanced, _("Edit Event Table..."), Action{"pencil"}}}});
     } else {
-      sheet.sections.push_back({_("Image"), {{Advanced, _("Edit Image..."), Action{}}}});
+      sheet.sections.push_back({_("Image"), {{Advanced, _("Edit Image..."), Action{"pencil"}}}});
     }
-    sheet.sections.push_back({_("Stacking order"), {
-        {Info, _("Z-order"), wxString::Format("%d", item.zIndex)},
-        {BringFront, _("Bring to Front"), Action{}},
-        {SendBack, _("Send to Back"), Action{}},
-    }});
   });
   return sheet;
 }

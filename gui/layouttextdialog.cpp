@@ -87,11 +87,12 @@ LayoutTextDialog::LayoutTextDialog(wxWindow *parent,
                                    const wxString &initialRichText,
                                    const wxString &fallbackText,
                                    bool solidBackground, bool drawFrame, wxSize documentSize,
-                                   std::optional<bool> wrapText, bool useRichTextColors)
+                                   std::optional<bool> wrapText, bool useRichTextColors,
+                                   layouts::LayoutElementAppearance appearance)
     : wxDialog(parent, wxID_ANY, "Edit Text", wxDefaultPosition,
                wxSize(640, 420),
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER), wrapText_(wrapText),
-      useRichTextColors_(useRichTextColors) {
+      useRichTextColors_(useRichTextColors), appearance_(std::move(appearance)) {
   EnsureRichTextHandlers();
   RegisterEditorFonts();
   wxBoxSizer *mainSizer = new wxBoxSizer(wxVERTICAL);
@@ -296,12 +297,14 @@ void LayoutTextDialog::ShowDocumentPreview(const wxSize &documentSize) {
   text.useRichTextColors = useRichTextColors_ || text.richText != originalXml_.utf8_string();
   text.text = GetPlainText().utf8_string();
   text.solidBackground = GetSolidBackground();
-  const auto image = layouttext::RenderTextImage(text, output, documentSize, scale);
+  text.drawFrame = GetDrawFrame();
+  text.appearance = appearance_;
+  const auto image = layouttext::RenderTextImage(text, output, documentSize, scale, true);
   if (!image.IsOk()) return;
   wxDialog preview(this, wxID_ANY, _("Document preview"));
   auto *contents = new wxBoxSizer(wxVERTICAL);
   contents->Add(new wxStaticBitmap(&preview, wxID_ANY, wxBitmap(image), wxDefaultPosition,
-                                    wxDefaultSize, GetDrawFrame() ? wxBORDER_SIMPLE : wxBORDER_NONE),
+                                    wxDefaultSize, wxBORDER_NONE),
                 0, wxALL | wxALIGN_CENTER_HORIZONTAL, 8);
   contents->Add(preview.CreateStdDialogButtonSizer(wxOK), 0, wxALL | wxEXPAND, 8);
   preview.SetSizerAndFit(contents);

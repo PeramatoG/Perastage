@@ -504,25 +504,6 @@ void LayoutViewerPanel::DrawViewElement(
     glEnd();
   }
 
-  if (view.drawFrame || view.id == activeViewId) {
-    if (view.id == activeViewId) {
-      glColor4ub(60, 160, 240, 255);
-      glLineWidth(2.0f);
-    } else {
-      glColor4ub(160, 160, 160, 255);
-      glLineWidth(1.0f);
-    }
-    glBegin(GL_LINE_LOOP);
-    glVertex2f(static_cast<float>(frameRect.GetLeft()),
-               static_cast<float>(frameRect.GetTop()));
-    glVertex2f(static_cast<float>(frameRight),
-               static_cast<float>(frameRect.GetTop()));
-    glVertex2f(static_cast<float>(frameRight), static_cast<float>(frameBottom));
-    glVertex2f(static_cast<float>(frameRect.GetLeft()),
-               static_cast<float>(frameRect.GetBottom()));
-    glEnd();
-  }
-
-  if (view.id == activeViewId)
-    DrawSelectionHandles(frameRect);
+  DrawElementOutline(frameRect, view.appearance, view.drawFrame,
+                     view.id == activeViewId);
 }

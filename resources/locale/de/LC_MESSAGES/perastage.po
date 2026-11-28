@@ -7102,6 +7102,14 @@ msgstr "Die Eigenschaft konnte nicht geändert werden."
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Zum Anwenden Eingabe drücken, zum Abbrechen Esc."
 
+#: gui/layout_properties_provider.cpp
+msgid "Outline width (pt)"
+msgstr "Konturstärke (pt)"
+
+#: gui/layout_properties_provider.cpp
+msgid "Background color"
+msgstr "Hintergrundfarbe"
+
 
 #~ msgid ""
 #~ "The viewer, editor and PDF use the same approved fonts and label "

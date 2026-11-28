@@ -64,7 +64,12 @@ void MainWindow::CreateLayoutProperties() {
     }
     for (const auto &page : Manager().GetLayouts().Items()) {
       if (page.name != context.page) continue;
-      layoutViewerPanel->ApplyInspectorSnapshot(page, property == X || property == Y);
+      const bool outline = property >= Frame && property <= OutlineWidth;
+      const auto kind = context.selection.empty() ? layouts::LayoutElementKind::None
+                                                  : context.selection.front().kind;
+      const bool overlayOnly = outline && kind != layouts::LayoutElementKind::Legend &&
+                               kind != layouts::LayoutElementKind::EventTable;
+      layoutViewerPanel->ApplyInspectorSnapshot(page, property == X || property == Y || overlayOnly);
       break;
     }
     return true;

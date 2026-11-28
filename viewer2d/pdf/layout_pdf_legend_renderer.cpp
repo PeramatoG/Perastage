@@ -1,3 +1,4 @@
+#include "layout_pdf_element_appearance.h"
 #include "layout_pdf_legend_renderer.h"
 #include "pdf_unicode_fonts.h"
 #include "paper_stroke_mapping.h"
@@ -54,9 +55,11 @@ LegendPdfRenderResult RenderLegendPdf(std::ostringstream &out,
     out << x(r.x) << ' ' << y(r.y + r.height) << ' '
         << formatter.Format(r.width) << ' ' << formatter.Format(r.height) << " re ";
   };
-  out << "q\n";
-  rect(plan.clip); out << "W n\n1 1 1 rg ";
-  rect(plan.clip); out << "f\n";
+  out << "q\n"; rect(plan.clip); out << "W n\n";
+  if (legend.appearance.solidBackground.value_or(true)) {
+    WriteLayoutPdfColor(out, legend.appearance.backgroundColor.value_or(layouts::kLayoutWhite), formatter);
+    rect(plan.clip); out << "f\n";
+  }
   out << "0.784 0.784 0.784 RG 1 w " << x(plan.separatorStart.x) << ' '
       << y(plan.separatorStart.y) << " m " << x(plan.separatorEnd.x) << ' '
       << y(plan.separatorEnd.y) << " l S\n";
@@ -113,8 +116,11 @@ LegendPdfRenderResult RenderLegendPdf(std::ostringstream &out,
     ink.AppendRun(out, formatter, line.glyphRun, frameX + line.baseline.x, frameTop - line.baseline.y);
     out << "Q\n";
   }
-  out << "Q\nq\n0 0 0 RG " << formatter.Format(plan.borderWidth) << " w ";
-  rect(plan.clip); out << "S\nQ\n";
+  out << "Q\n";
+  if (legend.appearance.outline.value_or(true)) {
+    BeginLayoutPdfOutline(out, legend.appearance, plan.borderWidth, formatter);
+    rect(plan.clip); out << "S\nQ\n";
+  }
   return result;
 }
 } // namespace layout_pdf_internal

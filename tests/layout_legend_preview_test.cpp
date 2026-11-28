@@ -86,6 +86,15 @@ int main(int argc, char **argv) {
     const typography::FontPair bundled(PERASTAGE_TEST_RESOURCE_DIR);
     layout_pdf_internal::PdfUnicodeFonts catalog(bundled.catalog);
     layouts::LayoutLegendDefinition legend;
+    auto styled = legend;
+    styled.appearance.outline = false;
+    styled.appearance.backgroundColor = layouts::LayoutColor{18, 72, 172};
+    const auto colored = gui::RenderLegendImage({280, 100}, {280, 100}, 1, {}, styled, nullptr);
+    assert(colored.IsOk() && colored.GetRed(270, 90) == 18 &&
+           colored.GetGreen(270, 90) == 72 && colored.GetBlue(270, 90) == 172);
+    styled.appearance.solidBackground = false;
+    const auto transparent = gui::RenderLegendImage({280, 100}, {280, 100}, 1, {}, styled, nullptr);
+    assert(transparent.IsOk() && transparent.HasAlpha() && transparent.GetAlpha(270, 90) == 0);
     const std::vector<std::string> names = {"Exterior Linear-1200 Graze", "MAC Ultra Performance", "Martin Atomic 3000 LED", "ÉclairageSüdÉclairageSüdÉclairageSüd", "É灯😀", "Explicit\nline break"};
     std::vector<layouts::LegendResolvedItem> items;
     for (const auto &name : names) {

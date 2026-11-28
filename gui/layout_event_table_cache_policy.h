@@ -10,6 +10,10 @@ inline std::size_t EventTableContentHash(const layouts::LayoutEventTableDefiniti
   mix(std::hash<int>{}(table.frame.width)); mix(std::hash<int>{}(table.frame.height));
   mix(std::hash<std::string>{}(table.fontFamily));
   for (const auto &value : table.fields) mix(std::hash<std::string>{}(value));
+  mix(table.appearance.solidBackground.value_or(true));
+  if (table.appearance.backgroundColor)
+    for (auto byte : *table.appearance.backgroundColor) mix(byte);
+  mix(table.appearance.HasCustomOutline());
   return hash;
 }
 }

@@ -41,7 +41,7 @@ LayoutTextExportData BuildLayoutTextExportData(
 
 wxImage RenderTextImage(const layouts::LayoutTextDefinition &text,
                         const wxSize &renderSize, const wxSize &logicalSize,
-                        double renderScale);
+                        double renderScale, bool includeOutline = false);
 wxBitmap RenderFontSample(wxRichTextParagraphLayoutBox &content, wxRichTextRange range,
                           const wxRichTextAttr &baseStyle, std::string_view family,
                           const wxSize &size);

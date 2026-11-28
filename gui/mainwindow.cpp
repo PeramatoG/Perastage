@@ -489,7 +489,6 @@ EVT_COMMAND(wxID_ANY, EVT_UI_UNITS_CHANGED, MainWindow::OnUiUnitsChanged)
 EVT_COMMAND(wxID_ANY, EVT_UI_PREFERENCES_APPLIED, MainWindow::OnPreferencesApplied)
 EVT_COMMAND(wxID_ANY, EVT_LAYOUT_SELECTED, MainWindow::OnLayoutSelected)
 EVT_COMMAND(wxID_ANY, EVT_LAYOUT_VIEW_EDIT, MainWindow::OnLayoutViewEdit)
-EVT_COMMAND(wxID_ANY, EVT_LAYOUT_VIEW_SELECTED, MainWindow::OnLayoutViewSelected)
 EVT_COMMAND(wxID_ANY, EVT_LAYOUT_RENDER_STATUS, MainWindow::OnLayoutRenderStatus)
 EVT_COMMAND(wxID_ANY, EVT_LAYOUT_RENDER_READY, MainWindow::OnLayoutRenderReady)
 wxEND_EVENT_TABLE()
@@ -1511,23 +1510,6 @@ void MainWindow::ActivateLayoutView(const std::string &layoutName) {
   } else {
     GetDefaultGuiConfigServices().LegacyConfigManager().SetValue(
         kActiveLayoutNameConfigKey, activeLayoutName);
-  }
-
-  if (viewport2DPanel && layoutModeActive) {
-    int viewId = 0;
-    bool hasViewId = false;
-    if (layoutViewerPanel) {
-      if (const auto *view = layoutViewerPanel->GetEditableView()) {
-        viewId = view->id;
-        hasViewId = viewId > 0;
-      }
-    }
-    if (!hasViewId && selectedLayout && !selectedLayout->view2dViews.empty()) {
-      viewId = selectedLayout->view2dViews.front().id;
-      hasViewId = viewId > 0;
-    }
-    if (hasViewId)
-      RestoreLayout2DViewState(viewId);
   }
 
   if (layoutModeActive)

@@ -116,7 +116,6 @@ public:
   Viewer2DOffscreenRenderer *GetOffscreenRenderer();
   bool IsLayout2DViewEditing() const;
   void PersistLayout2DViewState();
-  void RestoreLayout2DViewState(int viewId);
   void RefreshAfterFixtureSymbolUpdate();
   void RefreshAfterFixtureLabelUpdate();
   void NotifyFixtureSymbolProjectReplaced(bool scheduleScan = true);
@@ -319,7 +318,6 @@ private:
   void OnLayout2DViewOk(wxCommandEvent &event); // Confirm layout 2D view edit
   void OnLayout2DViewCancel(wxCommandEvent &event); // Cancel layout 2D edit
   void OnLayoutViewEdit(wxCommandEvent &event);
-  void OnLayoutViewSelected(wxCommandEvent &event);
   void OnLayoutRenderStatus(wxCommandEvent &event);
   void OnLayoutRenderReady(wxCommandEvent &event);
 

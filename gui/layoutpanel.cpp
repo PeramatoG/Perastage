@@ -19,7 +19,7 @@
 
 #include "LayoutManager.h"
 #include "LayoutSelectionPolicy.h"
-#include "projectutils.h"
+#include "outline_icon.h"
 #include <wx/artprov.h>
 #include <wx/bmpbuttn.h>
 #include <wx/choicdlg.h>
@@ -45,15 +45,7 @@ LayoutPanel::LayoutPanel(wxWindow *parent) : wxPanel(parent, wxID_ANY) {
   auto *actions = new wxWrapSizer(wxHORIZONTAL);
   const auto addAction = [&](int id, const wxString &label, const char *icon,
                              const wxArtID &fallback) {
-    const auto size = FromDIP(wxSize(16, 16));
-    wxBitmapBundle bitmap;
-    if (icon) {
-      const auto file = ProjectUtils::ResolveResourcePath(
-          std::filesystem::path("icons") / "outline" / icon);
-      if (std::filesystem::exists(file))
-        bitmap = wxBitmapBundle::FromSVGFile(file.string(), wxSize(16, 16));
-    }
-    if (!bitmap.IsOk()) bitmap = wxArtProvider::GetBitmapBundle(fallback, wxART_BUTTON, size);
+    const auto bitmap = gui::LoadOutlineIcon(icon, fallback);
     auto *button = new wxBitmapButton(this, id, bitmap, wxDefaultPosition,
                                       FromDIP(wxSize(30, 30)));
     button->SetName(label);
@@ -61,11 +53,11 @@ LayoutPanel::LayoutPanel(wxWindow *parent) : wxPanel(parent, wxID_ANY) {
     actions->Add(button, 0, wxRIGHT, FromDIP(3));
     return button;
   };
-  auto *addBtn = addAction(wxID_ADD, _("Add Layout"), "file-plus.svg", wxART_NEW);
-  renameButton = addAction(wxID_EDIT, _("Rename Layout"), "notepad-text.svg", wxART_EDIT);
-  deleteButton = addAction(wxID_DELETE, _("Delete Layout"), nullptr, wxART_DELETE);
-  exportTemplateButton = addAction(wxID_ANY, _("Export template"), "file-output.svg", wxART_FILE_SAVE);
-  auto *importTemplateBtn = addAction(wxID_ANY, _("Import template"), "file-input.svg", wxART_FILE_OPEN);
+  auto *addBtn = addAction(wxID_ADD, _("Add Layout"), "file-plus", wxART_NEW);
+  renameButton = addAction(wxID_EDIT, _("Rename Layout"), "pencil", wxART_EDIT);
+  deleteButton = addAction(wxID_DELETE, _("Delete Layout"), "trash-2", wxART_DELETE);
+  exportTemplateButton = addAction(wxID_ANY, _("Export template"), "file-output", wxART_FILE_SAVE);
+  auto *importTemplateBtn = addAction(wxID_ANY, _("Import template"), "file-input", wxART_FILE_OPEN);
   sizer->Add(list, 1, wxEXPAND | wxALL, FromDIP(4));
   sizer->Add(actions, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(4));
 

@@ -142,6 +142,27 @@ int main(int argc,char **argv) {
   const auto invalidImagePath=dir/"omitted-image.pdf";
   assert(ExportLayoutToPdf({view},{legend},{table},{text},{invalidImage},Viewer2DPrintOptions{},invalidImagePath).success);
   if(argc>1) manifest<<"]\n";
+  auto styledLegend = legend;
+  styledLegend.appearance.backgroundColor = layouts::LayoutColor{255, 0, 255};
+  auto styledTable = table;
+  styledTable.appearance.solidBackground = false;
+  styledTable.appearance.outline = false;
+  auto styledImage = image;
+  styledImage.appearance.outline = true;
+  styledImage.appearance.outlineColor = layouts::LayoutColor{0, 255, 0};
+  styledImage.appearance.outlineWidthPt = 2.5;
+  const auto styledPath = dir / "appearance.pdf";
+  Viewer2DPrintOptions styledOptions;
+  styledOptions.compressStreams = false;
+  assert(ExportLayoutToPdf({}, {styledLegend}, {styledTable}, {}, {styledImage},
+                          styledOptions, styledPath).success);
+  std::ifstream styledFile(styledPath, std::ios::binary);
+  const std::string styledBytes((std::istreambuf_iterator<char>(styledFile)), {});
+  const auto styledPage = pdf_test::PageStream(styledBytes, true);
+  assert(styledPage.find("1.000 0.000 1.000 rg ") != std::string::npos);
+  assert(styledPage.find("0.000 1.000 0.000 RG 2.500 w ") != std::string::npos);
+  assert(styledPage.find("1.000 1.000 1.000 rg ") == std::string::npos);
+  Inspect(styledPage);
   for (double bad : {0.,-1.,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()}) {
     for (int index=0;index<4;++index) {
       Viewer2DPrintOptions options;

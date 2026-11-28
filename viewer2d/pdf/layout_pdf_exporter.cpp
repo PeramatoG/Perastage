@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include "layout_pdf_element_appearance.h"
 #include "viewer2dpdfexporter.h"
 #include "layout_pdf_view_mapping.h"
 #include "paper_stroke_mapping.h"
@@ -1180,8 +1181,9 @@ Viewer2DExportResult ExportLayoutToPdf(
                                             mainOptions);
     contentStream << "Q\n";
     if (views[idx].drawFrame) {
-      contentStream << "q\n0 0 0 RG 0.5 w "
-                    << formatter.Format(group.frameX) << ' '
+      layout_pdf_internal::BeginLayoutPdfOutline(contentStream, views[idx].appearance,
+                                                layouts::kDefaultOutlineWidthPt, formatter);
+      contentStream << formatter.Format(group.frameX) << ' '
                     << formatter.Format(group.frameY) << ' '
                     << formatter.Format(group.frameW) << ' '
                     << formatter.Format(group.frameH) << " re S\nQ\n";
@@ -1242,6 +1244,13 @@ Viewer2DExportResult ExportLayoutToPdf(
                   << formatter.Format(frameX) << ' '
                   << formatter.Format(frameY) << " cm\n/"
                   << xObjectName << " Do\nQ\n";
+    if (image.appearance.outline.value_or(false)) {
+      layout_pdf_internal::BeginLayoutPdfOutline(contentStream, image.appearance,
+                                                layouts::kDefaultOutlineWidthPt, formatter);
+      contentStream << formatter.Format(frameX) << ' ' << formatter.Format(frameY) << ' '
+                    << formatter.Format(frameW) << ' ' << formatter.Format(frameH) << " re S\nQ\n";
+    }
+
   };
 
   for (const auto &entry : renderOrder) {

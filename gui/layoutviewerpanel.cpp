@@ -187,19 +187,22 @@ bool AreEqual(const layouts::Layout2DViewDefinition &lhs,
   return lhs.id == rhs.id && lhs.zIndex == rhs.zIndex &&
          AreEqual(lhs.frame, rhs.frame) && AreEqual(lhs.camera, rhs.camera) &&
          AreEqual(lhs.renderOptions, rhs.renderOptions) &&
-         lhs.drawFrame == rhs.drawFrame && AreEqual(lhs.layers, rhs.layers);
+         lhs.drawFrame == rhs.drawFrame && AreEqual(lhs.layers, rhs.layers) &&
+         lhs.appearance == rhs.appearance;
 }
 
 bool AreEqual(const layouts::LayoutLegendDefinition &lhs,
               const layouts::LayoutLegendDefinition &rhs) {
   return lhs.id == rhs.id && lhs.zIndex == rhs.zIndex &&
-         AreEqual(lhs.frame, rhs.frame) && lhs.fontFamily == rhs.fontFamily;
+         AreEqual(lhs.frame, rhs.frame) && lhs.fontFamily == rhs.fontFamily &&
+         lhs.appearance == rhs.appearance;
 }
 
 bool AreEqual(const layouts::LayoutEventTableDefinition &lhs,
               const layouts::LayoutEventTableDefinition &rhs) {
   return lhs.id == rhs.id && lhs.zIndex == rhs.zIndex &&
-         AreEqual(lhs.frame, rhs.frame) && lhs.fields == rhs.fields && lhs.fontFamily == rhs.fontFamily;
+         AreEqual(lhs.frame, rhs.frame) && lhs.fields == rhs.fields && lhs.fontFamily == rhs.fontFamily &&
+         lhs.appearance == rhs.appearance;
 }
 
 bool AreEqual(const layouts::LayoutTextDefinition &lhs,
@@ -209,14 +212,14 @@ bool AreEqual(const layouts::LayoutTextDefinition &lhs,
          lhs.richText == rhs.richText && lhs.wrapText == rhs.wrapText &&
          lhs.useRichTextColors == rhs.useRichTextColors &&
          lhs.solidBackground == rhs.solidBackground &&
-         lhs.drawFrame == rhs.drawFrame;
+         lhs.drawFrame == rhs.drawFrame && lhs.appearance == rhs.appearance;
 }
 
 bool AreEqual(const layouts::LayoutImageDefinition &lhs,
               const layouts::LayoutImageDefinition &rhs) {
   return lhs.id == rhs.id && lhs.zIndex == rhs.zIndex &&
          AreEqual(lhs.frame, rhs.frame) && lhs.imagePath == rhs.imagePath &&
-         lhs.aspectRatio == rhs.aspectRatio;
+         lhs.aspectRatio == rhs.aspectRatio && lhs.appearance == rhs.appearance;
 }
 
 template <typename T>
@@ -464,7 +467,6 @@ wxBEGIN_EVENT_TABLE(LayoutViewerPanel, wxGLCanvas) EVT_PAINT(
                                                         wxDEFINE_EVENT(
                                                             EVT_LAYOUT_RENDER_READY,
                                                             wxCommandEvent);
-wxDEFINE_EVENT(EVT_LAYOUT_VIEW_SELECTED, wxCommandEvent);
 
 LayoutViewerPanel::LayoutViewerPanel(wxWindow *parent)
     : wxGLCanvas(parent, wxID_ANY, gl_lifecycle::GetStandardCanvasAttributes(),
@@ -2804,14 +2806,6 @@ void LayoutViewerPanel::EmitEditViewRequest() {
   ProcessWindowEvent(event);
 }
 
-void LayoutViewerPanel::EmitViewSelectionChanged(int viewId) {
-  if (viewId <= 0)
-    return;
-  wxCommandEvent event(EVT_LAYOUT_VIEW_SELECTED);
-  event.SetEventObject(this);
-  event.SetInt(viewId);
-  ProcessWindowEvent(event);
-}
 
 LayoutViewerPanel::ViewCache &LayoutViewerPanel::GetViewCache(int viewId) {
   auto [it, inserted] = viewCaches_.try_emplace(viewId, ViewCache{});

@@ -58,6 +58,13 @@ validates before publishing one snapshot, retains unedited viewport residuals,
 and quantizes integer frames by the existing rules. An unchanged displayed
 millimeter value is a no-op. Position-only preview updates reuse existing Layout
 rasters. Resizing or editing an element marks its individual raster dirty.</p>
+<p>Optional appearance overrides are part of each Layout element and travel with
+PSTG projects and Layout templates. The original text and 2D viewport outline
+flags retain their existing semantics. The canvas and PDF use the same
+explicit stroke color, point width, and background color. The primary Layout
+selection no longer applies camera, visibility, or render settings to the
+standalone 2D viewer. The 2D edit dialog initializes its own scoped state
+when opened.</p>
 <p>The text inspector reads the same formatted runs used by Layout rendering and
 PDF. Inline style changes apply one property to the whole text box. They use
 the existing wx rich-text buffer, font catalog control, installed-font property,
