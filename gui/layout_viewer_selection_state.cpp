@@ -101,9 +101,7 @@ BuildStableZOrder(const ElementsByKind &elementsByKind) {
           {{kKinds[kindIndex], element.id}, element.zIndex, stableOrder++});
     }
   }
-  std::stable_sort(
-      result.begin(), result.end(),
-      [](const auto &lhs, const auto &rhs) { return lhs.zIndex < rhs.zIndex; });
+  layouts::SortElementStack(result);
   return result;
 }
 

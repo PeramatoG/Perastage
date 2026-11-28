@@ -2,6 +2,7 @@
 #include "layout_properties_provider.h"
 
 #include "LayoutDocumentEdit.h"
+#include "LayoutElementStack.h"
 #include "layout_text_properties.h"
 #include "typography/font_resources.h"
 #include "viewer2dcommandrenderer.h"
@@ -62,8 +63,7 @@ void AddText(Sheet &sheet, const layouts::LayoutTextDefinition &text) {
   add(Ink, _("Color"), data.color ? std::optional<Value>{*data.color} : std::nullopt);
 }
 
-void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
-                 const layouts::FixtureLabelProfiles &profiles) {
+void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view) {
   const std::array orientations = {_("Top"), _("Front"), _("Side"), _("Bottom")};
   const int orientation = view.camera.view;
   const bool fixed = view.scaleMode == layouts::ViewportScaleMode::Fixed;
@@ -90,11 +90,7 @@ void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
       rows.push_back({Info, _("Center vertical (m)"), (bounds.minY + bounds.maxY) / 2});
     }
   }
-  const auto profile = profiles.find(view.labelPresentation.profileId);
-  rows.push_back({Info, _("Label profile"),
-      profile != profiles.end() ? wxString::FromUTF8(profile->second.name) : _("Project default")});
   rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}});
-  rows.push_back({Labels, _("Fixture label settings..."), Action{"tags"}});
 }
 
 wxColour ToWxColor(const layouts::LayoutColor &rgb) {
@@ -133,7 +129,7 @@ void AddAppearance(Sheet &sheet, const auto &item) {
 } // namespace
 
 properties::Sheet Build(const layouts::LayoutDefinition *page,
-                        const layouts::FixtureLabelProfiles &profiles, const Context &context) {
+                        const Context &context) {
   Sheet sheet{context.revision, _("No Layout selected"), {}};
   if (!page) return sheet;
   std::vector<layouts::ElementFrame> selected;
@@ -186,18 +182,22 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     return sheet;
   }
 
+  const auto stack = layouts::BuildElementStack(*page);
+  const auto entry = std::find_if(stack.begin(), stack.end(),
+                                  [&](const auto &value) { return value.element == ref; });
+  const double position = double(entry - stack.begin() + 1);
+  sheet.sections.push_back({_("Stacking order"), {
+      {StackPosition, _("Z-order"), position, stack.size() > 1, false,
+       {.decimals = 0, .characters = 4, .minimum = 1, .maximum = double(stack.size())}},
+      {BringFront, _("Bring to Front"), Action{"bring-to-front"}},
+      {SendBack, _("Send to Back"), Action{"send-to-back"}},
+  }});
   layouts::VisitElement(*page, ref, [&](const auto &item) {
     using T = std::decay_t<decltype(item)>;
-    sheet.sections.push_back({_("Stacking order"), {
-        {Info, _("Z-order"), double(item.zIndex), false, false,
-         {.decimals = 0, .characters = 4}},
-        {BringFront, _("Bring to Front"), Action{"bring-to-front"}},
-        {SendBack, _("Send to Back"), Action{"send-to-back"}},
-    }});
     AddAppearance(sheet, item);
     if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition>) AddText(sheet, item);
     else if constexpr (std::is_same_v<T, layouts::Layout2DViewDefinition>)
-      AddViewport(sheet, item, profiles);
+      AddViewport(sheet, item);
     else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
       sheet.sections.push_back({_("Legend"), {
           {ChannelColumn, _("Show channel column"), item.showChannelColumn, true},

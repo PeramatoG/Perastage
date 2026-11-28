@@ -16,7 +16,9 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "LayoutDocumentEdit.h"
+#include "LayoutElementStack.h"
 #include "LayoutManager.h"
+#include <limits>
 
 namespace layouts {
 bool LayoutManager::EditElements(const std::string &name,
@@ -86,5 +88,32 @@ bool LayoutManager::SetElementAppearance(const std::string &name, LayoutElementR
     })) throw std::invalid_argument("Layout element does not exist on this page.");
     return candidate;
   }, "style layout element", nullptr, true);
+}
+bool LayoutManager::SetElementStackPosition(const std::string &name,
+                                            LayoutElementRef element,
+                                            std::size_t position) {
+  return EditElements(name, [&](const LayoutDefinition &page) {
+    auto stack = BuildElementStack(page);
+    const auto from = std::find_if(stack.begin(), stack.end(),
+                                  [&](const auto &entry) { return entry.element == element; });
+    if (from == stack.end() || position == 0 || position > stack.size() ||
+        stack.size() > std::numeric_limits<int>::max())
+      throw std::invalid_argument("Invalid Layout stacking position.");
+    const auto to = stack.begin() + (position - 1);
+    if (from == to) return page;
+    if (from < to) std::rotate(from, from + 1, to + 1);
+    else std::rotate(to, from, from + 1);
+
+    // Dense indices express the new order even when old indices had gaps or ties.
+    std::vector<int> indices(stack.size());
+    for (std::size_t i = 0; i < stack.size(); ++i)
+      indices[stack[i].stableOrder] = static_cast<int>(i);
+    auto candidate = page;
+    std::size_t index = 0;
+    VisitElementsInStackTieOrder(candidate, [&](LayoutElementRef, int &zIndex) {
+      zIndex = indices[index++];
+    });
+    return candidate;
+  }, "stack layout element", nullptr, true);
 }
 } // namespace layouts

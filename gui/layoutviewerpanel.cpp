@@ -712,18 +712,7 @@ void LayoutViewerPanel::EnsureSelectionIndexCache() {
 // passes.
 std::vector<LayoutViewerPanel::ZOrderedElement>
 LayoutViewerPanel::BuildZOrderedElements() const {
-  gui::layoutselection::ElementsByKind elements;
-  const auto append = [](auto &target, const auto &source) {
-    target.reserve(source.size());
-    for (const auto &entry : source)
-      target.push_back({entry.id, entry.zIndex});
-  };
-  append(elements[0], currentLayout.view2dViews);
-  append(elements[1], currentLayout.legendViews);
-  append(elements[2], currentLayout.eventTables);
-  append(elements[3], currentLayout.textViews);
-  append(elements[4], currentLayout.imageViews);
-  return gui::layoutselection::BuildStableZOrder(elements);
+  return layouts::BuildElementStack(currentLayout);
 }
 
 // Builds category-prioritized element identifiers for selection validation.

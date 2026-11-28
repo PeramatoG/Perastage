@@ -43,6 +43,8 @@ public:
                        ViewportFramePoints frame);
   bool SetElementAppearance(const std::string &page, LayoutElementRef element,
                             LayoutElementAppearance appearance);
+  bool SetElementStackPosition(const std::string &page, LayoutElementRef element,
+                               std::size_t position);
   std::size_t Revision() const { return revision; }
 
   bool CommitLabelPresentation(const std::string &page, const Layout2DViewDefinition &view,

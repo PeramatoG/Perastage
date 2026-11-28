@@ -6566,14 +6566,6 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: gui/layout_properties_provider.cpp:95
-msgid "Label profile"
-msgstr ""
-
-#: gui/layout_properties_provider.cpp:96
-msgid "Project default"
-msgstr ""
-
 #: gui/layout_properties_provider.cpp:98
 msgid "Edit View..."
 msgstr ""

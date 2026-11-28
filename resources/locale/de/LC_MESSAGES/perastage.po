@@ -6993,14 +6993,6 @@ msgstr "Blocksatz"
 msgid "Appearance"
 msgstr "Darstellung"
 
-#: gui/layout_properties_provider.cpp:95
-msgid "Label profile"
-msgstr "Beschriftungsprofil"
-
-#: gui/layout_properties_provider.cpp:96
-msgid "Project default"
-msgstr "Projektstandard"
-
 #: gui/layout_properties_provider.cpp:98
 msgid "Edit View..."
 msgstr "Ansicht bearbeiten…"

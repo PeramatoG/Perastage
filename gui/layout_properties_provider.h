@@ -16,7 +16,7 @@ inline constexpr properties::NumberFormat kMillimeterFormat{
 enum Property {
   Name, Paper, Orientation, X, Y, Width, Height, Frame, OutlineColor, OutlineWidth,
   Background, BackgroundColor, ChannelColumn,
-  Font, Size, Bold, Italic, Alignment, Ink, Advanced, Labels, BringFront, SendBack, Info
+  Font, Size, Bold, Italic, Alignment, Ink, Advanced, StackPosition, BringFront, SendBack, Info
 };
 struct Context {
   std::string page;
@@ -31,7 +31,7 @@ inline const layouts::LayoutDefinition *FindPage(const layouts::LayoutCollection
   return nullptr;
 }
 properties::Sheet Build(const layouts::LayoutDefinition *page,
-                        const layouts::FixtureLabelProfiles &profiles, const Context &context);
+                        const Context &context);
 bool Edit(layouts::LayoutManager &manager, const Context &context,
           Property property, const properties::Value &value);
 } // namespace gui::layoutproperties

@@ -36,11 +36,17 @@ void TestModelAndTypography() {
   page.imageViews.resize(1);
   for (auto ref : {K::View2D, K::Legend, K::EventTable, K::Text, K::Image}) {
     const layouts::LayoutElementRef element{ref, 0};
-    const auto snapshot = Build(&page, {}, {page.name, {element}, 12});
+    const auto snapshot = Build(&page, {page.name, {element}, 12});
     assert(snapshot.generation == 12 && FindRow(snapshot, X).editable);
     assert(std::holds_alternative<gui::properties::Action>(FindRow(snapshot, Advanced).value));
     assert(snapshot.sections[0].label == "Transform");
     assert(snapshot.sections[1].label == "Stacking order");
+    const auto &stacking = FindRow(snapshot, StackPosition);
+    assert(stacking.editable && stacking.number.minimum == 1 &&
+           stacking.number.maximum == 5 && stacking.number.increment == 1);
+    assert(std::get<double>(stacking.value) == static_cast<int>(ref));
+    if (ref == K::View2D)
+      assert(snapshot.sections.back().rows.back().id == Advanced);
     assert(snapshot.sections[2].label == "Appearance");
     assert(FindRow(snapshot, Frame).editable);
     assert(FindRow(snapshot, X).number.decimals == 1 && FindRow(snapshot, X).number.increment == 0.5);
@@ -57,14 +63,14 @@ void TestModelAndTypography() {
   text.text = "Producción\n第二行";
   text.frame = {72, 14, 220, 100};
   page.imageViews.front().frame.y = 14;
-  auto sheet = Build(&page, {}, {page.name, {}, 12});
+  auto sheet = Build(&page, {page.name, {}, 12});
   assert(FindRow(sheet, Name).editable && FindRow(sheet, Paper).editable);
-  assert(Build(nullptr, {}, {}).sections.empty());
-  assert(FindRow(Build(&page, {}, {page.name, {{K::Image, 99}}, 12}), Name).editable);
-  sheet = Build(&page, {}, {page.name, {{K::Text, 0}}, 12});
+  assert(Build(nullptr, {}).sections.empty());
+  assert(FindRow(Build(&page, {page.name, {{K::Image, 99}}, 12}), Name).editable);
+  sheet = Build(&page, {page.name, {{K::Text, 0}}, 12});
   assert(std::get<double>(FindRow(sheet, X).value) == 25.4);
   assert(FindRow(sheet, Size).editable && text.richText.empty());
-  sheet = Build(&page, {}, {page.name, {{K::Text, 0}, {K::Image, 0}}, 12});
+  sheet = Build(&page, {page.name, {{K::Text, 0}, {K::Image, 0}}, 12});
   assert(!FindRow(sheet, X).editable && std::get<wxString>(FindRow(sheet, X).value) == "Mixed");
   assert(std::get<double>(FindRow(sheet, Y).value) == 14 * (25.4 / 72));
 
@@ -110,7 +116,7 @@ void TestModelAndTypography() {
   assert(!legacy.editable && !legacy.bold && legacy.color == *wxBLACK);
   assert(!layouttext::ApplyTypography(text, layouttext::BoldEdit{true}) &&
          text.richText == kLegacyLayoutText);
-  sheet = Build(&page, {}, {page.name, {{K::Text, 0}}, 12});
+  sheet = Build(&page, {page.name, {{K::Text, 0}}, 12});
   assert(!FindRow(sheet, Bold).editable && FindRow(sheet, Background).editable);
   assert(text.richText == kLegacyLayoutText);
 }

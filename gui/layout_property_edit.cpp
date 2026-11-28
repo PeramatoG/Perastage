@@ -4,6 +4,7 @@
 #include "LayoutDocumentEdit.h"
 #include "LayoutManager.h"
 #include "layout_text_properties.h"
+#include <limits>
 
 namespace gui::layoutproperties {
 namespace {
@@ -115,6 +116,18 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
   }
   if (context.selection.size() != 1) return false;
   const auto ref = context.selection.front();
+  if (property == BringFront || property == SendBack) {
+    const auto count = page->view2dViews.size() + page->legendViews.size() +
+        page->eventTables.size() + page->textViews.size() + page->imageViews.size();
+    return std::holds_alternative<Action>(value) &&
+           manager.SetElementStackPosition(page->name, ref, property == BringFront ? count : 1);
+  }
+  if (property == StackPosition) {
+    const auto *position = std::get_if<double>(&value);
+    return position && *position >= 1 && *position <= std::numeric_limits<int>::max() &&
+           std::trunc(*position) == *position &&
+           manager.SetElementStackPosition(page->name, ref, static_cast<std::size_t>(*position));
+  }
   if (property >= X && property <= Height) {
     const auto *amount = std::get_if<double>(&value);
     return amount && EditFrame(manager, *page, ref, property, *amount);

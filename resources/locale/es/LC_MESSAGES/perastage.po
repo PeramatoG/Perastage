@@ -6995,14 +6995,6 @@ msgstr "Justificar"
 msgid "Appearance"
 msgstr "Apariencia"
 
-#: gui/layout_properties_provider.cpp:95
-msgid "Label profile"
-msgstr "Perfil de etiquetas"
-
-#: gui/layout_properties_provider.cpp:96
-msgid "Project default"
-msgstr "Predeterminado del proyecto"
-
 #: gui/layout_properties_provider.cpp:98
 msgid "Edit View..."
 msgstr "Editar vista..."

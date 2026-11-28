@@ -17,6 +17,7 @@
  */
 #include "configmanager.h"
 #include "layouts/LayoutDocumentEdit.h"
+#include "layouts/LayoutElementStack.h"
 #include "layouts/LayoutManager.h"
 #include "layouts/LayoutTemplateSerializer.h"
 #include "layouts/LayoutTemplatePackageService.h"
@@ -73,7 +74,7 @@ int main() {
   page.view2dViews.push_back(view);
   LayoutTextDefinition text; text.id=1; text.zIndex=4; text.frame={50,10,71,39}; text.text="Heading";
   page.textViews.push_back(text);
-  LayoutLegendDefinition legend; legend.id=1; legend.zIndex=7; legend.frame={90,51,47,81};
+  LayoutLegendDefinition legend; legend.id=1; legend.zIndex=5; legend.frame={90,51,47,81};
   page.legendViews.push_back(legend);
   LayoutEventTableDefinition table; table.id=1; table.zIndex=2; table.frame={23,85,83,41};
   table.fields[0]="Event"; page.eventTables.push_back(table);
@@ -193,6 +194,22 @@ int main() {
   assert(!manager.TranslateElements("missing page",refs,10,0,&error));
   assert(cfg.GetValue("layouts_collection")==before && !cfg.CanUndo() && !cfg.IsDirty());
   const auto viewport = refs[1];
+  const auto stack = BuildElementStack(original);
+  assert(stack[4].element.kind == K::View2D && stack[5].element.kind == K::Legend);
+  assert(!manager.SetElementStackPosition(page.name, refs[2], 0));
+  assert(!manager.SetElementStackPosition(page.name, refs[2], stack.size() + 1));
+  assert(manager.SetElementStackPosition(page.name, refs[2], 3));
+  assert(!cfg.CanUndo() && !cfg.IsDirty() && ToJson(current()) == ToJson(original));
+  const auto stackRevision = cfg.GetRenderRevision();
+  assert(manager.SetElementStackPosition(page.name, refs[2], 4));
+  const auto movedStack = BuildElementStack(current());
+  assert(movedStack[2].element == stack[3].element && movedStack[3].element == refs[2]);
+  for (auto i : {0, 1, 4, 5, 6}) assert(movedStack[i].element == stack[i].element);
+  assert(cfg.GetRenderRevision() == stackRevision);
+  const auto reordered = ToJson(current());
+  cfg.Undo(); assert(ToJson(current()) == ToJson(original) && !cfg.CanUndo());
+  cfg.Redo(); assert(ToJson(current()) == reordered);
+  cfg.Undo(); cfg.ClearHistory(); cfg.MarkSaved();
   LayoutElementAppearance appearance;
   appearance.outline = false;
   appearance.outlineColor = LayoutColor{23, 74, 102};

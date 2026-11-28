@@ -23,10 +23,13 @@ Image dimensions retain the image's aspect ratio, and viewport frames retain
 their fractional point precision.
 
 Every element shows **Transform**, **Stacking order**, then **Appearance**.
+In **Stacking order**, use the arrows to move one position toward the front or
+back, or use the icons to move directly to either end.
 Appearance controls the outline, its color and its width in document points.
 Text Boxes, Legends, and Event Tables also support a solid color or
 transparent background. Hover over an icon for its action name. Text Boxes,
 Legends, and Event Tables use the same font picker as the Fixture Label Editor.
+To edit fixture labels while framing a view, open the **2D View Editor**.
 
 When several elements are selected, the panel shows common frame values and
 marks differing values **Mixed**. Use the existing **Alignment** toolbar to

@@ -6774,14 +6774,6 @@ msgstr "两端对齐"
 msgid "Appearance"
 msgstr "外观"
 
-#: gui/layout_properties_provider.cpp:95
-msgid "Label profile"
-msgstr "标签配置"
-
-#: gui/layout_properties_provider.cpp:96
-msgid "Project default"
-msgstr "项目默认值"
-
 #: gui/layout_properties_provider.cpp:98
 msgid "Edit View..."
 msgstr "编辑视图…"

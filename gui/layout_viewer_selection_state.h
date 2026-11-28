@@ -1,5 +1,6 @@
 #pragma once
 
+#include "layouts/LayoutElementStack.h"
 #include "layouts/LayoutElementRef.h"
 #include <array>
 #include <cstddef>
@@ -26,11 +27,7 @@ struct ElementZIndex {
   int zIndex = 0;
 };
 
-struct ZOrderedElement {
-  LayoutElementRef element;
-  int zIndex = 0;
-  std::size_t stableOrder = 0;
-};
+using layouts::ZOrderedElement;
 
 using ElementsByKind = std::array<std::vector<ElementZIndex>, 5>;
 using ElementRefsByKind = std::array<std::vector<int>, 5>;

@@ -4,7 +4,6 @@
 #include "LayoutManager.h"
 #include "configmanager.h"
 #include "guiconfigservices.h"
-#include "layout_fixture_labels.h"
 #include "layout_properties_provider.h"
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
@@ -40,17 +39,6 @@ void MainWindow::CreateLayoutProperties() {
     const Context context{activeLayoutName, layoutViewerPanel->SelectedElements(), Manager().Revision()};
     const auto property = static_cast<Property>(id);
     if (property == Advanced) return layoutViewerPanel->EditSelectedProperties();
-    if (property == Labels) {
-      if (context.selection.size() != 1 || context.selection.front().kind != layouts::LayoutElementKind::View2D)
-        return false;
-      EditLayoutFixtureLabels(*layoutViewerPanel, context.page, context.selection.front().id);
-      return true;
-    }
-    if (property == BringFront || property == SendBack) {
-      if (context.selection.size() != 1) return false;
-      layoutViewerPanel->StackSelectedElement(property == BringFront);
-      return true;
-    }
     if (!Edit(Manager(), context, property, value)) return false;
     if (context.revision == Manager().Revision()) return true;
 
@@ -69,7 +57,9 @@ void MainWindow::CreateLayoutProperties() {
                                                   : context.selection.front().kind;
       const bool overlayOnly = outline && kind != layouts::LayoutElementKind::Legend &&
                                kind != layouts::LayoutElementKind::EventTable;
-      layoutViewerPanel->ApplyInspectorSnapshot(page, property == X || property == Y || overlayOnly);
+      const bool stacking = property == StackPosition || property == BringFront || property == SendBack;
+      layoutViewerPanel->ApplyInspectorSnapshot(page, property == X || property == Y ||
+                                                      stacking || overlayOnly);
       break;
     }
     return true;
@@ -83,7 +73,7 @@ void MainWindow::CreateLayoutProperties() {
         }
         const auto &collection = Manager().GetLayouts();
         auto sheet = gui::layoutproperties::Build(gui::layoutproperties::FindPage(collection, context.page),
-                                                  collection.labelProfiles, context);
+                                                  context);
         sheet.generation = state->generation;
         return sheet;
       },
