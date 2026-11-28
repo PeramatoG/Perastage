@@ -7,6 +7,7 @@
 #include <map>
 #include <wx/artprov.h>
 #include <wx/bmpbndl.h>
+#include <wx/bmpbuttn.h>
 #include <wx/settings.h>
 
 namespace gui {
@@ -33,5 +34,19 @@ inline wxBitmapBundle LoadOutlineIcon(const std::string &name,
     if (bundle.IsOk()) return icons.emplace(name, bundle).first->second;
   }
   return wxArtProvider::GetBitmapBundle(fallback, wxART_TOOLBAR, size);
+}
+
+inline wxBitmapButton *CreateOutlineAction(wxWindow *parent, wxWindowID id,
+                                           const wxString &label,
+                                           const std::string &icon,
+                                           const wxArtID &fallback = wxART_MISSING_IMAGE) {
+  const wxSize size = parent->FromDIP(wxSize(30, 30));
+  auto *button = new wxBitmapButton(parent, id, LoadOutlineIcon(icon, fallback),
+                                    wxDefaultPosition, size, wxBU_EXACTFIT);
+  button->SetMinSize(size);
+  button->SetMaxSize(size);
+  button->SetName(label);
+  button->SetToolTip(label);
+  return button;
 }
 } // namespace gui

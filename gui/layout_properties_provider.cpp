@@ -45,13 +45,16 @@ void AddText(Sheet &sheet, const layouts::LayoutTextDefinition &text) {
       {Advanced, _("Edit Text..."), Action{"pencil"}},
   }});
   auto &type = sheet.sections.emplace_back(Section{_("Typography"), {}}).rows;
-  const auto add = [&](Property id, const wxString &label, std::optional<Value> value) {
-    type.push_back({id, label, value.value_or(Value{_("Mixed")}), editable && value.has_value()});
+  const auto add = [&](Property id, const wxString &label, std::optional<Value> value,
+                       NumberFormat format = {}) {
+    type.push_back({id, label, value.value_or(Value{_("Mixed")}),
+                    editable && value.has_value(), false, format});
   };
   add(Font, _("Font family"), data.font ? std::optional<Value>{
        editable ? Value{properties::Font{*data.font, *data.bold, *data.italic}}
                 : Value{FontName(*data.font)}} : std::nullopt);
-  add(Size, _("Size (pt)"), data.size ? std::optional<Value>{double(*data.size)} : std::nullopt);
+  add(Size, _("Size (pt)"), data.size ? std::optional<Value>{double(*data.size)} : std::nullopt,
+      {.decimals = 0, .characters = 3, .minimum = 6, .maximum = 72});
   add(Bold, _("Bold"), data.bold ? std::optional<Value>{*data.bold} : std::nullopt);
   add(Italic, _("Italic"), data.italic ? std::optional<Value>{*data.italic} : std::nullopt);
   add(Alignment, _("Alignment"), data.alignment ? std::optional<Value>{Choice{
@@ -110,7 +113,9 @@ void AddAppearance(Sheet &sheet, const auto &item) {
   rows.push_back({OutlineColor, _("Outline color"),
                   ToWxColor(style.outlineColor.value_or(layouts::kLayoutBlack)), outline});
   rows.push_back({OutlineWidth, _("Outline width (pt)"),
-                  style.outlineWidthPt.value_or(layouts::kDefaultOutlineWidthPt), outline});
+                  style.outlineWidthPt.value_or(layouts::kDefaultOutlineWidthPt), outline, false,
+                  {.decimals = 2, .characters = 5, .increment = 0.1,
+                   .minimum = 0.1, .maximum = 20}});
 
   if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition> ||
                 std::is_same_v<T, layouts::LayoutLegendDefinition> ||
@@ -144,8 +149,10 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
       {Name, _("Layout name"), wxString::FromUTF8(page->name), true},
       {Paper, _("Page size"), Choice{{_("A3"), _("A4")}, int(page->pageSetup.pageSize)}, true},
       {Orientation, _("Orientation"), Choice{{_("Portrait"), _("Landscape")}, int(page->pageSetup.landscape)}, true},
-      {Info, _("Width (mm)"), page->pageSetup.PageWidthPt() * kMmPerPoint},
-      {Info, _("Height (mm)"), page->pageSetup.PageHeightPt() * kMmPerPoint},
+      {Info, _("Width (mm)"), page->pageSetup.PageWidthPt() * kMmPerPoint,
+       false, false, kMillimeterFormat},
+      {Info, _("Height (mm)"), page->pageSetup.PageHeightPt() * kMmPerPoint,
+       false, false, kMillimeterFormat},
       {Info, _("Elements"), wxString::Format("%zu", count)},
     }});
     return sheet;
@@ -163,8 +170,14 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     const double amount = selected.front().frame.*field;
     const bool same = std::all_of(selected.begin(), selected.end(),
                                   [&](const auto &item) { return item.frame.*field == amount; });
+    auto format = kMillimeterFormat;
+    if (n >= 2) {
+      format.minimum = kMmPerPoint;
+      --format.characters;
+    }
     geometry.push_back({int(X) + int(n), labels[n],
-                        same ? Value{amount * kMmPerPoint} : Value{_("Mixed")}, single});
+                        same ? Value{amount * kMmPerPoint} : Value{_("Mixed")},
+                        single, false, format});
   }
   if (!single) {
     sheet.sections.push_back({_("Alignment"), {
@@ -176,7 +189,8 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
   layouts::VisitElement(*page, ref, [&](const auto &item) {
     using T = std::decay_t<decltype(item)>;
     sheet.sections.push_back({_("Stacking order"), {
-        {Info, _("Z-order"), wxString::Format("%d", item.zIndex)},
+        {Info, _("Z-order"), double(item.zIndex), false, false,
+         {.decimals = 0, .characters = 4}},
         {BringFront, _("Bring to Front"), Action{"bring-to-front"}},
         {SendBack, _("Send to Back"), Action{"send-to-back"}},
     }});
@@ -187,11 +201,14 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
       sheet.sections.push_back({_("Legend"), {
           {ChannelColumn, _("Show channel column"), item.showChannelColumn, true},
-          {Info, _("Font family"), FontName(item.fontFamily)},
+          {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},
           {Advanced, _("Edit Legend and Symbols..."), Action{"pencil"}},
       }});
     } else if constexpr (std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
-      sheet.sections.push_back({_("Event Table"), {{Advanced, _("Edit Event Table..."), Action{"pencil"}}}});
+      sheet.sections.push_back({_("Event Table"), {
+          {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},
+          {Advanced, _("Edit Event Table..."), Action{"pencil"}},
+      }});
     } else {
       sheet.sections.push_back({_("Image"), {{Advanced, _("Edit Image..."), Action{"pencil"}}}});
     }

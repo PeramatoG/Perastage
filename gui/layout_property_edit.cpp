@@ -22,7 +22,8 @@ bool EditFrame(layouts::LayoutManager &manager, const layouts::LayoutDefinition 
     auto frame = layouts::ResolveElementFrame(page, ref);
     const auto field = kFrameFields[property - X];
     // Match the displayed millimetre precision without rewriting hidden residuals.
-    if (std::round(mm * 1000) == std::round(frame.*field * kMmPerPoint * 1000))
+    if (std::round(mm * kMillimeterDisplayFactor) ==
+        std::round(frame.*field * kMmPerPoint * kMillimeterDisplayFactor))
       return true;
     frame.*field = mm / kMmPerPoint;
     if (ref.kind == LayoutElementKind::Image && (property == Width || property == Height)) {
@@ -126,6 +127,7 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
   }
   bool applied = false;
   const auto *flag = std::get_if<bool>(&value);
+  const auto *font = std::get_if<properties::Font>(&value);
   layouts::VisitElement(*page, ref, [&](const auto &item) {
     using T = std::decay_t<decltype(item)>;
     if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition>) {
@@ -135,10 +137,16 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
       } else return;
       applied = manager.UpdateLayoutText(context.page, candidate);
     } else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
-      if (!flag || property != ChannelColumn) return;
       auto candidate = item;
-      candidate.showChannelColumn = *flag;
+      if (property == ChannelColumn && flag) candidate.showChannelColumn = *flag;
+      else if (property == Font && font) candidate.fontFamily = font->reference;
+      else return;
       applied = manager.UpdateLayoutLegend(context.page, candidate);
+    } else if constexpr (std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
+      if (property != Font || !font) return;
+      auto candidate = item;
+      candidate.fontFamily = font->reference;
+      applied = manager.UpdateLayoutEventTable(context.page, candidate);
     }
   });
   return applied;

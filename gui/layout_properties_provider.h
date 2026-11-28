@@ -7,6 +7,12 @@
 
 namespace layouts { class LayoutManager; }
 namespace gui::layoutproperties {
+inline constexpr double kMillimeterDisplayFactor = 10.0;
+inline constexpr properties::NumberFormat kMillimeterFormat{
+    .decimals = 1, .characters = 8, .increment = 0.5,
+    .minimum = -200000.0 * print::kMillimetersPerPoint,
+    .maximum = 200000.0 * print::kMillimetersPerPoint};
+
 enum Property {
   Name, Paper, Orientation, X, Y, Width, Height, Frame, OutlineColor, OutlineWidth,
   Background, BackgroundColor, ChannelColumn,

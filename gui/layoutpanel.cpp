@@ -42,14 +42,10 @@ LayoutPanel::LayoutPanel(wxWindow *parent) : wxPanel(parent, wxID_ANY) {
   });
 
   wxBoxSizer *sizer = new wxBoxSizer(wxVERTICAL);
-  auto *actions = new wxWrapSizer(wxHORIZONTAL);
+  auto *actions = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
   const auto addAction = [&](int id, const wxString &label, const char *icon,
                              const wxArtID &fallback) {
-    const auto bitmap = gui::LoadOutlineIcon(icon, fallback);
-    auto *button = new wxBitmapButton(this, id, bitmap, wxDefaultPosition,
-                                      FromDIP(wxSize(30, 30)));
-    button->SetName(label);
-    button->SetToolTip(label);
+    auto *button = gui::CreateOutlineAction(this, id, label, icon, fallback);
     actions->Add(button, 0, wxRIGHT, FromDIP(3));
     return button;
   };

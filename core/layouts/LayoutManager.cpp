@@ -307,7 +307,7 @@ bool LayoutManager::UpdateLayoutEventTable(
     const std::string &name, const LayoutEventTableDefinition &table) {
   return ApplyMutation("edit layout event table", [&](LayoutCollection &candidate) {
     return candidate.UpdateLayoutEventTable(name, table);
-  });
+  }, true, true);
 }
 
 bool LayoutManager::RemoveLayoutEventTable(const std::string &name, int id) {

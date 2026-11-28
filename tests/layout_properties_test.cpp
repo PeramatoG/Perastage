@@ -1,12 +1,16 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "layout_properties_provider.h"
 #include "layout_text_properties.h"
+#include "document_font_choice.h"
 #include "support/legacy_layout_text_fixture.h"
 #include "typography/font_reference.h"
 
 #include <cassert>
 #include <wx/app.h>
+#include <wx/bmpbuttn.h>
+#include <wx/clrpicker.h>
 #include <wx/frame.h>
+#include <wx/spinbutt.h>
 #include <wx/textctrl.h>
 
 namespace {
@@ -39,7 +43,12 @@ void TestModelAndTypography() {
     assert(snapshot.sections[1].label == "Stacking order");
     assert(snapshot.sections[2].label == "Appearance");
     assert(FindRow(snapshot, Frame).editable);
+    assert(FindRow(snapshot, X).number.decimals == 1 && FindRow(snapshot, X).number.increment == 0.5);
+    assert(FindRow(snapshot, Width).number.characters < FindRow(snapshot, X).number.characters);
     assert(FindRow(snapshot, OutlineWidth).editable == (ref != K::Image));
+    if (ref == K::Legend || ref == K::EventTable)
+      assert(FindRow(snapshot, Font).editable &&
+             std::holds_alternative<gui::properties::Font>(FindRow(snapshot, Font).value));
     const bool hasBackground = std::any_of(snapshot.sections[2].rows.begin(),
         snapshot.sections[2].rows.end(), [](const auto &row) { return row.id == BackgroundColor; });
     assert(hasBackground == (ref == K::Legend || ref == K::EventTable || ref == K::Text));
@@ -111,9 +120,15 @@ void TestPropertyControls() {
   auto *frame = new wxFrame(nullptr, wxID_ANY, "Properties test");
   unsigned generation = 1;
   unsigned commits = 0;
-  double coordinate = 8;
+  double coordinate = 8.04;
   auto *panel = new Panel(frame, [&] {
-    return Sheet{generation, "Text box", {{"Transform", {{0, "Coordinate", coordinate, true}}}}};
+    return Sheet{generation, "Text box", {{"Transform", {
+        {0, "Coordinate", coordinate, true, false, kMillimeterFormat},
+        {1, "First", Action{"pencil"}},
+        {2, "Last", Action{"bring-to-front"}},
+        {3, "Color", wxColour(55, 77, 99), true},
+        {4, "Font", gui::properties::Font{"", false, false}, true},
+    }}}};
   }, [&](int id, const Value &value) {
     if (id != 0 || !std::holds_alternative<double>(value)) return false;
     coordinate = std::get<double>(value);
@@ -135,22 +150,52 @@ void TestPropertyControls() {
     input->ProcessWindowEvent(e);
   };
   flush();
+  const auto assertCompactControls = [&] {
+    auto *first = wxWindow::FindWindowByName("First", panel);
+    auto *last = wxWindow::FindWindowByName("Last", panel);
+    auto *color = wxWindow::FindWindowByName("Color", panel);
+    assert(dynamic_cast<wxBitmapButton *>(first) && dynamic_cast<wxBitmapButton *>(last));
+    assert(first->GetSize() == panel->FromDIP(wxSize(30, 30)));
+    assert(last->GetSize() == first->GetSize());
+    assert(dynamic_cast<wxColourPickerCtrl *>(color) && color->GetSize().x == panel->FromDIP(66));
+    assert(dynamic_cast<gui::DocumentFontChoice *>(wxWindow::FindWindowByName("Font", panel)));
+  };
+  assertCompactControls();
+  frame->SetClientSize(520, 420);
+  flush();
+  assertCompactControls();
   enter(control());
   assert(commits == 0);
   auto *input = control();
+  input->ChangeValue("8.00");
+  enter(input);
+  assert(coordinate == 8.04 && commits == 0 && input->GetValue() == "8.0");
   input->ChangeValue("15");
   wxKeyEvent escape(wxEVT_CHAR_HOOK);
   escape.m_keyCode = WXK_ESCAPE;
   input->ProcessWindowEvent(escape);
-  assert(input->GetValue() == "8" && commits == 0);
+  assert(input->GetValue() == "8.0" && commits == 0);
   input->ChangeValue("invalid");
   enter(input);
   flush();
-  assert(control()->GetValue() == "8" && commits == 0);
+  assert(control()->GetValue() == "8.0" && commits == 0);
   control()->ChangeValue("12");
   enter(control());
   flush();
-  assert(control()->GetValue() == "12" && commits == 1);
+  assert(control()->GetValue() == "12.0" && commits == 1);
+  wxSpinButton *arrows = nullptr;
+  for (auto *child : control()->GetParent()->GetChildren())
+    if (auto *spin = dynamic_cast<wxSpinButton *>(child)) arrows = spin;
+  assert(arrows && arrows->GetSize().y == control()->GetSize().y);
+  wxSpinEvent increment(wxEVT_SPIN_UP, arrows->GetId());
+  arrows->ProcessWindowEvent(increment);
+  flush();
+  assert(coordinate == 12.5 && control()->GetValue() == "12.5" && commits == 2);
+  wxKeyEvent down(wxEVT_CHAR_HOOK);
+  down.m_keyCode = WXK_DOWN;
+  control()->ProcessWindowEvent(down);
+  flush();
+  assert(coordinate == 12.0 && control()->GetValue() == "12.0" && commits == 3);
   frame->Destroy();
   flush();
 }

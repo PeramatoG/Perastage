@@ -3,6 +3,7 @@
 #include "document_font_choice.h"
 #include "outline_icon.h"
 
+#include <algorithm>
 #include <cmath>
 #include <wx/button.h>
 #include <wx/bmpbuttn.h>
@@ -12,12 +13,93 @@
 #include <wx/intl.h>
 #include <wx/numformatter.h>
 #include <wx/sizer.h>
+#include <wx/spinbutt.h>
 #include <wx/stattext.h>
 #include <wx/statbox.h>
 #include <wx/textctrl.h>
 #include <wx/wrapsizer.h>
 
 namespace gui::properties {
+namespace {
+wxString FormatNumber(double value, const NumberFormat &format) {
+  return wxNumberFormatter::ToString(value, format.decimals, wxNumberFormatter::Style_None);
+}
+
+void AddNumber(wxWindow *parent, wxSizer &line, const Row &row, double value,
+               const std::function<void(const Value &)> &submit) {
+  const auto format = row.number;
+  const auto initial = FormatNumber(value, format);
+  auto *input = new wxTextCtrl(parent, wxID_ANY, initial, wxDefaultPosition,
+      wxDefaultSize, row.editable ? wxTE_PROCESS_ENTER : wxTE_READONLY);
+  input->SetName(row.label);
+  const auto width = input->GetTextExtent(wxString('0', format.characters)).x +
+                     input->FromDIP(14);
+  const auto height = input->GetBestSize().y;
+  input->SetMinSize(wxSize(width, height));
+  line.Add(input, 0, wxALIGN_CENTER_VERTICAL);
+  if (!row.editable) return;
+
+  input->SetToolTip(_("Press Enter to apply or Esc to cancel."));
+  double displayed = value;
+  wxNumberFormatter::FromString(initial, &displayed);
+  const auto apply = [input, initial, displayed, submit] {
+    const auto text = input->GetValue();
+    if (text == initial) return;
+    double number;
+    if (!wxNumberFormatter::FromString(text, &number) || !std::isfinite(number)) {
+      submit(text);
+    } else if (number == displayed) {
+      input->ChangeValue(initial);
+    } else {
+      submit(number);
+    }
+  };
+  const auto step = [input, initial, value, format, apply, submit](int direction) {
+    const auto text = input->GetValue();
+    double number = value;
+    if (text != initial &&
+        (!wxNumberFormatter::FromString(text, &number) || !std::isfinite(number))) {
+      apply();
+      return;
+    }
+    const auto next = std::clamp(number + direction * format.increment,
+                                 format.minimum, format.maximum);
+    if (next != number) {
+      input->ChangeValue(FormatNumber(next, format));
+      submit(next);
+    }
+  };
+  input->Bind(wxEVT_TEXT_ENTER, [apply](wxCommandEvent &) { apply(); });
+  input->Bind(wxEVT_CHAR_HOOK, [input, initial, step](wxKeyEvent &event) {
+    switch (event.GetKeyCode()) {
+    case WXK_ESCAPE: input->ChangeValue(initial); break;
+    case WXK_UP: step(1); break;
+    case WXK_DOWN: step(-1); break;
+    default: event.Skip(); break;
+    }
+  });
+
+  auto *arrows = new wxSpinButton(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                  wxSP_VERTICAL | wxSP_ARROW_KEYS);
+  arrows->SetName(row.label);
+  arrows->SetRange(-1, 1);
+  arrows->SetValue(0);
+#ifdef __WXGTK__
+  // GTK draws the two arrow targets side by side.
+  arrows->SetMinSize(wxSize(parent->FromDIP(48), height));
+#else
+  arrows->SetMinSize(wxSize(arrows->GetBestSize().x, height));
+#endif
+  const auto spin = [step](int direction, wxSpinEvent &event) {
+    event.Veto();
+    step(direction);
+  };
+  arrows->Bind(wxEVT_SPIN_UP, [spin](wxSpinEvent &event) { spin(1, event); });
+  arrows->Bind(wxEVT_SPIN_DOWN, [spin](wxSpinEvent &event) { spin(-1, event); });
+  line.Add(arrows, 0, wxALIGN_CENTER_VERTICAL);
+}
+} // namespace
+
 Panel::Panel(wxWindow *parent, Read read, Commit commit)
     : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                        wxVSCROLL | wxTAB_TRAVERSAL),
@@ -75,7 +157,7 @@ void Panel::Rebuild() {
       const auto *action = std::get_if<Action>(&row.value);
       if (action && !action->icon.empty()) {
         if (!actions) {
-          actions = new wxWrapSizer(wxHORIZONTAL);
+          actions = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
           box->Add(actions, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
         }
       } else {
@@ -117,10 +199,7 @@ void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
   if (const auto *action = std::get_if<Action>(&row.value)) {
     wxButton *button;
     if (actions) {
-      button = new wxBitmapButton(parent, wxID_ANY, LoadOutlineIcon(action->icon),
-                                  wxDefaultPosition, FromDIP(wxSize(30, 30)));
-      button->SetName(row.label);
-      button->SetToolTip(row.label);
+      button = CreateOutlineAction(parent, wxID_ANY, row.label, action->icon);
       actions->Add(button, 0, wxRIGHT, FromDIP(4));
     } else {
       button = new wxButton(parent, wxID_ANY, row.label);
@@ -137,11 +216,31 @@ void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
     add(checkbox);
     return;
   }
-  const bool numeric = std::holds_alternative<double>(row.value);
   auto *label = new wxStaticText(parent, wxID_ANY, row.label,
       wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
   label->SetToolTip(row.label);
-  if (!numeric) add(label);
+  const auto inlineRow = [&] {
+    auto *line = new wxBoxSizer(wxHORIZONTAL);
+    line->Add(label, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    section.Add(line, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
+    return line;
+  };
+  if (const auto *number = std::get_if<double>(&row.value)) {
+    AddNumber(parent, *inlineRow(), row, *number, submit);
+    return;
+  }
+  if (const auto *color = std::get_if<wxColour>(&row.value)) {
+    auto *control = new wxColourPickerCtrl(parent, wxID_ANY, *color);
+    control->SetMinSize(wxSize(FromDIP(66), control->GetBestSize().y));
+    control->SetName(row.label);
+    control->SetToolTip(row.label);
+    control->Enable(row.editable);
+    control->Bind(wxEVT_COLOURPICKER_CHANGED,
+                  [submit](wxColourPickerEvent &e) { submit(e.GetColour()); });
+    inlineRow()->Add(control, 0, wxALIGN_CENTER_VERTICAL);
+    return;
+  }
+  add(label);
   if (const auto *choice = std::get_if<Choice>(&row.value)) {
     auto *control = new wxChoice(parent, wxID_ANY);
     for (const auto &label : choice->options) control->Append(label);
@@ -156,6 +255,7 @@ void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
   }
   if (const auto *font = std::get_if<Font>(&row.value); font && row.editable) {
     auto *control = new DocumentFontChoice(parent, font->reference);
+    control->SetName(row.label);
     control->SetFaceStyle(font->bold, font->italic);
     control->SetCommitHandler([control, submit, bold = font->bold, italic = font->italic] {
       submit(Font{control->GetReference(), bold, italic});
@@ -163,19 +263,7 @@ void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
     add(control);
     return;
   }
-  if (const auto *color = std::get_if<wxColour>(&row.value)) {
-    auto *control = new wxColourPickerCtrl(parent, wxID_ANY, *color);
-    control->Enable(row.editable);
-    control->Bind(wxEVT_COLOURPICKER_CHANGED,
-                  [submit](wxColourPickerEvent &e) { submit(e.GetColour()); });
-    add(control);
-    return;
-  }
-
-  const wxString initial = numeric
-      ? wxNumberFormatter::ToString(std::get<double>(row.value), 3,
-                                    wxNumberFormatter::Style_NoTrailingZeroes)
-      : std::holds_alternative<Font>(row.value)
+  const wxString initial = std::holds_alternative<Font>(row.value)
           ? wxString::FromUTF8(std::get<Font>(row.value).reference)
           : std::get<wxString>(row.value);
   const long style = row.editable ? wxTE_PROCESS_ENTER : wxTE_READONLY;
@@ -183,30 +271,18 @@ void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
       row.multiline ? FromDIP(wxSize(140, 72)) : wxDefaultSize,
       style | (row.multiline ? wxTE_MULTILINE : 0));
   control->SetName(row.label);
-  control->SetMinSize(FromDIP(wxSize(numeric ? 80 : 110, -1)));
+  control->SetMinSize(FromDIP(wxSize(110, -1)));
   if (row.editable) {
     control->SetToolTip(_("Press Enter to apply or Esc to cancel."));
-    control->Bind(wxEVT_TEXT_ENTER, [control, initial, numeric, submit](wxCommandEvent &) {
+    control->Bind(wxEVT_TEXT_ENTER, [control, initial, submit](wxCommandEvent &) {
       const auto value = control->GetValue();
-      if (value == initial) return;
-      double number;
-      if (numeric && wxNumberFormatter::FromString(value, &number) && std::isfinite(number))
-        submit(number);
-      else
-        submit(value);
+      if (value != initial) submit(value);
     });
     control->Bind(wxEVT_CHAR_HOOK, [control, initial](wxKeyEvent &e) {
       if (e.GetKeyCode() == WXK_ESCAPE) control->ChangeValue(initial);
       else e.Skip();
     });
   }
-  if (numeric) {
-    auto *line = new wxBoxSizer(wxHORIZONTAL);
-    line->Add(label, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-    line->Add(control, 1, wxEXPAND);
-    section.Add(line, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
-  } else {
-    add(control);
-  }
+  add(control);
 }
 } // namespace gui::properties

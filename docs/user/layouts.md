@@ -16,14 +16,17 @@ choose **Layout Mode View** again while already in Layout Mode.
 
 Click empty sheet space to see the page name, A3/A4 paper size, orientation,
 and dimensions. Select one element to edit its frame in millimeters and see
-its stacking order and type-specific settings. Enter applies a number or name.
-Escape discards the pending entry. Image dimensions retain the image's aspect
-ratio, and viewport frames retain their fractional point precision.
+its stacking order and type-specific settings. Millimeter values display one
+decimal. Use the step arrows to adjust numbers or enter a value directly.
+Enter applies a typed number or name, and Escape discards the pending entry.
+Image dimensions retain the image's aspect ratio, and viewport frames retain
+their fractional point precision.
 
 Every element shows **Transform**, **Stacking order**, then **Appearance**.
 Appearance controls the outline, its color and its width in document points.
 Text Boxes, Legends, and Event Tables also support a solid color or
-transparent background. Hover over an icon for its action name.
+transparent background. Hover over an icon for its action name. Text Boxes,
+Legends, and Event Tables use the same font picker as the Fixture Label Editor.
 
 When several elements are selected, the panel shows common frame values and
 marks differing values **Mixed**. Use the existing **Alignment** toolbar to

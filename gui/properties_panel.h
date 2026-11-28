@@ -26,6 +26,14 @@ struct Action {
   std::string icon;
   bool operator==(const Action &) const = default;
 };
+struct NumberFormat {
+  int decimals = 3;
+  int characters = 9;
+  double increment = 1;
+  double minimum = -1e9;
+  double maximum = 1e9;
+  bool operator==(const NumberFormat &) const = default;
+};
 using Value = std::variant<wxString, double, bool, Choice, wxColour, Font, Action>;
 struct Row {
   int id;
@@ -33,6 +41,7 @@ struct Row {
   Value value;
   bool editable = false;
   bool multiline = false;
+  NumberFormat number;
   bool operator==(const Row &) const = default;
 };
 struct Section {

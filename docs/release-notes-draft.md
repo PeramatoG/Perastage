@@ -7,6 +7,8 @@
   Shared appearance controls set outline color and width and support colored
   or transparent backgrounds for text, legends, and event tables. Selecting
   a Layout viewport keeps the standalone 2D scene settings intact.
+  Compact controls include one-decimal millimeter fields, numeric step arrows,
+  and the shared document font picker for text, legends, and event tables.
 
 - Right-click scene elements in 2D and 3D to open their existing editors, select
   similar elements, focus the Position Tool or apply supported selection commands.
