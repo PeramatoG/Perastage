@@ -193,12 +193,22 @@ def exercise(app, directory, native):
     with (directory / 'application.log').open('w') as log:
         process = subprocess.Popen([str(app), str(project)], cwd=app.parent, env=env, stdout=log, stderr=log)
         try:
+            def render_log():
+                return (directory / 'application.log').read_text(errors='replace').splitlines()
+
+            def viewport_rasterizations():
+                return sum('operation=layout_render_rebuild' in line
+                           and 'active_layout="Alignment smoke"' in line
+                           and 'rendered_elements=1' in line
+                           and '2d_views=' in line.rsplit(',', 1)[-1]
+                           for line in render_log())
+
             deadline = time.monotonic() + 90
             while time.monotonic() < deadline:
                 assert process.poll() is None, 'Application exited before readiness'
-                content = (directory / 'application.log').read_text(errors='replace')
+                lines = render_log()
                 if any('operation=layout_render_rebuild result=completed' in line and 'images=1' in line
-                       and 'active_layout="Alignment smoke"' in line for line in content.splitlines()):
+                       and 'active_layout="Alignment smoke"' in line for line in lines):
                     break
                 time.sleep(.2)
             else:
@@ -229,10 +239,13 @@ def exercise(app, directory, native):
 
             unchanged_grid = scene_grid_setting()
             assert float(unchanged_grid) == 1.0, 'Loading Layout Mode changed the scene grid setting'
+            captures = viewport_rasterizations()
+            assert captures > 0, 'The fixture project did not render its Layout viewport'
             for _ in range(3):
                 native.click(*point(105, 85))
                 native.click(*point(810, 550))
             selected, payload = save()
+            assert viewport_rasterizations() == captures, 'Selecting a Layout viewport rasterized it again'
             assert scene_grid_setting() == unchanged_grid, 'Selecting a Layout viewport applied its scene grid settings'
             assert page(selected) == page(baseline) and payload == scene
             for (x, y), modifier in [((105, 85), None), ((310, 210), 'Control_L'),
