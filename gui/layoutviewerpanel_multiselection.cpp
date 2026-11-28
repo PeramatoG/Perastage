@@ -110,15 +110,6 @@ bool LayoutViewerPanel::HandleSelectionMotion(wxMouseEvent &event, const wxPoint
 }
 bool LayoutViewerPanel::HandleSelectionUp(const wxPoint &pos) {
   if (marqueeStart_) marqueeEnd_ = pos;
-  if (groupGesture_.Active()) {
-    try { currentLayout = groupGesture_.Preview(pos.x,pos.y); }
-    catch (const std::exception &e) {
-      wxLogWarning("%s", wxString::FromUTF8(e.what()));
-      CancelFrameGesture();
-      mouseCapture_.Release("frame-drag");
-      return true;
-    }
-  }
   if (marqueeStart_) {
     const wxRect rect(*marqueeStart_, marqueeEnd_);
     const auto refs = gui::layoutselection::IntersectingFrames(
@@ -130,18 +121,25 @@ bool LayoutViewerPanel::HandleSelectionUp(const wxPoint &pos) {
     return true;
   }
   if (!groupGesture_.Active()) return false;
+  if (groupGesture_.DeltaX() != 0 || groupGesture_.DeltaY() != 0) {
+    currentLayout = groupGesture_.Original();
+    InvalidateSelectionIndexCache();
+  }
+  groupGesture_.SamplePointer(pos.x, pos.y);
   const auto refs = groupGesture_.Refs();
   const double dx = groupGesture_.DeltaX(), dy = groupGesture_.DeltaY();
-  currentLayout = groupGesture_.Original();
   groupGesture_.Cancel();
-  InvalidateSelectionIndexCache();
   mouseCapture_.Release("frame-drag");
+  if (dx == 0 && dy == 0) {
+    if (groupClick_) selectionState_.Select(groupClick_->kind, groupClick_->id);
+    groupClick_.reset();
+    RefreshAfterSelectionOnlyUpdate();
+    return true;
+  }
+  groupClick_.reset();
   std::string error;
   if (!layouts::LayoutManager::Get().TranslateElements(currentLayout.name, refs, dx, dy, &error))
     wxLogWarning("%s", wxString::FromUTF8(error));
-  if (dx == 0 && dy == 0 && groupClick_)
-    selectionState_.Select(groupClick_->kind, groupClick_->id);
-  groupClick_.reset();
   ReloadDocumentPlacement();
   return true;
 }

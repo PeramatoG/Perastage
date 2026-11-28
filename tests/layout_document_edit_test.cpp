@@ -142,6 +142,10 @@ int main() {
   gesture.Begin(page,refs,100,200,2);
   auto preview=gesture.Preview(126,184);
   assert(ToJson(preview)==ToJson(moved));
+  gesture.SamplePointer(100, 200);
+  assert(gesture.DeltaX() == 0 && gesture.DeltaY() == 0);
+  gesture.SamplePointer(130, 190);
+  assert(gesture.DeltaX() == 15 && gesture.DeltaY() == -5);
   gesture.Cancel(); assert(!gesture.Active() && ToJson(page)!=ToJson(preview));
   gesture.Begin(page,refs,100,200,2);
   gesture.Preview(126,184); gesture.Cancel(); // Same cancellation for capture loss.
