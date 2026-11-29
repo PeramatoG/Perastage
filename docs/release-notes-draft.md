@@ -195,6 +195,8 @@ Clearly identify experimental functionality; do not repeat 1.7.0 features.
 
 ## Compatibility and Stability
 
+- The 3D viewport keeps models visible when OpenGL rejects a mesh buffer upload by drawing from the loaded geometry.
+
 - Malformed 3DS models now fail cleanly when chunk data is truncated or face indices are invalid, improving stability during model loading and previews.
 
 - Improved macOS 15 build compatibility for decimal-number parsing used by GDTF electrical information and SVG geometry.

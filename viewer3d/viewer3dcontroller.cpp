@@ -63,6 +63,7 @@
 #include "opaque_fixture_pass.h"
 #include "opaque_object_pass.h"
 #include "opaque_truss_pass.h"
+#include "opengl_state_guard.h"
 #include "projectutils.h"
 #include "render_pipeline.h"
 #include "scene_grouping.h"
@@ -1733,6 +1734,7 @@ void Viewer3DController::SetupMeshBuffers(Mesh &mesh) {
   std::vector<uint32_t> lineIndices = BuildWireframeIndices(
       mesh.vertices, mesh.indices, includeCoplanarEdgesForCapture);
 
+  viewer3d::render::ClearOpenGLErrors();
   glGenVertexArrays(1, &mesh.vao);
   glBindVertexArray(mesh.vao);
 
@@ -1794,18 +1796,14 @@ void Viewer3DController::SetupMeshBuffers(Mesh &mesh) {
       glIsBuffer(mesh.eboTriangles) == GL_TRUE &&
       glIsBuffer(mesh.eboLines) == GL_TRUE;
 
-  if (!gpuResourcesValid) {
-    mesh.vao = 0;
-    mesh.vboVertices = 0;
-    mesh.vboNormals = 0;
-    mesh.vboTexCoords = 0;
-    mesh.vboFlatVertices = 0;
-    mesh.vboFlatNormals = 0;
-    mesh.eboTriangles = 0;
-    mesh.eboLines = 0;
-    mesh.triangleIndexCount = 0;
-    mesh.lineIndexCount = 0;
-    mesh.buffersReady = false;
+  // Buffer names can be valid even if the driver rejected their data stores.
+  const GLenum uploadError = viewer3d::render::DrainOpenGLErrors();
+  if (!gpuResourcesValid || uploadError != GL_NO_ERROR) {
+    ReleaseMeshBuffers(mesh);
+    Logger::Instance().Log(
+        Logger::Level::Warn,
+        "Viewer3D mesh GPU upload failed (OpenGL error " +
+            std::to_string(uploadError) + "). Rendering from CPU data.");
     return;
   }
 
