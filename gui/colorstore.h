@@ -69,12 +69,10 @@ public:
   std::optional<unsigned> FindOwnedRow(const wxDataViewItem &item) const {
     if (!item.IsOk())
       return std::nullopt;
-    const unsigned count = GetItemCount();
-    for (unsigned row = 0; row < count; ++row) {
-      if (GetItem(row) == item)
-        return row;
-    }
-    return std::nullopt;
+    const auto row = GetRow(item);
+    if (row >= GetItemCount() || GetItem(row) != item)
+      return std::nullopt;
+    return row;
   }
 
   // Returns a cell value only when both item and model column are valid.

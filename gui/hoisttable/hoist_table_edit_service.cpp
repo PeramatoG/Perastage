@@ -1,3 +1,4 @@
+#include "table_transform_edit.h"
 #include "layer_identity.h"
 #include "hoist_table_edit_service.h"
 
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <wx/dataview.h>
 
@@ -19,12 +21,6 @@ using HoistColumn = HoistTableColumns::Column;
 // Converts a hoist column to its stable model index.
 constexpr int ColumnIndex(HoistColumn column) {
   return TableColumnIndices::ToIndex(column);
-}
-
-// Returns the degree symbol used by rotation cells.
-const wxString &DegreeSymbol() {
-  static const wxString kDegreeSymbol = wxString::FromUTF8("\xC2\xB0");
-  return kDegreeSymbol;
 }
 
 // Normalizes empty position names for load recalculation tracking.
@@ -99,6 +95,14 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
   if (!request.table)
     return result;
 
+  const auto reads = [&](HoistColumn column) {
+    return request.editedColumn == wxNOT_FOUND ||
+           request.editedColumn == ColumnIndex(column);
+  };
+  const bool editMotorData = reads(HoistColumn::Motor) ||
+      reads(HoistColumn::Function) || reads(HoistColumn::Capacity) ||
+      reads(HoistColumn::Weight);
+
   auto &scene = adapter.GetScene();
   const auto distanceUnit = adapter.GetDistanceUnitSystem();
   const auto weightUnit = adapter.GetWeightUnitSystem();
@@ -124,115 +128,92 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
       return std::string(value.GetString().ToUTF8());
     };
 
-    next.name = readText(HoistColumn::Name);
-    next.function = readText(HoistColumn::Type);
-    const auto oldEffective = ResolveEffectiveSupportData(
-        old, FindPresetDefaults(adapter, old), FindFixtureDefaults(scene, old));
-    const std::string editedHoistFunction =
-        NormalizeHoistFunction(readText(HoistColumn::Function));
-    next.hoistFunction = editedHoistFunction;
-    const std::string editedMotorName = readText(HoistColumn::Motor);
-    next.motorName = editedMotorName;
-    next.dummyPreset = readText(HoistColumn::DummyPreset);
-    if (next.dummyPreset.empty())
-      next.dummyProfileId.clear();
-    else {
-      const auto profile =
-          adapter.FindDummyProfileByDisplayName(next.dummyPreset);
-      next.dummyProfileId = profile.has_value() ? profile->id : "";
+    if (reads(HoistColumn::Name))
+      next.name = readText(HoistColumn::Name);
+    if (reads(HoistColumn::Type))
+      next.function = readText(HoistColumn::Type);
+    if (reads(HoistColumn::DummyPreset)) {
+      next.dummyPreset = readText(HoistColumn::DummyPreset);
+      if (next.dummyPreset.empty()) {
+        next.dummyProfileId.clear();
+      } else if (old.dummyPreset != next.dummyPreset || old.dummyProfileId.empty()) {
+        const auto profile = adapter.FindDummyProfileByDisplayName(next.dummyPreset);
+        next.dummyProfileId = profile ? profile->id : "";
+      }
     }
-    layerdomain::PrepareLayerEdit(scene, next, readText(HoistColumn::Layer));
-    next.positionName = readText(HoistColumn::HangPosition);
+    if (reads(HoistColumn::Layer))
+      layerdomain::PrepareLayerEdit(scene, next, readText(HoistColumn::Layer));
+    if (reads(HoistColumn::HangPosition))
+      next.positionName = readText(HoistColumn::HangPosition);
 
-    double xMm = old.transform.o[0];
-    double yMm = old.transform.o[1];
-    double zMm = old.transform.o[2];
-    const auto readDistance = [&](HoistColumn column, double &target) {
-      const auto parsed = Units::ParseDistanceToMillimeters(readText(column),
-                                                            distanceUnit);
-      if (parsed.has_value())
-        target = *parsed;
-    };
-    readDistance(HoistColumn::PositionX, xMm);
-    readDistance(HoistColumn::PositionY, yMm);
-    readDistance(HoistColumn::PositionZ, zMm);
+    next.transform = gui::ReadTableTransform<HoistColumn>(
+        *request.table, row, old.transform, distanceUnit, request.editedColumn);
+    const bool transformChanged = gui::TableTransformChanged(next.transform, old.transform);
 
-    double roll = 0.0, pitch = 0.0, yaw = 0.0;
-    const auto readRotation = [&](HoistColumn column, double &target) {
-      wxString text = wxString::FromUTF8(readText(column));
-      text.Replace(DegreeSymbol(), "");
-      text.ToDouble(&target);
-    };
-    readRotation(HoistColumn::Roll, roll);
-    readRotation(HoistColumn::Pitch, pitch);
-    readRotation(HoistColumn::Yaw, yaw);
-    const auto currentEuler = MatrixUtils::MatrixToEuler(old.transform);
-    const bool transformChanged =
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[0], xMm, 0.5) ||
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[1], yMm, 0.5) ||
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[2], zMm, 0.5) ||
-        std::abs(static_cast<double>(currentEuler[2]) - roll) > 0.05 ||
-        std::abs(static_cast<double>(currentEuler[1]) - pitch) > 0.05 ||
-        std::abs(static_cast<double>(currentEuler[0]) - yaw) > 0.05;
-    if (transformChanged) {
-      const Matrix rotation = MatrixUtils::EulerToMatrix(
-          static_cast<float>(yaw), static_cast<float>(pitch),
-          static_cast<float>(roll));
-      next.transform = MatrixUtils::ApplyRotationPreservingScale(
-          old.transform, rotation,
-          {static_cast<float>(xMm), static_cast<float>(yMm),
-           static_cast<float>(zMm)});
+    if (reads(HoistColumn::ChainLength)) {
+      double chainLength;
+      if (wxString::FromUTF8(readText(HoistColumn::ChainLength)).ToDouble(&chainLength) &&
+          std::isfinite(chainLength) && chainLength >= 0 &&
+          chainLength <= std::numeric_limits<float>::max())
+        next.chainLength = static_cast<float>(chainLength);
     }
 
-    double chainLength = 0.0;
-    wxString::FromUTF8(readText(HoistColumn::ChainLength)).ToDouble(&chainLength);
-    next.chainLength = static_cast<float>(chainLength);
-    float editedCapacityKg = old.capacityKg;
-    if (const auto parsed = Units::ParseWeightToKilograms(
-            readText(HoistColumn::Capacity), weightUnit)) {
-      editedCapacityKg = static_cast<float>(*parsed);
-      next.capacityKg = editedCapacityKg;
-    }
-    float editedWeightKg = old.weightKg;
-    if (const auto parsed = Units::ParseWeightToKilograms(
-            readText(HoistColumn::Weight), weightUnit)) {
-      editedWeightKg = static_cast<float>(*parsed);
-      next.weightKg = editedWeightKg;
-    }
-    if (const auto parsed = Units::ParseWeightToKilograms(
-            readText(HoistColumn::Load), weightUnit)) {
-      next.loadKg = static_cast<float>(*parsed);
-      const auto automatic = request.pendingAutomaticLoadByUuid.find(old.uuid);
-      if (automatic != request.pendingAutomaticLoadByUuid.end()) {
-        next.loadSource = ShouldUseAutomaticHoistLoad(
-                              old.loadKg, next.loadKg, automatic->second)
-                              ? "Auto"
-                              : "Manual";
-        if (next.loadSource == "Auto")
-          next.loadKg = automatic->second;
+    if (reads(HoistColumn::Load)) {
+      if (const auto parsed = Units::ParseWeightToKilograms(
+              readText(HoistColumn::Load), weightUnit)) {
+        next.loadKg = static_cast<float>(*parsed);
+        const auto automatic = request.pendingAutomaticLoadByUuid.find(old.uuid);
+        if (automatic != request.pendingAutomaticLoadByUuid.end()) {
+          next.loadSource = ShouldUseAutomaticHoistLoad(
+                                old.loadKg, next.loadKg, automatic->second)
+                                ? "Auto"
+                                : "Manual";
+          if (next.loadSource == "Auto")
+            next.loadKg = automatic->second;
+        }
       }
     }
 
-    next.motorNameSource = ResolveHoistFieldDataSource(
-        next.motorNameSource, next.hoistDataSource);
-    next.capacitySource = ResolveHoistFieldDataSource(
-        next.capacitySource, next.hoistDataSource);
-    next.weightSource = ResolveHoistFieldDataSource(
-        next.weightSource, next.hoistDataSource);
-    next.hoistFunctionSource = ResolveHoistFieldDataSource(
-        next.hoistFunctionSource, next.hoistDataSource);
-    MarkTextFieldManualIfEdited(editedMotorName, oldEffective.motorName,
-                                next.motorNameSource, old.motorName,
-                                next.motorName);
-    MarkNumericFieldManualIfEdited(editedCapacityKg, oldEffective.capacityKg,
-                                   next.capacitySource, old.capacityKg,
-                                   next.capacityKg);
-    MarkNumericFieldManualIfEdited(editedWeightKg, oldEffective.weightKg,
-                                   next.weightSource, old.weightKg,
-                                   next.weightKg);
-    MarkTextFieldManualIfEdited(editedHoistFunction, oldEffective.hoistFunction,
-                                next.hoistFunctionSource, old.hoistFunction,
-                                next.hoistFunction);
+    if (editMotorData) {
+      const auto oldEffective = ResolveEffectiveSupportData(
+          old, FindPresetDefaults(adapter, old), FindFixtureDefaults(scene, old));
+      const auto readWeight = [&](HoistColumn column, float effectiveValue,
+                                  float originalValue, std::string &source,
+                                  float &target) {
+        if (!reads(column))
+          return;
+        const auto parsed = Units::ParseWeightToKilograms(readText(column), weightUnit);
+        if (!parsed)
+          return;
+        source = ResolveHoistFieldDataSource(source, next.hoistDataSource);
+        target = static_cast<float>(*parsed);
+        // The inherited value can contain more precision than the table.
+        if (Units::FormatWeightFromKilograms(target, weightUnit, Units::ValueFormatContext::Table) ==
+            Units::FormatWeightFromKilograms(effectiveValue, weightUnit, Units::ValueFormatContext::Table))
+          target = originalValue;
+        else
+          MarkNumericFieldManualIfEdited(target, effectiveValue, source, originalValue, target);
+      };
+      readWeight(HoistColumn::Capacity, oldEffective.capacityKg, old.capacityKg,
+                 next.capacitySource, next.capacityKg);
+      readWeight(HoistColumn::Weight, oldEffective.weightKg, old.weightKg,
+                 next.weightSource, next.weightKg);
+
+      if (reads(HoistColumn::Motor)) {
+        next.motorNameSource =
+            ResolveHoistFieldDataSource(next.motorNameSource, next.hoistDataSource);
+        next.motorName = readText(HoistColumn::Motor);
+        MarkTextFieldManualIfEdited(next.motorName, oldEffective.motorName,
+                                    next.motorNameSource, old.motorName, next.motorName);
+      }
+      if (reads(HoistColumn::Function)) {
+        next.hoistFunctionSource =
+            ResolveHoistFieldDataSource(next.hoistFunctionSource, next.hoistDataSource);
+        next.hoistFunction = NormalizeHoistFunction(readText(HoistColumn::Function));
+        MarkTextFieldManualIfEdited(next.hoistFunction, oldEffective.hoistFunction,
+                                    next.hoistFunctionSource, old.hoistFunction, next.hoistFunction);
+      }
+    }
 
     const bool supportChanged =
         old.name != next.name || old.function != next.function ||
@@ -284,7 +265,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
       scene_node_operations::ApplyExactWorldTransform(
           scene, MvrNodeType::Support, it->second.uuid,
           requestedWorldTransform);
-    if (!it->second.position.empty())
+    if (old.positionName != next.positionName && !it->second.position.empty())
       scene.positions[it->second.position] = it->second.positionName;
   }
   return result;

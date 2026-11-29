@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include <wx/recguard.h>
 
 #include <wx/wx.h>
 #include <wx/dataview.h>
@@ -26,6 +27,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include "colorstore.h"
+#include "stable_dataview_identity_index.h"
 #include "positionvalueupdate.h"
 #include "initial_population_policy.h"
 
@@ -80,6 +82,7 @@ public:
     void UpdatePositionValues(const std::vector<std::string>& uuids);
     void ApplyPositionValueUpdates(const std::vector<PositionValueUpdate>& updates);
     wxDataViewListCtrl* GetTableCtrl() const { return table; }
+    const std::vector<wxString> &GetModelColumnTitles() const { return columnLabels; }
 
     static FixtureTablePanel* Instance();
     static void SetInstance(FixtureTablePanel* panel);
@@ -91,9 +94,10 @@ public:
     void UpdateSceneData(
         bool logChanges = true,
         SceneDataUpdateType updateType = SceneDataUpdateType::kGeneral,
-        const std::vector<unsigned int> *targetRows = nullptr);
+        const std::vector<unsigned int> *targetRows = nullptr, int editedColumn = -1);
 
 private:
+    wxRecursionGuardFlag writingTableEdits{};
     friend class FixtureEditDialog; // allow dialog to access internals
 
     ColorfulDataViewListStore* store;
@@ -102,8 +106,7 @@ private:
     std::vector<wxString> gdtfPaths; // Stores full GDTF paths per row
     std::vector<std::string> rowUuids;
     std::vector<std::string> highlightedRelatedUuids;
-    std::unordered_map<wxUIntPtr, std::string> rowUuidByKey;
-    std::unordered_map<wxUIntPtr, wxString> gdtfPathByKey;
+    gui::StableDataViewIdentityIndex identityIndex;
     wxUIntPtr nextRowKey = 1;
     std::string highlightedUuid;
 
@@ -121,9 +124,7 @@ private:
     void RebuildRowCachesFromRowKeys();
     std::string UuidForItem(const wxDataViewItem& item) const;
     void SetGdtfPathForRow(unsigned int row, const wxString& path);
-    void ResyncRows(const std::vector<std::string>& oldOrder,
-                    const std::vector<std::string>& selectedUuids,
-                    const std::vector<wxString>* oldPaths = nullptr);
+    void RestoreTableSelection(const std::vector<std::string>& selectedUuids);
     void OnLeftDown(wxMouseEvent& evt);
     void OnLeftUp(wxMouseEvent& evt);
     void OnMouseMove(wxMouseEvent& evt);

@@ -190,6 +190,15 @@ void RunCases(wxWindow *parent) {
   assert(std::abs(scale[2] - 4.0f) < 0.001f);
   assert(adapter.scene.supports.at("other").name == "Untouched");
 
+  Set(*table, 0, Column::Weight, "31.125");
+  Set(*table, 0, Column::PositionX, "invalid");
+  result = HoistTableEditService::UpdateSceneData(
+      adapter, {table.get(), {"a"}, pending, TableColumnIndices::ToIndex(Column::PositionX)});
+  assert(!result.anyChanged && edited.weightKg == 30.0f);
+  assert(edited.transform.o[0] == 1250.0f);
+  Set(*table, 0, Column::Weight, "30");
+  Set(*table, 0, Column::PositionX, "1.250");
+
   Set(*table, 0, Column::DummyPreset, "Unknown");
   result = HoistTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});

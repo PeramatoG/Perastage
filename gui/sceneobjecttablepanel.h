@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include <wx/recguard.h>
 #include "mouse_capture_ownership.h"
 #include "initial_population_policy.h"
 
@@ -27,6 +28,8 @@
 #include <string>
 #include <unordered_map>
 #include "colorstore.h"
+#include "stable_dataview_identity_index.h"
+#include "dataview_row_drag.h"
 #include "positionvalueupdate.h"
 
 namespace gui { class DataViewDeferredSelectionGuard; }
@@ -54,27 +57,28 @@ public:
     void UpdatePositionValues(const std::vector<std::string>& uuids);
     void ApplyPositionValueUpdates(const std::vector<PositionValueUpdate>& updates);
     wxDataViewListCtrl* GetTableCtrl() const { return table; }
+    const std::vector<wxString> &GetModelColumnTitles() const { return columnLabels; }
 
     static SceneObjectTablePanel* Instance();
     static void SetInstance(SceneObjectTablePanel* panel);
 
-    void UpdateSceneData(bool logChanges = true);
+    void UpdateSceneData(bool logChanges = true, int editedColumn = -1);
 
 private:
+    wxRecursionGuardFlag writingTableEdits{};
     ColorfulDataViewListStore* store;
     wxDataViewListCtrl* table;
     std::vector<wxString> columnLabels;
     std::vector<wxString> modelPaths;
     std::vector<std::string> rowUuids;
     std::vector<std::string> highlightedRelatedUuids;
-    std::unordered_map<wxUIntPtr, std::string> rowUuidByKey;
-    std::unordered_map<wxUIntPtr, wxString> modelPathByKey;
+    gui::StableDataViewIdentityIndex identityIndex;
     wxUIntPtr nextRowKey = 1;
     std::string highlightedUuid;
     bool dragSelecting = false;
     ui::MouseCaptureOwner mouseCapture{*this, "SceneObjectTablePanel"};
     bool modelFileEditCommitPending = false;
-    int startRow = -1;
+    gui::DataViewRowDrag rowDrag;
     IGuiConfigServices *guiConfigServices = nullptr;
     std::unique_ptr<gui::DataViewDeferredSelectionGuard> deferredSelectionGuard;
     void InitializeTable();
@@ -86,8 +90,7 @@ private:
     std::string UuidForItem(const wxDataViewItem& item) const;
     void SetModelPathForRow(unsigned int row, const wxString& modelPath);
     void OnItemActivated(wxDataViewEvent& event);
-    void ResyncRows(const std::vector<std::string>& oldOrder,
-                    const std::vector<std::string>& selectedUuids);
+    void RestoreTableSelection(const std::vector<std::string>& selectedUuids);
     void OnLeftDown(wxMouseEvent& evt);
     void OnLeftDClick(wxMouseEvent& evt);
     void OnLeftUp(wxMouseEvent& evt);

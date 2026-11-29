@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "table_transform_edit.h"
 #include "layer_identity.h"
 #include "runtime_storage.h"
 #include "sceneobjecttablepanel.h"
@@ -22,6 +23,7 @@
 #include "dataview_sort_profiles.h"
 #include "localized_unit_labels.h"
 #include "columnutils.h"
+#include "dataview_item_identity.h"
 #include "colorfulrenderers.h"
 #include "configmanager.h"
 #include "selection_origin_token.h"
@@ -230,10 +232,7 @@ SceneObjectTablePanel::SceneObjectTablePanel(wxWindow *parent,
             this, table,
             [this](const wxDataViewItem &item) { return UuidForItem(item); },
             [this](const std::string &uuid) {
-                auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-                if (pos == rowUuids.end())
-                    return wxDataViewItem();
-                return table->RowToItem(static_cast<unsigned int>(pos - rowUuids.begin()));
+                return gui::ItemForUuid(*table, identityIndex, uuid);
             },
             [this]() { SyncSelectionFromTable(); },
             [this]() { UpdateSelectionHighlight(); });
@@ -292,17 +291,15 @@ void SceneObjectTablePanel::ReloadData() {
   columnLabels[ColumnIndex(SceneObjectColumn::PositionX)] = ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
   columnLabels[ColumnIndex(SceneObjectColumn::PositionY)] = ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
   columnLabels[ColumnIndex(SceneObjectColumn::PositionZ)] = ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-    for (size_t i = 0; i < columnLabels.size(); ++i) {
-        if (auto *column = table->GetColumn(static_cast<unsigned int>(i)))
-            column->SetTitle(columnLabels[i]);
-    }
+    ColumnUtils::SetModelTitles(*table, columnLabels);
 
-    table->DeleteAllItems();
+    wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+    identityIndex.Clear();
+
+    store->DeleteAllItems();
     modelPaths.clear();
     rowUuids.clear();
-    rowUuidByKey.clear();
-    modelPathByKey.clear();
-    nextRowKey = 1;
+
   const auto &objs =
       guiConfigServices->LegacyConfigManager().GetScene().sceneObjects;
 
@@ -374,8 +371,9 @@ void SceneObjectTablePanel::ReloadData() {
         store->AppendItem(row, rowKey);
         modelPaths.push_back(modelFullPath);
         rowUuids.push_back(uuid);
-        rowUuidByKey[rowKey] = uuid;
-        modelPathByKey[rowKey] = modelFullPath;
+        identityIndex.Add(rowKey, uuid, {std::string(modelFullPath.ToUTF8()), {}});
+        identityIndex.SetModelRow(rowKey, static_cast<unsigned>(rowUuids.size() - 1));
+        rowUuids.back() = identityIndex.UuidForKey(rowKey);
     }
 
     // Let wxDataViewListCtrl manage column headers and sorting
@@ -388,13 +386,14 @@ void SceneObjectTablePanel::ReloadData() {
 // Handles context-menu edits and updates scene/rendering only when an actual
 // table value changes.
 void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
+  const auto generation = identityIndex.Generation();
   if (deferredSelectionGuard)
-    deferredSelectionGuard->NotifyItemActivated(event.GetItem(), event.GetColumn());
+    deferredSelectionGuard->NotifyItemActivated(event.GetItem(), ColumnUtils::ModelIndex(event));
     wxDataViewItem item = event.GetItem();
-    int col = event.GetColumn();
+    int col = ColumnUtils::ModelIndex(event);
   const auto namedColumn =
       TableColumnIndices::FromIndex<SceneObjectColumn>(col);
-  if (!item.IsOk() || !namedColumn ||
+  if (UuidForItem(item).empty() || !namedColumn ||
       static_cast<size_t>(col) >= columnLabels.size())
         return;
 
@@ -416,7 +415,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         if (!uuid.empty())
             selectedUuids.push_back(uuid);
     }
-    std::vector<std::string> oldOrder = rowUuids;
+
 
     int row = table->ItemToRow(item);
     if (row == wxNOT_FOUND)
@@ -431,7 +430,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         for (const auto& n : layers)
             choices.push_back(wxString::FromUTF8(n));
         wxSingleChoiceDialog sdlg(this, _("Select layer"), _("Layer"), choices);
-        if (sdlg.ShowModal() != wxID_OK)
+        if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
             return;
         wxString sel = sdlg.GetStringSelection();
     wxString val =
@@ -441,8 +440,8 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
             if (r != wxNOT_FOUND)
                 table->SetValue(wxVariant(val), r, col);
         }
-        ResyncRows(oldOrder, selectedUuids);
-        UpdateSceneData();
+        RestoreTableSelection(selectedUuids);
+        UpdateSceneData(true, col);
         RefreshSceneObjectVisuals();
         return;
     }
@@ -462,7 +461,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         "3D files (*.glb;*.gltf;*.3ds;*.obj)|*.glb;*.gltf;*.3ds;*.obj|All "
         "files|*.*",
                           wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-        if (fdlg.ShowModal() != wxID_OK)
+        if (fdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
             return;
 
         wxString selectedPath = fdlg.GetPath();
@@ -488,9 +487,9 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
         if (!changed)
             return;
-        ResyncRows(oldOrder, selectedUuids);
+        RestoreTableSelection(selectedUuids);
         modelFileEditCommitPending = true;
-        UpdateSceneData();
+        UpdateSceneData(true, col);
         modelFileEditCommitPending = false;
         RefreshSceneObjectVisuals();
         return;
@@ -498,7 +497,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
         return;
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
@@ -595,9 +594,9 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
 
     // Rebuild row->uuid mapping after potential resort
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
 
-    UpdateSceneData();
+    UpdateSceneData(true, col);
     RefreshSceneObjectVisuals();
 }
 
@@ -607,9 +606,10 @@ void SceneObjectTablePanel::OnLeftDown(wxMouseEvent& evt)
     wxDataViewItem item;
     wxDataViewColumn* col;
     table->HitTest(evt.GetPosition(), item, col);
-    startRow = table->ItemToRow(item);
-    if (startRow != wxNOT_FOUND && !dragSelecting)
+    const int row = item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
+    if (row != wxNOT_FOUND && !dragSelecting)
     {
+        rowDrag.Begin(row, identityIndex.Generation());
         dragSelecting = mouseCapture.TryAcquire("row-selection");
     }
     evt.Skip();
@@ -663,15 +663,17 @@ void SceneObjectTablePanel::OnMouseMove(wxMouseEvent &evt) {
     wxDataViewItem item;
     wxDataViewColumn* col;
     table->HitTest(evt.GetPosition(), item, col);
-    int row = table->ItemToRow(item);
-  if (row != wxNOT_FOUND) {
+    const int row = item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
+    wxDataViewItemArray items;
+    if (row != wxNOT_FOUND &&
+        rowDrag.GetSelection(*table, row, identityIndex.Generation(), items)) {
         if (deferredSelectionGuard)
             deferredSelectionGuard->NotifyDragStarted();
-        int minRow = std::min(startRow, row);
-        int maxRow = std::max(startRow, row);
-        table->UnselectAll();
-        for (int r = minRow; r <= maxRow; ++r)
-            table->SelectRow(r);
+        {
+            wxEventBlocker blocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+            table->SetSelections(items);
+        }
+        SyncSelectionFromTable();
     }
     evt.Skip();
 }
@@ -687,7 +689,7 @@ void SceneObjectTablePanel::OnSelectionChanged(wxDataViewEvent &evt) {
 
 // Synchronizes selected table rows with the shared scene selection state.
 void SceneObjectTablePanel::SyncSelectionFromTable() {
-    RebuildRowCachesFromRowKeys();
+
     const selection::Origin origin = selection::CurrentOrigin();
     if (origin == selection::Origin::Viewer2D ||
         origin == selection::Origin::Viewer3D) {
@@ -748,21 +750,23 @@ void SceneObjectTablePanel::UpdatePositionValues(
     auto& scene = cfg.GetScene();
     wxWindowUpdateLocker locker(table);
 
+    const auto distanceUnit = ResolveDistanceUnitSystem();
     for (const auto& uuid : uuids) {
         auto it = scene.sceneObjects.find(uuid);
         if (it == scene.sceneObjects.end())
             continue;
 
         auto posArr = it->second.transform.o;
-        wxString posX = wxString::Format("%.3f", posArr[0] / 1000.0f);
-        wxString posY = wxString::Format("%.3f", posArr[1] / 1000.0f);
-        wxString posZ = wxString::Format("%.3f", posArr[2] / 1000.0f);
+        const auto posX = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
+            posArr[0], distanceUnit, Units::ValueFormatContext::Table));
+        const auto posY = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
+            posArr[1], distanceUnit, Units::ValueFormatContext::Table));
+        const auto posZ = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
+            posArr[2], distanceUnit, Units::ValueFormatContext::Table));
 
-        auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-        if (pos == rowUuids.end())
-            continue;
-
-        int row = static_cast<int>(pos - rowUuids.begin());
+        const auto modelRow = identityIndex.ModelRowForUuid(uuid);
+    if (!modelRow) continue;
+    const int row = static_cast<int>(*modelRow);
     table->SetValue(wxVariant(posX), row,
                     ColumnIndex(SceneObjectColumn::PositionX));
     table->SetValue(wxVariant(posY), row,
@@ -779,11 +783,9 @@ void SceneObjectTablePanel::ApplyPositionValueUpdates(
 
     wxWindowUpdateLocker locker(table);
     for (const auto& update : updates) {
-        auto pos = std::find(rowUuids.begin(), rowUuids.end(), update.uuid);
-        if (pos == rowUuids.end())
-            continue;
-
-        int row = static_cast<int>(pos - rowUuids.begin());
+        const auto modelRow = identityIndex.ModelRowForUuid(update.uuid);
+    if (!modelRow) continue;
+    const int row = static_cast<int>(*modelRow);
     table->SetValue(wxVariant(wxString::FromUTF8(update.posX)), row,
                     ColumnIndex(SceneObjectColumn::PositionX));
     table->SetValue(wxVariant(wxString::FromUTF8(update.posY)), row,
@@ -794,12 +796,20 @@ void SceneObjectTablePanel::ApplyPositionValueUpdates(
 }
 
 // Applies edited scene object table values back into the scene data model.
-void SceneObjectTablePanel::UpdateSceneData(bool logChanges) {
+void SceneObjectTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
+  wxRecursionGuard guard(writingTableEdits);
+  if (guard.IsInside()) return;
+  const auto generation = identityIndex.Generation();
   // Ensure in-place cell editors commit pending values before reading table
   // rows.
     if (table)
         DataViewEditCommit::CommitPendingEdit(table);
+  if (identityIndex.Generation() != generation) return;
 
+    const auto reads = [editedColumn](SceneObjectColumn column) {
+        return editedColumn == wxNOT_FOUND || editedColumn == ColumnIndex(column);
+    };
+    const auto distanceUnit = ResolveDistanceUnitSystem();
     (void)logChanges;
     ConfigManager& cfg = guiConfigServices->LegacyConfigManager();
     auto& scene = cfg.GetScene();
@@ -824,16 +834,19 @@ void SceneObjectTablePanel::UpdateSceneData(bool logChanges) {
         SceneObject next = old;
         wxVariant v;
 
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Name));
-        next.name = std::string(v.GetString().ToUTF8());
+        if (reads(SceneObjectColumn::Name)) {
+            table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Name));
+            next.name = std::string(v.GetString().ToUTF8());
+        }
 
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Layer));
-        std::string layerStr = std::string(v.GetString().ToUTF8());
-        layerdomain::PrepareLayerEdit(scene, next, layerStr);
+        if (reads(SceneObjectColumn::Layer)) {
+            table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Layer));
+            layerdomain::PrepareLayerEdit(scene, next, std::string(v.GetString().ToUTF8()));
+        }
 
     const bool hasPrimitiveModel =
         old.GetPrimaryModel().rfind("primitive:", 0) == 0;
-        if (!modelFileEditCommitPending)
+        if (!modelFileEditCommitPending || !reads(SceneObjectColumn::ModelFile))
             next.modelFile = old.modelFile;
         else if (hasPrimitiveModel)
             next.modelFile = old.modelFile;
@@ -846,66 +859,10 @@ void SceneObjectTablePanel::UpdateSceneData(bool logChanges) {
             next.modelFile = std::string(v.GetString().ToUTF8());
         }
 
-        const auto distanceUnit = ResolveDistanceUnitSystem();
-    double xMm = old.transform.o[0], yMm = old.transform.o[1],
-           zMm = old.transform.o[2];
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::PositionX));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(v.GetString().ToUTF8()), distanceUnit);
-        parsed.has_value())
-            xMm = *parsed;
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::PositionY));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(v.GetString().ToUTF8()), distanceUnit);
-        parsed.has_value())
-            yMm = *parsed;
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::PositionZ));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(v.GetString().ToUTF8()), distanceUnit);
-        parsed.has_value())
-            zMm = *parsed;
-
-        double roll = 0, pitch = 0, yaw = 0;
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Roll));
-        {
-            wxString s = v.GetString();
-            if (!DegreeSymbol().empty())
-            s.Replace(DegreeSymbol(), "");
-            s.ToDouble(&roll);
-        }
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Pitch));
-        {
-            wxString s = v.GetString();
-            if (!DegreeSymbol().empty())
-            s.Replace(DegreeSymbol(), "");
-            s.ToDouble(&pitch);
-        }
-    table->GetValue(v, i, ColumnIndex(SceneObjectColumn::Yaw));
-        {
-            wxString s = v.GetString();
-            if (!DegreeSymbol().empty())
-            s.Replace(DegreeSymbol(), "");
-            s.ToDouble(&yaw);
-        }
-
-        const auto currentEuler = MatrixUtils::MatrixToEuler(old.transform);
+        next.transform = gui::ReadTableTransform<SceneObjectColumn>(
+        *table, i, old.transform, distanceUnit, editedColumn);
         const bool transformChanged =
-            !Units::NearlyEqualDistanceMillimeters(old.transform.o[0], xMm, 0.5) ||
-            !Units::NearlyEqualDistanceMillimeters(old.transform.o[1], yMm, 0.5) ||
-            !Units::NearlyEqualDistanceMillimeters(old.transform.o[2], zMm, 0.5) ||
-            std::abs(static_cast<double>(currentEuler[2]) - roll) > 0.05 ||
-            std::abs(static_cast<double>(currentEuler[1]) - pitch) > 0.05 ||
-            std::abs(static_cast<double>(currentEuler[0]) - yaw) > 0.05;
-
-    if (transformChanged) {
-            Matrix rot = MatrixUtils::EulerToMatrix(static_cast<float>(yaw),
-                                                    static_cast<float>(pitch),
-                                                    static_cast<float>(roll));
-            next.transform = MatrixUtils::ApplyRotationPreservingScale(
-                old.transform, rot,
-          {static_cast<float>(xMm), static_cast<float>(yMm),
-                 static_cast<float>(zMm)});
-        }
+            gui::TableTransformChanged(next.transform, old.transform);
 
     const bool objectChanged =
         old.name != next.name || old.layer != next.layer || old.layerUuid != next.layerUuid ||
@@ -968,10 +925,10 @@ void SceneObjectTablePanel::HighlightObject(
     auto findRow = [&](const std::string& candidate) -> int {
         if (candidate.empty())
             return wxNOT_FOUND;
-        auto it = std::find(rowUuids.begin(), rowUuids.end(), candidate);
-        if (it == rowUuids.end())
+        const auto candidateRow = identityIndex.ModelRowForUuid(candidate);
+        if (!candidateRow)
             return wxNOT_FOUND;
-        int row = static_cast<int>(std::distance(rowUuids.begin(), it));
+        int row = static_cast<int>(*candidateRow);
         if (row < 0 || row >= static_cast<int>(table->GetItemCount()))
             return wxNOT_FOUND;
         return row;
@@ -1008,17 +965,16 @@ std::vector<std::string> SceneObjectTablePanel::GetSelectedUuids() const {
     std::vector<std::string> uuids;
     uuids.reserve(selections.size());
     for (const auto& it : selections) {
-        const wxUIntPtr rowKey = store->GetItemData(it);
-        auto keyIt = rowUuidByKey.find(rowKey);
-        if (keyIt != rowUuidByKey.end())
-            uuids.push_back(keyIt->second);
+        const wxUIntPtr rowKey = gui::StableItemKey(*table, it);
+        if (auto uuid = identityIndex.UuidForKey(rowKey); !uuid.empty())
+      uuids.push_back(std::move(uuid));
     }
     return uuids;
 }
 
 void SceneObjectTablePanel::SelectByUuid(const std::vector<std::string>& uuids,
                                          bool notifySelectionChanged) {
-    RebuildRowCachesFromRowKeys();
+
     std::unique_ptr<wxEventBlocker> selectionBlocker;
     if (!notifySelectionChanged) {
         selectionBlocker = std::make_unique<wxEventBlocker>(
@@ -1027,9 +983,8 @@ void SceneObjectTablePanel::SelectByUuid(const std::vector<std::string>& uuids,
     table->UnselectAll();
     std::vector<bool> selectedRows(table->GetItemCount(), false);
     for (const auto& u : uuids) {
-        auto pos = std::find(rowUuids.begin(), rowUuids.end(), u);
-        if (pos != rowUuids.end()) {
-            int row = static_cast<int>(pos - rowUuids.begin());
+        if (const auto modelRow = identityIndex.ModelRowForUuid(u)) {
+      const int row = static_cast<int>(*modelRow);
             table->SelectRow(row);
             if (row >= 0 && static_cast<size_t>(row) < selectedRows.size())
                 selectedRows[row] = true;
@@ -1041,7 +996,7 @@ void SceneObjectTablePanel::SelectByUuid(const std::vector<std::string>& uuids,
 void SceneObjectTablePanel::DeleteSelected(bool pushUndoState) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
-    RebuildRowCachesFromRowKeys();
+
     wxDataViewItemArray selections;
     table->GetSelections(selections);
     if (selections.empty())
@@ -1074,16 +1029,20 @@ void SceneObjectTablePanel::DeleteSelected(bool pushUndoState) {
     for (const auto& uuid : uuidsToDelete)
         removalTargets.push_back({MvrNodeType::SceneObject, uuid});
     scene_node_operations::RemoveNodes(scene, removalTargets);
+    {
+      wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+      identityIndex.ClearModelRows();
 
-    for (int r : rows) {
-        if ((size_t)r < rowUuids.size()) {
-            wxDataViewItem rowItem = table->RowToItem(static_cast<unsigned int>(r));
-            const wxUIntPtr rowKey = store->GetItemData(rowItem);
-            rowUuids.erase(rowUuids.begin() + r);
-            rowUuidByKey.erase(rowKey);
-            modelPathByKey.erase(rowKey);
-            table->DeleteItem(r);
-        }
+          for (int r : rows) {
+              if ((size_t)r < rowUuids.size()) {
+                  wxDataViewItem rowItem = table->RowToItem(static_cast<unsigned int>(r));
+                  const wxUIntPtr rowKey = gui::StableItemKey(*table, rowItem);
+                  rowUuids.erase(rowUuids.begin() + r);
+                  identityIndex.RemoveKey(rowKey);
+                  store->DeleteItem(r);
+              }
+          }
+      RebuildRowCachesFromRowKeys();
     }
 
     std::vector<std::string> mergedSelection;
@@ -1106,22 +1065,12 @@ void SceneObjectTablePanel::DeleteSelected(bool pushUndoState) {
     if (SummaryPanel::Instance())
         SummaryPanel::Instance()->ShowSceneObjectSummary();
 
-    std::vector<std::string> order = rowUuids;
-    ResyncRows(order, {});
+    RestoreTableSelection({});
 }
 
-void SceneObjectTablePanel::ResyncRows(
-    const std::vector<std::string> &oldOrder,
+void SceneObjectTablePanel::RestoreTableSelection(
     const std::vector<std::string> &selectedUuids) {
-    (void)oldOrder;
-    RebuildRowCachesFromRowKeys();
-
-    table->UnselectAll();
-  for (const auto &uuid : selectedUuids) {
-        auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-        if (pos != rowUuids.end())
-            table->SelectRow(static_cast<int>(pos - rowUuids.begin()));
-    }
+    gui::RestoreTableSelection(*table, identityIndex, selectedUuids);
     UpdateSelectionHighlight();
 }
 
@@ -1133,13 +1082,11 @@ void SceneObjectTablePanel::RebuildRowCachesFromRowKeys() {
     modelPaths.assign(count, wxString());
     for (unsigned int row = 0; row < count; ++row) {
         wxDataViewItem item = table->RowToItem(row);
-        const wxUIntPtr rowKey = store->GetItemData(item);
-        auto uuidIt = rowUuidByKey.find(rowKey);
-        if (uuidIt != rowUuidByKey.end())
-            rowUuids[row] = uuidIt->second;
-        auto pathIt = modelPathByKey.find(rowKey);
-        if (pathIt != modelPathByKey.end())
-            modelPaths[row] = pathIt->second;
+        const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+        rowUuids[row] = identityIndex.UuidForKey(rowKey);
+    identityIndex.SetModelRow(rowKey, row);
+        if (const auto *metadata = identityIndex.MetadataForKey(rowKey))
+      modelPaths[row] = wxString::FromUTF8(metadata->modelPath);
     }
 }
 
@@ -1147,11 +1094,8 @@ std::string
 SceneObjectTablePanel::UuidForItem(const wxDataViewItem &item) const {
     if (!store || !item.IsOk())
         return {};
-    const wxUIntPtr rowKey = store->GetItemData(item);
-    auto it = rowUuidByKey.find(rowKey);
-    if (it == rowUuidByKey.end())
-        return {};
-    return it->second;
+    const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+    return identityIndex.UuidForKey(rowKey);
 }
 
 void SceneObjectTablePanel::SetModelPathForRow(unsigned int row,
@@ -1162,19 +1106,19 @@ void SceneObjectTablePanel::SetModelPathForRow(unsigned int row,
         modelPaths.resize(table->GetItemCount());
     modelPaths[row] = modelPath;
     wxDataViewItem item = table->RowToItem(row);
-    const wxUIntPtr rowKey = store->GetItemData(item);
-    modelPathByKey[rowKey] = modelPath;
+    const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+    identityIndex.SetMetadata(rowKey, {std::string(modelPath.ToUTF8()), {}});
 }
 
 // Reapplies UUID-based selection after user-driven column sorting changes row order.
 void SceneObjectTablePanel::OnColumnSorted(wxDataViewEvent &event) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
-    RebuildRowCachesFromRowKeys();
+
     const std::vector<std::string> selectedUuids =
         guiConfigServices->LegacyConfigManager().GetSelectedSceneObjects();
-    std::vector<std::string> oldOrder = rowUuids;
-    ResyncRows(oldOrder, selectedUuids);
+
+    RestoreTableSelection(selectedUuids);
     event.Skip();
 }
 

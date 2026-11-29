@@ -203,6 +203,8 @@ Clearly identify experimental functionality; do not repeat 1.7.0 features.
 
 - Fixed washed-out edges in transparent Layout text boxes. Legacy text boxes now open and render in black. Edit Text uses the fixture label font picker and includes a text color picker. Opening or accepting a legacy text box without edits preserves its original rich text.
 
+- Table edits preserve unrelated transform values and their original precision. Print and CSV exports use matching headers and values, and saved export column choices follow the field across language and unit changes.
+
 <!-- Add other verified cross-platform and stability fixes here without duplicating detailed MVR entries. -->
 
 ## Documentation and Help

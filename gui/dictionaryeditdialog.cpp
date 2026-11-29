@@ -701,7 +701,7 @@ void DictionaryEditDialog::UpdateMissingFileTooltip(
   if (item.IsOk() && column) {
     const int row = table->ItemToRow(item);
     const int modelColumn = column->GetModelColumn();
-    if (modelColumn == 1 && IsRedCell(store, row, modelColumn)) {
+    if (modelColumn == TableColumnIndices::ToIndex(DictionaryFixtureTableColumns::Column::File) && IsRedCell(store, row, modelColumn)) {
       tooltip =
           "Referenced file was not found on disk. Update or remove this entry.";
     }
@@ -749,7 +749,7 @@ void DictionaryEditDialog::LoadFixtures() {
     fixtureStore->AppendItem(items);
     const int rowIndex = fixtureTable->GetItemCount() - 1;
     if (!fileExists && rowIndex >= 0)
-      fixtureStore->SetCellTextColour(static_cast<size_t>(rowIndex), 1, *wxRED);
+      fixtureStore->SetCellTextColour(static_cast<size_t>(rowIndex), TableColumnIndices::ToIndex(FixtureDictionaryColumn::File), *wxRED);
     SetFixtureVisualColorCell(fixtureTable, rowIndex, row.visualColorHex);
     fixturePaths.push_back(row.path);
   }
@@ -787,7 +787,7 @@ void DictionaryEditDialog::LoadTrusses() {
     trussStore->AppendItem(items);
     const int rowIndex = trussTable->GetItemCount() - 1;
     if (!fileExists && rowIndex >= 0)
-      trussStore->SetCellTextColour(static_cast<size_t>(rowIndex), 1, *wxRED);
+      trussStore->SetCellTextColour(static_cast<size_t>(rowIndex), TableColumnIndices::ToIndex(TrussDictionaryColumn::File), *wxRED);
     trussPaths.push_back(row.path);
   }
 
@@ -2199,7 +2199,7 @@ void DictionaryEditDialog::OnItemActivated(wxDataViewEvent &event) {
   int row = table->ItemToRow(item);
   if (row == wxNOT_FOUND)
     return;
-  int col = event.GetColumn();
+  int col = ColumnUtils::ModelIndex(event);
   if (IsFixturesPage()) {
     if (col == kFixtureModeColumn) {
       if (static_cast<size_t>(row) >= fixturePaths.size())

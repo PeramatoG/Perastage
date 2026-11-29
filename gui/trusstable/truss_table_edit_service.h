@@ -32,6 +32,6 @@ struct Result {
 Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                        const std::vector<std::string> &rowUuids,
                        const std::vector<wxString> &modelPaths,
-                       const std::vector<wxString> &symbolPaths);
+                       const std::vector<wxString> &symbolPaths, int editedColumn = -1);
 
 } // namespace TrussTableEditService

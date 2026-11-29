@@ -149,7 +149,7 @@ void SetFixtureColorCell(wxDataViewListCtrl *table, int row,
   }
   wxVariant colorValue;
   colorValue << wxDataViewIconText(wxString::FromUTF8(hexColor), colorSwatch);
-  table->SetValue(colorValue, row, 19);
+  table->SetValue(colorValue, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::VisualColor));
 }
 
 } // namespace
@@ -239,6 +239,8 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
     : wxDialog(p, wxID_ANY, "Edit Fixture", wxDefaultPosition,
                wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER | wxMAXIMIZE_BOX),
       panel(p), row(r) {
+  if (panel && row >= 0 && static_cast<std::size_t>(row) < panel->rowUuids.size())
+    targetUuid = panel->rowUuids[row];
   BuildEditSession();
   wxBoxSizer *topSizer = new wxBoxSizer(wxVERTICAL);
   auto *contentPanel = new wxPanel(this, wxID_ANY);
@@ -264,7 +266,7 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   modifiedColumns.assign(panel->columnLabels.size(), false);
 
   wxVariant initType;
-  table->GetValue(initType, row, 2);
+  table->GetValue(initType, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
   originalType = initType.GetString();
 
   const std::set<size_t> gdtfColumns = {};
@@ -337,7 +339,7 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   const std::filesystem::path initialGdtfPath = GetActiveResolvedGdtfPath();
 
   wxVariant typeValue;
-  table->GetValue(typeValue, row, 2);
+  table->GetValue(typeValue, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
   wxVariant powerValue;
   wxVariant weightValue;
   table->GetValue(powerValue, row, FixtureTableColumns::ToIndex(
@@ -978,10 +980,12 @@ bool FixtureEditDialog::ApplyChanges() {
   SyncSessionDirtyToLegacyFlags();
   if (!ValidateSessionBeforeApply())
     return false;
+  const auto targetRow = panel->identityIndex.ModelRowForUuid(targetUuid);
+  if (!targetRow) return false;
+  row = static_cast<int>(*targetRow);
   auto *table = panel->table;
   std::filesystem::path gdtfPath = GetActiveResolvedGdtfPath();
 
-  std::vector<std::string> oldOrder = panel->rowUuids;
   std::vector<std::string> selectedUuids;
   if ((size_t)row < panel->rowUuids.size())
     selectedUuids.push_back(panel->rowUuids[row]);
@@ -1049,9 +1053,7 @@ bool FixtureEditDialog::ApplyChanges() {
     } else if (i == 9 && gdtfEditorPanel) {
       wxFileName fn(wxString::FromUTF8(PathUtils::PathToUtf8(gdtfPath)));
       table->SetValue(wxVariant(fn.GetFullName()), row, i);
-      if ((size_t)row >= panel->gdtfPaths.size())
-        panel->gdtfPaths.resize(row + 1);
-      panel->gdtfPaths[row] = wxString::FromUTF8(PathUtils::PathToUtf8(gdtfPath));
+      panel->SetGdtfPathForRow(row, wxString::FromUTF8(PathUtils::PathToUtf8(gdtfPath)));
     } else if (i == 2 && gdtfEditorPanel) {
       auto value = gdtfEditorPanel->GetIdentityValue(
           GdtfTypeIdentityField::FixtureTypeName);
@@ -1128,7 +1130,7 @@ bool FixtureEditDialog::ApplyChanges() {
 
   if (gdtfTypeOrModelChanged && !fixtureColorChanged) {
     wxVariant typeVar;
-    table->GetValue(typeVar, row, 2);
+    table->GetValue(typeVar, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
     const std::string currentType = std::string(typeVar.GetString().ToUTF8());
     if (auto dictEntry = GdtfDictionary::Get(currentType)) {
       if (!dictEntry->visualColorHex.empty())
@@ -1144,7 +1146,7 @@ bool FixtureEditDialog::ApplyChanges() {
         FixtureTableColumns::ToIndex(
             FixtureTableColumns::Column::VisualColor));
   }
-  panel->ResyncRows(oldOrder, selectedUuids);
+  panel->RestoreTableSelection(selectedUuids);
   auto updateType = FixtureTablePanel::SceneDataUpdateType::kVisualLabelOnly;
   for (size_t i = 0; i < modifiedColumns.size(); ++i) {
     if (!modifiedColumns[i])

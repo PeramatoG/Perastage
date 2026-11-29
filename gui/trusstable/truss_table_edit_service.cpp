@@ -1,3 +1,4 @@
+#include "table_transform_edit.h"
 #include "layer_identity.h"
 #include "truss_table_edit_service.h"
 
@@ -20,12 +21,6 @@ using TrussColumn = TrussTableColumns::Column;
 // Converts a truss column to its stable model index.
 constexpr int ColumnIndex(TrussColumn column) {
   return TableColumnIndices::ToIndex(column);
-}
-
-// Returns the degree symbol used by rotation cells.
-const wxString &DegreeSymbol() {
-  static const wxString kDegreeSymbol = wxString::FromUTF8("\xC2\xB0");
-  return kDegreeSymbol;
 }
 
 // Normalizes empty position names for load recalculation tracking.
@@ -59,10 +54,17 @@ void TrackUpdatedTruss(const Truss &truss,
 Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                        const std::vector<std::string> &rowUuids,
                        const std::vector<wxString> &modelPaths,
-                       const std::vector<wxString> &symbolPaths) {
+                       const std::vector<wxString> &symbolPaths, int editedColumn) {
   Result result;
   if (!table)
     return result;
+
+  const auto reads = [editedColumn](TrussColumn column) {
+    return editedColumn == wxNOT_FOUND || editedColumn == ColumnIndex(column);
+  };
+  const bool updateDimensions = reads(TrussColumn::Length) ||
+      reads(TrussColumn::Width) || reads(TrussColumn::Height) ||
+      reads(TrussColumn::Weight);
 
   auto &scene = adapter.GetScene();
   const auto distanceUnit = adapter.GetDistanceUnitSystem();
@@ -70,6 +72,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
   const size_t count =
       std::min(static_cast<size_t>(table->GetItemCount()), rowUuids.size());
   std::unordered_map<std::string, Dimensions> dimensionsByType;
+  std::unordered_set<std::string> replacedTypes;
   std::unordered_set<std::string> changedTrussIds;
   bool undoPushed = false;
   const auto pushUndoIfNeeded = [&]() {
@@ -88,88 +91,63 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     Truss next = old;
     wxVariant value;
 
-    table->GetValue(value, row, ColumnIndex(TrussColumn::Name));
-    next.name = std::string(value.GetString().mb_str());
-    table->GetValue(value, row, ColumnIndex(TrussColumn::Layer));
-    layerdomain::PrepareLayerEdit(scene, next, std::string(value.GetString().mb_str()));
-
-    if (row < symbolPaths.size())
-      next.symbolFile = gui::PreserveSceneResourceReferenceForTableSync(
-          scene.basePath, old.symbolFile,
-          std::string(symbolPaths[row].ToUTF8()));
-    else if (row < modelPaths.size())
-      next.symbolFile = gui::PreserveSceneResourceReferenceForTableSync(
-          scene.basePath, old.symbolFile, std::string(modelPaths[row].ToUTF8()));
-    else {
-      table->GetValue(value, row, ColumnIndex(TrussColumn::ModelFile));
-      next.symbolFile = std::string(value.GetString().ToUTF8());
+    if (reads(TrussColumn::Name)) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::Name));
+      next.name = std::string(value.GetString().mb_str());
     }
 
-    if (row < modelPaths.size())
-      next.modelFile = gui::PreserveSceneResourceReferenceForTableSync(
-          scene.basePath, old.modelFile, std::string(modelPaths[row].ToUTF8()),
-          old.symbolFile);
-    else {
-      table->GetValue(value, row, ColumnIndex(TrussColumn::ModelFile));
-      next.modelFile = std::string(value.GetString().ToUTF8());
+    if (reads(TrussColumn::Layer)) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::Layer));
+      layerdomain::PrepareLayerEdit(scene, next, std::string(value.GetString().mb_str()));
     }
 
-    table->GetValue(value, row, ColumnIndex(TrussColumn::HangPosition));
-    next.positionName = std::string(value.GetString().mb_str());
+    if (reads(TrussColumn::ModelFile)) {
+      if (row < symbolPaths.size())
+        next.symbolFile = gui::PreserveSceneResourceReferenceForTableSync(
+            scene.basePath, old.symbolFile,
+            std::string(symbolPaths[row].ToUTF8()));
+      else if (row < modelPaths.size())
+        next.symbolFile = gui::PreserveSceneResourceReferenceForTableSync(
+            scene.basePath, old.symbolFile, std::string(modelPaths[row].ToUTF8()));
+      else {
+        table->GetValue(value, row, ColumnIndex(TrussColumn::ModelFile));
+        next.symbolFile = std::string(value.GetString().ToUTF8());
+      }
 
-    double xMm = old.transform.o[0];
-    double yMm = old.transform.o[1];
-    double zMm = old.transform.o[2];
-    table->GetValue(value, row, ColumnIndex(TrussColumn::PositionX));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(value.GetString().ToUTF8()), distanceUnit))
-      xMm = *parsed;
-    table->GetValue(value, row, ColumnIndex(TrussColumn::PositionY));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(value.GetString().ToUTF8()), distanceUnit))
-      yMm = *parsed;
-    table->GetValue(value, row, ColumnIndex(TrussColumn::PositionZ));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(value.GetString().ToUTF8()), distanceUnit))
-      zMm = *parsed;
-
-    double roll = 0.0;
-    double pitch = 0.0;
-    double yaw = 0.0;
-    const auto readRotation = [&](TrussColumn column, double &rotation) {
-      table->GetValue(value, row, ColumnIndex(column));
-      wxString text = value.GetString();
-      text.Replace(DegreeSymbol(), "");
-      text.ToDouble(&rotation);
-    };
-    readRotation(TrussColumn::Roll, roll);
-    readRotation(TrussColumn::Pitch, pitch);
-    readRotation(TrussColumn::Yaw, yaw);
-
-    const auto currentEuler = MatrixUtils::MatrixToEuler(old.transform);
-    const bool transformChanged =
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[0], xMm, 0.5) ||
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[1], yMm, 0.5) ||
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[2], zMm, 0.5) ||
-        std::abs(static_cast<double>(currentEuler[2]) - roll) > 0.05 ||
-        std::abs(static_cast<double>(currentEuler[1]) - pitch) > 0.05 ||
-        std::abs(static_cast<double>(currentEuler[0]) - yaw) > 0.05;
-    if (transformChanged) {
-      const Matrix rotation = MatrixUtils::EulerToMatrix(
-          static_cast<float>(yaw), static_cast<float>(pitch),
-          static_cast<float>(roll));
-      next.transform = MatrixUtils::ApplyRotationPreservingScale(
-          old.transform, rotation,
-          {static_cast<float>(xMm), static_cast<float>(yMm),
-           static_cast<float>(zMm)});
+      if (row < modelPaths.size())
+        next.modelFile = gui::PreserveSceneResourceReferenceForTableSync(
+            scene.basePath, old.modelFile, std::string(modelPaths[row].ToUTF8()),
+            old.symbolFile);
+      else {
+        table->GetValue(value, row, ColumnIndex(TrussColumn::ModelFile));
+        next.modelFile = std::string(value.GetString().ToUTF8());
+      }
     }
 
-    table->GetValue(value, row, ColumnIndex(TrussColumn::Manufacturer));
-    next.manufacturer = std::string(value.GetString().mb_str());
-    table->GetValue(value, row, ColumnIndex(TrussColumn::Model));
-    next.model = std::string(value.GetString().mb_str());
+    if (reads(TrussColumn::HangPosition)) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::HangPosition));
+      next.positionName = std::string(value.GetString().mb_str());
+    }
+
+    next.transform = gui::ReadTableTransform<TrussColumn>(
+        *table, row, old.transform, distanceUnit, editedColumn);
+    const bool transformChanged = gui::TableTransformChanged(next.transform, old.transform);
+
+    const bool replacementChanged = next.modelFile != old.modelFile ||
+                                    next.symbolFile != old.symbolFile;
+    if (reads(TrussColumn::Manufacturer) || replacementChanged) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::Manufacturer));
+      next.manufacturer = std::string(value.GetString().mb_str());
+    }
+
+    if (reads(TrussColumn::Model) || replacementChanged) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::Model));
+      next.model = std::string(value.GetString().mb_str());
+    }
 
     const auto readDistance = [&](TrussColumn column, float &target) {
+      if (!reads(column) && !replacementChanged)
+        return;
       table->GetValue(value, row, ColumnIndex(column));
       if (const auto parsed = Units::ParseDistanceToMillimeters(
               std::string(value.GetString().ToUTF8()), distanceUnit))
@@ -178,20 +156,24 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     readDistance(TrussColumn::Length, next.lengthMm);
     readDistance(TrussColumn::Width, next.widthMm);
     readDistance(TrussColumn::Height, next.heightMm);
-    table->GetValue(value, row, ColumnIndex(TrussColumn::Weight));
-    if (const auto parsed = Units::ParseWeightToKilograms(
-            std::string(value.GetString().ToUTF8()), weightUnit))
-      next.weightKg = static_cast<float>(*parsed);
+    if (reads(TrussColumn::Weight) || replacementChanged) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::Weight));
+      if (const auto parsed = Units::ParseWeightToKilograms(
+              std::string(value.GetString().ToUTF8()), weightUnit))
+        next.weightKg = static_cast<float>(*parsed);
+    }
 
-    table->GetValue(value, row, ColumnIndex(TrussColumn::Load));
-    const std::string loadText = std::string(value.GetString().ToUTF8());
-    if (loadText.empty()) {
-      next.manualLoadKg = 0.0f;
-      next.hasManualLoadOverride = false;
-    } else if (const auto parsed =
-                   Units::ParseWeightToKilograms(loadText, weightUnit)) {
-      next.manualLoadKg = static_cast<float>(*parsed);
-      next.hasManualLoadOverride = true;
+    if (reads(TrussColumn::Load)) {
+      table->GetValue(value, row, ColumnIndex(TrussColumn::Load));
+      const std::string loadText = std::string(value.GetString().ToUTF8());
+      if (loadText.empty()) {
+        next.manualLoadKg = 0.0f;
+        next.hasManualLoadOverride = false;
+      } else if (const auto parsed =
+                     Units::ParseWeightToKilograms(loadText, weightUnit)) {
+        next.manualLoadKg = static_cast<float>(*parsed);
+        next.hasManualLoadOverride = true;
+      }
     }
 
     const bool weightChanged = !Units::NearlyEqualWeightKilograms(
@@ -231,13 +213,22 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
         scene_node_operations::ApplyExactWorldTransform(
             scene, MvrNodeType::Truss, it->second.uuid,
             requestedWorldTransform);
-      if (!it->second.position.empty())
+      if (hangPositionChanged && !it->second.position.empty())
         scene.positions[it->second.position] = it->second.positionName;
       TrackUpdatedTruss(it->second, changedTrussIds, result);
     }
 
+    if (!updateDimensions && !replacementChanged)
+      continue;
+    const bool physicalChanged =
+        old.lengthMm != next.lengthMm || old.widthMm != next.widthMm ||
+        old.heightMm != next.heightMm || weightChanged;
+    if (editedColumn != wxNOT_FOUND && !replacementChanged && !physicalChanged)
+      continue;
     const Truss &canonicalSource = trussChanged ? it->second : old;
     const std::string key = MakeTypeKey(canonicalSource);
+    if (replacementChanged)
+      replacedTypes.insert(key);
     // Ownership migration must not replace the physical source for a type.
     if (rowChanged || !dimensionsByType.contains(key)) {
       dimensionsByType[key] = {canonicalSource.lengthMm,
@@ -247,7 +238,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     }
   }
 
-  for (size_t row = 0; row < count; ++row) {
+  for (size_t row = 0; !dimensionsByType.empty() && row < count; ++row) {
     auto it = scene.trusses.find(rowUuids[row]);
     if (it == scene.trusses.end())
       continue;
@@ -256,35 +247,45 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
       continue;
 
     const auto &shared = dimensions->second;
-    const bool synchronizedWeightChanged = !Units::NearlyEqualWeightKilograms(
-        it->second.weightKg, shared.weight, 0.001);
-    if (it->second.lengthMm == shared.length &&
-        it->second.widthMm == shared.width &&
-        it->second.heightMm == shared.height && !synchronizedWeightChanged)
+    const bool replaced = replacedTypes.contains(dimensions->first);
+    const bool changedLength = (reads(TrussColumn::Length) || replaced) &&
+                               it->second.lengthMm != shared.length;
+    const bool changedWidth = (reads(TrussColumn::Width) || replaced) &&
+                              it->second.widthMm != shared.width;
+    const bool changedHeight = (reads(TrussColumn::Height) || replaced) &&
+                               it->second.heightMm != shared.height;
+    const bool changedWeight = (reads(TrussColumn::Weight) || replaced) &&
+        !Units::NearlyEqualWeightKilograms(it->second.weightKg, shared.weight, 0.001);
+    if (!changedLength && !changedWidth && !changedHeight && !changedWeight)
       continue;
 
     pushUndoIfNeeded();
     result.anyChanged = true;
-    it->second.lengthMm = shared.length;
-    it->second.widthMm = shared.width;
-    it->second.heightMm = shared.height;
-    it->second.weightKg = shared.weight;
-    if (synchronizedWeightChanged)
-      result.changedWeightPositions.insert(
-          NormalizePositionName(it->second.positionName));
-
-    const wxString length = wxString::Format("%.2f", shared.length / 1000.0f);
-    const wxString width = shared.width > 0.0f
-                               ? wxString::Format("%.2f", shared.width / 1000.0f)
-                               : wxString();
-    const wxString height = shared.height > 0.0f
-                                ? wxString::Format("%.2f", shared.height / 1000.0f)
-                                : wxString();
-    const wxString weight = wxString::Format("%.2f", shared.weight);
-    table->SetValue(wxVariant(length), row, ColumnIndex(TrussColumn::Length));
-    table->SetValue(wxVariant(width), row, ColumnIndex(TrussColumn::Width));
-    table->SetValue(wxVariant(height), row, ColumnIndex(TrussColumn::Height));
-    table->SetValue(wxVariant(weight), row, ColumnIndex(TrussColumn::Weight));
+    const auto setDistance = [&](TrussColumn column, float distance) {
+      const auto text = distance <= 0.0f && column != TrussColumn::Length
+          ? wxString()
+          : wxString::Format("%.2f", Units::DistanceMillimetersToDisplay(distance, distanceUnit));
+      table->SetValue(wxVariant(text), row, ColumnIndex(column));
+    };
+    if (changedLength) {
+      it->second.lengthMm = shared.length;
+      setDistance(TrussColumn::Length, shared.length);
+    }
+    if (changedWidth) {
+      it->second.widthMm = shared.width;
+      setDistance(TrussColumn::Width, shared.width);
+    }
+    if (changedHeight) {
+      it->second.heightMm = shared.height;
+      setDistance(TrussColumn::Height, shared.height);
+    }
+    if (changedWeight) {
+      it->second.weightKg = shared.weight;
+      result.changedWeightPositions.insert(NormalizePositionName(it->second.positionName));
+      const auto text = wxString::Format(
+          "%.2f", Units::WeightKilogramsToDisplay(shared.weight, weightUnit));
+      table->SetValue(wxVariant(text), row, ColumnIndex(TrussColumn::Weight));
+    }
     TrackUpdatedTruss(it->second, changedTrussIds, result);
   }
 

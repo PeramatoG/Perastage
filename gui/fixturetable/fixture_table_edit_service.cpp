@@ -1,3 +1,4 @@
+#include "table_transform_edit.h"
 #include "layer_identity.h"
 #include "fixture_table_edit_service.h"
 #include "fixture_patch_service.h"
@@ -6,7 +7,6 @@
 
 #include "fixture_table_columns.h"
 
-#include "../dataview_edit_commit.h"
 #include "../resource_reference_sync.h"
 #include "consolepanel.h"
 #include "gdtf_fixture_category.h"
@@ -19,18 +19,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <filesystem>
 #include <unordered_map>
 
 namespace FixtureTableEditService {
 
 namespace {
-// Returns the localized degree symbol used by angle cells.
-const wxString &DegreeSymbol() {
-  static const wxString kDegreeSymbol = wxString::FromUTF8("\xC2\xB0");
-  return kDegreeSymbol;
-}
-
 // Presentation-only adapter; Core owns assignment selection and mutation.
 bool ApplyPrimaryPatch(Fixture &fixture, const std::string &requested) {
   const auto result = perastage::patch::SetFixturePrimaryPatch(fixture, requested);
@@ -174,10 +169,17 @@ void ApplyFullRowChanges(
     const std::vector<std::string> &rowUuids,
     const std::vector<wxString> &gdtfPaths,
     const std::unordered_set<std::string> *manualCategoryUuids,
-    std::unordered_set<std::string> *changedWeightPositions, bool logChanges) {
+    std::unordered_set<std::string> *changedWeightPositions, bool logChanges, int editedColumn) {
   auto &scene = adapter.GetScene();
   const auto distanceUnitSystem = adapter.GetDistanceUnitSystem();
   const auto weightUnitSystem = adapter.GetWeightUnitSystem();
+
+  using Column = FixtureTableColumns::Column;
+  const auto reads = [editedColumn](Column column) {
+    return editedColumn == wxNOT_FOUND ||
+           editedColumn == FixtureTableColumns::ToIndex(column);
+  };
+  const bool replacingModel = reads(Column::ModelFile);
 
   SceneUpdateTracking tracking;
 
@@ -194,7 +196,7 @@ void ApplyFullRowChanges(
         manualCategoryUuids &&
         manualCategoryUuids->find(rowUuids[i]) != manualCategoryUuids->end();
 
-    if (i < gdtfPaths.size())
+    if (replacingModel && i < gdtfPaths.size())
       next.gdtfSpec = gui::PreserveSceneResourceReferenceForTableSync(
           scene.basePath, old.gdtfSpec, std::string(gdtfPaths[i].ToUTF8()));
 
@@ -208,178 +210,125 @@ void ApplyFullRowChanges(
       }
     }
     wxVariant v;
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
-    next.instanceName = std::string(v.GetString().ToUTF8());
-
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::FixtureId));
-    next.fixtureId = static_cast<int>(v.GetLong());
-
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Layer));
-    layerdomain::PrepareLayerEdit(scene, next, std::string(v.GetString().ToUTF8()));
-
-    table->GetValue(v, i,
-                    FixtureTableColumns::ToIndex(
-                        FixtureTableColumns::Column::HangPosition));
-    next.positionName = std::string(v.GetString().ToUTF8());
-
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe));
-    long uni = v.GetLong();
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel));
-    long ch = v.GetLong();
-
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
-    next.typeName = std::string(v.GetString().ToUTF8());
-
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Mode));
-    next.gdtfMode = std::string(v.GetString().ToUTF8());
-
-    const auto requestedPatch = uni > 0 && ch > 0
-        ? wxString::Format("%ld.%ld", uni, ch).ToStdString() : std::string{};
-    if (requestedPatch != old.address && !ApplyPrimaryPatch(next, requestedPatch)) {
-      RestorePatchCells(table, i, old);
-      continue;
+    if (reads(Column::Name)) {
+      table->GetValue(
+          v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
+      next.instanceName = std::string(v.GetString().ToUTF8());
     }
 
-    double xMm = old.transform.o[0];
-    double yMm = old.transform.o[1];
-    double zMm = old.transform.o[2];
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::PositionX));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(v.GetString().ToUTF8()), distanceUnitSystem);
-        parsed.has_value())
-      xMm = *parsed;
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::PositionY));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(v.GetString().ToUTF8()), distanceUnitSystem);
-        parsed.has_value())
-      yMm = *parsed;
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::PositionZ));
-    if (const auto parsed = Units::ParseDistanceToMillimeters(
-            std::string(v.GetString().ToUTF8()), distanceUnitSystem);
-        parsed.has_value())
-      zMm = *parsed;
-
-    double roll = 0, pitch = 0, yaw = 0;
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Roll));
-    {
-      wxString s = v.GetString();
-      if (!DegreeSymbol().empty())
-        s.Replace(DegreeSymbol(), "");
-      s.ToDouble(&roll);
-    }
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Pitch));
-    {
-      wxString s = v.GetString();
-      if (!DegreeSymbol().empty())
-        s.Replace(DegreeSymbol(), "");
-      s.ToDouble(&pitch);
-    }
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Yaw));
-    {
-      wxString s = v.GetString();
-      if (!DegreeSymbol().empty())
-        s.Replace(DegreeSymbol(), "");
-      s.ToDouble(&yaw);
+    if (reads(Column::FixtureId)) {
+      table->GetValue(
+          v, i,
+          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::FixtureId));
+      next.fixtureId = static_cast<int>(v.GetLong());
     }
 
-    const auto currentEuler = MatrixUtils::MatrixToEuler(old.transform);
-    const bool transformChanged =
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[0], xMm, 0.5) ||
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[1], yMm, 0.5) ||
-        !Units::NearlyEqualDistanceMillimeters(old.transform.o[2], zMm, 0.5) ||
-        std::abs(static_cast<double>(currentEuler[2]) - roll) > 0.05 ||
-        std::abs(static_cast<double>(currentEuler[1]) - pitch) > 0.05 ||
-        std::abs(static_cast<double>(currentEuler[0]) - yaw) > 0.05;
-
-    if (transformChanged) {
-      Matrix rot = MatrixUtils::EulerToMatrix(static_cast<float>(yaw),
-                                              static_cast<float>(pitch),
-                                              static_cast<float>(roll));
-      next.transform = MatrixUtils::ApplyRotationPreservingScale(
-          old.transform, rot,
-          {static_cast<float>(xMm), static_cast<float>(yMm),
-           static_cast<float>(zMm)});
+    if (reads(Column::Layer)) {
+      table->GetValue(
+          v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Layer));
+      layerdomain::PrepareLayerEdit(scene, next, std::string(v.GetString().ToUTF8()));
     }
 
-    table->GetValue(
-        v, i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Power));
-    double pw = 0.0;
-    const bool validPower = v.GetString().ToDouble(&pw) && std::isfinite(pw) && pw >= 0;
-    if (validPower)
-      next.powerConsumptionW = static_cast<float>(pw);
-    const bool powerChanged = old.powerConsumptionW != next.powerConsumptionW ||
-                              (!old.HasPlanningPower() && validPower);
+    if (reads(Column::HangPosition)) {
+      table->GetValue(v, i,
+                      FixtureTableColumns::ToIndex(
+                          FixtureTableColumns::Column::HangPosition));
+      next.positionName = std::string(v.GetString().ToUTF8());
+    }
 
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Weight));
-    const float previousWeightKg = next.weightKg;
-    if (const auto parsedWeightKg = Units::ParseWeightToKilograms(
-            std::string(v.GetString().ToUTF8()), weightUnitSystem);
-        parsedWeightKg.has_value()) {
-      next.weightKg = static_cast<float>(*parsedWeightKg);
+    if (reads(Column::Universe) || reads(Column::Channel)) {
+      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Universe));
+      const long universe = v.GetLong();
+      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Channel));
+      const long channel = v.GetLong();
+      const auto requestedPatch = universe > 0 && channel > 0
+          ? wxString::Format("%ld.%ld", universe, channel).ToStdString()
+          : std::string{};
+      if (requestedPatch != old.address && !ApplyPrimaryPatch(next, requestedPatch)) {
+        RestorePatchCells(table, i, old);
+        continue;
+      }
+    }
+    if (reads(Column::Type) || replacingModel) {
+      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Type));
+      next.typeName = std::string(v.GetString().ToUTF8());
+    }
+    if (reads(Column::Mode) || replacingModel) {
+      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Mode));
+      next.gdtfMode = std::string(v.GetString().ToUTF8());
+    }
+
+    next.transform = gui::ReadTableTransform<FixtureTableColumns::Column>(
+        *table, i, old.transform, distanceUnitSystem, editedColumn);
+    const bool transformChanged = gui::TableTransformChanged(next.transform, old.transform);
+
+    const bool changingMode = reads(Column::Mode) || replacingModel;
+    bool powerChanged = false;
+    if (reads(Column::Power) || changingMode) {
+      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Power));
+      double power;
+      if (v.GetString().ToDouble(&power) && std::isfinite(power) && power >= 0 &&
+          power <= std::numeric_limits<float>::max()) {
+        powerChanged = old.powerConsumptionW != static_cast<float>(power) ||
+                       !old.HasPlanningPower();
+        next.powerConsumptionW = static_cast<float>(power);
+      }
+    }
+    if (reads(Column::Weight) || changingMode) {
+      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Weight));
+      if (const auto parsed = Units::ParseWeightToKilograms(
+              std::string(v.GetString().ToUTF8()), weightUnitSystem))
+        next.weightKg = static_cast<float>(*parsed);
     }
     const bool weightChanged = !Units::NearlyEqualWeightKilograms(
-        previousWeightKg, next.weightKg, 0.001);
+        old.weightKg, next.weightKg, 0.001);
     if (powerChanged) next.SetPlanningPowerOverride(next.powerConsumptionW);
     if (weightChanged) {
       next.physicalPropertiesSource = FixturePhysicalPropertiesSource::Manual;
       next.physicalPropertiesDirty = true;
     }
 
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category));
-    next.category = GdtfFixtureCategory::NormalizeCategory(
-        std::string(v.GetString().ToUTF8()));
-    if (!next.category.empty() &&
-        (forceManualCategory || next.category != old.category)) {
-      next.categorySource = GdtfFixtureCategory::kManualSource;
-      next.categorySourceReason.clear();
+    if (reads(Column::Category) || replacingModel) {
+      table->GetValue(
+          v, i,
+          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category));
+      next.category = GdtfFixtureCategory::NormalizeCategory(
+          std::string(v.GetString().ToUTF8()));
+      if (!next.category.empty() &&
+          (forceManualCategory || next.category != old.category)) {
+        next.categorySource = GdtfFixtureCategory::kManualSource;
+        next.categorySourceReason.clear();
+      }
     }
 
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::VisualColor));
-    if (v.GetType() == "wxDataViewIconText") {
-      wxDataViewIconText icon;
-      icon << v;
-      wxString txt = icon.GetText();
-      if (!txt.IsEmpty())
-        next.visualColorHex = std::string(txt.ToUTF8());
-      else
-        next.visualColorHex.clear();
-    } else {
-      next.visualColorHex = std::string(v.GetString().ToUTF8());
+    if (reads(Column::VisualColor) || replacingModel) {
+      table->GetValue(
+          v, i,
+          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::VisualColor));
+      if (v.GetType() == "wxDataViewIconText") {
+        wxDataViewIconText icon;
+        icon << v;
+        wxString txt = icon.GetText();
+        if (!txt.IsEmpty())
+          next.visualColorHex = std::string(txt.ToUTF8());
+        else
+          next.visualColorHex.clear();
+      } else {
+        next.visualColorHex = std::string(v.GetString().ToUTF8());
+      }
     }
-    table->GetValue(
-        v, i,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::MvrColor));
-    if (v.GetType() == "wxDataViewIconText") {
-      wxDataViewIconText icon;
-      icon << v;
-      next.mvrFixtureColorHex = std::string(icon.GetText().ToUTF8());
-    } else {
-      next.mvrFixtureColorHex = std::string(v.GetString().ToUTF8());
+
+    if (reads(Column::MvrColor)) {
+      table->GetValue(
+          v, i,
+          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::MvrColor));
+      if (v.GetType() == "wxDataViewIconText") {
+        wxDataViewIconText icon;
+        icon << v;
+        next.mvrFixtureColorHex = std::string(icon.GetText().ToUTF8());
+      } else {
+        next.mvrFixtureColorHex = std::string(v.GetString().ToUTF8());
+      }
     }
 
     const bool fixtureChanged =
@@ -418,7 +367,7 @@ void ApplyFullRowChanges(
       GdtfDictionary::UpdateCategoryForFile(next.typeName, next.gdtfSpec,
                                             next.category);
     }
-    if (!it->second.position.empty())
+    if (old.positionName != next.positionName && !it->second.position.empty())
       scene.positions[it->second.position] = it->second.positionName;
 
     TrackUpdatedFixture(it->second, tracking, logChanges);
@@ -691,18 +640,12 @@ void UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
 void UpdatePatchForRows(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                         const std::vector<std::string> &rowUuids,
                         bool logChanges) {
-  // Ensure in-place cell editors commit pending values before reading table
-  // rows.
-  if (table)
-    DataViewEditCommit::CommitPendingEdit(table);
   ApplyPatchChanges(adapter, table, rowUuids, logChanges);
 }
 
 void UpdateAppearanceForRows(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                              const std::vector<std::string> &rowUuids,
                              bool logChanges) {
-  if (table)
-    DataViewEditCommit::CommitPendingEdit(table);
   ApplyAppearanceChanges(adapter, table, rowUuids, logChanges);
 }
 
@@ -711,8 +654,6 @@ void UpdateCategoryForRows(
     const std::vector<std::string> &rowUuids,
     const std::unordered_set<std::string> *manualCategoryUuids,
     bool logChanges) {
-  if (table)
-    DataViewEditCommit::CommitPendingEdit(table);
   ApplyCategoryChanges(adapter, table, rowUuids, manualCategoryUuids,
                        logChanges);
 }
@@ -723,8 +664,6 @@ void UpdateCategoryForRows(
     const std::vector<unsigned int> &targetRows,
     const std::unordered_set<std::string> *manualCategoryUuids,
     bool logChanges) {
-  if (table)
-    DataViewEditCommit::CommitPendingEdit(table);
   ApplyCategoryChanges(adapter, table, rowUuids, manualCategoryUuids,
                        logChanges, &targetRows);
 }
@@ -734,18 +673,14 @@ void UpdateFullRowData(
     const std::vector<std::string> &rowUuids,
     const std::vector<wxString> &gdtfPaths,
     const std::unordered_set<std::string> *manualCategoryUuids,
-    std::unordered_set<std::string> *changedWeightPositions, bool logChanges) {
-  if (table)
-    DataViewEditCommit::CommitPendingEdit(table);
+    std::unordered_set<std::string> *changedWeightPositions, bool logChanges, int editedColumn) {
   ApplyFullRowChanges(adapter, table, rowUuids, gdtfPaths, manualCategoryUuids,
-                      changedWeightPositions, logChanges);
+                      changedWeightPositions, logChanges, editedColumn);
 }
 
 void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,
                       const std::vector<int> &selectedRows, bool logChanges) {
-  if (table)
-    DataViewEditCommit::CommitPendingEdit(table);
 
   auto &scene = adapter.GetScene();
   SceneUpdateTracking tracking;

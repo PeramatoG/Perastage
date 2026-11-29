@@ -15,6 +15,9 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "dataview_edit_commit.h"
+#include "columnutils.h"
+#include "dataview_item_identity.h"
 #include "layer_identity.h"
 #include "fixturetablepanel.h"
 #include "fixturetable/fixture_table_highlight_event.h"
@@ -73,14 +76,12 @@ namespace {
 // Converts UUID selection order into the current row indexes for row-based edits.
 std::vector<int> BuildRowsFromSelectionOrderUuids(
     const std::vector<std::string> &selectionOrderUuids,
-    const std::vector<std::string> &rowUuids) {
+    const gui::StableDataViewIdentityIndex &identityIndex) {
   std::vector<int> rows;
   rows.reserve(selectionOrderUuids.size());
-  for (const auto &uuid : selectionOrderUuids) {
-    auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-    if (pos != rowUuids.end())
-      rows.push_back(static_cast<int>(pos - rowUuids.begin()));
-  }
+  for (const auto &uuid : selectionOrderUuids)
+    if (const auto row = identityIndex.ModelRowForUuid(uuid))
+      rows.push_back(static_cast<int>(*row));
   return rows;
 }
 
@@ -241,10 +242,7 @@ FixtureTablePanel::FixtureTablePanel(wxWindow *parent,
       this, table,
       [this](const wxDataViewItem &item) { return UuidForItem(item); },
       [this](const std::string &uuid) {
-        auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-        if (pos == rowUuids.end())
-          return wxDataViewItem();
-        return table->RowToItem(static_cast<unsigned int>(pos - rowUuids.begin()));
+        return gui::ItemForUuid(*table, identityIndex, uuid);
       },
       [this]() { SyncSelectionFromTable(); },
       [this]() { UpdateSelectionHighlight(); });
@@ -323,17 +321,15 @@ void FixtureTablePanel::ReloadData() {
   columnLabels[FixtureTableColumns::ToIndex(
       FixtureTableColumns::Column::Weight)] =
       ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
-  for (size_t i = 0; i < columnLabels.size(); ++i) {
-    if (auto *column = table->GetColumn(static_cast<unsigned int>(i)))
-      column->SetTitle(columnLabels[i]);
-  }
+  ColumnUtils::SetModelTitles(*table, columnLabels);
+
+  wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+  identityIndex.Clear();
 
   store->DeleteAllItems();
   gdtfPaths.clear();
   rowUuids.clear();
-  rowUuidByKey.clear();
-  gdtfPathByKey.clear();
-  nextRowKey = 1;
+
 
   const auto &fixtures =
       guiConfigServices->LegacyConfigManager().GetScene().fixtures;
@@ -476,8 +472,9 @@ void FixtureTablePanel::ReloadData() {
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     rowUuids.push_back(uuid);
-    rowUuidByKey[rowKey] = uuid;
-    gdtfPathByKey[rowKey] = gdtfFull;
+    identityIndex.Add(rowKey, uuid, {std::string(gdtfFull.ToUTF8()), {}});
+    identityIndex.SetModelRow(rowKey, static_cast<unsigned>(rowUuids.size() - 1));
+    rowUuids.back() = identityIndex.UuidForKey(rowKey);
   }
 
   if (Viewer3DPanel::Instance())
@@ -497,12 +494,13 @@ void FixtureTablePanel::ReloadData() {
 // Handles context-menu editing actions and only applies scene updates when data
 // actually changes.
 void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
+  const auto generation = identityIndex.Generation();
   if (deferredSelectionGuard)
-    deferredSelectionGuard->NotifyItemActivated(event.GetItem(), event.GetColumn());
+    deferredSelectionGuard->NotifyItemActivated(event.GetItem(), ColumnUtils::ModelIndex(event));
   wxDataViewItem item = event.GetItem();
-  int col = event.GetColumn();
+  int col = ColumnUtils::ModelIndex(event);
   const auto namedColumn = FixtureTableColumns::FromIndex(col);
-  if (!item.IsOk() || !namedColumn ||
+  if (UuidForItem(item).empty() || !namedColumn ||
       static_cast<size_t>(col) >= columnLabels.size())
     return;
 
@@ -517,7 +515,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     if (!uuid.empty())
       selectedUuids.push_back(uuid);
   }
-  std::vector<std::string> oldOrder = rowUuids;
+
 
   // Model file column opens file dialog
   if (col ==
@@ -527,7 +525,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("fixtures"));
     wxFileDialog fdlg(this, _("Select GDTF file"), fixDir, wxEmptyString, "*.gdtf",
                       wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-    if (fdlg.ShowModal() == wxID_OK) {
+    if (fdlg.ShowModal() == wxID_OK && identityIndex.Generation() == generation) {
       wxString path = fdlg.GetPath();
       float w = 0.0f, p = 0.0f;
       std::string pathUtf8(path.ToUTF8());
@@ -663,13 +661,13 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
     if (!changed)
       return;
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
     const auto updateType =
         CombineUpdateTypes(UpdateTypeForColumn(FixtureTableColumns::ToIndex(
                                FixtureTableColumns::Column::ModelFile)),
                            UpdateTypeForColumn(FixtureTableColumns::ToIndex(
                                FixtureTableColumns::Column::Power)));
-    UpdateSceneData(true, updateType);
+    UpdateSceneData(true, updateType, nullptr, col);
     RefreshViewersForFixtureUpdate(updateType);
     return;
   }
@@ -694,17 +692,12 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
       choices.push_back(wxString::FromUTF8(m));
 
     wxSingleChoiceDialog dlg(this, _("Select DMX mode"), _("DMX Mode"), choices);
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
 
     wxString sel = dlg.GetStringSelection();
 
-    wxDataViewItemArray modeSelections;
-    table->GetSelections(modeSelections);
-    if (modeSelections.empty())
-      modeSelections.push_back(item);
-
-    for (const auto &itSel : modeSelections) {
+    for (const auto &itSel : selections) {
       int sr = table->ItemToRow(itSel);
       if (sr == wxNOT_FOUND)
         continue;
@@ -725,13 +718,13 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
     ApplyModeForGdtf(gdtfPath, sel);
 
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
     const auto updateType =
         CombineUpdateTypes(UpdateTypeForColumn(FixtureTableColumns::ToIndex(
                                FixtureTableColumns::Column::Mode)),
                            UpdateTypeForColumn(FixtureTableColumns::ToIndex(
                                FixtureTableColumns::Column::ChannelCount)));
-    UpdateSceneData(true, updateType);
+    UpdateSceneData(true, updateType, nullptr, col);
     RefreshViewersForFixtureUpdate(updateType);
     return;
   }
@@ -743,7 +736,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     for (const auto &n : layers)
       choices.push_back(wxString::FromUTF8(n));
     wxSingleChoiceDialog dlg(this, _("Select layer"), _("Layer"), choices);
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
     wxString sel = dlg.GetStringSelection();
     wxString val =
@@ -755,7 +748,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
     PropagateTypeValues(selections, col);
     const auto updateType = UpdateTypeForColumn(col);
-    UpdateSceneData(true, updateType);
+    UpdateSceneData(true, updateType, nullptr, col);
     return;
   }
 
@@ -774,7 +767,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         vCh, r,
         FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel));
     AddressDialog dlg(this, vUni.GetLong(), vCh.GetLong());
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
 
     int newUni = dlg.GetUniverse();
@@ -796,7 +789,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
     auto orderedRows = FixtureTableEditService::BuildOrderedRows(
         selectedRows,
-        BuildRowsFromSelectionOrderUuids(selectionOrderUuids, rowUuids));
+        BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
 
     std::vector<int> counts;
     counts.reserve(orderedRows.size());
@@ -824,13 +817,13 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
           FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel));
     }
 
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
     const auto updateType =
         CombineUpdateTypes(UpdateTypeForColumn(FixtureTableColumns::ToIndex(
                                FixtureTableColumns::Column::Universe)),
                            UpdateTypeForColumn(FixtureTableColumns::ToIndex(
                                FixtureTableColumns::Column::Channel)));
-    UpdateSceneData(true, updateType);
+    UpdateSceneData(true, updateType, nullptr, col);
     RefreshViewersForFixtureUpdate(updateType);
     return;
   }
@@ -854,7 +847,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
       if (sel != wxNOT_FOUND)
         dlg.SetSelection(sel);
     }
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
     const wxString value = dlg.GetStringSelection();
     std::unordered_set<std::string> selectedTypes;
@@ -916,7 +909,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         continue;
       if (itFixture->second.categorySource ==
           GdtfFixtureCategory::kAutoFallbackSource) {
-        store->SetCellTextColour(row, 18, *wxRED);
+        store->SetCellTextColour(row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category), *wxRED);
       }
     }
     return;
@@ -934,7 +927,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     wxColour initial(current.GetString());
     data.SetColour(initial);
     wxColourDialog cdlg(this, &data);
-    if (cdlg.ShowModal() != wxID_OK)
+    if (cdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
     wxColour selCol = cdlg.GetColourData().GetColour();
     wxString value = selCol.GetAsString(wxC2S_HTML_SYNTAX);
@@ -956,9 +949,9 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
     if (isVisualColor)
       PropagateTypeValues(selections, col);
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
     const auto updateType = UpdateTypeForColumn(col);
-    UpdateSceneData(true, updateType);
+    UpdateSceneData(true, updateType, nullptr, col);
     RefreshViewersForFixtureUpdate(updateType);
     return;
   }
@@ -972,18 +965,20 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
 
     HangPositionDialogResult result;
-    if (!ShowHangPositionDialog(this, current.GetString(), &result))
+    if (!ShowHangPositionDialog(this, guiConfigServices->LegacyConfigManager().GetScene(),
+                                current.GetString(), &result) ||
+        identityIndex.Generation() != generation)
       return;
     ApplySharedHangPositionChanges(result, true, selectedRows, false, {}, false,
                                     {});
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
     RefreshViewersForFixtureUpdate(SceneDataUpdateType::kMetadataOnly);
     return;
   }
 
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-  if (dlg.ShowModal() != wxID_OK)
+  if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
     return;
 
   wxString raw = dlg.GetValue();
@@ -1084,7 +1079,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
         auto orderedRows = FixtureTableEditService::BuildOrderedRows(
             selectedRows,
-            BuildRowsFromSelectionOrderUuids(selectionOrderUuids, rowUuids));
+            BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
 
         for (size_t i = 0; i < orderedRows.size(); ++i) {
           long val = v1;
@@ -1153,7 +1148,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
         auto orderedRows = FixtureTableEditService::BuildOrderedRows(
             selectedRows,
-            BuildRowsFromSelectionOrderUuids(selectionOrderUuids, rowUuids));
+            BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
 
         for (size_t i = 0; i < orderedRows.size(); ++i) {
           wxString newName =
@@ -1177,7 +1172,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   }
   PropagateTypeValues(selections, col);
   const SceneDataUpdateType updateType = UpdateTypeForColumn(col);
-  ResyncRows(oldOrder, selectedUuids);
+  RestoreTableSelection(selectedUuids);
   if (col == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name)) {
     std::vector<int> selectedRows;
     selectedRows.reserve(selections.size());
@@ -1190,7 +1185,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     FixtureTableEditService::ApplyNameChanges(adapter, table, rowUuids,
                                               selectedRows, true);
   } else {
-    UpdateSceneData(true, updateType);
+    UpdateSceneData(true, updateType, nullptr, col);
   }
   RefreshViewersForFixtureUpdate(updateType);
 }
@@ -1269,7 +1264,7 @@ std::vector<std::string> FixtureTablePanel::GetSelectedUuids() const {
 // Selects rows matching the provided fixture UUID list.
 void FixtureTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
                                      bool notifySelectionChanged) {
-  RebuildRowCachesFromRowKeys();
+
   std::unique_ptr<wxEventBlocker> selectionBlocker;
   if (!notifySelectionChanged)
     selectionBlocker = std::make_unique<wxEventBlocker>(
@@ -1278,9 +1273,8 @@ void FixtureTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
   selectionOrderUuids.clear();
   std::vector<bool> selectedRows(table->GetItemCount(), false);
   for (const auto &u : uuids) {
-    auto pos = std::find(rowUuids.begin(), rowUuids.end(), u);
-    if (pos != rowUuids.end()) {
-      int row = static_cast<int>(pos - rowUuids.begin());
+    if (const auto modelRow = identityIndex.ModelRowForUuid(u)) {
+      const int row = static_cast<int>(*modelRow);
       table->SelectRow(row);
       selectionOrderUuids.push_back(u);
       if (row >= 0 && static_cast<size_t>(row) < selectedRows.size())
@@ -1294,7 +1288,7 @@ void FixtureTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
 void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
-  RebuildRowCachesFromRowKeys();
+
   wxDataViewItemArray selections;
   table->GetSelections(selections);
   if (selections.empty())
@@ -1305,8 +1299,6 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
     cfg.PushUndoState("delete fixture");
   cfg.SetSelectedFixtures({});
 
-  std::vector<std::string> oldOrder = rowUuids;
-  std::vector<wxString> oldPaths = gdtfPaths;
 
   std::vector<int> rows;
   rows.reserve(selections.size());
@@ -1325,17 +1317,21 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
       removalTargets.push_back({MvrNodeType::Fixture, rowUuids[r]});
   }
   scene_node_operations::RemoveNodes(scene, removalTargets);
-  for (int r : rows) {
-    if ((size_t)r < rowUuids.size()) {
-      wxDataViewItem rowItem = table->RowToItem(static_cast<unsigned int>(r));
-      const wxUIntPtr rowKey = store->GetItemData(rowItem);
-      rowUuids.erase(rowUuids.begin() + r);
-      if ((size_t)r < gdtfPaths.size())
-        gdtfPaths.erase(gdtfPaths.begin() + r);
-      rowUuidByKey.erase(rowKey);
-      gdtfPathByKey.erase(rowKey);
-      store->DeleteItem(r);
+  {
+    wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+    identityIndex.ClearModelRows();
+    for (int r : rows) {
+      if ((size_t)r < rowUuids.size()) {
+        wxDataViewItem rowItem = table->RowToItem(static_cast<unsigned int>(r));
+        const wxUIntPtr rowKey = gui::StableItemKey(*table, rowItem);
+        rowUuids.erase(rowUuids.begin() + r);
+        if ((size_t)r < gdtfPaths.size())
+          gdtfPaths.erase(gdtfPaths.begin() + r);
+        identityIndex.RemoveKey(rowKey);
+        store->DeleteItem(r);
+      }
     }
+    RebuildRowCachesFromRowKeys();
   }
 
   RunValidationHighlights(SceneDataUpdateType::kGeneral);
@@ -1366,7 +1362,7 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
     RiggingPanel::Instance()->RefreshData();
 
   selectionOrderUuids.clear();
-  ResyncRows(oldOrder, {}, &oldPaths);
+  RestoreTableSelection({});
 }
 
 // Commits inline cell edits and propagates resulting scene updates.
@@ -1427,9 +1423,9 @@ void FixtureTablePanel::UpdateHoverTooltip(const wxPoint &position) {
   wxString tooltip;
   if (item.IsOk() && column) {
     int row = table->ItemToRow(item);
-    int modelColumn = column->GetModelColumn();
+    int modelColumn = ColumnUtils::ModelIndex(*table, column);
     if (IsRedCell(store, row, modelColumn)) {
-      if (modelColumn == 18 && row >= 0 &&
+      if (modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category) && row >= 0 &&
           static_cast<size_t>(row) < rowUuids.size()) {
         const auto &fixtures =
             guiConfigServices->LegacyConfigManager().GetScene().fixtures;
@@ -1437,7 +1433,8 @@ void FixtureTablePanel::UpdateHoverTooltip(const wxPoint &position) {
         if (it != fixtures.end())
           tooltip = BuildCategoryFallbackTooltip(it->second);
       } else {
-        if ((modelColumn == 5 || modelColumn == 6) && row >= 0 &&
+        if ((modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe) ||
+             modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel)) && row >= 0 &&
             static_cast<size_t>(row) < rowUuids.size()) {
           const auto found = patchWarnings.find(rowUuids[row]);
           if (found != patchWarnings.end()) tooltip = found->second;
@@ -1464,7 +1461,7 @@ void FixtureTablePanel::OnSelectionChanged(wxDataViewEvent &evt) {
 
 // Synchronizes selected table rows with the shared scene selection state.
 void FixtureTablePanel::SyncSelectionFromTable() {
-  RebuildRowCachesFromRowKeys();
+
   const selection::Origin origin = selection::CurrentOrigin();
   if (origin == selection::Origin::Viewer2D ||
       origin == selection::Origin::Viewer3D) {
@@ -1474,30 +1471,22 @@ void FixtureTablePanel::SyncSelectionFromTable() {
 
   wxDataViewItemArray selections;
   table->GetSelections(selections);
-  std::vector<int> currentRows;
-  currentRows.reserve(selections.size());
-  for (const auto &it : selections) {
-    int r = table->ItemToRow(it);
-    if (r != wxNOT_FOUND && (size_t)r < rowUuids.size()) {
-      currentRows.push_back(r);
-    }
-  }
   std::vector<std::string> currentUuids;
-  currentUuids.reserve(currentRows.size());
-  for (int rowIndex : currentRows) {
-    if (rowIndex >= 0 && static_cast<size_t>(rowIndex) < rowUuids.size())
-      currentUuids.push_back(rowUuids[static_cast<size_t>(rowIndex)]);
+  currentUuids.reserve(selections.size());
+  for (const auto &item : selections) {
+    if (auto uuid = UuidForItem(item); !uuid.empty())
+      currentUuids.push_back(std::move(uuid));
   }
 
-  // Preserve selection order by UUID so table sorting cannot retarget it by row.
+  // Preserve the user's chronology for items that are still selected.
+  std::unordered_set<std::string> unrecorded(currentUuids.begin(), currentUuids.end());
   std::vector<std::string> orderedUuids;
+  orderedUuids.reserve(currentUuids.size());
   for (const auto &uuid : selectionOrderUuids)
-    if (std::find(currentUuids.begin(), currentUuids.end(), uuid) !=
-        currentUuids.end())
+    if (unrecorded.erase(uuid))
       orderedUuids.push_back(uuid);
   for (const auto &uuid : currentUuids)
-    if (std::find(orderedUuids.begin(), orderedUuids.end(), uuid) ==
-        orderedUuids.end())
+    if (unrecorded.erase(uuid))
       orderedUuids.push_back(uuid);
   selectionOrderUuids = orderedUuids;
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
@@ -1556,11 +1545,9 @@ void FixtureTablePanel::UpdatePositionValues(
     wxString posY = wxString::Format("%.3f", posArr[1] / 1000.0f);
     wxString posZ = wxString::Format("%.3f", posArr[2] / 1000.0f);
 
-    auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-    if (pos == rowUuids.end())
-      continue;
-
-    int row = static_cast<int>(pos - rowUuids.begin());
+    const auto modelRow = identityIndex.ModelRowForUuid(uuid);
+    if (!modelRow) continue;
+    const int row = static_cast<int>(*modelRow);
     table->SetValue(
         wxVariant(posX), row,
         FixtureTableColumns::ToIndex(FixtureTableColumns::Column::PositionX));
@@ -1581,11 +1568,9 @@ void FixtureTablePanel::ApplyPositionValueUpdates(
 
   wxWindowUpdateLocker locker(table);
   for (const auto &update : updates) {
-    auto pos = std::find(rowUuids.begin(), rowUuids.end(), update.uuid);
-    if (pos == rowUuids.end())
-      continue;
-
-    int row = static_cast<int>(pos - rowUuids.begin());
+    const auto modelRow = identityIndex.ModelRowForUuid(update.uuid);
+    if (!modelRow) continue;
+    const int row = static_cast<int>(*modelRow);
     table->SetValue(
         wxVariant(wxString::FromUTF8(update.posX)), row,
         FixtureTableColumns::ToIndex(FixtureTableColumns::Column::PositionX));
@@ -1611,7 +1596,12 @@ void FixtureTablePanel::PropagateTypeValues(
 // dependents.
 void FixtureTablePanel::UpdateSceneData(
     bool logChanges, SceneDataUpdateType updateType,
-    const std::vector<unsigned int> *targetRows) {
+    const std::vector<unsigned int> *targetRows, int editedColumn) {
+  wxRecursionGuard guard(writingTableEdits);
+  if (guard.IsInside()) return;
+  const auto generation = identityIndex.Generation();
+  DataViewEditCommit::CommitPendingEdit(table);
+  if (identityIndex.Generation() != generation) return;
 
   ConfigManagerSceneAdapter adapter;
   std::unordered_set<std::string> changedWeightPositions;
@@ -1638,7 +1628,7 @@ void FixtureTablePanel::UpdateSceneData(
   default:
     FixtureTableEditService::UpdateFullRowData(
         adapter, table, rowUuids, gdtfPaths, &manualCategoryUuidsPending,
-        &changedWeightPositions, logChanges);
+        &changedWeightPositions, logChanges, editedColumn);
     break;
   }
   manualCategoryUuidsPending.clear();
@@ -1748,7 +1738,7 @@ void FixtureTablePanel::HighlightDuplicateFixtureIds() {
   for (const auto &it : idRows) {
     if (it.second.size() > 1) {
       for (unsigned r : it.second)
-        store->SetCellTextColour(r, 0, *wxRED);
+        store->SetCellTextColour(r, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::FixtureId), *wxRED);
     }
   }
 }
@@ -1797,35 +1787,16 @@ void FixtureTablePanel::HighlightAutoFallbackCategories() {
 
     const Fixture &fixture = it->second;
     if (fixture.categorySource == GdtfFixtureCategory::kAutoFallbackSource) {
-      store->SetCellTextColour(i, 18, *wxRED);
+      store->SetCellTextColour(i, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category), *wxRED);
     }
   }
 }
 
-// Reconciles displayed rows with current scene fixture ordering and keys.
-void FixtureTablePanel::ResyncRows(
-    const std::vector<std::string> &oldOrder,
-    const std::vector<std::string> &selectedUuids,
-    const std::vector<wxString> *oldPaths) {
-  (void)oldOrder;
-  (void)oldPaths;
-  RebuildRowCachesFromRowKeys();
-  selectionOrderUuids.clear();
-  selectionOrderUuids.reserve(selectedUuids.size());
-  for (const auto &uuid : selectedUuids) {
-    if (std::find(rowUuids.begin(), rowUuids.end(), uuid) != rowUuids.end())
-      selectionOrderUuids.push_back(uuid);
-  }
-
-  {
-    wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
-    table->UnselectAll();
-    for (const auto &uuid : selectedUuids) {
-      auto pos = std::find(rowUuids.begin(), rowUuids.end(), uuid);
-      if (pos != rowUuids.end())
-        table->SelectRow(static_cast<int>(pos - rowUuids.begin()));
-    }
-  }
+// Restores selection by UUID while retaining fixture selection chronology.
+void FixtureTablePanel::RestoreTableSelection(
+    const std::vector<std::string> &selectedUuids) {
+  selectionOrderUuids = identityIndex.PruneExistingUuids(selectedUuids);
+  gui::RestoreTableSelection(*table, identityIndex, selectionOrderUuids);
   UpdateSelectionHighlight();
 }
 
@@ -1839,13 +1810,11 @@ void FixtureTablePanel::RebuildRowCachesFromRowKeys() {
   gdtfPaths.assign(count, wxString());
   for (unsigned int row = 0; row < count; ++row) {
     wxDataViewItem item = table->RowToItem(row);
-    const wxUIntPtr rowKey = store->GetItemData(item);
-    auto uuidIt = rowUuidByKey.find(rowKey);
-    if (uuidIt != rowUuidByKey.end())
-      rowUuids[row] = uuidIt->second;
-    auto pathIt = gdtfPathByKey.find(rowKey);
-    if (pathIt != gdtfPathByKey.end())
-      gdtfPaths[row] = pathIt->second;
+    const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+    rowUuids[row] = identityIndex.UuidForKey(rowKey);
+    identityIndex.SetModelRow(rowKey, row);
+    if (const auto *metadata = identityIndex.MetadataForKey(rowKey))
+      gdtfPaths[row] = wxString::FromUTF8(metadata->modelPath);
   }
 }
 
@@ -1853,11 +1822,8 @@ void FixtureTablePanel::RebuildRowCachesFromRowKeys() {
 std::string FixtureTablePanel::UuidForItem(const wxDataViewItem &item) const {
   if (!store || !item.IsOk())
     return {};
-  const wxUIntPtr rowKey = store->GetItemData(item);
-  auto it = rowUuidByKey.find(rowKey);
-  if (it == rowUuidByKey.end())
-    return {};
-  return it->second;
+  const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+  return identityIndex.UuidForKey(rowKey);
 }
 
 // Updates stored GDTF path text and display label for a table row.
@@ -1873,18 +1839,18 @@ void FixtureTablePanel::SetGdtfPathForRow(unsigned int row,
   gdtfPaths[row] = path;
 
   wxDataViewItem item = table->RowToItem(row);
-  const wxUIntPtr rowKey = store->GetItemData(item);
-  gdtfPathByKey[rowKey] = path;
+  const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+  identityIndex.SetMetadata(rowKey, {std::string(path.ToUTF8()), {}});
 }
 
 // Rebuilds row caches after user-driven column sorting changes row order.
 void FixtureTablePanel::OnColumnSorted(wxDataViewEvent &event) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
-  RebuildRowCachesFromRowKeys();
+
   const std::vector<std::string> selectedUuids =
       guiConfigServices->LegacyConfigManager().GetSelectedFixtures();
-  std::vector<std::string> oldOrder = rowUuids;
-  ResyncRows(oldOrder, selectedUuids);
+
+  RestoreTableSelection(selectedUuids);
   event.Skip();
 }

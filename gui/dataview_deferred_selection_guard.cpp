@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "columnutils.h"
 #include "dataview_deferred_selection_guard.h"
 
 #include <algorithm>
@@ -154,7 +155,7 @@ void DataViewDeferredSelectionGuard::OnLeftDown(wxMouseEvent &event) {
   }
 
   snapshotKeys = CurrentSelectionKeys();
-  clickedModelColumn = column->GetModelColumn();
+  clickedModelColumn = ColumnUtils::ModelIndex(*table, column);
   pending = snapshotKeys.size() > 1;
   event.Skip();
 }

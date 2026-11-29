@@ -909,23 +909,28 @@ void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
 
   wxString choice = dlg.GetStringSelection();
   wxDataViewListCtrl *ctrl = nullptr;
+  const std::vector<wxString> *titles = nullptr;
   TablePrinter::TableType type = TablePrinter::TableType::Fixtures;
   if (choice == "Fixtures" && fixturePanel) {
     ctrl = fixturePanel->GetTableCtrl();
+    titles = &fixturePanel->GetModelColumnTitles();
     type = TablePrinter::TableType::Fixtures;
   } else if (choice == "Trusses" && trussPanel) {
     ctrl = trussPanel->GetTableCtrl();
+    titles = &trussPanel->GetModelColumnTitles();
     type = TablePrinter::TableType::Trusses;
   } else if (choice == "Hoists" && hoistPanel) {
     ctrl = hoistPanel->GetTableCtrl();
+    titles = &hoistPanel->GetModelColumnTitles();
     type = TablePrinter::TableType::Supports;
   } else if (choice == "Objects" && sceneObjPanel) {
     ctrl = sceneObjPanel->GetTableCtrl();
+    titles = &sceneObjPanel->GetModelColumnTitles();
     type = TablePrinter::TableType::SceneObjects;
   }
 
   if (ctrl)
-    TablePrinter::ExportCSV(this, ctrl, type, GetDefaultGuiConfigServices().LegacyConfigManager());
+    TablePrinter::ExportCSV(this, ctrl, type, GetDefaultGuiConfigServices().LegacyConfigManager(), *titles);
 }
 
 // Opens the MVR-xchange publisher dialog.

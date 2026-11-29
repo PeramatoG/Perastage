@@ -524,21 +524,26 @@ void MainWindow::OnPrintTable(wxCommandEvent &WXUNUSED(event)) {
   struct PrintableTableChoice {
     wxString label;
     wxDataViewListCtrl *ctrl = nullptr;
+    const std::vector<wxString> *titles = nullptr;
     TablePrinter::TableType type = TablePrinter::TableType::Fixtures;
   };
 
   std::vector<PrintableTableChoice> tableChoices;
   if (fixturePanel)
     tableChoices.push_back({_("Fixtures"), fixturePanel->GetTableCtrl(),
+                            &fixturePanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Fixtures});
   if (trussPanel)
     tableChoices.push_back({_("Trusses"), trussPanel->GetTableCtrl(),
+                            &trussPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Trusses});
   if (hoistPanel)
     tableChoices.push_back({_("Hoists"), hoistPanel->GetTableCtrl(),
+                            &hoistPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Supports});
   if (sceneObjPanel)
     tableChoices.push_back({_("Objects"), sceneObjPanel->GetTableCtrl(),
+                            &sceneObjPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::SceneObjects});
   if (tableChoices.empty())
     return;
@@ -558,5 +563,5 @@ void MainWindow::OnPrintTable(wxCommandEvent &WXUNUSED(event)) {
   const auto &choice = tableChoices[static_cast<size_t>(selection)];
   if (choice.ctrl)
     TablePrinter::Print(this, choice.ctrl, choice.type,
-                        GetDefaultGuiConfigServices().LegacyConfigManager());
+                        GetDefaultGuiConfigServices().LegacyConfigManager(), *choice.titles);
 }

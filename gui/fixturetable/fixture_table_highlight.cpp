@@ -84,8 +84,7 @@ void FixtureTablePanel::OnMouseMove(wxMouseEvent &event) {
   UpdateHoverTooltip(position);
   wxDataViewItem item; wxDataViewColumn *column = nullptr;
   table->HitTest(position, item, column);
-  const auto found = item.IsOk() ? rowUuidByKey.find(store->GetItemData(item)) : rowUuidByKey.end();
-  PreviewFixtureHover(found == rowUuidByKey.end() ? std::string{} : found->second);
+  PreviewFixtureHover(UuidForItem(item));
   event.Skip();
 }
 void FixtureTablePanel::OnMouseLeave(wxMouseEvent &event) {

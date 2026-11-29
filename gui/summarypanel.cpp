@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "columnutils.h"
 #include "summarypanel.h"
 #include "fixture_visual_color.h"
 #include "colorstore.h"
@@ -240,11 +241,9 @@ void SummaryPanel::EnsureColumnsForMode(SummaryMode requestedMode) {
         return;
 
     bool recreatedControl = false;
+    constexpr unsigned firstControlPosition = 0;
     while (table->GetColumnCount() > 0) {
-    wxDataViewColumn *firstColumn =
-        table->GetColumn(ObjectColumnIndex(ObjectSummaryColumn::CountValue));
-        if (!firstColumn)
-            break;
+        wxDataViewColumn *firstColumn = table->GetColumn(firstControlPosition);
         if (!table->DeleteColumn(firstColumn)) {
             RecreateTableControl();
             recreatedControl = true;
@@ -300,13 +299,13 @@ void SummaryPanel::ApplyInitialColumnWidths() {
     const int tableWidth = std::max(0, table->GetClientSize().GetWidth());
     if (mode == SummaryMode::Fixture) {
     auto *visibleColumn =
-        table->GetColumn(FixtureColumnIndex(FixtureSummaryColumn::Visible));
+        ColumnUtils::FindModelColumn(*table, FixtureColumnIndex(FixtureSummaryColumn::Visible));
     auto *countColumn =
-        table->GetColumn(FixtureColumnIndex(FixtureSummaryColumn::CountValue));
+        ColumnUtils::FindModelColumn(*table, FixtureColumnIndex(FixtureSummaryColumn::CountValue));
     auto *typeColumn =
-        table->GetColumn(FixtureColumnIndex(FixtureSummaryColumn::Type));
+        ColumnUtils::FindModelColumn(*table, FixtureColumnIndex(FixtureSummaryColumn::Type));
     auto *colorColumn =
-        table->GetColumn(FixtureColumnIndex(FixtureSummaryColumn::Color));
+        ColumnUtils::FindModelColumn(*table, FixtureColumnIndex(FixtureSummaryColumn::Color));
         if (!visibleColumn || !countColumn || !typeColumn || !colorColumn)
             return;
 
@@ -337,9 +336,9 @@ void SummaryPanel::ApplyInitialColumnWidths() {
     }
 
   auto *countColumn =
-      table->GetColumn(ObjectColumnIndex(ObjectSummaryColumn::CountValue));
+      ColumnUtils::FindModelColumn(*table, ObjectColumnIndex(ObjectSummaryColumn::CountValue));
   auto *typeColumn =
-      table->GetColumn(ObjectColumnIndex(ObjectSummaryColumn::Type));
+      ColumnUtils::FindModelColumn(*table, ObjectColumnIndex(ObjectSummaryColumn::Type));
     if (!countColumn || !typeColumn)
         return;
 
@@ -414,7 +413,7 @@ void SummaryPanel::RefreshVisibleViewers() const {
 
 void SummaryPanel::OnItemValueChanged(wxDataViewEvent& event) {
     if (!table || mode != SummaryMode::Fixture ||
-      event.GetColumn() != FixtureColumnIndex(FixtureSummaryColumn::Visible))
+      ColumnUtils::ModelIndex(event) != FixtureColumnIndex(FixtureSummaryColumn::Visible))
         return;
     const int row = table->ItemToRow(event.GetItem());
     if (row == wxNOT_FOUND)
@@ -448,7 +447,7 @@ void SummaryPanel::OnItemActivated(wxDataViewEvent& event) {
         return;
     const int row = table->ItemToRow(event.GetItem());
     if (row == wxNOT_FOUND ||
-        event.GetColumn() != FixtureColumnIndex(FixtureSummaryColumn::Color))
+        ColumnUtils::ModelIndex(event) != FixtureColumnIndex(FixtureSummaryColumn::Color))
         return;
 
     const std::string typeName =

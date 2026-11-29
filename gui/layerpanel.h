@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "stable_dataview_identity_index.h"
 
 #include <wx/wx.h>
 #include <wx/dataview.h>
@@ -47,7 +48,8 @@ private:
     void OnRenameLayer(wxDataViewEvent& evt);
     std::string LayerUuidForRow(int row) const;
     wxDataViewListCtrl* list = nullptr;
-    std::vector<std::string> rowLayerUuids;
+    gui::StableDataViewIdentityIndex identityIndex;
+    wxUIntPtr nextRowKey = 1;
     static LayerPanel* s_instance;
     ConfigManager* configManager = nullptr;
 };
