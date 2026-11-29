@@ -852,8 +852,6 @@ bool Viewer3DPanel::TryBindGlContextForInteraction(const char* caller)
 // Prepares initialized OpenGL state before scene resource synchronization.
 bool Viewer3DPanel::PrepareGlResourceSync(const char* caller)
 {
-    if (!TryBindGlContextForInteraction(caller))
-        return false;
     if (!InitGL()) {
         const char* callerName = caller != nullptr ? caller : "unknown";
         viewer3d::diagnostics::Logf("%s skipped resource sync because GL initialization is not complete.",
@@ -870,9 +868,9 @@ void Viewer3DPanel::StopRefreshThread() {
         m_refreshThread.join();
 }
 
-// Initializes 3D OpenGL state only after centralized GLEW/context validation.
+// Binds the 3D context before touching either frame state or mesh resources.
 bool Viewer3DPanel::InitGL() {
-    if (!IsShownOnScreen()) {
+    if (!TryBindGlContextForInteraction("InitGL")) {
         return false;
     }
     if (!m_glInitialized) {
@@ -930,7 +928,7 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
         wxASSERT_MSG(false, "Viewer3DPanel has no GL context during paint.");
         return;
     }
-    if (!InitGL() || !m_glInitialized) {
+    if (!InitGL()) {
     viewer3d::diagnostics::Log("OpenGL render frame skipped because GL "
                                "initialization is not complete.");
         return;
@@ -1333,13 +1331,7 @@ bool Viewer3DPanel::ExportCurrentViewToPng() {
     if (path.empty())
         return false;
 
-    if (!gl_lifecycle::TrySetCurrent(*this, m_glContext, "Viewer3DPanel",
-                                      "ExportImage")) {
-        wxMessageBox(_("OpenGL is not initialized yet."), _("Export image"),
-                     wxOK | wxICON_ERROR, this);
-        return false;
-    }
-    if (!InitGL() || !m_glInitialized) {
+    if (!InitGL()) {
         wxMessageBox(_("OpenGL is not initialized yet."), _("Export image"),
                      wxOK | wxICON_ERROR, this);
         return false;

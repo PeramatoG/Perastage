@@ -91,6 +91,39 @@ void CheckScreenOutlineRaster() {
   glClearColor(clear[0],clear[1],clear[2],clear[3]);
   std::cout<<"Outline raster probe passed: 5 zooms, 3 pixel ratios, default/custom/disabled"<<std::endl;
 }
+
+// The 3D paint must leave another canvas's OpenGL state alone, even after
+// the 3D context has already been initialized.
+void CheckViewer3DPaintContext(Viewer3DPanel &panel) {
+  panel.Refresh(false);
+  panel.Update();
+  wxGLContext otherContext(&panel);
+  Require(otherContext.IsOK(), "Could not create a second OpenGL context");
+  constexpr std::array<GLfloat, 4> probe = {0.25f, 0.5f, 0.75f, 1.0f};
+  bool paintObserved = false;
+  bool boundOtherContext = false;
+  wxEvtHandler observer;
+  observer.Bind(wxEVT_PAINT, [&](wxPaintEvent &event) {
+    paintObserved = true;
+    boundOtherContext = panel.SetCurrent(otherContext);
+    if (boundOtherContext)
+      glClearColor(probe[0], probe[1], probe[2], probe[3]);
+    event.Skip();
+  });
+  panel.PushEventHandler(&observer);
+  panel.Refresh(false);
+  for (int attempt = 0; attempt < 10 && !paintObserved; ++attempt) {
+    wxMilliSleep(16);
+    panel.Update();
+    wxYield();
+  }
+  panel.PopEventHandler();
+  Require(paintObserved && boundOtherContext, "3D paint context probe did not run");
+  Require(panel.SetCurrent(otherContext), "Could not read the second OpenGL context");
+  std::array<GLfloat, 4> actual{};
+  glGetFloatv(GL_COLOR_CLEAR_VALUE, actual.data());
+  Require(actual == probe, "3D paint modified another OpenGL context");
+}
 }
 class ViewportSmoke : public wxApp {
   MainWindow *frame_ = nullptr;
@@ -349,7 +382,13 @@ public:
         break;
       }
       case 4:
-        Menu(ID_View_Layout_Default); Menu(ID_View_Layout_2D);
+        Menu(ID_View_Layout_Default);
+        Require(Viewer3DPanel::Instance() && Viewer3DPanel::Instance()->IsShownOnScreen(),
+                "Actual 3D viewport is not visible");
+        timer_.Stop();
+        CheckViewer3DPaintContext(*Viewer3DPanel::Instance());
+        timer_.Start(100);
+        Menu(ID_View_Layout_2D);
         Menu(ID_View_Layout_Default); Menu(ID_View_Layout_2D);
         Require(Viewer3DPanel::Instance() && !Viewer3DPanel::Instance()->IsShownOnScreen(), "Mode switching failed");
         editor_ = new FixtureLabelEditor(frame_, cfg, 0);
