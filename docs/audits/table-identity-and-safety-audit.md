@@ -1,6 +1,6 @@
 # Table identity and safety audit
 
-Audited Perastage 1.7.55 on `main` at `a9669a3d`. The scope covers Fixtures, Trusses, Supports, Scene Objects and Layers, plus the Summary, Rigging, Dictionary and shared export entry points. The application uses wxWidgets 3.2.8 in its pinned package configuration.
+Audited Perastage 1.7.55 on `main` at `a9669a3d`. The scope covers Fixtures, Trusses, Supports, Scene Objects and Layers, plus the Summary, Rigging, Dictionary and shared export entry points. The pinned dependency version is maintained in the repository package state.
 
 ## Confirmed defects and exposure
 
@@ -13,7 +13,7 @@ Audited Perastage 1.7.55 on `main` at `a9669a3d`. The scope covers Fixtures, Tru
 | Diagnostics | Fixture patch coloring and some tooltip and dictionary lookups used unlabelled column ordinals. | Use named model fields for the applicable diagnostics and handlers. |
 | Preferences | Export column choices were stored as labels or short historical defaults. Language and unit changes could silently lose matches. | Resolve recognized historical labels and defaults to stable semantic IDs, then save those IDs when the user accepts a choice. |
 
-The backend behavior was inspected in wxWidgets `v3.2.8`, including `src/common/datavcmn.cpp`, `src/generic/datavgen.cpp`, `src/gtk/dataview.cpp` and `src/osx/cocoa/dataview.mm`. [wxWidgets 3.2.8 source](https://github.com/wxWidgets/wxWidgets/tree/v3.2.8)
+The backend behavior was inspected in wxWidgets `v3.2.8`, including `src/common/datavcmn.cpp`, `src/generic/datavgen.cpp`, `src/gtk/dataview.cpp` and `src/osx/cocoa/dataview.mm`. [Inspected wxWidgets source](https://github.com/wxWidgets/wxWidgets/tree/v3.2.8)
 
 ## Contracts
 
@@ -45,7 +45,7 @@ Run `stable_dataview_identity_index_test --benchmark` from the Debug build. The 
 
 `StableDataViewIdentityIndex` covers duplicate rejection, cache rebuilding, metadata and ordered restoration at the three workload sizes. `TableIdentitySafety` covers rearranged and hidden columns, invalid event associations, sorted selection and stale deletes, legacy preference migration and preservation of unrelated matrix components. The existing edit-service, sort, unit, layer and MVR suites provide additional coverage.
 
-The focused Linux Debug run under Xvfb passed all ten tests, including TableIdentitySafety, StableDataViewIdentityIndex, ColorfulDataViewStoreBounds, TrussTableEditService, HoistTableEditService, FixtureTableParser, LayerVisibilityState, UiUnitUtilsRoundTrip, ProjectPreservedFieldsRoundtrip and ProjectStructuredMvrRoundtrip. The named-column, module-boundary, configuration-access, source-size and repository-hygiene checks also passed. The pull request runs the existing Debug CI matrix for Linux, Windows and macOS.
+The complete Linux Debug application build succeeded. The focused Xvfb run passed 14 tests covering column and row identity, table editing, units, rigging, preferences, selection, layer visibility and MVR round trips. The named-column, module-boundary, configuration-access, source-size and repository-hygiene checks also passed. The pull request runs the existing Debug CI matrix for Linux, Windows and macOS.
 
 ## Follow-up
 
