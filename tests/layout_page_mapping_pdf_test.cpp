@@ -158,6 +158,7 @@ int main(int argc,char **argv) {
                           styledOptions, styledPath).success);
   std::ifstream styledFile(styledPath, std::ios::binary);
   const std::string styledBytes((std::istreambuf_iterator<char>(styledFile)), {});
+  styledFile.close();
   const auto styledPage = pdf_test::PageStream(styledBytes, true);
   assert(styledPage.find("1.000 0.000 1.000 rg ") != std::string::npos);
   assert(styledPage.find("0.000 1.000 0.000 RG 2.500 w ") != std::string::npos);
