@@ -56,6 +56,7 @@
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 #include <algorithm>
+#include <cmath>
 #include <cctype>
 #include <filesystem>
 #include <memory>
@@ -1014,7 +1015,8 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
             cur.Replace(DegreeSymbol(), "");
         }
         double curVal = 0.0;
-        cur.ToDouble(&curVal);
+        if (!cur.ToDouble(&curVal) || !std::isfinite(curVal))
+          continue;
         double newVal = curVal + delta;
         wxString out;
         if (FixtureTableColumns::IsRotation(*namedColumn))

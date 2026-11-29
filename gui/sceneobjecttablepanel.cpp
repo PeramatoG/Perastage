@@ -69,18 +69,6 @@ constexpr int ColumnIndex(SceneObjectColumn column) {
     return TableColumnIndices::ToIndex(column);
 }
 
-// Checks whether a scene-object column contains transform data.
-bool IsTransformColumn(SceneObjectColumn column) {
-    return column >= SceneObjectColumn::PositionX &&
-           column <= SceneObjectColumn::Yaw;
-}
-
-// Checks whether a scene-object column contains rotation data.
-bool IsRotationColumn(SceneObjectColumn column) {
-    return column >= SceneObjectColumn::Roll &&
-           column <= SceneObjectColumn::Yaw;
-}
-
 const wxString &DegreeSymbol() {
   static const wxString kDegreeSymbol = wxString::FromUTF8("\xC2\xB0");
   return kDegreeSymbol;
@@ -502,7 +490,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
 
-  const bool numericCol = IsTransformColumn(*namedColumn);
+  const bool numericCol = TableColumnIndices::IsTransform(*namedColumn);
     bool relative = false;
     double delta = 0.0;
   if (numericCol && (value.StartsWith("++") || value.StartsWith("--"))) {
@@ -523,15 +511,16 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
                 wxVariant cv;
                 table->GetValue(cv, r, col);
                 wxString cur = cv.GetString();
-        if (IsRotationColumn(*namedColumn)) {
+        if (TableColumnIndices::IsRotation(*namedColumn)) {
                     if (!DegreeSymbol().empty())
                         cur.Replace(DegreeSymbol(), "");
                 }
                 double curVal = 0.0;
-                cur.ToDouble(&curVal);
+                if (!cur.ToDouble(&curVal) || !std::isfinite(curVal))
+                  continue;
                 double newVal = curVal + delta;
                 wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
                     out = wxString::Format("%.1f", newVal) + DegreeSymbol();
                 else
                     out = wxString::Format("%.3f", newVal);
@@ -575,7 +564,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
                     val = v1 + static_cast<double>(i);
 
                 wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
                     out = wxString::Format("%.1f", val) + DegreeSymbol();
                 else
                     out = wxString::Format("%.3f", val);

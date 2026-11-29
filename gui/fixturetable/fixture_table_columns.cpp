@@ -1,4 +1,5 @@
 #include "fixture_table_columns.h"
+#include "table_column_indices.h"
 
 #include "colorfulrenderers.h"
 #include "columnutils.h"
@@ -70,12 +71,12 @@ bool IsNumeric(Column column) {
 
 // Checks whether a fixture column stores a position coordinate.
 bool IsPosition(Column column) {
-  return column >= Column::PositionX && column <= Column::PositionZ;
+  return TableColumnIndices::IsPosition(column);
 }
 
 // Checks whether a fixture column stores a rotation angle.
 bool IsRotation(Column column) {
-  return column >= Column::Roll && column <= Column::Yaw;
+  return TableColumnIndices::IsRotation(column);
 }
 
 // Checks whether a fixture column stores transform data.

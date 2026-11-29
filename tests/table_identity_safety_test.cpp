@@ -11,6 +11,12 @@
 
 namespace {
 class TableTestApp final : public wxApp {};
+
+enum class InterleavedColumn { PositionX, Name, Roll, Width, PositionY, Yaw, Layer, PositionZ, Pitch };
+static_assert(TableColumnIndices::IsTransform(InterleavedColumn::PositionZ));
+static_assert(TableColumnIndices::IsRotation(InterleavedColumn::Pitch));
+static_assert(!TableColumnIndices::IsTransform(InterleavedColumn::Name));
+static_assert(!TableColumnIndices::IsRotation(InterleavedColumn::Layer));
 }
 wxIMPLEMENT_APP_NO_MAIN(TableTestApp);
 

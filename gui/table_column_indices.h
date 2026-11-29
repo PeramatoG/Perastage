@@ -26,6 +26,20 @@ template <typename Column> std::optional<Column> FromIndex(int index) {
   return static_cast<Column>(index);
 }
 
+template <typename Column> constexpr bool IsPosition(Column column) {
+  return column == Column::PositionX || column == Column::PositionY ||
+         column == Column::PositionZ;
+}
+
+template <typename Column> constexpr bool IsRotation(Column column) {
+  return column == Column::Roll || column == Column::Pitch || column == Column::Yaw;
+}
+
+template <typename Column> constexpr bool IsTransform(Column column) {
+  return TableColumnIndices::IsPosition(column) ||
+         TableColumnIndices::IsRotation(column);
+}
+
 } // namespace TableColumnIndices
 
 namespace SceneObjectTableColumns {

@@ -74,16 +74,6 @@ constexpr int ColumnIndex(TrussColumn column) {
     return TableColumnIndices::ToIndex(column);
 }
 
-// Checks whether a truss column contains editable transform data.
-bool IsTransformColumn(TrussColumn column) {
-    return column >= TrussColumn::PositionX && column <= TrussColumn::Yaw;
-}
-
-// Checks whether a truss column contains rotation data.
-bool IsRotationColumn(TrussColumn column) {
-    return column >= TrussColumn::Roll && column <= TrussColumn::Yaw;
-}
-
 // Checks whether a truss column stores shared truss type dimensions.
 bool IsSharedTrussTypeDimensionColumn(TrussColumn column) {
     return column == TrussColumn::Length || column == TrussColumn::Width ||
@@ -680,7 +670,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
 
-  const bool numericCol = IsTransformColumn(*namedColumn);
+  const bool numericCol = TableColumnIndices::IsTransform(*namedColumn);
     bool relative = false;
     double delta = 0.0;
   if (numericCol && (value.StartsWith("++") || value.StartsWith("--"))) {
@@ -701,15 +691,16 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                 wxVariant cv;
                 table->GetValue(cv, r, col);
                 wxString cur = cv.GetString();
-        if (IsRotationColumn(*namedColumn)) {
+        if (TableColumnIndices::IsRotation(*namedColumn)) {
                     if (!DegreeSymbol().empty())
                         cur.Replace(DegreeSymbol(), "");
                 }
                 double curVal = 0.0;
-                cur.ToDouble(&curVal);
+                if (!cur.ToDouble(&curVal) || !std::isfinite(curVal))
+                  continue;
                 double newVal = curVal + delta;
                 wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
                     out = wxString::Format("%.1f", newVal) + DegreeSymbol();
                 else
                     out = wxString::Format("%.3f", newVal);
@@ -753,7 +744,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                     val = v1 + static_cast<double>(i);
 
                 wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
                     out = wxString::Format("%.1f", val) + DegreeSymbol();
                 else
                     out = wxString::Format("%.3f", val);

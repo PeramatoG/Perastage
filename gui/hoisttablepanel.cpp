@@ -70,12 +70,9 @@ constexpr int ColumnIndex(HoistColumn column) {
 
 // Checks whether a hoist column contains numeric data.
 bool IsNumericColumn(HoistColumn column) {
-  return column >= HoistColumn::PositionX && column <= HoistColumn::Load;
-}
-
-// Checks whether a hoist column contains rotation data.
-bool IsRotationColumn(HoistColumn column) {
-  return column >= HoistColumn::Roll && column <= HoistColumn::Yaw;
+  return TableColumnIndices::IsTransform(column) ||
+         column == HoistColumn::ChainLength || column == HoistColumn::Capacity ||
+         column == HoistColumn::Weight || column == HoistColumn::Load;
 }
 
 const wxString &DegreeSymbol() {
@@ -876,19 +873,20 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
         wxVariant cv;
         table->GetValue(cv, r, col);
         wxString cur = cv.GetString();
-        if (IsRotationColumn(*namedColumn)) {
+        if (TableColumnIndices::IsRotation(*namedColumn)) {
           if (!DegreeSymbol().empty())
             cur.Replace(DegreeSymbol(), "");
         }
         double curVal = 0.0;
-        cur.ToDouble(&curVal);
+        if (!cur.ToDouble(&curVal) || !std::isfinite(curVal))
+          continue;
         double newVal = curVal + delta;
         wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
           out = wxString::Format("%.1f", newVal) + DegreeSymbol();
         else
           out = wxString::Format(
-              (*namedColumn >= HoistColumn::ChainLength) ? "%.2f" : "%.3f",
+              TableColumnIndices::IsPosition(*namedColumn) ? "%.3f" : "%.2f",
               newVal);
         table->SetValue(wxVariant(out), r, col);
       }
@@ -930,11 +928,11 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
           val = v1 + static_cast<double>(i);
 
         wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
           out = wxString::Format("%.1f", val) + DegreeSymbol();
         else
           out = wxString::Format(
-              (*namedColumn >= HoistColumn::ChainLength) ? "%.2f" : "%.3f",
+              TableColumnIndices::IsPosition(*namedColumn) ? "%.3f" : "%.2f",
               val);
 
         int r = table->ItemToRow(selections[i]);
