@@ -10,6 +10,8 @@
   Compact controls include one-decimal millimeter fields, numeric step arrows,
   and the shared document font picker for text, legends, and event tables.
   Stacking order can be adjusted one position at a time in Properties.
+  Properties follows the Metric or Imperial distance preference for paper
+  dimensions, element geometry, and viewport centers.
 
 - Right-click scene elements in 2D and 3D to open their existing editors, select
   similar elements, focus the Position Tool or apply supported selection commands.

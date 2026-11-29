@@ -6674,3 +6674,27 @@ msgstr ""
 #: gui/layout_properties_provider.cpp
 msgid "Background color"
 msgstr ""
+
+#: gui/layout_properties_provider.cpp:171
+msgid "X (in)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:172
+msgid "Y (in)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:143
+msgid "Width (in)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:144
+msgid "Height (in)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:73
+msgid "Center horizontal (ft)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:75
+msgid "Center vertical (ft)"
+msgstr ""

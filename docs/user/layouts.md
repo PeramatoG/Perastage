@@ -15,9 +15,12 @@ its docking and visibility between visits. To restore the default docking,
 choose **Layout Mode View** again while already in Layout Mode.
 
 Click empty sheet space to see the page name, A3/A4 paper size, orientation,
-and dimensions. Select one element to edit its frame in millimeters and see
-its stacking order and type-specific settings. Millimeter values display one
-decimal. Use the step arrows to adjust numbers or enter a value directly.
+and dimensions. Select one element to edit its frame and see its stacking
+order and type-specific settings. Properties follows the distance unit
+preference. Paper dimensions and frames use millimeters in Metric and
+inches in Imperial, with one and three decimal places respectively.
+The viewport center uses meters or feet. Use the step arrows to adjust
+numbers or enter a value directly.
 Enter applies a typed number or name, and Escape discards the pending entry.
 Image dimensions retain the image's aspect ratio, and viewport frames retain
 their fractional point precision.

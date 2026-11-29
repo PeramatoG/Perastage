@@ -7710,3 +7710,27 @@ msgstr "Color de fondo"
 #~ msgid "Login failed. Verify credentials in Preferences."
 #~ msgstr ""
 #~ "Error de inicio de sesión. Verifique las credenciales en Preferencias."
+
+#: gui/layout_properties_provider.cpp:171
+msgid "X (in)"
+msgstr "X (in)"
+
+#: gui/layout_properties_provider.cpp:172
+msgid "Y (in)"
+msgstr "Y (in)"
+
+#: gui/layout_properties_provider.cpp:143
+msgid "Width (in)"
+msgstr "Anchura (in)"
+
+#: gui/layout_properties_provider.cpp:144
+msgid "Height (in)"
+msgstr "Altura (in)"
+
+#: gui/layout_properties_provider.cpp:73
+msgid "Center horizontal (ft)"
+msgstr "Centro horizontal (ft)"
+
+#: gui/layout_properties_provider.cpp:75
+msgid "Center vertical (ft)"
+msgstr "Centro vertical (ft)"

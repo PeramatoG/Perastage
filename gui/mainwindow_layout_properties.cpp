@@ -30,13 +30,15 @@ void MainWindow::CreateLayoutProperties() {
   };
   const auto state = std::make_shared<State>();
   const auto getContext = [this] {
+    const auto units = Units::ParseDistanceUnitSystem(
+        guiConfigServices->Preferences().GetValue("ui_distance_unit_system"));
     return gui::layoutproperties::Context{
         layoutModeActive ? activeLayoutName : std::string{},
-        layoutViewerPanel->SelectedElements(), Manager().Revision()};
+        layoutViewerPanel->SelectedElements(), Manager().Revision(), units};
   };
-  const auto commit = [this](int id, const gui::properties::Value &value) {
+  const auto commit = [this](const gui::layoutproperties::Context &context,
+                             int id, const gui::properties::Value &value) {
     using namespace gui::layoutproperties;
-    const Context context{activeLayoutName, layoutViewerPanel->SelectedElements(), Manager().Revision()};
     const auto property = static_cast<Property>(id);
     if (property == Advanced) return layoutViewerPanel->EditSelectedProperties();
     if (!Edit(Manager(), context, property, value)) return false;
@@ -78,8 +80,9 @@ void MainWindow::CreateLayoutProperties() {
         return sheet;
       },
       [this, state, getContext, commit](int id, const gui::properties::Value &value) {
-        if (state->context != getContext() || layout2DViewEditing) return false;
-        return commit(id, value);
+        const auto context = getContext();
+        if (state->context != context || layout2DViewEditing) return false;
+        return commit(context, id, value);
       });
   auiManager->AddPane(layoutPropertiesPanel, wxAuiPaneInfo()
       .Name(kPane).Caption(_("Properties")).Right().Layer(0).Row(1).Position(0)

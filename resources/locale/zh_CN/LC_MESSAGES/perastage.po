@@ -7441,3 +7441,27 @@ msgstr "背景颜色"
 
 #~ msgid "Login failed. Verify credentials in Preferences."
 #~ msgstr "登录失败。请在首选项中检查凭据。"
+
+#: gui/layout_properties_provider.cpp:171
+msgid "X (in)"
+msgstr "X（英寸）"
+
+#: gui/layout_properties_provider.cpp:172
+msgid "Y (in)"
+msgstr "Y（英寸）"
+
+#: gui/layout_properties_provider.cpp:143
+msgid "Width (in)"
+msgstr "宽度（英寸）"
+
+#: gui/layout_properties_provider.cpp:144
+msgid "Height (in)"
+msgstr "高度（英寸）"
+
+#: gui/layout_properties_provider.cpp:73
+msgid "Center horizontal (ft)"
+msgstr "水平中心 （英尺）"
+
+#: gui/layout_properties_provider.cpp:75
+msgid "Center vertical (ft)"
+msgstr "垂直中心 （英尺）"

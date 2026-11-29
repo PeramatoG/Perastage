@@ -121,6 +121,47 @@ void TestModelAndTypography() {
   assert(text.richText == kLegacyLayoutText);
 }
 
+void TestDistanceUnits() {
+  layouts::LayoutDefinition page;
+  page.name = "Units";
+  layouts::Layout2DViewDefinition view;
+  view.id = 1;
+  view.scaleMode = layouts::ViewportScaleMode::Fixed;
+  view.physicalScale = layouts::PhysicalViewport{50, 0.9144, -0.3048};
+  layouts::SetViewportFrame(view, {-36.25, 72, 144, 36});
+  page.view2dViews.push_back(view);
+  Context imperial{page.name, {}, 1, Units::DistanceUnitSystem::Imperial};
+  const auto document = Build(&page, imperial);
+  const auto &paper = document.sections.front().rows;
+  assert(paper[3].label == "Width (in)" &&
+         std::abs(std::get<double>(paper[3].value) - 210.0 / 25.4) < 1e-9);
+  assert(paper[4].label == "Height (in)" &&
+         std::abs(std::get<double>(paper[4].value) - 297.0 / 25.4) < 1e-9);
+
+  imperial.selection = {{K::View2D, view.id}};
+  const auto sheet = Build(&page, imperial);
+  const auto &x = FindRow(sheet, X);
+  assert(x.label == "X (in)" && x.number.decimals == 3 && x.number.increment == 0.02);
+  assert(std::abs(std::get<double>(x.value) + 36.25 / 72.0) < 1e-9);
+  assert(FindRow(sheet, Width).label == "Width (in)");
+  assert(std::get<double>(FindRow(sheet, Width).value) == 2.0);
+  assert(FindRow(sheet, OutlineWidth).label == "Outline width (pt)");
+  const auto &viewport = sheet.sections.back().rows;
+  assert(viewport[3].label == "Center horizontal (ft)" &&
+         std::abs(std::get<double>(viewport[3].value) - 3.0) < 1e-9);
+  assert(viewport[4].label == "Center vertical (ft)" &&
+         std::abs(std::get<double>(viewport[4].value) + 1.0) < 1e-9);
+
+  auto metric = imperial;
+  metric.units = Units::DistanceUnitSystem::Metric;
+  assert(metric != imperial);
+  const auto metricSheet = Build(&page, metric);
+  assert(FindRow(metricSheet, X).label == "X (mm)");
+  assert(FindRow(metricSheet, Width).number.increment == 0.5);
+  assert(std::abs(std::get<double>(FindRow(metricSheet, Width).value) - 50.8) < 1e-9);
+  assert(ResolveViewportFrame(page.view2dViews.front()).x == -36.25);
+}
+
 void TestPropertyControls() {
   using namespace gui::properties;
   auto *frame = new wxFrame(nullptr, wxID_ANY, "Properties test");
@@ -209,5 +250,6 @@ void TestPropertyControls() {
 
 void TestLayoutProperties() {
   TestModelAndTypography();
+  TestDistanceUnits();
   TestPropertyControls();
 }

@@ -17,7 +17,6 @@ using namespace properties;
 using layouts::LayoutElementKind;
 using layouts::LayoutElementRef;
 using layouts::ViewportFramePoints;
-constexpr double kMmPerPoint = print::kMillimetersPerPoint;
 constexpr std::array kFrameFields = {&ViewportFramePoints::x, &ViewportFramePoints::y,
                                       &ViewportFramePoints::width, &ViewportFramePoints::height};
 
@@ -63,18 +62,25 @@ void AddText(Sheet &sheet, const layouts::LayoutTextDefinition &text) {
   add(Ink, _("Color"), data.color ? std::optional<Value>{*data.color} : std::nullopt);
 }
 
-void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view) {
+void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
+                 Units::DistanceUnitSystem units) {
   const std::array orientations = {_("Top"), _("Front"), _("Side"), _("Bottom")};
   const int orientation = view.camera.view;
   const bool fixed = view.scaleMode == layouts::ViewportScaleMode::Fixed;
   auto &rows = sheet.sections.emplace_back(Section{_("Viewport properties"), {}}).rows;
+  const bool imperial = units == Units::DistanceUnitSystem::Imperial;
+  const auto addCenter = [&](double x, double y) {
+    rows.push_back({Info, imperial ? _("Center horizontal (ft)") : _("Center horizontal (m)"),
+                    Units::DistanceMillimetersToDisplay(x * 1000.0, units)});
+    rows.push_back({Info, imperial ? _("Center vertical (ft)") : _("Center vertical (m)"),
+                    Units::DistanceMillimetersToDisplay(y * 1000.0, units)});
+  };
   rows.push_back({Info, _("Orientation"),
       orientation >= 0 && orientation < int(orientations.size()) ? orientations[orientation] : wxString{}});
   rows.push_back({Info, _("Scale mode"), fixed ? _("Fixed") : _("Free / Variable")});
   if (fixed && view.physicalScale) {
     rows.push_back({Info, _("Drawing scale 1:"), view.physicalScale->denominator});
-    rows.push_back({Info, _("Center horizontal (m)"), view.physicalScale->centerX});
-    rows.push_back({Info, _("Center vertical (m)"), view.physicalScale->centerY});
+    addCenter(view.physicalScale->centerX, view.physicalScale->centerY);
   } else {
     Viewer2DViewState state;
     state.viewportWidth = view.camera.viewportWidth;
@@ -85,9 +91,8 @@ void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view) {
     state.view = static_cast<Viewer2DView>(orientation);
     viewer2d::Viewer2DViewBounds bounds;
     if (viewer2d::ComputeViewBounds(state, bounds)) {
-      rows.push_back({Info, _("Center horizontal (m)"),
-                      layouts::ViewportHorizontalSign(orientation) * (bounds.minX + bounds.maxX) / 2});
-      rows.push_back({Info, _("Center vertical (m)"), (bounds.minY + bounds.maxY) / 2});
+      addCenter(layouts::ViewportHorizontalSign(orientation) * (bounds.minX + bounds.maxX) / 2,
+                (bounds.minY + bounds.maxY) / 2);
     }
   }
   rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}});
@@ -132,6 +137,11 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
                         const Context &context) {
   Sheet sheet{context.revision, _("No Layout selected"), {}};
   if (!page) return sheet;
+  const auto paperFormat = PaperNumberFormat(context.units);
+  const double paperScale = PaperUnitsPerPoint(context.units);
+  const bool imperial = context.units == Units::DistanceUnitSystem::Imperial;
+  const auto widthLabel = imperial ? _("Width (in)") : _("Width (mm)");
+  const auto heightLabel = imperial ? _("Height (in)") : _("Height (mm)");
   std::vector<layouts::ElementFrame> selected;
   for (auto ref : context.selection)
     layouts::VisitElement(*page, ref, [&](const auto &item) {
@@ -145,10 +155,8 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
       {Name, _("Layout name"), wxString::FromUTF8(page->name), true},
       {Paper, _("Page size"), Choice{{_("A3"), _("A4")}, int(page->pageSetup.pageSize)}, true},
       {Orientation, _("Orientation"), Choice{{_("Portrait"), _("Landscape")}, int(page->pageSetup.landscape)}, true},
-      {Info, _("Width (mm)"), page->pageSetup.PageWidthPt() * kMmPerPoint,
-       false, false, kMillimeterFormat},
-      {Info, _("Height (mm)"), page->pageSetup.PageHeightPt() * kMmPerPoint,
-       false, false, kMillimeterFormat},
+      {Info, widthLabel, page->pageSetup.PageWidthPt() * paperScale, false, false, paperFormat},
+      {Info, heightLabel, page->pageSetup.PageHeightPt() * paperScale, false, false, paperFormat},
       {Info, _("Elements"), wxString::Format("%zu", count)},
     }});
     return sheet;
@@ -160,19 +168,20 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
       : wxString::Format(wxPLURAL("%zu element selected", "%zu elements selected",
                                  selected.size()), selected.size());
   auto &geometry = sheet.sections.emplace_back(Section{_("Transform"), {}}).rows;
-  const std::array labels = {_("X (mm)"), _("Y (mm)"), _("Width (mm)"), _("Height (mm)")};
+  const std::array labels = {imperial ? _("X (in)") : _("X (mm)"),
+                             imperial ? _("Y (in)") : _("Y (mm)"), widthLabel, heightLabel};
   for (size_t n = 0; n < kFrameFields.size(); ++n) {
     const auto field = kFrameFields[n];
     const double amount = selected.front().frame.*field;
     const bool same = std::all_of(selected.begin(), selected.end(),
                                   [&](const auto &item) { return item.frame.*field == amount; });
-    auto format = kMillimeterFormat;
+    auto format = paperFormat;
     if (n >= 2) {
-      format.minimum = kMmPerPoint;
+      format.minimum = paperScale;
       --format.characters;
     }
     geometry.push_back({int(X) + int(n), labels[n],
-                        same ? Value{amount * kMmPerPoint} : Value{_("Mixed")},
+                        same ? Value{amount * paperScale} : Value{_("Mixed")},
                         single, false, format});
   }
   if (!single) {
@@ -197,7 +206,7 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     AddAppearance(sheet, item);
     if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition>) AddText(sheet, item);
     else if constexpr (std::is_same_v<T, layouts::Layout2DViewDefinition>)
-      AddViewport(sheet, item);
+      AddViewport(sheet, item, context.units);
     else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
       sheet.sections.push_back({_("Legend"), {
           {ChannelColumn, _("Show channel column"), item.showChannelColumn, true},

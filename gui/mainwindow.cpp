@@ -1767,6 +1767,7 @@ void MainWindow::CompleteManualFixtureSymbolPreparation(
 
 void MainWindow::RefreshAfterUnitSystemChange() {
   RefreshAfterSceneChange();
+  RefreshLayoutProperties();
   if (layoutViewerPanel) {
     layoutViewerPanel->RefreshLegendData();
     layoutViewerPanel->RefreshAfterSelectionOnlyUpdate();

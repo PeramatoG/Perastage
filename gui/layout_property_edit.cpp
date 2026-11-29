@@ -12,21 +12,23 @@ using namespace properties;
 using layouts::LayoutElementKind;
 using layouts::LayoutElementRef;
 using layouts::ViewportFramePoints;
-constexpr double kMmPerPoint = print::kMillimetersPerPoint;
 constexpr std::array kFrameFields = {&ViewportFramePoints::x, &ViewportFramePoints::y,
                                       &ViewportFramePoints::width, &ViewportFramePoints::height};
 
 bool EditFrame(layouts::LayoutManager &manager, const layouts::LayoutDefinition &page,
-               LayoutElementRef ref, Property property, double mm) {
-  if (!std::isfinite(mm)) return false;
+               LayoutElementRef ref, Property property, double amount,
+               Units::DistanceUnitSystem units) {
+  if (!std::isfinite(amount)) return false;
   try {
     auto frame = layouts::ResolveElementFrame(page, ref);
     const auto field = kFrameFields[property - X];
-    // Match the displayed millimetre precision without rewriting hidden residuals.
-    if (std::round(mm * kMillimeterDisplayFactor) ==
-        std::round(frame.*field * kMmPerPoint * kMillimeterDisplayFactor))
+    const double scale = PaperUnitsPerPoint(units);
+    const double displayFactor = std::pow(10.0, PaperNumberFormat(units).decimals);
+    // Match the displayed precision without rewriting hidden residuals.
+    if (std::round(amount * displayFactor) ==
+        std::round(frame.*field * scale * displayFactor))
       return true;
-    frame.*field = mm / kMmPerPoint;
+    frame.*field = amount / scale;
     if (ref.kind == LayoutElementKind::Image && (property == Width || property == Height)) {
       layouts::VisitElement(page, ref, [&](const auto &item) {
         if constexpr (std::is_same_v<std::decay_t<decltype(item)>, layouts::LayoutImageDefinition>) {
@@ -130,7 +132,7 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
   }
   if (property >= X && property <= Height) {
     const auto *amount = std::get_if<double>(&value);
-    return amount && EditFrame(manager, *page, ref, property, *amount);
+    return amount && EditFrame(manager, *page, ref, property, *amount, context.units);
   }
   if (property >= Frame && property <= BackgroundColor) {
     if ((property == Background || property == BackgroundColor) &&

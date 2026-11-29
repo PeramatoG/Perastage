@@ -4983,7 +4983,7 @@ add_test(NAME PageOutputMapping COMMAND page_output_mapping_test)
 add_executable(layout_export_input_test layout_export_input_test.cpp document_font_picker_test.cpp
     layout_text_rendering_test.cpp layout_properties_test.cpp
     ../gui/layout_text_properties.cpp ../gui/layout_properties_provider.cpp ../gui/properties_panel.cpp
-    ../core/print/PageSetup.cpp
+    ../core/print/PageSetup.cpp ../core/units/units.cpp
     ../gui/document_font_choice.cpp ../gui/document_font_popup.cpp ../gui/layouttextdialog.cpp
     layout_physical_viewport_preview_test.cpp ../viewer2d/viewer2d_coordinate_math.cpp
     ../gui/layout_viewport_properties.cpp
