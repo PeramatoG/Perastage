@@ -50,7 +50,7 @@ if "NotifySceneVisualContentChanged" in refresh_match.group(0):
 required_hooks = {
     "gui/scene_view_refresh.cpp": "mainWindow->NotifySceneVisualContentChanged()",
     "gui/mainwindow.cpp": "void MainWindow::NotifySceneVisualContentChanged()",
-    "gui/hoisttablepanel.cpp": "RefreshLayout2DViewsAfterSceneChange(this)",
+    "gui/supporttablepanel.cpp": "RefreshLayout2DViewsAfterSceneChange(this)",
 }
 for relative_path, token in required_hooks.items():
     source = open(f"{sys.argv[1].rsplit('/gui/', 1)[0]}/{relative_path}", encoding="utf-8").read()

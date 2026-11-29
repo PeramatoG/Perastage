@@ -35,6 +35,6 @@
 
 编辑器会建议常用关键词和本地字典术语。使用 Up/Down 浏览、Enter 或 Tab 接受、Esc 关闭建议。
 
-创建后检查 Fixtures、Trusses、Hoists 和 Objects 表格、DMX 模式及地址分配。在 [2D 和 3D](views.md) 中核对位置，保存为 PSTG，并按需[导出 MVR](opening-mvr-files.md#导出-mvr)。
+创建后检查 Fixtures、Trusses、Supports 和 Objects 表格、DMX 模式及地址分配。在 [2D 和 3D](views.md) 中核对位置，保存为 PSTG，并按需[导出 MVR](opening-mvr-files.md#导出-mvr)。
 
 详细的解析和布置契约见[文本生成场景规则](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/text_to_scene_rules.md)。

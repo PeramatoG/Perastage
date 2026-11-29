@@ -3,7 +3,7 @@
 
 #include "fixturetable/fixture_table_columns.h"
 #include "fixturetablepanel.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "table_column_indices.h"
 #include "trusstablepanel.h"
 
@@ -31,9 +31,9 @@ constexpr int TrussHangPositionColumn() {
   return TableColumnIndices::ToIndex(TrussTableColumns::Column::HangPosition);
 }
 
-// Returns the model column that stores hoist hang position values.
-constexpr int HoistHangPositionColumn() {
-  return TableColumnIndices::ToIndex(HoistTableColumns::Column::HangPosition);
+// Returns the model column that stores support hang position values.
+constexpr int SupportHangPositionColumn() {
+  return TableColumnIndices::ToIndex(SupportTableColumns::Column::HangPosition);
 }
 
 // Normalizes a hang position entered by the user.
@@ -304,11 +304,11 @@ bool ShowHangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxStr
 void ApplySharedHangPositionChanges(
     const HangPositionDialogResult &result, bool updateFixtures,
     const std::vector<unsigned int> &fixtureRows, bool updateTrusses,
-    const std::vector<unsigned int> &trussRows, bool updateHoists,
-    const std::vector<unsigned int> &hoistRows) {
+    const std::vector<unsigned int> &trussRows, bool updateSupports,
+    const std::vector<unsigned int> &supportRows) {
   bool fixtureChanged = false;
   bool trussChanged = false;
-  bool hoistChanged = false;
+  bool supportChanged = false;
 
   if (auto *panel = FixtureTablePanel::Instance()) {
     auto *table = panel->GetTableCtrl();
@@ -336,15 +336,15 @@ void ApplySharedHangPositionChanges(
       panel->UpdateSceneData(true, TrussHangPositionColumn());
   }
 
-  if (auto *panel = HoistTablePanel::Instance()) {
+  if (auto *panel = SupportTablePanel::Instance()) {
     auto *table = panel->GetTableCtrl();
-    hoistChanged = ApplyDictionaryChanges(table, HoistHangPositionColumn(),
+    supportChanged = ApplyDictionaryChanges(table, SupportHangPositionColumn(),
                                           result);
-    if (updateHoists && result.applySelectedPosition)
-      hoistChanged = ApplySelectedRows(table, HoistHangPositionColumn(), hoistRows,
+    if (updateSupports && result.applySelectedPosition)
+      supportChanged = ApplySelectedRows(table, SupportHangPositionColumn(), supportRows,
                                        result.selectedName) ||
-                     hoistChanged;
-    if (hoistChanged)
-      panel->UpdateSceneData(true, HoistHangPositionColumn());
+                     supportChanged;
+    if (supportChanged)
+      panel->UpdateSceneData(true, SupportHangPositionColumn());
   }
 }

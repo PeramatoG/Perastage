@@ -13,7 +13,7 @@
 #include "configmanager.h"
 #include "fixturetablepanel.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "project_mutation_host.h"
 #include "sceneobjecttablepanel.h"
 #include "trusstablepanel.h"
@@ -26,13 +26,13 @@
 #include <wx/intl.h>
 #include <wx/msgdlg.h>
 
-// Converts selected fixtures into hoist supports.
-void MainWindow::OnConvertToHoist(wxCommandEvent &WXUNUSED(event)) {
+// Converts selected fixtures into supports.
+void MainWindow::OnConvertToSupport(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   const auto selected = cfg.GetSelectedFixtures();
   if (selected.empty()) {
     wxMessageBox(_("Please select fixtures to convert first."),
-                 _("Convert to Hoist"), wxOK | wxICON_INFORMATION);
+                 _("Convert to Support"), wxOK | wxICON_INFORMATION);
     return;
   }
 
@@ -44,7 +44,7 @@ void MainWindow::OnConvertToHoist(wxCommandEvent &WXUNUSED(event)) {
   }
   if (convertible.empty()) {
     wxMessageBox(_("The selected fixtures cannot be converted."),
-                 _("Convert to Hoist"), wxOK | wxICON_INFORMATION);
+                 _("Convert to Support"), wxOK | wxICON_INFORMATION);
     return;
   }
 
@@ -68,7 +68,7 @@ void MainWindow::OnConvertToHoist(wxCommandEvent &WXUNUSED(event)) {
       break;
     }
     wxMessageBox(message,
-                 _("Convert to Hoist"), wxOK | wxICON_INFORMATION);
+                 _("Convert to Support"), wxOK | wxICON_INFORMATION);
     return;
   }
   cfg.SetSelectedSupports(semanticSelection.supports);
@@ -76,8 +76,8 @@ void MainWindow::OnConvertToHoist(wxCommandEvent &WXUNUSED(event)) {
 
   if (fixturePanel)
     fixturePanel->ReloadData();
-  if (hoistPanel)
-    hoistPanel->ReloadData();
+  if (supportPanel)
+    supportPanel->ReloadData();
   if (viewportPanel) {
     viewportPanel->UpdateScene();
     viewportPanel->Refresh();
@@ -85,9 +85,9 @@ void MainWindow::OnConvertToHoist(wxCommandEvent &WXUNUSED(event)) {
   RefreshSummary();
   RefreshRigging();
 
-  wxMessageBox(wxString::Format(_("Converted %zu fixture(s) to hoists."),
+  wxMessageBox(wxString::Format(_("Converted %zu fixture(s) to supports."),
                                 semanticSelection.supports.size()),
-               _("Convert to Hoist"), wxOK | wxICON_INFORMATION);
+               _("Convert to Support"), wxOK | wxICON_INFORMATION);
 }
 
 // Converts selected scene objects sharing the same model file into trusses.

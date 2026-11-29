@@ -35,6 +35,6 @@ Nützliche Muster sind Mengen (`12 Spot`), kombinierte Zeilen (`8 Wash + 4 Beam`
 
 Der Editor schlägt häufige Schlüsselwörter und lokale Verzeichnisbegriffe vor. Auf/Ab navigiert, Eingabe oder Tab übernimmt, Esc schließt die Vorschläge.
 
-Prüfen Sie danach die Tabellen Fixtures, Trusses, Hoists und Objects, DMX-Modi und Patch. Kontrollieren Sie die Platzierung in [2D und 3D](views.md), speichern Sie PSTG und [exportieren Sie MVR](opening-mvr-files.md#mvr-exportieren), falls nötig.
+Prüfen Sie danach die Tabellen Fixtures, Trusses, Supports und Objects, DMX-Modi und Patch. Kontrollieren Sie die Platzierung in [2D und 3D](views.md), speichern Sie PSTG und [exportieren Sie MVR](opening-mvr-files.md#mvr-exportieren), falls nötig.
 
 Detaillierte Analyse- und Platzierungsregeln beschreibt [Text-to-scene rules](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/text_to_scene_rules.md).

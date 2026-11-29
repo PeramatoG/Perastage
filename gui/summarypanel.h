@@ -33,7 +33,7 @@ public:
 
     void ShowFixtureSummary();
     void ShowTrussSummary();
-    void ShowHoistSummary();
+    void ShowSupportSummary();
     void ShowSceneObjectSummary();
     void SetVisibleRefreshTargets(Viewer2DPanel* viewer2D, Viewer3DPanel* viewer3D);
 
@@ -62,7 +62,8 @@ private:
     SummaryMode mode = SummaryMode::Generic;
     wxString activeHoverTooltip;
 
-    void ShowSummary(const std::vector<std::pair<std::string,int>>& items);
+    void ShowSummary(const std::vector<std::pair<std::string,int>>& items,
+                     const wxString &emptyLabel = {});
     void UpdatePaneCaption(const wxString& suffix);
     void ShowFixtureSummaryRows(const std::vector<FixtureSummaryRow>& rows);
     void EnsureColumnsForMode(SummaryMode requestedMode);

@@ -9,7 +9,7 @@ Utiliza **File → Import MVR...** y elige:
 
 Abrir un `.mvr` directamente al iniciar o mediante una asociación de archivos compatible del sistema operativo lo abre como proyecto nuevo. Cancelar la elección de importación conserva el proyecto actual.
 
-Revisa la escena importada en [2D/3D](views.md) y en las tablas Fixtures, Trusses, Hoists y Objects. Utiliza [Inspector](inspector.md) para examinar un paquete sin importarlo.
+Revisa la escena importada en [2D/3D](views.md) y en las tablas Fixtures, Trusses, Supports y Objects. Utiliza [Inspector](inspector.md) para examinar un paquete sin importarlo.
 
 ## Conflictos al fusionar
 

@@ -59,7 +59,7 @@ std::string FormatInteractiveReadySummary(const Metrics &metrics,
          " construct_2d=" + std::to_string(metrics.viewer2DConstructions) +
          " table_reloads=" + std::to_string(metrics.fixtureReloads) + "," +
          std::to_string(metrics.trussReloads) + "," +
-         std::to_string(metrics.hoistReloads) + "," +
+         std::to_string(metrics.supportReloads) + "," +
          std::to_string(metrics.sceneObjectReloads) +
          " layer_reloads=" + std::to_string(metrics.layerReloads) +
          " pstg_open_attempts=" + std::to_string(metrics.projectOpenAttempts) +

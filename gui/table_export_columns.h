@@ -15,6 +15,7 @@ namespace TablePrinter {
 struct ExportField {
   const char *id;
   const char *legacyLabel;
+  std::string_view priorId{};
 };
 
 inline std::span<const ExportField> ExportFields(TableType type) {
@@ -60,10 +61,10 @@ inline std::span<const ExportField> ExportFields(TableType type) {
       {"physical.weight", "Weight"},
       {"rigging.load", "Load"},
   }};
-  static constexpr std::array<ExportField, TableColumnIndices::Count<HoistTableColumns::Column>()> supports{{
-      {"hoist.id", "Hoist ID"},
+  static constexpr std::array<ExportField, TableColumnIndices::Count<SupportTableColumns::Column>()> supports{{
+      {"support.id", "Hoist ID", "hoist.id"},
       {"object.name", "Name"},
-      {"hoist.type", "Type"},
+      {"support.type", "Type", "hoist.type"},
       {"hoist.function", "Function"},
       {"hoist.motor", "Motor"},
       {"hoist.dummy_preset", "Dummy Preset"},
@@ -75,7 +76,7 @@ inline std::span<const ExportField> ExportFields(TableType type) {
       {"transform.rotation.roll", "Roll (X)"},
       {"transform.rotation.pitch", "Pitch (Y)"},
       {"transform.rotation.yaw", "Yaw (Z)"},
-      {"hoist.chain_length", "Chain Length"},
+      {"support.chain_length", "Chain Length", "hoist.chain_length"},
       {"rigging.capacity", "Capacity"},
       {"physical.weight", "Weight"},
       {"rigging.load", "Load"},
@@ -164,7 +165,9 @@ inline std::span<const std::string_view> LegacyTranslations(std::string_view lab
     return names;
   }
   if (label == "Hoist ID") {
-    static constexpr std::string_view names[] = {"ID del motor", "ID du palan", "Kettenzug-ID", "电动葫芦 ID"};
+    static constexpr std::string_view names[] = {
+        "Support ID", "ID del soporte", "ID du support", "Aufhängungs-ID", "支撑件 ID",
+        "ID del motor", "ID du palan", "Kettenzug-ID", "电动葫芦 ID"};
     return names;
   }
   if (label == "Layer") {
@@ -278,16 +281,19 @@ inline std::vector<int> ResolveExportPreferences(TableType type,
       result.push_back(modelColumn);
   };
   for (const auto &key : saved) {
-    const auto canonical = std::find_if(fields.begin(), fields.end(),
-        [&](const auto &field) { return key == field.id; });
-    if (canonical != fields.end()) {
-      append(static_cast<int>(canonical - fields.begin()));
+    const auto semanticField = std::find_if(fields.begin(), fields.end(),
+        [&](const auto &field) {
+          return key == field.id || (!field.priorId.empty() && key == field.priorId);
+        });
+    if (semanticField != fields.end()) {
+      append(static_cast<int>(semanticField - fields.begin()));
       continue;
     }
     const auto title = NormalizeLegacyTitle(wxString::FromUTF8(key));
     std::string_view alias;
     if (key == "position" && type != TableType::SceneObjects) alias = "position.name";
     else if (key == "id" && type == TableType::Fixtures) alias = "fixture.id";
+    else if (key == "id" && type == TableType::Supports) alias = "support.id";
     else if (key == "type" && type == TableType::Trusses) alias = "truss.model";
     int match = wxNOT_FOUND;
     for (std::size_t i = 0; i < fields.size(); ++i) {

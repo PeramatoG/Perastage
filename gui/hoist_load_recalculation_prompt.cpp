@@ -3,7 +3,7 @@
 #include "configmanager.h"
 #include "hoist_load_limit_utils.h"
 #include "hoist_weight_distribution.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "rigging_extra_weight_settings.h"
 #include "support.h"
 
@@ -25,7 +25,7 @@ namespace HoistLoadRecalculationPrompt {
 
 bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
                     const std::unordered_set<std::string> &positionNames,
-                    const bool reloadHoistTable) {
+                    const bool reloadSupportTable) {
   if (positionNames.empty())
     return false;
 
@@ -107,8 +107,8 @@ bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
                  parent);
   }
 
-  if (reloadHoistTable && HoistTablePanel::Instance())
-    HoistTablePanel::Instance()->ReloadData();
+  if (reloadSupportTable && SupportTablePanel::Instance())
+    SupportTablePanel::Instance()->ReloadData();
 
   return true;
 }

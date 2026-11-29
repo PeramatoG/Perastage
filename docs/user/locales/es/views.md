@@ -6,7 +6,7 @@ Utiliza 3D para comprobar relaciones espaciales y orientaciones, y 2D para revis
 
 En 3D, arrastra para orbitar, usa Shift y arrastre o el botón central para desplazar, y la rueda para acercar o alejar. Haz clic derecho y elige **Render style** para cambiar la presentación, incluido el color por tipo, capa o universo.
 
-En 2D, arrastra sobre un espacio vacío para desplazar y utiliza la rueda para acercar o alejar. Selecciona elementos para comprobar sus filas en Fixtures, Trusses, Hoists y Objects. Haz doble clic en una celda de una selección múltiple para editar esa columna en las filas seleccionadas.
+En 2D, arrastra sobre un espacio vacío para desplazar y utiliza la rueda para acercar o alejar. Selecciona elementos para comprobar sus filas en Fixtures, Trusses, Supports y Objects. Haz doble clic en una celda de una selección múltiple para editar esa columna en las filas seleccionadas.
 
 ## Herramienta de posición
 

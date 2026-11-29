@@ -16,7 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "layer_identity.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
 #include "localized_unit_labels.h"
@@ -30,7 +30,7 @@
 #include "guiconfigservices.h"
 #include "hang_position_dialog.h"
 #include "hoist_load_recalculation_prompt.h"
-#include "hoisttable/hoist_table_edit_service.h"
+#include "supporttable/support_table_edit_service.h"
 #include "hoist_weight_distribution.h"
 #include "layerpanel.h"
 #include "matrixutils.h"
@@ -58,21 +58,21 @@
 #include <wx/notebook.h>
 #include <wx/version.h>
 #include <wx/wupdlock.h> // freeze/thaw UI during batch edits
-static HoistTablePanel *s_instance = nullptr;
+static SupportTablePanel *s_instance = nullptr;
 namespace {
 
-using HoistColumn = HoistTableColumns::Column;
+using SupportColumn = SupportTableColumns::Column;
 
-// Converts a hoist column to its stable model index.
-constexpr int ColumnIndex(HoistColumn column) {
+// Converts a support column to its stable model index.
+constexpr int ColumnIndex(SupportColumn column) {
   return TableColumnIndices::ToIndex(column);
 }
 
-// Checks whether a hoist column contains numeric data.
-bool IsNumericColumn(HoistColumn column) {
+// Checks whether a support column contains numeric data.
+bool IsNumericColumn(SupportColumn column) {
   return TableColumnIndices::IsTransform(column) ||
-         column == HoistColumn::ChainLength || column == HoistColumn::Capacity ||
-         column == HoistColumn::Weight || column == HoistColumn::Load;
+         column == SupportColumn::ChainLength || column == SupportColumn::Capacity ||
+         column == SupportColumn::Weight || column == SupportColumn::Load;
 }
 
 const wxString &DegreeSymbol() {
@@ -378,8 +378,8 @@ RangeParts SplitRangeParts(const wxString &value) {
 }
 } // namespace
 
-// Initializes the hoist table controls and optionally populates scene rows.
-HoistTablePanel::HoistTablePanel(
+// Initializes the support table controls and optionally populates scene rows.
+SupportTablePanel::SupportTablePanel(
     wxWindow *parent, IGuiConfigServices *services,
     gui::InitialPopulationPolicy populationPolicy)
     : wxPanel(parent, wxID_ANY),
@@ -395,23 +395,23 @@ HoistTablePanel::HoistTablePanel(
   const wxColour selectionBackground(0, 255, 255);
   const wxColour selectionForeground(0, 0, 0);
   store->SetSelectionColours(selectionBackground, selectionForeground);
-  table->Bind(wxEVT_LEFT_DOWN, &HoistTablePanel::OnLeftDown, this);
-  table->Bind(wxEVT_LEFT_UP, &HoistTablePanel::OnLeftUp, this);
-  BindTableHoverEvents(table, this, &HoistTablePanel::OnMouseMove,
-                       &HoistTablePanel::OnMouseLeave);
+  table->Bind(wxEVT_LEFT_DOWN, &SupportTablePanel::OnLeftDown, this);
+  table->Bind(wxEVT_LEFT_UP, &SupportTablePanel::OnLeftUp, this);
+  BindTableHoverEvents(table, this, &SupportTablePanel::OnMouseMove,
+                       &SupportTablePanel::OnMouseLeave);
   table->CallAfter([this]() {
-    BindTableHoverEvents(table, this, &HoistTablePanel::OnMouseMove,
-                         &HoistTablePanel::OnMouseLeave);
+    BindTableHoverEvents(table, this, &SupportTablePanel::OnMouseMove,
+                         &SupportTablePanel::OnMouseLeave);
   });
   table->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED,
-              &HoistTablePanel::OnSelectionChanged, this);
+              &SupportTablePanel::OnSelectionChanged, this);
 
-  table->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &HoistTablePanel::OnContextMenu,
+  table->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &SupportTablePanel::OnContextMenu,
               this);
-  table->Bind(wxEVT_DATAVIEW_COLUMN_SORTED, &HoistTablePanel::OnColumnSorted,
+  table->Bind(wxEVT_DATAVIEW_COLUMN_SORTED, &SupportTablePanel::OnColumnSorted,
               this);
 
-  Bind(wxEVT_MOUSE_CAPTURE_LOST, &HoistTablePanel::OnCaptureLost, this);
+  Bind(wxEVT_MOUSE_CAPTURE_LOST, &SupportTablePanel::OnCaptureLost, this);
 
   deferredSelectionGuard = std::make_unique<gui::DataViewDeferredSelectionGuard>(
       this, table,
@@ -430,9 +430,9 @@ HoistTablePanel::HoistTablePanel(
   SetSizer(sizer);
 }
 
-// Releases table resources and detaches the hoist pane from AUI layout
+// Releases table resources and detaches the support pane from AUI layout
 // management.
-HoistTablePanel::~HoistTablePanel() {
+SupportTablePanel::~SupportTablePanel() {
   if (mouseCapture.IsOwned())
     mouseCapture.Release("destructor");
   if (wxAuiManager *manager = wxAuiManager::GetManager(this))
@@ -442,8 +442,8 @@ HoistTablePanel::~HoistTablePanel() {
   store = nullptr;
 }
 
-void HoistTablePanel::InitializeTable() {
-  DataViewSortProfiles::ConfigureHoist(*store);
+void SupportTablePanel::InitializeTable() {
+  DataViewSortProfiles::ConfigureSupport(*store);
   const auto distanceUnit = ResolveDistanceUnitSystem();
   const auto weightUnit = ResolveWeightUnitSystem();
   const wxString distanceSuffix =
@@ -451,7 +451,7 @@ void HoistTablePanel::InitializeTable() {
   const wxString weightSuffix =
       wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
   columnLabels = {
-      _("Hoist ID"),
+      _("Support ID"),
       _("Name"),
       _("Type"),
       _("Function"),
@@ -471,8 +471,8 @@ void HoistTablePanel::InitializeTable() {
       ui::LocalizedLabelWithUnit(_("Load"), weightSuffix)};
   std::vector<int> widths = {70, 150, 120, 120, 130, 150, 100, 120, 80,
                              80, 80,  80,  80,  80,  110, 110, 100, 100};
-  if (columnLabels.size() != TableColumnIndices::Count<HoistColumn>() ||
-      widths.size() != TableColumnIndices::Count<HoistColumn>())
+  if (columnLabels.size() != TableColumnIndices::Count<SupportColumn>() ||
+      widths.size() != TableColumnIndices::Count<SupportColumn>())
     return;
   for (size_t i = 0; i < columnLabels.size(); ++i)
     table->AppendColumn(new wxDataViewColumn(
@@ -483,7 +483,7 @@ void HoistTablePanel::InitializeTable() {
   ColumnUtils::EnforceMinColumnWidth(table);
 }
 
-void HoistTablePanel::ReloadData() {
+void SupportTablePanel::ReloadData() {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
   const auto distanceUnit = ResolveDistanceUnitSystem();
@@ -492,14 +492,14 @@ void HoistTablePanel::ReloadData() {
       wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
   const wxString weightSuffix =
       wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  columnLabels[ColumnIndex(HoistColumn::PositionX)] = ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
-  columnLabels[ColumnIndex(HoistColumn::PositionY)] = ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
-  columnLabels[ColumnIndex(HoistColumn::PositionZ)] = ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-  columnLabels[ColumnIndex(HoistColumn::ChainLength)] =
+  columnLabels[ColumnIndex(SupportColumn::PositionX)] = ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
+  columnLabels[ColumnIndex(SupportColumn::PositionY)] = ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
+  columnLabels[ColumnIndex(SupportColumn::PositionZ)] = ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
+  columnLabels[ColumnIndex(SupportColumn::ChainLength)] =
       ui::LocalizedLabelWithUnit(_("Chain Length"), distanceSuffix);
-  columnLabels[ColumnIndex(HoistColumn::Capacity)] = ui::LocalizedLabelWithUnit(_("Capacity"), weightSuffix);
-  columnLabels[ColumnIndex(HoistColumn::Weight)] = ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
-  columnLabels[ColumnIndex(HoistColumn::Load)] = ui::LocalizedLabelWithUnit(_("Load"), weightSuffix);
+  columnLabels[ColumnIndex(SupportColumn::Capacity)] = ui::LocalizedLabelWithUnit(_("Capacity"), weightSuffix);
+  columnLabels[ColumnIndex(SupportColumn::Weight)] = ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
+  columnLabels[ColumnIndex(SupportColumn::Load)] = ui::LocalizedLabelWithUnit(_("Load"), weightSuffix);
   ColumnUtils::SetModelTitles(*table, columnLabels);
 
   wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
@@ -539,13 +539,13 @@ void HoistTablePanel::ReloadData() {
     return StringUtils::NaturalLess(a->name, b->name);
   });
 
-  int hoistId = 1;
+  int supportId = 1;
   for (const auto &pair : sorted) {
     const std::string &uuid = pair.first;
     Support &support = *pair.second;
     wxVector<wxVariant> row;
 
-    row.push_back(wxVariant(hoistId));
+    row.push_back(wxVariant(supportId));
     wxString name = wxString::FromUTF8(support.name);
     wxString type = wxString::FromUTF8(support.function);
     support.hoistDataSource = NormalizeHoistDataSource(support.hoistDataSource);
@@ -628,34 +628,34 @@ void HoistTablePanel::ReloadData() {
         (HasMissingLoadInputs(scene, support) || unvalidatedExtraWeight);
     if (HoistLoadLimitUtils::IsCritical(loadState) || manualLoad ||
         missingLoadInputs)
-      store->SetCellTextColour(rowIndex, ColumnIndex(HoistColumn::Load),
+      store->SetCellTextColour(rowIndex, ColumnIndex(SupportColumn::Load),
                                *wxRED);
     else
-      store->ClearCellTextColour(rowIndex, ColumnIndex(HoistColumn::Load));
+      store->ClearCellTextColour(rowIndex, ColumnIndex(SupportColumn::Load));
     rowUuids.push_back(uuid);
     rowLoadStates.push_back(loadState);
     identityIndex.Add(rowKey, uuid, {});
     identityIndex.SetModelRow(rowKey, static_cast<unsigned>(rowUuids.size() - 1));
     rowUuids.back() = identityIndex.UuidForKey(rowKey);
     loadStateByKey[rowKey] = loadState;
-    ++hoistId;
+    ++supportId;
   }
 
   if (LayerPanel::Instance())
     LayerPanel::Instance()->ReloadLayers();
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowHoistSummary();
+    SummaryPanel::Instance()->ShowSupportSummary();
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
 }
 
-void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
+void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
   const auto generation = identityIndex.Generation();
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyItemActivated(event.GetItem(), ColumnUtils::ModelIndex(event));
   wxDataViewItem item = event.GetItem();
   int col = ColumnUtils::ModelIndex(event);
-  const auto namedColumn = TableColumnIndices::FromIndex<HoistColumn>(col);
+  const auto namedColumn = TableColumnIndices::FromIndex<SupportColumn>(col);
   if (UuidForItem(item).empty() || !namedColumn ||
       static_cast<size_t>(col) >= columnLabels.size())
     return;
@@ -688,7 +688,7 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxVariant current;
   table->GetValue(current, row, col);
   std::unordered_map<std::string, float> editedAutomaticLoads;
-  if (*namedColumn == HoistColumn::Function) {
+  if (*namedColumn == SupportColumn::Function) {
     wxArrayString choices;
     for (const auto &option : GetHoistFunctionOptions())
       choices.push_back(wxString::FromUTF8(option));
@@ -730,7 +730,7 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
-  if (*namedColumn == HoistColumn::DummyPreset) {
+  if (*namedColumn == SupportColumn::DummyPreset) {
     ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
     const auto &supports = cfg.GetScene().supports;
 
@@ -775,7 +775,7 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
-  if (*namedColumn == HoistColumn::Layer) {
+  if (*namedColumn == SupportColumn::Layer) {
     auto layers = guiConfigServices->LegacyConfigManager().GetLayerNames();
     wxArrayString choices;
     for (const auto &n : layers)
@@ -803,7 +803,7 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
-  if (*namedColumn == HoistColumn::Load) {
+  if (*namedColumn == SupportColumn::Load) {
     const auto automaticLoads =
         CalculateAutomaticLoads(guiConfigServices->LegacyConfigManager(),
                                 selectedUuids);
@@ -825,9 +825,9 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
   }
 
   wxString value;
-  if (*namedColumn == HoistColumn::Load) {
+  if (*namedColumn == SupportColumn::Load) {
     value = current.GetString().Trim(true).Trim(false);
-  } else if (*namedColumn == HoistColumn::HangPosition) {
+  } else if (*namedColumn == SupportColumn::HangPosition) {
     std::vector<unsigned int> selectedRows;
     for (const auto &it : selections) {
       const int row = table->ItemToRow(it);
@@ -963,7 +963,7 @@ void HoistTablePanel::OnContextMenu(wxDataViewEvent &event) {
 }
 
 // Begins drag selection with explicitly owned mouse capture.
-void HoistTablePanel::OnLeftDown(wxMouseEvent &evt) {
+void SupportTablePanel::OnLeftDown(wxMouseEvent &evt) {
   wxDataViewItem item;
   wxDataViewColumn *col;
   table->HitTest(evt.GetPosition(), item, col);
@@ -976,7 +976,7 @@ void HoistTablePanel::OnLeftDown(wxMouseEvent &evt) {
 }
 
 // Completes drag selection and balances its owned capture.
-void HoistTablePanel::OnLeftUp(wxMouseEvent &evt) {
+void SupportTablePanel::OnLeftUp(wxMouseEvent &evt) {
   if (dragSelecting) {
     dragSelecting = false;
     mouseCapture.Release("row-selection");
@@ -985,12 +985,12 @@ void HoistTablePanel::OnLeftUp(wxMouseEvent &evt) {
 }
 
 // Invalidates capture ownership before cancelling drag selection.
-void HoistTablePanel::OnCaptureLost(wxMouseCaptureLostEvent &WXUNUSED(evt)) {
+void SupportTablePanel::OnCaptureLost(wxMouseCaptureLostEvent &WXUNUSED(evt)) {
   mouseCapture.AbandonOnLoss("row-selection");
   dragSelecting = false;
 }
 
-void HoistTablePanel::OnMouseMove(wxMouseEvent &evt) {
+void SupportTablePanel::OnMouseMove(wxMouseEvent &evt) {
   UpdateHoverTooltip(NormalizeMousePositionForTable(table, evt));
 
   if (!dragSelecting || !evt.Dragging()) {
@@ -1015,7 +1015,7 @@ void HoistTablePanel::OnMouseMove(wxMouseEvent &evt) {
   evt.Skip();
 }
 
-void HoistTablePanel::OnMouseLeave(wxMouseEvent &evt) {
+void SupportTablePanel::OnMouseLeave(wxMouseEvent &evt) {
   if (!activeHoverTooltip.IsEmpty()) {
     SetTableAndChildTooltips(table, wxString());
     activeHoverTooltip.clear();
@@ -1023,7 +1023,7 @@ void HoistTablePanel::OnMouseLeave(wxMouseEvent &evt) {
   evt.Skip();
 }
 
-void HoistTablePanel::UpdateHoverTooltip(const wxPoint &position) {
+void SupportTablePanel::UpdateHoverTooltip(const wxPoint &position) {
   if (gui::IsEditableWidgetFocused(wxWindow::FindFocus()))
     return;
 
@@ -1035,7 +1035,7 @@ void HoistTablePanel::UpdateHoverTooltip(const wxPoint &position) {
   if (item.IsOk() && column) {
     const int row = table->ItemToRow(item);
     const int modelColumn = ColumnUtils::ModelIndex(*table, column);
-    if (modelColumn == ColumnIndex(HoistColumn::Load) &&
+    if (modelColumn == ColumnIndex(SupportColumn::Load) &&
         IsRedCell(store, row, modelColumn) && row >= 0 &&
         static_cast<size_t>(row) < rowLoadStates.size()) {
       const std::string uuid = rowUuids[static_cast<size_t>(row)];
@@ -1064,7 +1064,7 @@ void HoistTablePanel::UpdateHoverTooltip(const wxPoint &position) {
 }
 
 // Handles table selection events and defers transient single-click collapses.
-void HoistTablePanel::OnSelectionChanged(wxDataViewEvent &evt) {
+void SupportTablePanel::OnSelectionChanged(wxDataViewEvent &evt) {
   if (deferredSelectionGuard && deferredSelectionGuard->HandleSelectionChanged())
     return;
 
@@ -1073,7 +1073,7 @@ void HoistTablePanel::OnSelectionChanged(wxDataViewEvent &evt) {
 }
 
 // Synchronizes selected table rows with the shared scene selection state.
-void HoistTablePanel::SyncSelectionFromTable() {
+void SupportTablePanel::SyncSelectionFromTable() {
 
   const selection::Origin origin = selection::CurrentOrigin();
   if (origin == selection::Origin::Viewer2D ||
@@ -1113,7 +1113,7 @@ void HoistTablePanel::SyncSelectionFromTable() {
 
 }
 
-void HoistTablePanel::UpdateSelectionHighlight() {
+void SupportTablePanel::UpdateSelectionHighlight() {
   size_t rowCount = table->GetItemCount();
   std::vector<bool> selectedRows(rowCount, false);
   wxDataViewItemArray selections;
@@ -1126,7 +1126,7 @@ void HoistTablePanel::UpdateSelectionHighlight() {
   store->SetSelectedRows(selectedRows);
 }
 
-void HoistTablePanel::ApplyPositionValueUpdates(
+void SupportTablePanel::ApplyPositionValueUpdates(
     const std::vector<PositionValueUpdate> &updates) {
   if (!table)
     return;
@@ -1137,16 +1137,16 @@ void HoistTablePanel::ApplyPositionValueUpdates(
     if (!modelRow) continue;
     const int row = static_cast<int>(*modelRow);
     table->SetValue(wxVariant(wxString::FromUTF8(update.posX)), row,
-                    ColumnIndex(HoistColumn::PositionX));
+                    ColumnIndex(SupportColumn::PositionX));
     table->SetValue(wxVariant(wxString::FromUTF8(update.posY)), row,
-                    ColumnIndex(HoistColumn::PositionY));
+                    ColumnIndex(SupportColumn::PositionY));
     table->SetValue(wxVariant(wxString::FromUTF8(update.posZ)), row,
-                    ColumnIndex(HoistColumn::PositionZ));
+                    ColumnIndex(SupportColumn::PositionZ));
   }
 }
 
 // Persists edited support table values back into scene supports.
-void HoistTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
+void SupportTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
   wxRecursionGuard guard(writingTableEdits);
   if (guard.IsInside()) return;
   const auto generation = identityIndex.Generation();
@@ -1156,7 +1156,7 @@ void HoistTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
 
   (void)logChanges;
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
-  class SceneAdapter final : public HoistTableEditService::ISceneAdapter {
+  class SceneAdapter final : public SupportTableEditService::ISceneAdapter {
   public:
     // Binds the edit service to the panel's active configuration.
     explicit SceneAdapter(ConfigManager &config) : config(config) {}
@@ -1197,7 +1197,7 @@ void HoistTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
     ConfigManager &config;
   } adapter(cfg);
 
-  const auto result = HoistTableEditService::UpdateSceneData(
+  const auto result = SupportTableEditService::UpdateSceneData(
       adapter, {table, rowUuids, pendingAutomaticLoadByUuid, editedColumn});
   pendingAutomaticLoadByUuid.clear();
   if (!result.anyChanged)
@@ -1209,19 +1209,19 @@ void HoistTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
     ReloadData();
 
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowHoistSummary();
+    SummaryPanel::Instance()->ShowSupportSummary();
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
   gui::sceneviewrefresh::RefreshLayout2DViewsAfterSceneChange(this);
 }
 
-HoistTablePanel *HoistTablePanel::Instance() { return s_instance; }
+SupportTablePanel *SupportTablePanel::Instance() { return s_instance; }
 
-void HoistTablePanel::SetInstance(HoistTablePanel *panel) {
+void SupportTablePanel::SetInstance(SupportTablePanel *panel) {
   s_instance = panel;
 }
 
-bool HoistTablePanel::IsActivePage() const {
+bool SupportTablePanel::IsActivePage() const {
   if (IsBeingDeleted())
     return false;
   wxWindow *parent = GetParent();
@@ -1237,13 +1237,13 @@ bool HoistTablePanel::IsActivePage() const {
   return nb->GetPage(static_cast<size_t>(selection)) == this;
 }
 
-// Applies a primary hover highlight to one hoist row.
-void HoistTablePanel::HighlightHoist(const std::string &uuid) {
-  HighlightHoist(uuid, {});
+// Applies a primary hover highlight to one support row.
+void SupportTablePanel::HighlightSupport(const std::string &uuid) {
+  HighlightSupport(uuid, {});
 }
 
-// Applies primary and related group-hover highlights to hoist rows.
-void HoistTablePanel::HighlightHoist(
+// Applies primary and related group-hover highlights to support rows.
+void SupportTablePanel::HighlightSupport(
     const std::string &uuid, const std::vector<std::string> &relatedUuids) {
   size_t count =
       std::min(rowUuids.size(), static_cast<size_t>(table->GetItemCount()));
@@ -1261,14 +1261,14 @@ void HoistTablePanel::HighlightHoist(
   table->Refresh();
 }
 
-void HoistTablePanel::ClearSelection() {
+void SupportTablePanel::ClearSelection() {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
   table->UnselectAll();
   UpdateSelectionHighlight();
 }
 
-std::vector<std::string> HoistTablePanel::GetSelectedUuids() const {
+std::vector<std::string> SupportTablePanel::GetSelectedUuids() const {
   wxDataViewItemArray selections;
   table->GetSelections(selections);
   std::vector<std::string> uuids;
@@ -1281,7 +1281,7 @@ std::vector<std::string> HoistTablePanel::GetSelectedUuids() const {
   return uuids;
 }
 
-void HoistTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
+void SupportTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
                                    bool notifySelectionChanged) {
 
   std::unique_ptr<wxEventBlocker> selectionBlocker;
@@ -1302,7 +1302,7 @@ void HoistTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
   store->SetSelectedRows(selectedRows);
 }
 
-void HoistTablePanel::DeleteSelected(bool pushUndoState) {
+void SupportTablePanel::DeleteSelected(bool pushUndoState) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
 
@@ -1352,7 +1352,7 @@ void HoistTablePanel::DeleteSelected(bool pushUndoState) {
   }
 
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowHoistSummary();
+    SummaryPanel::Instance()->ShowSupportSummary();
 
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
@@ -1380,13 +1380,13 @@ void HoistTablePanel::DeleteSelected(bool pushUndoState) {
   RestoreTableSelection({});
 }
 
-void HoistTablePanel::RestoreTableSelection(
+void SupportTablePanel::RestoreTableSelection(
     const std::vector<std::string> &selectedUuids) {
     gui::RestoreTableSelection(*table, identityIndex, selectedUuids);
     UpdateSelectionHighlight();
 }
 
-void HoistTablePanel::RebuildRowCachesFromRowKeys() {
+void SupportTablePanel::RebuildRowCachesFromRowKeys() {
   if (!table || !store)
     return;
   const unsigned int count = table->GetItemCount();
@@ -1403,14 +1403,14 @@ void HoistTablePanel::RebuildRowCachesFromRowKeys() {
   }
 }
 
-std::string HoistTablePanel::UuidForItem(const wxDataViewItem &item) const {
+std::string SupportTablePanel::UuidForItem(const wxDataViewItem &item) const {
   if (!store || !item.IsOk())
     return {};
   const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
   return identityIndex.UuidForKey(rowKey);
 }
 
-void HoistTablePanel::SetLoadStateForRow(
+void SupportTablePanel::SetLoadStateForRow(
     unsigned int row, const HoistLoadLimitUtils::LoadLimitState &state) {
   if (!table || !store || row >= table->GetItemCount())
     return;
@@ -1424,7 +1424,7 @@ void HoistTablePanel::SetLoadStateForRow(
 }
 
 // Reapplies UUID-based selection after user-driven column sorting changes row order.
-void HoistTablePanel::OnColumnSorted(wxDataViewEvent &event) {
+void SupportTablePanel::OnColumnSorted(wxDataViewEvent &event) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
 

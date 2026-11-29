@@ -1,4 +1,4 @@
-#include "hoisttable/hoist_table_edit_service.h"
+#include "supporttable/support_table_edit_service.h"
 
 #include "matrixutils.h"
 #include "table_column_indices.h"
@@ -43,7 +43,7 @@ private:
   bool initialized = false;
 };
 
-class Adapter final : public HoistTableEditService::ISceneAdapter {
+class Adapter final : public SupportTableEditService::ISceneAdapter {
 public:
   // Counts undo snapshots requested by an effective edit operation.
   void PushUndoState(const std::string &description) override {
@@ -77,7 +77,7 @@ public:
                             "Maker", "Model", 1000.0f, 25.0f, "Audio"};
 };
 
-using Column = HoistTableColumns::Column;
+using Column = SupportTableColumns::Column;
 
 // Creates a representative support with inherited profile data.
 Support MakeSupport(const std::string &uuid) {
@@ -154,7 +154,7 @@ void RunCases(wxWindow *parent) {
   table->AppendItem(MakeRow(adapter.scene.supports.at("a"), adapter));
   std::unordered_map<std::string, float> pending;
 
-  auto result = HoistTableEditService::UpdateSceneData(
+  auto result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   assert(!result.anyChanged && adapter.undoCount == 0);
 
@@ -170,7 +170,7 @@ void RunCases(wxWindow *parent) {
   adapter.scene.supports.at("a").transform.u = {2.0f, 0.0f, 0.0f};
   adapter.scene.supports.at("a").transform.v = {0.0f, 3.0f, 0.0f};
   adapter.scene.supports.at("a").transform.w = {0.0f, 0.0f, 4.0f};
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   const Support &edited = adapter.scene.supports.at("a");
   assert(result.anyChanged && adapter.undoCount == 1);
@@ -192,7 +192,7 @@ void RunCases(wxWindow *parent) {
 
   Set(*table, 0, Column::Weight, "31.125");
   Set(*table, 0, Column::PositionX, "invalid");
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending, TableColumnIndices::ToIndex(Column::PositionX)});
   assert(!result.anyChanged && edited.weightKg == 30.0f);
   assert(edited.transform.o[0] == 1250.0f);
@@ -200,25 +200,25 @@ void RunCases(wxWindow *parent) {
   Set(*table, 0, Column::PositionX, "1.250");
 
   Set(*table, 0, Column::DummyPreset, "Unknown");
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   assert(adapter.scene.supports.at("a").dummyProfileId.empty());
   Set(*table, 0, Column::DummyPreset, "Preset");
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   assert(adapter.scene.supports.at("a").dummyProfileId == "profile-id");
   Set(*table, 0, Column::DummyPreset, "");
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   assert(adapter.scene.supports.at("a").dummyProfileId.empty());
 
   pending["a"] = 150.0f;
   Set(*table, 0, Column::Load, "150");
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   assert(adapter.scene.supports.at("a").loadSource == "Auto");
   Set(*table, 0, Column::Load, "140");
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a"}, pending});
   assert(adapter.scene.supports.at("a").loadSource == "Manual");
 
@@ -227,7 +227,7 @@ void RunCases(wxWindow *parent) {
   Set(*table, 0, Column::Name, "First");
   Set(*table, 1, Column::Name, "Second");
   const int undoBefore = adapter.undoCount;
-  result = HoistTableEditService::UpdateSceneData(
+  result = SupportTableEditService::UpdateSceneData(
       adapter, {table.get(), {"a", "b"}, pending});
   assert(result.anyChanged && adapter.undoCount == undoBefore + 1);
   for (const auto &[uuid, support] : adapter.scene.supports)

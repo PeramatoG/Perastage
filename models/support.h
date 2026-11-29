@@ -32,7 +32,7 @@
 #include "fixture.h"
 #include "sceneobject.h"
 
-// Represents a hoist parsed from MVR
+// Represents an MVR support and its optional hoist metadata.
 struct Support {
     std::optional<MvrIdentifierSource> identifierSource;
     std::string fixtureIdText;

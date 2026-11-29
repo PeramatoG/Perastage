@@ -88,11 +88,11 @@ static void TestSortProfiles() {
   assert(truss.GetColumnSortMode(TableColumnIndices::ToIndex(
              TrussTableColumns::Column::Weight)) == Mode::Decimal);
   ColorfulDataViewListStore hoist;
-  DataViewSortProfiles::ConfigureHoist(hoist);
+  DataViewSortProfiles::ConfigureSupport(hoist);
   assert(hoist.GetColumnSortMode(TableColumnIndices::ToIndex(
-             HoistTableColumns::Column::HoistId)) == Mode::Integer);
+             SupportTableColumns::Column::SupportId)) == Mode::Integer);
   assert(hoist.GetColumnSortMode(TableColumnIndices::ToIndex(
-             HoistTableColumns::Column::Load)) == Mode::Decimal);
+             SupportTableColumns::Column::Load)) == Mode::Decimal);
   ColorfulDataViewListStore sceneObject;
   DataViewSortProfiles::ConfigureSceneObject(sceneObject);
   assert(sceneObject.GetColumnSortMode(TableColumnIndices::ToIndex(

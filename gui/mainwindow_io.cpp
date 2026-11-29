@@ -57,7 +57,7 @@
 #include "gdtf_mutation_audit.h"
 #include "gdtfdictionary.h"
 #include "gdtfloader.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layoutviewerpanel.h"
 #include "mvrexporter.h"
 #include "mvr_export_result_dialog.h"
@@ -891,46 +891,40 @@ void MainWindow::OnExportSceneObject(wxCommandEvent &WXUNUSED(event)) {
 }
 
 void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
-  wxArrayString options;
-  if (fixturePanel)
-    options.Add("Fixtures");
-  if (trussPanel)
-    options.Add("Trusses");
-  if (hoistPanel)
-    options.Add("Hoists");
-  if (sceneObjPanel)
-    options.Add("Objects");
-  if (options.IsEmpty())
+  struct TableChoice {
+    wxDataViewListCtrl *control;
+    const std::vector<wxString> *titles;
+    TablePrinter::TableType type;
+  };
+
+  wxArrayString labels;
+  std::vector<TableChoice> choices;
+  const auto addTable = [&](auto *panel, const wxString &label,
+                            TablePrinter::TableType type) {
+    if (!panel)
+      return;
+    labels.Add(label);
+    choices.push_back({panel->GetTableCtrl(), &panel->GetModelColumnTitles(), type});
+  };
+  addTable(fixturePanel, _("Fixtures"), TablePrinter::TableType::Fixtures);
+  addTable(trussPanel, _("Trusses"), TablePrinter::TableType::Trusses);
+  addTable(supportPanel, _("Supports"), TablePrinter::TableType::Supports);
+  addTable(sceneObjPanel, _("Objects"), TablePrinter::TableType::SceneObjects);
+  if (choices.empty())
     return;
 
-  wxSingleChoiceDialog dlg(this, _("Select table"), _("Export CSV"), options);
+  wxSingleChoiceDialog dlg(this, _("Select table"), _("Export CSV"), labels);
   if (dlg.ShowModal() != wxID_OK)
     return;
 
-  wxString choice = dlg.GetStringSelection();
-  wxDataViewListCtrl *ctrl = nullptr;
-  const std::vector<wxString> *titles = nullptr;
-  TablePrinter::TableType type = TablePrinter::TableType::Fixtures;
-  if (choice == "Fixtures" && fixturePanel) {
-    ctrl = fixturePanel->GetTableCtrl();
-    titles = &fixturePanel->GetModelColumnTitles();
-    type = TablePrinter::TableType::Fixtures;
-  } else if (choice == "Trusses" && trussPanel) {
-    ctrl = trussPanel->GetTableCtrl();
-    titles = &trussPanel->GetModelColumnTitles();
-    type = TablePrinter::TableType::Trusses;
-  } else if (choice == "Hoists" && hoistPanel) {
-    ctrl = hoistPanel->GetTableCtrl();
-    titles = &hoistPanel->GetModelColumnTitles();
-    type = TablePrinter::TableType::Supports;
-  } else if (choice == "Objects" && sceneObjPanel) {
-    ctrl = sceneObjPanel->GetTableCtrl();
-    titles = &sceneObjPanel->GetModelColumnTitles();
-    type = TablePrinter::TableType::SceneObjects;
-  }
+  const int selected = dlg.GetSelection();
+  if (selected < 0 || static_cast<std::size_t>(selected) >= choices.size())
+    return;
 
-  if (ctrl)
-    TablePrinter::ExportCSV(this, ctrl, type, GetDefaultGuiConfigServices().LegacyConfigManager(), *titles);
+  const auto &choice = choices[static_cast<std::size_t>(selected)];
+  TablePrinter::ExportCSV(this, choice.control, choice.type,
+                          GetDefaultGuiConfigServices().LegacyConfigManager(),
+                          *choice.titles);
 }
 
 // Opens the MVR-xchange publisher dialog.

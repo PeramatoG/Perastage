@@ -7,7 +7,7 @@ files=(
   "$root/viewer2d/interaction/viewer2d_runtime_state.cpp"
 )
 
-forbidden='wxWidgets|wx/|wx(Point|Window)|GL/|OpenGL/|glew|Viewer2DPanel|Viewer3DPanel|MainWindow|ConfigManager|FixtureTablePanel|TrussTablePanel|HoistTablePanel|SceneObjectTablePanel'
+forbidden='wxWidgets|wx/|wx(Point|Window)|GL/|OpenGL/|glew|Viewer2DPanel|Viewer3DPanel|MainWindow|ConfigManager|FixtureTablePanel|TrussTablePanel|SupportTablePanel|SceneObjectTablePanel'
 if rg -n "$forbidden" "${files[@]}"; then
   echo "Viewer2D runtime state boundary contains an adapter dependency." >&2
   exit 1

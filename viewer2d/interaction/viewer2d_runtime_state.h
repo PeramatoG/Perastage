@@ -19,7 +19,7 @@ enum class PickQueryKind {
   None,
   FixtureLabel,
   TrussLabel,
-  HoistLabel,
+  SupportLabel,
   SceneObjectLabel,
   PickUuid
 };

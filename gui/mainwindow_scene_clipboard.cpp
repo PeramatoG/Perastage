@@ -5,7 +5,7 @@
 #include "editable_focus_utils.h"
 #include "fixturetablepanel.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "json.hpp"
 #include "project_fixture_identity.h"
 #include "sceneobjecttablepanel.h"
@@ -201,7 +201,7 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
   RefreshAfterSceneChange();
   if (fixturePanel) fixturePanel->SelectByUuid(fixtures, false);
   if (trussPanel) trussPanel->SelectByUuid(trusses, false);
-  if (hoistPanel) hoistPanel->SelectByUuid(supports, false);
+  if (supportPanel) supportPanel->SelectByUuid(supports, false);
   if (sceneObjPanel) sceneObjPanel->SelectByUuid(objects, false);
   if (result.nodes.size() == 1) {
     const ContinuousPlacementType type =

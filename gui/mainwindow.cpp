@@ -96,7 +96,7 @@ using json = nlohmann::json;
 #include "gdtfsearchdialog.h"
 #include "guiconfigservices.h"
 #include "highlight_status_bar.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layerpanel.h"
 #include "layout2dviewdialog.h"
 #include "layout_render_profiler.h"
@@ -460,7 +460,7 @@ EVT_MENU(ID_Tools_ExportTruss, MainWindow::OnExportTruss)
 EVT_MENU(ID_Tools_ExportSceneObject, MainWindow::OnExportSceneObject)
 EVT_MENU(ID_Tools_AutoPatch, MainWindow::OnAutoPatch)
 EVT_MENU(ID_Tools_AutoColor, MainWindow::OnAutoColor)
-EVT_MENU(ID_Tools_ConvertToHoist, MainWindow::OnConvertToHoist)
+EVT_MENU(ID_Tools_ConvertToHoist, MainWindow::OnConvertToSupport)
 EVT_MENU(ID_Tools_ConvertSceneObjectsToTruss, MainWindow::OnConvertSceneObjectsToTruss)
 EVT_MENU(ID_Tools_GenerateFixtureSymbols, MainWindow::OnGenerateFixtureSymbols)
 EVT_MENU(ID_Tools_AssignSelectedFixtureCategory,
@@ -934,10 +934,10 @@ bool MainWindow::LoadProjectFromPath(const std::string &path,
     if (startupSplashInitializationPending && startupMetrics_)
       ++startupMetrics_->trussReloads;
   }
-  if (hoistPanel) {
-    hoistPanel->ReloadData();
+  if (supportPanel) {
+    supportPanel->ReloadData();
     if (startupSplashInitializationPending && startupMetrics_)
-      ++startupMetrics_->hoistReloads;
+      ++startupMetrics_->supportReloads;
   }
   if (sceneObjPanel) {
     sceneObjPanel->ReloadData();
@@ -1105,10 +1105,10 @@ void MainWindow::ResetProject(bool applyLayoutDefaultsForNewProject) {
     if (startupSplashInitializationPending && startupMetrics_)
       ++startupMetrics_->trussReloads;
   }
-  if (hoistPanel) {
-    hoistPanel->ReloadData();
+  if (supportPanel) {
+    supportPanel->ReloadData();
     if (startupSplashInitializationPending && startupMetrics_)
-      ++startupMetrics_->hoistReloads;
+      ++startupMetrics_->supportReloads;
   }
   if (sceneObjPanel) {
     sceneObjPanel->ReloadData();
@@ -1534,8 +1534,8 @@ void MainWindow::RefreshAfterSceneChange(bool refreshViewport) {
     fixturePanel->ReloadData();
   if (trussPanel)
     trussPanel->ReloadData();
-  if (hoistPanel)
-    hoistPanel->ReloadData();
+  if (supportPanel)
+    supportPanel->ReloadData();
   if (sceneObjPanel)
     sceneObjPanel->ReloadData();
   RefreshSummary();
@@ -1620,8 +1620,8 @@ void MainWindow::OnProjectLoaded(wxCommandEvent &event) {
       fixturePanel->ReloadData();
     if (trussPanel)
       trussPanel->ReloadData();
-    if (hoistPanel)
-      hoistPanel->ReloadData();
+    if (supportPanel)
+      supportPanel->ReloadData();
     if (sceneObjPanel)
       sceneObjPanel->ReloadData();
     if (viewportPanel) {
@@ -1705,8 +1705,8 @@ void MainWindow::RefreshSummary() {
       summaryPanel->ShowFixtureSummary();
     else if (notebook->GetPage(sel) == trussPanel)
       summaryPanel->ShowTrussSummary();
-    else if (notebook->GetPage(sel) == hoistPanel)
-      summaryPanel->ShowHoistSummary();
+    else if (notebook->GetPage(sel) == supportPanel)
+      summaryPanel->ShowSupportSummary();
     else if (notebook->GetPage(sel) == sceneObjPanel)
       summaryPanel->ShowSceneObjectSummary();
   }

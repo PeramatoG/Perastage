@@ -9,7 +9,7 @@
 
 在启动时或通过受支持的操作系统文件关联直接打开 `.mvr`，会将其作为新项目打开。取消导入选择不会改变当前项目。
 
-在 [2D/3D](views.md) 和 Fixtures、Trusses、Hoists、Objects 表格中检查导入的场景。使用 [Inspector](inspector.md) 可查看包内容而不导入。
+在 [2D/3D](views.md) 和 Fixtures、Trusses、Supports、Objects 表格中检查导入的场景。使用 [Inspector](inspector.md) 可查看包内容而不导入。
 
 ## 合并冲突
 

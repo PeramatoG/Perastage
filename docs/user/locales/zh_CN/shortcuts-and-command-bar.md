@@ -26,7 +26,7 @@
 | `Ctrl+Alt+D` / `Ctrl+Shift+D` | 沿桁架 / 在两点间分布灯具 |
 | `P` / `R` | 在可编辑控件之外聚焦 Console 并预填 `pos ` / `rot ` |
 | `F` | 聚焦 Console 并预填 `fixture `（可编辑控件之外） |
-| `1 / 2 / 3 / 4` | 切换到 Fixtures / Trusses / Hoists / Objects |
+| `1 / 2 / 3 / 4` | 切换到 Fixtures / Trusses / Supports / Objects |
 
 ## 查看器快捷键
 

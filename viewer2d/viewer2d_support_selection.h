@@ -9,14 +9,14 @@
 
 namespace Viewer2DSupportSelection {
 
-bool FindHoistAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
+bool FindSupportAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
                             const MvrScene &scene,
                             const std::unordered_set<std::string> &hiddenLayers,
                             std::string &outUuid, wxPoint &outScreenPos,
                             wxString &outLabel);
 
 std::vector<std::string>
-GetHoistsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
+GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
                       int viewportHeight, const MvrScene &scene,
                       const std::unordered_set<std::string> &hiddenLayers);
 

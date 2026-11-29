@@ -14,7 +14,7 @@ int main() {
           .queryKind == PickQueryKind::TrussLabel);
   const auto support = Viewer2DInteractionScopePolicy::ResolveHoverRoute(
       InteractionScope::Support);
-  assert(support.queryKind == PickQueryKind::HoistLabel);
+  assert(support.queryKind == PickQueryKind::SupportLabel);
   assert(support.requiresSupportLabelPath && !support.fastUuidPickAllowed);
   assert(Viewer2DInteractionScopePolicy::ResolveHoverRoute(
              InteractionScope::SceneObject)

@@ -20,6 +20,10 @@
   DMX assignments and support atomic Undo/Redo.
   **Duplicate** copies the current selection and starts placement in one step.
 
+- The **Supports** tab, summary and export dialogs now use MVR Support
+  terminology for the general entity. Rigging labels identify totals for all
+  supports. Existing print and CSV column preferences carry over.
+
 - Fixed 3D repaints using another viewport's OpenGL context to prepare meshes.
 
 - Choose PerastageSans, Noto Serif, Source Sans 3 or Noto Sans Mono for fixture

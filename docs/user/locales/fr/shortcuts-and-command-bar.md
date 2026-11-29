@@ -26,7 +26,7 @@ Ces commandes acceptent les sélections mixtes et sont disponibles dans le menu 
 | `Ctrl+Alt+D` / `Ctrl+Shift+D` | Répartir les projecteurs sur une structure / entre deux points |
 | `P` / `R` | Activer la Console et préremplir `pos ` / `rot ` hors des champs modifiables |
 | `F` | Activer la Console et préremplir `fixture ` hors des champs modifiables |
-| `1 / 2 / 3 / 4` | Passer à Fixtures / Trusses / Hoists / Objects |
+| `1 / 2 / 3 / 4` | Passer à Fixtures / Trusses / Supports / Objects |
 
 ## Raccourcis des vues
 

@@ -6,7 +6,7 @@ Utilisez la 3D pour vérifier les relations spatiales et orientations, et la 2D 
 
 En 3D, glissez pour orbiter, Maj-glissez ou glissez avec le bouton central pour déplacer la caméra, et utilisez la molette pour zoomer. Le clic droit puis **Render style** change la présentation, notamment les couleurs par type, calque ou univers.
 
-En 2D, glissez dans l’espace vide pour déplacer la vue et utilisez la molette pour zoomer. Sélectionnez des éléments pour vérifier leurs lignes dans Fixtures, Trusses, Hoists et Objects. Double-cliquez une cellule d’une sélection multiple pour modifier la colonne des lignes sélectionnées.
+En 2D, glissez dans l’espace vide pour déplacer la vue et utilisez la molette pour zoomer. Sélectionnez des éléments pour vérifier leurs lignes dans Fixtures, Trusses, Supports et Objects. Double-cliquez une cellule d’une sélection multiple pour modifier la colonne des lignes sélectionnées.
 
 ## Outil de position
 

@@ -21,7 +21,7 @@
 #include "configmanager.h"
 #include "fixturetablepanel.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "project_mutation_host.h"
 #include "scene_grouping.h"
 #include "sceneobjecttablepanel.h"
@@ -69,8 +69,8 @@ void RefreshGroupingTableSelections(MainWindow *window,
                                                 false);
   if (TrussTablePanel::Instance())
     TrussTablePanel::Instance()->SelectByUuid(cfg.GetSelectedTrusses(), false);
-  if (HoistTablePanel::Instance())
-    HoistTablePanel::Instance()->SelectByUuid(cfg.GetSelectedSupports(), false);
+  if (SupportTablePanel::Instance())
+    SupportTablePanel::Instance()->SelectByUuid(cfg.GetSelectedSupports(), false);
   if (SceneObjectTablePanel::Instance())
     SceneObjectTablePanel::Instance()->SelectByUuid(
         cfg.GetSelectedSceneObjects(), false);

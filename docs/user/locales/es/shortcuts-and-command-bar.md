@@ -26,7 +26,7 @@ Estos comandos admiten selecciones mixtas y también están disponibles en el me
 | `Ctrl+Alt+D` / `Ctrl+Shift+D` | Distribuir luminarias sobre truss / entre puntos |
 | `P` / `R` | Activar Console y rellenar `pos ` / `rot ` fuera de controles editables |
 | `F` | Activar Console y rellenar `fixture ` (fuera de controles editables) |
-| `1 / 2 / 3 / 4` | Cambiar a Fixtures / Trusses / Hoists / Objects |
+| `1 / 2 / 3 / 4` | Cambiar a Fixtures / Trusses / Supports / Objects |
 
 ## Atajos de los visores
 

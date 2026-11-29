@@ -22,7 +22,7 @@
 #include "configmanager.h"
 #include "fixturetablepanel.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "mainwindow.h"
 #include "project_mutation_host.h"
 #include "sceneobjecttablepanel.h"
@@ -367,9 +367,9 @@ void ConsolePanel::ProcessCommand(const wxString &cmdWx) {
             TrussTablePanel::Instance()->ReloadData();
             TrussTablePanel::Instance()->SelectByUuid(selection.trusses, false);
           }
-          if (!selection.supports.empty() && HoistTablePanel::Instance()) {
-            HoistTablePanel::Instance()->ReloadData();
-            HoistTablePanel::Instance()->SelectByUuid(selection.supports,
+          if (!selection.supports.empty() && SupportTablePanel::Instance()) {
+            SupportTablePanel::Instance()->ReloadData();
+            SupportTablePanel::Instance()->SelectByUuid(selection.supports,
                                                       false);
           }
           if (!selection.sceneObjects.empty() &&

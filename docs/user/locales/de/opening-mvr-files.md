@@ -9,7 +9,7 @@ Wählen Sie **File → Import MVR...** und dann:
 
 Eine beim Start oder über eine unterstützte Dateizuordnung direkt geöffnete `.mvr`-Datei wird als neues Projekt geladen. Ein Abbruch der Importauswahl lässt das aktuelle Projekt unverändert.
 
-Prüfen Sie die importierte Szene in [2D/3D](views.md) und in den Tabellen Fixtures, Trusses, Hoists und Objects. Mit dem [Inspektor](inspector.md) können Sie ein Paket ohne Import untersuchen.
+Prüfen Sie die importierte Szene in [2D/3D](views.md) und in den Tabellen Fixtures, Trusses, Supports und Objects. Mit dem [Inspektor](inspector.md) können Sie ein Paket ohne Import untersuchen.
 
 ## Konflikte bei der Zusammenführung
 

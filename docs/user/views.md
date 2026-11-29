@@ -6,7 +6,7 @@ Use 3D to check spatial relationships and orientations, and 2D to check plans, p
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.
 
-In 2D, drag empty space to pan and use the wheel to zoom. Select scene elements to cross-check their rows in Fixtures, Trusses, Hoists and Objects. Double-click a cell within a multi-selection to edit that column for the selected rows.
+In 2D, drag empty space to pan and use the wheel to zoom. Select scene elements to cross-check their rows in Fixtures, Trusses, Supports and Objects. Double-click a cell within a multi-selection to edit that column for the selected rows.
 
 ## Context menus
 
@@ -14,7 +14,11 @@ Right-click a scene element for its supported actions. Fixtures offer **Edit
 Fixture...**, **Edit DMX Patch...**, selection by matching type or position and
 **Position Tool**. Trusses use the existing truss editor; supported primitive
 objects offer their existing editor and model conversion where available.
-Hoists in 2D offer applicable selection actions and the Position Tool.
+Supports in 2D offer applicable selection actions and the Position Tool. The
+**Supports** table includes all MVR supports, including hoists. The summary groups
+them by their MVR function and lists supports with no function separately.
+**Supports** and **Supports Weight** in Rigging are totals for all supports in
+each position. Hoist load distribution is available separately.
 
 Right-clicking an already selected element preserves the complete selection and
 its order. Individual editors act on the clicked element. Group, Ungroup,

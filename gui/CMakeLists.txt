@@ -137,8 +137,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/viewer_load_status.h
     ${CMAKE_CURRENT_SOURCE_DIR}/hoist_load_limit_utils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/hoist_load_recalculation_prompt.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/hoisttable/hoist_table_edit_service.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/hoisttablepanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/supporttable/support_table_edit_service.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/supporttablepanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layerpanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layout2dviewdialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layout_viewport_properties.cpp

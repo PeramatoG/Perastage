@@ -35,6 +35,6 @@ Useful patterns include quantities (`12 Spot`), combined lines (`8 Wash + 4 Beam
 
 The editor suggests common keywords and local dictionary terms. Use Up/Down to navigate, Enter or Tab to accept, and Esc to close suggestions.
 
-After creation, check the Fixtures, Trusses, Hoists and Objects tables, DMX modes and patch. Verify placement in [2D and 3D](views.md), save PSTG and [export MVR](opening-mvr-files.md#export-mvr) if needed.
+After creation, check the Fixtures, Trusses, Supports and Objects tables, DMX modes and patch. Verify placement in [2D and 3D](views.md), save PSTG and [export MVR](opening-mvr-files.md#export-mvr) if needed.
 
 For detailed parsing and placement contracts, see [Text-to-scene rules](../developer/text_to_scene_rules.md).

@@ -49,7 +49,7 @@
 #include "consolepanel.h"
 #include "fixturetablepanel.h"
 #include "trusstablepanel.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "sceneobjecttablepanel.h"
 #include "scene_object_primitive_editing.h"
 #include "../gui/selection_origin_token.h"
@@ -524,8 +524,8 @@ void ApplyObjectSelectionToUi(const HoverTableHighlights& selection,
         FixtureTablePanel::Instance()->SelectByUuid(selection.fixtures, false);
     if (TrussTablePanel::Instance())
         TrussTablePanel::Instance()->SelectByUuid(selection.trusses, false);
-    if (HoistTablePanel::Instance())
-        HoistTablePanel::Instance()->SelectByUuid(selection.supports, false);
+    if (SupportTablePanel::Instance())
+        SupportTablePanel::Instance()->SelectByUuid(selection.supports, false);
     if (SceneObjectTablePanel::Instance())
         SceneObjectTablePanel::Instance()->SelectByUuid(selection.sceneObjects,
                                                        false);
@@ -1976,12 +1976,12 @@ void Viewer3DPanel::SynchronizeHoverHighlight() {
     TrussTablePanel::Instance()->HighlightTruss(primaryUuid,
                                                 relatedHighlights.trusses);
     }
-    if (HoistTablePanel::Instance()) {
+    if (SupportTablePanel::Instance()) {
         const std::string primaryUuid =
             scene.supports.find(m_hoverUuid) != scene.supports.end()
                 ? std::string(m_hoverUuid)
                 : std::string();
-    HoistTablePanel::Instance()->HighlightHoist(primaryUuid,
+    SupportTablePanel::Instance()->HighlightSupport(primaryUuid,
                                                 relatedHighlights.supports);
     }
     if (SceneObjectTablePanel::Instance()) {
@@ -2018,8 +2018,8 @@ void Viewer3DPanel::ClearAllObjectSelections(const char* undoLabel)
         FixtureTablePanel::Instance()->ClearSelection();
     if (TrussTablePanel::Instance())
         TrussTablePanel::Instance()->ClearSelection();
-    if (HoistTablePanel::Instance())
-        HoistTablePanel::Instance()->ClearSelection();
+    if (SupportTablePanel::Instance())
+        SupportTablePanel::Instance()->ClearSelection();
     if (SceneObjectTablePanel::Instance())
         SceneObjectTablePanel::Instance()->ClearSelection();
 }
@@ -2850,10 +2850,10 @@ void Viewer3DPanel::FinalizeSelectionDrag() {
         TrussTablePanel::Instance()->ReloadData();
         TrussTablePanel::Instance()->SelectByUuid(selection, false);
     }
-    if (!m_selectionDragSession.Selection().supports.empty() && HoistTablePanel::Instance()) {
+    if (!m_selectionDragSession.Selection().supports.empty() && SupportTablePanel::Instance()) {
         auto selection = cfg.GetSelectedSupports();
-        HoistTablePanel::Instance()->ReloadData();
-        HoistTablePanel::Instance()->SelectByUuid(selection, false);
+        SupportTablePanel::Instance()->ReloadData();
+        SupportTablePanel::Instance()->SelectByUuid(selection, false);
     }
     if (!m_selectionDragSession.Selection().sceneObjects.empty() && SceneObjectTablePanel::Instance()) {
         auto selection = cfg.GetSelectedSceneObjects();
@@ -3510,8 +3510,8 @@ void Viewer3DPanel::OnMouseLeave(wxMouseEvent &event) {
         FixtureTablePanel::Instance()->HighlightFixture(std::string());
     if (TrussTablePanel::Instance())
         TrussTablePanel::Instance()->HighlightTruss(std::string());
-    if (HoistTablePanel::Instance())
-        HoistTablePanel::Instance()->HighlightHoist(std::string());
+    if (SupportTablePanel::Instance())
+        SupportTablePanel::Instance()->HighlightSupport(std::string());
     if (SceneObjectTablePanel::Instance())
         SceneObjectTablePanel::Instance()->HighlightObject(std::string());
     Refresh();

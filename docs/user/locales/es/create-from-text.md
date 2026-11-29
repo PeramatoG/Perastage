@@ -35,6 +35,6 @@ Son útiles las cantidades (`12 Spot`), líneas combinadas (`8 Wash + 4 Beam`), 
 
 El editor sugiere palabras clave habituales y términos del diccionario local. Utiliza Up/Down para recorrerlos, Enter o Tab para aceptar y Esc para cerrar las sugerencias.
 
-Después de crear, comprueba las tablas Fixtures, Trusses, Hoists y Objects, los modos DMX y el patch. Verifica la colocación en [2D y 3D](views.md), guarda en PSTG y [exporta MVR](opening-mvr-files.md#exportar-mvr) si lo necesitas.
+Después de crear, comprueba las tablas Fixtures, Trusses, Supports y Objects, los modos DMX y el patch. Verifica la colocación en [2D y 3D](views.md), guarda en PSTG y [exporta MVR](opening-mvr-files.md#exportar-mvr) si lo necesitas.
 
 Para los contratos detallados de análisis y colocación, consulta las [reglas de texto a escena](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/text_to_scene_rules.md).

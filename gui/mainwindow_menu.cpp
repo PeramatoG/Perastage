@@ -67,7 +67,7 @@
 #include "gdtfloader.h"
 #include "guiconfigservices.h"
 #include "hoist_weight_distribution.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layerpanel.h"
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
@@ -872,9 +872,9 @@ void MainWindow::OnUndo(wxCommandEvent &WXUNUSED(event)) {
     trussPanel->ReloadData();
     trussPanel->SelectByUuid(cfg.GetSelectedTrusses(), false);
   }
-  if (hoistPanel) {
-    hoistPanel->ReloadData();
-    hoistPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
+  if (supportPanel) {
+    supportPanel->ReloadData();
+    supportPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
   }
   if (sceneObjPanel) {
     sceneObjPanel->ReloadData();
@@ -933,9 +933,9 @@ void MainWindow::OnRedo(wxCommandEvent &WXUNUSED(event)) {
     trussPanel->ReloadData();
     trussPanel->SelectByUuid(cfg.GetSelectedTrusses(), false);
   }
-  if (hoistPanel) {
-    hoistPanel->ReloadData();
-    hoistPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
+  if (supportPanel) {
+    supportPanel->ReloadData();
+    supportPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
   }
   if (sceneObjPanel) {
     sceneObjPanel->ReloadData();
@@ -1450,8 +1450,8 @@ void MainWindow::OnDelete(wxCommandEvent &WXUNUSED(event)) {
       trussPanel->SelectByUuid(cfg.GetSelectedTrusses(), false);
   };
   auto ensureSupportSelection = [&]() {
-    if (hoistPanel && hoistPanel->GetSelectedUuids().empty())
-      hoistPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
+    if (supportPanel && supportPanel->GetSelectedUuids().empty())
+      supportPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
   };
   auto ensureObjectSelection = [&]() {
     if (sceneObjPanel && sceneObjPanel->GetSelectedUuids().empty())
@@ -1473,9 +1473,9 @@ void MainWindow::OnDelete(wxCommandEvent &WXUNUSED(event)) {
     ensureTrussSelection();
     trussPanel->DeleteSelected(false);
   }
-  if (hoistPanel && !cfg.GetSelectedSupports().empty()) {
+  if (supportPanel && !cfg.GetSelectedSupports().empty()) {
     ensureSupportSelection();
-    hoistPanel->DeleteSelected(false);
+    supportPanel->DeleteSelected(false);
   }
   if (sceneObjPanel && !cfg.GetSelectedSceneObjects().empty()) {
     ensureObjectSelection();

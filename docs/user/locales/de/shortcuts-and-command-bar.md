@@ -26,7 +26,7 @@ Diese Befehle unterstützen gemischte Auswahlen und stehen im Menü **Edit** ber
 | `Ctrl+Alt+D` / `Ctrl+Shift+D` | Scheinwerfer auf Traverse / zwischen Punkten verteilen |
 | `P` / `R` | Console fokussieren und `pos ` / `rot ` außerhalb bearbeitbarer Felder vorfüllen |
 | `F` | Console fokussieren und `fixture ` außerhalb bearbeitbarer Felder vorfüllen |
-| `1 / 2 / 3 / 4` | Zu Fixtures / Trusses / Hoists / Objects wechseln |
+| `1 / 2 / 3 / 4` | Zu Fixtures / Trusses / Supports / Objects wechseln |
 
 ## Ansichtskürzel
 

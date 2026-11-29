@@ -11,7 +11,7 @@
 
 class wxDataViewListCtrl;
 
-namespace HoistTableEditService {
+namespace SupportTableEditService {
 
 class ISceneAdapter {
 public:
@@ -38,7 +38,7 @@ struct Result {
   std::unordered_set<std::string> changedWeightPositions;
 };
 
-// Applies committed hoist table rows to their UUID-matched scene supports.
+// Applies committed support table rows to their UUID-matched scene supports.
 Result UpdateSceneData(ISceneAdapter &adapter, const Request &request);
 
-} // namespace HoistTableEditService
+} // namespace SupportTableEditService

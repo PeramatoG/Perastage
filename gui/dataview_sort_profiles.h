@@ -41,10 +41,10 @@ inline void ConfigureTruss(ColorfulDataViewListStore &store) {
                             DataViewSort::Mode::NaturalText);
 }
 
-// Configures semantic sorting for the hoist table's named columns.
-inline void ConfigureHoist(ColorfulDataViewListStore &store) {
-  using Column = HoistTableColumns::Column;
-  store.SetColumnSortMode(TableColumnIndices::ToIndex(Column::HoistId),
+// Configures semantic sorting for the support table's named columns.
+inline void ConfigureSupport(ColorfulDataViewListStore &store) {
+  using Column = SupportTableColumns::Column;
+  store.SetColumnSortMode(TableColumnIndices::ToIndex(Column::SupportId),
                           DataViewSort::Mode::Integer);
   for (const Column column :
        {Column::PositionX, Column::PositionY, Column::PositionZ, Column::Roll,

@@ -39,7 +39,7 @@ SelectionMovementPreferencesPage::SelectionMovementPreferencesPage(wxWindow *par
                                        _("Trusses move the containing group"));
   groupMoveSupportCheck =
       new wxCheckBox(groupMoveSizer->GetStaticBox(), wxID_ANY,
-                     _("Supports / Hoists move the containing group"));
+                     _("Supports move the containing group"));
   groupMoveSceneObjectCheck =
       new wxCheckBox(groupMoveSizer->GetStaticBox(), wxID_ANY,
                      _("Scene Objects move the containing group"));
