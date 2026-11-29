@@ -154,3 +154,15 @@ concatenation offsets. Disk-cache reads, runtime processing and GPU upload also
 validate this contract. Direct CPU normal/winding/flat-shading calls reject
 invalid topology; CPU rendering fallbacks check individual triangles without
 adding a full mesh scan to the GPU rendering path.
+
+## Comparing mesh draw paths
+
+For a fixture that appears only while orbiting, compare resting frames at the same camera position. Keep the same project, render style and model detail. Start a fresh process for each run. The temporary process variable `PERASTAGE_3D_MESH_DRAW` selects the diagnostic mode without changing project data or preferences.
+
+- Leave the variable unset to run the normal renderer.
+- Set it to `indexed` to bypass the expanded flat-shading stream and draw eligible fills using the original indexed GPU buffers. Flat shading may differ in this diagnostic mode.
+- Set it to `cpu` to submit mesh fill and edge geometry from memory through the existing CPU paths. This mode is intended for comparison and can be slower.
+
+From PowerShell in the application's directory, run `$env:PERASTAGE_3D_MESH_DRAW='indexed'; .\Perastage.exe`. Close the application, repeat with `'cpu'`, then remove the variable with `Remove-Item Env:PERASTAGE_3D_MESH_DRAW`.
+
+If a fixture is visible with indexed drawing at rest, inspect the expanded flat-shading stream and its vertex-array state. If it appears only with CPU drawing, inspect the GPU draw state shared by both paths. If it remains missing in both, compare the visible fixture set and depth ordering at the same camera position.
