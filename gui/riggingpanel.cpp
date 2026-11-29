@@ -253,20 +253,16 @@ void RiggingPanel::RefreshData() {
   const auto weightUnit = ResolveWeightUnitSystem();
   const wxString weightSuffix =
       wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  if (table->GetColumnCount() >= 10) {
-    table->GetColumn(ColumnIndex(RiggingColumn::FixtureWeight))
-        ->SetTitle(ui::LocalizedLabelWithUnit(_("Fixture Weight"), weightSuffix));
-    table->GetColumn(ColumnIndex(RiggingColumn::TrussWeight))
-        ->SetTitle(ui::LocalizedLabelWithUnit(_("Truss Weight"), weightSuffix));
-    table->GetColumn(ColumnIndex(RiggingColumn::HoistWeight))
-        ->SetTitle(ui::LocalizedLabelWithUnit(_("Hoists Weight"), weightSuffix));
-    table->GetColumn(ColumnIndex(RiggingColumn::ExtraWeight))
-        ->SetTitle(ui::LocalizedLabelWithUnit(_("Extra Weight"), weightSuffix));
-    table->GetColumn(ColumnIndex(RiggingColumn::TotalWeight))
-        ->SetTitle(ui::LocalizedLabelWithUnit(_("Total Weight"), weightSuffix));
-    table->GetColumn(ColumnIndex(RiggingColumn::RoundedTotalWeight))
-        ->SetTitle(ui::LocalizedLabelWithUnit(_("Rounded Total Weight +5%"), weightSuffix));
-  }
+  const auto setWeightTitle = [&](RiggingColumn field, const wxString &label) {
+    if (auto *column = ColumnUtils::FindModelColumn(*table, ColumnIndex(field)))
+      column->SetTitle(ui::LocalizedLabelWithUnit(label, weightSuffix));
+  };
+  setWeightTitle(RiggingColumn::FixtureWeight, _("Fixture Weight"));
+  setWeightTitle(RiggingColumn::TrussWeight, _("Truss Weight"));
+  setWeightTitle(RiggingColumn::HoistWeight, _("Hoists Weight"));
+  setWeightTitle(RiggingColumn::ExtraWeight, _("Extra Weight"));
+  setWeightTitle(RiggingColumn::TotalWeight, _("Total Weight"));
+  setWeightTitle(RiggingColumn::RoundedTotalWeight, _("Rounded Total Weight +5%"));
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   const auto &scene = cfg.GetScene();
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
@@ -385,13 +381,14 @@ void RiggingPanel::OnItemActivated(wxDataViewEvent &event) {
     return;
   }
 
-  if (event.GetColumn() != ColumnIndex(RiggingColumn::ExtraWeight)) {
+  if (ColumnUtils::ModelIndex(event) != ColumnIndex(RiggingColumn::ExtraWeight)) {
     event.Skip();
     return;
   }
 
-  table->EditItem(event.GetItem(),
-                  table->GetColumn(ColumnIndex(RiggingColumn::ExtraWeight)));
+  if (auto *column = ColumnUtils::FindModelColumn(*table, ColumnIndex(RiggingColumn::ExtraWeight));
+      column && event.GetItem().IsOk())
+    table->EditItem(event.GetItem(), column);
   event.Skip();
 }
 
@@ -402,19 +399,19 @@ void RiggingPanel::OnItemContextMenu(wxDataViewEvent &event) {
   }
 
   const wxDataViewItem item = event.GetItem();
-  const int column = event.GetColumn();
+  const int column = ColumnUtils::ModelIndex(event);
   if (!item.IsOk() || column != ColumnIndex(RiggingColumn::ExtraWeight)) {
     event.Skip();
     return;
   }
 
-  table->EditItem(item,
-                  table->GetColumn(ColumnIndex(RiggingColumn::ExtraWeight)));
+  if (auto *target = ColumnUtils::FindModelColumn(*table, column))
+    table->EditItem(item, target);
   event.Skip();
 }
 
 void RiggingPanel::OnItemEditingStarted(wxDataViewEvent &event) {
-  if (event.GetColumn() == ColumnIndex(RiggingColumn::ExtraWeight) &&
+  if (ColumnUtils::ModelIndex(event) == ColumnIndex(RiggingColumn::ExtraWeight) &&
       !shortcutsTemporarilyDisabled) {
     if (MainWindow::Instance()) {
       MainWindow::Instance()->EnableShortcuts(false);
@@ -425,7 +422,7 @@ void RiggingPanel::OnItemEditingStarted(wxDataViewEvent &event) {
 }
 
 void RiggingPanel::OnItemEditingDone(wxDataViewEvent &event) {
-  if (event.GetColumn() == ColumnIndex(RiggingColumn::ExtraWeight) &&
+  if (ColumnUtils::ModelIndex(event) == ColumnIndex(RiggingColumn::ExtraWeight) &&
       shortcutsTemporarilyDisabled) {
     if (MainWindow::Instance())
       MainWindow::Instance()->EnableShortcuts(true);
@@ -438,7 +435,7 @@ void RiggingPanel::OnItemValueChanged(wxDataViewEvent &event) {
   if (!table)
     return;
 
-  const int editedColumn = event.GetColumn();
+  const int editedColumn = ColumnUtils::ModelIndex(event);
   if (editedColumn != ColumnIndex(RiggingColumn::ExtraWeight))
     return;
 

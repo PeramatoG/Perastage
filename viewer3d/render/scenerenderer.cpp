@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <string_view>
 #include <wx/log.h>
 
 namespace {
@@ -27,6 +29,25 @@ constexpr float kPrimaryHighlightB = 0.0f;
 constexpr float kGroupHighlightR = 0.0f;
 constexpr float kGroupHighlightG = 0.45f;
 constexpr float kGroupHighlightB = 0.85f;
+
+enum class DiagnosticMeshDraw { Default, Indexed, Cpu };
+
+DiagnosticMeshDraw GetDiagnosticMeshDraw() {
+  static const auto mode = [] {
+    const char *value = std::getenv("PERASTAGE_3D_MESH_DRAW");
+    const std::string_view name = value ? value : "";
+    if (name == "indexed") {
+      wxLogDebug("3D mesh draw diagnostic: indexed triangles");
+      return DiagnosticMeshDraw::Indexed;
+    }
+    if (name == "cpu") {
+      wxLogDebug("3D mesh draw diagnostic: CPU triangle and edge submission");
+      return DiagnosticMeshDraw::Cpu;
+    }
+    return DiagnosticMeshDraw::Default;
+  }();
+  return mode;
+}
 
 struct LineRenderProfile {
   float lineWidth = 1.0f;
@@ -483,7 +504,8 @@ void SceneRenderer::DrawMeshWireframe(
                                   mesh.eboTriangles != 0 && gpuHandlesValid &&
                                   triangleAdvance == 3u;
 
-  if (!m_controller.IsCaptureOnly() && canUseGpuWireframe) {
+  if (!m_controller.IsCaptureOnly() && canUseGpuWireframe &&
+      GetDiagnosticMeshDraw() != DiagnosticMeshDraw::Cpu) {
     glBindVertexArray(mesh.vao);
     glPushMatrix();
     glScalef(scale, scale, scale);
@@ -603,9 +625,12 @@ void SceneRenderer::DrawMesh(const Mesh &mesh, float scale,
       mesh.vboFlatNormals != 0 && mesh.flatVertexCount > 0 &&
       flatGpuHandlesValid;
 
+  const auto diagnosticDraw = GetDiagnosticMeshDraw();
+  const bool allowGpuFlatTriangles = canUseGpuFlatTriangles && useFaceNormals &&
+                                     diagnosticDraw == DiagnosticMeshDraw::Default;
   const bool allowGpuTriangles = canUseGpuTriangles && !useTexture &&
-                                 (!useFaceNormals || !canUseGpuFlatTriangles);
-  const bool allowGpuFlatTriangles = canUseGpuFlatTriangles && useFaceNormals;
+                                 !allowGpuFlatTriangles &&
+                                 diagnosticDraw != DiagnosticMeshDraw::Cpu;
 
   if (!m_controller.IsCaptureOnly() &&
       (allowGpuTriangles || allowGpuFlatTriangles)) {

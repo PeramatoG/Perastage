@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include <wx/recguard.h>
 #include "initial_population_policy.h"
 #include "mouse_capture_ownership.h"
 
@@ -29,6 +30,7 @@
 #include "colorstore.h"
 #include "positionvalueupdate.h"
 #include "stable_dataview_identity_index.h"
+#include "dataview_row_drag.h"
 
 namespace gui { class DataViewDeferredSelectionGuard; }
 
@@ -57,29 +59,28 @@ public:
     void UpdatePositionValues(const std::vector<std::string>& uuids);
     void ApplyPositionValueUpdates(const std::vector<PositionValueUpdate>& updates);
     wxDataViewListCtrl* GetTableCtrl() const { return table; }
+    const std::vector<wxString> &GetModelColumnTitles() const { return columnLabels; }
 
     static TrussTablePanel* Instance();
     static void SetInstance(TrussTablePanel* panel);
 
-    void UpdateSceneData(bool logChanges = true);
+    void UpdateSceneData(bool logChanges = true, int editedColumn = -1);
 
 private:
+    wxRecursionGuardFlag writingTableEdits{};
     ColorfulDataViewListStore* store;
     wxDataViewListCtrl* table;
     std::vector<wxString> columnLabels;
     std::vector<std::string> rowUuids;
     std::vector<std::string> highlightedRelatedUuids;
     gui::StableDataViewIdentityIndex identityIndex;
-    std::unordered_map<wxUIntPtr, std::string> rowUuidByKey;
-    std::unordered_map<wxUIntPtr, wxString> modelPathByKey;
-    std::unordered_map<wxUIntPtr, wxString> symbolPathByKey;
     wxUIntPtr nextRowKey = 1;
     std::string highlightedUuid;
     std::vector<wxString> modelPaths;  // Displayed model file paths (.gtruss if any)
     std::vector<wxString> symbolPaths; // Resolved geometry file paths
     bool dragSelecting = false;
     ui::MouseCaptureOwner mouseCapture{*this, "TrussTablePanel"};
-    int startRow = -1;
+    gui::DataViewRowDrag rowDrag;
     IGuiConfigServices *guiConfigServices = nullptr;
     std::unique_ptr<gui::DataViewDeferredSelectionGuard> deferredSelectionGuard;
     void InitializeTable(); // Set up columns
@@ -93,8 +94,7 @@ private:
     int RowForUuid(const std::string& uuid) const;
     void SetModelPathsForRow(unsigned int row, const wxString& modelPath,
                              const wxString& symbolPath);
-    void ResyncRows(const std::vector<std::string>& oldOrder,
-                    const std::vector<std::string>& selectedUuids);
+    void RestoreTableSelection(const std::vector<std::string>& selectedUuids);
     void OnLeftDown(wxMouseEvent& evt);
     void OnLeftUp(wxMouseEvent& evt);
     void OnMouseMove(wxMouseEvent& evt);

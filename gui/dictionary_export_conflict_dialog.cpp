@@ -1,3 +1,4 @@
+#include "columnutils.h"
 #include "dictionary_export_conflict_dialog.h"
 
 #include <wx/button.h>
@@ -107,7 +108,7 @@ void DictionaryExportConflictDialog::OnTableValueChanged(wxDataViewEvent &event)
   if (row < 0 || static_cast<size_t>(row) >= items_.size())
     return;
 
-  const unsigned int column = event.GetColumn();
+  const unsigned int column = ColumnUtils::ModelIndex(event);
   if (column == kKeepExistingColumn) {
     items_[static_cast<size_t>(row)].use_new = false;
     RefreshTable();

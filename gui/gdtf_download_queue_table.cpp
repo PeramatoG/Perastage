@@ -1,4 +1,5 @@
 /* This file is part of Perastage, licensed under GPL-3.0-or-later. */
+#include "columnutils.h"
 #include "gdtf_download_queue_table.h"
 #include <wx/translation.h>
 #include <vector>
@@ -53,7 +54,7 @@ GdtfDownloadQueueTable::GdtfDownloadQueueTable(wxWindow *parent)
   AppendTextColumn(_("Details"), 4, wxDATAVIEW_CELL_INERT, 160);
   Bind(wxEVT_DATAVIEW_ITEM_VALUE_CHANGED, [this](wxDataViewEvent &event) {
     // Value-change events identify model columns even when view columns are reordered.
-    const int index = event.GetColumn();
+    const int index = ColumnUtils::ModelIndex(event);
     if (updating || index < 5 || index >= 8 || !selectSource || !event.GetItem().IsOk())
       return;
     selectSource(model->GetRow(event.GetItem()), index - 5);

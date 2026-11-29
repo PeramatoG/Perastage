@@ -1,4 +1,5 @@
 #include "hang_position_dialog.h"
+#include "mvrscene.h"
 
 #include "fixturetable/fixture_table_columns.h"
 #include "fixturetablepanel.h"
@@ -41,35 +42,34 @@ wxString NormalizeHangPosition(const wxString &value) {
   return normalized.Trim(true).Trim(false);
 }
 
-// Adds non-empty hang positions from a table column to the shared set.
-void CollectFromTable(wxDataViewListCtrl *table, int column,
-                      std::set<wxString> *positions) {
-  if (!table || !positions)
-    return;
-
-  const unsigned int count = table->GetItemCount();
-  for (unsigned int row = 0; row < count; ++row) {
-    wxVariant value;
-    table->GetValue(value, row, column);
-    wxString position = NormalizeHangPosition(value.GetString());
-    if (!position.empty())
-      positions->insert(position);
-  }
+// Collects the existing legacy labels from the authoritative scene.
+std::vector<wxString> CollectSharedHangPositions(const MvrScene &scene) {
+  std::set<wxString> positions;
+  const auto collect = [&](const auto &objects) {
+    for (const auto &[uuid, object] : objects) {
+      const auto named = scene.positions.find(object.position);
+      const auto &name = named != scene.positions.end() ? named->second : object.positionName;
+      if (const auto text = NormalizeHangPosition(wxString::FromUTF8(name)); !text.empty())
+        positions.insert(text);
+    }
+  };
+  collect(scene.fixtures);
+  collect(scene.trusses);
+  collect(scene.supports);
+  return {positions.begin(), positions.end()};
 }
 
-// Collects hang positions currently visible in all open rigging tables.
-std::vector<wxString> CollectSharedHangPositions() {
-  std::set<wxString> positions;
-  if (auto *panel = FixtureTablePanel::Instance())
-    CollectFromTable(panel->GetTableCtrl(), FixtureHangPositionColumn(),
-                     &positions);
-  if (auto *panel = TrussTablePanel::Instance())
-    CollectFromTable(panel->GetTableCtrl(), TrussHangPositionColumn(),
-                     &positions);
-  if (auto *panel = HoistTablePanel::Instance())
-    CollectFromTable(panel->GetTableCtrl(), HoistHangPositionColumn(),
-                     &positions);
-  return {positions.begin(), positions.end()};
+// The legacy name-based dialog cannot choose between definitions with the
+// same label. Leave those references and definitions untouched.
+std::set<wxString> AmbiguousPositionNames(const MvrScene &scene) {
+  std::set<wxString> names;
+  std::set<wxString> ambiguous;
+  for (const auto &[uuid, name] : scene.positions) {
+    const auto label = NormalizeHangPosition(wxString::FromUTF8(name));
+    if (!label.empty() && !names.insert(label).second)
+      ambiguous.insert(label);
+  }
+  return ambiguous;
 }
 
 // Sets the list box contents and preserves the requested selection when possible.
@@ -137,7 +137,7 @@ bool ApplySelectedRows(wxDataViewListCtrl *table, int column,
 
 class HangPositionDialog : public wxDialog {
 public:
-  HangPositionDialog(wxWindow *parent, const wxString &currentName);
+  HangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxString &currentName);
   HangPositionDialogResult Result() const;
 
 private:
@@ -149,14 +149,17 @@ private:
   std::vector<wxString> positions;
   std::map<wxString, wxString> renamedPositions;
   std::set<wxString> deletedPositions;
+  std::set<wxString> ambiguousNames;
 };
 
 // Builds the shared hang position editor dialog.
-HangPositionDialog::HangPositionDialog(wxWindow *parent,
+HangPositionDialog::HangPositionDialog(wxWindow *parent, const MvrScene &scene,
                                        const wxString &currentName)
     : wxDialog(parent, wxID_ANY, _("Hang Position"), wxDefaultPosition,
                wxSize(420, 360), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-      positions(CollectSharedHangPositions()) {
+      positions(CollectSharedHangPositions(scene)),
+      ambiguousNames(AmbiguousPositionNames(scene)) {
+  std::erase_if(positions, [&](const wxString &name) { return ambiguousNames.contains(name); });
   const wxString normalizedCurrent = NormalizeHangPosition(currentName);
   if (!normalizedCurrent.empty() &&
       std::find(positions.begin(), positions.end(), normalizedCurrent) ==
@@ -197,6 +200,7 @@ HangPositionDialogResult HangPositionDialog::Result() const {
   const int selection = positionList->GetSelection();
   if (selection != wxNOT_FOUND)
     result.selectedName = positionList->GetString(selection);
+  result.applySelectedPosition = !ambiguousNames.contains(result.selectedName);
   result.renamedPositions = renamedPositions;
   result.deletedPositions = deletedPositions;
   return result;
@@ -210,7 +214,7 @@ void HangPositionDialog::OnAdd(wxCommandEvent &event) {
     return;
 
   const wxString value = NormalizeHangPosition(dialog.GetValue());
-  if (value.empty())
+  if (value.empty() || ambiguousNames.contains(value))
     return;
   if (std::find(positions.begin(), positions.end(), value) == positions.end()) {
     positions.push_back(value);
@@ -227,13 +231,15 @@ void HangPositionDialog::OnRename(wxCommandEvent &event) {
     return;
 
   const wxString oldValue = positionList->GetString(selection);
+  if (ambiguousNames.contains(oldValue))
+    return;
   wxTextEntryDialog dialog(this, _("Enter hang position name:"),
                            _("Rename Hang Position"), oldValue);
   if (dialog.ShowModal() != wxID_OK)
     return;
 
   const wxString newValue = NormalizeHangPosition(dialog.GetValue());
-  if (newValue.empty() || newValue == oldValue)
+  if (newValue.empty() || newValue == oldValue || ambiguousNames.contains(newValue))
     return;
 
   positions.erase(std::remove(positions.begin(), positions.end(), oldValue),
@@ -259,6 +265,8 @@ void HangPositionDialog::OnDelete(wxCommandEvent &event) {
     return;
 
   const wxString oldValue = positionList->GetString(selection);
+  if (ambiguousNames.contains(oldValue))
+    return;
   if (wxMessageBox(_("Delete this hang position from all affected items?"),
                    _("Delete Hang Position"),
                    wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES)
@@ -282,9 +290,9 @@ void HangPositionDialog::OnDelete(wxCommandEvent &event) {
 } // namespace
 
 // Shows the shared hang position editor and returns accepted changes.
-bool ShowHangPositionDialog(wxWindow *parent, const wxString &currentName,
+bool ShowHangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxString &currentName,
                             HangPositionDialogResult *result) {
-  HangPositionDialog dialog(parent, currentName);
+  HangPositionDialog dialog(parent, scene, currentName);
   if (dialog.ShowModal() != wxID_OK)
     return false;
   if (result)
@@ -306,36 +314,37 @@ void ApplySharedHangPositionChanges(
     auto *table = panel->GetTableCtrl();
     fixtureChanged =
         ApplyDictionaryChanges(table, FixtureHangPositionColumn(), result);
-    if (updateFixtures)
+    if (updateFixtures && result.applySelectedPosition)
       fixtureChanged = ApplySelectedRows(table, FixtureHangPositionColumn(),
                                          fixtureRows, result.selectedName) ||
                        fixtureChanged;
     if (fixtureChanged)
       panel->UpdateSceneData(true,
-                             FixtureTablePanel::SceneDataUpdateType::kMetadataOnly);
+                             FixtureTablePanel::SceneDataUpdateType::kMetadataOnly, nullptr,
+                             FixtureHangPositionColumn());
   }
 
   if (auto *panel = TrussTablePanel::Instance()) {
     auto *table = panel->GetTableCtrl();
     trussChanged = ApplyDictionaryChanges(table, TrussHangPositionColumn(),
                                           result);
-    if (updateTrusses)
+    if (updateTrusses && result.applySelectedPosition)
       trussChanged = ApplySelectedRows(table, TrussHangPositionColumn(), trussRows,
                                        result.selectedName) ||
                      trussChanged;
     if (trussChanged)
-      panel->UpdateSceneData();
+      panel->UpdateSceneData(true, TrussHangPositionColumn());
   }
 
   if (auto *panel = HoistTablePanel::Instance()) {
     auto *table = panel->GetTableCtrl();
     hoistChanged = ApplyDictionaryChanges(table, HoistHangPositionColumn(),
                                           result);
-    if (updateHoists)
+    if (updateHoists && result.applySelectedPosition)
       hoistChanged = ApplySelectedRows(table, HoistHangPositionColumn(), hoistRows,
                                        result.selectedName) ||
                      hoistChanged;
     if (hoistChanged)
-      panel->UpdateSceneData();
+      panel->UpdateSceneData(true, HoistHangPositionColumn());
   }
 }

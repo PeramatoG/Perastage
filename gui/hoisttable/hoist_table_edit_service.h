@@ -30,6 +30,7 @@ struct Request {
   wxDataViewListCtrl *table = nullptr;
   const std::vector<std::string> &rowUuids;
   const std::unordered_map<std::string, float> &pendingAutomaticLoadByUuid;
+  int editedColumn = -1;
 };
 
 struct Result {

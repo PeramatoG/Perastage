@@ -10,12 +10,13 @@ bool StableDataViewIdentityIndex::Add(std::uintptr_t itemKey,
                                       DataViewResourceMetadata metadata) {
   if (itemKey == 0 || uuid.empty())
     return false;
-  RemoveKey(itemKey);
   if (auto existing = keyByUuid.find(uuid); existing != keyByUuid.end() &&
                                             existing->second != itemKey) {
     duplicateUuid = true;
     return false;
   }
+  RemoveKey(itemKey);
+  ++generation;
   uuidByKey[itemKey] = uuid;
   keyByUuid[uuid] = itemKey;
   metadataByKey[itemKey] = std::move(metadata);
@@ -26,17 +27,21 @@ bool StableDataViewIdentityIndex::Add(std::uintptr_t itemKey,
 void StableDataViewIdentityIndex::RemoveKey(std::uintptr_t itemKey) {
   auto it = uuidByKey.find(itemKey);
   if (it != uuidByKey.end()) {
+    ++generation;
     keyByUuid.erase(it->second);
     uuidByKey.erase(it);
   }
   metadataByKey.erase(itemKey);
+  modelRowByKey.erase(itemKey);
 }
 
 // Clears every table item identity mapping.
 void StableDataViewIdentityIndex::Clear() {
+  ++generation;
   uuidByKey.clear();
   keyByUuid.clear();
   metadataByKey.clear();
+  modelRowByKey.clear();
   duplicateUuid = false;
 }
 
@@ -98,6 +103,20 @@ std::vector<std::string> StableDataViewIdentityIndex::PruneExistingUuids(
 // Reports whether duplicate UUID mappings were rejected.
 bool StableDataViewIdentityIndex::HasDuplicateUuid() const {
   return duplicateUuid;
+}
+
+void StableDataViewIdentityIndex::SetModelRow(std::uintptr_t key, unsigned row) {
+  if (uuidByKey.contains(key))
+    modelRowByKey[key] = row;
+}
+
+std::optional<unsigned>
+StableDataViewIdentityIndex::ModelRowForUuid(const std::string &uuid) const {
+  const auto key = KeyForUuid(uuid);
+  if (!key) return std::nullopt;
+  const auto row = modelRowByKey.find(*key);
+  if (row == modelRowByKey.end()) return std::nullopt;
+  return row->second;
 }
 
 } // namespace gui

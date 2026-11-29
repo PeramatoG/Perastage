@@ -9,11 +9,14 @@
 
 struct HangPositionDialogResult {
   wxString selectedName;
+  bool applySelectedPosition = true;
   std::map<wxString, wxString> renamedPositions;
   std::set<wxString> deletedPositions;
 };
 
-bool ShowHangPositionDialog(wxWindow *parent, const wxString &currentName,
+class MvrScene;
+
+bool ShowHangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxString &currentName,
                             HangPositionDialogResult *result);
 void ApplySharedHangPositionChanges(
     const HangPositionDialogResult &result, bool updateFixtures,

@@ -21,6 +21,7 @@
 #include "dataview_sort_profiles.h"
 #include "localized_unit_labels.h"
 #include "columnutils.h"
+#include "dataview_item_identity.h"
 #include "colorfulrenderers.h"
 #include "configmanager.h"
 #include "selection_origin_token.h"
@@ -71,16 +72,6 @@ using TrussColumn = TrussTableColumns::Column;
 // Converts a truss column to its stable model index.
 constexpr int ColumnIndex(TrussColumn column) {
     return TableColumnIndices::ToIndex(column);
-}
-
-// Checks whether a truss column contains editable transform data.
-bool IsTransformColumn(TrussColumn column) {
-    return column >= TrussColumn::PositionX && column <= TrussColumn::Yaw;
-}
-
-// Checks whether a truss column contains rotation data.
-bool IsRotationColumn(TrussColumn column) {
-    return column >= TrussColumn::Roll && column <= TrussColumn::Yaw;
 }
 
 // Checks whether a truss column stores shared truss type dimensions.
@@ -338,23 +329,17 @@ void TrussTablePanel::ReloadData() {
   columnLabels[ColumnIndex(TrussColumn::Width)] = ui::LocalizedLabelWithUnit(_("Width"), distanceSuffix);
   columnLabels[ColumnIndex(TrussColumn::Height)] = ui::LocalizedLabelWithUnit(_("Height"), distanceSuffix);
   columnLabels[ColumnIndex(TrussColumn::Weight)] = ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
-    for (size_t i = 0; i < columnLabels.size(); ++i) {
-        if (auto *column = table->GetColumn(static_cast<unsigned int>(i)))
-            column->SetTitle(columnLabels[i]);
-    }
+    ColumnUtils::SetModelTitles(*table, columnLabels);
 
-  std::unique_ptr<wxEventBlocker> selectionBlocker =
-      std::make_unique<wxEventBlocker>(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+    auto selectionBlocker = std::make_unique<wxEventBlocker>(
+        table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+    identityIndex.Clear();
 
-    table->DeleteAllItems();
+    store->DeleteAllItems();
     rowUuids.clear();
     modelPaths.clear();
     symbolPaths.clear();
-    identityIndex.Clear();
-    rowUuidByKey.clear();
-    modelPathByKey.clear();
-    symbolPathByKey.clear();
-    nextRowKey = 1;
+
     const auto& trusses = cfg.GetScene().trusses;
 
     std::vector<std::pair<std::string, const Truss*>> sorted;
@@ -469,9 +454,8 @@ void TrussTablePanel::ReloadData() {
         const gui::DataViewResourceMetadata metadata{
             std::string(modelFull.ToUTF8()), symbolFullPath};
         identityIndex.Add(rowKey, uuid, metadata);
-        rowUuidByKey[rowKey] = uuid;
-        modelPathByKey[rowKey] = modelFull;
-        symbolPathByKey[rowKey] = wxString::FromUTF8(symbolFullPath);
+        identityIndex.SetModelRow(rowKey, static_cast<unsigned>(rowUuids.size() - 1));
+        rowUuids.back() = identityIndex.UuidForKey(rowKey);
     }
 
     selectionBlocker.reset();
@@ -489,12 +473,13 @@ void TrussTablePanel::ReloadData() {
 // Handles context-menu editing workflows and avoids expensive refreshes when no
 // row values change.
 void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
+  const auto generation = identityIndex.Generation();
   if (deferredSelectionGuard)
-    deferredSelectionGuard->NotifyItemActivated(event.GetItem(), event.GetColumn());
+    deferredSelectionGuard->NotifyItemActivated(event.GetItem(), ColumnUtils::ModelIndex(event));
     wxDataViewItem item = event.GetItem();
-    int col = event.GetColumn();
+    int col = ColumnUtils::ModelIndex(event);
   const auto namedColumn = TableColumnIndices::FromIndex<TrussColumn>(col);
-  if (!item.IsOk() || !namedColumn ||
+  if (UuidForItem(item).empty() || !namedColumn ||
       static_cast<size_t>(col) >= columnLabels.size())
         return;
 
@@ -515,7 +500,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         if (!uuid.empty())
             selectedUuids.push_back(uuid);
     }
-    std::vector<std::string> oldOrder = rowUuids;
+
 
     int row = table->ItemToRow(item);
     if (row == wxNOT_FOUND)
@@ -531,7 +516,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         for (const auto& n : layers)
             choices.push_back(wxString::FromUTF8(n));
         wxSingleChoiceDialog sdlg(this, _("Select layer"), _("Layer"), choices);
-        if (sdlg.ShowModal() != wxID_OK)
+        if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
             return;
         wxString sel = sdlg.GetStringSelection();
     wxString val =
@@ -541,8 +526,8 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
             if (r != wxNOT_FOUND)
                 table->SetValue(wxVariant(val), r, col);
         }
-        ResyncRows(oldOrder, selectedUuids);
-        UpdateSceneData();
+        RestoreTableSelection(selectedUuids);
+        UpdateSceneData(true, col);
     if (Viewer3DPanel::Instance()) {
             Viewer3DPanel::Instance()->UpdateScene();
             Viewer3DPanel::Instance()->Refresh();
@@ -562,7 +547,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                       "(*.gdtf;*.gtruss;*.3ds;*.glb)|*.gdtf;*.gtruss;*.3ds;*."
                       "glb|All files|*.*",
                           wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-    if (fdlg.ShowModal() == wxID_OK) {
+    if (fdlg.ShowModal() == wxID_OK && identityIndex.Generation() == generation) {
             bool changed = false;
             wxString selPath = fdlg.GetPath();
             std::string archivePath(selPath.ToUTF8());
@@ -587,14 +572,16 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                     geomPath = parsed.symbolFile;
                 manuf = wxString::FromUTF8(parsed.manufacturer);
                 modelNameWx = wxString::FromUTF8(parsed.model);
-                lenStr = wxString::Format("%.2f", parsed.lengthMm / 1000.0f);
+                const auto distanceUnit = ResolveDistanceUnitSystem();
+                const auto weightUnit = ResolveWeightUnitSystem();
+                lenStr = wxString::Format("%.2f", Units::DistanceMillimetersToDisplay(parsed.lengthMm, distanceUnit));
                 widStr = parsed.widthMm > 0.0f
-                              ? wxString::Format("%.2f", parsed.widthMm / 1000.0f)
+                              ? wxString::Format("%.2f", Units::DistanceMillimetersToDisplay(parsed.widthMm, distanceUnit))
                               : wxString();
                 heiStr = parsed.heightMm > 0.0f
-                               ? wxString::Format("%.2f", parsed.heightMm / 1000.0f)
+                               ? wxString::Format("%.2f", Units::DistanceMillimetersToDisplay(parsed.heightMm, distanceUnit))
                                : wxString();
-                weightStr = wxString::Format("%.2f", parsed.weightKg);
+                weightStr = wxString::Format("%.2f", Units::WeightKilogramsToDisplay(parsed.weightKg, weightUnit));
                 parsedOk = true;
             }
             wxString fileName =
@@ -644,8 +631,8 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
             if (!changed)
                 return;
             TrussDictionary::Update(modelKey, archivePath);
-            ResyncRows(oldOrder, selectedUuids);
-            UpdateSceneData();
+            RestoreTableSelection(selectedUuids);
+            UpdateSceneData(true, col);
       if (Viewer3DPanel::Instance()) {
                 Viewer3DPanel::Instance()->UpdateScene();
                 Viewer3DPanel::Instance()->Refresh();
@@ -666,22 +653,24 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
 
     HangPositionDialogResult result;
-    if (!ShowHangPositionDialog(this, current.GetString(), &result))
+    if (!ShowHangPositionDialog(this, guiConfigServices->LegacyConfigManager().GetScene(),
+                                current.GetString(), &result) ||
+        identityIndex.Generation() != generation)
       return;
     ApplySharedHangPositionChanges(result, false, {}, true, selectedRows, false,
                                     {});
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
     return;
   }
 
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
         return;
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
 
-  const bool numericCol = IsTransformColumn(*namedColumn);
+  const bool numericCol = TableColumnIndices::IsTransform(*namedColumn);
     bool relative = false;
     double delta = 0.0;
   if (numericCol && (value.StartsWith("++") || value.StartsWith("--"))) {
@@ -702,15 +691,16 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                 wxVariant cv;
                 table->GetValue(cv, r, col);
                 wxString cur = cv.GetString();
-        if (IsRotationColumn(*namedColumn)) {
+        if (TableColumnIndices::IsRotation(*namedColumn)) {
                     if (!DegreeSymbol().empty())
                         cur.Replace(DegreeSymbol(), "");
                 }
                 double curVal = 0.0;
-                cur.ToDouble(&curVal);
+                if (!cur.ToDouble(&curVal) || !std::isfinite(curVal))
+                  continue;
                 double newVal = curVal + delta;
                 wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
                     out = wxString::Format("%.1f", newVal) + DegreeSymbol();
                 else
                     out = wxString::Format("%.3f", newVal);
@@ -754,7 +744,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                     val = v1 + static_cast<double>(i);
 
                 wxString out;
-        if (IsRotationColumn(*namedColumn))
+        if (TableColumnIndices::IsRotation(*namedColumn))
                     out = wxString::Format("%.1f", val) + DegreeSymbol();
                 else
                     out = wxString::Format("%.3f", val);
@@ -774,9 +764,9 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
     PropagateSharedTrussTypeDimensionValues(table, selections, *namedColumn);
 
-    ResyncRows(oldOrder, selectedUuids);
+    RestoreTableSelection(selectedUuids);
 
-    UpdateSceneData();
+    UpdateSceneData(true, col);
     if (Viewer3DPanel::Instance())
     {
         Viewer3DPanel::Instance()->UpdateScene();
@@ -794,9 +784,10 @@ void TrussTablePanel::OnLeftDown(wxMouseEvent& evt)
     wxDataViewItem item;
     wxDataViewColumn* col;
     table->HitTest(evt.GetPosition(), item, col);
-    startRow = table->ItemToRow(item);
-    if (startRow != wxNOT_FOUND && !dragSelecting)
+    const int row = item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
+    if (row != wxNOT_FOUND && !dragSelecting)
     {
+        rowDrag.Begin(row, identityIndex.Generation());
         dragSelecting = mouseCapture.TryAcquire("row-selection");
     }
     evt.Skip();
@@ -825,15 +816,17 @@ void TrussTablePanel::OnMouseMove(wxMouseEvent &evt) {
     wxDataViewItem item;
     wxDataViewColumn* col;
     table->HitTest(evt.GetPosition(), item, col);
-    int row = table->ItemToRow(item);
-  if (row != wxNOT_FOUND) {
+    const int row = item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
+    wxDataViewItemArray items;
+    if (row != wxNOT_FOUND &&
+        rowDrag.GetSelection(*table, row, identityIndex.Generation(), items)) {
         if (deferredSelectionGuard)
             deferredSelectionGuard->NotifyDragStarted();
-        int minRow = std::min(startRow, row);
-        int maxRow = std::max(startRow, row);
-        table->UnselectAll();
-        for (int r = minRow; r <= maxRow; ++r)
-            table->SelectRow(r);
+        {
+            wxEventBlocker blocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+            table->SetSelections(items);
+        }
+        SyncSelectionFromTable();
     }
     evt.Skip();
 }
@@ -849,7 +842,7 @@ void TrussTablePanel::OnSelectionChanged(wxDataViewEvent &evt) {
 
 // Synchronizes selected table rows with the shared scene selection state.
 void TrussTablePanel::SyncSelectionFromTable() {
-    RebuildRowCachesFromRowKeys();
+
     const selection::Origin origin = selection::CurrentOrigin();
     if (origin == selection::Origin::Viewer2D ||
         origin == selection::Origin::Viewer3D) {
@@ -895,7 +888,7 @@ void TrussTablePanel::UpdateSelectionHighlight() {
     table->GetSelections(selections);
   std::vector<wxUIntPtr> selectedKeys;
   for (const auto &it : selections) {
-        const wxUIntPtr rowKey = store->GetItemData(it);
+        const wxUIntPtr rowKey = gui::StableItemKey(*table, it);
         if (rowKey != 0)
             selectedKeys.push_back(rowKey);
     }
@@ -912,15 +905,19 @@ void TrussTablePanel::UpdatePositionValues(
     auto& scene = cfg.GetScene();
     wxWindowUpdateLocker locker(table);
 
+    const auto distanceUnit = ResolveDistanceUnitSystem();
     for (const auto& uuid : uuids) {
         auto it = scene.trusses.find(uuid);
         if (it == scene.trusses.end())
             continue;
 
         auto posArr = it->second.transform.o;
-        wxString posX = wxString::Format("%.3f", posArr[0] / 1000.0f);
-        wxString posY = wxString::Format("%.3f", posArr[1] / 1000.0f);
-        wxString posZ = wxString::Format("%.3f", posArr[2] / 1000.0f);
+        const auto posX = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
+            posArr[0], distanceUnit, Units::ValueFormatContext::Table));
+        const auto posY = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
+            posArr[1], distanceUnit, Units::ValueFormatContext::Table));
+        const auto posZ = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
+            posArr[2], distanceUnit, Units::ValueFormatContext::Table));
 
         int row = RowForUuid(uuid);
         if (row == wxNOT_FOUND)
@@ -967,14 +964,18 @@ void TrussTablePanel::OnItemActivated(wxDataViewEvent &event) {
 }
 
 // Applies edited truss table values back into the scene data model.
-void TrussTablePanel::UpdateSceneData(bool logChanges)
+void TrussTablePanel::UpdateSceneData(bool logChanges, int editedColumn)
 {
+  wxRecursionGuard guard(writingTableEdits);
+  if (guard.IsInside()) return;
+  const auto generation = identityIndex.Generation();
     // Ensure in-place cell editors commit pending values before reading table rows.
     if (table)
         DataViewEditCommit::CommitPendingEdit(table);
+  if (identityIndex.Generation() != generation) return;
 
     ConfigManager& cfg = guiConfigServices->LegacyConfigManager();
-    RebuildRowCachesFromRowKeys();
+
 
     class SceneAdapter final : public TrussTableEditService::ISceneAdapter {
     public:
@@ -1003,7 +1004,7 @@ void TrussTablePanel::UpdateSceneData(bool logChanges)
     } adapter(cfg);
 
     const auto result = TrussTableEditService::UpdateSceneData(
-        adapter, table, rowUuids, modelPaths, symbolPaths);
+        adapter, table, rowUuids, modelPaths, symbolPaths, editedColumn);
     AppendTrussUpdateLog(result.updatedTrusses, logChanges);
     if (!result.anyChanged)
         return;
@@ -1090,7 +1091,7 @@ std::vector<std::string> TrussTablePanel::GetSelectedUuids() const {
 
 void TrussTablePanel::SelectByUuid(const std::vector<std::string>& uuids,
                                    bool notifySelectionChanged) {
-    RebuildRowCachesFromRowKeys();
+
     std::unique_ptr<wxEventBlocker> selectionBlocker;
     if (!notifySelectionChanged) {
         selectionBlocker = std::make_unique<wxEventBlocker>(
@@ -1110,7 +1111,7 @@ void TrussTablePanel::SelectByUuid(const std::vector<std::string>& uuids,
 void TrussTablePanel::DeleteSelected(bool pushUndoState) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
-    RebuildRowCachesFromRowKeys();
+
     wxDataViewItemArray selections;
     table->GetSelections(selections);
     if (selections.empty())
@@ -1131,9 +1132,6 @@ void TrussTablePanel::DeleteSelected(bool pushUndoState) {
     std::sort(rows.begin(), rows.end(), std::greater<int>());
     rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
 
-    const std::vector<std::string> oldOrder = rowUuids;
-    const std::vector<wxString> oldModelPaths = modelPaths;
-    const std::vector<wxString> oldSymbolPaths = symbolPaths;
 
     auto& scene = guiConfigServices->LegacyConfigManager().GetScene();
     std::vector<scene_grouping::SceneTransformTarget> removalTargets;
@@ -1146,21 +1144,20 @@ void TrussTablePanel::DeleteSelected(bool pushUndoState) {
             removalTargets.push_back({MvrNodeType::Truss, uuid});
     }
     scene_node_operations::RemoveNodes(scene, removalTargets);
-    for (int r : rows) {
-        if ((size_t)r < rowUuids.size()) {
-            wxDataViewItem rowItem = table->RowToItem(static_cast<unsigned int>(r));
-            const wxUIntPtr rowKey = store->GetItemData(rowItem);
-            identityIndex.RemoveKey(rowKey);
-            rowUuidByKey.erase(rowKey);
-            modelPathByKey.erase(rowKey);
-            symbolPathByKey.erase(rowKey);
-            table->DeleteItem(r);
-        }
+    {
+      wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+      identityIndex.ClearModelRows();
+      for (int r : rows) {
+          if ((size_t)r < rowUuids.size()) {
+              wxDataViewItem rowItem = table->RowToItem(static_cast<unsigned int>(r));
+              const wxUIntPtr rowKey = gui::StableItemKey(*table, rowItem);
+              identityIndex.RemoveKey(rowKey);
+              store->DeleteItem(r);
+          }
+      }
+      RebuildRowCachesFromRowKeys();
     }
 
-    rowUuids = oldOrder;
-    modelPaths = oldModelPaths;
-    symbolPaths = oldSymbolPaths;
 
     std::vector<std::string> mergedSelection;
     const auto appendSelection = [&](const std::vector<std::string>& source) {
@@ -1180,21 +1177,12 @@ void TrussTablePanel::DeleteSelected(bool pushUndoState) {
     if (RiggingPanel::Instance())
         RiggingPanel::Instance()->RefreshData();
 
-    ResyncRows(oldOrder, {});
+    RestoreTableSelection({});
 }
 
-void TrussTablePanel::ResyncRows(
-    const std::vector<std::string> &oldOrder,
+void TrussTablePanel::RestoreTableSelection(
     const std::vector<std::string> &selectedUuids) {
-    (void)oldOrder;
-    RebuildRowCachesFromRowKeys();
-
-    table->UnselectAll();
-  for (const auto &uuid : selectedUuids) {
-        const wxDataViewItem item = ItemForUuid(uuid);
-        if (item.IsOk())
-            table->Select(item);
-    }
+    gui::RestoreTableSelection(*table, identityIndex, selectedUuids);
     UpdateSelectionHighlight();
 }
 
@@ -1207,50 +1195,32 @@ void TrussTablePanel::RebuildRowCachesFromRowKeys() {
     symbolPaths.assign(count, wxString());
     for (unsigned int row = 0; row < count; ++row) {
         wxDataViewItem item = table->RowToItem(row);
-        const wxUIntPtr rowKey = store->GetItemData(item);
-        auto uuidIt = rowUuidByKey.find(rowKey);
-        if (uuidIt != rowUuidByKey.end())
-            rowUuids[row] = uuidIt->second;
-        auto modelIt = modelPathByKey.find(rowKey);
-        if (modelIt != modelPathByKey.end())
-            modelPaths[row] = modelIt->second;
-        auto symbolIt = symbolPathByKey.find(rowKey);
-        if (symbolIt != symbolPathByKey.end())
-            symbolPaths[row] = symbolIt->second;
+        const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+        rowUuids[row] = identityIndex.UuidForKey(rowKey);
+        identityIndex.SetModelRow(rowKey, row);
+        if (const auto *metadata = identityIndex.MetadataForKey(rowKey)) {
+            modelPaths[row] = wxString::FromUTF8(metadata->modelPath);
+            symbolPaths[row] = wxString::FromUTF8(metadata->symbolPath);
+        }
     }
 }
 
 std::string TrussTablePanel::UuidForItem(const wxDataViewItem& item) const {
     if (!store || !item.IsOk())
         return {};
-    const wxUIntPtr rowKey = store->GetItemData(item);
-    const std::string uuid = identityIndex.UuidForKey(rowKey);
-    if (!uuid.empty())
-        return uuid;
-    auto it = rowUuidByKey.find(rowKey);
-    if (it == rowUuidByKey.end())
-        return {};
-    return it->second;
+    const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
+    return identityIndex.UuidForKey(rowKey);
 }
 
 // Resolves a scene UUID to the current table item without using row order as identity.
 wxDataViewItem TrussTablePanel::ItemForUuid(const std::string& uuid) const {
-    const auto key = identityIndex.KeyForUuid(uuid);
-    if (!key || !table || !store)
-        return wxDataViewItem();
-    const unsigned int count = table->GetItemCount();
-    for (unsigned int row = 0; row < count; ++row) {
-        wxDataViewItem item = table->RowToItem(row);
-        if (item.IsOk() && store->GetItemData(item) == static_cast<wxUIntPtr>(*key))
-            return item;
-    }
-    return wxDataViewItem();
+    return gui::ItemForUuid(*table, identityIndex, uuid);
 }
 
 // Resolves a scene UUID to the current presentation row for one table operation.
 int TrussTablePanel::RowForUuid(const std::string& uuid) const {
-    const wxDataViewItem item = ItemForUuid(uuid);
-    return item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
+    const auto row = identityIndex.ModelRowForUuid(uuid);
+    return row ? static_cast<int>(*row) : wxNOT_FOUND;
 }
 
 void TrussTablePanel::SetModelPathsForRow(unsigned int row,
@@ -1265,21 +1235,19 @@ void TrussTablePanel::SetModelPathsForRow(unsigned int row,
     modelPaths[row] = modelPath;
     symbolPaths[row] = symbolPath;
     wxDataViewItem item = table->RowToItem(row);
-    const wxUIntPtr rowKey = store->GetItemData(item);
+    const wxUIntPtr rowKey = gui::StableItemKey(*table, item);
     identityIndex.SetMetadata(rowKey, {std::string(modelPath.ToUTF8()),
                                        std::string(symbolPath.ToUTF8())});
-    modelPathByKey[rowKey] = modelPath;
-    symbolPathByKey[rowKey] = symbolPath;
 }
 
 // Reapplies UUID-based selection after user-driven column sorting changes row order.
 void TrussTablePanel::OnColumnSorted(wxDataViewEvent &event) {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
-    RebuildRowCachesFromRowKeys();
+
     const std::vector<std::string> selectedUuids =
         guiConfigServices->LegacyConfigManager().GetSelectedTrusses();
-    std::vector<std::string> oldOrder = rowUuids;
-    ResyncRows(oldOrder, selectedUuids);
+
+    RestoreTableSelection(selectedUuids);
     event.Skip();
 }

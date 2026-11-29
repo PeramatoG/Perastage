@@ -30,11 +30,17 @@ public:
   std::vector<std::string> PruneExistingUuids(
       const std::vector<std::string> &uuids) const;
   bool HasDuplicateUuid() const;
+  std::uint64_t Generation() const { return generation; }
+  void ClearModelRows() { modelRowByKey.clear(); }
+  void SetModelRow(std::uintptr_t itemKey, unsigned row);
+  std::optional<unsigned> ModelRowForUuid(const std::string &uuid) const;
 
 private:
   std::unordered_map<std::uintptr_t, std::string> uuidByKey;
   std::unordered_map<std::string, std::uintptr_t> keyByUuid;
   std::unordered_map<std::uintptr_t, DataViewResourceMetadata> metadataByKey;
+  std::unordered_map<std::uintptr_t, unsigned> modelRowByKey;
+  std::uint64_t generation = 0;
   bool duplicateUuid = false;
 };
 

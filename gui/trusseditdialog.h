@@ -57,6 +57,7 @@ private:
 
   TrussTablePanel *panel = nullptr;
   int row = -1;
+    std::string targetUuid;
   std::vector<wxControl *> ctrls;
   GdtfEditorPanel *gdtfEditorPanel = nullptr;
   std::unique_ptr<gdtf::GdtfEditSession> gdtfEditSession;

@@ -72,6 +72,7 @@ private:
 
     FixtureTablePanel* panel;
     int row;
+    std::string targetUuid;
     std::vector<wxControl*> ctrls;
     GdtfChannelSummaryPanel* fixtureChannelSummaryPanel = nullptr;
     GdtfEditorPanel* gdtfEditorPanel = nullptr;

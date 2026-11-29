@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "tableprinter.h"
+#include "table_export_columns.h"
 #include "columnselectiondialog.h"
 #include "configmanager.h"
 #include <wx/dataview.h>
@@ -27,52 +28,52 @@
 
 namespace TablePrinter {
 
-void Print(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
-           ConfigManager &cfg)
-{
-    if (!table)
-        return;
-
-    std::vector<std::string> cols;
-    for (unsigned int i = 0; i < table->GetColumnCount(); ++i)
-        cols.push_back(std::string(table->GetColumn(i)->GetTitle().ToUTF8()));
-
+namespace {
+std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigManager &cfg,
+                                    const std::vector<wxString> &titles) {
+    const auto fields = ExportFields(type);
+    if (fields.size() != titles.size())
+        return {};
+    std::vector<std::string> labels;
+    for (const auto &title : titles)
+        labels.emplace_back(title.ToUTF8());
     std::vector<std::string> saved;
-  switch (type)
-  {
-  case TableType::Fixtures: saved = cfg.GetFixturePrintColumns(); break;
-  case TableType::Trusses: saved = cfg.GetTrussPrintColumns(); break;
-  case TableType::Supports: saved = cfg.GetSupportPrintColumns(); break;
-  case TableType::SceneObjects: saved = cfg.GetSceneObjectPrintColumns(); break;
-  }
-
-    std::vector<int> defaultIdx;
-    for (const auto& name : saved)
-    {
-        auto it = std::find(cols.begin(), cols.end(), name);
-        if (it != cols.end())
-            defaultIdx.push_back(static_cast<int>(std::distance(cols.begin(), it)));
+    switch (type) {
+    case TableType::Fixtures: saved = cfg.GetFixturePrintColumns(); break;
+    case TableType::Trusses: saved = cfg.GetTrussPrintColumns(); break;
+    case TableType::Supports: saved = cfg.GetSupportPrintColumns(); break;
+    case TableType::SceneObjects: saved = cfg.GetSceneObjectPrintColumns(); break;
     }
+    ColumnSelectionDialog dialog(parent, labels, ResolveExportPreferences(type, titles, saved));
+    if (dialog.ShowModal() != wxID_OK)
+        return {};
+    auto selected = dialog.GetSelectedColumns();
+    if (selected.empty())
+        return {};
+    saved.clear();
+    for (const int column : selected) {
+        if (column < 0 || static_cast<std::size_t>(column) >= fields.size())
+            return {};
+        saved.emplace_back(fields[column].id);
+    }
+    switch (type) {
+    case TableType::Fixtures: cfg.SetFixturePrintColumns(saved); break;
+    case TableType::Trusses: cfg.SetTrussPrintColumns(saved); break;
+    case TableType::Supports: cfg.SetSupportPrintColumns(saved); break;
+    case TableType::SceneObjects: cfg.SetSceneObjectPrintColumns(saved); break;
+    }
+    return selected;
+}
+} // namespace
 
-    ColumnSelectionDialog dlg(parent, cols, defaultIdx);
-    if (dlg.ShowModal() != wxID_OK)
+void Print(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
+           ConfigManager &cfg, const std::vector<wxString> &modelTitles) {
+    if (!table || !table->GetStore())
         return;
-
-    std::vector<int> selCols = dlg.GetSelectedColumns();
-    if (selCols.empty())
+    const auto titles = modelTitles;
+    const auto fields = DescribeExportColumns(modelTitles, SelectExportFields(parent, type, cfg, titles));
+    if (fields.empty())
         return;
-
-    std::vector<std::string> toSave;
-    for (int c : selCols)
-        toSave.push_back(cols[c]);
-
-  switch (type)
-  {
-  case TableType::Fixtures: cfg.SetFixturePrintColumns(toSave); break;
-  case TableType::Trusses: cfg.SetTrussPrintColumns(toSave); break;
-  case TableType::Supports: cfg.SetSupportPrintColumns(toSave); break;
-  case TableType::SceneObjects: cfg.SetSceneObjectPrintColumns(toSave); break;
-  }
 
     static wxHtmlEasyPrinting printer("Table Printer", parent);
     printer.SetParentWindow(parent);
@@ -95,15 +96,15 @@ void Print(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
     html << "<table border=\"1\" cellspacing=\"0\" cellpadding=\"2\" style=\"border-collapse:collapse;\">";
 
     html << "<tr bgcolor=\"#C8C8C8\">";
-    for (int c : selCols)
-        html << "<th style=\"white-space:nowrap;\">" << EscapeHtml(table->GetColumn(c)->GetTitle()) << "</th>";
+    for (const auto &field : fields)
+        html << "<th style=\"white-space:nowrap;\">" << EscapeHtml(field.title) << "</th>";
     html << "</tr>";
 
     for (unsigned int r = 0; r < table->GetItemCount(); ++r) {
         html << wxString::Format("<tr bgcolor=\"%s\">", (r % 2 == 0) ? "#F2F2F2" : "#FFFFFF");
-        for (int c : selCols) {
+        for (const auto &field : fields) {
             wxVariant val;
-            table->GetValue(val, r, c);
+            table->GetValue(val, r, field.modelIndex);
             html << "<td style=\"white-space:nowrap;\">" << EscapeHtml(val.GetString()) << "</td>";
         }
         html << "</tr>";
@@ -114,56 +115,22 @@ void Print(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
     printer.PreviewText(html);
 }
 
-void ExportCSV(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
-               ConfigManager &cfg)
-{
-    if (!table)
+void ExportCSV(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
+               ConfigManager &cfg, const std::vector<wxString> &modelTitles) {
+    if (!table || !table->GetStore())
         return;
-
-    std::vector<std::string> cols;
-    for (unsigned int i = 0; i < table->GetColumnCount(); ++i)
-        cols.push_back(std::string(table->GetColumn(i)->GetTitle().ToUTF8()));
-
-    std::vector<std::string> saved;
-  switch (type)
-  {
-  case TableType::Fixtures: saved = cfg.GetFixturePrintColumns(); break;
-  case TableType::Trusses: saved = cfg.GetTrussPrintColumns(); break;
-  case TableType::Supports: saved = cfg.GetSupportPrintColumns(); break;
-  case TableType::SceneObjects: saved = cfg.GetSceneObjectPrintColumns(); break;
-  }
-
-    std::vector<int> defaultIdx;
-    for (const auto& name : saved)
-    {
-        auto it = std::find(cols.begin(), cols.end(), name);
-        if (it != cols.end())
-            defaultIdx.push_back(static_cast<int>(std::distance(cols.begin(), it)));
-    }
-
-    ColumnSelectionDialog dlg(parent, cols, defaultIdx);
-    if (dlg.ShowModal() != wxID_OK)
+    const auto titles = modelTitles;
+    const auto selected = SelectExportFields(parent, type, cfg, titles);
+    if (selected.empty())
         return;
-
-    std::vector<int> selCols = dlg.GetSelectedColumns();
-    if (selCols.empty())
-        return;
-
-    std::vector<std::string> toSave;
-    for (int c : selCols)
-        toSave.push_back(cols[c]);
-
-  switch (type)
-  {
-  case TableType::Fixtures: cfg.SetFixturePrintColumns(toSave); break;
-  case TableType::Trusses: cfg.SetTrussPrintColumns(toSave); break;
-  case TableType::Supports: cfg.SetSupportPrintColumns(toSave); break;
-  case TableType::SceneObjects: cfg.SetSceneObjectPrintColumns(toSave); break;
-  }
 
     wxFileDialog saveDlg(parent, _("Export CSV"), "", "", "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
                          wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (saveDlg.ShowModal() != wxID_OK)
+        return;
+
+    const auto fields = DescribeExportColumns(modelTitles, selected);
+    if (fields.empty())
         return;
 
     std::ofstream file(saveDlg.GetPath().ToUTF8().data());
@@ -182,22 +149,22 @@ void ExportCSV(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
         return std::string(s.ToUTF8());
     };
 
-    for (size_t i = 0; i < selCols.size(); ++i)
+    for (size_t i = 0; i < fields.size(); ++i)
     {
         if (i)
             file << ",";
-        file << EscapeCSV(table->GetColumn(selCols[i])->GetTitle());
+        file << EscapeCSV(fields[i].title);
     }
     file << "\n";
 
     for (unsigned int r = 0; r < table->GetItemCount(); ++r)
     {
-        for (size_t i = 0; i < selCols.size(); ++i)
+        for (size_t i = 0; i < fields.size(); ++i)
         {
             if (i)
                 file << ",";
             wxVariant val;
-            table->GetValue(val, r, selCols[i]);
+            table->GetValue(val, r, fields[i].modelIndex);
             file << EscapeCSV(val.GetString());
         }
         file << "\n";

@@ -1,3 +1,4 @@
+#include "columnutils.h"
 #include "rider_fixture_resolution_dialog.h"
 
 #include "gdtfsearchdialog.h"
@@ -242,7 +243,7 @@ void RiderFixtureResolutionDialog::OnSelectionChanged(wxDataViewEvent &event) {
 
 // Edits a row mode through the activated Mode cell using valid profile modes.
 void RiderFixtureResolutionDialog::OnItemActivated(wxDataViewEvent &event) {
-  if (event.GetColumn() != 5)
+  if (ColumnUtils::ModelIndex(event) != 5)
     return;
   const auto analysisIndex = AnalysisIndexForItem(event.GetItem());
   if (!analysisIndex)
@@ -301,18 +302,18 @@ void RiderFixtureResolutionDialog::OnValueChanged(wxDataViewEvent &event) {
     return;
   auto &item = analysis.items[*analysisIndex];
   wxVariant value;
-  const int eventColumn = event.GetColumn();
+  const int eventColumn = ColumnUtils::ModelIndex(event);
   if (eventColumn < 0 ||
       static_cast<unsigned>(eventColumn) >= tableModel->GetColumnCount())
     return;
   tableModel->GetValueByRow(value, *storeRow,
                             static_cast<unsigned int>(eventColumn));
-  if (event.GetColumn() == 0) {
+  if (ColumnUtils::ModelIndex(event) == 0) {
     rider_fixture_resolution::Service::SetCreate(item, value.GetBool());
     if (item.create)
       rider_fixture_resolution::Service::ResolveItem(item, dictionary,
                                                       catalogEntries);
-  } else if (event.GetColumn() == 1) {
+  } else if (ColumnUtils::ModelIndex(event) == 1) {
     const std::string edited =
         mvr::gdtf_catalog_matcher::TrimFixtureIdentity(value.GetString().ToStdString());
     item.effectiveFixtureType = edited.empty() ? item.originalFixtureType : edited;

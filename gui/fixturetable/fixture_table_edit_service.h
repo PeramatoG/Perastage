@@ -59,7 +59,7 @@ void UpdateFullRowData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                        const std::vector<wxString> &gdtfPaths,
                        const std::unordered_set<std::string> *manualCategoryUuids = nullptr,
                        std::unordered_set<std::string> *changedWeightPositions = nullptr,
-                       bool logChanges = true);
+                       bool logChanges = true, int editedColumn = -1);
 
 void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,

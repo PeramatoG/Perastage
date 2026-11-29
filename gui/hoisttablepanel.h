@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include <wx/recguard.h>
 #include "mouse_capture_ownership.h"
 #include "initial_population_policy.h"
 
@@ -27,6 +28,8 @@
 #include <vector>
 #include <memory>
 #include "colorstore.h"
+#include "stable_dataview_identity_index.h"
+#include "dataview_row_drag.h"
 #include "hoist_load_limit_utils.h"
 #include "positionvalueupdate.h"
 
@@ -54,26 +57,28 @@ public:
   void DeleteSelected(bool pushUndoState = true);
   void ApplyPositionValueUpdates(const std::vector<PositionValueUpdate> &updates);
   wxDataViewListCtrl *GetTableCtrl() const { return table; }
+    const std::vector<wxString> &GetModelColumnTitles() const { return columnLabels; }
 
   static HoistTablePanel *Instance();
   static void SetInstance(HoistTablePanel *panel);
 
-  void UpdateSceneData(bool logChanges = true);
+  void UpdateSceneData(bool logChanges = true, int editedColumn = -1);
 
 private:
+    wxRecursionGuardFlag writingTableEdits{};
   ColorfulDataViewListStore *store;
   wxDataViewListCtrl *table;
   std::vector<wxString> columnLabels;
   std::vector<std::string> rowUuids;
   std::vector<HoistLoadLimitUtils::LoadLimitState> rowLoadStates;
-  std::unordered_map<wxUIntPtr, std::string> rowUuidByKey;
+  gui::StableDataViewIdentityIndex identityIndex;
   std::unordered_map<wxUIntPtr, HoistLoadLimitUtils::LoadLimitState> loadStateByKey;
   std::unordered_map<std::string, float> pendingAutomaticLoadByUuid;
   wxUIntPtr nextRowKey = 1;
   wxString activeHoverTooltip;
   bool dragSelecting = false;
   ui::MouseCaptureOwner mouseCapture{*this, "HoistTablePanel"};
-  int startRow = -1;
+  gui::DataViewRowDrag rowDrag;
   IGuiConfigServices *guiConfigServices = nullptr;
     std::unique_ptr<gui::DataViewDeferredSelectionGuard> deferredSelectionGuard;
 
@@ -86,8 +91,7 @@ private:
   std::string UuidForItem(const wxDataViewItem &item) const;
   void SetLoadStateForRow(unsigned int row,
                           const HoistLoadLimitUtils::LoadLimitState &state);
-  void ResyncRows(const std::vector<std::string> &oldOrder,
-                  const std::vector<std::string> &selectedUuids);
+  void RestoreTableSelection(const std::vector<std::string>& selectedUuids);
   void OnLeftDown(wxMouseEvent &evt);
   void OnLeftUp(wxMouseEvent &evt);
   void OnMouseMove(wxMouseEvent &evt);

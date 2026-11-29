@@ -184,6 +184,8 @@ TrussEditDialog::TrussEditDialog(TrussTablePanel *p, int r)
     : wxDialog(p, wxID_ANY, "Edit Truss", wxDefaultPosition, wxDefaultSize,
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER | wxMAXIMIZE_BOX),
       panel(p), row(r) {
+  if (panel && row >= 0 && static_cast<std::size_t>(row) < panel->rowUuids.size())
+    targetUuid = panel->rowUuids[row];
   BuildEditSession();
   wxBoxSizer *topSizer = new wxBoxSizer(wxVERTICAL);
   auto *contentPanel = new wxPanel(this, wxID_ANY);
@@ -643,6 +645,9 @@ bool TrussEditDialog::ApplyChanges() {
   SyncSessionDirtyToLegacyFlags();
   if (!ValidateSessionBeforeApply())
     return false;
+  const auto targetRow = panel->identityIndex.ModelRowForUuid(targetUuid);
+  if (!targetRow) return false;
+  row = static_cast<int>(*targetRow);
 
   const bool hasTableChanges =
       std::any_of(modifiedColumns.begin(), modifiedColumns.end(),

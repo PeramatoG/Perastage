@@ -14,11 +14,13 @@
 // The table's channel count is the existing break-1 GDTF projection, not a sum
 // of breaks. Query Core owns validation; hypothetical ranges are presentation only.
 void FixtureTablePanel::HighlightPatchConflicts() {
+  const auto universe = FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe);
+  const auto channel = FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel);
   patchWarnings.clear();
   std::unordered_map<std::string, int> footprints;
   for (unsigned row = 0; row < table->GetItemCount(); ++row) {
-    store->ClearCellTextColour(row, 5);
-    store->ClearCellTextColour(row, 6);
+    store->ClearCellTextColour(row, universe);
+    store->ClearCellTextColour(row, channel);
     wxVariant value;
     table->GetValue(value, row, FixtureTableColumns::ToIndex(
         FixtureTableColumns::Column::ChannelCount));
@@ -60,8 +62,8 @@ void FixtureTablePanel::HighlightPatchConflicts() {
     }
   for (unsigned row = 0; row < rowUuids.size() && row < table->GetItemCount(); ++row)
     if (patchWarnings.contains(rowUuids[row])) {
-      store->SetCellTextColour(row, 6, *wxRED);
-      if (overlaps.contains(rowUuids[row])) store->SetCellTextColour(row, 5, *wxRED);
+      store->SetCellTextColour(row, channel, *wxRED);
+      if (overlaps.contains(rowUuids[row])) store->SetCellTextColour(row, universe, *wxRED);
     }
   if (!activeHoverTooltip.empty())
     UpdateHoverTooltip(table->ScreenToClient(wxGetMousePosition()));

@@ -3778,6 +3778,18 @@ add_executable(stable_dataview_identity_index_test stable_dataview_identity_inde
 target_include_directories(stable_dataview_identity_index_test PRIVATE ../gui)
 add_test(NAME StableDataViewIdentityIndex COMMAND stable_dataview_identity_index_test)
 
+add_executable(table_identity_safety_test table_identity_safety_test.cpp
+               ../gui/stable_dataview_identity_index.cpp ../core/units/units.cpp)
+target_include_directories(table_identity_safety_test PRIVATE ../gui ../core ../models)
+target_link_libraries(table_identity_safety_test PRIVATE ${wxWidgets_LIBRARIES})
+if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
+    add_test(NAME TableIdentitySafety COMMAND "${PERASTAGE_XVFB_RUN}" -a "$<TARGET_FILE:table_identity_safety_test>")
+else()
+    add_test(NAME TableIdentitySafety COMMAND table_identity_safety_test)
+endif()
+set_library_env(TableIdentitySafety)
+set_tests_properties(TableIdentitySafety PROPERTIES SKIP_RETURN_CODE 77)
+
 add_executable(uuidutils_rfc4122_test uuidutils_rfc4122_test.cpp)
 target_include_directories(uuidutils_rfc4122_test PRIVATE ../core)
 add_test(NAME UuidUtilsRfc4122 COMMAND uuidutils_rfc4122_test)

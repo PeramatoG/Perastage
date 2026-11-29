@@ -140,10 +140,21 @@ void RunCases(wxWindow *parent) {
   assert(!result.anyChanged);
   assert(adapter.undoCount == 0);
 
+  const auto originalTransform = adapter.scene.trusses.at("a").transform;
+  table->SetValue(wxVariant("9.999"), 0,
+                  TableColumnIndices::ToIndex(Column::PositionY));
+  table->SetValue(wxVariant("99"), 0,
+                  TableColumnIndices::ToIndex(Column::Weight));
   table->SetValue(wxVariant("Renamed"), 0,
                   TableColumnIndices::ToIndex(Column::Name));
-  result = TrussTableEditService::UpdateSceneData(adapter, table.get(), {"a"},
-                                                   {}, {});
+  result = TrussTableEditService::UpdateSceneData(
+      adapter, table.get(), {"a"}, {}, {}, TableColumnIndices::ToIndex(Column::Name));
+  assert(adapter.scene.trusses.at("a").transform.o == originalTransform.o);
+  assert(adapter.scene.trusses.at("a").weightKg == MakeTruss("a").weightKg);
+  table->SetValue(wxVariant(wxString::Format("%.3f", originalTransform.o[1] / 1000.0f)), 0,
+                  TableColumnIndices::ToIndex(Column::PositionY));
+  table->SetValue(wxVariant(wxString::Format("%.2f", MakeTruss("a").weightKg)), 0,
+                  TableColumnIndices::ToIndex(Column::Weight));
   assert(result.anyChanged && adapter.undoCount == 1);
   assert(adapter.scene.trusses.at("a").name == "Renamed");
 

@@ -140,6 +140,12 @@ int main() {
   store.GetValue(invalidValue, firstItem, 8);
   assert(invalidValue.IsNull());
   store.DeleteItem(1);
+  store.GetValue(invalidValue, secondItem, 1);
+  assert(invalidValue.IsNull());
+  assert(!store.SetValue(wxVariant("wrong row"), secondItem, 1));
+  wxVariant remaining;
+  store.GetValue(remaining, firstItem, 1);
+  assert(remaining.GetString() == "cell-1");
   (void)store.Compare(firstItem, secondItem, 1, true);
   wxDataViewItemAttr attr;
   assert(!store.GetAttrByRow(1, 0, attr));

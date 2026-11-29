@@ -21,13 +21,14 @@
 #include <string>
 
 class wxWindow;
+class wxString;
 class wxDataViewListCtrl;
 class ConfigManager;
 
 namespace TablePrinter {
 enum class TableType { Fixtures, Trusses, Supports, SceneObjects };
 void Print(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
-           ConfigManager &cfg);
+           ConfigManager &cfg, const std::vector<wxString> &modelTitles);
 void ExportCSV(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
-               ConfigManager &cfg);
+               ConfigManager &cfg, const std::vector<wxString> &modelTitles);
 }

@@ -15,6 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "columnutils.h"
+#include "dataview_item_identity.h"
 #include "layer_identity.h"
 #include "layerpanel.h"
 #include "configmanager.h"
@@ -168,8 +170,9 @@ void LayerPanel::SetInstance(LayerPanel *p) { s_instance = p; }
 void LayerPanel::ReloadLayers() {
   if (!list)
     return;
+  wxEventBlocker selectionBlocker(list, wxEVT_DATAVIEW_SELECTION_CHANGED);
+  identityIndex.Clear();
   list->DeleteAllItems();
-  rowLayerUuids.clear();
 
   auto &scene = (*configManager).GetScene();
   auto hidden = (*configManager).GetHiddenLayers();
@@ -195,8 +198,10 @@ void LayerPanel::ReloadLayers() {
     dc.SelectObject(wxNullBitmap);
     wxDataViewIconText icon("", bmp);
     cols.push_back(wxVariant(icon));
-    list->AppendItem(cols);
-    rowLayerUuids.push_back(entry.uuid);
+    const auto key = nextRowKey++;
+    list->AppendItem(cols, key);
+    identityIndex.Add(key, entry.uuid);
+    identityIndex.SetModelRow(key, idx);
     if (entry.uuid == current)
       sel = idx;
     ++idx;
@@ -217,13 +222,15 @@ void LayerPanel::ReloadLayers() {
 
 // Returns the stable layer UUID bound to a visible row.
 std::string LayerPanel::LayerUuidForRow(int row) const {
-  if (row < 0 || row >= static_cast<int>(rowLayerUuids.size()))
+  if (!list || row < 0 || static_cast<unsigned>(row) >= list->GetItemCount())
     return {};
-  return rowLayerUuids[static_cast<size_t>(row)];
+  return identityIndex.UuidForKey(gui::StableItemKey(*list, list->RowToItem(row)));
 }
 
 // Applies visibility checkbox changes to the hidden-layer set.
 void LayerPanel::OnCheck(wxDataViewEvent &evt) {
+    if (ColumnUtils::ModelIndex(evt) != ColumnIndex(LayerColumn::Visible))
+        return;
     int idx = static_cast<int>(list->ItemToRow(evt.GetItem()));
   if (idx == wxNOT_FOUND || idx < 0 ||
       idx >= static_cast<int>(list->GetItemCount()))
@@ -255,6 +262,7 @@ void LayerPanel::OnContext(wxDataViewEvent &evt) {
     if (idx == wxNOT_FOUND)
         return;
   const std::string uuid = LayerUuidForRow(static_cast<int>(idx));
+    const auto generation = identityIndex.Generation();
     if (uuid.empty())
         return;
     const auto layerIt = (*configManager).GetScene().layers.find(uuid);
@@ -265,7 +273,7 @@ void LayerPanel::OnContext(wxDataViewEvent &evt) {
     if (!layerIt->second.color.empty())
         data.SetColour(wxColour(wxtext::FromUtf8(layerIt->second.color)));
     wxColourDialog dlg(this, &data);
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
         return;
     wxColour col = dlg.GetColourData().GetColour();
   std::string hex = wxtext::ToUtf8(
@@ -381,7 +389,7 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
 void LayerPanel::OnRenameLayer(wxDataViewEvent &evt) {
     if (!list)
         return;
-    if (evt.GetColumn() != ColumnIndex(LayerColumn::Layer)) {
+    if (ColumnUtils::ModelIndex(evt) != ColumnIndex(LayerColumn::Layer)) {
         evt.Skip();
         return;
     }
@@ -394,6 +402,7 @@ void LayerPanel::OnRenameLayer(wxDataViewEvent &evt) {
     auto layerIt = scene.layers.find(uuid);
     if (uuid.empty() || layerIt == scene.layers.end())
         return;
+    const auto generation = identityIndex.Generation();
     const std::string oldName = layerIt->second.name;
     if (uuid == layerdomain::DefaultLayerUuid()) {
         wxMessageBox(_("Cannot rename default layer."), _("Rename Layer"),
@@ -402,7 +411,7 @@ void LayerPanel::OnRenameLayer(wxDataViewEvent &evt) {
     }
 
     wxTextEntryDialog dlg(this, _("Enter new layer name:"), _("Rename Layer"), wxtext::FromUtf8(oldName));
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
         return;
     auto result = layerdomain::RenameLayer(*configManager, uuid, wxtext::ToUtf8(dlg.GetValue()));
     if (result.status == layerdomain::LayerStatus::NoChange)
