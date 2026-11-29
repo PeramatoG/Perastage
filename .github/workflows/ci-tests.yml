@@ -882,6 +882,14 @@ jobs:
         run: |
           & ctest --test-dir build-windows-debug --output-log "$env:CI_LOG_DIR\ctest-windows-debug.log" --output-junit "$env:CI_LOG_DIR\ctest-windows-debug.junit.xml" --output-on-failure --verbose --interactive-debug-mode 0 --timeout 120
           $ctestExit = $LASTEXITCODE
+          $lastFailed = 'build-windows-debug\Testing\Temporary\LastTestsFailed.log'
+          if ($ctestExit -ne 0 -and (Test-Path $lastFailed)) {
+            foreach ($line in (Get-Content $lastFailed | Select-Object -First 10)) {
+              if ($line -match '^\d+:([A-Za-z0-9_.+/-]+)$') {
+                Write-Output "::error title=Windows CTest failure::$($Matches[1])"
+              }
+            }
+          }
           & "$env:PERASTAGE_PYTHON" .github/scripts/summarize_ctest_failures.py --platform windows --junit "$env:CI_LOG_DIR\ctest-windows-debug.junit.xml" --log "$env:CI_LOG_DIR\ctest-windows-debug.log" --last-tests-failed build-windows-debug\Testing\Temporary\LastTestsFailed.log --output "$env:CI_LOG_DIR\ctest-windows-debug-failures.csv"
           & "$env:PERASTAGE_PYTHON" .github/scripts/summarize_ctest_results.py --platform windows --junit "$env:CI_LOG_DIR\ctest-windows-debug.junit.xml" --output "$env:CI_LOG_DIR\ctest-windows-debug-results.json" --tested-sha "${{ needs.resolve-source.outputs.source_sha }}" --profile "$env:PERASTAGE_CI_PROFILE"
           exit $ctestExit
