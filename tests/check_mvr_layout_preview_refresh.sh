@@ -106,7 +106,7 @@ if invalidation_source.count("InvalidateViewCacheForSceneContent(") < 3:
     )
 
 layout_panel_source = open(
-    f"{sys.argv[1].rsplit('/gui/', 1)[0]}/gui/layoutviewerpanel.cpp",
+    f"{sys.argv[1].rsplit('/gui/', 1)[0]}/gui/layoutviewerpanel_interaction.cpp",
     encoding="utf-8",
 ).read()
 show_match = re.search(
