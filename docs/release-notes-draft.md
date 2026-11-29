@@ -1,5 +1,18 @@
 # Perastage 1.8.0
 
+- Layout Mode now has a compact page list and a dockable **Properties** panel.
+  Edit paper settings, element frames in millimeters, and uniform Text Box
+  formatting alongside the sheet. Existing editors remain available for
+  specialized settings and mixed rich text.
+  Shared appearance controls set outline color and width and support colored
+  or transparent backgrounds for text, legends, and event tables. Selecting
+  a Layout viewport keeps the standalone 2D scene settings intact.
+  Compact controls include one-decimal millimeter fields, numeric step arrows,
+  and the shared document font picker for text, legends, and event tables.
+  Stacking order can be adjusted one position at a time in Properties.
+  Properties follows the Metric or Imperial distance preference for paper
+  dimensions, element geometry, and viewport centers.
+
 - Right-click scene elements in 2D and 3D to open their existing editors, select
   similar elements, focus the Position Tool or apply supported selection commands.
   Existing multi-selection is preserved. Fixed missing 3D menus after mouse

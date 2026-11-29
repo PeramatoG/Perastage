@@ -22,6 +22,7 @@ std::optional<LayoutImageExportData> BuildLayoutImageExportData(
     return std::nullopt;
   };
   LayoutImageExportData data;
+  data.appearance = imageDef.appearance;
   data.zIndex = imageDef.zIndex;
   data.frame = imageDef.frame;
   if (data.frame.width <= 0 || data.frame.height <= 0)

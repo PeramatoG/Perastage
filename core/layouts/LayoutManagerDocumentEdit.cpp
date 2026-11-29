@@ -16,12 +16,14 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "LayoutDocumentEdit.h"
+#include "LayoutElementStack.h"
 #include "LayoutManager.h"
+#include <limits>
 
 namespace layouts {
 bool LayoutManager::EditElements(const std::string &name,
     const std::function<LayoutDefinition(const LayoutDefinition &)> &edit,
-    const std::string &description, std::string *error) {
+    const std::string &description, std::string *error, bool presentationOnly) {
   if (error) error->clear();
   const bool result = ApplyMutation(description, [&](LayoutCollection &candidate) {
     try {
@@ -35,7 +37,7 @@ bool LayoutManager::EditElements(const std::string &name,
       if (error) *error = e.what();
       return false;
     }
-  });
+  }, true, presentationOnly);
   if (!result && error && error->empty()) *error = "Layout mutation could not be published.";
   return result;
 }
@@ -57,5 +59,61 @@ bool LayoutManager::DeleteElements(const std::string &name,
   return EditElements(name, [&](const auto &page) {
     return layouts::DeleteElements(page, refs);
   }, "delete layout elements", error);
+}
+bool LayoutManager::SetElementFrame(const std::string &name, LayoutElementRef element,
+                                    ViewportFramePoints frame) {
+  return EditElements(name, [&](const LayoutDefinition &page) {
+    auto candidate = page;
+    layouts::SetElementFrame(candidate, element, frame);
+    return candidate;
+  }, "edit layout element frame", nullptr, true);
+}
+
+bool LayoutManager::SetElementAppearance(const std::string &name, LayoutElementRef element,
+                                         LayoutElementAppearance appearance) {
+  if (appearance.outlineWidthPt && !IsLayoutOutlineWidth(*appearance.outlineWidthPt))
+    return false;
+  return EditElements(name, [&](const LayoutDefinition &page) {
+    auto candidate = page;
+    if (!VisitElement(candidate, element, [&](auto &item) {
+      if constexpr (requires { item.drawFrame; }) {
+        if (appearance.outline) item.drawFrame = *appearance.outline;
+        appearance.outline.reset();
+      }
+      if constexpr (requires { item.solidBackground; }) {
+        if (appearance.solidBackground) item.solidBackground = *appearance.solidBackground;
+        appearance.solidBackground.reset();
+      }
+      item.appearance = appearance;
+    })) throw std::invalid_argument("Layout element does not exist on this page.");
+    return candidate;
+  }, "style layout element", nullptr, true);
+}
+bool LayoutManager::SetElementStackPosition(const std::string &name,
+                                            LayoutElementRef element,
+                                            std::size_t position) {
+  return EditElements(name, [&](const LayoutDefinition &page) {
+    auto stack = BuildElementStack(page);
+    const auto from = std::find_if(stack.begin(), stack.end(),
+                                  [&](const auto &entry) { return entry.element == element; });
+    if (from == stack.end() || position == 0 || position > stack.size() ||
+        stack.size() > std::numeric_limits<int>::max())
+      throw std::invalid_argument("Invalid Layout stacking position.");
+    const auto to = stack.begin() + (position - 1);
+    if (from == to) return page;
+    if (from < to) std::rotate(from, from + 1, to + 1);
+    else std::rotate(to, from, from + 1);
+
+    // Dense indices express the new order even when old indices had gaps or ties.
+    std::vector<int> indices(stack.size());
+    for (std::size_t i = 0; i < stack.size(); ++i)
+      indices[stack[i].stableOrder] = static_cast<int>(i);
+    auto candidate = page;
+    std::size_t index = 0;
+    VisitElementsInStackTieOrder(candidate, [&](LayoutElementRef, int &zIndex) {
+      zIndex = indices[index++];
+    });
+    return candidate;
+  }, "stack layout element", nullptr, true);
 }
 } // namespace layouts

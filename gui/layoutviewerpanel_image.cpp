@@ -306,20 +306,8 @@ void LayoutViewerPanel::DrawImageElement(
     glEnd();
   }
 
-  if (image.id == activeImageId) {
-    glColor4ub(60, 160, 240, 255);
-    glLineWidth(2.0f);
-    glBegin(GL_LINE_LOOP);
-    glVertex2f(static_cast<float>(frameRect.GetLeft()),
-               static_cast<float>(frameRect.GetTop()));
-    glVertex2f(static_cast<float>(frameRight),
-               static_cast<float>(frameRect.GetTop()));
-    glVertex2f(static_cast<float>(frameRight), static_cast<float>(frameBottom));
-    glVertex2f(static_cast<float>(frameRect.GetLeft()),
-               static_cast<float>(frameRect.GetBottom()));
-    glEnd();
-    DrawSelectionHandles(frameRect);
-  }
+  DrawElementOutline(frameRect, image.appearance, image.appearance.outline.value_or(false),
+                     image.id == activeImageId);
 }
 
 // Clears the decoded source image while leaving GL texture resources untouched.

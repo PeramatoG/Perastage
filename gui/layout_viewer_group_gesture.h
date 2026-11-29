@@ -31,11 +31,13 @@ public:
     original_ = page; refs_ = refs;
     startX_ = x; startY_ = y; zoom_ = zoom; dx_ = dy_ = 0;
   }
+  void SamplePointer(double x, double y) {
+    dx_ = (x - startX_) / zoom_;
+    dy_ = (y - startY_) / zoom_;
+  }
   layouts::LayoutDefinition Preview(double x, double y) {
-    const double dx = (x - startX_) / zoom_, dy = (y - startY_) / zoom_;
-    auto page = layouts::TranslateElements(*original_, refs_, dx, dy);
-    dx_ = dx; dy_ = dy;
-    return page;
+    SamplePointer(x, y);
+    return layouts::TranslateElements(*original_, refs_, dx_, dy_);
   }
   bool Active() const { return original_.has_value(); }
   const layouts::LayoutDefinition &Original() const { return *original_; }

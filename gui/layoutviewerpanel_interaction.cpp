@@ -273,7 +273,6 @@ bool LayoutViewerPanel::SelectElementAtPosition(const wxPoint &pos) {
   const auto hit = HitElement(pos);
   if (!hit) return false;
   if (!selectionState_.Matches(*hit)) selectionState_.Select(hit->kind, hit->id);
-  if (hit->kind == LayoutElementKind::View2D) EmitViewSelectionChanged(hit->id);
   RefreshAfterSelectionOnlyUpdate();
   return true;
 }

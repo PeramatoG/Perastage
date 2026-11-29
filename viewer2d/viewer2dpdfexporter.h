@@ -71,6 +71,7 @@ struct LayoutViewExportData {
   int zIndex = 0;
   bool drawFrame = true;
   std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot;
+  layouts::LayoutElementAppearance appearance;
 };
 
 using LayoutLegendItem = layouts::LegendResolvedItem;
@@ -83,6 +84,7 @@ struct LayoutLegendExportData {
   bool showChannelColumn = true;
   std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot = nullptr;
   std::string fontFamily;
+  layouts::LayoutElementAppearance appearance;
 };
 
 struct LayoutEventTableExportData {
@@ -90,6 +92,7 @@ struct LayoutEventTableExportData {
   std::array<std::string, 7> fields;
   int zIndex = 0;
   std::string fontFamily;
+  layouts::LayoutElementAppearance appearance;
 };
 
 struct LayoutTextExportData : typography::TextBlock {
@@ -97,6 +100,7 @@ struct LayoutTextExportData : typography::TextBlock {
   int zIndex = 0;
   bool solidBackground = true;
   bool drawFrame = true;
+  layouts::LayoutElementAppearance appearance;
 };
 
 struct LayoutImageExportData {
@@ -106,6 +110,7 @@ struct LayoutImageExportData {
   int pixelHeight = 0;
   // RGB24 pixels (row-major, top-left origin).
   std::vector<unsigned char> pixels;
+  layouts::LayoutElementAppearance appearance;
 };
 
 // Writes the captured 2D drawing commands to a vector PDF that mirrors the

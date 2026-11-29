@@ -282,6 +282,8 @@ Free/variable mode retains the existing shortcuts and restores its free camera.
 Native numeric step arrows are editable focus targets, like spin controls. Their
 Up/Down keys take priority over viewport pan/zoom routing while they own focus,
 including the arrows beside Viewport properties text entries.
+In the Layout Properties panel, Up and Down step the focused numeric entry.
+Enter applies typed values, and Escape resets an uncommitted draft.
 
 ## Layout document multi-selection
 

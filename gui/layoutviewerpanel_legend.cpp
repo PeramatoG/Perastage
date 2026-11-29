@@ -233,25 +233,8 @@ void LayoutViewerPanel::DrawLegendElement(
     glEnd();
   }
 
-  if (legend.id == activeLegendId) {
-    glColor4ub(60, 160, 240, 255);
-    glLineWidth(2.0f);
-  } else {
-    glColor4ub(160, 160, 160, 255);
-    glLineWidth(1.0f);
-  }
-  glBegin(GL_LINE_LOOP);
-  glVertex2f(static_cast<float>(frameRect.GetLeft()),
-             static_cast<float>(frameRect.GetTop()));
-  glVertex2f(static_cast<float>(frameRight),
-             static_cast<float>(frameRect.GetTop()));
-  glVertex2f(static_cast<float>(frameRight), static_cast<float>(frameBottom));
-  glVertex2f(static_cast<float>(frameRect.GetLeft()),
-             static_cast<float>(frameRect.GetBottom()));
-  glEnd();
-
-  if (legend.id == activeLegendId)
-    DrawSelectionHandles(frameRect);
+  DrawElementOutline(frameRect, legend.appearance, legend.appearance.outline.value_or(true),
+                     legend.id == activeLegendId);
 }
 
 // Rebuilds cached legend items and marks legend textures dirty when legend
@@ -327,6 +310,12 @@ size_t LayoutViewerPanel::HashLegendItems(
     legend = GetSelectedLegend();
   if (legend) appendString(legend->fontFamily);
   appendInt((legend && legend->showChannelColumn) ? 1 : 0);
+  if (legend) {
+    if (!legend->appearance.solidBackground.value_or(true)) appendString("transparent");
+    if (legend->appearance.backgroundColor)
+      for (auto byte : *legend->appearance.backgroundColor) appendInt(byte);
+    if (legend->appearance.HasCustomOutline()) appendString("custom-outline");
+  }
   const std::string fingerprint = hash.Finish();
   return static_cast<size_t>(
       std::stoull(fingerprint.substr(fingerprint.find(':') + 1), nullptr, 16));

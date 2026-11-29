@@ -17,6 +17,7 @@
  */
 #include "configmanager.h"
 #include "layouts/LayoutDocumentEdit.h"
+#include "layouts/LayoutElementStack.h"
 #include "layouts/LayoutManager.h"
 #include "layouts/LayoutTemplateSerializer.h"
 #include "layouts/LayoutTemplatePackageService.h"
@@ -73,7 +74,7 @@ int main() {
   page.view2dViews.push_back(view);
   LayoutTextDefinition text; text.id=1; text.zIndex=4; text.frame={50,10,71,39}; text.text="Heading";
   page.textViews.push_back(text);
-  LayoutLegendDefinition legend; legend.id=1; legend.zIndex=7; legend.frame={90,51,47,81};
+  LayoutLegendDefinition legend; legend.id=1; legend.zIndex=5; legend.frame={90,51,47,81};
   page.legendViews.push_back(legend);
   LayoutEventTableDefinition table; table.id=1; table.zIndex=2; table.frame={23,85,83,41};
   table.fields[0]="Event"; page.eventTables.push_back(table);
@@ -142,12 +143,21 @@ int main() {
   gesture.Begin(page,refs,100,200,2);
   auto preview=gesture.Preview(126,184);
   assert(ToJson(preview)==ToJson(moved));
+  gesture.SamplePointer(100, 200);
+  assert(gesture.DeltaX() == 0 && gesture.DeltaY() == 0);
+  gesture.SamplePointer(130, 190);
+  assert(gesture.DeltaX() == 15 && gesture.DeltaY() == -5);
   gesture.Cancel(); assert(!gesture.Active() && ToJson(page)!=ToJson(preview));
   gesture.Begin(page,refs,100,200,2);
   gesture.Preview(126,184); gesture.Cancel(); // Same cancellation for capture loss.
   assert(!gesture.Active());
 
-  auto &cfg=ConfigManager::Get(); cfg.Reset();
+  auto &cfg=ConfigManager::Get();
+  cfg.SetValue("ui_layout_properties_visible", "0");
+  cfg.SetValue("ui_layout_mode_perspective", "layout2|");
+  cfg.Reset();
+  assert(cfg.GetValue("ui_layout_properties_visible") == "0");
+  assert(cfg.GetValue("ui_layout_mode_perspective") == "layout2|" && !cfg.IsDirty());
   auto &manager=LayoutManager::Get(); assert(manager.AddLayout(page));
   auto current=[&]() -> LayoutDefinition {
     for (const auto &p : manager.GetLayouts().Items()) if(p.name==page.name) return p;
@@ -166,8 +176,12 @@ int main() {
   const auto sceneBefore=cfg.GetScene();
   const auto before=cfg.GetValue("layouts_collection");
   gui::layoutselection::LayoutViewerSelectionState selection;
+  int selectionNotifications = 0;
+  selection.SetChangeHandler([&] { ++selectionNotifications; });
   for (auto ref : refs) selection.Add(ref);
   selection.Toggle(refs[1]); selection.Toggle(refs[1]);
+  assert(!selection.Add(refs.front()) && !selection.Replace(selection.Ordered()));
+  assert(selectionNotifications == int(refs.size()) + 2);
   assert(!cfg.CanUndo() && !cfg.IsDirty());
   std::string error;
   auto invalid=refs; invalid.push_back({K::Image,999});
@@ -179,6 +193,58 @@ int main() {
   assert(!manager.TranslateElements(page.name,refs,std::numeric_limits<double>::quiet_NaN(),0,&error));
   assert(!manager.TranslateElements("missing page",refs,10,0,&error));
   assert(cfg.GetValue("layouts_collection")==before && !cfg.CanUndo() && !cfg.IsDirty());
+  const auto viewport = refs[1];
+  const auto stack = BuildElementStack(original);
+  assert(stack[4].element.kind == K::View2D && stack[5].element.kind == K::Legend);
+  assert(!manager.SetElementStackPosition(page.name, refs[2], 0));
+  assert(!manager.SetElementStackPosition(page.name, refs[2], stack.size() + 1));
+  assert(manager.SetElementStackPosition(page.name, refs[2], 3));
+  assert(!cfg.CanUndo() && !cfg.IsDirty() && ToJson(current()) == ToJson(original));
+  const auto stackRevision = cfg.GetRenderRevision();
+  assert(manager.SetElementStackPosition(page.name, refs[2], 4));
+  const auto movedStack = BuildElementStack(current());
+  assert(movedStack[2].element == stack[3].element && movedStack[3].element == refs[2]);
+  for (auto i : {0, 1, 4, 5, 6}) assert(movedStack[i].element == stack[i].element);
+  assert(cfg.GetRenderRevision() == stackRevision);
+  const auto reordered = ToJson(current());
+  cfg.Undo(); assert(ToJson(current()) == ToJson(original) && !cfg.CanUndo());
+  cfg.Redo(); assert(ToJson(current()) == reordered);
+  cfg.Undo(); cfg.ClearHistory(); cfg.MarkSaved();
+  LayoutElementAppearance appearance;
+  appearance.outline = false;
+  appearance.outlineColor = LayoutColor{23, 74, 102};
+  appearance.outlineWidthPt = 2.25;
+  const auto renderRevision = cfg.GetRenderRevision();
+  assert(manager.SetElementAppearance(page.name, viewport, appearance));
+  auto styled = current();
+  assert(!styled.view2dViews[0].drawFrame && !styled.view2dViews[0].appearance.outline);
+  assert(styled.view2dViews[0].appearance.outlineColor == appearance.outlineColor);
+  assert(cfg.GetRenderRevision() == renderRevision);
+  cfg.Undo(); assert(ToJson(current()) == ToJson(original) && !cfg.CanUndo());
+  cfg.Redo(); assert(ToJson(current()) == ToJson(styled));
+  appearance.outlineWidthPt = 0;
+  assert(!manager.SetElementAppearance(page.name, viewport, appearance));
+  assert(ToJson(current()) == ToJson(styled));
+  cfg.Undo(); cfg.ClearHistory(); cfg.MarkSaved();
+  assert(manager.SetLayoutPageSize(page.name, print::PageSize::A3));
+  assert(manager.SetLayoutOrientation(page.name, true));
+  assert(current().pageSetup.pageSize == print::PageSize::A3 && current().pageSetup.landscape);
+  cfg.Undo(); assert(!current().pageSetup.landscape);
+  cfg.Undo(); assert(ToJson(current()) == ToJson(original) && !cfg.CanUndo());
+  cfg.ClearHistory(); cfg.MarkSaved();
+  const auto frame = ResolveElementFrame(original, viewport);
+  assert(manager.SetElementFrame(page.name, viewport, frame));
+  assert(!manager.SetElementFrame(page.name, viewport, {frame.x, frame.y, 0, frame.height}));
+  assert(!cfg.CanUndo() && !cfg.IsDirty());
+  const auto rev = cfg.GetRenderRevision();
+  assert(manager.SetElementFrame(page.name, viewport, {frame.x, frame.y, 123.4375, frame.height}));
+  const auto adjusted = current();
+  assert(ResolveElementFrame(adjusted, viewport).width == 123.4375);
+  assert(adjusted.view2dViews[0].frameResidual.x == original.view2dViews[0].frameResidual.x);
+  assert(cfg.GetRenderRevision() == rev && cfg.CanUndo());
+  cfg.Undo(); assert(ToJson(current()) == ToJson(original) && !cfg.CanUndo());
+  cfg.Redo(); assert(ToJson(current()) == ToJson(adjusted) && !cfg.CanRedo());
+  cfg.Undo(); cfg.ClearHistory(); cfg.MarkSaved();
   assert(selection.Ordered().size()==refs.size());
   assert(manager.TranslateElements(page.name,refs,0,0));
   assert(!cfg.CanUndo() && !cfg.IsDirty());

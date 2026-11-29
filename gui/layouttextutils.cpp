@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "layouttextutils.h"
+#include "layout_element_surface.h"
 #include "document_text_renderer.h"
 #include "projectutils.h"
 #include "typography/font_resources.h"
@@ -193,6 +194,7 @@ LayoutTextExportData ExtractLayoutText(const layouts::LayoutTextDefinition &text
   data.zIndex = text.zIndex;
   data.solidBackground = text.solidBackground;
   data.drawFrame = text.drawFrame;
+  data.appearance = text.appearance;
   data.wrap = text.wrapText.value_or(false);
 
   using Alignment = LayoutTextExportData::Alignment;
@@ -287,20 +289,16 @@ LayoutTextExportData ExtractLayoutText(const layouts::LayoutTextDefinition &text
 }
 
 wxImage RenderTextData(const LayoutTextExportData &data, const wxSize &renderSize,
-                       const wxSize &logicalSize, double renderScale, bool reportDiagnostics) {
+                       const wxSize &logicalSize, double renderScale, bool reportDiagnostics,
+                       bool includeOutline = false) {
   if (renderSize.GetWidth() <= 0 || renderSize.GetHeight() <= 0 ||
       renderScale <= 0.0) {
     return wxImage();
   }
 
-  // Use a defined RGBA surface instead of drawing into a selected native bitmap.
-  wxImage image(renderSize);
+  auto image = gui::MakeLayoutElementSurface(renderSize, data.solidBackground,
+      data.appearance.backgroundColor.value_or(layouts::kLayoutWhite));
   if (!image.IsOk()) return {};
-  if (data.solidBackground)
-    image.SetRGB(wxRect(wxPoint(), renderSize), 255, 255, 255);
-  image.InitAlpha();
-  if (!data.solidBackground)
-    std::fill_n(image.GetAlpha(), static_cast<size_t>(renderSize.x) * renderSize.y, 0);
 
   const auto catalog = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
   const auto plan = typography::ComposeTextBlock(data, logicalSize.x, logicalSize.y, *catalog);
@@ -323,6 +321,14 @@ wxImage RenderTextData(const LayoutTextExportData &data, const wxSize &renderSiz
     for (const auto &line : plan.decorations) {
       gc->SetBrush(wxBrush(wxColour(line.color[0], line.color[1], line.color[2])));
       gc->DrawRectangle(line.x, line.y, line.width, line.height);
+    }
+    if (includeOutline && data.drawFrame) {
+      const auto color = data.appearance.outlineColor.value_or(layouts::kLayoutBlack);
+      const double width = data.appearance.outlineWidthPt.value_or(layouts::kDefaultOutlineWidthPt);
+      const double inset = std::min({width / 2, logicalSize.x / 2.0, logicalSize.y / 2.0});
+      gc->SetBrush(*wxTRANSPARENT_BRUSH);
+      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(wxColour(color[0], color[1], color[2])).Width(width)));
+      gc->DrawRectangle(inset, inset, logicalSize.x - 2 * inset, logicalSize.y - 2 * inset);
     }
     // Image-backed contexts finalize their pixel output on destruction.
   }
@@ -358,8 +364,9 @@ LayoutTextExportData BuildLayoutTextExportData(const layouts::LayoutTextDefiniti
 
 wxImage RenderTextImage(const layouts::LayoutTextDefinition &text,
                         const wxSize &renderSize, const wxSize &logicalSize,
-                        double renderScale) {
-  return RenderTextData(BuildLayoutTextExportData(text), renderSize, logicalSize, renderScale, true);
+                        double renderScale, bool includeOutline) {
+  return RenderTextData(BuildLayoutTextExportData(text), renderSize, logicalSize, renderScale, true,
+                        includeOutline);
 }
 
 wxBitmap RenderFontSample(wxRichTextParagraphLayoutBox &content, wxRichTextRange range,

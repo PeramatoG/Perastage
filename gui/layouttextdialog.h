@@ -19,6 +19,7 @@
 
 #include <wx/dialog.h>
 #include <optional>
+#include "layouts/LayoutElementAppearance.h"
 
 class wxBitmapBundle;
 class wxCheckBox;
@@ -32,7 +33,8 @@ public:
                    const wxString &fallbackText, bool solidBackground,
                    bool drawFrame, wxSize documentSize = wxSize(480, 240),
                    std::optional<bool> wrapText = {},
-                   bool useRichTextColors = false);
+                   bool useRichTextColors = false,
+                   layouts::LayoutElementAppearance appearance = {});
 
   wxString GetRichText() const;
   wxString GetPlainText() const;
@@ -56,6 +58,7 @@ private:
   wxString originalXml_, loadedXml_, legacyXmlTail_;
   std::optional<bool> wrapText_;
   bool useRichTextColors_;
+  layouts::LayoutElementAppearance appearance_;
   wxColourPickerCtrl *colorCtrl_ = nullptr;
   wxRichTextCtrl *textCtrl = nullptr;
   wxSpinCtrl *fontSizeCtrl = nullptr;

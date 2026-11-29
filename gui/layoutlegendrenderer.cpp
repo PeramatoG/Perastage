@@ -1,3 +1,4 @@
+#include "layout_element_surface.h"
 #include "layoutlegendrenderer.h"
 #include "paper_stroke_mapping.h"
 #include "projectutils.h"
@@ -13,7 +14,6 @@
 #include <map>
 #include <tuple>
 #include <wx/dcgraph.h>
-#include <wx/dcmemory.h>
 #include <wx/graphics.h>
 
 namespace {
@@ -444,9 +444,13 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
     const SymbolDefinitionSnapshot *symbols, LegendCompositionPlan *composedPlan) {
   if (size.GetWidth() <= 0 || size.GetHeight() <= 0 || renderZoom <= 0)
     return {};
-  wxBitmap bitmap(size.GetWidth(), size.GetHeight(), 32);
-  wxMemoryDC memoryDc(bitmap);
-  wxGCDC dc(memoryDc);
+  auto image = MakeLayoutElementSurface(size, legend.appearance.solidBackground.value_or(true),
+      legend.appearance.backgroundColor.value_or(layouts::kLayoutWhite));
+  if (!image.IsOk()) return {};
+  auto *context = wxGraphicsContext::Create(image);
+  if (!context) return {};
+  auto owner = std::make_unique<wxGCDC>(context);
+  auto &dc = *owner;
   std::vector<std::shared_ptr<const PerastageSvgSymbolData>> handles;
   auto resources = viewer2d::ResolveLegendComposition(items, symbols,
       [&](const std::string &key, const std::string &, SymbolViewKind view) {
@@ -461,8 +465,6 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
   const auto plan = ComposeLegend(input, {fonts.regular, fonts.bold, fonts.catalog.get(), legend.fontFamily});
   if (composedPlan) *composedPlan = plan;
   for (const auto &diagnostic : plan.diagnostics) ReportDocumentTypographyDiagnostic(diagnostic);
-  dc.SetBackground(wxBrush(*wxWHITE));
-  dc.Clear();
   dc.SetTextForeground(wxColour(20, 20, 20));
   if (auto *gc = dc.GetGraphicsContext()) {
     gc->PushState(); gc->Scale(renderZoom, renderZoom);
@@ -537,13 +539,15 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
       gc->PopState();
     }
     gc->PopState();
-    gc->PushState(); gc->Scale(renderZoom,renderZoom);
-    gc->SetBrush(*wxTRANSPARENT_BRUSH);
-    gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(plan.borderWidth)));
-    gc->DrawRectangle(0,0,plan.clip.width,plan.clip.height);
-    gc->PopState();
+    if (!legend.appearance.HasCustomOutline()) {
+      gc->PushState(); gc->Scale(renderZoom,renderZoom);
+      gc->SetBrush(*wxTRANSPARENT_BRUSH);
+      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(plan.borderWidth)));
+      gc->DrawRectangle(0,0,plan.clip.width,plan.clip.height);
+      gc->PopState();
+    }
   }
-  memoryDc.SelectObject(wxNullBitmap);
-  return bitmap.ConvertToImage();
+  owner.reset(); // Flush the image-backed graphics context.
+  return image;
 }
 } // namespace gui

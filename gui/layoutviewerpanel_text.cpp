@@ -128,7 +128,7 @@ void LayoutViewerPanel::OnEditText(wxCommandEvent &) {
           : wxString::FromUTF8(text->text.data(), text->text.size());
   LayoutTextDialog dialog(this, richText, fallbackText, text->solidBackground,
                           text->drawFrame, wxSize(text->frame.width, text->frame.height),
-                          text->wrapText, text->useRichTextColors);
+                          text->wrapText, text->useRichTextColors, text->appearance);
   if (dialog.ShowModal() != wxID_OK)
     return;
 
@@ -276,27 +276,8 @@ void LayoutViewerPanel::DrawTextElement(
     glEnd();
   }
 
-  if (text.drawFrame || text.id == activeTextId) {
-    if (text.id == activeTextId) {
-      glColor4ub(60, 160, 240, 255);
-      glLineWidth(2.0f);
-    } else {
-      glColor4ub(160, 160, 160, 255);
-      glLineWidth(1.0f);
-    }
-    glBegin(GL_LINE_LOOP);
-    glVertex2f(static_cast<float>(frameRect.GetLeft()),
-               static_cast<float>(frameRect.GetTop()));
-    glVertex2f(static_cast<float>(frameRight),
-               static_cast<float>(frameRect.GetTop()));
-    glVertex2f(static_cast<float>(frameRight), static_cast<float>(frameBottom));
-    glVertex2f(static_cast<float>(frameRect.GetLeft()),
-               static_cast<float>(frameRect.GetBottom()));
-    glEnd();
-  }
-
-  if (text.id == activeTextId)
-    DrawSelectionHandles(frameRect);
+  DrawElementOutline(frameRect, text.appearance, text.drawFrame,
+                     text.id == activeTextId);
 }
 
 size_t LayoutViewerPanel::HashTextContent(
@@ -304,6 +285,10 @@ size_t LayoutViewerPanel::HashTextContent(
   std::hash<std::string> strHasher;
   std::string content = text.richText.empty() ? text.text : text.richText;
   content += text.solidBackground ? "|bg1" : "|bg0";
+  if (text.appearance.backgroundColor) {
+    content += "|rgb";
+    for (auto byte : *text.appearance.backgroundColor) content += char(byte);
+  }
   content += text.useRichTextColors ? "|rich-color" : "|legacy-color";
   content += !text.wrapText ? "|wrap-auto" : *text.wrapText ? "|wrap-on" : "|wrap-off";
   return strHasher(content);

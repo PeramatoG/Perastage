@@ -1,3 +1,4 @@
+#include "layout_pdf_element_appearance.h"
 #include "layout_pdf_event_table_renderer.h"
 #include "pdf_unicode_fonts.h"
 #include "layout_pdf_page_mapping.h"
@@ -20,7 +21,11 @@ layouts::composition::EventTablePlan RenderEventTablePdf(std::ostringstream &out
     out << x(r.x) << ' ' << y(r.y + r.height) << ' '
         << formatter.Format(r.width) << ' ' << formatter.Format(r.height) << " re ";
   };
-  out << "q\n"; rect(plan.clip); out << "W n\n1 1 1 rg "; rect(plan.clip); out << "f\n";
+  out << "q\n"; rect(plan.clip); out << "W n\n";
+  if (table.appearance.solidBackground.value_or(true)) {
+    WriteLayoutPdfColor(out, table.appearance.backgroundColor.value_or(layouts::kLayoutWhite), formatter);
+    rect(plan.clip); out << "f\n";
+  }
   for (const auto &row : plan.rows) {
     for (const auto *cell : {&row.label, &row.value}) {
       out << "q\n"; rect(cell->clip); out << "W n\n";
@@ -30,8 +35,11 @@ layouts::composition::EventTablePlan RenderEventTablePdf(std::ostringstream &out
       out << "Q\n";
     }
   }
-  out << "Q\n0 0 0 RG " << formatter.Format(plan.borderWidth) << " w ";
-  rect(plan.clip); out << "S\n";
+  out << "Q\n";
+  if (table.appearance.outline.value_or(true)) {
+    BeginLayoutPdfOutline(out, table.appearance, plan.borderWidth, formatter);
+    rect(plan.clip); out << "S\nQ\n";
+  }
   return plan;
 }
 }

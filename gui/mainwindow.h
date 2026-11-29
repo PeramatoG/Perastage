@@ -56,6 +56,7 @@ class ViewportPatchWorkspace;
 class LayerPanel;
 class LayoutPanel;
 class LayoutViewerPanel;
+namespace gui::properties { class Panel; }
 class SummaryPanel;
 class RiggingPanel;
 namespace gui::inspection { class InspectorWorkspacePanel; }
@@ -115,7 +116,6 @@ public:
   Viewer2DOffscreenRenderer *GetOffscreenRenderer();
   bool IsLayout2DViewEditing() const;
   void PersistLayout2DViewState();
-  void RestoreLayout2DViewState(int viewId);
   void RefreshAfterFixtureSymbolUpdate();
   void RefreshAfterFixtureLabelUpdate();
   void NotifyFixtureSymbolProjectReplaced(bool scheduleScan = true);
@@ -178,6 +178,13 @@ private:
   LayerPanel *layerPanel = nullptr;
   LayoutPanel *layoutPanel = nullptr;
   LayoutViewerPanel *layoutViewerPanel = nullptr;
+  void CreateLayoutProperties();
+  void RefreshLayoutProperties();
+  void OnToggleLayoutProperties(wxCommandEvent &);
+  void SaveLayoutPropertiesVisibility(bool shown);
+  void RestoreLayoutPropertiesVisibility(bool layoutMode);
+  void SaveLayoutWorkspacePerspective();
+  std::optional<std::string> ReadLayoutWorkspacePerspective() const;
   SummaryPanel *summaryPanel = nullptr;
   RiggingPanel *riggingPanel = nullptr;
   gui::inspection::InspectorWorkspacePanel *inspectorWorkspacePanel = nullptr;
@@ -311,7 +318,6 @@ private:
   void OnLayout2DViewOk(wxCommandEvent &event); // Confirm layout 2D view edit
   void OnLayout2DViewCancel(wxCommandEvent &event); // Cancel layout 2D edit
   void OnLayoutViewEdit(wxCommandEvent &event);
-  void OnLayoutViewSelected(wxCommandEvent &event);
   void OnLayoutRenderStatus(wxCommandEvent &event);
   void OnLayoutRenderReady(wxCommandEvent &event);
 
@@ -327,7 +333,7 @@ private:
                          bool commitAui = true);
   void ApplyCanonicalPaneDocking();
   void EnforceMainToolbarVisibility();
-  void ApplyLayoutModePerspective();
+  void ApplyLayoutModePerspective(bool resetDocking = false);
   void BeginLayout2DViewEdit();
   void UpdateViewMenuChecks();
   void OnLayoutSelected(wxCommandEvent &event);
@@ -384,6 +390,8 @@ private:
   friend class MainWindowViewController;
 
   bool startupFixtureScanDeferredForLayout_ = false;
+  gui::properties::Panel *layoutPropertiesPanel = nullptr;
+  std::size_t layoutPropertiesSubscription = 0;
   inline static MainWindow *s_instance = nullptr;
   wxDECLARE_EVENT_TABLE();
 };

@@ -104,6 +104,44 @@ print::PageSize PageSizeFromString(const std::string &value) {
   return print::PageSize::A4;
 }
 
+void WriteAppearance(nlohmann::json &element, const LayoutElementAppearance &appearance) {
+  nlohmann::json data = nlohmann::json::object();
+  if (appearance.outline) data["outline"] = *appearance.outline;
+  if (appearance.outlineColor) data["outlineColor"] = *appearance.outlineColor;
+  if (appearance.outlineWidthPt) data["outlineWidthPt"] = *appearance.outlineWidthPt;
+  if (appearance.solidBackground) data["solidBackground"] = *appearance.solidBackground;
+  if (appearance.backgroundColor) data["backgroundColor"] = *appearance.backgroundColor;
+  if (!data.empty()) element["appearance"] = std::move(data);
+}
+
+void ReadAppearance(const nlohmann::json &element, LayoutElementAppearance &appearance) {
+  const auto data = element.find("appearance");
+  if (data == element.end() || !data->is_object()) return;
+  const auto readColor = [&](const char *key) -> std::optional<LayoutColor> {
+    const auto value = data->find(key);
+    if (value == data->end() || !value->is_array() || value->size() != 3) return std::nullopt;
+    LayoutColor color{};
+    for (std::size_t i = 0; i < color.size(); ++i) {
+      const auto &channel = (*value)[i];
+      if (!channel.is_number_integer()) return std::nullopt;
+      const double number = channel.get<double>();
+      if (number < 0 || number > 255) return std::nullopt;
+      color[i] = static_cast<std::uint8_t>(number);
+    }
+    return color;
+  };
+  if (auto v = data->find("outline"); v != data->end() && v->is_boolean())
+    appearance.outline = v->get<bool>();
+  if (auto v = data->find("solidBackground"); v != data->end() && v->is_boolean())
+    appearance.solidBackground = v->get<bool>();
+  if (auto v = data->find("outlineWidthPt"); v != data->end() && v->is_number()) {
+    const double width = v->get<double>();
+    if (IsLayoutOutlineWidth(width)) appearance.outlineWidthPt = width;
+  }
+  appearance.outlineColor = readColor("outlineColor");
+  appearance.backgroundColor = readColor("backgroundColor");
+}
+
 nlohmann::json ToJson(const Layout2DViewDefinition &view) {
   const auto &frame = view.frame;
   const auto &camera = view.camera;
@@ -168,6 +206,7 @@ nlohmann::json ToJson(const Layout2DViewDefinition &view) {
     result.erase("viewport");
   const auto labels = LabelPresentationJson(view.labelPresentation);
   if (!labels.empty()) result["fixtureLabels"] = labels;
+  WriteAppearance(result, view.appearance);
   return result;
 }
 
@@ -195,6 +234,7 @@ nlohmann::json ToJson(const LayoutLegendDefinition &legend) {
           {"showChannelColumn", legend.showChannelColumn},
           {"itemSettings", std::move(itemSettings)}};
   if (!legend.fontFamily.empty()) data["fontFamily"] = legend.fontFamily;
+  WriteAppearance(data, legend.appearance);
   return data;
 }
 
@@ -213,6 +253,7 @@ nlohmann::json ToJson(const LayoutEventTableDefinition &table) {
             {"height", frame.height}}},
           {"fields", std::move(fields)}};
   if (!table.fontFamily.empty()) data["fontFamily"] = table.fontFamily;
+  WriteAppearance(data, table.appearance);
   return data;
 }
 
@@ -233,6 +274,7 @@ nlohmann::json ToJson(const LayoutTextDefinition &text) {
     data["richText"] = text.richText;
   if (text.wrapText) data["wrapText"] = *text.wrapText;
   if (text.useRichTextColors) data["useRichTextColors"] = true;
+  WriteAppearance(data, text.appearance);
   return data;
 }
 
@@ -252,6 +294,7 @@ nlohmann::json ToJson(const LayoutImageDefinition &image) {
     data["originalPath"] = image.originalImagePath;
   if (!image.projectResourcePath.empty())
     data["projectResource"] = image.projectResourcePath;
+  WriteAppearance(data, image.appearance);
   return data;
 }
 
@@ -442,6 +485,7 @@ bool ParseLayout2DView(const nlohmann::json &value, Layout2DViewDefinition &out,
                        const ParseContext &ctx) {
   if (!value.is_object())
     return false;
+  ReadAppearance(value, out.appearance);
 
   if (auto idIt = value.find("id"); idIt != value.end() && idIt->is_number_integer())
     out.id = idIt->get<int>();
@@ -504,6 +548,7 @@ bool ParseLayoutLegend(const nlohmann::json &value, LayoutLegendDefinition &out,
                        const ParseContext &ctx) {
   if (!value.is_object())
     return false;
+  ReadAppearance(value, out.appearance);
 
   if (auto idIt = value.find("id"); idIt != value.end() && idIt->is_number_integer())
     out.id = idIt->get<int>();
@@ -579,6 +624,7 @@ bool ParseLayoutEventTable(const nlohmann::json &value,
                            const ParseContext &ctx) {
   if (!value.is_object())
     return false;
+  ReadAppearance(value, out.appearance);
 
   if (auto idIt = value.find("id"); idIt != value.end() && idIt->is_number_integer())
     out.id = idIt->get<int>();
@@ -599,6 +645,7 @@ bool ParseLayoutText(const nlohmann::json &value, LayoutTextDefinition &out,
                      const ParseContext &ctx) {
   if (!value.is_object())
     return false;
+  ReadAppearance(value, out.appearance);
 
   if (auto idIt = value.find("id"); idIt != value.end() && idIt->is_number_integer())
     out.id = idIt->get<int>();
@@ -629,6 +676,7 @@ bool ParseLayoutImage(const nlohmann::json &value, LayoutImageDefinition &out,
                       const ParseContext &ctx) {
   if (!value.is_object())
     return false;
+  ReadAppearance(value, out.appearance);
 
   if (auto idIt = value.find("id"); idIt != value.end() && idIt->is_number_integer())
     out.id = idIt->get<int>();
