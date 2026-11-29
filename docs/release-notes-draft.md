@@ -20,6 +20,8 @@
   DMX assignments and support atomic Undo/Redo.
   **Duplicate** copies the current selection and starts placement in one step.
 
+- Fixed 3D repaints using another viewport's OpenGL context to prepare meshes.
+
 - Choose PerastageSans, Noto Serif, Source Sans 3 or Noto Sans Mono for fixture
   labels, Layout text, legends and event tables. Rich text supports genuine
   serif and Source Sans italics. Layout and PDF use shared glyph placement for
