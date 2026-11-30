@@ -43,6 +43,27 @@ Elige qué tipos de objeto desplazan su grupo raíz durante las transformaciones
 
 **Show anchor references while moving or inserting elements** muestra anclajes compatibles de Magnet al mover o insertar. Estas guías no forman parte de la escena ni de la exportación. Cambiar las preferencias de movimiento no modifica la jerarquía ni marca el proyecto como editado.
 
+## Interfaz
+
+### Tablas
+
+Abre **Preferencias → Interfaz → Tablas** y elige una tabla. Marca las
+columnas que quieras mostrar, ordénalas con **Subir** y **Bajar** y define
+sus anchos en píxeles lógicos. La vista previa muestra los encabezados
+visibles. Conserva al menos una columna visible. Capas siempre muestra el nombre.
+
+El selector encima de la tabla cambia de perfil al instante. El engranaje
+permite configurar columnas, guardar un perfil, gestionar perfiles y restaurar
+los valores predeterminados. **Predeterminado** restaura la vista original,
+**Todas** muestra todas las columnas y **Básico** ofrece una vista más compacta.
+
+Puedes guardar hasta cinco perfiles con nombre por tabla. Los cambios forman
+un diseño **Personalizado**. Usa **Actualizar perfil** para sustituir el
+guardado o **Guardar como** para crear otro. Cambiar de perfil sustituye
+el diseño de trabajo. Restablecer conserva los perfiles guardados. Las
+preferencias se mantienen entre proyectos. La impresión y CSV conservan
+su propia selección, incluidas las columnas ocultas.
+
 ## Formatos
 
 ### Recursos GDTF

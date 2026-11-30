@@ -21,6 +21,7 @@
 #include "sceneobjecttablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "table_presentation_controls.h"
 #include "scene_table_properties.h"
 #include "localized_unit_labels.h"
 #include "columnutils.h"
@@ -227,6 +228,12 @@ SceneObjectTablePanel::SceneObjectTablePanel(wxWindow *parent,
             [this]() { UpdateSelectionHighlight(); });
 
     InitializeTable();
+    gui::scene_tables::AddTablePresentationControls(*sizer, *table,
+        perastage::tables::Id::SceneObjects, guiConfigServices->Preferences(), [this] {
+          deferredSelectionGuard->Cancel();
+          dragSelecting = false;
+          mouseCapture.Release("row-selection");
+        });
     if (populationPolicy == gui::InitialPopulationPolicy::Immediate)
         ReloadData();
 
@@ -247,7 +254,7 @@ SceneObjectTablePanel::~SceneObjectTablePanel() {
 void SceneObjectTablePanel::InitializeTable() {
   const auto distanceUnit = ResolveDistanceUnitSystem();
   columnLabels = gui::scene_tables::Labels(perastage::tables::Id::SceneObjects, distanceUnit);
-  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::SceneObjects, columnLabels);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::SceneObjects, columnLabels, true);
   DataViewSortProfiles::ConfigureSceneObject(*store);
 }
 

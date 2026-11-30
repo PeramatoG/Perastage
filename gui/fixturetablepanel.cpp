@@ -23,6 +23,7 @@
 #include "fixturetable/fixture_table_highlight_event.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "table_presentation_controls.h"
 #include "scene_table_properties.h"
 #include "addressdialog.h"
 #include "configmanager.h"
@@ -250,6 +251,12 @@ FixtureTablePanel::FixtureTablePanel(wxWindow *parent,
       [this]() { UpdateSelectionHighlight(); });
 
   InitializeTable();
+  gui::scene_tables::AddTablePresentationControls(*sizer, *table,
+      perastage::tables::Id::Fixtures, guiConfigServices->Preferences(), [this] {
+        deferredSelectionGuard->Cancel();
+        dragSelecting = false;
+        startRow = wxNOT_FOUND;
+      });
   if (populationPolicy == gui::InitialPopulationPolicy::Immediate)
     ReloadData();
 
@@ -273,7 +280,7 @@ void FixtureTablePanel::InitializeTable() {
   const auto weightUnit =
       Units::ParseWeightUnitSystem(cfg.GetValue("ui_weight_unit_system"));
   columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Fixtures, distanceUnit, weightUnit);
-  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Fixtures, columnLabels);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Fixtures, columnLabels, true);
   DataViewSortProfiles::ConfigureFixture(*store);
 }
 

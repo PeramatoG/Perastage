@@ -29,6 +29,7 @@ class IGuiPreferencesService;
 class PreferencesPage;
 class LanguagePreferencesPage;
 class UnitsPreferencesPage;
+class TablePreferencesPage;
 
 class PreferencesDialog : public wxDialog {
 public:
@@ -50,6 +51,8 @@ private:
   std::function<bool(const std::function<void()> &)> commitPreferences;
   std::vector<PreferencesPage *> pages;
   UnitsPreferencesPage *unitsPage = nullptr;
+  TablePreferencesPage *tablePage = nullptr;
+  bool tableOnlyApply = false;
   LanguagePreferencesPage *languagePage = nullptr;
   localization::AppLanguage lastRestartNoticeLanguage =
       localization::DefaultAppLanguage();

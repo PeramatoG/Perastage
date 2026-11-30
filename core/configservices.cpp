@@ -2,6 +2,7 @@
 #include "layer_identity.h"
 #include "configservices.h"
 #include "project_archive_publication.h"
+#include "user_preferences_save.h"
 #include "filesystem_path_utils.h"
 #include "apppaths.h"
 #include "logger.h"
@@ -541,7 +542,12 @@ bool UserPreferencesStore::LoadUserConfig() {
 }
 
 bool UserPreferencesStore::SaveUserConfig() const {
-  return SaveToFile(GetUserConfigFile());
+  try {
+    return user_preferences::SaveAtomically(PathFromUtf8(GetUserConfigFile()),
+        [this](std::ostream &out) { return SaveToStream(out); });
+  } catch (const nlohmann::json::exception &) {
+    return false;
+  }
 }
 
 

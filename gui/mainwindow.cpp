@@ -1686,7 +1686,9 @@ void MainWindow::OnUiUnitsChanged(wxCommandEvent &WXUNUSED(event)) {
   RefreshAfterUnitSystemChange();
 }
 
-void MainWindow::OnPreferencesApplied(wxCommandEvent &WXUNUSED(event)) {
+void MainWindow::OnPreferencesApplied(wxCommandEvent &event) {
+  if (event.GetInt() == 1)
+    return;
   if (viewportPanel)
     viewportPanel->Refresh();
   if (viewport2DPanel)

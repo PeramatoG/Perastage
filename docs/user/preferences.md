@@ -46,6 +46,29 @@ Choose which object types move their containing root group during mouse, Console
 
 **Show anchor references while moving or inserting elements** displays compatible Magnet anchors during movement or insertion. These guides are not scene or export content. Changing movement preferences does not change the project's hierarchy or mark it as edited.
 
+## Interface
+
+### Tables
+
+Open **Preferences → Interface → Tables** and choose Fixtures, Trusses,
+Supports, Objects or Layers. Tick the columns to show, use **Up** and **Down**
+to change their order, and enter a width in logical pixels. The preview
+shows the visible headers. Keep at least one column visible. Layers always
+show their name.
+
+Use the selector above the table to switch presets immediately. The gear
+opens the same editor and provides **Save as Preset**, **Manage Presets**
+and **Reset to Defaults**. **Default** restores the original presentation.
+**All** shows every column. **Essential** and the other factory presets
+offer shorter layouts for specific tasks.
+
+Keep up to five named presets per table. Edits to a saved preset produce
+a **Custom** working layout. Use **Update preset** to replace the saved
+snapshot, or **Save As** to keep a separate copy. Switching presets replaces
+the working layout. Reset restores Default and keeps saved presets.
+Table presentation follows your user preferences across projects. Print
+and CSV selections remain independent, including for hidden columns.
+
 ## Formats
 
 ### GDTF resources

@@ -16,6 +16,10 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "preferencesdialog.h"
+#include "guiconfigservices.h"
+#include "preferences/table_preferences_page.h"
+#include "table_presentation_controls.h"
+#include "tables/table_presentation_settings.h"
 #include "localization/localization_manager.h"
 #include <wx/sizer.h>
 #include <wx/msgdlg.h>
@@ -33,6 +37,35 @@
 
 wxDEFINE_EVENT(EVT_UI_UNITS_CHANGED, wxCommandEvent);
 wxDEFINE_EVENT(EVT_UI_PREFERENCES_APPLIED, wxCommandEvent);
+
+namespace {
+class ObservedPreferences final : public IGuiPreferencesService {
+public:
+  explicit ObservedPreferences(IGuiPreferencesService &service) : service(service) {}
+  void SetValue(const std::string &key, const std::string &value) override {
+    const auto previous = service.GetValue(key);
+    service.SetValue(key, value);
+    changed |= previous != service.GetValue(key);
+  }
+  std::optional<std::string> GetValue(const std::string &key) const override {
+    return service.GetValue(key);
+  }
+  void RemoveKey(const std::string &key) override {
+    changed |= service.GetValue(key).has_value();
+    service.RemoveKey(key);
+  }
+  bool SaveUserConfig() const override { return service.SaveUserConfig(); }
+  float GetFloat(const std::string &name) const override { return service.GetFloat(name); }
+  void SetFloat(const std::string &name, float value) override {
+    const auto previous = service.GetFloat(name);
+    service.SetFloat(name, value);
+    changed |= previous != service.GetFloat(name);
+  }
+  bool changed = false;
+private:
+  IGuiPreferencesService &service;
+};
+} // namespace
 
 PreferencesDialog::PreferencesDialog(
     wxWindow *parent, IGuiPreferencesService &preferences,
@@ -68,6 +101,11 @@ PreferencesDialog::PreferencesDialog(
   book->AddPage(nullptr, _("Formats"));
   addPage(new GdtfPreferencesPage(book), _("GDTF"));
   addPage(new MvrPreferencesPage(book), _("MVR Import / Export"));
+
+  book->AddPage(nullptr, _("Interface"));
+  tablePage = new TablePreferencesPage(book);
+  tablePage->LoadPreferences(preferences);
+  book->AddSubPage(tablePage, _("Tables"));
 
   unitsPage->BindDistanceChanged([riderPage](Units::DistanceUnitSystem unit) {
     riderPage->SetDistanceUnit(unit);
@@ -112,13 +150,36 @@ void PreferencesDialog::OnOkButton(wxCommandEvent &WXUNUSED(event)) {
 }
 
 bool PreferencesDialog::ApplyPreferences() {
-  const bool saved = commitPreferences([this] {
+  constexpr auto key = perastage::tables::kPresentationPreferenceKey;
+  const auto previous = preferences.GetValue(key);
+  if (!tablePage->Stage(preferences)) {
+    wxMessageBox(_("Could not save table preferences."), _("Preferences"),
+                 wxOK | wxICON_ERROR, this);
+    return false;
+  }
+  ObservedPreferences observed(preferences);
+  const bool saved = commitPreferences([&] {
     for (auto *page : pages)
-      page->ApplyPreferences(preferences);
+      page->ApplyPreferences(observed);
   });
-  if (saved)
-    ShowLanguageRestartNoticeIfNeeded(languagePage->SelectedLanguage());
-  return saved;
+  const bool tableChanged = preferences.GetValue(key) != previous;
+  if (!saved) {
+    if (tableChanged) {
+      if (previous)
+        preferences.SetValue(key, *previous);
+      else
+        preferences.RemoveKey(key);
+    }
+    wxMessageBox(_("Could not save preferences."), _("Preferences"),
+                 wxOK | wxICON_ERROR, this);
+    return false;
+  }
+  tableOnlyApply = tableChanged && !observed.changed;
+  if (tableChanged)
+    gui::scene_tables::RefreshTablePresentationControls(GetParent(), preferences);
+  tablePage->LoadPreferences(preferences);
+  ShowLanguageRestartNoticeIfNeeded(languagePage->SelectedLanguage());
+  return true;
 }
 
 void PreferencesDialog::NotifyUnitsChanged() {
@@ -132,6 +193,7 @@ void PreferencesDialog::NotifyUnitsChanged() {
 // Notifies the main window that preferences were applied successfully.
 void PreferencesDialog::NotifyPreferencesApplied() {
   wxCommandEvent event(EVT_UI_PREFERENCES_APPLIED);
+  event.SetInt(tableOnlyApply ? 1 : 0);
   wxPostEvent(GetParent(), event);
 }
 

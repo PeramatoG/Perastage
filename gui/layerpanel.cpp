@@ -20,6 +20,8 @@
 #include "layer_identity.h"
 #include "layerpanel.h"
 #include "scene_table_columns.h"
+#include "table_native_presentation.h"
+#include "table_presentation_controls.h"
 #include "configmanager.h"
 #include "guiconfigservices.h"
 #include "supporttablepanel.h"
@@ -81,45 +83,16 @@ void RefreshVisibleViewers() {
 
 // Builds the layer list panel and wires layer management events.
 LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config,
-                       gui::InitialPopulationPolicy populationPolicy)
+                       gui::InitialPopulationPolicy populationPolicy, bool configurable)
     : wxPanel(parent, wxID_ANY), configManager(config ? config : &GetDefaultGuiConfigServices().LegacyConfigManager())
 {
     list = new wxDataViewListCtrl(this, wxID_ANY);
     constexpr auto schema = perastage::tables::Id::Layers;
-    gui::scene_tables::AppendColumns(*list, schema, gui::scene_tables::Labels(schema));
-    auto *visibleColumn = ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Visible));
-    auto *layerColumn = ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Layer));
-    auto *colorColumn = ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Color));
-    const int layerMinWidth = layerColumn->GetWidth();
-
-    auto applyInitialColumnWidths = [this, visibleColumn, layerColumn, colorColumn, layerMinWidth]() {
-        if (!list || !visibleColumn || !layerColumn || !colorColumn)
-            return;
-
-        wxClientDC dc(list);
-        dc.SetFont(list->GetFont());
-        int visibleLabelWidth = 0;
-        int colorLabelWidth = 0;
-        dc.GetTextExtent(visibleColumn->GetTitle(), &visibleLabelWidth, nullptr);
-        dc.GetTextExtent(colorColumn->GetTitle(), &colorLabelWidth, nullptr);
-
-    const int visibleWidth =
-        visibleLabelWidth + 28; // checkbox + header padding
-    const int colorWidth =
-        std::max(colorLabelWidth + 16, 16 + 20); // label or swatch
-        const int listWidth = std::max(0, list->GetClientSize().GetWidth());
-    const int layerWidth =
-        std::max(layerMinWidth, listWidth - visibleWidth - colorWidth - 8);
-
-        visibleColumn->SetMinWidth(visibleWidth);
-        visibleColumn->SetWidth(visibleWidth);
-        colorColumn->SetMinWidth(colorWidth);
-        colorColumn->SetWidth(colorWidth);
-        layerColumn->SetMinWidth(layerMinWidth);
-        layerColumn->SetWidth(layerWidth);
-    };
-
+    gui::scene_tables::AppendColumns(*list, schema, gui::scene_tables::Labels(schema), configurable);
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
+    if (configurable)
+        gui::scene_tables::AddTablePresentationControls(
+            *sizer, *list, schema, GetDefaultGuiConfigServices().Preferences());
     sizer->Add(list, 1, wxEXPAND | wxALL, 5);
 
     wxButton* addBtn = nullptr;
@@ -134,18 +107,20 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     }
 
     SetSizer(sizer);
-    applyInitialColumnWidths();
-    CallAfter(applyInitialColumnWidths);
-
-    list->Bind(wxEVT_SIZE, [applyInitialColumnWidths](wxSizeEvent& evt) {
-        applyInitialColumnWidths();
-        evt.Skip();
-    });
-    Bind(wxEVT_SHOW, [applyInitialColumnWidths](wxShowEvent& evt) {
-        if (evt.IsShown())
-            applyInitialColumnWidths();
-        evt.Skip();
-    });
+    if (!configurable) {
+        auto fit = [this] { gui::scene_tables::FitLayerColumns(*list, {}); };
+        fit();
+        CallAfter(fit);
+        list->Bind(wxEVT_SIZE, [fit](wxSizeEvent &event) {
+            fit();
+            event.Skip();
+        });
+        Bind(wxEVT_SHOW, [fit](wxShowEvent &event) {
+            if (event.IsShown())
+                fit();
+            event.Skip();
+        });
+    }
 
     list->Bind(wxEVT_DATAVIEW_ITEM_VALUE_CHANGED, &LayerPanel::OnCheck, this);
     list->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, &LayerPanel::OnSelect, this);

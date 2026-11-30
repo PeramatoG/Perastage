@@ -373,7 +373,7 @@ void MainWindow::SetupLayout() {
                                         .PaneBorder(true));
 
   layerPanel = new LayerPanel(this, true, nullptr,
-                              gui::InitialPopulationPolicy::Deferred);
+                              gui::InitialPopulationPolicy::Deferred, true);
   LayerPanel::SetInstance(layerPanel);
   auiManager->AddPane(layerPanel, wxAuiPaneInfo()
                                       .Name("LayerPanel")

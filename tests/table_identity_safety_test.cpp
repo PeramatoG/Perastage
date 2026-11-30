@@ -5,6 +5,9 @@
 #include "table_export_columns.h"
 #include "scene_table_columns.h"
 #include "table_transform_edit.h"
+#include "table_native_presentation.h"
+#include <chrono>
+#include <iostream>
 
 #include <cassert>
 #include <wx/app.h>
@@ -233,6 +236,91 @@ void CheckSchemaColumns(wxWindow *parent) {
   }
 }
 
+void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
+                             std::size_t rowCount) {
+  using namespace perastage::tables;
+  using namespace gui::scene_tables;
+  const auto &schema = GetSchema(id);
+  auto *table = new wxDataViewListCtrl(parent, wxID_ANY, wxDefaultPosition,
+                                      wxSize(320, 220), wxDV_MULTIPLE);
+  const auto labels = Labels(id);
+  AppendColumns(*table, id, labels);
+  const auto backingCols = table->GetStore()->m_cols;
+  wxVector<wxVariant> row;
+  for (const auto &column : schema.columns) {
+    wxVariant value;
+    switch (column.role) {
+    case Role::IconText: value << wxDataViewIconText("Swatch"); break;
+    case Role::Toggle: value = false; break;
+    case Role::Text: value = labels[column.modelIndex]; break;
+    }
+    row.push_back(value);
+  }
+  for (std::size_t i = 0; i < rowCount; ++i)
+    table->AppendItem(row, i + 1);
+  auto *model = table->GetModel();
+  const auto items = table->GetStore()->m_data;
+  const auto first = table->RowToItem(0);
+  const auto last = table->RowToItem(rowCount - 1);
+  table->Select(first);
+  table->Select(last);
+  auto *initialSort = table->GetSortingColumn();
+  if (schema.row != Row::Layer) {
+    initialSort = ColumnUtils::FindModelColumn(*table, 0);
+    initialSort->SetSortOrder(false);
+  }
+
+  const auto defaults = NormalizeLayout(schema, {});
+  auto working = defaults;
+  std::rotate(working.begin(), std::next(working.begin()), working.end());
+  working.front().width = 180;
+  if (schema.row != Row::Layer)
+    working.back().visible = false;
+  else
+    working[1].visible = false;
+  int transitions = 0;
+  auto apply = [&](const ColumnLayout &old, const ColumnLayout &next) {
+    return ApplyNativePresentation(*table, schema, old, next, false,
+                                  [&] { ++transitions; });
+  };
+  const auto start = std::chrono::steady_clock::now();
+  assert(apply(defaults, working));
+  const auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+      std::chrono::steady_clock::now() - start);
+  std::cout << schema.key << " " << rowCount << " rows native presentation: "
+            << elapsed.count() << " us\n";
+  const auto *leading = FindColumn(schema, working.front().id);
+  assert(table->GetColumnPosition(ColumnUtils::FindModelColumn(*table, leading->modelIndex)) == 0);
+  for (const auto &column : working) {
+    const auto *field = FindColumn(schema, column.id);
+    auto *view = ColumnUtils::FindModelColumn(*table, field->modelIndex);
+    assert(view && view->IsHidden() == !column.visible);
+    assert(view->GetTitle() == labels[field->modelIndex]);
+  }
+  if (initialSort) {
+    assert(table->GetSortingColumn() &&
+           table->GetSortingColumn()->GetModelColumn() == 0 &&
+           !table->GetSortingColumn()->IsSortOrderAscending());
+  }
+  if (schema.row == Row::Layer) {
+    for (int width : {210, 390, 160}) {
+      table->SetSize(width, 220);
+      FitLayerColumns(*table, working);
+      const auto *name = ColumnUtils::FindModelColumn(*table, leading->modelIndex);
+      assert(name && !name->IsHidden() && name->GetMinWidth() == table->FromDIP(kMinWidth));
+    }
+  }
+  assert(!apply(working, working));
+  assert(apply(working, defaults));
+  assert(transitions == 2 && table->GetModel() == model);
+  assert(table->GetStore()->m_cols == backingCols);
+  assert(table->GetStore()->m_data == items);
+  assert(table->GetItemCount() == rowCount);
+  assert(table->GetItemData(first) == 1 && table->GetItemData(last) == rowCount);
+  assert(table->IsSelected(first) && table->IsSelected(last));
+  table->Destroy();
+}
+
 int main(int argc, char **argv) {
   if (!wxEntryStart(argc, argv) || !wxTheApp->CallOnInit())
     return 77;
@@ -243,6 +331,11 @@ int main(int argc, char **argv) {
   CheckSupportExports(frame);
   CheckTransforms(frame);
   CheckSchemaColumns(frame);
+  using perastage::tables::Id;
+  for (const auto &schema : perastage::tables::Registry())
+    CheckNativePresentation(frame, schema.id, 100);
+  CheckNativePresentation(frame, Id::Fixtures, 1000);
+  CheckNativePresentation(frame, Id::Fixtures, 10000);
   delete frame;
   wxTheApp->OnExit();
   wxEntryCleanup();

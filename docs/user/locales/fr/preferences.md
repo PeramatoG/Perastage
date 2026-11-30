@@ -34,6 +34,28 @@ Choisissez les types d’objets qui déplacent leur groupe racine pendant les tr
 
 **Show anchor references while moving or inserting elements** affiche les ancrages compatibles de Magnet pendant le déplacement ou l’insertion. Ces guides ne font pas partie de la scène ni de l’export. Changer ces préférences ne modifie pas la hiérarchie du projet et ne le marque pas comme modifié.
 
+## Interface
+
+### Tableaux
+
+Ouvrez **Préférences → Interface → Tableaux** et choisissez un tableau.
+Cochez les colonnes à afficher, modifiez leur ordre avec les boutons de
+déplacement et réglez leur largeur en pixels logiques. L’aperçu indique les
+en-têtes visibles. Gardez au moins une colonne visible. Le nom des calques reste affiché.
+
+Le sélecteur au-dessus du tableau applique immédiatement un profil.
+L’engrenage permet de configurer les colonnes, enregistrer ou gérer des
+profils et rétablir les réglages par défaut. **Par défaut** restaure la
+disposition initiale. **Toutes** affiche chaque colonne et **Essentiel**
+propose une présentation compacte.
+
+Vous pouvez enregistrer cinq profils nommés par tableau. Les modifications
+créent une disposition **Personnalisé**. Mettez à jour le profil pour
+l’écraser ou enregistrez une copie. Changer de profil remplace la disposition
+de travail. La réinitialisation conserve les profils enregistrés. Les
+préférences restent disponibles d’un projet à l’autre. L’impression et
+l’export CSV gardent leur sélection, y compris les colonnes masquées.
+
 ## Formats
 
 ### Ressources GDTF

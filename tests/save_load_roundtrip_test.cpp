@@ -34,6 +34,7 @@
 #include <wx/zipstrm.h>
 
 #include "configmanager.h"
+#include "tables/table_presentation_settings.h"
 #include "model_detail_policy.h"
 #include "fixture.h"
 #include "fixture_label_overrides.h"
@@ -517,10 +518,19 @@ int main() {
     cfg.SetFloat("view2d_offset_y", -83.25f);
     cfg.SetFloat("view2d_zoom", 2.5f);
     assert(cfg.GetRenderRevision() == renderRevisionBeforeCamera);
+    constexpr auto tableKey = perastage::tables::kPresentationPreferenceKey;
+    const std::string personalTables = R"({"version":1,"tables":{"fixtures":{"activePreset":"patch"}}})";
+    const auto personalRevision = cfg.CaptureDirtyState().revision;
+    const auto canUndo = cfg.CanUndo();
+    cfg.SetValue(tableKey, personalTables);
+    assert(cfg.CaptureDirtyState().revision == personalRevision && cfg.CanUndo() == canUndo);
+    assert(cfg.GetRenderRevision() == renderRevisionBeforeCamera);
     assert(cfg.SaveProject(PathUtils::PathToUtf8(temp)));
 
     const auto projectEntries = ReadProjectEntries(temp);
     assert(projectEntries.contains("config.json"));
+    const auto &storedConfig = projectEntries.at("config.json");
+    assert(std::string(storedConfig.begin(), storedConfig.end()).find(tableKey) == std::string::npos);
     assert(projectEntries.contains("scene.mvr"));
     assert(!projectEntries.contains("perastage_symbol_cache_manifest.json"));
     const std::string sceneArchiveBytes(projectEntries.at("scene.mvr").begin(),
@@ -623,6 +633,7 @@ int main() {
                .empty());
 
     nlohmann::json foreignNavigationConfig = firstConfig;
+    foreignNavigationConfig[tableKey] = "foreign table presentation";
     foreignNavigationConfig["viewer3d_invert_orbit"] = "0";
     foreignNavigationConfig["viewer3d_invert_orbit_horizontal"] = "1";
     const std::filesystem::path foreignNavigationProject =
@@ -635,6 +646,7 @@ int main() {
     cfg.SetValue("viewer3d_invert_orbit_horizontal", "0");
     model_detail::SavePreferences(cfg, {model_detail::Level::High, false});
     assert(cfg.LoadProject(foreignNavigationProject.string()));
+    assert(cfg.GetValue(tableKey) == personalTables);
     assert((model_detail::ReadPreferences(cfg) ==
             model_detail::Preferences{model_detail::Level::High, false}));
     assert(cfg.GetValue("viewer3d_invert_orbit") ==
@@ -761,7 +773,9 @@ int main() {
         std::filesystem::temp_directory_path() / "roundtrip_test_legacy.pera";
     WriteProjectWithConfig(temp, legacyProject, legacyConfig.dump(2));
     cfg.Reset();
+    assert(cfg.GetValue(tableKey) == personalTables);
     assert(cfg.LoadProject(legacyProject.string()));
+    assert(cfg.GetValue(tableKey) == personalTables);
     const auto recoveredOverrides =
         viewer2d::LoadFixtureLabelOverrides(cfg);
     assert(recoveredOverrides.size() == 2);
