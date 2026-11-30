@@ -10,10 +10,10 @@
 #include <string_view>
 #include <variant>
 
-class Fixture;
-class Truss;
-class Support;
-class SceneObject;
+struct Fixture;
+struct Truss;
+struct Support;
+struct SceneObject;
 class MvrScene;
 
 namespace perastage::query {
