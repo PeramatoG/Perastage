@@ -1,6 +1,7 @@
 #include "table_transform_edit.h"
 #include "layer_identity.h"
 #include "fixture_table_edit_service.h"
+#include "properties/scene_property_edits.h"
 #include "fixture_patch_service.h"
 #include "fixture_network_reference.h"
 #include "filesystem_path_utils.h"
@@ -684,28 +685,24 @@ void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
 
   auto &scene = adapter.GetScene();
   SceneUpdateTracking tracking;
+  using namespace perastage::query;
+  std::vector<PropertyEdit> edits;
+  edits.reserve(selectedRows.size());
   for (int row : selectedRows) {
     if (row < 0 || static_cast<size_t>(row) >= rowUuids.size() ||
         static_cast<size_t>(row) >= table->GetItemCount())
-      continue;
+      return;
 
-    auto it = scene.fixtures.find(rowUuids[static_cast<size_t>(row)]);
-    if (it == scene.fixtures.end())
-      continue;
-
-    const Fixture old = it->second;
-    wxVariant v;
-    table->GetValue(
-        v, row,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
-    const std::string nextInstanceName = std::string(v.GetString().ToUTF8());
-    if (old.instanceName == nextInstanceName)
-      continue;
-
-    PushUndoIfNeeded(adapter, tracking);
-    it->second.instanceName = nextInstanceName;
-    TrackUpdatedFixture(it->second, tracking, logChanges);
+    wxVariant value;
+    table->GetValue(value, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
+    edits.push_back({{perastage::scene_identity::ObjectKind::Fixture, rowUuids[row]},
+                     "object.name", std::string(value.GetString().ToUTF8())});
   }
+  const auto result = ApplyPropertyEdits(scene, edits, [&] {
+    PushUndoIfNeeded(adapter, tracking);
+  });
+  for (const auto &target : result.affected)
+    TrackUpdatedFixture(scene.fixtures.at(target.uuid), tracking, logChanges);
 
   AppendChangeLogIfNeeded(tracking, logChanges);
 }

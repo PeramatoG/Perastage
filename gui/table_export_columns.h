@@ -2,6 +2,7 @@
 #pragma once
 
 #include "tableprinter.h"
+#include "tables/table_schema.h"
 #include "fixturetable/fixture_table_columns.h"
 #include "table_column_indices.h"
 
@@ -10,93 +11,55 @@
 #include <span>
 #include <string_view>
 #include <unordered_set>
+#include <wx/string.h>
 
 namespace TablePrinter {
 struct ExportField {
   const char *id;
   const char *legacyLabel;
   std::string_view priorId{};
+  int modelIndex;
 };
 
 inline std::span<const ExportField> ExportFields(TableType type) {
-  static constexpr std::array<ExportField, FixtureTableColumns::Count()> fixtures{{
-      {"fixture.id", "Fixture ID"},
-      {"object.name", "Name"},
-      {"fixture.type", "Type"},
-      {"layer.name", "Layer"},
-      {"position.name", "Hang Pos"},
-      {"dmx.universe", "Universe"},
-      {"dmx.channel", "Channel"},
-      {"dmx.mode", "Mode"},
-      {"dmx.footprint", "Ch Count"},
-      {"resource.gdtf", "Model file"},
-      {"transform.position.x", "Pos X"},
-      {"transform.position.y", "Pos Y"},
-      {"transform.position.z", "Pos Z"},
-      {"transform.rotation.roll", "Roll (X)"},
-      {"transform.rotation.pitch", "Pitch (Y)"},
-      {"transform.rotation.yaw", "Yaw (Z)"},
-      {"electrical.power", "Power (W)"},
-      {"physical.weight", "Weight"},
-      {"fixture.category", "Category"},
-      {"fixture.type_color", "Type Color"},
-      {"fixture.color_filter", "Color Filter"},
-  }};
-  static constexpr std::array<ExportField, TableColumnIndices::Count<TrussTableColumns::Column>()> trusses{{
-      {"object.name", "Name"},
-      {"layer.name", "Layer"},
-      {"resource.model", "Model File"},
-      {"position.name", "Hang Pos"},
-      {"transform.position.x", "Pos X"},
-      {"transform.position.y", "Pos Y"},
-      {"transform.position.z", "Pos Z"},
-      {"transform.rotation.roll", "Roll (X)"},
-      {"transform.rotation.pitch", "Pitch (Y)"},
-      {"transform.rotation.yaw", "Yaw (Z)"},
-      {"truss.manufacturer", "Manufacturer"},
-      {"truss.model", "Model"},
-      {"physical.length", "Length"},
-      {"physical.width", "Width"},
-      {"physical.height", "Height"},
-      {"physical.weight", "Weight"},
-      {"rigging.load", "Load"},
-  }};
-  static constexpr std::array<ExportField, TableColumnIndices::Count<SupportTableColumns::Column>()> supports{{
-      {"support.id", "Hoist ID", "hoist.id"},
-      {"object.name", "Name"},
-      {"support.type", "Type", "hoist.type"},
-      {"hoist.function", "Function"},
-      {"hoist.motor", "Motor"},
-      {"hoist.dummy_preset", "Dummy Preset"},
-      {"layer.name", "Layer"},
-      {"position.name", "Hang Pos"},
-      {"transform.position.x", "Pos X"},
-      {"transform.position.y", "Pos Y"},
-      {"transform.position.z", "Pos Z"},
-      {"transform.rotation.roll", "Roll (X)"},
-      {"transform.rotation.pitch", "Pitch (Y)"},
-      {"transform.rotation.yaw", "Yaw (Z)"},
-      {"support.chain_length", "Chain Length", "hoist.chain_length"},
-      {"rigging.capacity", "Capacity"},
-      {"physical.weight", "Weight"},
-      {"rigging.load", "Load"},
-  }};
-  static constexpr std::array<ExportField, TableColumnIndices::Count<SceneObjectTableColumns::Column>()> sceneobjects{{
-      {"object.name", "Name"},
-      {"layer.name", "Layer"},
-      {"resource.model", "Model File"},
-      {"transform.position.x", "Pos X"},
-      {"transform.position.y", "Pos Y"},
-      {"transform.position.z", "Pos Z"},
-      {"transform.rotation.roll", "Roll (X)"},
-      {"transform.rotation.pitch", "Pitch (Y)"},
-      {"transform.rotation.yaw", "Yaw (Z)"},
-  }};
+  using perastage::tables::Id;
+  const auto describe = [](Id id) {
+    const auto &schema = perastage::tables::GetSchema(id);
+    std::vector<ExportField> fields;
+    for (const auto &column : schema.columns) {
+      if (!schema.exportable || !column.exportable)
+        continue;
+      ExportField field{column.id, column.label, {}, column.modelIndex};
+      const std::string_view key = column.id;
+      if (key == "support.id") {
+        field.legacyLabel = "Hoist ID";
+        field.priorId = "hoist.id";
+      } else if (key == "support.type") {
+        field.priorId = "hoist.type";
+      } else if (key == "support.chain_length") {
+        field.priorId = "hoist.chain_length";
+      }
+      fields.push_back(field);
+    }
+    return fields;
+  };
   switch (type) {
-  case TableType::Fixtures: return fixtures;
-  case TableType::Trusses: return trusses;
-  case TableType::Supports: return supports;
-  case TableType::SceneObjects: return sceneobjects;
+  case TableType::Fixtures: {
+    static const auto fields = describe(Id::Fixtures);
+    return fields;
+  }
+  case TableType::Trusses: {
+    static const auto fields = describe(Id::Trusses);
+    return fields;
+  }
+  case TableType::Supports: {
+    static const auto fields = describe(Id::Supports);
+    return fields;
+  }
+  case TableType::SceneObjects: {
+    static const auto fields = describe(Id::SceneObjects);
+    return fields;
+  }
   }
   return {};
 }
@@ -273,7 +236,10 @@ inline wxString NormalizeLegacyTitle(wxString value) {
 inline std::vector<int> ResolveExportPreferences(TableType type,
     const std::vector<wxString> &titles, const std::vector<std::string> &saved) {
   const auto fields = ExportFields(type);
-  if (fields.size() != titles.size()) return {};
+  if (std::any_of(fields.begin(), fields.end(), [&](const auto &field) {
+        return field.modelIndex < 0 || static_cast<std::size_t>(field.modelIndex) >= titles.size();
+      }))
+    return {};
   std::vector<int> result;
   std::unordered_set<int> used;
   const auto append = [&](int modelColumn) {
@@ -286,7 +252,7 @@ inline std::vector<int> ResolveExportPreferences(TableType type,
           return key == field.id || (!field.priorId.empty() && key == field.priorId);
         });
     if (semanticField != fields.end()) {
-      append(static_cast<int>(semanticField - fields.begin()));
+      append(semanticField->modelIndex);
       continue;
     }
     const auto title = NormalizeLegacyTitle(wxString::FromUTF8(key));
@@ -296,17 +262,16 @@ inline std::vector<int> ResolveExportPreferences(TableType type,
     else if (key == "id" && type == TableType::Supports) alias = "support.id";
     else if (key == "type" && type == TableType::Trusses) alias = "truss.model";
     int match = wxNOT_FOUND;
-    for (std::size_t i = 0; i < fields.size(); ++i) {
-      const auto &field = fields[i];
+    for (const auto &field : fields) {
       const auto matchesTitle = [&](std::string_view other) {
         return title == NormalizeLegacyTitle(wxString::FromUTF8(other.data(), other.size()));
       };
       const auto translations = LegacyTranslations(field.legacyLabel);
       if (alias == field.id || matchesTitle(field.legacyLabel) ||
-          title == NormalizeLegacyTitle(titles[i]) ||
+          title == NormalizeLegacyTitle(titles[field.modelIndex]) ||
           std::any_of(translations.begin(), translations.end(), matchesTitle)) {
         if (match != wxNOT_FOUND) { match = wxNOT_FOUND; break; }
-        match = static_cast<int>(i);
+        match = field.modelIndex;
       }
     }
     append(match);

@@ -21,6 +21,7 @@
 #include "sceneobjecttablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "scene_table_properties.h"
 #include "localized_unit_labels.h"
 #include "columnutils.h"
 #include "dataview_item_identity.h"
@@ -244,42 +245,18 @@ SceneObjectTablePanel::~SceneObjectTablePanel() {
 }
 
 void SceneObjectTablePanel::InitializeTable() {
+  const auto distanceUnit = ResolveDistanceUnitSystem();
+  columnLabels = gui::scene_tables::Labels(perastage::tables::Id::SceneObjects, distanceUnit);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::SceneObjects, columnLabels);
   DataViewSortProfiles::ConfigureSceneObject(*store);
-    const auto distanceUnit = ResolveDistanceUnitSystem();
-  const wxString distanceSuffix =
-      wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-  columnLabels = {_("Name"),
-                  _("Layer"),
-                  _("Model File"),
-                  ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix),
-                  ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix),
-                  ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix),
-                  _("Roll (X)"),
-                  _("Pitch (Y)"),
-                  _("Yaw (Z)")};
-  std::vector<int> widths = {150, 100, 180, 80, 80, 80, 80, 80, 80};
-  if (columnLabels.size() != TableColumnIndices::Count<SceneObjectColumn>() ||
-      widths.size() != TableColumnIndices::Count<SceneObjectColumn>())
-    return;
-    for (size_t i = 0; i < columnLabels.size(); ++i)
-        table->AppendColumn(new wxDataViewColumn(
-        columnLabels[i],
-        new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT, wxALIGN_LEFT), i,
-        widths[i], wxALIGN_LEFT,
-            wxDATAVIEW_COL_RESIZABLE | wxDATAVIEW_COL_SORTABLE));
-    ColumnUtils::EnforceMinColumnWidth(table);
 }
 
 void SceneObjectTablePanel::ReloadData() {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
     const auto distanceUnit = ResolveDistanceUnitSystem();
-    const wxString distanceSuffix =
-        wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-  columnLabels[ColumnIndex(SceneObjectColumn::PositionX)] = ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
-  columnLabels[ColumnIndex(SceneObjectColumn::PositionY)] = ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
-  columnLabels[ColumnIndex(SceneObjectColumn::PositionZ)] = ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-    ColumnUtils::SetModelTitles(*table, columnLabels);
+    columnLabels = gui::scene_tables::Labels(perastage::tables::Id::SceneObjects, distanceUnit);
+  ColumnUtils::SetModelTitles(*table, columnLabels);
 
     wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
     identityIndex.Clear();
@@ -306,7 +283,9 @@ void SceneObjectTablePanel::ReloadData() {
   for (const auto &[uuid, obj] : sortedObjs) {
         wxVector<wxVariant> row;
 
-        wxString name = wxString::FromUTF8(obj.name);
+        const auto cells = gui::scene_tables::FormatCommonCells(
+            perastage::query::ProjectRow(obj), distanceUnit);
+        const wxString &name = cells.name;
     wxString layer = obj.layerUuid == layerdomain::DefaultLayerUuid()
                          ? wxString()
                                                           : wxString::FromUTF8(obj.layer);
@@ -332,13 +311,7 @@ void SceneObjectTablePanel::ReloadData() {
             model = fullPath.GetFullName();
         }
 
-        auto posArr = obj.transform.o;
-        wxString posX = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-            posArr[0], distanceUnit, Units::ValueFormatContext::Table));
-        wxString posY = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-            posArr[1], distanceUnit, Units::ValueFormatContext::Table));
-        wxString posZ = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-            posArr[2], distanceUnit, Units::ValueFormatContext::Table));
+        const auto &[posX, posY, posZ] = cells.position;
 
         auto euler = MatrixUtils::MatrixToEuler(obj.transform);
         wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
@@ -489,6 +462,22 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         return;
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
+
+  {
+    auto &config = guiConfigServices->LegacyConfigManager();
+    const auto edit = gui::scene_tables::EditPropertyCell(
+        config, *table, identityIndex, selections, perastage::tables::Id::SceneObjects,
+        col, value, ResolveDistanceUnitSystem(), "edit scene object");
+    using gui::scene_tables::CellEdit;
+    if (edit == CellEdit::Changed) {
+      RestoreTableSelection(selectedUuids);
+      if (SummaryPanel::Instance() && IsActivePage())
+        SummaryPanel::Instance()->ShowSceneObjectSummary();
+      RefreshSceneObjectVisuals();
+    }
+    if (edit != CellEdit::Specialized)
+      return;
+  }
 
   const bool numericCol = TableColumnIndices::IsTransform(*namedColumn);
     bool relative = false;

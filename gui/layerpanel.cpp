@@ -19,6 +19,7 @@
 #include "dataview_item_identity.h"
 #include "layer_identity.h"
 #include "layerpanel.h"
+#include "scene_table_columns.h"
 #include "configmanager.h"
 #include "guiconfigservices.h"
 #include "supporttablepanel.h"
@@ -84,15 +85,14 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     : wxPanel(parent, wxID_ANY), configManager(config ? config : &GetDefaultGuiConfigServices().LegacyConfigManager())
 {
     list = new wxDataViewListCtrl(this, wxID_ANY);
-    auto* visibleColumn = list->AppendToggleColumn(_("Visible"));
-    auto* layerColumn = list->AppendTextColumn(_("Layer"));
-    auto* colorRenderer = new wxDataViewIconTextRenderer();
-    auto* colorColumn = new wxDataViewColumn(_("Color"), colorRenderer,
-                                             ColumnIndex(LayerColumn::Color), 40, wxALIGN_CENTER,
-                                             wxDATAVIEW_COL_RESIZABLE);
-    list->AppendColumn(colorColumn);
+    constexpr auto schema = perastage::tables::Id::Layers;
+    gui::scene_tables::AppendColumns(*list, schema, gui::scene_tables::Labels(schema));
+    auto *visibleColumn = ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Visible));
+    auto *layerColumn = ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Layer));
+    auto *colorColumn = ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Color));
+    const int layerMinWidth = layerColumn->GetWidth();
 
-    auto applyInitialColumnWidths = [this, visibleColumn, layerColumn, colorColumn]() {
+    auto applyInitialColumnWidths = [this, visibleColumn, layerColumn, colorColumn, layerMinWidth]() {
         if (!list || !visibleColumn || !layerColumn || !colorColumn)
             return;
 
@@ -100,8 +100,8 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
         dc.SetFont(list->GetFont());
         int visibleLabelWidth = 0;
         int colorLabelWidth = 0;
-        dc.GetTextExtent(_("Visible"), &visibleLabelWidth, nullptr);
-        dc.GetTextExtent(_("Color"), &colorLabelWidth, nullptr);
+        dc.GetTextExtent(visibleColumn->GetTitle(), &visibleLabelWidth, nullptr);
+        dc.GetTextExtent(colorColumn->GetTitle(), &colorLabelWidth, nullptr);
 
     const int visibleWidth =
         visibleLabelWidth + 28; // checkbox + header padding
@@ -109,13 +109,13 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
         std::max(colorLabelWidth + 16, 16 + 20); // label or swatch
         const int listWidth = std::max(0, list->GetClientSize().GetWidth());
     const int layerWidth =
-        std::max(120, listWidth - visibleWidth - colorWidth - 8);
+        std::max(layerMinWidth, listWidth - visibleWidth - colorWidth - 8);
 
         visibleColumn->SetMinWidth(visibleWidth);
         visibleColumn->SetWidth(visibleWidth);
         colorColumn->SetMinWidth(colorWidth);
         colorColumn->SetWidth(colorWidth);
-        layerColumn->SetMinWidth(120);
+        layerColumn->SetMinWidth(layerMinWidth);
         layerColumn->SetWidth(layerWidth);
     };
 

@@ -19,6 +19,7 @@
 #include "trusstablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "scene_table_properties.h"
 #include "localized_unit_labels.h"
 #include "columnutils.h"
 #include "dataview_item_identity.h"
@@ -281,33 +282,12 @@ TrussTablePanel::~TrussTablePanel()
     store = nullptr;
 }
 
-void TrussTablePanel::InitializeTable()
-{
-    DataViewSortProfiles::ConfigureTruss(*store);
-    const auto distanceUnit = ResolveDistanceUnitSystem();
-    const auto weightUnit = ResolveWeightUnitSystem();
-    const wxString distanceSuffix = wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-    const wxString weightSuffix = wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-    columnLabels = {_("Name"), _("Layer"), _("Model File"), _("Hang Pos"),
-                    ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix), ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix), ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix),
-                    "Roll (X)", "Pitch (Y)", "Yaw (Z)",
-                    _("Manufacturer"), _("Model"),
-                    ui::LocalizedLabelWithUnit(_("Length"), distanceSuffix), ui::LocalizedLabelWithUnit(_("Width"), distanceSuffix), ui::LocalizedLabelWithUnit(_("Height"), distanceSuffix), ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix), ui::LocalizedLabelWithUnit(_("Load"), weightSuffix)};
-    std::vector<int> widths = {150, 100, 180, 120,
-                               80, 80, 80,
-                               80, 80, 80,
-                               120, 120,
-                               90, 90, 90, 90, 90};
-    if (columnLabels.size() != TableColumnIndices::Count<TrussColumn>() ||
-        widths.size() != TableColumnIndices::Count<TrussColumn>())
-        return;
-    for (size_t i = 0; i < columnLabels.size(); ++i)
-        table->AppendColumn(new wxDataViewColumn(
-            columnLabels[i], new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT,
-                                                      wxALIGN_LEFT),
-            i, widths[i], wxALIGN_LEFT,
-            wxDATAVIEW_COL_RESIZABLE | wxDATAVIEW_COL_SORTABLE));
-    ColumnUtils::EnforceMinColumnWidth(table);
+void TrussTablePanel::InitializeTable() {
+  const auto distanceUnit = ResolveDistanceUnitSystem();
+  const auto weightUnit = ResolveWeightUnitSystem();
+  columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Trusses, distanceUnit, weightUnit);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Trusses, columnLabels);
+  DataViewSortProfiles::ConfigureTruss(*store);
 }
 
 // Refreshes truss table rows from the current project data.
@@ -318,18 +298,8 @@ void TrussTablePanel::ReloadData() {
     const std::vector<std::string> selectedTrusses = cfg.GetSelectedTrusses();
     const auto distanceUnit = ResolveDistanceUnitSystem();
     const auto weightUnit = ResolveWeightUnitSystem();
-    const wxString distanceSuffix =
-        wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-    const wxString weightSuffix =
-        wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  columnLabels[ColumnIndex(TrussColumn::PositionX)] = ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
-  columnLabels[ColumnIndex(TrussColumn::PositionY)] = ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
-  columnLabels[ColumnIndex(TrussColumn::PositionZ)] = ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-  columnLabels[ColumnIndex(TrussColumn::Length)] = ui::LocalizedLabelWithUnit(_("Length"), distanceSuffix);
-  columnLabels[ColumnIndex(TrussColumn::Width)] = ui::LocalizedLabelWithUnit(_("Width"), distanceSuffix);
-  columnLabels[ColumnIndex(TrussColumn::Height)] = ui::LocalizedLabelWithUnit(_("Height"), distanceSuffix);
-  columnLabels[ColumnIndex(TrussColumn::Weight)] = ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
-    ColumnUtils::SetModelTitles(*table, columnLabels);
+    columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Trusses, distanceUnit, weightUnit);
+  ColumnUtils::SetModelTitles(*table, columnLabels);
 
     auto selectionBlocker = std::make_unique<wxEventBlocker>(
         table, wxEVT_DATAVIEW_SELECTION_CHANGED);
@@ -363,7 +333,9 @@ void TrussTablePanel::ReloadData() {
         const Truss& truss = *pair.second;
         wxVector<wxVariant> row;
 
-        wxString name = wxString::FromUTF8(truss.name);
+        const auto cells = gui::scene_tables::FormatCommonCells(
+            perastage::query::ProjectRow(truss), distanceUnit);
+        const wxString &name = cells.name;
         wxString layer = truss.layerUuid == layerdomain::DefaultLayerUuid() ? wxString()
                                                             : wxString::FromUTF8(truss.layer);
         std::string displayPath;
@@ -390,13 +362,7 @@ void TrussTablePanel::ReloadData() {
         symbolPaths.push_back(wxString::FromUTF8(symbolFullPath));
         wxString model = wxFileName(modelFull).GetFullName();
 
-        auto posArr = truss.transform.o;
-        wxString posX = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-            posArr[0], distanceUnit, Units::ValueFormatContext::Table));
-        wxString posY = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-            posArr[1], distanceUnit, Units::ValueFormatContext::Table));
-        wxString posZ = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-            posArr[2], distanceUnit, Units::ValueFormatContext::Table));
+        const auto &[posX, posY, posZ] = cells.position;
 
         auto euler = MatrixUtils::MatrixToEuler(truss.transform);
         wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
@@ -669,6 +635,25 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         return;
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
+
+  {
+    auto &config = guiConfigServices->LegacyConfigManager();
+    const auto edit = gui::scene_tables::EditPropertyCell(
+        config, *table, identityIndex, selections, perastage::tables::Id::Trusses,
+        col, value, ResolveDistanceUnitSystem(), "edit truss");
+    using gui::scene_tables::CellEdit;
+    if (edit == CellEdit::Changed) {
+      RestoreTableSelection(selectedUuids);
+      if (SummaryPanel::Instance() && IsActivePage())
+        SummaryPanel::Instance()->ShowTrussSummary();
+      if (RiggingPanel::Instance())
+        RiggingPanel::Instance()->RefreshData();
+      gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
+          this, gui::sceneviewrefresh::SceneUpdateScope::Full);
+    }
+    if (edit != CellEdit::Specialized)
+      return;
+  }
 
   const bool numericCol = TableColumnIndices::IsTransform(*namedColumn);
     bool relative = false;

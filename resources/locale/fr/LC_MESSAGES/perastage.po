@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 00:04+0100\n"
+"POT-Creation-Date: 2026-11-30 17:06+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -39,6 +39,219 @@ msgstr ""
 #: app/perastage_app.cpp:385
 msgid "Translation catalog unavailable"
 msgstr "Catalogue de traduction indisponible"
+
+#: core/tables/table_schema.cpp:43 gui/fixture_label_editor.cpp:42
+#: tests/localization_catalog_integration_test.cpp:247
+msgid "Fixture ID"
+msgstr "ID du projecteur"
+
+#: core/tables/table_schema.cpp:44 core/tables/table_schema.cpp:80
+#: core/tables/table_schema.cpp:119 core/tables/table_schema.cpp:152
+#: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
+#: gui/inspection/inspector_workspace_panel.cpp:482
+msgid "Name"
+msgstr "Nom"
+
+#: core/tables/table_schema.cpp:46 core/tables/table_schema.cpp:121
+#: gui/inspection/gdtf_inspector_details_panel.cpp:154
+#: gui/inspection/inspector_workspace_panel.cpp:476
+#: gui/inspection/inspector_workspace_panel.cpp:483 gui/summarypanel.cpp:258
+#: gui/summarypanel.cpp:267 mvr/mvrimporter.cpp:316
+msgid "Type"
+msgstr "Type"
+
+#: core/tables/table_schema.cpp:47 core/tables/table_schema.cpp:82
+#: core/tables/table_schema.cpp:126 core/tables/table_schema.cpp:154
+#: core/tables/table_schema.cpp:174 gui/fixturetablepanel.cpp:705
+#: gui/sceneobjecttablepanel.cpp:393 gui/supporttablepanel.cpp:736
+#: gui/trusstablepanel.cpp:484
+msgid "Layer"
+msgstr "Calque"
+
+#: core/tables/table_schema.cpp:50 core/tables/table_schema.cpp:86
+#: core/tables/table_schema.cpp:129
+msgid "Hang Pos"
+msgstr "Position d’accroche"
+
+#: core/tables/table_schema.cpp:53
+msgid "Universe"
+msgstr "Univers"
+
+#: core/tables/table_schema.cpp:54
+msgid "Channel"
+msgstr "Canal"
+
+#: core/tables/table_schema.cpp:55 gui/dictionaryeditdialog.cpp:517
+#: gui/gdtf/gdtf_modes_panel.cpp:201 gui/gdtf_catalog_details_panel.cpp:51
+#: gui/rider_fixture_resolution_dialog.cpp:112
+msgid "Mode"
+msgstr "Mode"
+
+#: core/tables/table_schema.cpp:56
+msgid "Ch Count"
+msgstr "Nb de canaux"
+
+#: core/tables/table_schema.cpp:58
+msgid "Model file"
+msgstr "Fichier du modèle"
+
+#: core/tables/table_schema.cpp:59 core/tables/table_schema.cpp:89
+#: core/tables/table_schema.cpp:132 core/tables/table_schema.cpp:158
+msgid "Pos X"
+msgstr "Pos X"
+
+#: core/tables/table_schema.cpp:61 core/tables/table_schema.cpp:91
+#: core/tables/table_schema.cpp:134 core/tables/table_schema.cpp:160
+msgid "Pos Y"
+msgstr "Pos Y"
+
+#: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:93
+#: core/tables/table_schema.cpp:136 core/tables/table_schema.cpp:162
+msgid "Pos Z"
+msgstr "Pos Z"
+
+#: core/tables/table_schema.cpp:65 core/tables/table_schema.cpp:138
+#: core/tables/table_schema.cpp:164
+msgid "Roll (X)"
+msgstr "Roulis (X)"
+
+#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:139
+#: core/tables/table_schema.cpp:165
+msgid "Pitch (Y)"
+msgstr "Tangage (Y)"
+
+#: core/tables/table_schema.cpp:67 core/tables/table_schema.cpp:140
+#: core/tables/table_schema.cpp:166
+msgid "Yaw (Z)"
+msgstr "Lacet (Z)"
+
+#: core/tables/table_schema.cpp:68
+msgid "Power (W)"
+msgstr "Puissance (W)"
+
+#: core/tables/table_schema.cpp:69 core/tables/table_schema.cpp:110
+#: core/tables/table_schema.cpp:145
+#: gui/inspection/gdtf_inspector_details_panel.cpp:47
+#: tests/localization_catalog_integration_test.cpp:214
+#: tests/localization_catalog_integration_test.cpp:217
+msgid "Weight"
+msgstr "Poids"
+
+#: core/tables/table_schema.cpp:70 gui/dictionaryeditdialog.cpp:519
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:811
+msgid "Category"
+msgstr "Catégorie"
+
+#: core/tables/table_schema.cpp:71 gui/dictionaryeditdialog.cpp:524
+msgid "Type Color"
+msgstr "Couleur du type"
+
+#: core/tables/table_schema.cpp:73
+msgid "Color Filter"
+msgstr "Filtre de couleur"
+
+#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:157
+msgid "Model File"
+msgstr "Fichier du modèle"
+
+#: core/tables/table_schema.cpp:104 gui/gdtf_catalog_details_panel.cpp:23
+#: gui/gdtfsearchdialog.cpp:91
+#: gui/inspection/gdtf_inspector_details_panel.cpp:40
+msgid "Manufacturer"
+msgstr "Fabricant"
+
+#: core/tables/table_schema.cpp:106
+msgid "Model"
+msgstr "Modèle"
+
+#: core/tables/table_schema.cpp:107 gui/scene_object_primitive_dialogs.cpp:298
+#: gui/scene_object_primitive_dialogs.cpp:584
+#: tests/localization_catalog_integration_test.cpp:220
+#: tests/localization_catalog_integration_test.cpp:223
+msgid "Length"
+msgstr "Longueur"
+
+#: core/tables/table_schema.cpp:108 gui/scene_object_primitive_dialogs.cpp:300
+#: gui/scene_object_primitive_dialogs.cpp:542
+msgid "Width"
+msgstr "Largeur"
+
+#: core/tables/table_schema.cpp:109 gui/scene_object_primitive_dialogs.cpp:299
+#: gui/scene_object_primitive_dialogs.cpp:424
+#: gui/scene_object_primitive_dialogs.cpp:543
+msgid "Height"
+msgstr "Hauteur"
+
+#: core/tables/table_schema.cpp:111 core/tables/table_schema.cpp:146
+msgid "Load"
+msgstr "Charge"
+
+#: core/tables/table_schema.cpp:117
+msgid "Support ID"
+msgstr "ID du support"
+
+#: core/tables/table_schema.cpp:122 gui/supporttablepanel.cpp:650
+#: gui/supporttablepanel.cpp:661
+msgid "Function"
+msgstr "Fonction"
+
+#: core/tables/table_schema.cpp:123
+msgid "Motor"
+msgstr "Moteur"
+
+#: core/tables/table_schema.cpp:124 gui/supporttablepanel.cpp:691
+#: gui/supporttablepanel.cpp:715
+msgid "Dummy Preset"
+msgstr "Préréglage fictif"
+
+#: core/tables/table_schema.cpp:141
+#: tests/localization_catalog_integration_test.cpp:190
+msgid "Chain Length"
+msgstr "Longueur de chaîne"
+
+#: core/tables/table_schema.cpp:143
+#: tests/localization_catalog_integration_test.cpp:226
+#: tests/localization_catalog_integration_test.cpp:229
+msgid "Capacity"
+msgstr "Capacité"
+
+#: core/tables/table_schema.cpp:172 gui/summarypanel.cpp:254
+#: gui/summarypanel.cpp:314 tests/localization_catalog_integration_test.cpp:192
+msgid "Visible"
+msgstr "Visible"
+
+#: core/tables/table_schema.cpp:175 gui/fixture_label_editor.cpp:66
+#: gui/inspection/gdtf_inspector_details_panel.cpp:158
+#: gui/inspection/gdtf_inspector_details_panel.cpp:173
+#: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
+#: gui/summarypanel.cpp:262 gui/summarypanel.cpp:316
+#: viewer2d/viewer2drenderpanel.cpp:217
+msgid "Color"
+msgstr "Couleur"
+
+#: core/tables/table_schema.cpp:181 gui/dictionaryeditdialog.cpp:599
+#: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:185
+#: gui/summarypanel.cpp:141
+msgid "Fixtures"
+msgstr "Projecteurs"
+
+#: core/tables/table_schema.cpp:182 gui/dictionaryeditdialog.cpp:600
+#: gui/riggingpanel.cpp:188 gui/summarypanel.cpp:174
+msgid "Trusses"
+msgstr "Structures"
+
+#: core/tables/table_schema.cpp:183 gui/riggingpanel.cpp:191
+#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:154
+msgid "Supports"
+msgstr "Supports"
+
+#: core/tables/table_schema.cpp:184 gui/summarypanel.cpp:197
+msgid "Objects"
+msgstr "Objets"
+
+#: core/tables/table_schema.cpp:185 gui/mainwindow_menu_builders.cpp:85
+msgid "Layers"
+msgstr "Calques"
 
 #: gui/about_dialog.cpp:137
 msgid ""
@@ -468,44 +681,6 @@ msgstr "Dictionnaire dupliqué avec succès."
 msgid "Could not duplicate the dictionary."
 msgstr "Impossible de dupliquer le dictionnaire."
 
-#: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
-#: gui/fixturetable/fixture_table_columns.cpp:13
-#: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/sceneobjecttablepanel.cpp:251 gui/supporttablepanel.cpp:455
-#: gui/trusstablepanel.cpp:291
-msgid "Name"
-msgstr "Nom"
-
-#: gui/dictionaryeditdialog.cpp:517
-#: gui/fixturetable/fixture_table_columns.cpp:16
-#: gui/gdtf/gdtf_modes_panel.cpp:201 gui/gdtf_catalog_details_panel.cpp:51
-#: gui/rider_fixture_resolution_dialog.cpp:112
-msgid "Mode"
-msgstr "Mode"
-
-#: gui/dictionaryeditdialog.cpp:519 gui/dictionaryeditdialog.cpp:2236
-#: gui/fixturetable/fixture_table_columns.cpp:22 gui/fixturetablepanel.cpp:845
-msgid "Category"
-msgstr "Catégorie"
-
-#: gui/dictionaryeditdialog.cpp:524
-#: gui/fixturetable/fixture_table_columns.cpp:22
-msgid "Type Color"
-msgstr "Couleur du type"
-
-#: gui/dictionaryeditdialog.cpp:599 gui/mainwindow_io.cpp:909
-#: gui/mainwindow_layout.cpp:329 gui/mainwindow_menu_builders.cpp:81
-#: gui/mainwindow_print.cpp:533 gui/riggingpanel.cpp:185
-#: gui/summarypanel.cpp:141
-msgid "Fixtures"
-msgstr "Projecteurs"
-
-#: gui/dictionaryeditdialog.cpp:600 gui/mainwindow_io.cpp:910
-#: gui/mainwindow_layout.cpp:334 gui/mainwindow_print.cpp:537
-#: gui/riggingpanel.cpp:188 gui/summarypanel.cpp:174
-msgid "Trusses"
-msgstr "Structures"
-
 #: gui/dictionaryeditdialog.cpp:605 gui/hang_position_dialog.cpp:180
 #: gui/layerpanel.cpp:129
 msgid "Add"
@@ -843,19 +1018,19 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:527
+#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:493
 #: gui/mainwindow_fixture_replace.cpp:227 gui/mainwindow_menu.cpp:999
 #: gui/mainwindow_menu.cpp:1022
 msgid "Select GDTF file"
 msgstr "Sélectionner un fichier GDTF"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:695
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:661
 msgid "Select DMX mode"
 msgstr "Sélectionner un mode DMX"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:695
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:661
 msgid "DMX Mode"
 msgstr "Mode DMX"
 
@@ -1121,7 +1296,7 @@ msgstr ""
 "Valeurs par défaut du dictionnaire des structures restaurées.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:845
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:811
 msgid "Select category"
 msgstr "Sélectionner une catégorie"
 
@@ -1273,12 +1448,6 @@ msgid "Fixture Name"
 msgstr "Nom du projecteur"
 
 #: gui/fixture_label_editor.cpp:42
-#: gui/fixturetable/fixture_table_columns.cpp:13
-#: tests/localization_catalog_integration_test.cpp:247
-msgid "Fixture ID"
-msgstr "ID du projecteur"
-
-#: gui/fixture_label_editor.cpp:42
 msgid "DMX Address"
 msgstr "Adresse DMX"
 
@@ -1305,15 +1474,6 @@ msgstr "Style"
 #: gui/fixture_label_editor.cpp:65
 msgid "Size (m)"
 msgstr "Taille (m)"
-
-#: gui/fixture_label_editor.cpp:66
-#: gui/inspection/gdtf_inspector_details_panel.cpp:158
-#: gui/inspection/gdtf_inspector_details_panel.cpp:173 gui/layerpanel.cpp:90
-#: gui/layerpanel.cpp:104 gui/layout_properties_provider.cpp:62
-#: gui/layouttextdialog.cpp:177 gui/summarypanel.cpp:262
-#: gui/summarypanel.cpp:316 viewer2d/viewer2drenderpanel.cpp:217
-msgid "Color"
-msgstr "Couleur"
 
 #: gui/fixture_label_editor.cpp:67
 msgid "Enabled"
@@ -1475,159 +1635,63 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "Modifier le patch DMX"
 
-#: gui/fixturetable/fixture_table_columns.cpp:14
-#: gui/inspection/gdtf_inspector_details_panel.cpp:154
-#: gui/inspection/inspector_workspace_panel.cpp:476
-#: gui/inspection/inspector_workspace_panel.cpp:483 gui/summarypanel.cpp:258
-#: gui/summarypanel.cpp:267 gui/supporttablepanel.cpp:456
-#: mvr/mvrimporter.cpp:316
-msgid "Type"
-msgstr "Type"
-
-#: gui/fixturetable/fixture_table_columns.cpp:14 gui/fixturetablepanel.cpp:739
-#: gui/layerpanel.cpp:88 gui/sceneobjecttablepanel.cpp:252
-#: gui/sceneobjecttablepanel.cpp:420 gui/supporttablepanel.cpp:460
-#: gui/supporttablepanel.cpp:783 gui/trusstablepanel.cpp:291
-#: gui/trusstablepanel.cpp:518
-msgid "Layer"
-msgstr "Calque"
-
-#: gui/fixturetable/fixture_table_columns.cpp:15 gui/supporttablepanel.cpp:461
-#: gui/trusstablepanel.cpp:291
-msgid "Hang Pos"
-msgstr "Position d’accroche"
-
-#: gui/fixturetable/fixture_table_columns.cpp:15
-msgid "Universe"
-msgstr "Univers"
-
-#: gui/fixturetable/fixture_table_columns.cpp:16
-msgid "Channel"
-msgstr "Canal"
-
-#: gui/fixturetable/fixture_table_columns.cpp:17
-msgid "Ch Count"
-msgstr "Nb de canaux"
-
-#: gui/fixturetable/fixture_table_columns.cpp:17
-msgid "Model file"
-msgstr "Fichier du modèle"
-
-#: gui/fixturetable/fixture_table_columns.cpp:18 gui/fixturetablepanel.cpp:281
-#: gui/fixturetablepanel.cpp:315 gui/sceneobjecttablepanel.cpp:254
-#: gui/sceneobjecttablepanel.cpp:279 gui/supporttablepanel.cpp:462
-#: gui/supporttablepanel.cpp:495 gui/trusstablepanel.cpp:292
-#: gui/trusstablepanel.cpp:325
-msgid "Pos X"
-msgstr "Pos X"
-
-#: gui/fixturetable/fixture_table_columns.cpp:18 gui/fixturetablepanel.cpp:284
-#: gui/fixturetablepanel.cpp:318 gui/sceneobjecttablepanel.cpp:255
-#: gui/sceneobjecttablepanel.cpp:280 gui/supporttablepanel.cpp:463
-#: gui/supporttablepanel.cpp:496 gui/trusstablepanel.cpp:292
-#: gui/trusstablepanel.cpp:326
-msgid "Pos Y"
-msgstr "Pos Y"
-
-#: gui/fixturetable/fixture_table_columns.cpp:19 gui/fixturetablepanel.cpp:287
-#: gui/fixturetablepanel.cpp:321 gui/sceneobjecttablepanel.cpp:256
-#: gui/sceneobjecttablepanel.cpp:281 gui/supporttablepanel.cpp:464
-#: gui/supporttablepanel.cpp:497 gui/trusstablepanel.cpp:292
-#: gui/trusstablepanel.cpp:327
-msgid "Pos Z"
-msgstr "Pos Z"
-
-#: gui/fixturetable/fixture_table_columns.cpp:19
-#: gui/sceneobjecttablepanel.cpp:257 gui/supporttablepanel.cpp:465
-msgid "Roll (X)"
-msgstr "Roulis (X)"
-
-#: gui/fixturetable/fixture_table_columns.cpp:20
-#: gui/sceneobjecttablepanel.cpp:258 gui/supporttablepanel.cpp:466
-msgid "Pitch (Y)"
-msgstr "Tangage (Y)"
-
-#: gui/fixturetable/fixture_table_columns.cpp:20
-#: gui/sceneobjecttablepanel.cpp:259 gui/supporttablepanel.cpp:467
-msgid "Yaw (Z)"
-msgstr "Lacet (Z)"
-
-#: gui/fixturetable/fixture_table_columns.cpp:21
-msgid "Power (W)"
-msgstr "Puissance (W)"
-
-#: gui/fixturetable/fixture_table_columns.cpp:21
-#: tests/localization_catalog_integration_test.cpp:186
-msgid "Weight (kg)"
-msgstr "Poids (kg)"
-
-#: gui/fixturetable/fixture_table_columns.cpp:23
-msgid "Color Filter"
-msgstr "Filtre de couleur"
-
-#: gui/fixturetablepanel.cpp:290 gui/fixturetablepanel.cpp:324
-#: gui/inspection/gdtf_inspector_details_panel.cpp:47
-#: gui/supporttablepanel.cpp:470 gui/supporttablepanel.cpp:501
-#: gui/trusstablepanel.cpp:295 gui/trusstablepanel.cpp:331
-#: tests/localization_catalog_integration_test.cpp:214
-#: tests/localization_catalog_integration_test.cpp:217
-msgid "Weight"
-msgstr "Poids"
-
-#: gui/fixturetablepanel.cpp:739 gui/sceneobjecttablepanel.cpp:420
-#: gui/supporttablepanel.cpp:783 gui/trusstablepanel.cpp:518
+#: gui/fixturetablepanel.cpp:705 gui/sceneobjecttablepanel.cpp:393
+#: gui/supporttablepanel.cpp:736 gui/trusstablepanel.cpp:484
 msgid "Select layer"
 msgstr "Sélectionner un calque"
 
-#: gui/fixturetablepanel.cpp:980 gui/sceneobjecttablepanel.cpp:486
-#: gui/supporttablepanel.cpp:848 gui/trusstablepanel.cpp:666
+#: gui/fixturetablepanel.cpp:946 gui/sceneobjecttablepanel.cpp:459
+#: gui/supporttablepanel.cpp:801 gui/trusstablepanel.cpp:632
 msgid "Edit value:"
 msgstr "Modifier la valeur :"
 
-#: gui/fixturetablepanel.cpp:1032 gui/fixturetablepanel.cpp:1037
-#: gui/sceneobjecttablepanel.cpp:533 gui/sceneobjecttablepanel.cpp:538
-#: gui/supporttablepanel.cpp:897 gui/supporttablepanel.cpp:902
-#: gui/trusstablepanel.cpp:713 gui/trusstablepanel.cpp:718
+#: gui/fixturetablepanel.cpp:1012 gui/fixturetablepanel.cpp:1017
+#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:522
+#: gui/sceneobjecttablepanel.cpp:527 gui/supporttablepanel.cpp:869
+#: gui/supporttablepanel.cpp:874 gui/trusstablepanel.cpp:698
+#: gui/trusstablepanel.cpp:703
 msgid "Invalid numeric value"
 msgstr "Valeur numérique invalide"
 
-#: gui/fixturetablepanel.cpp:1032 gui/fixturetablepanel.cpp:1037
-#: gui/fixturetablepanel.cpp:1044 gui/fixturetablepanel.cpp:1050
-#: gui/fixturetablepanel.cpp:1058 gui/fixturetablepanel.cpp:1064
-#: gui/fixturetablepanel.cpp:1100 gui/fixturetablepanel.cpp:1107
+#: gui/fixturetablepanel.cpp:1012 gui/fixturetablepanel.cpp:1017
+#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1030
+#: gui/fixturetablepanel.cpp:1038 gui/fixturetablepanel.cpp:1044
+#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
-#: gui/mainwindow_io.cpp:253 gui/mainwindow_io.cpp:440
-#: gui/mainwindow_io.cpp:462 gui/mainwindow_io.cpp:486
-#: gui/mainwindow_io.cpp:545 gui/mainwindow_io.cpp:680
-#: gui/mainwindow_io.cpp:690 gui/mainwindow_io.cpp:740
-#: gui/mainwindow_io.cpp:826 gui/mainwindow_io.cpp:867
-#: gui/mainwindow_io.cpp:885 gui/mainwindow_menu.cpp:1101
+#: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:441
+#: gui/mainwindow_io.cpp:463 gui/mainwindow_io.cpp:487
+#: gui/mainwindow_io.cpp:546 gui/mainwindow_io.cpp:681
+#: gui/mainwindow_io.cpp:691 gui/mainwindow_io.cpp:741
+#: gui/mainwindow_io.cpp:827 gui/mainwindow_io.cpp:868
+#: gui/mainwindow_io.cpp:886 gui/mainwindow_menu.cpp:1101
 #: gui/project_save_ui.cpp:55 gui/ridertextdialog.cpp:218
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/sceneobjecttablepanel.cpp:533 gui/sceneobjecttablepanel.cpp:538
-#: gui/sceneobjecttablepanel.cpp:544 gui/sceneobjecttablepanel.cpp:551
-#: gui/supporttablepanel.cpp:897 gui/supporttablepanel.cpp:902
-#: gui/supporttablepanel.cpp:908 gui/supporttablepanel.cpp:915
-#: gui/trusstablepanel.cpp:713 gui/trusstablepanel.cpp:718
-#: gui/trusstablepanel.cpp:724 gui/trusstablepanel.cpp:731
+#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:522
+#: gui/sceneobjecttablepanel.cpp:527 gui/sceneobjecttablepanel.cpp:533
+#: gui/sceneobjecttablepanel.cpp:540 gui/supporttablepanel.cpp:869
+#: gui/supporttablepanel.cpp:874 gui/supporttablepanel.cpp:880
+#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:698
+#: gui/trusstablepanel.cpp:703 gui/trusstablepanel.cpp:709
+#: gui/trusstablepanel.cpp:716
 msgid "Error"
 msgstr "Erreur"
 
-#: gui/fixturetablepanel.cpp:1044 gui/fixturetablepanel.cpp:1058
-#: gui/fixturetablepanel.cpp:1100 gui/fixturetablepanel.cpp:1107
-#: gui/sceneobjecttablepanel.cpp:544 gui/sceneobjecttablepanel.cpp:551
-#: gui/supporttablepanel.cpp:908 gui/supporttablepanel.cpp:915
-#: gui/trusstablepanel.cpp:724 gui/trusstablepanel.cpp:731
+#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1038
+#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
+#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:533
+#: gui/sceneobjecttablepanel.cpp:540 gui/supporttablepanel.cpp:880
+#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:709
+#: gui/trusstablepanel.cpp:716
 msgid "Invalid value"
 msgstr "Valeur invalide"
 
-#: gui/fixturetablepanel.cpp:1050 gui/fixturetablepanel.cpp:1064
+#: gui/fixturetablepanel.cpp:1030 gui/fixturetablepanel.cpp:1044
 msgid "Channel out of range (1-512)"
 msgstr "Canal hors plage (1-512)"
 
@@ -1833,12 +1897,6 @@ msgstr "Emplacement"
 #: gui/gdtf_catalog_details_panel.cpp:18
 msgid "Selected revision"
 msgstr "Révision sélectionnée"
-
-#: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:91
-#: gui/inspection/gdtf_inspector_details_panel.cpp:40
-#: gui/trusstablepanel.cpp:294
-msgid "Manufacturer"
-msgstr "Fabricant"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
 #: gui/patch/dmx_patch_diagnostics.cpp:57
@@ -2562,7 +2620,7 @@ msgid "Source: none"
 msgstr "Source : aucune"
 
 #: gui/inspection/inspector_workspace_panel.cpp:527
-#: gui/mainwindow_layout.cpp:424 gui/mainwindow_menu_builders.cpp:87
+#: gui/mainwindow_layout.cpp:425 gui/mainwindow_menu_builders.cpp:87
 #: gui/summarypanel.cpp:113
 msgid "Summary"
 msgstr "Résumé"
@@ -2636,7 +2694,7 @@ msgstr "Une erreur inattendue a empêché l’inspection du projet actuel."
 #: gui/inspection/inspector_workspace_panel.cpp:1082
 #: gui/inspection/inspector_workspace_panel.cpp:1458
 #: gui/inspection/inspector_workspace_panel.cpp:1466
-#: gui/mainwindow_layout.cpp:454 gui/mainwindow_menu.cpp:235
+#: gui/mainwindow_layout.cpp:455 gui/mainwindow_menu.cpp:235
 #: gui/mainwindow_menu_builders.cpp:71
 msgid "MVR / GDTF Inspector"
 msgstr "Inspecteur MVR / GDTF"
@@ -2803,11 +2861,6 @@ msgstr "GDTF intégré : %s"
 msgid "Embedded in inspected MVR"
 msgstr "Intégré au MVR inspecté"
 
-#: gui/layerpanel.cpp:87 gui/layerpanel.cpp:103 gui/summarypanel.cpp:254
-#: gui/summarypanel.cpp:314 tests/localization_catalog_integration_test.cpp:192
-msgid "Visible"
-msgstr "Visible"
-
 #: gui/layerpanel.cpp:285
 msgid "Layer Color"
 msgstr "Couleur du calque"
@@ -2970,7 +3023,7 @@ msgstr "Réglages des étiquettes des appareils..."
 msgid "Could not update fixture label settings."
 msgstr "Impossible de mettre à jour les réglages des étiquettes des appareils."
 
-#: gui/layout_properties_provider.cpp:25 gui/mainwindow_print.cpp:81
+#: gui/layout_properties_provider.cpp:25 gui/mainwindow_print.cpp:82
 msgid "2D View"
 msgstr "Vue 2D"
 
@@ -3251,7 +3304,7 @@ msgid "Move Down"
 msgstr "Descendre"
 
 #: gui/layoutpanel.cpp:38 gui/mainwindow_menu.cpp:369
-#: gui/mainwindow_print.cpp:80
+#: gui/mainwindow_print.cpp:81
 msgid "Layout"
 msgstr "Mise en page"
 
@@ -3486,12 +3539,12 @@ msgid "loading a project"
 msgstr "charger un projet"
 
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:648
-#: gui/mainwindow_io.cpp:242
+#: gui/mainwindow_io.cpp:243
 msgid "Open Project"
 msgstr "Ouvrir un projet"
 
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
-#: gui/mainwindow_io.cpp:253
+#: gui/mainwindow_io.cpp:254
 msgid "Failed to load project."
 msgstr "Impossible de charger le projet."
 
@@ -3788,7 +3841,7 @@ msgstr ""
 "Choisissez deux points sur la ligne de structure, ou appuyez sur Échap pour "
 "annuler."
 
-#: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:486
+#: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:487
 #: gui/mainwindow_startup_splash.cpp:123
 #: gui/services/fixture_symbol_preparation_service.cpp:647
 #: gui/viewer_load_status.cpp:26
@@ -3877,117 +3930,117 @@ msgstr "Sélection du projecteur de remplacement invalide."
 msgid "Could not read fixture modes from the selected GDTF."
 msgstr "Impossible de lire les modes du projecteur dans le GDTF sélectionné."
 
-#: gui/mainwindow_io.cpp:233 gui/mainwindow_io.cpp:363
+#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:364
 #, c-format
 msgid "Perastage files (*%s)|*%s"
 msgstr "Fichiers Perastage (*%s)|*%s"
 
-#: gui/mainwindow_io.cpp:382
+#: gui/mainwindow_io.cpp:383
 msgid "Save Project"
 msgstr "Enregistrer le projet"
 
-#: gui/mainwindow_io.cpp:429 gui/ridertextdialog.cpp:201
+#: gui/mainwindow_io.cpp:430 gui/ridertextdialog.cpp:201
 msgid "Import Rider"
 msgstr "Importer une fiche technique"
 
-#: gui/mainwindow_io.cpp:440
+#: gui/mainwindow_io.cpp:441
 msgid "Failed to read rider."
 msgstr "Impossible de lire la fiche technique."
 
-#: gui/mainwindow_io.cpp:462 gui/ridertextdialog.cpp:233
+#: gui/mainwindow_io.cpp:463 gui/ridertextdialog.cpp:233
 msgid "Failed to import rider."
 msgstr "Impossible d’importer la fiche technique."
 
-#: gui/mainwindow_io.cpp:486 gui/ridertextdialog.cpp:319
+#: gui/mainwindow_io.cpp:487 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:346
 msgid "Rider text is empty."
 msgstr "Le texte de la fiche technique est vide."
 
-#: gui/mainwindow_io.cpp:527
+#: gui/mainwindow_io.cpp:528
 msgid "Text scene creation progress"
 msgstr "Progression de la création de scène à partir de texte"
 
-#: gui/mainwindow_io.cpp:534
+#: gui/mainwindow_io.cpp:535
 #, c-format
 msgid "Text import: %s (%d/%d)"
 msgstr "Import de texte : %s (%d/%d)"
 
-#: gui/mainwindow_io.cpp:540
+#: gui/mainwindow_io.cpp:541
 #, c-format
 msgid "Text import: %s"
 msgstr "Import de texte : %s"
 
-#: gui/mainwindow_io.cpp:545
+#: gui/mainwindow_io.cpp:546
 msgid "Failed to import rider text."
 msgstr "Impossible d’importer le texte de la fiche technique."
 
-#: gui/mainwindow_io.cpp:549
+#: gui/mainwindow_io.cpp:550
 msgid "Text import failed."
 msgstr "Échec de l’import de texte."
 
-#: gui/mainwindow_io.cpp:571
+#: gui/mainwindow_io.cpp:572
 msgid "Text import completed."
 msgstr "Import de texte terminé."
 
-#: gui/mainwindow_io.cpp:595
+#: gui/mainwindow_io.cpp:596
 msgid "Export MVR file"
 msgstr "Exporter un fichier MVR"
 
-#: gui/mainwindow_io.cpp:611 gui/project_save_ui.cpp:21
+#: gui/mainwindow_io.cpp:612 gui/project_save_ui.cpp:21
 msgid "Saving project..."
 msgstr "Enregistrement du projet…"
 
-#: gui/mainwindow_io.cpp:640
+#: gui/mainwindow_io.cpp:641
 msgid "No truss data available."
 msgstr "Aucune donnée de structure disponible."
 
-#: gui/mainwindow_io.cpp:640 gui/mainwindow_io.cpp:699
+#: gui/mainwindow_io.cpp:641 gui/mainwindow_io.cpp:700
 msgid "Export Truss"
 msgstr "Exporter la structure"
 
-#: gui/mainwindow_io.cpp:668
+#: gui/mainwindow_io.cpp:669
 msgid "Save Truss"
 msgstr "Enregistrer la structure"
 
-#: gui/mainwindow_io.cpp:680 gui/mainwindow_io.cpp:867
+#: gui/mainwindow_io.cpp:681 gui/mainwindow_io.cpp:868
 msgid "Model file not found."
 msgstr "Fichier du modèle introuvable."
 
-#: gui/mainwindow_io.cpp:689
+#: gui/mainwindow_io.cpp:690
 msgid "Failed to export truss GDTF."
 msgstr "Impossible d’exporter le GDTF de la structure."
 
-#: gui/mainwindow_io.cpp:699
+#: gui/mainwindow_io.cpp:700
 msgid "Truss exported successfully."
 msgstr "Structure exportée avec succès."
 
-#: gui/mainwindow_io.cpp:713
+#: gui/mainwindow_io.cpp:714
 msgid "No fixture data available."
 msgstr "Aucune donnée de projecteur disponible."
 
-#: gui/mainwindow_io.cpp:713 gui/mainwindow_io.cpp:754
-#: gui/mainwindow_io.cpp:763 gui/mainwindow_io.cpp:771
-#: gui/mainwindow_io.cpp:830
+#: gui/mainwindow_io.cpp:714 gui/mainwindow_io.cpp:755
+#: gui/mainwindow_io.cpp:764 gui/mainwindow_io.cpp:772
+#: gui/mainwindow_io.cpp:831
 msgid "Export Fixture"
 msgstr "Exporter le projecteur"
 
-#: gui/mainwindow_io.cpp:740
+#: gui/mainwindow_io.cpp:741
 msgid "GDTF file not found."
 msgstr "Fichier GDTF introuvable."
 
-#: gui/mainwindow_io.cpp:753
+#: gui/mainwindow_io.cpp:754
 msgid "Could not create the Perastage fixture derivative."
 msgstr "Impossible de créer la copie dérivée Perastage du projecteur."
 
-#: gui/mainwindow_io.cpp:762
+#: gui/mainwindow_io.cpp:763
 msgid "Could not update the Perastage fixture derivative."
 msgstr "Impossible de mettre à jour la copie dérivée Perastage du projecteur."
 
-#: gui/mainwindow_io.cpp:794
+#: gui/mainwindow_io.cpp:795
 msgid "Save Fixture"
 msgstr "Enregistrer le projecteur"
 
-#: gui/mainwindow_io.cpp:806
+#: gui/mainwindow_io.cpp:807
 msgid ""
 "This will overwrite the original GDTF library asset. Perastage normally "
 "preserves originals and exports a derived copy instead.\n"
@@ -3999,97 +4052,82 @@ msgstr ""
 "\n"
 "Voulez-vous écraser le fichier GDTF original ?"
 
-#: gui/mainwindow_io.cpp:809
+#: gui/mainwindow_io.cpp:810
 msgid "Overwrite Original GDTF"
 msgstr "Écraser le GDTF original"
 
-#: gui/mainwindow_io.cpp:824
+#: gui/mainwindow_io.cpp:825
 #, c-format
 msgid "Failed to write file: %s"
 msgstr "Impossible d’écrire le fichier : %s"
 
-#: gui/mainwindow_io.cpp:830
+#: gui/mainwindow_io.cpp:831
 msgid "Fixture exported successfully."
 msgstr "Projecteur exporté avec succès."
 
-#: gui/mainwindow_io.cpp:843
+#: gui/mainwindow_io.cpp:844
 msgid "No scene objects available."
 msgstr "Aucun objet de scène disponible."
 
-#: gui/mainwindow_io.cpp:843 gui/mainwindow_io.cpp:889
+#: gui/mainwindow_io.cpp:844 gui/mainwindow_io.cpp:890
 msgid "Export Scene Object"
 msgstr "Exporter l’objet de scène"
 
-#: gui/mainwindow_io.cpp:875
+#: gui/mainwindow_io.cpp:876
 msgid "Save Object"
 msgstr "Enregistrer l’objet"
 
-#: gui/mainwindow_io.cpp:885
+#: gui/mainwindow_io.cpp:886
 msgid "Failed to copy file."
 msgstr "Impossible de copier le fichier."
 
-#: gui/mainwindow_io.cpp:889
+#: gui/mainwindow_io.cpp:890
 msgid "Object exported successfully."
 msgstr "Objet exporté avec succès."
 
-#: gui/mainwindow_io.cpp:911 gui/mainwindow_layout.cpp:339
-#: gui/mainwindow_print.cpp:541 gui/riggingpanel.cpp:191
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:149
-msgid "Supports"
-msgstr "Supports"
-
-#: gui/mainwindow_io.cpp:912 gui/mainwindow_layout.cpp:344
-#: gui/mainwindow_print.cpp:545 gui/summarypanel.cpp:197
-msgid "Objects"
-msgstr "Objets"
-
-#: gui/mainwindow_io.cpp:916 gui/mainwindow_print.cpp:555
+#: gui/mainwindow_io.cpp:917 gui/mainwindow_print.cpp:556
 msgid "Select table"
 msgstr "Sélectionner une table"
 
-#: gui/mainwindow_io.cpp:916 gui/tableprinter.cpp:127 gui/tableprinter.cpp:139
-#: gui/tableprinter.cpp:174
+#: gui/mainwindow_io.cpp:917 gui/tableprinter.cpp:137 gui/tableprinter.cpp:149
+#: gui/tableprinter.cpp:184
 msgid "Export CSV"
 msgstr "Exporter en CSV"
 
-#: gui/mainwindow_layout.cpp:352
+#: gui/mainwindow_layout.cpp:353
 msgid "Data Views"
 msgstr "Vues de données"
 
-#: gui/mainwindow_layout.cpp:366 gui/mainwindow_menu_builders.cpp:78
+#: gui/mainwindow_layout.cpp:367 gui/mainwindow_menu_builders.cpp:78
 msgid "Console"
 msgstr "Console"
 
-#: gui/mainwindow_layout.cpp:379 gui/mainwindow_menu_builders.cpp:85
-msgid "Layers"
-msgstr "Calques"
-
-#: gui/mainwindow_layout.cpp:393 gui/mainwindow_menu_builders.cpp:86
+#: gui/mainwindow_layout.cpp:394 gui/mainwindow_menu_builders.cpp:86
 msgid "Layouts"
 msgstr "Mises en page"
 
-#: gui/mainwindow_layout.cpp:407
+#: gui/mainwindow_layout.cpp:408
 msgid "Layout Viewer"
 msgstr "Vue de mise en page"
 
-#: gui/mainwindow_layout.cpp:438 gui/mainwindow_menu_builders.cpp:88
+#: gui/mainwindow_layout.cpp:439 gui/mainwindow_menu_builders.cpp:88
 msgid "Rigging"
 msgstr "Accroche"
 
-#: gui/mainwindow_layout.cpp:487
+#: gui/mainwindow_layout.cpp:488
 msgid "X: -- m  Y: -- m  Z: -- m"
 msgstr "X : -- m  Y : -- m  Z : -- m"
 
-#: gui/mainwindow_layout.cpp:489
+#: gui/mainwindow_layout.cpp:490
 #, c-format
 msgid "Version %s"
 msgstr "Version %s"
 
-#: gui/mainwindow_layout.cpp:1185
+#: gui/mainwindow_layout.cpp:1186
 msgid "Layout view update skipped: target view not found."
 msgstr "Mise à jour de la vue de mise en page ignorée : vue cible introuvable."
 
-#: gui/mainwindow_layout.cpp:1214
+#: gui/mainwindow_layout.cpp:1215
 msgid "Layout view update failed."
 msgstr "Échec de la mise à jour de la vue de mise en page."
 
@@ -4137,7 +4175,7 @@ msgstr "Exporter un MVR"
 msgid "Export the project to MVR"
 msgstr "Exporter le projet en MVR"
 
-#: gui/mainwindow_menu.cpp:182 gui/mainwindow_print.cpp:85
+#: gui/mainwindow_menu.cpp:182 gui/mainwindow_print.cpp:86
 msgid "Print"
 msgstr "Imprimer"
 
@@ -4754,92 +4792,92 @@ msgstr "&Outils"
 msgid "&Help"
 msgstr "&Aide"
 
-#: gui/mainwindow_print.cpp:82
+#: gui/mainwindow_print.cpp:83
 msgid "Table"
 msgstr "Table"
 
-#: gui/mainwindow_print.cpp:84
+#: gui/mainwindow_print.cpp:85
 msgid "Select what to print:"
 msgstr "Sélectionnez les éléments à imprimer :"
 
-#: gui/mainwindow_print.cpp:105 gui/mainwindow_print.cpp:259
+#: gui/mainwindow_print.cpp:106 gui/mainwindow_print.cpp:260
 msgid "2D viewport is not available."
 msgstr "Vue 2D indisponible."
 
-#: gui/mainwindow_print.cpp:105 gui/mainwindow_print.cpp:135
-#: gui/mainwindow_print.cpp:166 gui/mainwindow_print.cpp:204
-#: gui/mainwindow_print.cpp:212
+#: gui/mainwindow_print.cpp:106 gui/mainwindow_print.cpp:136
+#: gui/mainwindow_print.cpp:167 gui/mainwindow_print.cpp:205
+#: gui/mainwindow_print.cpp:213
 msgid "Print Viewer 2D"
 msgstr "Imprimer la vue 2D"
 
-#: gui/mainwindow_print.cpp:125
+#: gui/mainwindow_print.cpp:126
 msgid "Save 2D view as"
 msgstr "Enregistrer la vue 2D sous"
 
-#: gui/mainwindow_print.cpp:134
+#: gui/mainwindow_print.cpp:135
 msgid "Please choose a destination file for the 2D view."
 msgstr "Choisissez un fichier de destination pour la vue 2D."
 
-#: gui/mainwindow_print.cpp:149
+#: gui/mainwindow_print.cpp:150
 msgid "Printing 2D view..."
 msgstr "Impression de la vue 2D…"
 
-#: gui/mainwindow_print.cpp:165
+#: gui/mainwindow_print.cpp:166
 msgid "Unable to capture the 2D view for printing."
 msgstr "Impossible de capturer la vue 2D pour l’impression."
 
-#: gui/mainwindow_print.cpp:201
+#: gui/mainwindow_print.cpp:202
 #, c-format
 msgid "Failed to generate PDF plan: %s"
 msgstr "Impossible de générer le plan PDF : %s"
 
-#: gui/mainwindow_print.cpp:203 gui/mainwindow_print.cpp:432
+#: gui/mainwindow_print.cpp:204 gui/mainwindow_print.cpp:433
 msgid "Print failed. Please review the error and try again."
 msgstr "Échec de l’impression. Examinez l’erreur et réessayez."
 
-#: gui/mainwindow_print.cpp:211
+#: gui/mainwindow_print.cpp:212
 #, c-format
 msgid "2D view saved to %s"
 msgstr "Vue 2D enregistrée dans %s"
 
-#: gui/mainwindow_print.cpp:226
+#: gui/mainwindow_print.cpp:227
 msgid "No layout is selected."
 msgstr "Aucune mise en page sélectionnée."
 
-#: gui/mainwindow_print.cpp:226 gui/mainwindow_print.cpp:239
-#: gui/mainwindow_print.cpp:251 gui/mainwindow_print.cpp:259
-#: gui/mainwindow_print.cpp:293 gui/mainwindow_print.cpp:311
-#: gui/mainwindow_print.cpp:433 gui/mainwindow_print.cpp:447
+#: gui/mainwindow_print.cpp:227 gui/mainwindow_print.cpp:240
+#: gui/mainwindow_print.cpp:252 gui/mainwindow_print.cpp:260
+#: gui/mainwindow_print.cpp:294 gui/mainwindow_print.cpp:312
+#: gui/mainwindow_print.cpp:434 gui/mainwindow_print.cpp:448
 msgid "Print Layout"
 msgstr "Imprimer la mise en page"
 
-#: gui/mainwindow_print.cpp:239
+#: gui/mainwindow_print.cpp:240
 msgid "Selected layout is not available."
 msgstr "Mise en page sélectionnée indisponible."
 
-#: gui/mainwindow_print.cpp:250
+#: gui/mainwindow_print.cpp:251
 msgid "The selected layout is empty."
 msgstr "La mise en page sélectionnée est vide."
 
-#: gui/mainwindow_print.cpp:283
+#: gui/mainwindow_print.cpp:284
 msgid "Save layout as"
 msgstr "Enregistrer la mise en page sous"
 
-#: gui/mainwindow_print.cpp:292
+#: gui/mainwindow_print.cpp:293
 msgid "Please choose a destination file for the layout."
 msgstr "Choisissez un fichier de destination pour la mise en page."
 
-#: gui/mainwindow_print.cpp:310 gui/mainwindow_print.cpp:429
+#: gui/mainwindow_print.cpp:311 gui/mainwindow_print.cpp:430
 #, c-format
 msgid "Failed to generate layout PDF: %s"
 msgstr "Impossible de générer le PDF de mise en page : %s"
 
-#: gui/mainwindow_print.cpp:437
+#: gui/mainwindow_print.cpp:438
 #, c-format
 msgid "Layout saved to %s"
 msgstr "Mise en page enregistrée dans %s"
 
-#: gui/mainwindow_print.cpp:439
+#: gui/mainwindow_print.cpp:440
 #, c-format
 msgid ""
 "\n"
@@ -4854,11 +4892,11 @@ msgstr ""
 "Symboles Perastage : %zu\n"
 "Rendus de secours : %zu"
 
-#: gui/mainwindow_print.cpp:519
+#: gui/mainwindow_print.cpp:520
 msgid "Printing layout..."
 msgstr "Impression de la mise en page…"
 
-#: gui/mainwindow_print.cpp:555
+#: gui/mainwindow_print.cpp:556
 msgid "Print Table"
 msgstr "Imprimer la table"
 
@@ -6577,27 +6615,6 @@ msgstr "Rotation Y (deg) :"
 msgid "Rotation Z (deg):"
 msgstr "Rotation Z (deg) :"
 
-#: gui/scene_object_primitive_dialogs.cpp:298
-#: gui/scene_object_primitive_dialogs.cpp:584 gui/trusstablepanel.cpp:295
-#: gui/trusstablepanel.cpp:328
-#: tests/localization_catalog_integration_test.cpp:220
-#: tests/localization_catalog_integration_test.cpp:223
-msgid "Length"
-msgstr "Longueur"
-
-#: gui/scene_object_primitive_dialogs.cpp:299
-#: gui/scene_object_primitive_dialogs.cpp:424
-#: gui/scene_object_primitive_dialogs.cpp:543 gui/trusstablepanel.cpp:295
-#: gui/trusstablepanel.cpp:330
-msgid "Height"
-msgstr "Hauteur"
-
-#: gui/scene_object_primitive_dialogs.cpp:300
-#: gui/scene_object_primitive_dialogs.cpp:542 gui/trusstablepanel.cpp:295
-#: gui/trusstablepanel.cpp:329
-msgid "Width"
-msgstr "Largeur"
-
 #: gui/scene_object_primitive_dialogs.cpp:422
 msgid "Top radius"
 msgstr "Rayon supérieur"
@@ -6638,11 +6655,7 @@ msgstr "Modifier le cube"
 msgid "Edit Cylinder"
 msgstr "Modifier le cylindre"
 
-#: gui/sceneobjecttablepanel.cpp:253 gui/trusstablepanel.cpp:291
-msgid "Model File"
-msgstr "Fichier du modèle"
-
-#: gui/sceneobjecttablepanel.cpp:448
+#: gui/sceneobjecttablepanel.cpp:421
 msgid "Select Object Model"
 msgstr "Sélectionner un modèle d’objet"
 
@@ -6691,7 +6704,7 @@ msgstr "Préparation des symboles de projecteur : %s - %s - %zu en attente"
 msgid "Loading Perastage..."
 msgstr "Chargement de Perastage…"
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:170
+#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:175
 msgid "Unspecified support function"
 msgstr "Fonction du support non précisée"
 
@@ -6700,72 +6713,38 @@ msgstr "Fonction du support non précisée"
 msgid "Count"
 msgstr "Nombre"
 
-#: gui/supporttablepanel.cpp:253
+#: gui/supporttablepanel.cpp:254
 msgid "Use automatic value"
 msgstr "Utiliser la valeur automatique"
 
-#: gui/supporttablepanel.cpp:454
-msgid "Support ID"
-msgstr "ID du support"
-
-#: gui/supporttablepanel.cpp:457 gui/supporttablepanel.cpp:697
-#: gui/supporttablepanel.cpp:708
-msgid "Function"
-msgstr "Fonction"
-
-#: gui/supporttablepanel.cpp:458
-msgid "Motor"
-msgstr "Moteur"
-
-#: gui/supporttablepanel.cpp:459 gui/supporttablepanel.cpp:738
-#: gui/supporttablepanel.cpp:762
-msgid "Dummy Preset"
-msgstr "Préréglage fictif"
-
-#: gui/supporttablepanel.cpp:468 gui/supporttablepanel.cpp:499
-#: tests/localization_catalog_integration_test.cpp:190
-msgid "Chain Length"
-msgstr "Longueur de chaîne"
-
-#: gui/supporttablepanel.cpp:469 gui/supporttablepanel.cpp:500
-#: tests/localization_catalog_integration_test.cpp:226
-#: tests/localization_catalog_integration_test.cpp:229
-msgid "Capacity"
-msgstr "Capacité"
-
-#: gui/supporttablepanel.cpp:471 gui/supporttablepanel.cpp:502
-#: gui/trusstablepanel.cpp:295
-msgid "Load"
-msgstr "Charge"
-
-#: gui/supporttablepanel.cpp:695
+#: gui/supporttablepanel.cpp:648
 msgid "Other..."
 msgstr "Autre…"
 
-#: gui/supporttablepanel.cpp:697
+#: gui/supporttablepanel.cpp:650
 msgid "Select function"
 msgstr "Sélectionner une fonction"
 
-#: gui/supporttablepanel.cpp:708
+#: gui/supporttablepanel.cpp:661
 msgid "Enter function"
 msgstr "Saisir une fonction"
 
-#: gui/supporttablepanel.cpp:738
+#: gui/supporttablepanel.cpp:691
 msgid "Select dummy preset"
 msgstr "Sélectionner un préréglage fictif"
 
-#: gui/supporttablepanel.cpp:761
+#: gui/supporttablepanel.cpp:714
 msgid ""
 "Dummy preset can only be assigned when there is no linked motor fixture."
 msgstr ""
 "Un préréglage fictif ne peut être attribué qu’en l’absence de projecteur "
 "moteur lié."
 
-#: gui/tableprinter.cpp:139
+#: gui/tableprinter.cpp:149
 msgid "Failed to save file."
 msgstr "Impossible d’enregistrer le fichier."
 
-#: gui/tableprinter.cpp:174
+#: gui/tableprinter.cpp:184
 msgid "CSV exported successfully."
 msgstr "CSV exporté avec succès."
 
@@ -6825,11 +6804,7 @@ msgstr ""
 msgid "Truss GDTF"
 msgstr "GDTF de structure"
 
-#: gui/trusstablepanel.cpp:294
-msgid "Model"
-msgstr "Modèle"
-
-#: gui/trusstablepanel.cpp:545
+#: gui/trusstablepanel.cpp:511
 msgid "Select Truss Model"
 msgstr "Sélectionner un modèle de structure"
 
@@ -7041,6 +7016,10 @@ msgstr "Tout sélectionner"
 #: tests/localization_catalog_integration_test.cpp:168
 msgid "Spanish"
 msgstr "Español"
+
+#: tests/localization_catalog_integration_test.cpp:186
+msgid "Weight (kg)"
+msgstr "Poids (kg)"
 
 #: tests/localization_catalog_integration_test.cpp:188
 msgid "Hoist ID"

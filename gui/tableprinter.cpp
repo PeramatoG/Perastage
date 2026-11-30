@@ -32,11 +32,12 @@ namespace {
 std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigManager &cfg,
                                     const std::vector<wxString> &titles) {
     const auto fields = ExportFields(type);
-    if (fields.size() != titles.size())
-        return {};
     std::vector<std::string> labels;
-    for (const auto &title : titles)
-        labels.emplace_back(title.ToUTF8());
+    for (const auto &field : fields) {
+        if (field.modelIndex < 0 || static_cast<std::size_t>(field.modelIndex) >= titles.size())
+            return {};
+        labels.emplace_back(titles[field.modelIndex].ToUTF8());
+    }
     std::vector<std::string> saved;
     switch (type) {
     case TableType::Fixtures: saved = cfg.GetFixturePrintColumns(); break;
@@ -44,17 +45,26 @@ std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigMana
     case TableType::Supports: saved = cfg.GetSupportPrintColumns(); break;
     case TableType::SceneObjects: saved = cfg.GetSceneObjectPrintColumns(); break;
     }
-    ColumnSelectionDialog dialog(parent, labels, ResolveExportPreferences(type, titles, saved));
+    std::vector<int> initial;
+    for (int modelIndex : ResolveExportPreferences(type, titles, saved)) {
+        const auto field = std::find_if(fields.begin(), fields.end(), [&](const auto &binding) {
+            return binding.modelIndex == modelIndex;
+        });
+        if (field != fields.end())
+            initial.push_back(static_cast<int>(field - fields.begin()));
+    }
+    ColumnSelectionDialog dialog(parent, labels, initial);
     if (dialog.ShowModal() != wxID_OK)
         return {};
     auto selected = dialog.GetSelectedColumns();
     if (selected.empty())
         return {};
     saved.clear();
-    for (const int column : selected) {
+    for (int &column : selected) {
         if (column < 0 || static_cast<std::size_t>(column) >= fields.size())
             return {};
         saved.emplace_back(fields[column].id);
+        column = fields[column].modelIndex;
     }
     switch (type) {
     case TableType::Fixtures: cfg.SetFixturePrintColumns(saved); break;

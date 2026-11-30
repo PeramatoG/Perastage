@@ -13,6 +13,7 @@
 #include <wx/stdpaths.h>
 #include <wx/aui/aui.h>
 #include "configmanager.h"
+#include "columnutils.h"
 #include "columnselectiondialog.h"
 #include "fixture_label_editor.h"
 #include "fixturetablepanel.h"
@@ -21,6 +22,7 @@
 #include "summarypanel.h"
 #include "supporttablepanel.h"
 #include "tableprinter.h"
+#include "tables/model_columns.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 #include "startup_profile.h"
@@ -33,6 +35,7 @@
 #include <wx/dcscreen.h>
 #include <wx/dcmemory.h>
 #include <wx/notebook.h>
+#include <wx/textdlg.h>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -194,6 +197,49 @@ void CheckSupportTableAndSummary(ConfigManager &cfg) {
   Require(cancelled && cfg.GetSupportPrintColumns() == legacyPreferences,
           "Cancelling Support export rewrote the saved column preferences");
   cfg.SetSupportPrintColumns(originalPreferences);
+
+  auto &fixturelessSupport = cfg.GetScene().supports.at(generic.uuid);
+  fixturelessSupport.transform.o = {123.456f, 7.f, 8.f};
+  panel->ReloadData();
+  panel->SelectByUuid({generic.uuid, hoist.uuid}, false);
+  auto *table = panel->GetTableCtrl();
+  using Column = SupportTableColumns::Column;
+  const auto activate = [&](Column field, const wxString &value) {
+    bool accepted = false;
+    wxTheApp->CallAfter([&] {
+      for (auto *window : wxTopLevelWindows) {
+        auto *dialog = dynamic_cast<wxTextEntryDialog *>(window);
+        if (dialog && dialog->IsModal()) {
+          dialog->SetValue(value);
+          accepted = true;
+          dialog->EndModal(wxID_OK);
+          break;
+        }
+      }
+    });
+    auto *column = ColumnUtils::FindModelColumn(*table, static_cast<int>(field));
+    wxDataViewItemArray items;
+    table->GetSelections(items);
+    Require(column && !items.empty(), "Could not activate a Support property cell");
+    wxDataViewEvent event(wxEVT_DATAVIEW_ITEM_ACTIVATED, table, column, items[0]);
+    table->GetEventHandler()->ProcessEvent(event);
+    Require(accepted, "Support property editor did not present its input dialog");
+  };
+  activate(Column::Name, "Typed Support");
+  Require(cfg.GetScene().supports.at(generic.uuid).name == "Typed Support" &&
+              cfg.GetScene().supports.at(hoist.uuid).name == "Typed Support",
+          "Bulk Support name edit missed its UUID targets");
+  activate(Column::PositionX, "++0.001");
+  const auto world = cfg.GetScene().supports.at(generic.uuid).transform.o;
+  Require(std::abs(world[0] - 124.456f) < 0.001f && world[1] == 7.f && world[2] == 8.f,
+          "Relative Support position edit lost precision or touched other axes");
+  Require(cfg.IsDirty() && cfg.CanUndo(), "Typed edit was not published to project history");
+  cfg.Undo();
+  Require(cfg.GetScene().supports.at(generic.uuid).transform.o[0] == 123.456f,
+          "Undo did not restore the exact Support position");
+  cfg.Redo();
+  Require(cfg.GetScene().supports.at(generic.uuid).transform.o == world,
+          "Redo did not restore the typed edit");
 }
 }
 class ViewportSmoke : public wxApp {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "tables/model_columns.h"
+
 #include <cstddef>
 #include <optional>
 #include <type_traits>
@@ -42,68 +44,6 @@ template <typename Column> constexpr bool IsTransform(Column column) {
 
 } // namespace TableColumnIndices
 
-namespace SceneObjectTableColumns {
-enum class Column : int {
-  Name = 0,
-  Layer,
-  ModelFile,
-  PositionX,
-  PositionY,
-  PositionZ,
-  Roll,
-  Pitch,
-  Yaw,
-  Count
-};
-} // namespace SceneObjectTableColumns
-
-namespace TrussTableColumns {
-enum class Column : int {
-  Name = 0,
-  Layer,
-  ModelFile,
-  HangPosition,
-  PositionX,
-  PositionY,
-  PositionZ,
-  Roll,
-  Pitch,
-  Yaw,
-  Manufacturer,
-  Model,
-  Length,
-  Width,
-  Height,
-  Weight,
-  Load,
-  Count
-};
-} // namespace TrussTableColumns
-
-namespace SupportTableColumns {
-enum class Column : int {
-  SupportId = 0,
-  Name,
-  Type,
-  Function,
-  Motor,
-  DummyPreset,
-  Layer,
-  HangPosition,
-  PositionX,
-  PositionY,
-  PositionZ,
-  Roll,
-  Pitch,
-  Yaw,
-  ChainLength,
-  Capacity,
-  Weight,
-  Load,
-  Count
-};
-} // namespace SupportTableColumns
-
 namespace RiggingTableColumns {
 enum class Column : int {
   Position = 0,
@@ -119,10 +59,6 @@ enum class Column : int {
   Count
 };
 } // namespace RiggingTableColumns
-
-namespace LayerTableColumns {
-enum class Column : int { Visible = 0, Layer, Color, Count };
-} // namespace LayerTableColumns
 
 namespace FixtureSummaryTableColumns {
 enum class Column : int { Visible = 0, CountValue, Type, Color, Count };

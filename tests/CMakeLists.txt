@@ -688,6 +688,7 @@ if(BASH_EXECUTABLE)
     add_repository_policy_test(OfficialValidationSchemas ${Python3_EXECUTABLE} LABELS standard-strict architecture core security ARGS ${CMAKE_CURRENT_SOURCE_DIR}/check_official_validation_schemas.py)
     add_repository_policy_test(CoreMvrCoverageReport ${Python3_EXECUTABLE} LABELS standard-strict architecture core inspection ARGS ${CMAKE_CURRENT_SOURCE_DIR}/check_core_mvr_coverage_report.py)
     add_bash_policy_test(DocsPerastageTreeModules ${CMAKE_CURRENT_SOURCE_DIR}/check_perastage_tree_modules.sh)
+    add_bash_policy_test(ScenePropertySchemaBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_scene_property_schema_boundary.sh LABELS architecture core)
     add_bash_policy_test(GuiNoConfigManagerGet ${CMAKE_CURRENT_SOURCE_DIR}/check_no_configmanager_get_in_gui.sh)
     add_bash_policy_test(GuiInspectorBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_gui_inspector_boundary.sh LABELS standard-strict architecture gui inspection)
     add_bash_policy_test(InspectorNestedTransitionUi ${CMAKE_CURRENT_SOURCE_DIR}/check_inspector_nested_transition_ui.sh LABELS standard-strict architecture gui inspection)
@@ -3779,9 +3780,11 @@ target_include_directories(stable_dataview_identity_index_test PRIVATE ../gui)
 add_test(NAME StableDataViewIdentityIndex COMMAND stable_dataview_identity_index_test)
 
 add_executable(table_identity_safety_test table_identity_safety_test.cpp
-               ../gui/stable_dataview_identity_index.cpp ../core/units/units.cpp)
+               ../gui/stable_dataview_identity_index.cpp ../gui/scene_table_columns.cpp
+               ../gui/localized_unit_labels.cpp
+               ../core/units/units.cpp)
 target_include_directories(table_identity_safety_test PRIVATE ../gui ../core ../models)
-target_link_libraries(table_identity_safety_test PRIVATE ${wxWidgets_LIBRARIES})
+target_link_libraries(table_identity_safety_test PRIVATE perastage_table_schema ${wxWidgets_LIBRARIES})
 if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
     add_test(NAME TableIdentitySafety COMMAND "${PERASTAGE_XVFB_RUN}" -a "$<TARGET_FILE:table_identity_safety_test>")
 else()
@@ -4154,6 +4157,7 @@ add_executable(colorful_dataview_store_bounds_test
                colorful_dataview_store_bounds_test.cpp)
 target_include_directories(colorful_dataview_store_bounds_test PRIVATE ../gui)
 target_link_libraries(colorful_dataview_store_bounds_test PRIVATE
+    perastage_table_schema
                       ${wxWidgets_LIBRARIES})
 add_test(NAME ColorfulDataViewStoreBounds
          COMMAND colorful_dataview_store_bounds_test)
@@ -5171,3 +5175,8 @@ add_bash_policy_test(ViewportContextMenuBoundary
     ${CMAKE_CURRENT_SOURCE_DIR}/check_viewport_context_menu_boundary.sh
     LABELS "standard-strict;architecture;gui;viewer2d;viewer3d")
 set_perastage_test_labels(Viewer3DContextMenuModel LAYER unit DOMAINS viewer2d viewer3d gui)
+
+add_executable(scene_property_schema_test scene_property_schema_test.cpp)
+target_link_libraries(scene_property_schema_test PRIVATE
+                      perastage_scene_properties perastage_table_schema)
+add_test(NAME ScenePropertySchema COMMAND scene_property_schema_test)

@@ -23,6 +23,7 @@
 #include "fixturetable/fixture_table_highlight_event.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "scene_table_properties.h"
 #include "addressdialog.h"
 #include "configmanager.h"
 #include "consolepanel.h"
@@ -266,29 +267,13 @@ FixtureTablePanel::~FixtureTablePanel() {
 
 // Configures fixture table columns and unit-aware header labels.
 void FixtureTablePanel::InitializeTable() {
-  columnLabels = FixtureTableColumns::DefaultLabels();
   auto &cfg = guiConfigServices->LegacyConfigManager();
   const auto distanceUnit =
       Units::ParseDistanceUnitSystem(cfg.GetValue("ui_distance_unit_system"));
   const auto weightUnit =
       Units::ParseWeightUnitSystem(cfg.GetValue("ui_weight_unit_system"));
-  const wxString distanceSuffix =
-      wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-  const wxString weightSuffix =
-      wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::PositionX)] =
-      ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::PositionY)] =
-      ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::PositionZ)] =
-      ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::Weight)] =
-      ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
-  FixtureTableColumns::ConfigureColumns(table, columnLabels);
+  columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Fixtures, distanceUnit, weightUnit);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Fixtures, columnLabels);
   DataViewSortProfiles::ConfigureFixture(*store);
 }
 
@@ -306,22 +291,7 @@ void FixtureTablePanel::ReloadData() {
       Units::ParseDistanceUnitSystem(cfg.GetValue("ui_distance_unit_system"));
   const auto weightUnit =
       Units::ParseWeightUnitSystem(cfg.GetValue("ui_weight_unit_system"));
-  const wxString distanceSuffix =
-      wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-  const wxString weightSuffix =
-      wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::PositionX)] =
-      ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::PositionY)] =
-      ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::PositionZ)] =
-      ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-  columnLabels[FixtureTableColumns::ToIndex(
-      FixtureTableColumns::Column::Weight)] =
-      ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
+  columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Fixtures, distanceUnit, weightUnit);
   ColumnUtils::SetModelTitles(*table, columnLabels);
 
   wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
@@ -359,7 +329,9 @@ void FixtureTablePanel::ReloadData() {
     const Fixture *fixture = pair.second;
     wxVector<wxVariant> row;
 
-    wxString name = wxString::FromUTF8(fixture->instanceName);
+    const auto cells = gui::scene_tables::FormatCommonCells(
+        perastage::query::ProjectRow(*fixture), distanceUnit);
+    const wxString &name = cells.name;
     long fixtureID = static_cast<long>(fixture->fixtureId);
     wxString layer = fixture->layerUuid == layerdomain::DefaultLayerUuid()
                          ? wxString()
@@ -394,13 +366,7 @@ void FixtureTablePanel::ReloadData() {
     wxString chCountStr =
         chCount >= 0 ? wxString::Format("%d", chCount) : wxString();
 
-    auto posArr = fixture->GetPosition();
-    wxString posX = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-        posArr[0], distanceUnit, Units::ValueFormatContext::Table));
-    wxString posY = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-        posArr[1], distanceUnit, Units::ValueFormatContext::Table));
-    wxString posZ = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-        posArr[2], distanceUnit, Units::ValueFormatContext::Table));
+    const auto &[posX, posY, posZ] = cells.position;
     wxString posName = wxString::FromUTF8(fixture->positionName);
 
     auto euler = MatrixUtils::MatrixToEuler(fixture->transform);
@@ -985,6 +951,20 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxString raw = dlg.GetValue();
   bool trailingSpace = raw.EndsWith(" ");
   wxString value = raw.Trim(true).Trim(false);
+
+  {
+    auto &config = guiConfigServices->LegacyConfigManager();
+    const auto edit = gui::scene_tables::EditPropertyCell(
+        config, *table, identityIndex, selections, perastage::tables::Id::Fixtures,
+        col, value, Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system")), "edit fixtures", false);
+    using gui::scene_tables::CellEdit;
+    if (edit == CellEdit::Changed) {
+      RestoreTableSelection(selectedUuids);
+      RefreshViewersForFixtureUpdate(UpdateTypeForColumn(col));
+    }
+    if (edit != CellEdit::Specialized)
+      return;
+  }
 
   const bool intCol = FixtureTableColumns::IsInteger(*namedColumn);
   const bool numericCol =

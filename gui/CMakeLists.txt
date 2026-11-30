@@ -92,6 +92,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturepatchdialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturepreviewpanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetable/fixture_table_columns.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/scene_table_columns.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/scene_table_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetable/fixture_table_edit_service.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetable/fixture_table_parser.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetablepanel.cpp
