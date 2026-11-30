@@ -46,7 +46,9 @@ Table labels are extracted through `TableLabel` and translated by the wx layer.
 
 Non-finite numeric values, missing references, unsupported providers, unknown
 properties, wrong kinds and inapplicable fields have explicit statuses. Zero
-and empty authored text are valid values. The four table reloads share one
+and empty authored text are valid values. The descriptor's `readSource`
+identifies fields that need an existing provider independently of their edit
+capabilities. The four table reloads share one
 borrowed projection and localized formatter. This does not resolve assets
 or allocate a scene snapshot. Existing render, GDTF and rigging providers still
 supply specialized cells.

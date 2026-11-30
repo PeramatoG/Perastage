@@ -35,8 +35,10 @@ void CheckSchemas() {
       assert(defaults[index].width == column.width && defaults[index].visible);
       const auto *property = FindProperty(column.property);
       assert(property);
-      if (column.edit == tables::Edit::Direct)
+      if (column.edit == tables::Edit::Direct) {
         assert(property->access == Access::Direct && property->multiEdit);
+        assert(property->readSource == ReadSource::Scene);
+      }
     }
   }
   const auto &supports = tables::GetSchema(tables::Id::Supports);
@@ -96,6 +98,19 @@ void CheckReadAndEdit() {
   assert(layer(fixture).reference != layer(support).reference);
   assert(std::get<ReferenceValue>(ReadProperty(scene, support, "position.reference").value)
              .reference.uuid == "position2");
+  assert(std::get<ReferenceValue>(ReadProperty(scene, fixture, "group.reference").value)
+             .reference.uuid == "parent");
+  const OrganizationReference layer1{OrganizationKind::Layer, "layer1"};
+  assert(std::get<std::string>(ReadProperty(scene, layer1, "layer.name").value) == "Duplicate");
+  assert(ReadProperty(scene, layer1, "layer.color").status == PropertyStatus::Missing);
+  assert(FindProperty("layer.visible")->readSource == ReadSource::Provider);
+  assert(FindProperty("hoist.motor")->readSource == ReadSource::Provider);
+  assert(ReadProperty(scene, support, "hoist.motor").status == PropertyStatus::Unsupported);
+  scene.trusses["truss"].positionName = "Retained legacy position";
+  const auto unresolved = ReadProperty(scene, truss, "position.reference");
+  assert(unresolved.status == PropertyStatus::Missing);
+  assert(std::holds_alternative<std::monostate>(unresolved.value));
+  assert(unresolved.legacyLabel == "Retained legacy position");
   assert(ReadProperty(scene, object, "position.reference").status ==
          PropertyStatus::NotApplicable);
   assert(ReadProperty(scene, support, "support.id").status == PropertyStatus::Unsupported);
@@ -112,6 +127,12 @@ void CheckReadAndEdit() {
                           PropertyEdit{object, "transform.position.z",
                                        std::numeric_limits<double>::infinity()}};
   assert(ApplyPropertyEdits(scene, failing, undo).rejectedEdit == 1);
+  assert(scene.fixtures.at("fixture").instanceName.empty() && undoCount == 0);
+  const ObjectReference removed{ObjectKind::Fixture, "removed"};
+  const std::array stale{failing.front(), PropertyEdit{removed, "object.name", std::string("Stale")}};
+  assert(ApplyPropertyEdits(scene, stale, undo).status == PropertyStatus::EntityNotFound);
+  const std::array duplicate{failing.front(), failing.front()};
+  assert(ApplyPropertyEdits(scene, duplicate, undo).status == PropertyStatus::Invalid);
   assert(scene.fixtures.at("fixture").instanceName.empty() && undoCount == 0);
   const std::array valid{PropertyEdit{fixture, "transform.position.x", 601.125},
       PropertyEdit{truss, "object.name", std::string("Truss")},

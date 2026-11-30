@@ -47,6 +47,7 @@ constexpr Origin operator|(Origin a, Origin b) {
   return static_cast<Origin>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
 }
 enum class Access { Direct, ReadOnly, Specialized, Session };
+enum class ReadSource { Scene, Provider };
 enum class Category { Identity, Organization, Transform, Resource, Patch, Physical, Appearance };
 
 struct PropertyDescriptor {
@@ -61,6 +62,7 @@ struct PropertyDescriptor {
   bool optional = false;
   std::optional<OrganizationKind> referenceKind{};
   bool multiEdit = false;
+  ReadSource readSource = ReadSource::Scene;
 };
 
 std::span<const PropertyDescriptor> Properties();

@@ -23,15 +23,20 @@ using C = Category;
 using P = Origin;
 using A = Access;
 
+constexpr PropertyDescriptor Provided(PropertyDescriptor property) {
+  property.readSource = ReadSource::Provider;
+  return property;
+}
+
 constexpr PropertyDescriptor kProperties[] = {
     {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows, false, {}, true},
     {"fixture.id", "Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::Specialized, F},
-    {"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F},
-    {"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S},
+    Provided({"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
+    Provided({"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S}),
     {"support.type", "Type", VT::Text, D::None, C::Identity, P::Mvr, A::Specialized, S},
-    {"hoist.function", "Function", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S},
-    {"hoist.motor", "Motor", VT::Text, D::None, C::Identity, P::Project | P::Gdtf, A::Specialized, S},
-    {"hoist.dummy_preset", "Dummy Preset", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S},
+    Provided({"hoist.function", "Function", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
+    Provided({"hoist.motor", "Motor", VT::Text, D::None, C::Identity, P::Project | P::Gdtf, A::Specialized, S}),
+    Provided({"hoist.dummy_preset", "Dummy Preset", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
     {"layer.reference", "Layer", VT::Reference, D::None,
      C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Layer},
     {"position.reference", "Hang Pos", VT::Reference, D::None,
@@ -40,14 +45,14 @@ constexpr PropertyDescriptor kProperties[] = {
      C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Group},
     {"layer.name", "Layer", VT::Text, D::None, C::Organization, P::Mvr, A::Specialized, L},
     {"layer.color", "Color", VT::Color, D::None, C::Appearance, P::Project, A::Specialized, L, true},
-    {"layer.visible", "Visible", VT::Boolean, D::None, C::Appearance, P::Session, A::Session, L},
-    {"dmx.universe", "Universe", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true},
-    {"dmx.channel", "Channel", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true},
+    Provided({"layer.visible", "Visible", VT::Boolean, D::None, C::Appearance, P::Session, A::Session, L}),
+    Provided({"dmx.universe", "Universe", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true}),
+    Provided({"dmx.channel", "Channel", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true}),
     {"dmx.mode", "Mode", VT::Text, D::None, C::Patch, P::Mvr, A::Specialized, F | S},
-    {"dmx.footprint", "Ch Count", VT::Integer, D::None, C::Patch, P::Gdtf, A::Specialized, F, true},
-    {"resource.gdtf", "Model file", VT::Text, D::None, C::Resource, P::Mvr, A::Specialized, F | S, true},
-    {"resource.model", "Model File", VT::Text, D::None,
-     C::Resource, P::Mvr | P::Computed, A::Specialized, T | O, true},
+    Provided({"dmx.footprint", "Ch Count", VT::Integer, D::None, C::Patch, P::Gdtf, A::Specialized, F, true}),
+    Provided({"resource.gdtf", "Model file", VT::Text, D::None, C::Resource, P::Mvr, A::Specialized, F | S, true}),
+    Provided({"resource.model", "Model File", VT::Text, D::None,
+              C::Resource, P::Mvr | P::Computed, A::Specialized, T | O, true}),
     {"transform.position.x", "Pos X", VT::Number, D::Distance,
      C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
     {"transform.position.y", "Pos Y", VT::Number, D::Distance,
@@ -60,31 +65,31 @@ constexpr PropertyDescriptor kProperties[] = {
      C::Transform, P::Computed, A::Specialized, sceneRows},
     {"transform.rotation.yaw", "Yaw (Z)", VT::Number, D::Angle,
      C::Transform, P::Computed, A::Specialized, sceneRows},
-    {"electrical.power", "Power (W)", VT::Number, D::Power,
-     C::Physical, P::Gdtf | P::Project, A::Specialized, F, true},
-    {"physical.weight", "Weight", VT::Number, D::Mass,
-     C::Physical, P::Gdtf | P::Project, A::Specialized, F | T | S, true},
-    {"physical.length", "Length", VT::Number, D::Distance,
-     C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true},
-    {"physical.width", "Width", VT::Number, D::Distance,
-     C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true},
-    {"physical.height", "Height", VT::Number, D::Distance,
-     C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true},
-    {"rigging.capacity", "Capacity", VT::Number, D::Mass,
-     C::Physical, P::Project | P::Gdtf, A::Specialized, S, true},
-    {"rigging.load", "Load", VT::Number, D::Mass,
-     C::Physical, P::Project | P::Computed, A::Specialized, T | S, true},
+    Provided({"electrical.power", "Power (W)", VT::Number, D::Power,
+              C::Physical, P::Gdtf | P::Project, A::Specialized, F, true}),
+    Provided({"physical.weight", "Weight", VT::Number, D::Mass,
+              C::Physical, P::Gdtf | P::Project, A::Specialized, F | T | S, true}),
+    Provided({"physical.length", "Length", VT::Number, D::Distance,
+              C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true}),
+    Provided({"physical.width", "Width", VT::Number, D::Distance,
+              C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true}),
+    Provided({"physical.height", "Height", VT::Number, D::Distance,
+              C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true}),
+    Provided({"rigging.capacity", "Capacity", VT::Number, D::Mass,
+              C::Physical, P::Project | P::Gdtf, A::Specialized, S, true}),
+    Provided({"rigging.load", "Load", VT::Number, D::Mass,
+              C::Physical, P::Project | P::Computed, A::Specialized, T | S, true}),
     {"support.chain_length", "Chain Length", VT::Number, D::Distance,
      C::Physical, P::Mvr, A::Specialized, S},
-    {"fixture.category", "Category", VT::Text, D::None,
-     C::Identity, P::Gdtf | P::Project, A::Specialized, F},
-    {"fixture.type_color", "Type Color", VT::Color, D::None,
-     C::Appearance, P::Project | P::Computed, A::Specialized, F},
+    Provided({"fixture.category", "Category", VT::Text, D::None,
+              C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
+    Provided({"fixture.type_color", "Type Color", VT::Color, D::None,
+              C::Appearance, P::Project | P::Computed, A::Specialized, F}),
     {"fixture.color_filter", "Color Filter", VT::Color, D::None,
      C::Appearance, P::Mvr, A::Specialized, F, true},
-    {"truss.manufacturer", "Manufacturer", VT::Text, D::None,
-     C::Identity, P::Gdtf | P::Project, A::Specialized, T},
-    {"truss.model", "Model", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, T},
+    Provided({"truss.manufacturer", "Manufacturer", VT::Text, D::None,
+              C::Identity, P::Gdtf | P::Project, A::Specialized, T}),
+    Provided({"truss.model", "Model", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, T}),
 };
 
 PropertyResult Number(double value) {
@@ -182,6 +187,8 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
       return {PropertyStatus::EntityNotFound};
     if (!(definition->kinds & L))
       return {PropertyStatus::NotApplicable};
+    if (definition->readSource == ReadSource::Provider)
+      return {PropertyStatus::Unsupported};
     if (property == "layer.name")
       return {PropertyStatus::Value, it->second.name};
     if (property == "layer.color")
@@ -202,6 +209,8 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
     }
     if (!(definition->kinds & Mask(ref.kind)))
       return {PropertyStatus::NotApplicable};
+    if (definition->readSource == ReadSource::Provider)
+      return {PropertyStatus::Unsupported};
     return ReadRow(scene, it->second, property);
   };
   switch (ref.kind) {
