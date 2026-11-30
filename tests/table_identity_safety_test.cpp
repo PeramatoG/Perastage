@@ -3,6 +3,7 @@
 #include "dataview_item_identity.h"
 #include "dataview_row_drag.h"
 #include "table_export_columns.h"
+#include "scene_table_columns.h"
 #include "table_transform_edit.h"
 
 #include <cassert>
@@ -207,6 +208,31 @@ void CheckTransforms(wxWindow *parent) {
   assert(!gui::TableTransformChanged(invalid, authored));
 }
 
+void CheckSchemaColumns(wxWindow *parent) {
+  using namespace perastage::tables;
+  for (const auto &schema : Registry()) {
+    auto *table = new wxDataViewListCtrl(parent, wxID_ANY);
+    const auto labels = gui::scene_tables::Labels(
+        schema.id, Units::DistanceUnitSystem::Imperial,
+        Units::WeightUnitSystem::Imperial);
+    gui::scene_tables::AppendColumns(*table, schema.id, labels);
+    assert(table->GetColumnCount() == schema.columns.size());
+    for (const auto &binding : schema.columns) {
+      auto *column = ColumnUtils::FindModelColumn(*table, binding.modelIndex);
+      assert(column && column->GetTitle() == labels[binding.modelIndex]);
+      assert(!column->IsHidden());
+      if (binding.suffix == Suffix::Distance)
+        assert(column->GetTitle().EndsWith("(ft)"));
+      if (binding.suffix == Suffix::Mass)
+        assert(column->GetTitle().EndsWith("(lb)"));
+      if (binding.role == Role::Toggle)
+        assert(column->GetRenderer()->GetMode() == wxDATAVIEW_CELL_ACTIVATABLE);
+      else
+        assert(column->GetRenderer()->GetMode() == wxDATAVIEW_CELL_INERT);
+    }
+  }
+}
+
 int main(int argc, char **argv) {
   if (!wxEntryStart(argc, argv) || !wxTheApp->CallOnInit())
     return 77;
@@ -216,6 +242,7 @@ int main(int argc, char **argv) {
   CheckPreferenceMigration();
   CheckSupportExports(frame);
   CheckTransforms(frame);
+  CheckSchemaColumns(frame);
   delete frame;
   wxTheApp->OnExit();
   wxEntryCleanup();

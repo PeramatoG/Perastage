@@ -19,6 +19,7 @@
 #include "supporttablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "scene_table_properties.h"
 #include "localized_unit_labels.h"
 #include "colorfulrenderers.h"
 #include "columnutils.h"
@@ -443,44 +444,11 @@ SupportTablePanel::~SupportTablePanel() {
 }
 
 void SupportTablePanel::InitializeTable() {
-  DataViewSortProfiles::ConfigureSupport(*store);
   const auto distanceUnit = ResolveDistanceUnitSystem();
   const auto weightUnit = ResolveWeightUnitSystem();
-  const wxString distanceSuffix =
-      wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-  const wxString weightSuffix =
-      wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  columnLabels = {
-      _("Support ID"),
-      _("Name"),
-      _("Type"),
-      _("Function"),
-      _("Motor"),
-      _("Dummy Preset"),
-      _("Layer"),
-      _("Hang Pos"),
-      ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix),
-      ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix),
-      ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix),
-      _("Roll (X)"),
-      _("Pitch (Y)"),
-      _("Yaw (Z)"),
-      ui::LocalizedLabelWithUnit(_("Chain Length"), distanceSuffix),
-      ui::LocalizedLabelWithUnit(_("Capacity"), weightSuffix),
-      ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix),
-      ui::LocalizedLabelWithUnit(_("Load"), weightSuffix)};
-  std::vector<int> widths = {70, 150, 120, 120, 130, 150, 100, 120, 80,
-                             80, 80,  80,  80,  80,  110, 110, 100, 100};
-  if (columnLabels.size() != TableColumnIndices::Count<SupportColumn>() ||
-      widths.size() != TableColumnIndices::Count<SupportColumn>())
-    return;
-  for (size_t i = 0; i < columnLabels.size(); ++i)
-    table->AppendColumn(new wxDataViewColumn(
-        columnLabels[i],
-        new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT, wxALIGN_LEFT), i,
-        widths[i], wxALIGN_LEFT,
-        wxDATAVIEW_COL_RESIZABLE | wxDATAVIEW_COL_SORTABLE));
-  ColumnUtils::EnforceMinColumnWidth(table);
+  columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Supports, distanceUnit, weightUnit);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Supports, columnLabels);
+  DataViewSortProfiles::ConfigureSupport(*store);
 }
 
 void SupportTablePanel::ReloadData() {
@@ -488,18 +456,7 @@ void SupportTablePanel::ReloadData() {
     deferredSelectionGuard->NotifyContentChanged();
   const auto distanceUnit = ResolveDistanceUnitSystem();
   const auto weightUnit = ResolveWeightUnitSystem();
-  const wxString distanceSuffix =
-      wxString::FromUTF8(Units::DistanceUnitSuffix(distanceUnit));
-  const wxString weightSuffix =
-      wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
-  columnLabels[ColumnIndex(SupportColumn::PositionX)] = ui::LocalizedLabelWithUnit(_("Pos X"), distanceSuffix);
-  columnLabels[ColumnIndex(SupportColumn::PositionY)] = ui::LocalizedLabelWithUnit(_("Pos Y"), distanceSuffix);
-  columnLabels[ColumnIndex(SupportColumn::PositionZ)] = ui::LocalizedLabelWithUnit(_("Pos Z"), distanceSuffix);
-  columnLabels[ColumnIndex(SupportColumn::ChainLength)] =
-      ui::LocalizedLabelWithUnit(_("Chain Length"), distanceSuffix);
-  columnLabels[ColumnIndex(SupportColumn::Capacity)] = ui::LocalizedLabelWithUnit(_("Capacity"), weightSuffix);
-  columnLabels[ColumnIndex(SupportColumn::Weight)] = ui::LocalizedLabelWithUnit(_("Weight"), weightSuffix);
-  columnLabels[ColumnIndex(SupportColumn::Load)] = ui::LocalizedLabelWithUnit(_("Load"), weightSuffix);
+  columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Supports, distanceUnit, weightUnit);
   ColumnUtils::SetModelTitles(*table, columnLabels);
 
   wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
@@ -546,7 +503,9 @@ void SupportTablePanel::ReloadData() {
     wxVector<wxVariant> row;
 
     row.push_back(wxVariant(supportId));
-    wxString name = wxString::FromUTF8(support.name);
+    const auto cells = gui::scene_tables::FormatCommonCells(
+        perastage::query::ProjectRow(support), distanceUnit);
+    const wxString &name = cells.name;
     wxString type = wxString::FromUTF8(support.function);
     support.hoistDataSource = NormalizeHoistDataSource(support.hoistDataSource);
     support.motorNameSource = ResolveHoistFieldDataSource(
@@ -574,13 +533,7 @@ void SupportTablePanel::ReloadData() {
                          : wxString::FromUTF8(support.layer);
     wxString posName = wxString::FromUTF8(support.positionName);
 
-    auto posArr = support.transform.o;
-    wxString posX = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-        posArr[0], distanceUnit, Units::ValueFormatContext::Table));
-    wxString posY = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-        posArr[1], distanceUnit, Units::ValueFormatContext::Table));
-    wxString posZ = wxString::FromUTF8(Units::FormatDistanceFromMillimeters(
-        posArr[2], distanceUnit, Units::ValueFormatContext::Table));
+    const auto &[posX, posY, posZ] = cells.position;
 
     auto euler = MatrixUtils::MatrixToEuler(support.transform);
     wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
@@ -850,6 +803,25 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
     if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
     value = dlg.GetValue().Trim(true).Trim(false);
+  }
+
+  {
+    auto &config = guiConfigServices->LegacyConfigManager();
+    const auto edit = gui::scene_tables::EditPropertyCell(
+        config, *table, identityIndex, selections, perastage::tables::Id::Supports,
+        col, value, ResolveDistanceUnitSystem(), "edit support");
+    using gui::scene_tables::CellEdit;
+    if (edit.status == CellEdit::Changed) {
+      RestoreTableSelection(selectedUuids);
+      if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->ShowSupportSummary();
+      if (RiggingPanel::Instance())
+        RiggingPanel::Instance()->RefreshData();
+      gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
+          this, gui::sceneviewrefresh::SceneUpdateScope::Full);
+    }
+    if (edit.status != CellEdit::Specialized)
+      return;
   }
 
   const bool numericCol = IsNumericColumn(*namedColumn);

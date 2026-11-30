@@ -1,5 +1,6 @@
 #include "colorstore.h"
 #include "dataview_sort_profiles.h"
+#include "fixturetable/fixture_table_columns.h"
 
 #include <cassert>
 

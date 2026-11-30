@@ -39,6 +39,7 @@
 #include "consolepanel.h"
 #include "fixturetablepanel.h"
 #include "supporttablepanel.h"
+#include "scene_table_columns.h"
 #include "layouttextutils.h"
 #include "layout_image_export.h"
 #include "layouts/PageOutputMapping.h"
@@ -530,19 +531,19 @@ void MainWindow::OnPrintTable(wxCommandEvent &WXUNUSED(event)) {
 
   std::vector<PrintableTableChoice> tableChoices;
   if (fixturePanel)
-    tableChoices.push_back({_("Fixtures"), fixturePanel->GetTableCtrl(),
+    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::Fixtures), fixturePanel->GetTableCtrl(),
                             &fixturePanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Fixtures});
   if (trussPanel)
-    tableChoices.push_back({_("Trusses"), trussPanel->GetTableCtrl(),
+    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::Trusses), trussPanel->GetTableCtrl(),
                             &trussPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Trusses});
   if (supportPanel)
-    tableChoices.push_back({_("Supports"), supportPanel->GetTableCtrl(),
+    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::Supports), supportPanel->GetTableCtrl(),
                             &supportPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Supports});
   if (sceneObjPanel)
-    tableChoices.push_back({_("Objects"), sceneObjPanel->GetTableCtrl(),
+    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::SceneObjects), sceneObjPanel->GetTableCtrl(),
                             &sceneObjPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::SceneObjects});
   if (tableChoices.empty())

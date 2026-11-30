@@ -58,6 +58,7 @@
 #include "gdtfdictionary.h"
 #include "gdtfloader.h"
 #include "supporttablepanel.h"
+#include "scene_table_columns.h"
 #include "layoutviewerpanel.h"
 #include "mvrexporter.h"
 #include "mvr_export_result_dialog.h"
@@ -906,10 +907,10 @@ void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
     labels.Add(label);
     choices.push_back({panel->GetTableCtrl(), &panel->GetModelColumnTitles(), type});
   };
-  addTable(fixturePanel, _("Fixtures"), TablePrinter::TableType::Fixtures);
-  addTable(trussPanel, _("Trusses"), TablePrinter::TableType::Trusses);
-  addTable(supportPanel, _("Supports"), TablePrinter::TableType::Supports);
-  addTable(sceneObjPanel, _("Objects"), TablePrinter::TableType::SceneObjects);
+  addTable(fixturePanel, gui::scene_tables::Title(perastage::tables::Id::Fixtures), TablePrinter::TableType::Fixtures);
+  addTable(trussPanel, gui::scene_tables::Title(perastage::tables::Id::Trusses), TablePrinter::TableType::Trusses);
+  addTable(supportPanel, gui::scene_tables::Title(perastage::tables::Id::Supports), TablePrinter::TableType::Supports);
+  addTable(sceneObjPanel, gui::scene_tables::Title(perastage::tables::Id::SceneObjects), TablePrinter::TableType::SceneObjects);
   if (choices.empty())
     return;
 

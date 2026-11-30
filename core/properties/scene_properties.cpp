@@ -1,0 +1,225 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
+#include "properties/scene_properties.h"
+
+#include "layer_identity.h"
+#include "matrixutils.h"
+#include "mvrscene.h"
+
+#include <algorithm>
+#include <cmath>
+#include <type_traits>
+
+namespace perastage::query {
+namespace {
+using scene_identity::ObjectKind;
+constexpr unsigned Mask(ObjectKind kind) { return 1u << static_cast<unsigned>(kind); }
+constexpr auto F = Mask(ObjectKind::Fixture), T = Mask(ObjectKind::Truss),
+               S = Mask(ObjectKind::Support), O = Mask(ObjectKind::SceneObject),
+               G = Mask(ObjectKind::Group), L = 1u << 8;
+constexpr auto sceneRows = F | T | S | O;
+using VT = ValueType;
+using D = Dimension;
+using C = Category;
+using P = Origin;
+using A = Access;
+
+constexpr PropertyDescriptor Provided(PropertyDescriptor property) {
+  property.readSource = ReadSource::Provider;
+  return property;
+}
+
+constexpr PropertyDescriptor kProperties[] = {
+    {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows, false, {}, true},
+    {"fixture.id", "Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::Specialized, F},
+    Provided({"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
+    Provided({"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S}),
+    {"support.type", "Type", VT::Text, D::None, C::Identity, P::Mvr, A::Specialized, S},
+    Provided({"hoist.function", "Function", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
+    Provided({"hoist.motor", "Motor", VT::Text, D::None, C::Identity, P::Project | P::Gdtf, A::Specialized, S}),
+    Provided({"hoist.dummy_preset", "Dummy Preset", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
+    {"layer.reference", "Layer", VT::Reference, D::None,
+     C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Layer},
+    {"position.reference", "Hang Pos", VT::Reference, D::None,
+     C::Organization, P::Mvr, A::Specialized, F | T | S, true, OrganizationKind::Position},
+    {"group.reference", "Group", VT::Reference, D::None,
+     C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Group},
+    {"layer.name", "Layer", VT::Text, D::None, C::Organization, P::Mvr, A::Specialized, L},
+    {"layer.color", "Color", VT::Color, D::None, C::Appearance, P::Project, A::Specialized, L, true},
+    Provided({"layer.visible", "Visible", VT::Boolean, D::None, C::Appearance, P::Session, A::Session, L}),
+    Provided({"dmx.universe", "Universe", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true}),
+    Provided({"dmx.channel", "Channel", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true}),
+    {"dmx.mode", "Mode", VT::Text, D::None, C::Patch, P::Mvr, A::Specialized, F | S},
+    Provided({"dmx.footprint", "Ch Count", VT::Integer, D::None, C::Patch, P::Gdtf, A::Specialized, F, true}),
+    Provided({"resource.gdtf", "Model file", VT::Text, D::None, C::Resource, P::Mvr, A::Specialized, F | S, true}),
+    Provided({"resource.model", "Model File", VT::Text, D::None,
+              C::Resource, P::Mvr | P::Computed, A::Specialized, T | O, true}),
+    {"transform.position.x", "Pos X", VT::Number, D::Distance,
+     C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
+    {"transform.position.y", "Pos Y", VT::Number, D::Distance,
+     C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
+    {"transform.position.z", "Pos Z", VT::Number, D::Distance,
+     C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
+    {"transform.rotation.roll", "Roll (X)", VT::Number, D::Angle,
+     C::Transform, P::Computed, A::Specialized, sceneRows},
+    {"transform.rotation.pitch", "Pitch (Y)", VT::Number, D::Angle,
+     C::Transform, P::Computed, A::Specialized, sceneRows},
+    {"transform.rotation.yaw", "Yaw (Z)", VT::Number, D::Angle,
+     C::Transform, P::Computed, A::Specialized, sceneRows},
+    Provided({"electrical.power", "Power (W)", VT::Number, D::Power,
+              C::Physical, P::Gdtf | P::Project, A::Specialized, F, true}),
+    Provided({"physical.weight", "Weight", VT::Number, D::Mass,
+              C::Physical, P::Gdtf | P::Project, A::Specialized, F | T | S, true}),
+    Provided({"physical.length", "Length", VT::Number, D::Distance,
+              C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true}),
+    Provided({"physical.width", "Width", VT::Number, D::Distance,
+              C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true}),
+    Provided({"physical.height", "Height", VT::Number, D::Distance,
+              C::Physical, P::Gdtf | P::Project | P::Computed, A::Specialized, T, true}),
+    Provided({"rigging.capacity", "Capacity", VT::Number, D::Mass,
+              C::Physical, P::Project | P::Gdtf, A::Specialized, S, true}),
+    Provided({"rigging.load", "Load", VT::Number, D::Mass,
+              C::Physical, P::Project | P::Computed, A::Specialized, T | S, true}),
+    {"support.chain_length", "Chain Length", VT::Number, D::Distance,
+     C::Physical, P::Mvr, A::Specialized, S},
+    Provided({"fixture.category", "Category", VT::Text, D::None,
+              C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
+    Provided({"fixture.type_color", "Type Color", VT::Color, D::None,
+              C::Appearance, P::Project | P::Computed, A::Specialized, F}),
+    {"fixture.color_filter", "Color Filter", VT::Color, D::None,
+     C::Appearance, P::Mvr, A::Specialized, F, true},
+    Provided({"truss.manufacturer", "Manufacturer", VT::Text, D::None,
+              C::Identity, P::Gdtf | P::Project, A::Specialized, T}),
+    Provided({"truss.model", "Model", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, T}),
+};
+
+PropertyResult Number(double value) {
+  return std::isfinite(value) ? PropertyResult{PropertyStatus::Value, value}
+                              : PropertyResult{PropertyStatus::Invalid};
+}
+
+PropertyResult Reference(const MvrScene &scene, OrganizationKind kind,
+                         const std::string &uuid, const std::string &legacy = {}) {
+  if (kind == OrganizationKind::Layer) {
+    if (const auto *layer = layerdomain::FindLayer(scene, uuid))
+      return {PropertyStatus::Value, ReferenceValue{{kind, uuid}, layer->name}};
+  } else if (kind == OrganizationKind::Position) {
+    if (auto it = scene.positions.find(uuid); it != scene.positions.end())
+      return {PropertyStatus::Value, ReferenceValue{{kind, uuid}, it->second}};
+  } else if (auto it = scene.groupObjects.find(uuid); it != scene.groupObjects.end()) {
+    return {PropertyStatus::Value, ReferenceValue{{kind, uuid}, it->second.name}};
+  }
+  return {PropertyStatus::Missing, {}, legacy};
+}
+
+template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
+                                              const Entity &row, std::string_view id) {
+  if (id == "layer.reference")
+    return Reference(scene, OrganizationKind::Layer, row.layerUuid, row.layer);
+  if (id == "group.reference")
+    return Reference(scene, OrganizationKind::Group, row.parentGroupUuid);
+  if constexpr (!std::is_same_v<Entity, GroupObject>) {
+    const auto view = ProjectRow(row);
+    if (id == "object.name")
+      return {PropertyStatus::Value, std::string(view.name)};
+    if (const auto axis = TranslationAxis(id))
+      return Number(view.worldTransform.o[*axis]);
+    if (id.starts_with("transform.rotation.")) {
+      const auto angles = MatrixUtils::MatrixToEuler(view.worldTransform);
+      return Number(angles[id.ends_with("roll") ? 2 : id.ends_with("pitch") ? 1 : 0]);
+    }
+  }
+  if constexpr (std::is_same_v<Entity, Fixture>) {
+    if (id == "fixture.id")
+      return {PropertyStatus::Value, static_cast<std::int64_t>(row.fixtureId)};
+    if (id == "fixture.color_filter")
+      return {row.mvrFixtureColorHex.empty() ? PropertyStatus::Missing : PropertyStatus::Value,
+              row.mvrFixtureColorHex};
+  }
+  if constexpr (std::is_same_v<Entity, Fixture> || std::is_same_v<Entity, Truss> ||
+                std::is_same_v<Entity, Support>) {
+    if (id == "position.reference")
+      return Reference(scene, OrganizationKind::Position, row.position, row.positionName);
+  }
+  if constexpr (std::is_same_v<Entity, Support>) {
+    if (id == "support.type")
+      return {PropertyStatus::Value, row.function};
+    if (id == "support.chain_length")
+      return Number(row.chainLength);
+  }
+  if constexpr (std::is_same_v<Entity, Fixture> || std::is_same_v<Entity, Support>) {
+    if (id == "dmx.mode")
+      return {PropertyStatus::Value, row.gdtfMode};
+  }
+  return {PropertyStatus::Unsupported};
+}
+} // namespace
+
+std::span<const PropertyDescriptor> Properties() { return kProperties; }
+
+const PropertyDescriptor *FindProperty(std::string_view id) {
+  const auto found = std::find_if(Properties().begin(), Properties().end(),
+                                  [id](const auto &p) { return p.id == id; });
+  return found == Properties().end() ? nullptr : &*found;
+}
+
+std::optional<int> TranslationAxis(std::string_view id) {
+  if (id == "transform.position.x") return 0;
+  if (id == "transform.position.y") return 1;
+  if (id == "transform.position.z") return 2;
+  return std::nullopt;
+}
+
+SceneRow ProjectRow(const Fixture &row) { return {row.instanceName, row.transform}; }
+SceneRow ProjectRow(const Truss &row) { return {row.name, row.transform}; }
+SceneRow ProjectRow(const Support &row) { return {row.name, row.transform}; }
+SceneRow ProjectRow(const SceneObject &row) { return {row.name, row.transform}; }
+
+PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity,
+                            std::string_view property) {
+  const auto *definition = FindProperty(property);
+  if (!definition)
+    return {PropertyStatus::UnknownProperty};
+  if (const auto *ref = std::get_if<OrganizationReference>(&entity)) {
+    if (ref->kind != OrganizationKind::Layer)
+      return {PropertyStatus::NotApplicable};
+    const auto it = scene.layers.find(ref->uuid);
+    if (it == scene.layers.end())
+      return {PropertyStatus::EntityNotFound};
+    if (!(definition->kinds & L))
+      return {PropertyStatus::NotApplicable};
+    if (definition->readSource == ReadSource::Provider)
+      return {PropertyStatus::Unsupported};
+    if (property == "layer.name")
+      return {PropertyStatus::Value, it->second.name};
+    if (property == "layer.color")
+      return {it->second.color.empty() ? PropertyStatus::Missing : PropertyStatus::Value,
+              it->second.color};
+    return {PropertyStatus::Unsupported};
+  }
+
+  const auto &ref = std::get<scene_identity::ObjectReference>(entity);
+  const auto read = [&](const auto &rows) -> PropertyResult {
+    const auto it = rows.find(ref.uuid);
+    if (it == rows.end()) {
+      const bool known = scene.fixtures.contains(ref.uuid) || scene.trusses.contains(ref.uuid) ||
+                         scene.supports.contains(ref.uuid) || scene.sceneObjects.contains(ref.uuid) ||
+                         scene.groupObjects.contains(ref.uuid) || scene.layers.contains(ref.uuid) ||
+                         scene.positions.contains(ref.uuid);
+      return {known ? PropertyStatus::KindMismatch : PropertyStatus::EntityNotFound};
+    }
+    if (!(definition->kinds & Mask(ref.kind)))
+      return {PropertyStatus::NotApplicable};
+    if (definition->readSource == ReadSource::Provider)
+      return {PropertyStatus::Unsupported};
+    return ReadRow(scene, it->second, property);
+  };
+  switch (ref.kind) {
+  case ObjectKind::Fixture: return read(scene.fixtures);
+  case ObjectKind::Truss: return read(scene.trusses);
+  case ObjectKind::Support: return read(scene.supports);
+  case ObjectKind::SceneObject: return read(scene.sceneObjects);
+  case ObjectKind::Group: return read(scene.groupObjects);
+  }
+  return {PropertyStatus::NotApplicable};
+}
+} // namespace perastage::query

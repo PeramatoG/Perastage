@@ -35,6 +35,7 @@
 #include "consolepanel.h"
 #include "fixturetablepanel.h"
 #include "supporttablepanel.h"
+#include "scene_table_columns.h"
 #include "inspection/inspector_workspace_panel.h"
 #include "layout2dviewdialog.h"
 #include "preference_draft.h"
@@ -326,22 +327,22 @@ void MainWindow::SetupLayout() {
   fixturePanel = new FixtureTablePanel(
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);
   FixtureTablePanel::SetInstance(fixturePanel);
-  notebook->AddPage(fixturePanel, _("Fixtures"));
+  notebook->AddPage(fixturePanel, gui::scene_tables::Title(perastage::tables::Id::Fixtures));
 
   trussPanel = new TrussTablePanel(
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);
   TrussTablePanel::SetInstance(trussPanel);
-  notebook->AddPage(trussPanel, _("Trusses"));
+  notebook->AddPage(trussPanel, gui::scene_tables::Title(perastage::tables::Id::Trusses));
 
   supportPanel = new SupportTablePanel(
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);
   SupportTablePanel::SetInstance(supportPanel);
-  notebook->AddPage(supportPanel, _("Supports"));
+  notebook->AddPage(supportPanel, gui::scene_tables::Title(perastage::tables::Id::Supports));
 
   sceneObjPanel = new SceneObjectTablePanel(
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);
   SceneObjectTablePanel::SetInstance(sceneObjPanel);
-  notebook->AddPage(sceneObjPanel, _("Objects"));
+  notebook->AddPage(sceneObjPanel, gui::scene_tables::Title(perastage::tables::Id::SceneObjects));
 
   // Add notebook on the left so the viewport can occupy
   // the remaining (and larger) central area
@@ -376,7 +377,7 @@ void MainWindow::SetupLayout() {
   LayerPanel::SetInstance(layerPanel);
   auiManager->AddPane(layerPanel, wxAuiPaneInfo()
                                       .Name("LayerPanel")
-                                      .Caption(_("Layers"))
+                                      .Caption(gui::scene_tables::Title(perastage::tables::Id::Layers))
                                       .Right()
                                       .Layer(1)
                                       .Row(0)
