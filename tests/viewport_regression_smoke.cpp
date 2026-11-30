@@ -15,14 +15,17 @@
 #include "configmanager.h"
 #include "columnutils.h"
 #include "columnselectiondialog.h"
+#include "../gui/consolepanel.h"
 #include "fixture_label_editor.h"
 #include "fixturetablepanel.h"
 #include "mainwindow.h"
 #include "mainwindow/ids/mainwindow_command_ids.h"
 #include "summarypanel.h"
+#include "sceneobjecttablepanel.h"
 #include "supporttablepanel.h"
 #include "tableprinter.h"
 #include "tables/model_columns.h"
+#include "trusstablepanel.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 #include "startup_profile.h"
@@ -133,6 +136,30 @@ void CheckViewer3DPaintContext(Viewer3DPanel &panel) {
   Require(actual == probe, "3D paint modified another OpenGL context");
 }
 
+template <class Column>
+void ActivateTextCell(wxDataViewListCtrl &table, Column field, const wxString &value) {
+  auto *column = ColumnUtils::FindModelColumn(table, static_cast<int>(field));
+  wxDataViewItemArray items;
+  table.GetSelections(items);
+  Require(column && !items.empty(), "Could not activate a scene property cell");
+
+  auto accepted = std::make_shared<bool>(false);
+  wxTheApp->CallAfter([accepted, value] {
+    for (auto *window : wxTopLevelWindows) {
+      auto *dialog = dynamic_cast<wxTextEntryDialog *>(window);
+      if (dialog && dialog->IsModal()) {
+        dialog->SetValue(value);
+        *accepted = true;
+        dialog->EndModal(wxID_OK);
+        break;
+      }
+    }
+  });
+  wxDataViewEvent event(wxEVT_DATAVIEW_ITEM_ACTIVATED, &table, column, items[0]);
+  table.GetEventHandler()->ProcessEvent(event);
+  Require(*accepted, "Scene property editor did not present its input dialog");
+}
+
 void CheckSupportTableAndSummary(ConfigManager &cfg) {
   Support generic;
   generic.uuid = "11111111-1111-4111-8111-111111111112";
@@ -202,34 +229,13 @@ void CheckSupportTableAndSummary(ConfigManager &cfg) {
   fixturelessSupport.transform.o = {123.456f, 7.f, 8.f};
   panel->ReloadData();
   panel->SelectByUuid({generic.uuid, hoist.uuid}, false);
-  auto *table = panel->GetTableCtrl();
+  auto &table = *panel->GetTableCtrl();
   using Column = SupportTableColumns::Column;
-  const auto activate = [&](Column field, const wxString &value) {
-    bool accepted = false;
-    wxTheApp->CallAfter([&] {
-      for (auto *window : wxTopLevelWindows) {
-        auto *dialog = dynamic_cast<wxTextEntryDialog *>(window);
-        if (dialog && dialog->IsModal()) {
-          dialog->SetValue(value);
-          accepted = true;
-          dialog->EndModal(wxID_OK);
-          break;
-        }
-      }
-    });
-    auto *column = ColumnUtils::FindModelColumn(*table, static_cast<int>(field));
-    wxDataViewItemArray items;
-    table->GetSelections(items);
-    Require(column && !items.empty(), "Could not activate a Support property cell");
-    wxDataViewEvent event(wxEVT_DATAVIEW_ITEM_ACTIVATED, table, column, items[0]);
-    table->GetEventHandler()->ProcessEvent(event);
-    Require(accepted, "Support property editor did not present its input dialog");
-  };
-  activate(Column::Name, "Typed Support");
+  ActivateTextCell(table, Column::Name, "Typed Support");
   Require(cfg.GetScene().supports.at(generic.uuid).name == "Typed Support" &&
               cfg.GetScene().supports.at(hoist.uuid).name == "Typed Support",
           "Bulk Support name edit missed its UUID targets");
-  activate(Column::PositionX, "++0.001");
+  ActivateTextCell(table, Column::PositionX, "++0.001");
   const auto world = cfg.GetScene().supports.at(generic.uuid).transform.o;
   Require(std::abs(world[0] - 124.456f) < 0.001f && world[1] == 7.f && world[2] == 8.f,
           "Relative Support position edit lost precision or touched other axes");
@@ -240,6 +246,60 @@ void CheckSupportTableAndSummary(ConfigManager &cfg) {
   cfg.Redo();
   Require(cfg.GetScene().supports.at(generic.uuid).transform.o == world,
           "Redo did not restore the typed edit");
+}
+
+void CheckOtherSceneTableEdits(ConfigManager &cfg) {
+  const std::string trussUuid = "11111111-1111-4111-8111-111111111114";
+  const std::string objectUuid = "11111111-1111-4111-8111-111111111115";
+  auto &scene = cfg.GetScene();
+  scene.trusses[trussUuid].uuid = trussUuid;
+  scene.sceneObjects[objectUuid].uuid = objectUuid;
+  const std::array original{123.456f, 7.f, 8.f};
+  scene.fixtures.at(fixtureUuid).transform.o = original;
+  scene.trusses.at(trussUuid).transform.o = original;
+  scene.sceneObjects.at(objectUuid).transform.o = original;
+
+  const auto edit = [&]<class Column>(auto &panel, const std::string &uuid,
+                                       Column name, Column x, const wxString &value) {
+    panel.ReloadData();
+    panel.SelectByUuid({uuid}, false);
+    auto &table = *panel.GetTableCtrl();
+    ActivateTextCell(table, name, value);
+    ActivateTextCell(table, x, "++0.001");
+    const auto settled = cfg.CaptureDirtyState().revision;
+    ActivateTextCell(table, x, "++0");
+    Require(cfg.CaptureDirtyState().revision == settled, "Zero delta created history");
+  };
+  using FixtureColumn = FixtureTableColumns::Column;
+  using TrussColumn = TrussTableColumns::Column;
+  using ObjectColumn = SceneObjectTableColumns::Column;
+  edit(*FixtureTablePanel::Instance(), fixtureUuid, FixtureColumn::Name,
+       FixtureColumn::PositionX, "Typed Fixture");
+  edit(*TrussTablePanel::Instance(), trussUuid, TrussColumn::Name,
+       TrussColumn::PositionX, "Typed Truss");
+  edit(*SceneObjectTablePanel::Instance(), objectUuid, ObjectColumn::Name,
+       ObjectColumn::PositionX, "Typed Object");
+  auto shifted = original;
+  shifted[0] += 1.f;
+  const auto &fixture = scene.fixtures.at(fixtureUuid);
+  const auto &truss = scene.trusses.at(trussUuid);
+  const auto &object = scene.sceneObjects.at(objectUuid);
+  Require(fixture.instanceName == "Typed Fixture" && fixture.transform.o == shifted,
+          "Fixture name or exact translation was not applied");
+  Require(truss.name == "Typed Truss" && truss.transform.o == shifted,
+          "Truss name or exact translation was not applied");
+  Require(object.name == "Typed Object" && object.transform.o == shifted,
+          "Scene Object name or exact translation was not applied");
+
+  wxString log;
+  for (auto *child : ConsolePanel::Instance()->GetChildren()) {
+    if (auto *field = dynamic_cast<wxTextCtrl *>(child); field && !field->IsEditable()) {
+      log = field->GetValue();
+      break;
+    }
+  }
+  Require(log.Contains("Updated fixture Typed Fixture") && log.Contains("Updated truss Typed Truss"),
+          "Typed edits lost the existing console feedback");
 }
 }
 class ViewportSmoke : public wxApp {
@@ -618,6 +678,7 @@ public:
         CheckLayoutTextEditorFontSelection(*frame_);
         Require(Pixels().size() == 600*600*4, "Viewport capture failed after reload");
         CheckSupportTableAndSummary(cfg);
+        CheckOtherSceneTableEdits(cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

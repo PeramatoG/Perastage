@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 17:06+0100\n"
+"POT-Creation-Date: 2026-11-30 17:30+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -241,7 +241,7 @@ msgid "Trusses"
 msgstr "Structures"
 
 #: core/tables/table_schema.cpp:183 gui/riggingpanel.cpp:191
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:154
+#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:181
 msgid "Supports"
 msgstr "Supports"
 
@@ -1645,18 +1645,18 @@ msgstr "Sélectionner un calque"
 msgid "Edit value:"
 msgstr "Modifier la valeur :"
 
-#: gui/fixturetablepanel.cpp:1012 gui/fixturetablepanel.cpp:1017
+#: gui/fixturetablepanel.cpp:1013 gui/fixturetablepanel.cpp:1018
 #: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:522
 #: gui/sceneobjecttablepanel.cpp:527 gui/supporttablepanel.cpp:869
-#: gui/supporttablepanel.cpp:874 gui/trusstablepanel.cpp:698
-#: gui/trusstablepanel.cpp:703
+#: gui/supporttablepanel.cpp:874 gui/trusstablepanel.cpp:706
+#: gui/trusstablepanel.cpp:711
 msgid "Invalid numeric value"
 msgstr "Valeur numérique invalide"
 
-#: gui/fixturetablepanel.cpp:1012 gui/fixturetablepanel.cpp:1017
-#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1030
-#: gui/fixturetablepanel.cpp:1038 gui/fixturetablepanel.cpp:1044
-#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
+#: gui/fixturetablepanel.cpp:1013 gui/fixturetablepanel.cpp:1018
+#: gui/fixturetablepanel.cpp:1025 gui/fixturetablepanel.cpp:1031
+#: gui/fixturetablepanel.cpp:1039 gui/fixturetablepanel.cpp:1045
+#: gui/fixturetablepanel.cpp:1081 gui/fixturetablepanel.cpp:1088
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
@@ -1676,22 +1676,22 @@ msgstr "Valeur numérique invalide"
 #: gui/sceneobjecttablepanel.cpp:527 gui/sceneobjecttablepanel.cpp:533
 #: gui/sceneobjecttablepanel.cpp:540 gui/supporttablepanel.cpp:869
 #: gui/supporttablepanel.cpp:874 gui/supporttablepanel.cpp:880
-#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:698
-#: gui/trusstablepanel.cpp:703 gui/trusstablepanel.cpp:709
-#: gui/trusstablepanel.cpp:716
+#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:706
+#: gui/trusstablepanel.cpp:711 gui/trusstablepanel.cpp:717
+#: gui/trusstablepanel.cpp:724
 msgid "Error"
 msgstr "Erreur"
 
-#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1038
-#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
+#: gui/fixturetablepanel.cpp:1025 gui/fixturetablepanel.cpp:1039
+#: gui/fixturetablepanel.cpp:1081 gui/fixturetablepanel.cpp:1088
 #: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:533
 #: gui/sceneobjecttablepanel.cpp:540 gui/supporttablepanel.cpp:880
-#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:709
-#: gui/trusstablepanel.cpp:716
+#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:717
+#: gui/trusstablepanel.cpp:724
 msgid "Invalid value"
 msgstr "Valeur invalide"
 
-#: gui/fixturetablepanel.cpp:1030 gui/fixturetablepanel.cpp:1044
+#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1045
 msgid "Channel out of range (1-512)"
 msgstr "Canal hors plage (1-512)"
 
@@ -6704,7 +6704,7 @@ msgstr "Préparation des symboles de projecteur : %s - %s - %zu en attente"
 msgid "Loading Perastage..."
 msgstr "Chargement de Perastage…"
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:175
+#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:202
 msgid "Unspecified support function"
 msgstr "Fonction du support non précisée"
 

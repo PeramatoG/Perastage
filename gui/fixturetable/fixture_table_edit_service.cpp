@@ -701,10 +701,19 @@ void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
   const auto result = ApplyPropertyEdits(scene, edits, [&] {
     PushUndoIfNeeded(adapter, tracking);
   });
-  for (const auto &target : result.affected)
-    TrackUpdatedFixture(scene.fixtures.at(target.uuid), tracking, logChanges);
+  if (logChanges)
+    LogUpdatedFixtures(scene, result.affected);
+}
 
-  AppendChangeLogIfNeeded(tracking, logChanges);
+void LogUpdatedFixtures(
+    const MvrScene &scene,
+    std::span<const perastage::scene_identity::ObjectReference> affected) {
+  SceneUpdateTracking tracking;
+  for (const auto &target : affected) {
+    if (const auto found = scene.fixtures.find(target.uuid); found != scene.fixtures.end())
+      TrackUpdatedFixture(found->second, tracking, true);
+  }
+  AppendChangeLogIfNeeded(tracking, true);
 }
 
 } // namespace FixtureTableEditService

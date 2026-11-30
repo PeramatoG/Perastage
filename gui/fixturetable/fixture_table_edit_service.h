@@ -1,7 +1,9 @@
 #pragma once
 
 #include "mvrscene.h"
+#include "scene_object_identity.h"
 #include "units/units.h"
+#include <span>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -65,5 +67,9 @@ void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,
                       const std::vector<int> &selectedRows,
                       bool logChanges = true);
+
+void LogUpdatedFixtures(
+    const MvrScene &scene,
+    std::span<const perastage::scene_identity::ObjectReference> affected);
 
 } // namespace FixtureTableEditService

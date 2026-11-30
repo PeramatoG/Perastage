@@ -16,10 +16,14 @@ CommonCells FormatCommonCells(const perastage::query::SceneRow &row,
                               Units::DistanceUnitSystem distance);
 
 enum class CellEdit { Specialized, Rejected, Unchanged, Changed };
-CellEdit EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table,
-                          const StableDataViewIdentityIndex &identity,
-                          const wxDataViewItemArray &selection,
-                          perastage::tables::Id tableId, int modelColumn,
-                          const wxString &input, Units::DistanceUnitSystem units,
-                          const char *undoLabel, bool handleName = true);
+struct CellEditResult {
+  CellEdit status;
+  std::vector<perastage::scene_identity::ObjectReference> affected{};
+};
+CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table,
+                                const StableDataViewIdentityIndex &identity,
+                                const wxDataViewItemArray &selection,
+                                perastage::tables::Id tableId, int modelColumn,
+                                const wxString &input, Units::DistanceUnitSystem units,
+                                const char *undoLabel, bool handleName = true);
 } // namespace gui::scene_tables

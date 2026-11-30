@@ -102,25 +102,25 @@ CommonCells FormatCommonCells(const perastage::query::SceneRow &row,
            FormatPosition(row.worldTransform.o[2], distance)}};
 }
 
-CellEdit EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table,
-                          const StableDataViewIdentityIndex &identity,
-                          const wxDataViewItemArray &selection,
-                          perastage::tables::Id tableId, int modelColumn,
-                          const wxString &input, Units::DistanceUnitSystem units,
-                          const char *undoLabel, bool handleName) {
+CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table,
+                                const StableDataViewIdentityIndex &identity,
+                                const wxDataViewItemArray &selection,
+                                perastage::tables::Id tableId, int modelColumn,
+                                const wxString &input, Units::DistanceUnitSystem units,
+                                const char *undoLabel, bool handleName) {
   const auto &schema = tables::GetSchema(tableId);
   const auto *column = tables::FindModelColumn(schema, modelColumn);
   const auto kind = EntityKind(schema.row);
   if (!column || !kind || column->edit != tables::Edit::Direct)
-    return CellEdit::Specialized;
+    return {CellEdit::Specialized};
   const bool rename = std::string_view(column->property) == "object.name";
   if (rename && !handleName)
-    return CellEdit::Specialized;
+    return {CellEdit::Specialized};
 
   const auto reject = [&] {
     wxMessageBox(rename ? _("Invalid value") : _("Invalid numeric value"),
                  _("Error"), wxOK | wxICON_ERROR, &table);
-    return CellEdit::Rejected;
+    return CellEditResult{CellEdit::Rejected};
   };
   const auto distance = rename ? std::optional<DistanceInput>{} : ParseDistanceInput(input);
   if (!rename && !distance)
@@ -153,13 +153,13 @@ CellEdit EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table,
   GuiProjectMutationHost host(config);
   command::ExecutionContext context{scene, selected, host};
   std::unique_ptr<command::MutationTransaction> transaction;
-  const auto result = query::ApplyPropertyEdits(scene, edits, [&] {
+  auto result = query::ApplyPropertyEdits(scene, edits, [&] {
     transaction = std::make_unique<command::MutationTransaction>(context);
   });
   if (result.status != PropertyStatus::Value)
     return reject();
   if (!transaction)
-    return CellEdit::Unchanged;
+    return {CellEdit::Unchanged};
 
   for (const auto &target : result.affected) {
     const auto row = identity.ModelRowForUuid(target.uuid);
@@ -171,6 +171,6 @@ CellEdit EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table,
     table.SetValue(value, *row, modelColumn);
   }
   transaction->Commit({true, false}, undoLabel);
-  return CellEdit::Changed;
+  return {CellEdit::Changed, std::move(result.affected)};
 }
 } // namespace gui::scene_tables

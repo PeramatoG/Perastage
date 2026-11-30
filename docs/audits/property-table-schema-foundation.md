@@ -60,7 +60,8 @@ before the direct-edit batch is applied. The property service validates
 types, ranges, duplicate targets and entity existence before invoking the
 transaction owner. Truss, Support, Object and Fixture translation use the
 existing `MutationTransaction` and `GuiProjectMutationHost`; fixture ordered
-naming keeps the existing adapter, undo and logging. The exact world transform
+naming keeps the existing adapter and undo. Fixture and Truss changes use their
+existing console messages for the affected UUIDs. The exact world transform
 operation updates parent-local data while retaining unrelated axes and the
 matrix basis. Existing geometry, rigging, summary and Layout publication paths
 continue to run after committed changes.
@@ -99,7 +100,8 @@ schema evolution, typed values, duplicate reference names, atomic validation,
 world/local transforms and one borrowed projection per row at 100, 1,000
 and 10,000 rows. `TableIdentitySafety` checks native column construction,
 unit headings and compatibility of export with visually hidden or reordered
-columns. The native viewport smoke exercises Support editing, undo and redo,
+columns. The native viewport smoke exercises Name and translation in all four
+scene tables, the Fixture and Truss console messages, Support undo and redo,
 and the legacy export cancellation path. Timing output from the projection
 test is informational and has no CI threshold. Linux native verification
 and the GitHub Debug matrix are recorded in the pull request.

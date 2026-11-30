@@ -956,13 +956,14 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     auto &config = guiConfigServices->LegacyConfigManager();
     const auto edit = gui::scene_tables::EditPropertyCell(
         config, *table, identityIndex, selections, perastage::tables::Id::Fixtures,
-        col, value, Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system")), "edit fixtures", false);
+        col, value, Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system")), "edit fixture", false);
     using gui::scene_tables::CellEdit;
-    if (edit == CellEdit::Changed) {
+    if (edit.status == CellEdit::Changed) {
+      FixtureTableEditService::LogUpdatedFixtures(config.GetScene(), edit.affected);
       RestoreTableSelection(selectedUuids);
       RefreshViewersForFixtureUpdate(UpdateTypeForColumn(col));
     }
-    if (edit != CellEdit::Specialized)
+    if (edit.status != CellEdit::Specialized)
       return;
   }
 

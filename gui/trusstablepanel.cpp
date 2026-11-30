@@ -642,7 +642,15 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         config, *table, identityIndex, selections, perastage::tables::Id::Trusses,
         col, value, ResolveDistanceUnitSystem(), "edit truss");
     using gui::scene_tables::CellEdit;
-    if (edit == CellEdit::Changed) {
+    if (edit.status == CellEdit::Changed) {
+      std::vector<std::pair<std::string, std::string>> updates;
+      updates.reserve(edit.affected.size());
+      const auto &trusses = config.GetScene().trusses;
+      for (const auto &target : edit.affected) {
+        if (const auto found = trusses.find(target.uuid); found != trusses.end())
+          updates.emplace_back(found->second.name, found->second.uuid);
+      }
+      AppendTrussUpdateLog(updates, true);
       RestoreTableSelection(selectedUuids);
       if (SummaryPanel::Instance() && IsActivePage())
         SummaryPanel::Instance()->ShowTrussSummary();
@@ -651,7 +659,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
       gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
           this, gui::sceneviewrefresh::SceneUpdateScope::Full);
     }
-    if (edit != CellEdit::Specialized)
+    if (edit.status != CellEdit::Specialized)
       return;
   }
 

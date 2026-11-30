@@ -811,7 +811,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
         config, *table, identityIndex, selections, perastage::tables::Id::Supports,
         col, value, ResolveDistanceUnitSystem(), "edit support");
     using gui::scene_tables::CellEdit;
-    if (edit == CellEdit::Changed) {
+    if (edit.status == CellEdit::Changed) {
       RestoreTableSelection(selectedUuids);
       if (SummaryPanel::Instance())
         SummaryPanel::Instance()->ShowSupportSummary();
@@ -820,7 +820,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
       gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
           this, gui::sceneviewrefresh::SceneUpdateScope::Full);
     }
-    if (edit != CellEdit::Specialized)
+    if (edit.status != CellEdit::Specialized)
       return;
   }
 
