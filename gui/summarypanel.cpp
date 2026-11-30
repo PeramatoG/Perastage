@@ -122,7 +122,8 @@ void SummaryPanel::UpdatePaneCaption(const wxString& suffix) {
 }
 
 void SummaryPanel::ShowSummary(
-    const std::vector<std::pair<std::string, int>> &items) {
+    const std::vector<std::pair<std::string, int>> &items,
+    const wxString &emptyLabel) {
   if (!table || !store)
     return;
     EnsureColumnsForMode(SummaryMode::Generic);
@@ -130,7 +131,7 @@ void SummaryPanel::ShowSummary(
     for (const auto& [name, count] : items) {
         wxVector<wxVariant> row;
         row.push_back(wxString::Format("%d", count));
-        row.push_back(wxString::FromUTF8(name));
+        row.push_back(name.empty() ? emptyLabel : wxString::FromUTF8(name));
         store->AppendItem(row);
     }
 }
@@ -179,21 +180,17 @@ void SummaryPanel::ShowTrussSummary() {
     ShowSummary(items);
 }
 
-void SummaryPanel::ShowHoistSummary() {
-    UpdatePaneCaption(_("Hoists"));
-  if (!table)
-    return;
-
-    std::map<std::string, int> hoistCounts;
-    const auto& supports = (*visibilityConfigManager).GetScene().supports;
-    for (const auto& [uuid, support] : supports) {
-        std::string type = support.function.empty() ? "Hoist" : support.function;
-        hoistCounts[type]++;
-    }
-  std::vector<std::pair<std::string, int>> hoistItems(hoistCounts.begin(),
-                                                      hoistCounts.end());
-
-    ShowSummary(hoistItems);
+void SummaryPanel::ShowSupportSummary() {
+    UpdatePaneCaption(_("Supports"));
+    if (!table || !store)
+        return;
+    std::map<std::string, int> counts;
+    const auto &supports = visibilityConfigManager->GetScene().supports;
+    for (const auto &[uuid, support] : supports)
+        ++counts[support.function];
+    const std::vector<std::pair<std::string, int>> items(counts.begin(),
+                                                        counts.end());
+    ShowSummary(items, _("Unspecified support function"));
 }
 
 void SummaryPanel::ShowSceneObjectSummary() {

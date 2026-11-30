@@ -75,7 +75,7 @@ expected_routes = {
     "ID_Tools_ExportTruss": "OnExportTruss",
     "ID_Tools_ExportSceneObject": "OnExportSceneObject",
     "ID_Tools_AutoPatch": "OnAutoPatch", "ID_Tools_AutoColor": "OnAutoColor",
-    "ID_Tools_ConvertToHoist": "OnConvertToHoist",
+    "ID_Tools_ConvertToHoist": "OnConvertToSupport",
     "ID_Tools_ConvertSceneObjectsToTruss": "OnConvertSceneObjectsToTruss",
     "ID_Tools_GenerateFixtureSymbols": "OnGenerateFixtureSymbols",
     "ID_Tools_AssignSelectedFixtureCategory": "OnAssignSelectedFixtureCategory",

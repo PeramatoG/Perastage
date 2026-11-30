@@ -37,17 +37,17 @@ namespace gui { class DataViewDeferredSelectionGuard; }
 
 class IGuiConfigServices;
 
-class HoistTablePanel : public wxPanel {
+class SupportTablePanel : public wxPanel {
 public:
-  explicit HoistTablePanel(
+  explicit SupportTablePanel(
       wxWindow *parent, IGuiConfigServices *services = nullptr,
       gui::InitialPopulationPolicy populationPolicy =
           gui::InitialPopulationPolicy::Immediate);
-  ~HoistTablePanel();
+  ~SupportTablePanel();
 
   void ReloadData();
-  void HighlightHoist(const std::string &uuid);
-  void HighlightHoist(const std::string &uuid,
+  void HighlightSupport(const std::string &uuid);
+  void HighlightSupport(const std::string &uuid,
                       const std::vector<std::string> &relatedUuids);
   void ClearSelection();
   std::vector<std::string> GetSelectedUuids() const;
@@ -59,8 +59,8 @@ public:
   wxDataViewListCtrl *GetTableCtrl() const { return table; }
     const std::vector<wxString> &GetModelColumnTitles() const { return columnLabels; }
 
-  static HoistTablePanel *Instance();
-  static void SetInstance(HoistTablePanel *panel);
+  static SupportTablePanel *Instance();
+  static void SetInstance(SupportTablePanel *panel);
 
   void UpdateSceneData(bool logChanges = true, int editedColumn = -1);
 
@@ -77,7 +77,7 @@ private:
   wxUIntPtr nextRowKey = 1;
   wxString activeHoverTooltip;
   bool dragSelecting = false;
-  ui::MouseCaptureOwner mouseCapture{*this, "HoistTablePanel"};
+  ui::MouseCaptureOwner mouseCapture{*this, "SupportTablePanel"};
   gui::DataViewRowDrag rowDrag;
   IGuiConfigServices *guiConfigServices = nullptr;
     std::unique_ptr<gui::DataViewDeferredSelectionGuard> deferredSelectionGuard;

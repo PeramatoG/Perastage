@@ -42,7 +42,7 @@ Closing the application pauses viewport work before asking whether to save. **Ca
 
 ### Selection & Movement
 
-Choose which object types move their containing root group during mouse, Console and Magnet transforms. Grouped trusses move their group by default; fixtures, supports/hoists and scene objects move independently. Direct group selection moves the group. Table edits affect only the edited object.
+Choose which object types move their containing root group during mouse, Console and Magnet transforms. Grouped trusses move their group by default; fixtures, supports and scene objects move independently. Direct group selection moves the group. Table edits affect only the edited object.
 
 **Show anchor references while moving or inserting elements** displays compatible Magnet anchors during movement or insertion. These guides are not scene or export content. Changing movement preferences does not change the project's hierarchy or mark it as edited.
 

@@ -1,6 +1,6 @@
 #include "table_transform_edit.h"
 #include "layer_identity.h"
-#include "hoist_table_edit_service.h"
+#include "support_table_edit_service.h"
 
 #include "matrixutils.h"
 #include "scene_node_operations.h"
@@ -13,13 +13,13 @@
 #include <optional>
 #include <wx/dataview.h>
 
-namespace HoistTableEditService {
+namespace SupportTableEditService {
 namespace {
 
-using HoistColumn = HoistTableColumns::Column;
+using SupportColumn = SupportTableColumns::Column;
 
-// Converts a hoist column to its stable model index.
-constexpr int ColumnIndex(HoistColumn column) {
+// Converts a support column to its stable model index.
+constexpr int ColumnIndex(SupportColumn column) {
   return TableColumnIndices::ToIndex(column);
 }
 
@@ -89,19 +89,19 @@ FindFixtureDefaults(const MvrScene &scene, const Support &support) {
 
 } // namespace
 
-// Applies committed hoist table rows to their UUID-matched scene supports.
+// Applies committed support table rows to their UUID-matched scene supports.
 Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
   Result result;
   if (!request.table)
     return result;
 
-  const auto reads = [&](HoistColumn column) {
+  const auto reads = [&](SupportColumn column) {
     return request.editedColumn == wxNOT_FOUND ||
            request.editedColumn == ColumnIndex(column);
   };
-  const bool editMotorData = reads(HoistColumn::Motor) ||
-      reads(HoistColumn::Function) || reads(HoistColumn::Capacity) ||
-      reads(HoistColumn::Weight);
+  const bool editMotorData = reads(SupportColumn::Motor) ||
+      reads(SupportColumn::Function) || reads(SupportColumn::Capacity) ||
+      reads(SupportColumn::Weight);
 
   auto &scene = adapter.GetScene();
   const auto distanceUnit = adapter.GetDistanceUnitSystem();
@@ -123,17 +123,17 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
     const Support old = it->second;
     Support next = old;
     wxVariant value;
-    const auto readText = [&](HoistColumn column) {
+    const auto readText = [&](SupportColumn column) {
       request.table->GetValue(value, row, ColumnIndex(column));
       return std::string(value.GetString().ToUTF8());
     };
 
-    if (reads(HoistColumn::Name))
-      next.name = readText(HoistColumn::Name);
-    if (reads(HoistColumn::Type))
-      next.function = readText(HoistColumn::Type);
-    if (reads(HoistColumn::DummyPreset)) {
-      next.dummyPreset = readText(HoistColumn::DummyPreset);
+    if (reads(SupportColumn::Name))
+      next.name = readText(SupportColumn::Name);
+    if (reads(SupportColumn::Type))
+      next.function = readText(SupportColumn::Type);
+    if (reads(SupportColumn::DummyPreset)) {
+      next.dummyPreset = readText(SupportColumn::DummyPreset);
       if (next.dummyPreset.empty()) {
         next.dummyProfileId.clear();
       } else if (old.dummyPreset != next.dummyPreset || old.dummyProfileId.empty()) {
@@ -141,26 +141,26 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
         next.dummyProfileId = profile ? profile->id : "";
       }
     }
-    if (reads(HoistColumn::Layer))
-      layerdomain::PrepareLayerEdit(scene, next, readText(HoistColumn::Layer));
-    if (reads(HoistColumn::HangPosition))
-      next.positionName = readText(HoistColumn::HangPosition);
+    if (reads(SupportColumn::Layer))
+      layerdomain::PrepareLayerEdit(scene, next, readText(SupportColumn::Layer));
+    if (reads(SupportColumn::HangPosition))
+      next.positionName = readText(SupportColumn::HangPosition);
 
-    next.transform = gui::ReadTableTransform<HoistColumn>(
+    next.transform = gui::ReadTableTransform<SupportColumn>(
         *request.table, row, old.transform, distanceUnit, request.editedColumn);
     const bool transformChanged = gui::TableTransformChanged(next.transform, old.transform);
 
-    if (reads(HoistColumn::ChainLength)) {
+    if (reads(SupportColumn::ChainLength)) {
       double chainLength;
-      if (wxString::FromUTF8(readText(HoistColumn::ChainLength)).ToDouble(&chainLength) &&
+      if (wxString::FromUTF8(readText(SupportColumn::ChainLength)).ToDouble(&chainLength) &&
           std::isfinite(chainLength) && chainLength >= 0 &&
           chainLength <= std::numeric_limits<float>::max())
         next.chainLength = static_cast<float>(chainLength);
     }
 
-    if (reads(HoistColumn::Load)) {
+    if (reads(SupportColumn::Load)) {
       if (const auto parsed = Units::ParseWeightToKilograms(
-              readText(HoistColumn::Load), weightUnit)) {
+              readText(SupportColumn::Load), weightUnit)) {
         next.loadKg = static_cast<float>(*parsed);
         const auto automatic = request.pendingAutomaticLoadByUuid.find(old.uuid);
         if (automatic != request.pendingAutomaticLoadByUuid.end()) {
@@ -177,7 +177,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
     if (editMotorData) {
       const auto oldEffective = ResolveEffectiveSupportData(
           old, FindPresetDefaults(adapter, old), FindFixtureDefaults(scene, old));
-      const auto readWeight = [&](HoistColumn column, float effectiveValue,
+      const auto readWeight = [&](SupportColumn column, float effectiveValue,
                                   float originalValue, std::string &source,
                                   float &target) {
         if (!reads(column))
@@ -194,22 +194,22 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
         else
           MarkNumericFieldManualIfEdited(target, effectiveValue, source, originalValue, target);
       };
-      readWeight(HoistColumn::Capacity, oldEffective.capacityKg, old.capacityKg,
+      readWeight(SupportColumn::Capacity, oldEffective.capacityKg, old.capacityKg,
                  next.capacitySource, next.capacityKg);
-      readWeight(HoistColumn::Weight, oldEffective.weightKg, old.weightKg,
+      readWeight(SupportColumn::Weight, oldEffective.weightKg, old.weightKg,
                  next.weightSource, next.weightKg);
 
-      if (reads(HoistColumn::Motor)) {
+      if (reads(SupportColumn::Motor)) {
         next.motorNameSource =
             ResolveHoistFieldDataSource(next.motorNameSource, next.hoistDataSource);
-        next.motorName = readText(HoistColumn::Motor);
+        next.motorName = readText(SupportColumn::Motor);
         MarkTextFieldManualIfEdited(next.motorName, oldEffective.motorName,
                                     next.motorNameSource, old.motorName, next.motorName);
       }
-      if (reads(HoistColumn::Function)) {
+      if (reads(SupportColumn::Function)) {
         next.hoistFunctionSource =
             ResolveHoistFieldDataSource(next.hoistFunctionSource, next.hoistDataSource);
-        next.hoistFunction = NormalizeHoistFunction(readText(HoistColumn::Function));
+        next.hoistFunction = NormalizeHoistFunction(readText(SupportColumn::Function));
         MarkTextFieldManualIfEdited(next.hoistFunction, oldEffective.hoistFunction,
                                     next.hoistFunctionSource, old.hoistFunction, next.hoistFunction);
       }
@@ -271,4 +271,4 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
   return result;
 }
 
-} // namespace HoistTableEditService
+} // namespace SupportTableEditService

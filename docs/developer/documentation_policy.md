@@ -88,7 +88,7 @@ Minimum glossary of terms that must remain untranslated:
 | --- | --- |
 | `Fixtures` | Tab/panel label. |
 | `Trusses` | Tab/panel label. |
-| `Hoists` | Tab/panel label. |
+| `Supports` | Tab/panel label. |
 | `Objects` | Tab/panel label. |
 | `Render style` | 3D Viewer context-menu entry. |
 | `Create from text` | Tools workflow entry. |

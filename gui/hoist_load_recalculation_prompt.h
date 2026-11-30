@@ -10,6 +10,6 @@ namespace HoistLoadRecalculationPrompt {
 
 bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
                     const std::unordered_set<std::string> &positionNames,
-                    bool reloadHoistTable = true);
+                    bool reloadSupportTable = true);
 
 } // namespace HoistLoadRecalculationPrompt

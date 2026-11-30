@@ -4,7 +4,7 @@ This reference page consolidates the most practical keyboard, mouse, and command
 
 ## Scene editing
 
-- `Ctrl+X`: cut the selected fixtures, trusses, hoists, and scene objects.
+- `Ctrl+X`: cut the selected fixtures, trusses, supports, and scene objects.
 - `Ctrl+C`: copy the selected scene elements.
 - `Ctrl+V`: paste copied scene elements into the current project.
 
@@ -28,7 +28,7 @@ keep their native text-editing behavior.
 | `Ctrl+Alt+D` / `Ctrl+Shift+D` | Distribute fixtures on truss / between points |
 | `P` / `R` | Focus Console and prefill `pos ` / `rot ` outside editable widgets |
 | `F` | Focus Console and prefill `fixture ` (outside editable widgets) |
-| `1 / 2 / 3 / 4` | Switch to Fixtures / Trusses / Hoists / Objects |
+| `1 / 2 / 3 / 4` | Switch to Fixtures / Trusses / Supports / Objects |
 
 ## Viewer shortcuts
 

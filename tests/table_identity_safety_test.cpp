@@ -120,6 +120,68 @@ void CheckPreferenceMigration() {
       TableColumnIndices::ToIndex(Column::Weight)}));
 }
 
+void CheckSupportExports(wxWindow *parent) {
+  using namespace TablePrinter;
+  using Column = SupportTableColumns::Column;
+  constexpr auto index = TableColumnIndices::ToIndex<Column>;
+  const auto fields = ExportFields(TableType::Supports);
+  std::vector<wxString> titles;
+  wxVector<wxVariant> row;
+  for (const auto &field : fields) {
+    titles.emplace_back(field.legacyLabel);
+    row.push_back(wxVariant(wxString::FromUTF8(field.id)));
+  }
+  titles[index(Column::SupportId)] = "Support ID";
+  titles[index(Column::Capacity)] = "Capacity (lb)";
+
+  const std::vector<int> expected{index(Column::SupportId), index(Column::Type),
+      index(Column::ChainLength), index(Column::Function), index(Column::Motor),
+      index(Column::DummyPreset), index(Column::HangPosition), index(Column::Capacity)};
+  const auto selected = ResolveExportPreferences(TableType::Supports, titles,
+      {"hoist.id", "support.id", "ID del motor", "hoist.type", "Type",
+       "hoist.chain_length", "Longueur de chaîne", "hoist.function",
+       "hoist.motor", "hoist.dummy_preset", "position", "Capacidad (kg)",
+       "hoist.unknown", "height"});
+  assert(selected == expected);
+  for (const auto *oldId : {"Hoist ID", "ID del motor", "ID du palan",
+                            "Kettenzug-ID", "电动葫芦 ID", "id"}) {
+    assert(ResolveExportPreferences(TableType::Supports, titles, {oldId}) ==
+           std::vector<int>{index(Column::SupportId)});
+  }
+  assert(ResolveExportPreferences(TableType::Supports, titles,
+                                  {"position", "type", "height"}) ==
+         (std::vector<int>{index(Column::HangPosition), index(Column::Type)}));
+
+  std::vector<std::string> canonical;
+  for (int i : selected)
+    canonical.emplace_back(fields[i].id);
+  assert((canonical == std::vector<std::string>{
+      "support.id", "support.type", "support.chain_length", "hoist.function",
+      "hoist.motor", "hoist.dummy_preset", "position.name", "rigging.capacity"}));
+  assert(ResolveExportPreferences(TableType::Supports, titles, canonical) == selected);
+  auto ambiguous = titles;
+  ambiguous[index(Column::Name)] = "Old custom label";
+  ambiguous[index(Column::Motor)] = "Old custom label";
+  assert(ResolveExportPreferences(TableType::Supports, ambiguous,
+                                  {"Old custom label"}).empty());
+
+  auto *table = new wxDataViewListCtrl(parent, wxID_ANY);
+  for (unsigned i : {2, 0, 1})
+    table->AppendColumn(new wxDataViewColumn(titles[i], new wxDataViewTextRenderer, i));
+  for (unsigned i = 3; i < titles.size(); ++i)
+    table->AppendColumn(new wxDataViewColumn(titles[i], new wxDataViewTextRenderer, i));
+  table->AppendItem(row);
+  ColumnUtils::FindModelColumn(*table, index(Column::Type))->SetHidden(true);
+  const auto exported = DescribeExportColumns(titles, selected);
+  assert(exported.size() == selected.size() && exported.front().title == "Support ID");
+  for (std::size_t i = 0; i < exported.size(); ++i) {
+    wxVariant value;
+    table->GetValue(value, 0, exported[i].modelIndex);
+    assert(exported[i].title == titles[selected[i]]);
+    assert(value.GetString() == wxString::FromUTF8(canonical[i].c_str()));
+  }
+}
+
 void CheckTransforms(wxWindow *parent) {
   using Column = SceneObjectTableColumns::Column;
   auto *table = new wxDataViewListCtrl(parent, wxID_ANY);
@@ -152,6 +214,7 @@ int main(int argc, char **argv) {
   CheckColumnIdentity(frame);
   CheckSelectionIdentity(frame);
   CheckPreferenceMigration();
+  CheckSupportExports(frame);
   CheckTransforms(frame);
   delete frame;
   wxTheApp->OnExit();

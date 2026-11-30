@@ -28,7 +28,7 @@
 namespace Viewer2DSupportSelection {
 namespace {
 
-constexpr int kHoistHitRadiusPixels = 14;
+constexpr int kSupportHitRadiusPixels = 14;
 
 std::string NormalizeLayerName(const std::string &layer) {
   return layer.empty() ? std::string(layerdomain::DefaultLayerUuid()) : layer;
@@ -64,7 +64,7 @@ bool ProjectSupportCenter(const Support &support, int viewportHeight,
 }
 
 // Builds a hover label for a support using the configured display units.
-wxString BuildHoistLabel(const std::string &uuid, const Support &support) {
+wxString BuildSupportLabel(const std::string &uuid, const Support &support) {
   auto &cfg = ConfigManager::Get();
   const auto distanceUnitSystem =
       Units::ParseDistanceUnitSystem(cfg.GetValue("ui_distance_unit_system"));
@@ -91,7 +91,7 @@ wxString BuildHoistLabel(const std::string &uuid, const Support &support) {
 
 } // namespace
 
-bool FindHoistAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
+bool FindSupportAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
                             const MvrScene &scene,
                             const std::unordered_set<std::string> &hiddenLayers,
                             std::string &outUuid, wxPoint &outScreenPos,
@@ -109,7 +109,7 @@ bool FindHoistAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
     const int dx = projected.x - mouseX;
     const int dy = projected.y - mouseY;
     const int distanceSquared = dx * dx + dy * dy;
-    if (distanceSquared > kHoistHitRadiusPixels * kHoistHitRadiusPixels)
+    if (distanceSquared > kSupportHitRadiusPixels * kSupportHitRadiusPixels)
       continue;
     if (distanceSquared >= bestDistanceSquared)
       continue;
@@ -118,13 +118,13 @@ bool FindHoistAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
     bestDistanceSquared = distanceSquared;
     outUuid = uuid;
     outScreenPos = projected;
-    outLabel = BuildHoistLabel(uuid, support);
+    outLabel = BuildSupportLabel(uuid, support);
   }
   return found;
 }
 
 std::vector<std::string>
-GetHoistsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
+GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
                       int viewportHeight, const MvrScene &scene,
                       const std::unordered_set<std::string> &hiddenLayers) {
   const int minX = std::max(0, std::min(x1, x2));

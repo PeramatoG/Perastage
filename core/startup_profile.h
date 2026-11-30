@@ -43,7 +43,7 @@ struct Metrics {
   size_t viewer2DConstructions = 0;
   size_t fixtureReloads = 0;
   size_t trussReloads = 0;
-  size_t hoistReloads = 0;
+  size_t supportReloads = 0;
   size_t sceneObjectReloads = 0;
   size_t layerReloads = 0;
   size_t cacheDeepValidations = 0;

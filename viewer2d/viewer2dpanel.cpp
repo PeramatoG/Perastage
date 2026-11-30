@@ -60,7 +60,7 @@
 #include "../gui/viewport_scene_editing.h"
 #include "fixturetablepanel.h"
 #include "gl_state_guard.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "logger.h"
 #include "mainwindow.h"
 #include "performance_metrics.h"
@@ -1365,7 +1365,7 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
 
   overlays.Finish();
 
-  // Draw fixture/hoist labels after all overlays so they remain on top of
+  // Draw fixture/support labels after all overlays so they remain on top of
   // rulers and other scene elements. Scale with zoom so labels behave like
   // regular scene objects instead of remaining a constant screen size.
   if (framePlan.drawFixtureLabels) {
@@ -1866,10 +1866,10 @@ void Viewer2DPanel::FinalizeSelectionDrag() {
     TrussTablePanel::Instance()->SelectByUuid(selection, false);
   }
   if (!m_interaction.selection.supports.empty() &&
-      HoistTablePanel::Instance()) {
+      SupportTablePanel::Instance()) {
     auto selection = cfg.GetSelectedSupports();
-    HoistTablePanel::Instance()->ReloadData();
-    HoistTablePanel::Instance()->SelectByUuid(selection, false);
+    SupportTablePanel::Instance()->ReloadData();
+    SupportTablePanel::Instance()->SelectByUuid(selection, false);
   }
   if (!m_interaction.selection.sceneObjects.empty() &&
       SceneObjectTablePanel::Instance()) {
@@ -2183,7 +2183,7 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
     auto trusses = m_controller.GetTrussesInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
-    auto supports = Viewer2DSupportSelection::GetHoistsInScreenRect(
+    auto supports = Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
         cfg.GetHiddenLayers());
     auto sceneObjects = m_controller.GetSceneObjectsInScreenRect(
@@ -2228,11 +2228,11 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
       else
         TrussTablePanel::Instance()->SelectByUuid(trusses, false);
     }
-    if (HoistTablePanel::Instance()) {
+    if (SupportTablePanel::Instance()) {
       if (supports.empty())
-        HoistTablePanel::Instance()->ClearSelection();
+        SupportTablePanel::Instance()->ClearSelection();
       else
-        HoistTablePanel::Instance()->SelectByUuid(supports, false);
+        SupportTablePanel::Instance()->SelectByUuid(supports, false);
     }
     if (SceneObjectTablePanel::Instance()) {
       if (sceneObjects.empty())
@@ -2281,9 +2281,9 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
       TrussTablePanel::Instance()->ClearSelection();
     else
       TrussTablePanel::Instance()->SelectByUuid(selection, false);
-  } else if (HoistTablePanel::Instance() &&
-             HoistTablePanel::Instance()->IsActivePage()) {
-    auto selection = Viewer2DSupportSelection::GetHoistsInScreenRect(
+  } else if (SupportTablePanel::Instance() &&
+             SupportTablePanel::Instance()->IsActivePage()) {
+    auto selection = Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
         cfg.GetHiddenLayers());
     if (additive)
@@ -2296,9 +2296,9 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
         BuildViewerSelectionForTableSelection(cfg, selection, additive),
         additive ? BuildDirectSelection(cfg) : selection);
     if (selection.empty())
-      HoistTablePanel::Instance()->ClearSelection();
+      SupportTablePanel::Instance()->ClearSelection();
     else
-      HoistTablePanel::Instance()->SelectByUuid(selection, false);
+      SupportTablePanel::Instance()->SelectByUuid(selection, false);
   } else if (SceneObjectTablePanel::Instance() &&
              SceneObjectTablePanel::Instance()->IsActivePage()) {
     auto selection = m_controller.GetSceneObjectsInScreenRect(
@@ -2470,11 +2470,11 @@ bool Viewer2DPanel::ApplyHoverUuid(const std::string &newUuid,
                                   : std::string();
     TrussTablePanel::Instance()->HighlightTruss(value);
   }
-  if (HoistTablePanel::Instance()) {
-    const std::string value = HoistTablePanel::Instance()->IsActivePage()
+  if (SupportTablePanel::Instance()) {
+    const std::string value = SupportTablePanel::Instance()->IsActivePage()
                                   ? m_hoverUuid
                                   : std::string();
-    HoistTablePanel::Instance()->HighlightHoist(value);
+    SupportTablePanel::Instance()->HighlightSupport(value);
   }
   if (SceneObjectTablePanel::Instance()) {
     const std::string value = SceneObjectTablePanel::Instance()->IsActivePage()
@@ -2532,8 +2532,8 @@ void Viewer2DPanel::StorePickCache(PickQueryKind queryKind,
     case PickQueryKind::TrussLabel:
       queryName = "truss-label";
       break;
-    case PickQueryKind::HoistLabel:
-      queryName = "hoist-label";
+    case PickQueryKind::SupportLabel:
+      queryName = "support-label";
       break;
     case PickQueryKind::SceneObjectLabel:
       queryName = "scene-object-label";
@@ -2626,8 +2626,8 @@ bool Viewer2DPanel::TryResolvePickLabelWithCache(
                                          viewportWidth, viewportHeight, label,
                                          pos, &pickedUuid, clickSelection);
     break;
-  case PickQueryKind::HoistLabel:
-    found = Viewer2DSupportSelection::FindHoistAtScreenPoint(
+  case PickQueryKind::SupportLabel:
+    found = Viewer2DSupportSelection::FindSupportAtScreenPoint(
         framebufferPos.x, framebufferPos.y, viewportHeight,
         ConfigManager::Get().GetScene(), ConfigManager::Get().GetHiddenLayers(),
         pickedUuid, pos, label);
@@ -2666,8 +2666,8 @@ Viewer2DPanel::InteractionScope Viewer2DPanel::ResolveActiveTableScope() const {
   if (TrussTablePanel::Instance() &&
       TrussTablePanel::Instance()->IsActivePage())
     return InteractionScope::Truss;
-  if (HoistTablePanel::Instance() &&
-      HoistTablePanel::Instance()->IsActivePage())
+  if (SupportTablePanel::Instance() &&
+      SupportTablePanel::Instance()->IsActivePage())
     return InteractionScope::Support;
   if (SceneObjectTablePanel::Instance() &&
       SceneObjectTablePanel::Instance()->IsActivePage())
@@ -2754,8 +2754,8 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
       FixtureTablePanel::Instance()->ClearSelection();
     if (TrussTablePanel::Instance())
       TrussTablePanel::Instance()->ClearSelection();
-    if (HoistTablePanel::Instance())
-      HoistTablePanel::Instance()->ClearSelection();
+    if (SupportTablePanel::Instance())
+      SupportTablePanel::Instance()->ClearSelection();
     if (SceneObjectTablePanel::Instance())
       SceneObjectTablePanel::Instance()->ClearSelection();
     return changed;
@@ -2793,8 +2793,8 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
       cfg.SetSelectedSupports(selection);
       changed = true;
     }
-    if (HoistTablePanel::Instance())
-      HoistTablePanel::Instance()->SelectByUuid(selection, false);
+    if (SupportTablePanel::Instance())
+      SupportTablePanel::Instance()->SelectByUuid(selection, false);
     break;
   case SceneElementKind::SceneObject:
     selection = decision.selection.sceneObjects;
@@ -3508,9 +3508,9 @@ void Viewer2DPanel::OnMouseMove(wxMouseEvent &event) {
     m_pendingHoverScreenPos = pos;
     RequestRepaint();
 
-    const bool hoistActive = HoistTablePanel::Instance() &&
-                             HoistTablePanel::Instance()->IsActivePage();
-    if (hoistActive)
+    const bool supportActive = SupportTablePanel::Instance() &&
+                             SupportTablePanel::Instance()->IsActivePage();
+    if (supportActive)
       ScheduleHoverLabelRefresh(pos);
   }
 }

@@ -35,7 +35,7 @@ def main() -> None:
     )
     assert 'm_controller.SetSelectedUuids(expandedSelection, selection);' in panel
     assert 'RequestRepaint();' in panel
-    for table in ('fixturetablepanel', 'trusstablepanel', 'hoisttablepanel'):
+    for table in ('fixturetablepanel', 'trusstablepanel', 'supporttablepanel'):
         assert not re.search(r'else\s+if\s*\(Viewer2DPanel::Instance\(\)\)',
                              (ROOT / f'gui/{table}.cpp').read_text()), (
             'An initialized, hidden 3D viewport must not suppress 2D publication'
@@ -68,7 +68,7 @@ def main() -> None:
     for category, setter, panel in [
         ("fixtures", "SetSelectedFixtures", "fixturePanel"),
         ("trusses", "SetSelectedTrusses", "trussPanel"),
-        ("supports", "SetSelectedSupports", "hoistPanel"),
+        ("supports", "SetSelectedSupports", "supportPanel"),
         ("sceneObjects", "SetSelectedSceneObjects", "sceneObjPanel"),
     ]:
         assert f"selectionState.{setter}(selection.{category});" in atomic, category

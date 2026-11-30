@@ -13,10 +13,14 @@
 #include <wx/stdpaths.h>
 #include <wx/aui/aui.h>
 #include "configmanager.h"
+#include "columnselectiondialog.h"
 #include "fixture_label_editor.h"
 #include "fixturetablepanel.h"
 #include "mainwindow.h"
 #include "mainwindow/ids/mainwindow_command_ids.h"
+#include "summarypanel.h"
+#include "supporttablepanel.h"
+#include "tableprinter.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 #include "startup_profile.h"
@@ -28,6 +32,7 @@
 #include <cstdlib>
 #include <wx/dcscreen.h>
 #include <wx/dcmemory.h>
+#include <wx/notebook.h>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -123,6 +128,72 @@ void CheckViewer3DPaintContext(Viewer3DPanel &panel) {
   std::array<GLfloat, 4> actual{};
   glGetFloatv(GL_COLOR_CLEAR_VALUE, actual.data());
   Require(actual == probe, "3D paint modified another OpenGL context");
+}
+
+void CheckSupportTableAndSummary(ConfigManager &cfg) {
+  Support generic;
+  generic.uuid = "11111111-1111-4111-8111-111111111112";
+  generic.name = "Test support";
+  generic.function.clear();
+  Support hoist = generic;
+  hoist.uuid = "11111111-1111-4111-8111-111111111113";
+  hoist.name = "Test hoist";
+  hoist.function = "Hoist";
+  auto &supports = cfg.GetScene().supports;
+  supports.emplace(generic.uuid, generic);
+  supports.emplace(hoist.uuid, hoist);
+
+  auto *panel = SupportTablePanel::Instance();
+  Require(panel != nullptr, "Supports panel is missing");
+  auto *notebook = wxDynamicCast(panel->GetParent(), wxNotebook);
+  Require(notebook && notebook->GetPageCount() > 2 &&
+              notebook->GetPage(2) == panel &&
+              notebook->GetPageText(2) == wxGetTranslation("Supports"),
+          "Supports tab lost its existing position or label");
+  panel->ReloadData();
+  Require(panel->GetTableCtrl()->GetItemCount() == supports.size(),
+          "Supports table omitted a scene support");
+  panel->SelectByUuid({generic.uuid}, false);
+  Require(panel->GetSelectedUuids() == std::vector<std::string>{generic.uuid},
+          "Support with no motor metadata was not selectable by UUID");
+
+  auto *summary = SummaryPanel::Instance();
+  Require(summary != nullptr, "Support summary is missing");
+  summary->ShowSupportSummary();
+  wxDataViewListCtrl *summaryTable = nullptr;
+  for (auto *child : summary->GetChildren()) {
+    if ((summaryTable = wxDynamicCast(child, wxDataViewListCtrl)))
+      break;
+  }
+  Require(summaryTable && summaryTable->GetItemCount() == 2,
+          "Support summary combined distinct function groups");
+  Require(summaryTable->GetTextValue(0, 0) == "1" &&
+              summaryTable->GetTextValue(0, 1) ==
+                  wxGetTranslation("Unspecified support function") &&
+              summaryTable->GetTextValue(1, 0) == "1" &&
+              summaryTable->GetTextValue(1, 1) == "Hoist",
+          "Support summary misreported an unspecified or authored function");
+
+  const auto originalPreferences = cfg.GetSupportPrintColumns();
+  const std::vector<std::string> legacyPreferences{"hoist.id", "type"};
+  cfg.SetSupportPrintColumns(legacyPreferences);
+  bool cancelled = false;
+  wxTheApp->CallAfter([&] {
+    for (auto *window : wxTopLevelWindows) {
+      auto *dialog = dynamic_cast<ColumnSelectionDialog *>(window);
+      if (dialog && dialog->IsModal()) {
+        cancelled = true;
+        dialog->EndModal(wxID_CANCEL);
+        break;
+      }
+    }
+  });
+  TablePrinter::ExportCSV(wxGetTopLevelParent(panel), panel->GetTableCtrl(),
+                          TablePrinter::TableType::Supports, cfg,
+                          panel->GetModelColumnTitles());
+  Require(cancelled && cfg.GetSupportPrintColumns() == legacyPreferences,
+          "Cancelling Support export rewrote the saved column preferences");
+  cfg.SetSupportPrintColumns(originalPreferences);
 }
 }
 class ViewportSmoke : public wxApp {
@@ -500,6 +571,7 @@ public:
         CheckLayoutLabelCapture(*frame_,scratch);
         CheckLayoutTextEditorFontSelection(*frame_);
         Require(Pixels().size() == 600*600*4, "Viewport capture failed after reload");
+        CheckSupportTableAndSummary(cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

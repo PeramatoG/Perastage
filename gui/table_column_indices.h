@@ -80,9 +80,9 @@ enum class Column : int {
 };
 } // namespace TrussTableColumns
 
-namespace HoistTableColumns {
+namespace SupportTableColumns {
 enum class Column : int {
-  HoistId = 0,
+  SupportId = 0,
   Name,
   Type,
   Function,
@@ -102,17 +102,17 @@ enum class Column : int {
   Load,
   Count
 };
-} // namespace HoistTableColumns
+} // namespace SupportTableColumns
 
 namespace RiggingTableColumns {
 enum class Column : int {
   Position = 0,
   Fixtures,
   Trusses,
-  Hoists,
+  Supports,
   FixtureWeight,
   TrussWeight,
-  HoistWeight,
+  SupportWeight,
   ExtraWeight,
   TotalWeight,
   RoundedTotalWeight,

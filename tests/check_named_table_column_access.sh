@@ -9,7 +9,7 @@ readonly files=(
   gui/fixturetablepanel_patch_diagnostics.cpp
   gui/sceneobjecttablepanel.cpp
   gui/trusstablepanel.cpp
-  gui/hoisttablepanel.cpp
+  gui/supporttablepanel.cpp
   gui/riggingpanel.cpp
   gui/layerpanel.cpp
   gui/summarypanel.cpp

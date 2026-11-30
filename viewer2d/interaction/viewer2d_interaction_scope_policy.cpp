@@ -17,7 +17,7 @@ Viewer2DInteractionScopePolicy::ResolveHoverRoute(InteractionScope scope) {
   case InteractionScope::Truss:
     return {PickQueryKind::TrussLabel, true, false};
   case InteractionScope::Support:
-    return {PickQueryKind::HoistLabel, false, true};
+    return {PickQueryKind::SupportLabel, false, true};
   case InteractionScope::SceneObject:
     return {PickQueryKind::SceneObjectLabel, true, false};
   case InteractionScope::CrossTable:

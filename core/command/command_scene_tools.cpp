@@ -270,7 +270,7 @@ Result ExecuteFixtureToSupport(const FixtureToSupportCommand &command,
     result.outputs.push_back({"cleared_motor_reference_uuids", cleared});
     result.mutation = transaction.Commit(
         {true, !EqualSelection(selectionBefore, context.selection)},
-        "convert fixtures to hoists");
+        "convert fixtures to supports");
   } catch (const std::exception &error) {
     return ExecutionFailure(std::move(result), "scene.convert.fixture_failed",
                             std::string("Fixture conversion failed: ") +

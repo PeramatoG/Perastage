@@ -24,7 +24,7 @@ The active UI systems are stored in user config:
 - `ui_distance_unit_system`: `metric` or `imperial`
 - `ui_weight_unit_system`: `metric` or `imperial`
 
-These keys drive formatting/parsing in dialogs and tables (fixtures/trusses/hoists/objects, rider import fields, support labels, etc.).
+These keys drive formatting/parsing in dialogs and tables (fixtures/trusses/supports/objects, rider import fields, support labels, etc.).
 
 Truss Edit physical properties follow the same preferences: length, width, and height display with the active distance suffix (`m` or `ft`) and accept plain values in that unit system while preserving millimeters internally.
 

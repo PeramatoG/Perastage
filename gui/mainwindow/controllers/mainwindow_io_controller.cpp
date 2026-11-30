@@ -28,7 +28,7 @@
 #include "fixture_label_overrides.h"
 #include "fixturetablepanel.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layerpanel.h"
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
@@ -342,8 +342,8 @@ void MainWindowIoController::RefreshPanelsAfterMvrSceneChange(
     owner->fixturePanel->ReloadData();
   if (owner->trussPanel)
     owner->trussPanel->ReloadData();
-  if (owner->hoistPanel)
-    owner->hoistPanel->ReloadData();
+  if (owner->supportPanel)
+    owner->supportPanel->ReloadData();
   if (owner->sceneObjPanel)
     owner->sceneObjPanel->ReloadData();
   if (owner->viewportPanel) {
@@ -580,7 +580,7 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
     std::ostringstream summary;
     summary << "Merged " << pathUtf8 << " (" << mergeResult.fixturesAdded
             << " fixtures, " << mergeResult.trussesAdded << " trusses, "
-            << mergeResult.supportsAdded << " hoists, "
+            << mergeResult.supportsAdded << " supports, "
             << mergeResult.sceneObjectsAdded << " objects";
     if (mergeResult.nonObjectLookupConflictsResolved > 0)
       summary << ", " << mergeResult.nonObjectLookupConflictsResolved

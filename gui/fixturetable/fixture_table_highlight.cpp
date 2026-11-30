@@ -9,7 +9,7 @@
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 #include "trusstablepanel.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "sceneobjecttablepanel.h"
 #include <wx/utils.h>
 
@@ -72,7 +72,7 @@ void FixtureTablePanel::PreviewFixtureHover(const std::string &candidate) {
   }
   HighlightFixture(uuid, fixtures);
   if (auto *table = TrussTablePanel::Instance()) table->HighlightTruss({}, trusses);
-  if (auto *table = HoistTablePanel::Instance()) table->HighlightHoist({}, supports);
+  if (auto *table = SupportTablePanel::Instance()) table->HighlightSupport({}, supports);
   if (auto *table = SceneObjectTablePanel::Instance()) table->HighlightObject({}, objects);
   if (auto *viewer = Viewer2DPanel::Instance()) viewer->SetExternalHoverUuid(uuid);
   if (auto *viewer = Viewer3DPanel::Instance()) viewer->SetExternalHoverUuid(uuid);

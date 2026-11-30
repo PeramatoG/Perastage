@@ -21,5 +21,5 @@ bool ShowHangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxStr
 void ApplySharedHangPositionChanges(
     const HangPositionDialogResult &result, bool updateFixtures,
     const std::vector<unsigned int> &fixtureRows, bool updateTrusses,
-    const std::vector<unsigned int> &trussRows, bool updateHoists,
-    const std::vector<unsigned int> &hoistRows);
+    const std::vector<unsigned int> &trussRows, bool updateSupports,
+    const std::vector<unsigned int> &supportRows);

@@ -3,7 +3,7 @@
 #include "configmanager.h"
 #include "fixturetablepanel.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layoutviewerpanel.h"
 #include "scene_grouping.h"
 #include "sceneobjecttablepanel.h"
@@ -34,8 +34,8 @@ void MainWindow::RefreshAfterToolSelectionUpdate(
     fixturePanel->SelectByUuid(selection.fixtures, false);
   if (trussPanel)
     trussPanel->SelectByUuid(selection.trusses, false);
-  if (hoistPanel)
-    hoistPanel->SelectByUuid(selection.supports, false);
+  if (supportPanel)
+    supportPanel->SelectByUuid(selection.supports, false);
   if (sceneObjPanel)
     sceneObjPanel->SelectByUuid(selection.sceneObjects, false);
 

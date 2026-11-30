@@ -9,7 +9,7 @@ Utilisez **File → Import MVR...** et choisissez :
 
 Ouvrir directement un `.mvr` au démarrage ou par une association de fichiers prise en charge le charge comme nouveau projet. Annuler le choix d’import laisse le projet actuel inchangé.
 
-Vérifiez la scène importée en [2D/3D](views.md) et dans les tables Fixtures, Trusses, Hoists et Objects. Utilisez l’[Inspecteur](inspector.md) pour examiner une archive sans l’importer.
+Vérifiez la scène importée en [2D/3D](views.md) et dans les tables Fixtures, Trusses, Supports et Objects. Utilisez l’[Inspecteur](inspector.md) pour examiner une archive sans l’importer.
 
 ## Conflits de fusion
 

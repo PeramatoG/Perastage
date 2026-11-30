@@ -21,7 +21,7 @@
 #include "layerpanel.h"
 #include "configmanager.h"
 #include "guiconfigservices.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layer_service.h"
 #include "wx_text_utils.h"
 #include "fixturetablepanel.h"
@@ -380,8 +380,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
         TrussTablePanel::Instance()->ReloadData();
     if (SceneObjectTablePanel::Instance())
         SceneObjectTablePanel::Instance()->ReloadData();
-    if (HoistTablePanel::Instance())
-        HoistTablePanel::Instance()->ReloadData();
+    if (SupportTablePanel::Instance())
+        SupportTablePanel::Instance()->ReloadData();
     RefreshVisibleViewers();
 }
 
@@ -429,7 +429,7 @@ void LayerPanel::OnRenameLayer(wxDataViewEvent &evt) {
         TrussTablePanel::Instance()->ReloadData();
     if (SceneObjectTablePanel::Instance())
         SceneObjectTablePanel::Instance()->ReloadData();
-    if (HoistTablePanel::Instance())
-        HoistTablePanel::Instance()->ReloadData();
+    if (SupportTablePanel::Instance())
+        SupportTablePanel::Instance()->ReloadData();
     RefreshVisibleViewers();
 }

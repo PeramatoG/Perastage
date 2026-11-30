@@ -20,7 +20,7 @@ Use fixture definitions and local dictionaries, [search/download GDTFs](gdtf-dow
 
 ## Scene editing, tables, patch and grouping
 
-Edit fixtures, trusses, hoists and objects; review metadata and patch; organize layers and groups. Use table edits, continuous placement, Undo/Redo and the embedded [Console](shortcuts-and-command-bar.md).
+Edit fixtures, trusses, supports and objects; review metadata and patch; organize layers and groups. Use table edits, continuous placement, Undo/Redo and the embedded [Console](shortcuts-and-command-bar.md).
 
 ## Create from Text
 

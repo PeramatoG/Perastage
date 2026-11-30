@@ -6,7 +6,7 @@ Prüfen Sie mit 3D räumliche Beziehungen und Ausrichtungen, mit 2D Pläne, Posi
 
 Ziehen Sie in 3D zum Orbitieren, mit Umschalt oder mittlerer Maustaste zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Rechtsklick und **Render style** ändern die Darstellung, einschließlich Farben nach Typ, Ebene oder Universum.
 
-Ziehen Sie in 2D auf freier Fläche zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Wählen Sie Szenenelemente, um ihre Zeilen in Fixtures, Trusses, Hoists und Objects abzugleichen. Doppelklicken Sie eine Zelle innerhalb einer Mehrfachauswahl, um diese Spalte für die ausgewählten Zeilen zu bearbeiten.
+Ziehen Sie in 2D auf freier Fläche zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Wählen Sie Szenenelemente, um ihre Zeilen in Fixtures, Trusses, Supports und Objects abzugleichen. Doppelklicken Sie eine Zelle innerhalb einer Mehrfachauswahl, um diese Spalte für die ausgewählten Zeilen zu bearbeiten.
 
 ## Positionswerkzeug
 

@@ -34,7 +34,7 @@
 #include "logger.h"
 #include "consolepanel.h"
 #include "fixturetablepanel.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "inspection/inspector_workspace_panel.h"
 #include "layout2dviewdialog.h"
 #include "preference_draft.h"
@@ -333,10 +333,10 @@ void MainWindow::SetupLayout() {
   TrussTablePanel::SetInstance(trussPanel);
   notebook->AddPage(trussPanel, _("Trusses"));
 
-  hoistPanel = new HoistTablePanel(
+  supportPanel = new SupportTablePanel(
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);
-  HoistTablePanel::SetInstance(hoistPanel);
-  notebook->AddPage(hoistPanel, _("Hoists"));
+  SupportTablePanel::SetInstance(supportPanel);
+  notebook->AddPage(supportPanel, _("Supports"));
 
   sceneObjPanel = new SceneObjectTablePanel(
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);

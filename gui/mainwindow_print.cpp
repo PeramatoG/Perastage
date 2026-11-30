@@ -38,7 +38,7 @@
 #include "legendsymbolcapture.h"
 #include "consolepanel.h"
 #include "fixturetablepanel.h"
-#include "hoisttablepanel.h"
+#include "supporttablepanel.h"
 #include "layouttextutils.h"
 #include "layout_image_export.h"
 #include "layouts/PageOutputMapping.h"
@@ -537,9 +537,9 @@ void MainWindow::OnPrintTable(wxCommandEvent &WXUNUSED(event)) {
     tableChoices.push_back({_("Trusses"), trussPanel->GetTableCtrl(),
                             &trussPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Trusses});
-  if (hoistPanel)
-    tableChoices.push_back({_("Hoists"), hoistPanel->GetTableCtrl(),
-                            &hoistPanel->GetModelColumnTitles(),
+  if (supportPanel)
+    tableChoices.push_back({_("Supports"), supportPanel->GetTableCtrl(),
+                            &supportPanel->GetModelColumnTitles(),
                             TablePrinter::TableType::Supports});
   if (sceneObjPanel)
     tableChoices.push_back({_("Objects"), sceneObjPanel->GetTableCtrl(),

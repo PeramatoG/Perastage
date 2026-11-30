@@ -35,6 +35,6 @@ Les motifs utiles comprennent les quantités (`12 Spot`), lignes combinées (`8 
 
 L’éditeur suggère des mots-clés et des termes du dictionnaire local. Utilisez Haut/Bas pour naviguer, Entrée ou Tab pour accepter et Échap pour fermer les suggestions.
 
-Après création, vérifiez les tables Fixtures, Trusses, Hoists et Objects, les modes DMX et le patch. Contrôlez le placement en [2D et 3D](views.md), enregistrez le PSTG et [exportez en MVR](opening-mvr-files.md#exporter-mvr) si nécessaire.
+Après création, vérifiez les tables Fixtures, Trusses, Supports et Objects, les modes DMX et le patch. Contrôlez le placement en [2D et 3D](views.md), enregistrez le PSTG et [exportez en MVR](opening-mvr-files.md#exporter-mvr) si nécessaire.
 
 Les contrats détaillés d’analyse et de placement figurent dans les [règles texte-vers-scène](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/text_to_scene_rules.md).

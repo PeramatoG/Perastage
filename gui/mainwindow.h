@@ -42,7 +42,7 @@ class wxBusyInfo;
 class wxWindowDisabler;
 class FixtureTablePanel;
 class TrussTablePanel;
-class HoistTablePanel;
+class SupportTablePanel;
 class SceneObjectTablePanel;
 class Viewer3DPanel;
 class Viewer2DPanel;
@@ -154,7 +154,7 @@ private:
   wxNotebook *notebook = nullptr;
   FixtureTablePanel *fixturePanel = nullptr;
   TrussTablePanel *trussPanel = nullptr;
-  HoistTablePanel *hoistPanel = nullptr;
+  SupportTablePanel *supportPanel = nullptr;
   SceneObjectTablePanel *sceneObjPanel = nullptr;
   wxAuiManager *auiManager = nullptr;
   Viewer3DPanel *viewportPanel = nullptr;
@@ -227,7 +227,7 @@ private:
   void OnExportSceneObject(wxCommandEvent &event); // Export scene object model
   void OnAutoPatch(wxCommandEvent &event);         // Auto patch fixtures
   void OnAutoColor(wxCommandEvent &event);         // Auto assign colors
-  void OnConvertToHoist(wxCommandEvent &event);    // Convert fixtures to hoists
+  void OnConvertToSupport(wxCommandEvent &event);    // Convert fixtures to supports
   void OnConvertSceneObjectsToTruss(wxCommandEvent &event); // Convert scene objects to trusses
   void OnGenerateFixtureSymbols(wxCommandEvent &event); // Generate fixture symbols
   void OnAssignSelectedFixtureCategory(wxCommandEvent &event); // Debug category assignment

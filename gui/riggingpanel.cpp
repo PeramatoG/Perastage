@@ -83,8 +83,8 @@ wxString BuildRiggingTooltipForColumn(int modelColumn) {
     return "Fixture weight includes zero or missing values in this position.";
   case RiggingColumn::TrussWeight:
     return "Truss weight includes zero or missing values in this position.";
-  case RiggingColumn::HoistWeight:
-    return "Hoist weight includes zero or missing values in this position.";
+  case RiggingColumn::SupportWeight:
+    return _("Support weight includes zero or missing values in this position.");
   case RiggingColumn::ExtraWeight:
     return "Extra weight was auto-calculated and must be validated by the "
            "user.";
@@ -95,7 +95,7 @@ wxString BuildRiggingTooltipForColumn(int modelColumn) {
   case RiggingColumn::Position:
   case RiggingColumn::Fixtures:
   case RiggingColumn::Trusses:
-  case RiggingColumn::Hoists:
+  case RiggingColumn::Supports:
   case RiggingColumn::Count:
     return wxString();
   }
@@ -188,7 +188,7 @@ RiggingPanel::RiggingPanel(wxWindow *parent) : wxPanel(parent, wxID_ANY) {
   table->AppendTextColumn(_("Trusses"), wxDATAVIEW_CELL_INERT,
                           wxCOL_WIDTH_AUTOSIZE, wxALIGN_RIGHT,
                           wxDATAVIEW_COL_RESIZABLE);
-  table->AppendTextColumn(_("Hoists"), wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE,
+  table->AppendTextColumn(_("Supports"), wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE,
                           wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
   table->AppendTextColumn(ui::LocalizedLabelWithUnit(_("Fixture Weight"), weightSuffix),
                           wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE,
@@ -196,7 +196,7 @@ RiggingPanel::RiggingPanel(wxWindow *parent) : wxPanel(parent, wxID_ANY) {
   table->AppendTextColumn(ui::LocalizedLabelWithUnit(_("Truss Weight"), weightSuffix),
                           wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE,
                           wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
-  table->AppendTextColumn(ui::LocalizedLabelWithUnit(_("Hoists Weight"), weightSuffix),
+  table->AppendTextColumn(ui::LocalizedLabelWithUnit(_("Supports Weight"), weightSuffix),
                           wxDATAVIEW_CELL_INERT, wxCOL_WIDTH_AUTOSIZE,
                           wxALIGN_RIGHT, wxDATAVIEW_COL_RESIZABLE);
   table->AppendTextColumn(ui::LocalizedLabelWithUnit(_("Extra Weight"), weightSuffix),
@@ -238,15 +238,15 @@ void RiggingPanel::RefreshData() {
   struct Totals {
     int fixtures = 0;
     int trusses = 0;
-    int hoists = 0;
+    int supports = 0;
     float fixtureWeight = 0.0f;
     float trussWeight = 0.0f;
-    float hoistWeight = 0.0f;
+    float supportWeight = 0.0f;
     float extraWeight = 0.0f;
     bool hasAutoUnvalidatedExtraWeight = false;
     bool hasZeroWeightFixture = false;
     bool hasZeroWeightTruss = false;
-    bool hasZeroWeightHoist = false;
+    bool hasZeroWeightSupport = false;
   };
 
   std::map<std::string, Totals> rows;
@@ -259,7 +259,7 @@ void RiggingPanel::RefreshData() {
   };
   setWeightTitle(RiggingColumn::FixtureWeight, _("Fixture Weight"));
   setWeightTitle(RiggingColumn::TrussWeight, _("Truss Weight"));
-  setWeightTitle(RiggingColumn::HoistWeight, _("Hoists Weight"));
+  setWeightTitle(RiggingColumn::SupportWeight, _("Supports Weight"));
   setWeightTitle(RiggingColumn::ExtraWeight, _("Extra Weight"));
   setWeightTitle(RiggingColumn::TotalWeight, _("Total Weight"));
   setWeightTitle(RiggingColumn::RoundedTotalWeight, _("Rounded Total Weight +5%"));
@@ -291,10 +291,10 @@ void RiggingPanel::RefreshData() {
     std::string pos = support.positionName.empty() ? UNASSIGNED_POSITION
                                                    : support.positionName;
     auto &entry = rows[pos];
-    entry.hoists++;
+    entry.supports++;
     if (!gui::rigging::AccumulateValidPhysicalWeightKg(support.weightKg,
-                                                       entry.hoistWeight))
-      entry.hasZeroWeightHoist = true;
+                                                       entry.supportWeight))
+      entry.hasZeroWeightSupport = true;
   }
 
   for (auto &[position, totals] : rows) {
@@ -311,19 +311,19 @@ void RiggingPanel::RefreshData() {
   rowPositions.reserve(rows.size());
   for (const auto &[position, totals] : rows) {
     float totalWeight = totals.fixtureWeight + totals.trussWeight +
-                        totals.hoistWeight + totals.extraWeight;
+                        totals.supportWeight + totals.extraWeight;
     float roundedFivePercentIncrease = RoundUpToNextFiveKg(totalWeight);
     wxVector<wxVariant> row;
     row.push_back(wxString::FromUTF8(position));
     row.push_back(wxString::Format("%d", totals.fixtures));
     row.push_back(wxString::Format("%d", totals.trusses));
-    row.push_back(wxString::Format("%d", totals.hoists));
+    row.push_back(wxString::Format("%d", totals.supports));
     row.push_back(wxString::FromUTF8(Units::FormatWeightFromKilograms(
         totals.fixtureWeight, weightUnit, Units::ValueFormatContext::Table)));
     row.push_back(wxString::FromUTF8(Units::FormatWeightFromKilograms(
         totals.trussWeight, weightUnit, Units::ValueFormatContext::Table)));
     row.push_back(wxString::FromUTF8(Units::FormatWeightFromKilograms(
-        totals.hoistWeight, weightUnit, Units::ValueFormatContext::Table)));
+        totals.supportWeight, weightUnit, Units::ValueFormatContext::Table)));
     row.push_back(wxString::FromUTF8(Units::FormatWeightFromKilograms(
         totals.extraWeight, weightUnit, Units::ValueFormatContext::Table)));
     row.push_back(wxString::FromUTF8(Units::FormatWeightFromKilograms(
@@ -337,7 +337,7 @@ void RiggingPanel::RefreshData() {
 
     const bool fixtureWeightZero = totals.hasZeroWeightFixture;
     const bool trussWeightZero = totals.hasZeroWeightTruss;
-    const bool hoistWeightZero = totals.hasZeroWeightHoist;
+    const bool supportWeightZero = totals.hasZeroWeightSupport;
 
     if (fixtureWeightZero)
       store->SetCellTextColour(
@@ -345,15 +345,15 @@ void RiggingPanel::RefreshData() {
     if (trussWeightZero)
       store->SetCellTextColour(
           rowIndex, ColumnIndex(RiggingColumn::TrussWeight), *wxRED);
-    if (hoistWeightZero)
+    if (supportWeightZero)
       store->SetCellTextColour(
-          rowIndex, ColumnIndex(RiggingColumn::HoistWeight), *wxRED);
+          rowIndex, ColumnIndex(RiggingColumn::SupportWeight), *wxRED);
 
     if (totals.hasAutoUnvalidatedExtraWeight)
       store->SetCellTextColour(
           rowIndex, ColumnIndex(RiggingColumn::ExtraWeight), *wxRED);
 
-    if (fixtureWeightZero || trussWeightZero || hoistWeightZero) {
+    if (fixtureWeightZero || trussWeightZero || supportWeightZero) {
       store->SetCellTextColour(
           rowIndex, ColumnIndex(RiggingColumn::TotalWeight), *wxRED);
       store->SetCellTextColour(
