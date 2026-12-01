@@ -30,6 +30,17 @@ Run the standard Debug build and the focused CTest suites for organization, sche
 
 Local Linux Debug results during development: the organization domain and prior numeric hoist tests passed, as did eight architecture/source tests, strict gettext checks and generated manual verification. One unoptimized domain run measured 0.35 ms for 100 fixtures, 3.64 ms for 1,000 and 44.78 ms for 10,000 while a Debug build was running. These are individual timings on the development machine. Native UI costs and other platforms are reported separately in the pull request.
 
+The Linux checks exercised the production wxWidgets build under Xvfb. All four navigator tabs opened. Creating a class through Actions and saving the PSTG produced the new Class definition alongside the original nested groups and FocusPoints. The native table checks verified default advanced-column visibility, presentation transitions and stable row identities. The class integration and independent archive tests passed with the new ambiguous-position rejection, explicit class removal and PSTG extra-weight Undo/Redo coverage.
+
+Focused commands, with a Debug build directory named `build`:
+
+```sh
+ctest --test-dir build --output-on-failure -R 'SceneOrganization|SceneGroupingPreservesTransforms|MvrClassIntegrity|MvrClassIndependent|HoistWeightDistribution'
+xvfb-run -a ctest --test-dir build --output-on-failure -R 'TableIdentitySafety|ScenePropertySchema|TablePresentationSettings|SupportTableEditService|TrussTableEditService'
+python3 scripts/localization_catalog.py check-po
+node tools/docs/build_static_docs.cjs --check
+```
+
 For native testing, open a PSTG with nested groups and duplicate position names. In both 2D and 3D, hide and restore Scene Navigator from View, float and narrow it, and switch between the four tabs. Check Layers visibility and the active layer, change the class/position table preset, search for a nested member and check its ancestors. Assign via the navigation pane and a sorted Data View, confirm selection highlighting and Undo/Redo, then close and reopen the project. Verify that class/group labels are presented under Organization, table visibility does not change print defaults, and an ambiguous legacy extra weight stays present until explicitly resolved. Include an existing saved AUI perspective and repeat on Windows, Linux and macOS where available.
 
 PR6 owns generalized visibility, filtering and inherited locking. Source-only entities still require a dedicated editor to change their assignments. Group actions explicitly reject changes across layers.
