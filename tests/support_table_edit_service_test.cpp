@@ -226,6 +226,12 @@ void RunCases(wxWindow *parent) {
       adapter, {table.get(), {"a"}, pending});
   assert(adapter.scene.supports.at("a").loadSource == "Manual");
 
+  pending.clear();
+  Set(*table, 0, Column::Load, "151");
+  result = SupportTableEditService::UpdateSceneData(
+      adapter, {table.get(), {"a"}, pending, TableColumnIndices::ToIndex(Column::Load)});
+  assert(result.anyChanged && edited.loadKg == 151.0f && edited.loadSource == "Manual");
+
   adapter.scene.supports["b"] = MakeSupport("b");
   table->AppendItem(MakeRow(adapter.scene.supports.at("b"), adapter));
   Set(*table, 0, Column::Name, "First");

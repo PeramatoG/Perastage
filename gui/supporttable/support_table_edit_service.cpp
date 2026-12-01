@@ -165,6 +165,9 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
                                 : "Manual";
           if (next.loadSource == "Auto")
             next.loadKg = automatic->second;
+        } else if (request.editedColumn == ColumnIndex(SupportColumn::Load) &&
+                   !Units::NearlyEqualWeightKilograms(old.loadKg, next.loadKg, 0.001)) {
+          next.loadSource = "Manual";
         }
       }
     }
