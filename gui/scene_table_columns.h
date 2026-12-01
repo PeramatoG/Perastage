@@ -13,5 +13,10 @@ std::vector<wxString> Labels(
     Units::DistanceUnitSystem distance = Units::DistanceUnitSystem::Metric,
     Units::WeightUnitSystem weight = Units::WeightUnitSystem::Metric);
 void AppendColumns(wxDataViewListCtrl &table, perastage::tables::Id id,
-                   const std::vector<wxString> &labels);
+                   const std::vector<wxString> &labels, bool interactive = false);
+bool CanReorderNativeColumns(const wxDataViewListCtrl &table);
+wxDataViewColumn *CreateNativeColumn(const perastage::tables::Schema &schema,
+                                     const perastage::tables::Column &column,
+                                     const wxString &label, int width, bool visible,
+                                     bool reorderable = false);
 } // namespace gui::scene_tables

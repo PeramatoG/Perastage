@@ -19,6 +19,7 @@
 #include "supporttablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "table_presentation_controls.h"
 #include "scene_table_properties.h"
 #include "localized_unit_labels.h"
 #include "colorfulrenderers.h"
@@ -424,6 +425,12 @@ SupportTablePanel::SupportTablePanel(
       [this]() { UpdateSelectionHighlight(); });
 
   InitializeTable();
+  gui::scene_tables::AddTablePresentationControls(*sizer, *table,
+      perastage::tables::Id::Supports, guiConfigServices->Preferences(), [this] {
+        deferredSelectionGuard->Cancel();
+        dragSelecting = false;
+        mouseCapture.Release("row-selection");
+      });
   if (populationPolicy == gui::InitialPopulationPolicy::Immediate)
     ReloadData();
 
@@ -447,7 +454,7 @@ void SupportTablePanel::InitializeTable() {
   const auto distanceUnit = ResolveDistanceUnitSystem();
   const auto weightUnit = ResolveWeightUnitSystem();
   columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Supports, distanceUnit, weightUnit);
-  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Supports, columnLabels);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Supports, columnLabels, true);
   DataViewSortProfiles::ConfigureSupport(*store);
 }
 

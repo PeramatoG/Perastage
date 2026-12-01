@@ -710,6 +710,15 @@ add_library(perastage_table_schema STATIC tables/table_schema.cpp)
 target_include_directories(perastage_table_schema PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(perastage_table_schema PUBLIC cxx_std_20)
 
+add_library(perastage_table_presentation STATIC
+    tables/table_presentation_settings.cpp tables/table_presentation_json.cpp
+    tables/table_presets.cpp)
+target_include_directories(perastage_table_presentation PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
+target_compile_features(perastage_table_presentation PUBLIC cxx_std_20)
+target_link_libraries(perastage_table_presentation PUBLIC perastage_table_schema
+    PRIVATE perastage_mvr_core_support ICU::uc)
+target_link_libraries(${PROJECT_NAME} PRIVATE perastage_table_presentation)
+
 add_library(perastage_scene_properties STATIC
     properties/scene_properties.cpp
     properties/scene_property_edits.cpp

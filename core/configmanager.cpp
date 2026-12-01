@@ -22,6 +22,7 @@
 #include "model_detail_policy.h"
 #include "symbols/project_fixture_symbol_migration.h"
 #include "projectutils.h"
+#include "tables/table_presentation_settings.h"
 #include "json.hpp"
 #include "LayoutManager.h"
 #include "LayoutImageResourceRegistry.h"
@@ -332,7 +333,7 @@ void ConfigManager::SetValue(const std::string &key, const std::string &value) {
   auto prev = preferencesStore.GetValue(key);
   preferencesStore.SetValue(key, value);
   auto next = preferencesStore.GetValue(key);
-  if (prev == next)
+  if (prev == next || key == perastage::tables::kPresentationPreferenceKey)
     return;
   NotifyChange(Change::Preferences);
   if (!suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
@@ -351,7 +352,8 @@ bool ConfigManager::HasKey(const std::string &key) const {
 void ConfigManager::RemoveKey(const std::string &key) {
   const bool had = preferencesStore.HasKey(key);
   preferencesStore.RemoveKey(key);
-  if (had && !suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
+  if (had && key != perastage::tables::kPresentationPreferenceKey &&
+      !suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
     projectSession.Touch();
 }
 
@@ -578,12 +580,24 @@ void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &sel
 
 // -- Persistence --
 
+namespace {
+void KeepPersonalTablePresentation(UserPreferencesStore &destination,
+                                   const UserPreferencesStore &original) {
+  constexpr auto key = perastage::tables::kPresentationPreferenceKey;
+  if (const auto value = original.GetValue(key))
+    destination.SetValue(key, *value);
+  else
+    destination.RemoveKey(key);
+}
+} // namespace
+
 bool ConfigManager::LoadFromFile(const std::string &path) {
   RevisionGuard guard(*this);
   const auto previousPreferences = preferencesStore;
   bool ok = preferencesStore.LoadFromFile(path);
   if (!ok)
     return false;
+  KeepPersonalTablePresentation(preferencesStore, previousPreferences);
   if (!layouts::LayoutManager::Get().LoadFromConfig(*this)) {
     preferencesStore = previousPreferences;
     return false;
@@ -597,6 +611,7 @@ bool ConfigManager::LoadFromBuffer(const std::vector<std::uint8_t> &bytes) {
   const auto previousPreferences = preferencesStore;
   if (!preferencesStore.LoadFromBuffer(bytes))
     return false;
+  KeepPersonalTablePresentation(preferencesStore, previousPreferences);
   if (!layouts::LayoutManager::Get().LoadFromConfig(*this)) {
     preferencesStore = previousPreferences;
     return false;
@@ -605,7 +620,9 @@ bool ConfigManager::LoadFromBuffer(const std::vector<std::uint8_t> &bytes) {
 }
 
 bool ConfigManager::SaveToFile(const std::string &path) const {
-  return preferencesStore.SaveToFile(path);
+  auto projectPreferences = preferencesStore;
+  projectPreferences.RemoveKey(perastage::tables::kPresentationPreferenceKey);
+  return projectPreferences.SaveToFile(path);
 }
 
 // Registers an optional provider for GUI-owned project archive resources.
@@ -656,6 +673,7 @@ bool ConfigManager::SaveProject(const std::string &path) {
         UserPreferencesStore serializationSnapshot = preferencesStore;
         serializationSnapshot.RemoveKey("ui_layout_mode_perspective");
         serializationSnapshot.RemoveKey("ui_layout_properties_visible");
+        serializationSnapshot.RemoveKey(perastage::tables::kPresentationPreferenceKey);
         if (auto perspective = serializationSnapshot.GetValue("layout_perspective"))
           serializationSnapshot.SetValue("layout_perspective",
                                          WithoutLayoutPropertiesPane(std::move(*perspective)));
@@ -924,7 +942,10 @@ void ConfigManager::Reset() {
   RevisionGuard guard(*this);
   const auto layoutWorkspace = GetValue("ui_layout_mode_perspective");
   const auto layoutProperties = GetValue("ui_layout_properties_visible");
+  constexpr auto tableKey = perastage::tables::kPresentationPreferenceKey;
+  const auto tablePresentation = GetValue(tableKey);
   preferencesStore.ClearValues();
+  if (tablePresentation) preferencesStore.SetValue(tableKey, *tablePresentation);
   if (layoutWorkspace) preferencesStore.SetValue("ui_layout_mode_perspective", *layoutWorkspace);
   if (layoutProperties) preferencesStore.SetValue("ui_layout_properties_visible", *layoutProperties);
   projectSession.GetScene().Clear();

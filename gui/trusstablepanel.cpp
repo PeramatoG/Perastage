@@ -19,6 +19,7 @@
 #include "trusstablepanel.h"
 #include "dataview_deferred_selection_guard.h"
 #include "dataview_sort_profiles.h"
+#include "table_presentation_controls.h"
 #include "scene_table_properties.h"
 #include "localized_unit_labels.h"
 #include "columnutils.h"
@@ -265,6 +266,12 @@ TrussTablePanel::TrussTablePanel(
             [this]() { UpdateSelectionHighlight(); });
 
     InitializeTable();
+    gui::scene_tables::AddTablePresentationControls(*sizer, *table,
+        perastage::tables::Id::Trusses, guiConfigServices->Preferences(), [this] {
+          deferredSelectionGuard->Cancel();
+          dragSelecting = false;
+          mouseCapture.Release("row-selection");
+        });
     if (populationPolicy == gui::InitialPopulationPolicy::Immediate)
         ReloadData();
 
@@ -286,7 +293,7 @@ void TrussTablePanel::InitializeTable() {
   const auto distanceUnit = ResolveDistanceUnitSystem();
   const auto weightUnit = ResolveWeightUnitSystem();
   columnLabels = gui::scene_tables::Labels(perastage::tables::Id::Trusses, distanceUnit, weightUnit);
-  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Trusses, columnLabels);
+  gui::scene_tables::AppendColumns(*table, perastage::tables::Id::Trusses, columnLabels, true);
   DataViewSortProfiles::ConfigureTruss(*store);
 }
 

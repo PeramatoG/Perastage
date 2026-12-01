@@ -93,6 +93,11 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturepreviewpanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetable/fixture_table_columns.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_table_columns.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/table_native_presentation.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/table_presentation_controls.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/table_presentation_editor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/table_presentation_preferences.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/preferences/table_preferences_page.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_table_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetable/fixture_table_edit_service.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixturetable/fixture_table_parser.cpp

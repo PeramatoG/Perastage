@@ -33,7 +33,8 @@ public:
     explicit LayerPanel(
         wxWindow* parent, bool showButtons = true, ConfigManager* config = nullptr,
         gui::InitialPopulationPolicy populationPolicy =
-            gui::InitialPopulationPolicy::Immediate);
+            gui::InitialPopulationPolicy::Immediate,
+        bool configurable = false);
     void ReloadLayers();
 
     static LayerPanel* Instance();

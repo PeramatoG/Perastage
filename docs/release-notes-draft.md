@@ -1,5 +1,11 @@
 # Perastage 1.8.0
 
+- Customize column visibility, order and width in the Data Views tables and
+  main Layers pane. Use the quick selector or Preferences to switch factory
+  layouts and save up to five named profiles per table. Table presentation
+  follows your user settings across projects and keeps print and CSV choices
+  independent.
+
 - Layout Mode now has a compact page list and a dockable **Properties** panel.
   Edit paper settings, element frames in millimeters, and uniform Text Box
   formatting alongside the sheet. Existing editors remain available for

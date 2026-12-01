@@ -1,4 +1,14 @@
 #include "preferencesdialog.h"
+#include "scene_table_columns.h"
+#include "table_presentation_controls.h"
+#include "table_presentation_preferences.h"
+#include "columnutils.h"
+#include <wx/checklst.h>
+#include <wx/headerctrl.h>
+#include <wx/evtloop.h>
+#include <wx/timer.h>
+#include <algorithm>
+#include <wx/spinctrl.h>
 #include "apppaths.h"
 #include "cache_service.h"
 #include <chrono>
@@ -50,6 +60,7 @@ public:
   std::map<std::string, std::string> values;
   std::map<std::string, float> floats;
   mutable int saves = 0;
+  bool saveSucceeds = true;
   void SetValue(const std::string &key, const std::string &value) override {
     values[key] = value;
   }
@@ -58,7 +69,7 @@ public:
     return it == values.end() ? std::nullopt : std::optional<std::string>(it->second);
   }
   void RemoveKey(const std::string &key) override { values.erase(key); }
-  bool SaveUserConfig() const override { ++saves; return true; }
+  bool SaveUserConfig() const override { ++saves; return saveSucceeds; }
   float GetFloat(const std::string &key) const override {
     const auto it = floats.find(key);
     return it == floats.end() ? 0.0f : it->second;
@@ -70,6 +81,7 @@ class Notices : public wxModalDialogHook {
 public:
   int restartNotices = 0;
   int cacheNotices = 0;
+  int saveFailures = 0;
   int cacheResponse = wxID_NO;
 private:
   int Enter(wxDialog *dialog) override {
@@ -77,6 +89,10 @@ private:
       if (dialog->GetTitle() == "Clear Cache") {
         ++cacheNotices;
         return cacheResponse;
+      }
+      if (dialog->GetTitle() == "Preferences") {
+        ++saveFailures;
+        return wxID_OK;
       }
       assert(dialog->GetTitle() == "Restart required");
       ++restartNotices;
@@ -131,8 +147,159 @@ void Select(wxChoice *choice, int index, bool notify = false) {
   if (notify) {
     wxCommandEvent event(wxEVT_CHOICE, choice->GetId());
     event.SetEventObject(choice);
+    event.SetInt(index);
     choice->ProcessWindowEvent(event);
   }
+}
+
+void CheckTablePreferences(wxFrame &frame, Notices &notices) {
+  using namespace perastage::tables;
+  using namespace gui::scene_tables;
+  Preferences preferences;
+  const auto commit = [&](const std::function<void()> &apply) {
+    apply();
+    return preferences.SaveUserConfig();
+  };
+  auto *host = new wxPanel(&frame, wxID_ANY);
+  auto *sizer = new wxBoxSizer(wxVERTICAL);
+  host->SetSizer(sizer);
+  auto makeTable = [&](Id id) {
+    auto *table = new wxDataViewListCtrl(host, wxID_ANY);
+    AppendColumns(*table, id, Labels(id), true);
+    AddTablePresentationControls(*sizer, *table, id, preferences);
+    sizer->Add(table, 1, wxEXPAND);
+    return table;
+  };
+  auto *fixtures = makeTable(Id::Fixtures);
+  auto *supports = makeTable(Id::Supports);
+  frame.SetSize(760, 540);
+  frame.Show();
+  frame.Layout();
+  wxTheApp->Yield();
+  const auto &fixtureSchema = GetSchema(Id::Fixtures);
+  const auto &supportSchema = GetSchema(Id::Supports);
+  const int typeIndex = FindColumn(fixtureSchema, "fixture.type")->modelIndex;
+  const int motorIndex = FindColumn(supportSchema, "hoist.motor")->modelIndex;
+  const auto choose = [](wxChoice *choice, const wxString &name) {
+    const auto index = choice->FindString(name);
+    assert(index != wxNOT_FOUND);
+    Select(choice, index, true);
+  };
+  {
+    PreferencesDialog dialog(&frame, preferences, commit);
+    dialog.Show();
+    auto *page = Page(FindControls<wxTreebook>(&dialog).at(0), "Tables");
+    auto *table = static_cast<wxChoice *>(wxWindow::FindWindowByName("tablePresentationTable", page));
+    auto *preset = static_cast<wxChoice *>(wxWindow::FindWindowByName("tablePresentationPreset", page));
+    auto *columns = static_cast<wxCheckListBox *>(wxWindow::FindWindowByName("tablePresentationColumns", page));
+    auto *width = static_cast<wxSpinCtrl *>(wxWindow::FindWindowByName("tablePresentationWidth", page));
+    assert(table->GetCount() == Registry().size() && columns->GetCount() == fixtureSchema.columns.size());
+    assert(columns->GetString(0).StartsWith("Fixture ID"));
+    assert(wxWindow::FindWindowByLabel("Save As...", page) != nullptr);
+    choose(preset, "Essential");
+    columns->Check(2, false);
+    wxCommandEvent toggle(wxEVT_CHECKLISTBOX, columns->GetId());
+    toggle.SetEventObject(columns);
+    toggle.SetInt(2);
+    columns->ProcessWindowEvent(toggle);
+    columns->SetSelection(0);
+    wxCommandEvent widthChange(wxEVT_TEXT, width->GetId());
+    widthChange.SetString("203");
+    width->ProcessWindowEvent(widthChange);
+    choose(table, "Supports");
+    choose(preset, "Essential");
+    assert(!preferences.GetValue(kPresentationPreferenceKey));
+    assert(!ColumnUtils::FindModelColumn(*fixtures, typeIndex)->IsHidden());
+    assert(!ColumnUtils::FindModelColumn(*supports, motorIndex)->IsHidden());
+    SendButton(dialog, wxID_APPLY);
+    auto live = ReadTablePreferences(preferences);
+    assert(live.For(fixtureSchema).working.front().width == 203);
+    assert(live.For(supportSchema).activePreset == "essential");
+    assert(ColumnUtils::FindModelColumn(*fixtures, typeIndex)->IsHidden());
+    assert(ColumnUtils::FindModelColumn(*supports, motorIndex)->IsHidden());
+    choose(preset, "All");
+    preferences.saveSucceeds = false;
+    SendButton(dialog, wxID_APPLY);
+    assert(notices.saveFailures == 1 && dialog.IsShown());
+    assert(ReadTablePreferences(preferences).tables == live.tables);
+    assert(ColumnUtils::FindModelColumn(*supports, motorIndex)->IsHidden());
+    dialog.Hide();
+    wxTheApp->CallAfter([&] { SendButton(dialog, wxID_CANCEL); });
+    assert(dialog.ShowModal() == wxID_CANCEL);
+    assert(ReadTablePreferences(preferences).tables == live.tables);
+  }
+  preferences.saveSucceeds = true;
+  auto *quick = FindControls<wxChoice>(host).front();
+  choose(quick, "Patch");
+  assert(ReadTablePreferences(preferences).For(fixtureSchema).activePreset == "patch");
+  assert(!ColumnUtils::FindModelColumn(*fixtures, typeIndex)->IsHidden());
+  assert(ColumnUtils::FindModelColumn(*supports, motorIndex)->IsHidden());
+  auto original = ReadTablePreferences(preferences);
+  auto edited = original;
+  ApplyPreset(fixtureSchema, edited.For(fixtureSchema), "geometry");
+  auto differentTable = original;
+  ApplyPreset(supportSchema, differentTable.For(supportSchema), "geometry");
+  assert(CommitTablePreferences(preferences, original, differentTable));
+  assert(CommitTablePreferences(preferences, original, edited));
+  auto merged = ReadTablePreferences(preferences);
+  assert(merged.For(fixtureSchema).activePreset == "geometry");
+  assert(merged.For(supportSchema).activePreset == "geometry");
+  assert(!CommitTablePreferences(preferences, original, ReadPresentationSettings(
+      R"({"version":1,"tables":{"fixtures":{"activePreset":"essential"}}})")));
+
+  RefreshTablePresentationControls(host, preferences);
+  for (auto *header : FindControls<wxHeaderCtrl>(fixtures)) {
+    wxArrayInt order;
+    for (unsigned index = 0; index < fixtures->GetColumnCount(); ++index)
+      order.Add(index);
+    std::swap(order[0], order[1]);
+    header->SetColumnsOrder(order);
+    auto *column = fixtures->GetColumn(0);
+    auto *newFirst = fixtures->GetColumn(1);
+    const int newFirstModel = newFirst->GetModelColumn();
+    assert(fixtures->GetColumnPosition(newFirst) == 0);
+    const int savesBeforeResize = preferences.saves;
+    const int resizedModel = column->GetModelColumn();
+    wxHeaderCtrlEvent moved(wxEVT_HEADER_END_REORDER, header->GetId());
+    moved.SetEventObject(header);
+    moved.SetColumn(1);
+    moved.SetNewOrder(0);
+    header->ProcessWindowEvent(moved);
+    wxHeaderCtrlEvent resized(wxEVT_HEADER_END_RESIZE, header->GetId());
+    resized.SetEventObject(header);
+    resized.SetColumn(0);
+    resized.SetWidth(fixtures->FromDIP(155));
+    header->ProcessWindowEvent(resized);
+    wxEventLoop loop;
+    struct GestureWait : wxTimer {
+      GestureWait(wxEventLoop &loop, const Preferences &preferences, int before)
+          : loop(loop), preferences(preferences), before(before) {}
+      void Notify() override {
+        if (preferences.saves > before || ++attempts == 100)
+          loop.Exit();
+      }
+      wxEventLoop &loop;
+      const Preferences &preferences;
+      int before;
+      int attempts = 0;
+    } wait(loop, preferences, savesBeforeResize);
+    wait.Start(20);
+    loop.Run();
+    wait.Stop();
+    assert(preferences.saves == savesBeforeResize + 1);
+    auto native = ReadTablePreferences(preferences);
+    const auto &layout = native.For(fixtureSchema).working;
+    assert(FindColumn(fixtureSchema, layout[0].id)->modelIndex == newFirstModel);
+    assert(fixtures->GetColumnPosition(ColumnUtils::FindModelColumn(*fixtures, newFirstModel)) == 0);
+    const auto *resizedField = FindModelColumn(fixtureSchema, resizedModel);
+    const auto resizedSetting = std::ranges::find(layout, resizedField->id, &ColumnSetting::id);
+    assert(resizedSetting != layout.end() && resizedSetting->width == 155);
+    assert(native.For(fixtureSchema).activePreset == "geometry" &&
+           HasWorkingChanges(fixtureSchema, native.For(fixtureSchema)));
+    break;
+  }
+  delete host;
+  frame.Hide();
 }
 
 int main(int argc, char **argv) {
@@ -176,7 +343,7 @@ int main(int argc, char **argv) {
     dialog.Show();
     wxTheApp->Yield();
     auto *book = FindControls<wxTreebook>(&dialog).at(0);
-    assert(book->GetPageCount() == 13);
+    assert(book->GetPageCount() == 15);
     assert(book->GetPageText(0) == "General");
     assert(book->GetPageText(5) == "Import");
     assert(book->GetPageText(7) == "Viewer");
@@ -403,6 +570,7 @@ int main(int argc, char **argv) {
     }
     manager.Initialize(localization::AppLanguage::English);
   }
+  CheckTablePreferences(*frame, notices);
   std::filesystem::remove_all(cacheTestDir);
   delete frame;
   wxTheApp->OnExit();

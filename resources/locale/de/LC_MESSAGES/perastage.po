@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 17:30+0100\n"
+"POT-Creation-Date: 2026-12-01 07:15+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -40,6 +40,44 @@ msgstr ""
 msgid "Translation catalog unavailable"
 msgstr "Übersetzungskatalog nicht verfügbar"
 
+#: core/tables/table_presets.cpp:61 core/tables/table_presets.cpp:68
+#: core/tables/table_presets.cpp:74 core/tables/table_presets.cpp:80
+#: core/tables/table_presets.cpp:85
+msgid "Essential"
+msgstr "Wesentlich"
+
+#: core/tables/table_presets.cpp:62 gui/table_presentation_editor.cpp:38
+msgid "Patch"
+msgstr "Patch"
+
+#: core/tables/table_presets.cpp:63 core/tables/table_presets.cpp:69
+#: core/tables/table_presets.cpp:75 core/tables/table_presets.cpp:81
+#: gui/inspection/gdtf_inspector_details_panel.cpp:190
+msgid "Geometry"
+msgstr "Geometrie"
+
+#: core/tables/table_presets.cpp:64 core/tables/table_presets.cpp:70
+#: core/tables/table_presets.cpp:76 core/tables/table_presets.cpp:82
+#: gui/table_presentation_editor.cpp:35
+msgid "Organization"
+msgstr "Organisation"
+
+#: core/tables/table_presets.cpp:65 gui/table_presentation_editor.cpp:39
+msgid "Technical"
+msgstr "Technik"
+
+#: core/tables/table_presets.cpp:71 core/tables/table_presets.cpp:77
+msgid "Technical / Rigging"
+msgstr "Technik / Rigging"
+
+#: core/tables/table_presets.cpp:99
+msgid "Default"
+msgstr "Standard"
+
+#: core/tables/table_presets.cpp:100
+msgid "All"
+msgstr "Alle"
+
 #: core/tables/table_schema.cpp:43 gui/fixture_label_editor.cpp:42
 #: tests/localization_catalog_integration_test.cpp:247
 msgid "Fixture ID"
@@ -62,9 +100,9 @@ msgstr "Typ"
 
 #: core/tables/table_schema.cpp:47 core/tables/table_schema.cpp:82
 #: core/tables/table_schema.cpp:126 core/tables/table_schema.cpp:154
-#: core/tables/table_schema.cpp:174 gui/fixturetablepanel.cpp:705
-#: gui/sceneobjecttablepanel.cpp:393 gui/supporttablepanel.cpp:736
-#: gui/trusstablepanel.cpp:484
+#: core/tables/table_schema.cpp:174 gui/fixturetablepanel.cpp:712
+#: gui/sceneobjecttablepanel.cpp:400 gui/supporttablepanel.cpp:743
+#: gui/trusstablepanel.cpp:491
 msgid "Layer"
 msgstr "Ebene"
 
@@ -138,7 +176,7 @@ msgid "Weight"
 msgstr "Gewicht"
 
 #: core/tables/table_schema.cpp:70 gui/dictionaryeditdialog.cpp:519
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:811
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:818
 msgid "Category"
 msgstr "Kategorie"
 
@@ -190,8 +228,8 @@ msgstr "Last"
 msgid "Support ID"
 msgstr "Aufhängungs-ID"
 
-#: core/tables/table_schema.cpp:122 gui/supporttablepanel.cpp:650
-#: gui/supporttablepanel.cpp:661
+#: core/tables/table_schema.cpp:122 gui/supporttablepanel.cpp:657
+#: gui/supporttablepanel.cpp:668
 msgid "Function"
 msgstr "Funktion"
 
@@ -199,8 +237,8 @@ msgstr "Funktion"
 msgid "Motor"
 msgstr "Motor"
 
-#: core/tables/table_schema.cpp:124 gui/supporttablepanel.cpp:691
-#: gui/supporttablepanel.cpp:715
+#: core/tables/table_schema.cpp:124 gui/supporttablepanel.cpp:698
+#: gui/supporttablepanel.cpp:722
 msgid "Dummy Preset"
 msgstr "Dummy-Voreinstellung"
 
@@ -241,7 +279,7 @@ msgid "Trusses"
 msgstr "Traversen"
 
 #: core/tables/table_schema.cpp:183 gui/riggingpanel.cpp:191
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:181
+#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:182
 msgid "Supports"
 msgstr "Aufhängungen"
 
@@ -376,11 +414,11 @@ msgstr "Gruppe erstellen"
 msgid "Select Columns"
 msgstr "Spalten auswählen"
 
-#: gui/columnselectiondialog.cpp:53
+#: gui/columnselectiondialog.cpp:53 gui/table_presentation_editor.cpp:132
 msgid "Up"
 msgstr "Nach oben"
 
-#: gui/columnselectiondialog.cpp:54
+#: gui/columnselectiondialog.cpp:54 gui/table_presentation_editor.cpp:133
 msgid "Down"
 msgstr "Nach unten"
 
@@ -527,7 +565,7 @@ msgstr "Nur Verweise exportieren"
 #: gui/dictionaryeditdialog.cpp:611 gui/dictionaryeditdialog.cpp:874
 #: gui/dictionaryeditdialog.cpp:941 gui/gdtf_download_queue_dialog.cpp:92
 #: gui/gdtfsearchdialog.cpp:112 gui/layout2dviewdialog.cpp:94
-#: gui/layouttextdialog.cpp:215 gui/preferencesdialog.cpp:87
+#: gui/layouttextdialog.cpp:215 gui/preferencesdialog.cpp:125
 #: gui/rider_fixture_resolution_dialog.cpp:135 gui/ridertextdialog.cpp:152
 #: gui/scene_object_primitive_dialogs.cpp:139
 msgid "Cancel"
@@ -682,13 +720,13 @@ msgid "Could not duplicate the dictionary."
 msgstr "Verzeichnis konnte nicht dupliziert werden."
 
 #: gui/dictionaryeditdialog.cpp:605 gui/hang_position_dialog.cpp:180
-#: gui/layerpanel.cpp:129
+#: gui/layerpanel.cpp:102
 msgid "Add"
 msgstr "Hinzufügen"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/hang_position_dialog.cpp:182
-#: gui/layerpanel.cpp:130 gui/layoutviewerpanel.cpp:1284
-#: gui/viewport_context_menu.cpp:143
+#: gui/layerpanel.cpp:103 gui/layoutviewerpanel.cpp:1284
+#: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "Löschen"
 
@@ -706,7 +744,7 @@ msgstr "Exportieren…"
 
 #: gui/dictionaryeditdialog.cpp:610 gui/gdtf_download_queue_dialog.cpp:93
 #: gui/layout2dviewdialog.cpp:93 gui/mvr_export_result_dialog.cpp:97
-#: gui/preferencesdialog.cpp:86 gui/scene_object_primitive_dialogs.cpp:138
+#: gui/preferencesdialog.cpp:124 gui/scene_object_primitive_dialogs.cpp:138
 msgid "OK"
 msgstr "OK"
 
@@ -1019,19 +1057,19 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:493
+#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:500
 #: gui/mainwindow_fixture_replace.cpp:227 gui/mainwindow_menu.cpp:999
 #: gui/mainwindow_menu.cpp:1022
 msgid "Select GDTF file"
 msgstr "GDTF-Datei auswählen"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:661
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:668
 msgid "Select DMX mode"
 msgstr "DMX-Modus auswählen"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:661
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:668
 msgid "DMX Mode"
 msgstr "DMX-Modus"
 
@@ -1295,7 +1333,7 @@ msgstr ""
 "Traversenverzeichnis auf Standardwerte zurückgesetzt.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:811
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:818
 msgid "Select category"
 msgstr "Kategorie auswählen"
 
@@ -1632,28 +1670,28 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "DMX-Patch bearbeiten"
 
-#: gui/fixturetablepanel.cpp:705 gui/sceneobjecttablepanel.cpp:393
-#: gui/supporttablepanel.cpp:736 gui/trusstablepanel.cpp:484
+#: gui/fixturetablepanel.cpp:712 gui/sceneobjecttablepanel.cpp:400
+#: gui/supporttablepanel.cpp:743 gui/trusstablepanel.cpp:491
 msgid "Select layer"
 msgstr "Ebene auswählen"
 
-#: gui/fixturetablepanel.cpp:946 gui/sceneobjecttablepanel.cpp:459
-#: gui/supporttablepanel.cpp:801 gui/trusstablepanel.cpp:632
+#: gui/fixturetablepanel.cpp:953 gui/sceneobjecttablepanel.cpp:466
+#: gui/supporttablepanel.cpp:808 gui/trusstablepanel.cpp:639
 msgid "Edit value:"
 msgstr "Wert bearbeiten:"
 
-#: gui/fixturetablepanel.cpp:1013 gui/fixturetablepanel.cpp:1018
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:522
-#: gui/sceneobjecttablepanel.cpp:527 gui/supporttablepanel.cpp:869
-#: gui/supporttablepanel.cpp:874 gui/trusstablepanel.cpp:706
-#: gui/trusstablepanel.cpp:711
+#: gui/fixturetablepanel.cpp:1020 gui/fixturetablepanel.cpp:1025
+#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:529
+#: gui/sceneobjecttablepanel.cpp:534 gui/supporttablepanel.cpp:876
+#: gui/supporttablepanel.cpp:881 gui/trusstablepanel.cpp:713
+#: gui/trusstablepanel.cpp:718
 msgid "Invalid numeric value"
 msgstr "Ungültiger Zahlenwert"
 
-#: gui/fixturetablepanel.cpp:1013 gui/fixturetablepanel.cpp:1018
-#: gui/fixturetablepanel.cpp:1025 gui/fixturetablepanel.cpp:1031
-#: gui/fixturetablepanel.cpp:1039 gui/fixturetablepanel.cpp:1045
-#: gui/fixturetablepanel.cpp:1081 gui/fixturetablepanel.cpp:1088
+#: gui/fixturetablepanel.cpp:1020 gui/fixturetablepanel.cpp:1025
+#: gui/fixturetablepanel.cpp:1032 gui/fixturetablepanel.cpp:1038
+#: gui/fixturetablepanel.cpp:1046 gui/fixturetablepanel.cpp:1052
+#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1095
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
@@ -1669,26 +1707,26 @@ msgstr "Ungültiger Zahlenwert"
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:522
-#: gui/sceneobjecttablepanel.cpp:527 gui/sceneobjecttablepanel.cpp:533
-#: gui/sceneobjecttablepanel.cpp:540 gui/supporttablepanel.cpp:869
-#: gui/supporttablepanel.cpp:874 gui/supporttablepanel.cpp:880
-#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:706
-#: gui/trusstablepanel.cpp:711 gui/trusstablepanel.cpp:717
-#: gui/trusstablepanel.cpp:724
+#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:529
+#: gui/sceneobjecttablepanel.cpp:534 gui/sceneobjecttablepanel.cpp:540
+#: gui/sceneobjecttablepanel.cpp:547 gui/supporttablepanel.cpp:876
+#: gui/supporttablepanel.cpp:881 gui/supporttablepanel.cpp:887
+#: gui/supporttablepanel.cpp:894 gui/trusstablepanel.cpp:713
+#: gui/trusstablepanel.cpp:718 gui/trusstablepanel.cpp:724
+#: gui/trusstablepanel.cpp:731
 msgid "Error"
 msgstr "Fehler"
 
-#: gui/fixturetablepanel.cpp:1025 gui/fixturetablepanel.cpp:1039
-#: gui/fixturetablepanel.cpp:1081 gui/fixturetablepanel.cpp:1088
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:533
-#: gui/sceneobjecttablepanel.cpp:540 gui/supporttablepanel.cpp:880
-#: gui/supporttablepanel.cpp:887 gui/trusstablepanel.cpp:717
-#: gui/trusstablepanel.cpp:724
+#: gui/fixturetablepanel.cpp:1032 gui/fixturetablepanel.cpp:1046
+#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1095
+#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:540
+#: gui/sceneobjecttablepanel.cpp:547 gui/supporttablepanel.cpp:887
+#: gui/supporttablepanel.cpp:894 gui/trusstablepanel.cpp:724
+#: gui/trusstablepanel.cpp:731
 msgid "Invalid value"
 msgstr "Ungültiger Wert"
 
-#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1045
+#: gui/fixturetablepanel.cpp:1038 gui/fixturetablepanel.cpp:1052
 msgid "Channel out of range (1-512)"
 msgstr "Kanal außerhalb des Bereichs (1–512)"
 
@@ -2338,7 +2376,8 @@ msgstr "Hängeposition"
 msgid "Select or manage a shared hang position:"
 msgstr "Gemeinsame Hängeposition auswählen oder verwalten:"
 
-#: gui/hang_position_dialog.cpp:181
+#: gui/hang_position_dialog.cpp:181 gui/table_presentation_editor.cpp:154
+#: gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "Umbenennen"
 
@@ -2476,10 +2515,6 @@ msgstr "Grafischer Radverweis"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:166
 msgid "Graphic wheel resource"
 msgstr "Grafische Radressource"
-
-#: gui/inspection/gdtf_inspector_details_panel.cpp:190
-msgid "Geometry"
-msgstr "Geometrie"
 
 #: gui/inspection/gdtf_inspector_details_panel.cpp:191
 msgid "Calculated footprint"
@@ -2861,41 +2896,41 @@ msgstr "Eingebettetes GDTF: %s"
 msgid "Embedded in inspected MVR"
 msgstr "Im geprüften MVR eingebettet"
 
-#: gui/layerpanel.cpp:285
+#: gui/layerpanel.cpp:260
 msgid "Layer Color"
 msgstr "Ebenenfarbe"
 
-#: gui/layerpanel.cpp:309 gui/layerpanel.cpp:413
+#: gui/layerpanel.cpp:284 gui/layerpanel.cpp:388
 #: tests/localization_catalog_integration_test.cpp:210
 msgid "Enter new layer name:"
 msgstr "Namen der neuen Ebene eingeben:"
 
-#: gui/layerpanel.cpp:309 gui/layerpanel.cpp:316
+#: gui/layerpanel.cpp:284 gui/layerpanel.cpp:291
 msgid "Add Layer"
 msgstr "Ebene hinzufügen"
 
-#: gui/layerpanel.cpp:334 gui/layerpanel.cpp:366
+#: gui/layerpanel.cpp:309 gui/layerpanel.cpp:341
 msgid "Layer no longer exists."
 msgstr "Ebene existiert nicht mehr."
 
-#: gui/layerpanel.cpp:334 gui/layerpanel.cpp:340 gui/layerpanel.cpp:360
-#: gui/layerpanel.cpp:366 gui/layerpanel.cpp:372
+#: gui/layerpanel.cpp:309 gui/layerpanel.cpp:315 gui/layerpanel.cpp:335
+#: gui/layerpanel.cpp:341 gui/layerpanel.cpp:347
 msgid "Delete Layer"
 msgstr "Ebene löschen"
 
-#: gui/layerpanel.cpp:340
+#: gui/layerpanel.cpp:315
 msgid "Cannot delete default layer."
 msgstr "Standardebene kann nicht gelöscht werden."
 
-#: gui/layerpanel.cpp:359
+#: gui/layerpanel.cpp:334
 msgid "Layer is not empty. Delete all elements?"
 msgstr "Ebene ist nicht leer. Alle Elemente löschen?"
 
-#: gui/layerpanel.cpp:408
+#: gui/layerpanel.cpp:383
 msgid "Cannot rename default layer."
 msgstr "Standardebene kann nicht umbenannt werden."
 
-#: gui/layerpanel.cpp:408 gui/layerpanel.cpp:413 gui/layerpanel.cpp:421
+#: gui/layerpanel.cpp:383 gui/layerpanel.cpp:388 gui/layerpanel.cpp:396
 msgid "Rename Layer"
 msgstr "Ebene umbenennen"
 
@@ -3127,7 +3162,7 @@ msgstr "Zeichnungsmaßstab 1:"
 msgid "Edit View..."
 msgstr "Ansicht bearbeiten…"
 
-#: gui/layout_properties_provider.cpp:112
+#: gui/layout_properties_provider.cpp:112 gui/table_presentation_editor.cpp:40
 msgid "Appearance"
 msgstr "Darstellung"
 
@@ -3212,7 +3247,7 @@ msgid_plural "%zu elements selected"
 msgstr[0] "%zu Element ausgewählt"
 msgstr[1] "%zu Elemente ausgewählt"
 
-#: gui/layout_properties_provider.cpp:170
+#: gui/layout_properties_provider.cpp:170 gui/table_presentation_editor.cpp:36
 msgid "Transform"
 msgstr "Transformation"
 
@@ -4575,7 +4610,8 @@ msgstr "Laden\tCtrl+L"
 msgid "Save\tCtrl+S"
 msgstr "Speichern\tCtrl+S"
 
-#: gui/mainwindow_menu_builders.cpp:17
+#: gui/mainwindow_menu_builders.cpp:17 gui/table_presentation_editor.cpp:152
+#: gui/table_presentation_editor.cpp:374
 msgid "Save As..."
 msgstr "Speichern unter…"
 
@@ -4797,7 +4833,7 @@ msgstr "&Werkzeuge"
 msgid "&Help"
 msgstr "&Hilfe"
 
-#: gui/mainwindow_print.cpp:83
+#: gui/mainwindow_print.cpp:83 gui/table_presentation_editor.cpp:88
 msgid "Table"
 msgstr "Tabelle"
 
@@ -5827,7 +5863,7 @@ msgstr ""
 msgid "The cache folder could not be opened."
 msgstr "Cache-Ordner konnte nicht geöffnet werden."
 
-#: gui/preferences/cache_preferences_page.cpp:74 gui/preferencesdialog.cpp:58
+#: gui/preferences/cache_preferences_page.cpp:74 gui/preferencesdialog.cpp:91
 msgid "Cache"
 msgstr "Cache"
 
@@ -5888,7 +5924,7 @@ msgid "Interface language:"
 msgstr "Oberflächensprache:"
 
 #: gui/preferences/language_preferences_page.cpp:59
-#: gui/preferencesdialog.cpp:149
+#: gui/preferencesdialog.cpp:211
 msgid "Language changes will be applied after restarting Perastage."
 msgstr "Sprachänderungen werden nach einem Neustart von Perastage wirksam."
 
@@ -5969,7 +6005,7 @@ msgid "LX%d margin (%s):"
 msgstr "LX%d-Rand (%s):"
 
 #: gui/preferences/selection_movement_preferences_page.cpp:18
-#: gui/preferencesdialog.cpp:66
+#: gui/preferencesdialog.cpp:99
 msgid "Selection & Movement"
 msgstr "Auswahl & Bewegung"
 
@@ -6057,7 +6093,7 @@ msgstr ""
 "verfügbar."
 
 #: gui/preferences/viewer3d_preferences_page.cpp:20
-#: gui/preferencesdialog.cpp:65
+#: gui/preferencesdialog.cpp:98
 msgid "3D Viewer"
 msgstr "3D-Ansicht"
 
@@ -6174,7 +6210,9 @@ msgstr "Nach Ebene"
 msgid "By universe"
 msgstr "Nach Universum"
 
-#: gui/preferencesdialog.cpp:40
+#: gui/preferencesdialog.cpp:73 gui/preferencesdialog.cpp:156
+#: gui/preferencesdialog.cpp:173 gui/table_presentation_controls.cpp:272
+#: gui/table_presentation_editor.cpp:436
 #: tests/localization_catalog_integration_test.cpp:123
 #: tests/localization_catalog_integration_test.cpp:144
 #: tests/localization_catalog_integration_test.cpp:175
@@ -6182,53 +6220,70 @@ msgstr "Nach Universum"
 msgid "Preferences"
 msgstr "Einstellungen"
 
-#: gui/preferencesdialog.cpp:52
+#: gui/preferencesdialog.cpp:85
 msgid "General"
 msgstr "Allgemein"
 
-#: gui/preferencesdialog.cpp:54
+#: gui/preferencesdialog.cpp:87
 #: tests/localization_catalog_integration_test.cpp:177
 #: tests/localization_catalog_integration_test.cpp:245
 msgid "Language"
 msgstr "Sprache"
 
-#: gui/preferencesdialog.cpp:56
+#: gui/preferencesdialog.cpp:89
 msgid "Units"
 msgstr "Einheiten"
 
-#: gui/preferencesdialog.cpp:57
+#: gui/preferencesdialog.cpp:90
 msgid "Updates"
 msgstr "Aktualisierungen"
 
-#: gui/preferencesdialog.cpp:60
+#: gui/preferencesdialog.cpp:93
 msgid "Import"
 msgstr "Import"
 
-#: gui/preferencesdialog.cpp:62
+#: gui/preferencesdialog.cpp:95
 msgid "Rider Import"
 msgstr "Rider-Import"
 
-#: gui/preferencesdialog.cpp:64
+#: gui/preferencesdialog.cpp:97
 msgid "Viewer"
 msgstr "Ansicht"
 
-#: gui/preferencesdialog.cpp:68
+#: gui/preferencesdialog.cpp:101
 msgid "Formats"
 msgstr "Formate"
 
-#: gui/preferencesdialog.cpp:69
+#: gui/preferencesdialog.cpp:102
 msgid "GDTF"
 msgstr "GDTF"
 
-#: gui/preferencesdialog.cpp:70
+#: gui/preferencesdialog.cpp:103
 msgid "MVR Import / Export"
 msgstr "MVR-Import / -Export"
 
-#: gui/preferencesdialog.cpp:85 gui/scene_object_primitive_dialogs.cpp:136
+#: gui/preferencesdialog.cpp:105
+msgid "Interface"
+msgstr "Oberfläche"
+
+#: gui/preferencesdialog.cpp:108
+msgid "Tables"
+msgstr "Tabellen"
+
+#: gui/preferencesdialog.cpp:123 gui/scene_object_primitive_dialogs.cpp:136
 msgid "Apply"
 msgstr "Anwenden"
 
-#: gui/preferencesdialog.cpp:150
+#: gui/preferencesdialog.cpp:156 gui/table_presentation_controls.cpp:272
+#: gui/table_presentation_editor.cpp:436
+msgid "Could not save table preferences."
+msgstr "Tabelleneinstellungen konnten nicht gespeichert werden."
+
+#: gui/preferencesdialog.cpp:173
+msgid "Could not save preferences."
+msgstr "Einstellungen konnten nicht gespeichert werden."
+
+#: gui/preferencesdialog.cpp:212
 msgid "Restart required"
 msgstr "Neustart erforderlich"
 
@@ -6658,7 +6713,7 @@ msgstr "Würfel bearbeiten"
 msgid "Edit Cylinder"
 msgstr "Zylinder bearbeiten"
 
-#: gui/sceneobjecttablepanel.cpp:421
+#: gui/sceneobjecttablepanel.cpp:428
 msgid "Select Object Model"
 msgstr "Objektmodell auswählen"
 
@@ -6707,7 +6762,7 @@ msgstr "Scheinwerfersymbole werden vorbereitet: %s - %s - %zu ausstehend"
 msgid "Loading Perastage..."
 msgstr "Perastage wird geladen…"
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:202
+#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:203
 msgid "Unspecified support function"
 msgstr "Funktion der Aufhängung nicht angegeben"
 
@@ -6716,32 +6771,172 @@ msgstr "Funktion der Aufhängung nicht angegeben"
 msgid "Count"
 msgstr "Anzahl"
 
-#: gui/supporttablepanel.cpp:254
+#: gui/supporttablepanel.cpp:255
 msgid "Use automatic value"
 msgstr "Automatischen Wert verwenden"
 
-#: gui/supporttablepanel.cpp:648
+#: gui/supporttablepanel.cpp:655
 msgid "Other..."
 msgstr "Andere…"
 
-#: gui/supporttablepanel.cpp:650
+#: gui/supporttablepanel.cpp:657
 msgid "Select function"
 msgstr "Funktion auswählen"
 
-#: gui/supporttablepanel.cpp:661
+#: gui/supporttablepanel.cpp:668
 msgid "Enter function"
 msgstr "Funktion eingeben"
 
-#: gui/supporttablepanel.cpp:691
+#: gui/supporttablepanel.cpp:698
 msgid "Select dummy preset"
 msgstr "Dummy-Voreinstellung auswählen"
 
-#: gui/supporttablepanel.cpp:714
+#: gui/supporttablepanel.cpp:721
 msgid ""
 "Dummy preset can only be assigned when there is no linked motor fixture."
 msgstr ""
 "Eine Dummy-Voreinstellung kann nur ohne verknüpften Motorscheinwerfer "
 "zugewiesen werden."
+
+#: gui/table_presentation_controls.cpp:71
+msgid "Table preset"
+msgstr "Tabellenprofil"
+
+#: gui/table_presentation_controls.cpp:73
+#: gui/table_presentation_controls.cpp:74
+#: gui/table_presentation_controls.cpp:136
+msgid "Table settings"
+msgstr "Tabelleneinstellungen"
+
+#: gui/table_presentation_controls.cpp:136
+#: gui/table_presentation_editor.cpp:232
+msgid "These settings were saved by an unsupported version."
+msgstr ""
+"Diese Einstellungen wurden mit einer nicht unterstützten Version gespeichert."
+
+#: gui/table_presentation_controls.cpp:147
+#: gui/table_presentation_editor.cpp:422
+msgid "Configure Columns..."
+msgstr "Spalten konfigurieren…"
+
+#: gui/table_presentation_controls.cpp:148
+msgid "Save as Preset..."
+msgstr "Als Profil speichern…"
+
+#: gui/table_presentation_controls.cpp:149
+#: gui/table_presentation_editor.cpp:422
+msgid "Manage Presets..."
+msgstr "Profile verwalten…"
+
+#: gui/table_presentation_controls.cpp:150
+#: gui/table_presentation_editor.cpp:157
+msgid "Reset to Defaults"
+msgstr "Standardeinstellungen wiederherstellen"
+
+#: gui/table_presentation_editor.cpp:34
+msgid "Identity"
+msgstr "Identität"
+
+#: gui/table_presentation_editor.cpp:37
+msgid "Resources"
+msgstr "Ressourcen"
+
+#: gui/table_presentation_editor.cpp:46 gui/table_presentation_editor.cpp:388
+msgid "Table presets"
+msgstr "Tabellenprofile"
+
+#: gui/table_presentation_editor.cpp:52
+msgid "Enter a preset name of 1 to 64 characters."
+msgstr "Gib einen Profilnamen mit 1–64 Zeichen ein."
+
+#: gui/table_presentation_editor.cpp:53
+msgid "That preset name is already in use."
+msgstr "Dieser Profilname wird bereits verwendet."
+
+#: gui/table_presentation_editor.cpp:54
+msgid "That name is reserved for a built-in preset."
+msgstr "Dieser Name ist für ein integriertes Profil reserviert."
+
+#: gui/table_presentation_editor.cpp:55
+msgid "Delete a custom preset to make room for a new one."
+msgstr "Lösche ein eigenes Profil, um Platz für ein neues zu schaffen."
+
+#: gui/table_presentation_editor.cpp:65 gui/table_presentation_editor.cpp:369
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+#: gui/table_presentation_editor.cpp:69
+#, c-format
+msgid "User preset (%s)"
+msgstr "Eigenes Profil – %s"
+
+#: gui/table_presentation_editor.cpp:97
+msgid "Preset"
+msgstr "Profil"
+
+#: gui/table_presentation_editor.cpp:103 gui/table_presentation_editor.cpp:104
+msgid "Find columns"
+msgstr "Spalten suchen"
+
+#: gui/table_presentation_editor.cpp:109
+msgid "Columns in display order"
+msgstr "Spalten in Anzeigereihenfolge"
+
+#: gui/table_presentation_editor.cpp:117
+msgid "Visible headers"
+msgstr "Sichtbare Spaltenüberschriften"
+
+#: gui/table_presentation_editor.cpp:135
+msgid "Width (DIP)"
+msgstr "Breite (DIP)"
+
+#: gui/table_presentation_editor.cpp:140
+#, c-format
+msgid "Column width from %d to %d logical pixels."
+msgstr "Spaltenbreite von %d bis %d logischen Pixeln."
+
+#: gui/table_presentation_editor.cpp:148
+msgid "Default width"
+msgstr "Standardbreite"
+
+#: gui/table_presentation_editor.cpp:153 gui/viewport_context_menu.cpp:142
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+#: gui/table_presentation_editor.cpp:155
+msgid "Update preset"
+msgstr "Profil aktualisieren"
+
+#: gui/table_presentation_editor.cpp:217
+#, c-format
+msgid "%s (%s)"
+msgstr "%s · %s"
+
+#: gui/table_presentation_editor.cpp:234 gui/table_presentation_editor.cpp:349
+msgid "Custom working layout. Switching presets replaces these edits."
+msgstr ""
+"Benutzerdefinierte Ansicht. Beim Profilwechsel werden diese Änderungen "
+"ersetzt."
+
+#: gui/table_presentation_editor.cpp:315
+msgid "The layer name must remain visible."
+msgstr "Der Ebenenname muss sichtbar bleiben."
+
+#: gui/table_presentation_editor.cpp:316
+msgid "Keep at least one column visible."
+msgstr "Mindestens eine Spalte muss sichtbar bleiben."
+
+#: gui/table_presentation_editor.cpp:374
+msgid "Preset name"
+msgstr "Profilname"
+
+#: gui/table_presentation_editor.cpp:393
+msgid "Delete this saved preset?"
+msgstr "Dieses gespeicherte Profil löschen?"
+
+#: gui/table_presentation_editor.cpp:400
+msgid "Replace the saved preset with the current columns?"
+msgstr "Das gespeicherte Profil durch die aktuellen Spalten ersetzen?"
 
 #: gui/tableprinter.cpp:149
 msgid "Failed to save file."
@@ -6806,7 +7001,7 @@ msgstr ""
 msgid "Truss GDTF"
 msgstr "Traversen-GDTF"
 
-#: gui/trusstablepanel.cpp:511
+#: gui/trusstablepanel.cpp:518
 msgid "Select Truss Model"
 msgstr "Traversenmodell auswählen"
 
@@ -6906,10 +7101,6 @@ msgstr "Gruppieren"
 #: gui/viewport_context_menu.cpp:141
 msgid "Ungroup"
 msgstr "Gruppierung aufheben"
-
-#: gui/viewport_context_menu.cpp:142
-msgid "Duplicate"
-msgstr "Duplizieren"
 
 #: gui/viewport_context_menu.cpp:189
 msgid "All fixtures"
@@ -7167,9 +7358,6 @@ msgstr "Messung: %s"
 
 #~ msgid "Frame scale"
 #~ msgstr "Rahmenskalierung"
-
-#~ msgid "16 columns"
-#~ msgstr "16 Spalten"
 
 #~ msgid "32 columns"
 #~ msgstr "32 Spalten"

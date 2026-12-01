@@ -3781,10 +3781,11 @@ add_test(NAME StableDataViewIdentityIndex COMMAND stable_dataview_identity_index
 
 add_executable(table_identity_safety_test table_identity_safety_test.cpp
                ../gui/stable_dataview_identity_index.cpp ../gui/scene_table_columns.cpp
+               ../gui/table_native_presentation.cpp ../gui/dataview_edit_commit.cpp
                ../gui/localized_unit_labels.cpp
                ../core/units/units.cpp)
 target_include_directories(table_identity_safety_test PRIVATE ../gui ../core ../models)
-target_link_libraries(table_identity_safety_test PRIVATE perastage_table_schema ${wxWidgets_LIBRARIES})
+target_link_libraries(table_identity_safety_test PRIVATE perastage_table_presentation ${wxWidgets_LIBRARIES})
 if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
     add_test(NAME TableIdentitySafety COMMAND "${PERASTAGE_XVFB_RUN}" -a "$<TARGET_FILE:table_identity_safety_test>")
 else()
@@ -4528,6 +4529,14 @@ add_executable(preferences_dialog_test
                ../core/localization/localization_manager.cpp
                localization_diagnostic_logger_stub.cpp
                ../gui/preferencesdialog.cpp
+               ../gui/preferences/table_preferences_page.cpp
+               ../gui/table_presentation_editor.cpp
+               ../gui/table_presentation_preferences.cpp
+               ../gui/table_presentation_controls.cpp
+               ../gui/table_native_presentation.cpp
+               ../gui/scene_table_columns.cpp
+               ../gui/dataview_edit_commit.cpp
+               ../gui/localized_unit_labels.cpp
                ../gui/preferences/preferences_page.cpp
                ../gui/preferences/language_preferences_page.cpp
                ../gui/preferences/units_preferences_page.cpp
@@ -4549,7 +4558,8 @@ add_executable(preferences_dialog_test
                ../viewer3d/render/viewer3d_render_style.cpp)
 target_include_directories(preferences_dialog_test PRIVATE
                            ../gui ../core ../models ../mvr ../viewer3d/render ../third_party)
-target_link_libraries(preferences_dialog_test PRIVATE ${wxWidgets_LIBRARIES})
+target_link_libraries(preferences_dialog_test PRIVATE ${wxWidgets_LIBRARIES}
+                       perastage_table_presentation perastage_scene_properties)
 target_compile_definitions(preferences_dialog_test PRIVATE
                            PERASTAGE_ENABLE_LOCALIZATION=$<BOOL:${PERASTAGE_ENABLE_LOCALIZATION}>)
 if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
@@ -5180,3 +5190,7 @@ add_executable(scene_property_schema_test scene_property_schema_test.cpp)
 target_link_libraries(scene_property_schema_test PRIVATE
                       perastage_scene_properties perastage_table_schema)
 add_test(NAME ScenePropertySchema COMMAND scene_property_schema_test)
+
+add_executable(table_presentation_settings_test table_presentation_settings_test.cpp)
+target_link_libraries(table_presentation_settings_test PRIVATE perastage_table_presentation)
+add_test(NAME TablePresentationSettings COMMAND table_presentation_settings_test)

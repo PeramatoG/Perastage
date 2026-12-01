@@ -34,6 +34,29 @@ Wählen Sie, welche Objekttypen bei Maus-, Console- und Magnet-Transformationen 
 
 **Show anchor references while moving or inserting elements** zeigt kompatible Magnet-Anker beim Verschieben oder Einfügen. Die Hilfslinien gehören weder zur Szene noch zum Export. Änderungen der Bewegungseinstellungen ändern weder die Projekthierarchie noch den Bearbeitungsstatus.
 
+## Oberfläche
+
+### Tabellen
+
+Öffne **Einstellungen → Oberfläche → Tabellen** und wähle eine Tabelle.
+Markiere die gewünschten Spalten, ändere ihre Reihenfolge mit den
+Richtungstasten und gib ihre Breite in logischen Pixeln an. Die Vorschau
+zeigt die sichtbaren Spaltenüberschriften. Mindestens eine Spalte bleibt
+sichtbar. Bei Ebenen bleibt der Name sichtbar.
+
+Die Auswahl oberhalb der Tabelle wechselt sofort zum gewünschten Profil.
+Über das Zahnrad lassen sich Spalten konfigurieren, Profile speichern und
+verwalten sowie die Standardeinstellungen wiederherstellen. **Standard**
+stellt die ursprüngliche Darstellung wieder her. **Alle** zeigt sämtliche
+Spalten und **Wesentlich** bietet eine kompakte Ansicht.
+
+Pro Tabelle können fünf benannte Profile gespeichert werden. Änderungen
+erzeugen eine **Benutzerdefinierte** Ansicht. Aktualisiere das Profil,
+um es zu ersetzen, oder speichere eine Kopie. Ein Profilwechsel ersetzt
+die aktuelle Arbeitsansicht. Beim Zurücksetzen bleiben die gespeicherten
+Profile erhalten. Die Einstellungen gelten projektübergreifend. Druck
+und CSV behalten ihre eigene Auswahl, einschließlich ausgeblendeter Spalten.
+
 ## Formate
 
 ### GDTF-Ressourcen

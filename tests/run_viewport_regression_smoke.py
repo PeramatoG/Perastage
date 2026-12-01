@@ -6,6 +6,7 @@ under a desktop or xvfb-run. No production hooks or duplicate application build.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import shlex
 import shutil
@@ -47,8 +48,13 @@ with tempfile.TemporaryDirectory(prefix='viewport-smoke-', dir=build) as tempora
         link = shlex.join(tokens)
     try:
         subprocess.run(link, cwd=build, shell=True, check=True)
+        env = os.environ.copy()
+        for key in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME'):
+            path = scratch / key.lower()
+            path.mkdir()
+            env[key] = str(path)
         for mode in ([], ['existing']):
-            subprocess.run([str(binary), str(scratch), *mode], cwd=build, check=True, timeout=90)
+            subprocess.run([str(binary), str(scratch), *mode], cwd=build, check=True, timeout=90, env=env)
     finally:
         if args.artifacts:
             shutil.copytree(scratch, args.artifacts, dirs_exist_ok=True)

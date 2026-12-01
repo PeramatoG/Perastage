@@ -32,6 +32,7 @@
 #include "support/layout_label_capture_probe.h"
 #include "support/layout_label_selection_probe.h"
 #include "support/layout_text_editor_font_probe.h"
+#include "support/table_presentation_probe.h"
 #include "support/fixture_label_composition_parity_probe.h"
 #include <cmath>
 #include <cstdlib>
@@ -489,6 +490,13 @@ public:
     std::filesystem::create_directories(scratch);
     SetAppName("Perastage"); wxInitAllImageHandlers();
     auto &cfg = ConfigManager::Get();
+    if (argc >= 3) {
+      using namespace perastage::tables;
+      const auto settings = ReadPresentationSettings(cfg.GetValue(kPresentationPreferenceKey).value_or(""));
+      Require(settings.tables.contains("fixtures") &&
+                  settings.tables.at("fixtures").activePreset == "geometry",
+              "A restart lost the personal table presentation");
+    }
     if (argc < 3) {
       cfg.SetValue("layout_view_mode", "2d_layout_view");
       cfg.SetFloat("view2d_zoom", 8);
@@ -677,6 +685,7 @@ public:
         CheckLayoutLabelCapture(*frame_,scratch);
         CheckLayoutTextEditorFontSelection(*frame_);
         Require(Pixels().size() == 600*600*4, "Viewport capture failed after reload");
+        table_presentation_probe::Check(*frame_, cfg);
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
