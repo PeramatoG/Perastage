@@ -137,6 +137,14 @@ static void CheckNavigatorRoundTrip(const fs::path &directory) {
   scene.fixtures.at(fixtureId).position = duplicate;
   scene.fixtures.at(fixtureId).positionName = "Face";
 
+  auto ambiguous = scene;
+  ambiguous.fixtures.at(fixtureId).position.clear();
+  MvrExporter rejected;
+  const auto ambiguousFile = directory / "ambiguous-navigator.mvr";
+  fs::remove(ambiguousFile);
+  assert(!rejected.ExportCanonicalSnapshotToFile(ambiguous, ambiguousFile.string()));
+  assert(!fs::exists(ambiguousFile));
+
   int edits = 0;
   const auto before = [&] {
     ++edits;

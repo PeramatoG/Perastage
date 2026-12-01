@@ -356,6 +356,15 @@ void PreparePositions(Result &result) {
     bool resolvedByName = false;
     const std::string resolved =
         resolve(position, positionName, resolvedByName);
+    if (resolvedByName && resolved.empty()) {
+      result.diagnostics.push_back({
+          MvrExportDiagnosticCode::StandardDataPreservationBlocked,
+          MvrExportDiagnosticSeverity::Error, MvrExportDiagnosticImpact::ExportFailed,
+          true, type, name, uuid, {},
+          "Legacy Position label matches several definitions: '" + positionName +
+              "'. Assign a Position UUID in Scene Navigator before saving or exporting."});
+      return;
+    }
     result.positionReferences[uuid] = resolved;
     if (resolvedByName && !position.empty() && resolved != position)
       result.positionReferenceInformationalLogs.emplace(
@@ -448,6 +457,10 @@ Result Prepare(const MvrScene &sourceScene, const MvrExportOptions &options,
   if (!integrity.success)
     return result;
   PreparePositions(result);
+  if (std::ranges::any_of(result.diagnostics, [](const auto &diagnostic) {
+        return diagnostic.severity == MvrExportDiagnosticSeverity::Error;
+      }))
+    return result;
   PrepareObjectIds(result);
   result.fixtureUnitNumbers = BuildFixtureUnitNumbers(result.scene.fixtures);
   for (const auto &[uuid, layer] : result.scene.layers)

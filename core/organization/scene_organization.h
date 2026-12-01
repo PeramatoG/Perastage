@@ -50,6 +50,9 @@ EditResult EraseUnused(MvrScene &scene, const OrganizationReference &reference,
 EditResult Assign(MvrScene &scene, const OrganizationReference &reference,
                   std::span<const ObjectReference> targets, const BeforeChange &before);
 
+EditResult CreateAndAssign(MvrScene &scene, OrganizationKind kind, const std::string &name,
+                           std::span<const ObjectReference> targets, const BeforeChange &before);
+
 enum class GroupAction { Create, Add, Remove, Ungroup };
 EditResult EditHierarchy(MvrScene &scene, GroupAction action,
                          std::span<const ObjectReference> targets,

@@ -1,13 +1,15 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "organization/scene_organization.h"
 
+#include "organization/allocate_scene_uuid.h"
+
 #include "utf8_utils.h"
 #include "uuidutils.h"
 
 #include <tinyxml2.h>
 
 #include <algorithm>
-#include <map>
+#include <array>
 #include <unordered_set>
 
 namespace perastage::organization {
@@ -43,6 +45,12 @@ template <class Visit> void VisitObjects(const MvrScene &scene, Visit visit) {
   scan(scene.supports, ObjectKind::Support);
   scan(scene.sceneObjects, ObjectKind::SceneObject);
   scan(scene.groupObjects, ObjectKind::Group);
+}
+
+bool SupportsAssignment(OrganizationKind kind, ObjectKind object) {
+  return kind == OrganizationKind::Class ||
+      (kind == OrganizationKind::Position && object != ObjectKind::Group &&
+       object != ObjectKind::SceneObject);
 }
 
 bool DefinitionExists(const MvrScene &scene, const OrganizationReference &ref) {
@@ -87,51 +95,38 @@ void CountRetained(const MvrScene &scene, auto classReference, auto positionRefe
   });
 }
 
-using RowKey = std::pair<Membership, std::string>;
-using Rows = std::map<RowKey, Definition>;
+constexpr auto kMembershipStates = static_cast<std::size_t>(Membership::Ambiguous) + 1;
+using Rows = std::array<std::unordered_map<std::string, Definition>, kMembershipStates>;
+
 Definition &Ensure(Rows &rows, OrganizationKind kind, Membership state,
                    const std::string &id, std::optional<std::string> name = {}) {
-  return rows.try_emplace({state, id}, Definition{{kind, id}, std::move(name), state}).first->second;
+  auto &bucket = rows[static_cast<std::size_t>(state)];
+  if (const auto found = bucket.find(id); found != bucket.end())
+    return found->second;
+  return bucket.emplace(id, Definition{{kind, id}, std::move(name), state}).first->second;
 }
 
 void Finish(Rows &rows, std::vector<Definition> &output) {
   DefinitionIdentityLabels labels;
-  for (const auto &[key, row] : rows)
-    if (row.membership == Membership::Definition || row.membership == Membership::Missing)
-      labels.Add(row.reference.uuid, row.name.value_or(""));
-  for (auto &[key, row] : rows) {
-    std::ranges::sort(row.members, {}, [](const auto &member) {
-      return std::tie(member.kind, member.uuid);
+  for (const auto state : {Membership::Definition, Membership::Missing})
+    for (const auto &[id, row] : rows[static_cast<std::size_t>(state)])
+      labels.Add(id, row.name.value_or(""));
+  for (auto &bucket : rows) {
+    const auto first = output.size();
+    for (auto &[id, row] : bucket) {
+      std::ranges::sort(row.members, [](const auto &lhs, const auto &rhs) {
+        return lhs.kind == rhs.kind ? lhs.uuid < rhs.uuid : lhs.kind < rhs.kind;
+      });
+      row.duplicateName = row.name && labels.NameIsDuplicate(*row.name);
+      row.disambiguator = labels.Disambiguator(id);
+      output.push_back(std::move(row));
+    }
+    std::ranges::sort(output.begin() + first, output.end(), {}, [](const auto &row) {
+      return std::string_view(row.reference.uuid);
     });
-    row.duplicateName = row.name && labels.NameIsDuplicate(*row.name);
-    row.disambiguator = labels.Disambiguator(row.reference.uuid);
-    output.push_back(std::move(row));
   }
 }
 
-std::string FreshUuid(const MvrScene &scene) {
-  for (int attempt = 0; attempt < 32; ++attempt) {
-    auto uuid = GenerateUuid();
-    if (!IsValidUuid(uuid) || scene.fixtures.contains(uuid) || scene.trusses.contains(uuid) ||
-        scene.supports.contains(uuid) || scene.sceneObjects.contains(uuid) ||
-        scene.groupObjects.contains(uuid) || scene.classes.contains(uuid) ||
-        scene.positions.contains(uuid) || scene.layers.contains(uuid) ||
-        scene.symdefs.contains(uuid))
-      continue;
-    const auto collides = [&](const auto &source) {
-      return source && (source->nodeIndex.contains(uuid) ||
-                        source->symbolOwnerIndex.contains(uuid));
-    };
-    if (!std::ranges::any_of(scene.sourceStructures, collides) &&
-        !std::ranges::any_of(scene.symdefs, [&](const auto &entry) {
-          return std::ranges::any_of(entry.second.symbols, [&](const auto &symbol) {
-            return symbol.uuid == uuid;
-          });
-        }))
-      return uuid;
-  }
-  return {};
-}
 } // namespace
 
 MembershipIndex BuildMembership(const MvrScene &scene) {
@@ -217,7 +212,7 @@ EditResult Create(MvrScene &scene, OrganizationKind kind, const std::string &nam
   if (kind == OrganizationKind::Position &&
       std::ranges::any_of(scene.positions, [&](const auto &entry) { return entry.second == name; }))
     return {Status::InvalidName};
-  auto id = FreshUuid(scene);
+  auto id = AllocateSceneUuid(scene);
   if (id.empty())
     return {Status::InvalidTarget};
   before();
@@ -336,8 +331,7 @@ EditResult Assign(MvrScene &scene, const OrganizationReference &ref,
       ? scene.positions.at(ref.uuid) : std::string{};
   bool changed = false;
   for (const auto &target : targets) {
-    if (ref.kind == OrganizationKind::Position &&
-        (target.kind == ObjectKind::Group || target.kind == ObjectKind::SceneObject))
+    if (!SupportsAssignment(ref.kind, target.kind))
       return {Status::Unsupported};
     const bool found = VisitObject(scene, target, [&](const auto &object) {
       if (ref.kind == OrganizationKind::Class)
@@ -361,6 +355,22 @@ EditResult Assign(MvrScene &scene, const OrganizationReference &ref,
       }
     });
   return {Status::Changed, ref.uuid};
+}
+
+EditResult CreateAndAssign(MvrScene &scene, OrganizationKind kind, const std::string &name,
+                           std::span<const ObjectReference> targets, const BeforeChange &before) {
+  if (targets.empty())
+    return {Status::InvalidTarget};
+  for (const auto &target : targets) {
+    if (!SupportsAssignment(kind, target.kind))
+      return {Status::Unsupported};
+    if (!VisitObject(scene, target, [](const auto &) {}))
+      return {Status::InvalidTarget};
+  }
+  const auto created = Create(scene, kind, name, before);
+  if (created.status != Status::Changed)
+    return created;
+  return Assign(scene, {kind, created.uuid}, targets, [] {});
 }
 
 EditResult EditHierarchy(MvrScene &scene, GroupAction action,
@@ -388,6 +398,9 @@ EditResult EditHierarchy(MvrScene &scene, GroupAction action,
     retainedByParent.try_emplace(node.parentUuid, &node);
     retainedByParent.try_emplace(node.projectedParentUuid, &node);
   });
+  const auto validLayer = [&](const std::string &uuid) {
+    return !uuid.empty() && scene.layers.contains(uuid) && CanonicalizeUuid(uuid) == uuid;
+  };
   std::unordered_set<std::string> active, validated, affectedChildren;
   const auto validateGroup = [&](auto &&self, const GroupObject &node) -> Status {
     if (validated.contains(node.uuid))
@@ -396,6 +409,8 @@ EditResult EditHierarchy(MvrScene &scene, GroupAction action,
       return Status::Hierarchy;
     if (retainedByParent.contains(node.uuid))
       return Status::Retained;
+    if (!validLayer(node.layerUuid))
+      return Status::DifferentLayer;
     std::unordered_set<std::string> childIds;
     for (const auto &child : node.children) {
       if (!childIds.insert(child.uuid).second)
@@ -479,6 +494,10 @@ EditResult EditHierarchy(MvrScene &scene, GroupAction action,
         status = validateGroup(validateGroup, parent->second);
         if (status != Status::Unchanged)
           return;
+      }
+      if (!validLayer(object.layerUuid)) {
+        status = Status::DifferentLayer;
+        return;
       }
       if (!commonLayer) {
         commonLayer = object.layerUuid;

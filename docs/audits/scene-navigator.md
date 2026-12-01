@@ -22,7 +22,7 @@ Scene notifications coalesce into one queued refresh while the pane is visible. 
 
 The weight engine and distribution prompt use typed Position keys for resolved UUIDs, legacy labels and the unassigned bucket. Duplicate display labels never identify load groups. Missing explicit references and ambiguous label-only data block affected automatic totals. Legacy extra weights resolve by name only where unique. A position rename pins a unique legacy extra weight to the UUID in the same history operation. The existing project config key accepts a backward-compatible optional `target` per record. Undo/Redo restores the extra-weight payload alongside scene and selection. Ambiguous records remain available in Rigging's explicit resolution dialog. Manual loads and numeric algorithms retain their existing policy.
 
-MVR publication preserves unused UUID definitions and authored names. Legacy links can resolve by name only if there is exactly one matching definition. Ambiguous links use the existing export diagnostic. Position definitions are modeled as a string name in this release, so an absent and explicitly empty Position name share the unnamed display. Classes preserve the optional name independently.
+MVR publication preserves unused UUID definitions and authored names. Legacy links can resolve by name only if there is exactly one matching definition. Ambiguous label-only links block publication with a diagnostic until their owner is assigned explicitly. This also protects legacy evidence when saving a project archive. Position definitions are modeled as a string name in this release, so an absent and explicitly empty Position name share the unnamed display. Classes preserve the optional name independently.
 
 ## Verification
 

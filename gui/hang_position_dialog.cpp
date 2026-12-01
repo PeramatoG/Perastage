@@ -145,8 +145,11 @@ EditResult Edit(wxWindow *parent, ConfigManager &config, const wxString &descrip
   });
   if (result.status == Status::Changed && transaction) {
     transaction->Commit({true, false}, std::string(description.ToUTF8()));
-  } else if (const auto message = ErrorText(result.status); !message.empty()) {
-    wxMessageBox(message, _("Scene Navigator"), wxOK | wxICON_INFORMATION, parent);
+  } else {
+    if (transaction)
+      transaction->Rollback();
+    if (const auto message = ErrorText(result.status); !message.empty())
+      wxMessageBox(message, _("Scene Navigator"), wxOK | wxICON_INFORMATION, parent);
   }
   return result;
 }
@@ -243,15 +246,12 @@ void EditTableAssignment(wxWindow *parent, ConfigManager &config,
       config.GetRenderRevision() != revision || !tableIsCurrent())
     return;
 
-  // Commit creation and assignment together. The transaction rolls both back
-  // if any target fails validation.
+  // Commit creation and assignment after validating every owner.
   auto affected = PositionKeysFor(scene, targets);
   const auto result = Edit(parent, config, _("Create and assign hang position"),
       [&](MvrScene &mutableScene, const BeforeChange &before) {
-        const auto created = Create(mutableScene, kind, std::string(name.GetValue().Trim().Trim(false).ToUTF8()), before);
-        if (created.status != Status::Changed)
-          return created;
-        return domain::Assign(mutableScene, {kind, created.uuid}, targets, [] {});
+        return CreateAndAssign(mutableScene, kind, std::string(name.GetValue().Trim().Trim(false).ToUTF8()),
+                               targets, before);
       });
   if (result.status == Status::Changed) {
     affected.merge(PositionKeysFor(config.GetScene(), targets));

@@ -79,6 +79,8 @@ void CheckMembershipAndMutations() {
   const std::vector targets{ObjectReference{ObjectKind::Fixture, "fixture"},
                             ObjectReference{ObjectKind::SceneObject, "focus"}};
   assert(Assign(scene, {OrganizationKind::Position, positionTwo}, targets, before).status == Status::Unsupported);
+  assert(CreateAndAssign(scene, OrganizationKind::Position, "New", targets, before).status == Status::Unsupported);
+  assert(scene.positions.size() == 2);
   assert(history == 0 && fixture.position == positionOne);
   assert(Assign(scene, {OrganizationKind::Class, classTwo}, targets, before).status == Status::Changed);
   assert(history == 1 && fixture.classing == classTwo && focus.classing == classTwo);
@@ -96,30 +98,32 @@ void CheckMembershipAndMutations() {
 
 void CheckHierarchy() {
   MvrScene scene;
-  scene.layers["layer"].uuid = "layer";
-  scene.layers["another"].uuid = "another";
+  constexpr auto layer = "c0000000-0000-4000-8000-000000000001";
+  constexpr auto anotherLayer = "c0000000-0000-4000-8000-000000000002";
+  scene.layers[layer].uuid = layer;
+  scene.layers[anotherLayer].uuid = anotherLayer;
   auto &fixture = scene.fixtures["fixture"];
   fixture.uuid = "fixture";
-  fixture.layerUuid = "layer";
+  fixture.layerUuid = layer;
   fixture.transform.o = {150, 200, 300};
   auto &truss = scene.trusses["truss"];
   truss.uuid = "truss";
-  truss.layerUuid = "another";
+  truss.layerUuid = anotherLayer;
   truss.transform.o = {-120, 400, 180};
   auto &outer = scene.groupObjects["outer"];
   outer.uuid = "outer";
-  outer.layerUuid = "layer";
+  outer.layerUuid = layer;
   int history = 0;
   auto before = [&] { ++history; };
   const std::vector targets{ObjectReference{ObjectKind::Fixture, "fixture"},
                             ObjectReference{ObjectKind::Truss, "truss"}};
   assert(EditHierarchy(scene, GroupAction::Create, targets, {}, before).status == Status::DifferentLayer);
   assert(history == 0);
-  truss.layerUuid = "layer";
+  truss.layerUuid = layer;
   const auto world = fixture.transform.o;
   const auto created = EditHierarchy(scene, GroupAction::Create, targets, {}, before);
   assert(created.status == Status::Changed && fixture.parentGroupUuid == created.uuid);
-  assert(fixture.transform.o == world && fixture.layerUuid == "layer");
+  assert(fixture.transform.o == world && fixture.layerUuid == layer);
   const std::vector onlyGroup{ObjectReference{ObjectKind::Group, created.uuid}};
   assert(EditHierarchy(scene, GroupAction::Add, onlyGroup, "outer", before).status == Status::Changed);
   const std::vector outerOnly{ObjectReference{ObjectKind::Group, "outer"}};

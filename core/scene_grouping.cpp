@@ -17,10 +17,11 @@
  */
 #include "layer_identity.h"
 #include "scene_grouping.h"
+
+#include "organization/allocate_scene_uuid.h"
 #include "scene_parent_transform.h"
 
 #include "matrixutils.h"
-#include "uuidutils.h"
 
 #include <algorithm>
 #include <array>
@@ -744,7 +745,9 @@ OperationResult GroupSelection(MvrScene &scene,
     parentGroupUuid.clear();
 
   GroupObject group;
-  group.uuid = GenerateUuid();
+  group.uuid = perastage::organization::AllocateSceneUuid(scene);
+  if (group.uuid.empty())
+    return result;
   group.name = "Group " + std::to_string(scene.groupObjects.size() + 1);
   layerdomain::AssignLayer(scene, group,
       AuthoritativeGroupLayer(scene, objects, parentGroupUuid));
