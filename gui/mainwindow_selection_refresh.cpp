@@ -24,6 +24,11 @@ void MainWindow::RefreshAfterToolSceneUpdate(
   RefreshAfterToolSelectionUpdate(selection);
 }
 
+// Refreshes panels after a command has already sent the scene notification.
+void MainWindow::RefreshAfterPublishedSceneUpdate(bool refreshViewport) {
+  RefreshAfterSceneChange(refreshViewport, false);
+}
+
 // Publishes selection to tables and viewers without refreshing scene content.
 void MainWindow::RefreshAfterToolSelectionUpdate(
     const scene_grouping::ObjectSelection &selection) {

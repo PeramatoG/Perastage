@@ -996,7 +996,7 @@ bool FixtureEditDialog::ApplyChanges() {
   if (!hasUserChanges)
     return true;
 
-  std::unordered_set<std::string> changedWeightPositions;
+  perastage::organization::PositionKeys changedWeightPositions;
   gdtf::ProjectFixtureGdtfApplyResult fixtureApplyResult;
   if (gdtfEditSession) {
     auto request = gdtfEditSession->BuildApplyRequest();
@@ -1029,8 +1029,10 @@ bool FixtureEditDialog::ApplyChanges() {
       cachedModeChannelDocument = {};
       cachedWheelCatalog = {};
       wheelBitmapCache.Clear();
-      for (const auto &position : fixtureApplyResult.changedWeightPositionNames)
-        changedWeightPositions.insert(position);
+      const perastage::organization::PositionIndex positions(scene);
+      for (const auto &uuid : fixtureApplyResult.weightChangedFixtureUuids)
+        if (const auto found = scene.fixtures.find(uuid); found != scene.fixtures.end())
+          changedWeightPositions.insert(positions.For(found->second));
       originalPowerW = fixtureApplyResult.resultingPowerConsumptionW;
       originalWeightKg = fixtureApplyResult.resultingWeightKg;
     }

@@ -1,0 +1,77 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
+#pragma once
+
+#include "hang_position_dialog.h"
+#include "query/query_contract.h"
+
+#include <optional>
+#include <unordered_map>
+#include <unordered_set>
+#include <wx/panel.h>
+#include <wx/treectrl.h>
+
+class ConfigManager;
+class IGuiPreferencesService;
+class MainWindow;
+class wxDataViewListCtrl;
+class wxSearchCtrl;
+class wxStaticText;
+
+namespace gui::organization {
+
+class DefinitionTab final : public wxPanel {
+public:
+  DefinitionTab(wxWindow *parent, MainWindow &owner, ConfigManager &config,
+                IGuiPreferencesService &preferences, domain::OrganizationKind kind);
+  void SetRows(std::vector<domain::Definition> rows, bool reset);
+  void UpdateActions();
+
+private:
+  enum Action { Add, Rename, Delete, SelectMembers, Assign };
+  void Rebuild();
+  void ShowActions();
+  void Run(Action action);
+  const domain::Definition *Selected() const;
+
+  MainWindow &owner_;
+  ConfigManager &config_;
+  domain::OrganizationKind kind_;
+  wxDataViewListCtrl *list_;
+  wxSearchCtrl *search_;
+  wxStaticText *details_;
+  std::vector<domain::Definition> rows_;
+  std::optional<std::pair<domain::Membership, std::string>> selection_;
+  bool rebuilding_ = false;
+  bool needsRebuild_ = false;
+};
+
+class GroupTab final : public wxPanel {
+public:
+  GroupTab(wxWindow *parent, MainWindow &owner, ConfigManager &config);
+  void Reload();
+  void Reset();
+
+private:
+  enum Action { Group, Rename, Add, Remove, Ungroup, SelectGroup, DirectMembers, AllMembers, AssignClass };
+  void Rebuild();
+  void ShowActions();
+  void Run(Action action);
+  std::optional<domain::ObjectReference> Selected() const;
+  std::vector<domain::ObjectReference> Members(const std::string &uuid, bool recursive) const;
+  wxString LabelFor(const perastage::query::ObjectDescriptor &object) const;
+
+  MainWindow &owner_;
+  ConfigManager &config_;
+  wxSearchCtrl *search_;
+  wxTreeCtrl *tree_;
+  wxStaticText *details_;
+  std::unordered_map<std::string, perastage::query::ObjectDescriptor> objects_;
+  std::unordered_map<std::string, perastage::query::GroupDescriptor> groups_;
+  std::vector<std::string> orderedGroups_;
+  std::unordered_set<std::string> duplicateNames_;
+  std::optional<domain::ObjectReference> selection_;
+  std::unordered_set<std::string> expanded_;
+  bool rebuilding_ = false;
+};
+
+} // namespace gui::organization

@@ -8,7 +8,7 @@
 using namespace perastage::tables;
 
 int main() {
-  assert(Registry().size() == 5);
+  assert(Registry().size() == 7);
   for (const auto &schema : Registry()) {
     std::unordered_set<std::string_view> ids;
     const auto factory = FactoryPresets(schema);
@@ -29,6 +29,15 @@ int main() {
 
   const auto &fixtures = GetSchema(Id::Fixtures);
   const auto &layers = GetSchema(Id::Layers);
+  for (Id id : {Id::Classes, Id::Positions}) {
+    const auto &schema = GetSchema(id);
+    TablePresentation definitions;
+    assert(ApplyPreset(schema, definitions, "essential"));
+    assert(std::ranges::count(definitions.working, true, &ColumnSetting::visible) == 2);
+    assert(!SetColumnVisible(schema, definitions, schema.columns[0].id, false));
+    assert(ApplyPreset(schema, definitions, kAllPreset));
+    assert(std::ranges::count(definitions.working, true, &ColumnSetting::visible) == 3);
+  }
   PresentationSettings settings;
   auto &table = settings.For(fixtures);
   auto &layer = settings.For(layers);

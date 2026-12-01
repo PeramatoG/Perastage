@@ -287,7 +287,7 @@ void PreparePositions(Result &result) {
     return value;
   };
   for (const auto &[rawUuid, rawName] : result.scene.positions) {
-    const std::string name = TrimAscii(rawName);
+    const std::string &name = rawName;
     const std::string canonical = CanonicalizeUuid(rawUuid);
     if (!canonical.empty()) {
       const std::string stable = reserve(
@@ -306,31 +306,18 @@ void PreparePositions(Result &result) {
           result.positions[generated] + "')");
     }
   }
+  // Legacy labels can resolve only when a single definition owns that name.
   std::unordered_map<std::string, std::string> byName;
-  for (const auto &[uuid, name] : result.positions)
-    if (!name.empty())
-      byName[name] = uuid;
+  for (const auto &[uuid, name] : result.positions) {
+    if (name.empty())
+      continue;
+    auto [entry, added] = byName.try_emplace(name, uuid);
+    if (!added)
+      entry->second.clear();
+  }
   auto ensure = [&](const std::string &id, const std::string &name) {
-    if (auto it = legacyToCanonical.find(id); it != legacyToCanonical.end()) {
-      if (!name.empty()) {
-        result.positions[it->second] = name;
-        byName[name] = it->second;
-      }
-      return;
-    }
-    const std::string canonical = CanonicalizeUuid(id);
-    if (!canonical.empty()) {
-      auto it = result.positions.find(canonical);
-      if (it == result.positions.end())
-        return;
-      const bool inserted = false;
-      if (!inserted && !name.empty())
-        it->second = name;
-      if (!name.empty())
-        byName.try_emplace(name, canonical);
-      return;
-    }
-    if (name.empty() || byName.contains(name))
+    if (legacyToCanonical.contains(id) || !CanonicalizeUuid(id).empty() ||
+        name.empty() || byName.contains(name))
       return;
     const std::string generated = reserve({}, "mvr:position:name:" + name);
     result.positions[generated] = name;
@@ -374,7 +361,7 @@ void PreparePositions(Result &result) {
       result.positionReferenceInformationalLogs.emplace(
           uuid, "MVR export remapped non-canonical Position '" + position +
                     "' to '" + resolved + "' by name '" + positionName + "'");
-    if (resolved.empty() && !TrimAscii(position).empty())
+    if (resolved.empty() && (!TrimAscii(position).empty() || !positionName.empty()))
       result.positionReferenceDiagnostics.emplace(
           uuid,
           MvrExportDiagnostic{

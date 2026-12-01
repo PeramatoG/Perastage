@@ -26,6 +26,8 @@ enum class Column : int {
   Category,
   VisualColor,
   MvrColor,
+  Class,
+  Group,
   Count
 };
 } // namespace FixtureTableColumns
@@ -49,6 +51,8 @@ enum class Column : int {
   Height,
   Weight,
   Load,
+  Class,
+  Group,
   Count
 };
 } // namespace TrussTableColumns
@@ -73,6 +77,8 @@ enum class Column : int {
   Capacity,
   Weight,
   Load,
+  Class,
+  Group,
   Count
 };
 } // namespace SupportTableColumns
@@ -88,6 +94,8 @@ enum class Column : int {
   Roll,
   Pitch,
   Yaw,
+  Class,
+  Group,
   Count
 };
 } // namespace SceneObjectTableColumns
@@ -95,3 +103,7 @@ enum class Column : int {
 namespace LayerTableColumns {
 enum class Column : int { Visible = 0, Layer, Color, Count };
 } // namespace LayerTableColumns
+
+namespace OrganizationTableColumns {
+enum class Column : int { Name = 0, Members, Uuid, Count };
+}

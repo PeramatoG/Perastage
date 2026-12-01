@@ -1,5 +1,11 @@
 # Perastage 1.8.0
 
+- Dock the **Scene Navigator** to manage Layers, Classes, Groups and Hang
+  Positions. Assign selected objects by UUID and select members explicitly.
+  Data Views offer Class and Group columns in the Organization preset.
+  Rigging keeps separate totals for distinct hang positions with the same
+  name and identifies legacy weights that need a destination.
+
 - Customize column visibility, order and width in the Data Views tables and
   main Layers pane. Use the quick selector or Preferences to switch factory
   layouts and save up to five named profiles per table. Table presentation

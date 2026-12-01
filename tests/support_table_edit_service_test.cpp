@@ -177,12 +177,13 @@ void RunCases(wxWindow *parent) {
   assert(edited.name == "Renamed" && edited.function == "Motor");
   assert(edited.dmxAddresses == MakeSupport("a").dmxAddresses);
   assert(edited.gdtfSpec == "authored.gdtf" && edited.gdtfMode == "Mode");
-  assert(edited.layer == "New layer" && edited.positionName == "LX2");
+  assert(edited.layer == "New layer" && edited.positionName == "LX1");
   assert(edited.motorNameSource == "Manual" && edited.capacitySource == "Manual");
   assert(edited.weightSource == "Manual" && edited.hoistFunctionSource == "Manual");
-  assert(result.changedWeightPositions.contains("LX1"));
-  assert(result.changedWeightPositions.contains("LX2"));
-  assert(adapter.scene.positions.at("position-id") == "LX2");
+  assert(result.changedWeightPositions.contains(
+      {perastage::organization::PositionState::Resolved, "position-id"}));
+  assert(result.changedWeightPositions.size() == 1);
+  assert(adapter.scene.positions.at("position-id") == "LX1");
   assert(std::abs(edited.transform.o[0] - 1250.0f) < 0.01f);
   const auto scale = MatrixUtils::ExtractScale(edited.transform);
   assert(std::abs(scale[0] - 2.0f) < 0.001f);

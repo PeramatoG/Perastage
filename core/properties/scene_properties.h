@@ -17,7 +17,7 @@ struct SceneObject;
 class MvrScene;
 
 namespace perastage::query {
-enum class OrganizationKind { Layer, Position, Group };
+enum class OrganizationKind { Layer, Position, Group, Class };
 struct OrganizationReference {
   OrganizationKind kind;
   std::string uuid;

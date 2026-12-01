@@ -3409,7 +3409,7 @@ bool RiderImporter::ImportText(const std::string &text,
     Support support;
     support.uuid = GenerateUuid();
     support.positionName = positionName;
-    support.position = positionName;
+
     support.transform.o[0] = x;
     support.transform.o[1] = y;
     support.transform.o[2] = z;

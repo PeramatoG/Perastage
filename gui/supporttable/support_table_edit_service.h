@@ -1,5 +1,7 @@
 #pragma once
 
+#include "organization/position_identity.h"
+
 #include "mvrscene.h"
 #include "dummyprofilelibrary.h"
 #include "units/units.h"
@@ -35,7 +37,7 @@ struct Request {
 
 struct Result {
   bool anyChanged = false;
-  std::unordered_set<std::string> changedWeightPositions;
+  perastage::organization::PositionKeys changedWeightPositions;
 };
 
 // Applies committed support table rows to their UUID-matched scene supports.

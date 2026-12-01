@@ -24,10 +24,6 @@ constexpr int ColumnIndex(TrussColumn column) {
 }
 
 // Normalizes empty position names for load recalculation tracking.
-std::string NormalizePositionName(const std::string &positionName) {
-  return positionName.empty() ? "Unassigned" : positionName;
-}
-
 // Builds the current identity key for shared truss type dimensions.
 std::string MakeTypeKey(const Truss &truss) {
   return truss.name + "\x1f" + truss.manufacturer + "\x1f" + truss.model;
@@ -67,6 +63,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
       reads(TrussColumn::Weight);
 
   auto &scene = adapter.GetScene();
+  const perastage::organization::PositionIndex positions(scene);
   const auto distanceUnit = adapter.GetDistanceUnitSystem();
   const auto weightUnit = adapter.GetWeightUnitSystem();
   const size_t count =
@@ -124,10 +121,6 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
       }
     }
 
-    if (reads(TrussColumn::HangPosition)) {
-      table->GetValue(value, row, ColumnIndex(TrussColumn::HangPosition));
-      next.positionName = std::string(value.GetString().mb_str());
-    }
 
     next.transform = gui::ReadTableTransform<TrussColumn>(
         *table, row, old.transform, distanceUnit, editedColumn);
@@ -178,11 +171,10 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
 
     const bool weightChanged = !Units::NearlyEqualWeightKilograms(
         old.weightKg, next.weightKg, 0.001);
-    const bool hangPositionChanged = old.positionName != next.positionName;
     const bool rowChanged =
         old.name != next.name || old.layer != next.layer ||
         old.modelFile != next.modelFile || old.symbolFile != next.symbolFile ||
-        hangPositionChanged || transformChanged ||
+        transformChanged ||
         old.manufacturer != next.manufacturer || old.model != next.model ||
         !Units::NearlyEqualDistanceMillimeters(old.lengthMm, next.lengthMm,
                                                0.5) ||
@@ -199,11 +191,11 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     if (trussChanged) {
       pushUndoIfNeeded();
       result.anyChanged = true;
-      if (weightChanged || hangPositionChanged) {
+      if (weightChanged) {
         result.changedWeightPositions.insert(
-            NormalizePositionName(old.positionName));
+            positions.For(old));
         result.changedWeightPositions.insert(
-            NormalizePositionName(next.positionName));
+            positions.For(next));
       }
       const Matrix requestedWorldTransform = next.transform;
       next.transform = old.transform;
@@ -213,8 +205,6 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
         scene_node_operations::ApplyExactWorldTransform(
             scene, MvrNodeType::Truss, it->second.uuid,
             requestedWorldTransform);
-      if (hangPositionChanged && !it->second.position.empty())
-        scene.positions[it->second.position] = it->second.positionName;
       TrackUpdatedTruss(it->second, changedTrussIds, result);
     }
 
@@ -281,7 +271,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     }
     if (changedWeight) {
       it->second.weightKg = shared.weight;
-      result.changedWeightPositions.insert(NormalizePositionName(it->second.positionName));
+      result.changedWeightPositions.insert(positions.For(it->second));
       const auto text = wxString::Format(
           "%.2f", Units::WeightKilogramsToDisplay(shared.weight, weightUnit));
       table->SetValue(wxVariant(text), row, ColumnIndex(TrussColumn::Weight));

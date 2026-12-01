@@ -60,10 +60,6 @@ bool IsSameFixtureCategoryType(const Fixture &fixture,
 }
 
 // Normalizes empty position names for grouped physical summaries.
-std::string NormalizePositionName(const std::string &positionName) {
-  return positionName.empty() ? kUnassignedPosition : positionName;
-}
-
 struct SceneUpdateTracking {
   size_t updatedCount = 0;
   wxString firstName;
@@ -170,8 +166,9 @@ void ApplyFullRowChanges(
     const std::vector<std::string> &rowUuids,
     const std::vector<wxString> &gdtfPaths,
     const std::unordered_set<std::string> *manualCategoryUuids,
-    std::unordered_set<std::string> *changedWeightPositions, bool logChanges, int editedColumn) {
+    perastage::organization::PositionKeys *changedWeightPositions, bool logChanges, int editedColumn) {
   auto &scene = adapter.GetScene();
+  const perastage::organization::PositionIndex positions(scene);
   const auto distanceUnitSystem = adapter.GetDistanceUnitSystem();
   const auto weightUnitSystem = adapter.GetWeightUnitSystem();
 
@@ -230,12 +227,6 @@ void ApplyFullRowChanges(
       layerdomain::PrepareLayerEdit(scene, next, std::string(v.GetString().ToUTF8()));
     }
 
-    if (reads(Column::HangPosition)) {
-      table->GetValue(v, i,
-                      FixtureTableColumns::ToIndex(
-                          FixtureTableColumns::Column::HangPosition));
-      next.positionName = std::string(v.GetString().ToUTF8());
-    }
 
     if (reads(Column::Universe) || reads(Column::Channel)) {
       table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Universe));
@@ -336,7 +327,7 @@ void ApplyFullRowChanges(
         old.gdtfSpec != next.gdtfSpec ||
         old.instanceName != next.instanceName ||
         old.fixtureId != next.fixtureId || old.layer != next.layer || old.layerUuid != next.layerUuid ||
-        old.positionName != next.positionName || old.address != next.address ||
+        old.address != next.address ||
         old.typeName != next.typeName || old.gdtfMode != next.gdtfMode ||
         transformChanged || old.powerConsumptionW != next.powerConsumptionW ||
         !Units::NearlyEqualWeightKilograms(old.weightKg, next.weightKg,
@@ -351,8 +342,8 @@ void ApplyFullRowChanges(
 
     PushUndoIfNeeded(adapter, tracking);
     if (weightChanged && changedWeightPositions) {
-      changedWeightPositions->insert(NormalizePositionName(old.positionName));
-      changedWeightPositions->insert(NormalizePositionName(next.positionName));
+      changedWeightPositions->insert(positions.For(old));
+      changedWeightPositions->insert(positions.For(next));
     }
     const Matrix requestedWorldTransform = next.transform;
     next.transform = old.transform;
@@ -368,8 +359,6 @@ void ApplyFullRowChanges(
       GdtfDictionary::UpdateCategoryForFile(next.typeName, next.gdtfSpec,
                                             next.category);
     }
-    if (old.positionName != next.positionName && !it->second.position.empty())
-      scene.positions[it->second.position] = it->second.positionName;
 
     TrackUpdatedFixture(it->second, tracking, logChanges);
   }
@@ -632,7 +621,7 @@ void UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                      const std::vector<std::string> &rowUuids,
                      const std::vector<wxString> &gdtfPaths,
                      const std::unordered_set<std::string> *manualCategoryUuids,
-                     std::unordered_set<std::string> *changedWeightPositions,
+                     perastage::organization::PositionKeys *changedWeightPositions,
                      bool logChanges) {
   UpdateFullRowData(adapter, table, rowUuids, gdtfPaths, manualCategoryUuids,
                     changedWeightPositions, logChanges);
@@ -674,7 +663,7 @@ void UpdateFullRowData(
     const std::vector<std::string> &rowUuids,
     const std::vector<wxString> &gdtfPaths,
     const std::unordered_set<std::string> *manualCategoryUuids,
-    std::unordered_set<std::string> *changedWeightPositions, bool logChanges, int editedColumn) {
+    perastage::organization::PositionKeys *changedWeightPositions, bool logChanges, int editedColumn) {
   ApplyFullRowChanges(adapter, table, rowUuids, gdtfPaths, manualCategoryUuids,
                       changedWeightPositions, logChanges, editedColumn);
 }

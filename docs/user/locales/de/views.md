@@ -2,6 +2,36 @@
 
 Prüfen Sie mit 3D räumliche Beziehungen und Ausrichtungen, mit 2D Pläne, Positionen und Lesbarkeit. Ausgeblendete Ansichtsbereiche öffnen Sie über **View**.
 
+## Szenennavigator
+
+Öffnen Sie **Ansicht → Szenennavigator**, um das andockbare Fenster zu sehen.
+**Ebenen** behält die Sichtbarkeit und die aktive Ebene bei. **Klassen**,
+**Gruppen** und **Positionen** bieten jeweils eine Suche und ein Menü **Aktionen**.
+Die Suche filtert nur die Zeilen im Fenster und zeigt bei Gruppentreffern die
+übergeordneten Elemente weiter an.
+
+Mit **Szenenauswahl zuweisen** weisen Sie eine MVR-Klasse oder Hängeposition zu.
+**Ohne Klasse** oder **Nicht zugewiesen** hebt die jeweilige Zuordnung auf.
+**Mitglieder auswählen** ersetzt die Szenenauswahl durch bearbeitbare Mitglieder.
+Prüfen Sie bei gleichen Namen die UUID der Definition. Weisen Sie Mitglieder
+vor dem Löschen neu zu oder heben Sie deren Zuordnung auf. Erhaltene
+MVR-Referenzen können das Löschen verhindern. In den Datenansichten zeigt die
+Vorgabe **Organisation** die Spalten **Klasse** und **Übergeordnete Gruppe**. Doppelklicken Sie
+auf **Klasse** oder **Hängeposition**, um per UUID zuzuweisen. **Übergeordnete Gruppe** zeigt
+die direkte übergeordnete Gruppe.
+
+Das Gruppenmenü unterscheidet die Auswahl der Gruppe, direkter Kinder und
+untergeordneter Objekte. **Gruppierung aufheben** verschiebt den Inhalt unter
+die übergeordnete Gruppe und behält die Weltkoordinaten bei.
+**Szenenauswahl aus Gruppen entfernen** verschiebt die gewählten Objekte
+auf die Ebene zurück und behält ihre Weltkoordinaten. Alle Objekte behalten
+ihre Ebene.
+
+Rigging berechnet Summen getrennt pro Positions-UUID. Mehrdeutige Altdaten
+machen die betroffenen Summen unverfügbar. Automatische und manuelle Lasten
+bleiben erhalten. Mit **Zusatzgewicht zuordnen…** weisen Sie ein älteres
+Zusatzgewicht einer Position zu.
+
 ## Navigieren und prüfen
 
 Ziehen Sie in 3D zum Orbitieren, mit Umschalt oder mittlerer Maustaste zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Rechtsklick und **Render style** ändern die Darstellung, einschließlich Farben nach Typ, Ebene oder Universum.

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 07:15+0100\n"
+"POT-Creation-Date: 2026-12-01 12:37+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -34,57 +34,68 @@ msgstr "Spanish 翻译目录在此版本中不可用。 Peraget 使用的是英�
 msgid "Translation catalog unavailable"
 msgstr "没有可用的 GDTF 目录。"
 
-#: core/tables/table_presets.cpp:61 core/tables/table_presets.cpp:68
-#: core/tables/table_presets.cpp:74 core/tables/table_presets.cpp:80
-#: core/tables/table_presets.cpp:85
+#: core/tables/table_presets.cpp:64 core/tables/table_presets.cpp:71
+#: core/tables/table_presets.cpp:77 core/tables/table_presets.cpp:83
+#: core/tables/table_presets.cpp:88 core/tables/table_presets.cpp:105
 msgid "Essential"
 msgstr "精简"
 
-#: core/tables/table_presets.cpp:62 gui/table_presentation_editor.cpp:38
+#: core/tables/table_presets.cpp:65 gui/table_presentation_editor.cpp:38
 msgid "Patch"
 msgstr "配接"
 
-#: core/tables/table_presets.cpp:63 core/tables/table_presets.cpp:69
-#: core/tables/table_presets.cpp:75 core/tables/table_presets.cpp:81
+#: core/tables/table_presets.cpp:66 core/tables/table_presets.cpp:72
+#: core/tables/table_presets.cpp:78 core/tables/table_presets.cpp:84
 #: gui/inspection/gdtf_inspector_details_panel.cpp:190
 msgid "Geometry"
 msgstr "几何体"
 
-#: core/tables/table_presets.cpp:64 core/tables/table_presets.cpp:70
-#: core/tables/table_presets.cpp:76 core/tables/table_presets.cpp:82
+#: core/tables/table_presets.cpp:67 core/tables/table_presets.cpp:73
+#: core/tables/table_presets.cpp:79 core/tables/table_presets.cpp:85
 #: gui/table_presentation_editor.cpp:35
 msgid "Organization"
 msgstr "组织"
 
-#: core/tables/table_presets.cpp:65 gui/table_presentation_editor.cpp:39
+#: core/tables/table_presets.cpp:68 gui/table_presentation_editor.cpp:39
 msgid "Technical"
 msgstr "技术"
 
-#: core/tables/table_presets.cpp:71 core/tables/table_presets.cpp:77
+#: core/tables/table_presets.cpp:74 core/tables/table_presets.cpp:80
 msgid "Technical / Rigging"
 msgstr "技术 / 吊挂"
 
-#: core/tables/table_presets.cpp:99
+#: core/tables/table_presets.cpp:102
 msgid "Default"
 msgstr "默认"
 
-#: core/tables/table_presets.cpp:100
+#: core/tables/table_presets.cpp:103
 msgid "All"
 msgstr "全部"
 
-#: core/tables/table_schema.cpp:43 gui/fixture_label_editor.cpp:42
+#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:191
+msgid "Class"
+msgstr "类别"
+
+#: core/tables/table_schema.cpp:41
+msgid "Parent Group"
+msgstr "父组"
+
+#: core/tables/table_schema.cpp:62 gui/fixture_label_editor.cpp:42
 #: tests/localization_catalog_integration_test.cpp:247
 msgid "Fixture ID"
 msgstr "灯具 ID"
 
-#: core/tables/table_schema.cpp:44 core/tables/table_schema.cpp:80
-#: core/tables/table_schema.cpp:119 core/tables/table_schema.cpp:152
+#: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:101
+#: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
+#: core/tables/table_schema.cpp:210 core/tables/table_schema.cpp:218
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
+#: gui/hang_position_dialog.cpp:206
 #: gui/inspection/inspector_workspace_panel.cpp:482
+#: gui/scene_navigator_definitions.cpp:210 gui/scene_navigator_groups.cpp:288
 msgid "Name"
 msgstr "名称"
 
-#: core/tables/table_schema.cpp:46 core/tables/table_schema.cpp:121
+#: core/tables/table_schema.cpp:65 core/tables/table_schema.cpp:144
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483 gui/summarypanel.cpp:258
@@ -92,167 +103,167 @@ msgstr "名称"
 msgid "Type"
 msgstr "类型"
 
-#: core/tables/table_schema.cpp:47 core/tables/table_schema.cpp:82
-#: core/tables/table_schema.cpp:126 core/tables/table_schema.cpp:154
-#: core/tables/table_schema.cpp:174 gui/fixturetablepanel.cpp:712
-#: gui/sceneobjecttablepanel.cpp:400 gui/supporttablepanel.cpp:743
-#: gui/trusstablepanel.cpp:491
+#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
+#: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
+#: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:719
+#: gui/sceneobjecttablepanel.cpp:405 gui/supporttablepanel.cpp:752
+#: gui/trusstablepanel.cpp:498
 msgid "Layer"
 msgstr "图层"
 
-#: core/tables/table_schema.cpp:50 core/tables/table_schema.cpp:86
-#: core/tables/table_schema.cpp:129
+#: core/tables/table_schema.cpp:69 core/tables/table_schema.cpp:107
+#: core/tables/table_schema.cpp:152
 msgid "Hang Pos"
 msgstr "吊挂位置"
 
-#: core/tables/table_schema.cpp:53
+#: core/tables/table_schema.cpp:72
 msgid "Universe"
 msgstr "DMX 域"
 
-#: core/tables/table_schema.cpp:54
+#: core/tables/table_schema.cpp:73
 msgid "Channel"
 msgstr "通道"
 
-#: core/tables/table_schema.cpp:55 gui/dictionaryeditdialog.cpp:517
+#: core/tables/table_schema.cpp:74 gui/dictionaryeditdialog.cpp:517
 #: gui/gdtf/gdtf_modes_panel.cpp:201 gui/gdtf_catalog_details_panel.cpp:51
 #: gui/rider_fixture_resolution_dialog.cpp:112
 msgid "Mode"
 msgstr "模式"
 
-#: core/tables/table_schema.cpp:56
+#: core/tables/table_schema.cpp:75
 msgid "Ch Count"
 msgstr "通道数"
 
-#: core/tables/table_schema.cpp:58
+#: core/tables/table_schema.cpp:77
 msgid "Model file"
 msgstr "模型文件"
 
-#: core/tables/table_schema.cpp:59 core/tables/table_schema.cpp:89
-#: core/tables/table_schema.cpp:132 core/tables/table_schema.cpp:158
+#: core/tables/table_schema.cpp:78 core/tables/table_schema.cpp:110
+#: core/tables/table_schema.cpp:155 core/tables/table_schema.cpp:183
 msgid "Pos X"
 msgstr "位置 X"
 
-#: core/tables/table_schema.cpp:61 core/tables/table_schema.cpp:91
-#: core/tables/table_schema.cpp:134 core/tables/table_schema.cpp:160
+#: core/tables/table_schema.cpp:80 core/tables/table_schema.cpp:112
+#: core/tables/table_schema.cpp:157 core/tables/table_schema.cpp:185
 msgid "Pos Y"
 msgstr "位置 Y"
 
-#: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:93
-#: core/tables/table_schema.cpp:136 core/tables/table_schema.cpp:162
+#: core/tables/table_schema.cpp:82 core/tables/table_schema.cpp:114
+#: core/tables/table_schema.cpp:159 core/tables/table_schema.cpp:187
 msgid "Pos Z"
 msgstr "位置 Z"
 
-#: core/tables/table_schema.cpp:65 core/tables/table_schema.cpp:138
-#: core/tables/table_schema.cpp:164
+#: core/tables/table_schema.cpp:84 core/tables/table_schema.cpp:161
+#: core/tables/table_schema.cpp:189
 msgid "Roll (X)"
 msgstr "横滚 (X)"
 
-#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:139
-#: core/tables/table_schema.cpp:165
+#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:162
+#: core/tables/table_schema.cpp:190
 msgid "Pitch (Y)"
 msgstr "俯仰 (Y)"
 
-#: core/tables/table_schema.cpp:67 core/tables/table_schema.cpp:140
-#: core/tables/table_schema.cpp:166
+#: core/tables/table_schema.cpp:86 core/tables/table_schema.cpp:163
+#: core/tables/table_schema.cpp:191
 msgid "Yaw (Z)"
 msgstr "偏航 (Z)"
 
-#: core/tables/table_schema.cpp:68
+#: core/tables/table_schema.cpp:87
 msgid "Power (W)"
 msgstr "功率 (W)"
 
-#: core/tables/table_schema.cpp:69 core/tables/table_schema.cpp:110
-#: core/tables/table_schema.cpp:145
+#: core/tables/table_schema.cpp:88 core/tables/table_schema.cpp:131
+#: core/tables/table_schema.cpp:168
 #: gui/inspection/gdtf_inspector_details_panel.cpp:47
 #: tests/localization_catalog_integration_test.cpp:214
 #: tests/localization_catalog_integration_test.cpp:217
 msgid "Weight"
 msgstr "重量"
 
-#: core/tables/table_schema.cpp:70 gui/dictionaryeditdialog.cpp:519
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:818
+#: core/tables/table_schema.cpp:89 gui/dictionaryeditdialog.cpp:519
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:825
 msgid "Category"
 msgstr "类别"
 
-#: core/tables/table_schema.cpp:71 gui/dictionaryeditdialog.cpp:524
+#: core/tables/table_schema.cpp:90 gui/dictionaryeditdialog.cpp:524
 msgid "Type Color"
 msgstr "类型颜色"
 
-#: core/tables/table_schema.cpp:73
+#: core/tables/table_schema.cpp:92
 msgid "Color Filter"
 msgstr "滤色片"
 
-#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:157
+#: core/tables/table_schema.cpp:106 core/tables/table_schema.cpp:182
 msgid "Model File"
 msgstr "模型文件"
 
-#: core/tables/table_schema.cpp:104 gui/gdtf_catalog_details_panel.cpp:23
+#: core/tables/table_schema.cpp:125 gui/gdtf_catalog_details_panel.cpp:23
 #: gui/gdtfsearchdialog.cpp:91
 #: gui/inspection/gdtf_inspector_details_panel.cpp:40
 msgid "Manufacturer"
 msgstr "制造商"
 
-#: core/tables/table_schema.cpp:106
+#: core/tables/table_schema.cpp:127
 msgid "Model"
 msgstr "型号"
 
-#: core/tables/table_schema.cpp:107 gui/scene_object_primitive_dialogs.cpp:298
+#: core/tables/table_schema.cpp:128 gui/scene_object_primitive_dialogs.cpp:298
 #: gui/scene_object_primitive_dialogs.cpp:584
 #: tests/localization_catalog_integration_test.cpp:220
 #: tests/localization_catalog_integration_test.cpp:223
 msgid "Length"
 msgstr "长度"
 
-#: core/tables/table_schema.cpp:108 gui/scene_object_primitive_dialogs.cpp:300
+#: core/tables/table_schema.cpp:129 gui/scene_object_primitive_dialogs.cpp:300
 #: gui/scene_object_primitive_dialogs.cpp:542
 msgid "Width"
 msgstr "宽度"
 
-#: core/tables/table_schema.cpp:109 gui/scene_object_primitive_dialogs.cpp:299
+#: core/tables/table_schema.cpp:130 gui/scene_object_primitive_dialogs.cpp:299
 #: gui/scene_object_primitive_dialogs.cpp:424
 #: gui/scene_object_primitive_dialogs.cpp:543
 msgid "Height"
 msgstr "高度"
 
-#: core/tables/table_schema.cpp:111 core/tables/table_schema.cpp:146
+#: core/tables/table_schema.cpp:132 core/tables/table_schema.cpp:169
 msgid "Load"
 msgstr "负载"
 
-#: core/tables/table_schema.cpp:117
+#: core/tables/table_schema.cpp:140
 msgid "Support ID"
 msgstr "支撑件 ID"
 
-#: core/tables/table_schema.cpp:122 gui/supporttablepanel.cpp:657
-#: gui/supporttablepanel.cpp:668
+#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:666
+#: gui/supporttablepanel.cpp:677
 msgid "Function"
 msgstr "功能"
 
-#: core/tables/table_schema.cpp:123
+#: core/tables/table_schema.cpp:146
 msgid "Motor"
 msgstr "电机"
 
-#: core/tables/table_schema.cpp:124 gui/supporttablepanel.cpp:698
-#: gui/supporttablepanel.cpp:722
+#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:707
+#: gui/supporttablepanel.cpp:731
 msgid "Dummy Preset"
 msgstr "虚拟预设"
 
-#: core/tables/table_schema.cpp:141
+#: core/tables/table_schema.cpp:164
 #: tests/localization_catalog_integration_test.cpp:190
 msgid "Chain Length"
 msgstr "链条长度"
 
-#: core/tables/table_schema.cpp:143
+#: core/tables/table_schema.cpp:166
 #: tests/localization_catalog_integration_test.cpp:226
 #: tests/localization_catalog_integration_test.cpp:229
 msgid "Capacity"
 msgstr "额定载荷"
 
-#: core/tables/table_schema.cpp:172 gui/summarypanel.cpp:254
+#: core/tables/table_schema.cpp:199 gui/summarypanel.cpp:254
 #: gui/summarypanel.cpp:314 tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr "可见"
 
-#: core/tables/table_schema.cpp:175 gui/fixture_label_editor.cpp:66
+#: core/tables/table_schema.cpp:203 gui/fixture_label_editor.cpp:66
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
@@ -261,29 +272,47 @@ msgstr "可见"
 msgid "Color"
 msgstr "颜色"
 
-#: core/tables/table_schema.cpp:181 gui/dictionaryeditdialog.cpp:599
-#: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:185
+#: core/tables/table_schema.cpp:212 core/tables/table_schema.cpp:220
+msgid "Members"
+msgstr "成员"
+
+#: core/tables/table_schema.cpp:214 core/tables/table_schema.cpp:222
+#: gui/gdtf_catalog_details_panel.cpp:44
+msgid "UUID"
+msgstr "UUID"
+
+#: core/tables/table_schema.cpp:231 gui/dictionaryeditdialog.cpp:599
+#: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:190
 #: gui/summarypanel.cpp:141
 msgid "Fixtures"
 msgstr "灯具"
 
-#: core/tables/table_schema.cpp:182 gui/dictionaryeditdialog.cpp:600
-#: gui/riggingpanel.cpp:188 gui/summarypanel.cpp:174
+#: core/tables/table_schema.cpp:232 gui/dictionaryeditdialog.cpp:600
+#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:174
 msgid "Trusses"
 msgstr "桁架"
 
-#: core/tables/table_schema.cpp:183 gui/riggingpanel.cpp:191
+#: core/tables/table_schema.cpp:233 gui/riggingpanel.cpp:196
 #: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:182
 msgid "Supports"
 msgstr "支撑件"
 
-#: core/tables/table_schema.cpp:184 gui/summarypanel.cpp:197
+#: core/tables/table_schema.cpp:234 gui/summarypanel.cpp:197
 msgid "Objects"
 msgstr "对象"
 
-#: core/tables/table_schema.cpp:185 gui/mainwindow_menu_builders.cpp:85
+#: core/tables/table_schema.cpp:235 gui/scene_navigator_panel.cpp:30
 msgid "Layers"
 msgstr "图层"
+
+#: core/tables/table_schema.cpp:236 gui/scene_navigator_panel.cpp:31
+msgid "Classes"
+msgstr "类别"
+
+#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:197
+#: gui/scene_navigator_definitions.cpp:222 gui/scene_navigator_panel.cpp:34
+msgid "Hang Positions"
+msgstr "吊挂位置"
 
 #: gui/about_dialog.cpp:137
 msgid ""
@@ -327,7 +356,7 @@ msgstr ""
 msgid "About Perastage"
 msgstr "关于 Perastage"
 
-#: gui/addfixturedialog.cpp:24 gui/mainwindow_menu.cpp:324
+#: gui/addfixturedialog.cpp:24 gui/mainwindow_menu.cpp:325
 msgid "Add Fixture"
 msgstr "添加灯具"
 
@@ -379,7 +408,7 @@ msgstr "DMX 域："
 msgid "Channel:"
 msgstr "通道："
 
-#: gui/addsceneobjectdialog.cpp:11 gui/mainwindow_menu.cpp:331
+#: gui/addsceneobjectdialog.cpp:11 gui/mainwindow_menu.cpp:332
 msgid "Add Scene Object"
 msgstr "添加场景对象"
 
@@ -392,7 +421,7 @@ msgstr "数量："
 msgid "Insertion point %s"
 msgstr "插入点 %s"
 
-#: gui/addtrussdialog.cpp:71 gui/mainwindow_menu.cpp:327
+#: gui/addtrussdialog.cpp:71 gui/mainwindow_menu.cpp:328
 msgid "Add Truss"
 msgstr "添加桁架"
 
@@ -442,7 +471,7 @@ msgstr ""
 
 #: gui/dictionary_export_conflict_dialog.cpp:30
 #: gui/dictionaryeditdialog.cpp:515 gui/dictionaryeditdialog.cpp:571
-#: gui/inspection/inspector_workspace_panel.cpp:122 gui/mainwindow_menu.cpp:189
+#: gui/inspection/inspector_workspace_panel.cpp:122 gui/mainwindow_menu.cpp:190
 msgid "File"
 msgstr "文件"
 
@@ -706,13 +735,13 @@ msgstr "字典复制成功。"
 msgid "Could not duplicate the dictionary."
 msgstr "无法复制字典。"
 
-#: gui/dictionaryeditdialog.cpp:605 gui/hang_position_dialog.cpp:180
-#: gui/layerpanel.cpp:102
+#: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:102
+#: gui/scene_navigator_definitions.cpp:148
 msgid "Add"
 msgstr "添加"
 
-#: gui/dictionaryeditdialog.cpp:606 gui/hang_position_dialog.cpp:182
-#: gui/layerpanel.cpp:103 gui/layoutviewerpanel.cpp:1284
+#: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:103
+#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:150
 #: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "删除"
@@ -752,7 +781,7 @@ msgstr "%s 字典页面有未保存的表编辑。在 %s 之前保存它们？"
 msgid "Unsaved dictionary edits"
 msgstr "未保存的词典编辑"
 
-#: gui/dictionaryeditdialog.cpp:874 gui/mainwindow_menu.cpp:170
+#: gui/dictionaryeditdialog.cpp:874 gui/mainwindow_menu.cpp:171
 msgid "Save"
 msgstr "保存"
 
@@ -1035,24 +1064,24 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:500
-#: gui/mainwindow_fixture_replace.cpp:227 gui/mainwindow_menu.cpp:999
-#: gui/mainwindow_menu.cpp:1022
+#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:507
+#: gui/mainwindow_fixture_replace.cpp:227 gui/mainwindow_menu.cpp:997
+#: gui/mainwindow_menu.cpp:1020
 msgid "Select GDTF file"
 msgstr "选择 GDTF 文件"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:668
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:675
 msgid "Select DMX mode"
 msgstr "选择 DMX 模式"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:668
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:675
 msgid "DMX Mode"
 msgstr "DMX 模式"
 
 #: gui/dictionaryeditdialog.cpp:1556 gui/dictionaryeditdialog.cpp:2307
-#: gui/mainwindow_menu.cpp:1055 gui/mainwindow_menu.cpp:1074
+#: gui/mainwindow_menu.cpp:1053 gui/mainwindow_menu.cpp:1072
 #: gui/mainwindow_truss_replace.cpp:115
 msgid "Select Truss file"
 msgstr "选择桁架文件"
@@ -1308,7 +1337,7 @@ msgstr ""
 "桁架字典恢复为默认值.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:818
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:825
 msgid "Select category"
 msgstr "选择类别"
 
@@ -1633,28 +1662,28 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "编辑 DMX 配接"
 
-#: gui/fixturetablepanel.cpp:712 gui/sceneobjecttablepanel.cpp:400
-#: gui/supporttablepanel.cpp:743 gui/trusstablepanel.cpp:491
+#: gui/fixturetablepanel.cpp:719 gui/sceneobjecttablepanel.cpp:405
+#: gui/supporttablepanel.cpp:752 gui/trusstablepanel.cpp:498
 msgid "Select layer"
 msgstr "选择图层"
 
-#: gui/fixturetablepanel.cpp:953 gui/sceneobjecttablepanel.cpp:466
-#: gui/supporttablepanel.cpp:808 gui/trusstablepanel.cpp:639
+#: gui/fixturetablepanel.cpp:952 gui/sceneobjecttablepanel.cpp:481
+#: gui/supporttablepanel.cpp:810 gui/trusstablepanel.cpp:639
 msgid "Edit value:"
 msgstr "编辑值："
 
-#: gui/fixturetablepanel.cpp:1020 gui/fixturetablepanel.cpp:1025
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:529
-#: gui/sceneobjecttablepanel.cpp:534 gui/supporttablepanel.cpp:876
-#: gui/supporttablepanel.cpp:881 gui/trusstablepanel.cpp:713
+#: gui/fixturetablepanel.cpp:1019 gui/fixturetablepanel.cpp:1024
+#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:544
+#: gui/sceneobjecttablepanel.cpp:549 gui/supporttablepanel.cpp:878
+#: gui/supporttablepanel.cpp:883 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718
 msgid "Invalid numeric value"
 msgstr "无效的数值"
 
-#: gui/fixturetablepanel.cpp:1020 gui/fixturetablepanel.cpp:1025
-#: gui/fixturetablepanel.cpp:1032 gui/fixturetablepanel.cpp:1038
-#: gui/fixturetablepanel.cpp:1046 gui/fixturetablepanel.cpp:1052
-#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1095
+#: gui/fixturetablepanel.cpp:1019 gui/fixturetablepanel.cpp:1024
+#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1037
+#: gui/fixturetablepanel.cpp:1045 gui/fixturetablepanel.cpp:1051
+#: gui/fixturetablepanel.cpp:1087 gui/fixturetablepanel.cpp:1094
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
@@ -1665,31 +1694,31 @@ msgstr "无效的数值"
 #: gui/mainwindow_io.cpp:546 gui/mainwindow_io.cpp:681
 #: gui/mainwindow_io.cpp:691 gui/mainwindow_io.cpp:741
 #: gui/mainwindow_io.cpp:827 gui/mainwindow_io.cpp:868
-#: gui/mainwindow_io.cpp:886 gui/mainwindow_menu.cpp:1101
+#: gui/mainwindow_io.cpp:886 gui/mainwindow_menu.cpp:1099
 #: gui/project_save_ui.cpp:55 gui/ridertextdialog.cpp:218
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:529
-#: gui/sceneobjecttablepanel.cpp:534 gui/sceneobjecttablepanel.cpp:540
-#: gui/sceneobjecttablepanel.cpp:547 gui/supporttablepanel.cpp:876
-#: gui/supporttablepanel.cpp:881 gui/supporttablepanel.cpp:887
-#: gui/supporttablepanel.cpp:894 gui/trusstablepanel.cpp:713
+#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:544
+#: gui/sceneobjecttablepanel.cpp:549 gui/sceneobjecttablepanel.cpp:555
+#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:878
+#: gui/supporttablepanel.cpp:883 gui/supporttablepanel.cpp:889
+#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Error"
 msgstr "错误"
 
-#: gui/fixturetablepanel.cpp:1032 gui/fixturetablepanel.cpp:1046
-#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1095
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:540
-#: gui/sceneobjecttablepanel.cpp:547 gui/supporttablepanel.cpp:887
-#: gui/supporttablepanel.cpp:894 gui/trusstablepanel.cpp:724
+#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1045
+#: gui/fixturetablepanel.cpp:1087 gui/fixturetablepanel.cpp:1094
+#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:555
+#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:889
+#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Invalid value"
 msgstr "无效值"
 
-#: gui/fixturetablepanel.cpp:1038 gui/fixturetablepanel.cpp:1052
+#: gui/fixturetablepanel.cpp:1037 gui/fixturetablepanel.cpp:1051
 msgid "Channel out of range (1-512)"
 msgstr "通道超出范围（1-512）"
 
@@ -1893,7 +1922,7 @@ msgid "Selected revision"
 msgstr "所选修订"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
-#: gui/patch/dmx_patch_diagnostics.cpp:57
+#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_groups.cpp:30
 msgid "Fixture"
 msgstr "灯具"
 
@@ -1926,10 +1955,6 @@ msgstr "最后修改"
 #: gui/gdtf_catalog_details_panel.cpp:25
 msgid "File size"
 msgstr "文件大小"
-
-#: gui/gdtf_catalog_details_panel.cpp:44
-msgid "UUID"
-msgstr "UUID"
 
 #: gui/gdtf_catalog_details_panel.cpp:45
 msgid "RID"
@@ -2303,44 +2328,123 @@ msgstr "正在显示缓存的 GDTF 目录。"
 msgid "Showing cached GDTF catalog (last updated: %s)."
 msgstr "正在显示缓存的 GDTF 目录（最后更新：%s）。"
 
-#: gui/hang_position_dialog.cpp:158
+#: gui/hang_position_dialog.cpp:25
+msgid ""
+"Enter a valid, non-empty name. Hang Position names must be unique when added "
+"or renamed."
+msgstr "请输入有效的名称。新增或重命名的吊挂位置必须使用唯一名称。"
+
+#: gui/hang_position_dialog.cpp:26
+msgid "The selection or definition is no longer available."
+msgstr "所选对象或定义已不可用。"
+
+#: gui/hang_position_dialog.cpp:27
+msgid "The definition is still in use. Reassign or clear its members first."
+msgstr "定义仍在使用中。请先重新分配或解除成员关系。"
+
+#: gui/hang_position_dialog.cpp:28
+msgid "This edit would affect retained MVR content that cannot be edited here."
+msgstr "此修改会影响无法在此编辑的保留 MVR 内容。"
+
+#: gui/hang_position_dialog.cpp:29
+msgid "The operation is unavailable for one or more selected objects."
+msgstr "此操作不适用于一个或多个所选对象。"
+
+#: gui/hang_position_dialog.cpp:30
+msgid "The edit requires a valid hierarchy and compatible parent groups."
+msgstr "此编辑要求层级有效且父组兼容。"
+
+#: gui/hang_position_dialog.cpp:31
+msgid "Grouping cannot move objects between layers."
+msgstr "分组不能在图层之间移动对象。"
+
+#: gui/hang_position_dialog.cpp:39
+msgid "Unclassified"
+msgstr "未分类"
+
+#: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:84
+#: gui/hang_position_dialog.cpp:180
+msgid "Unassigned"
+msgstr "未分配"
+
+#: gui/hang_position_dialog.cpp:68 gui/hang_position_dialog.cpp:86
+#, c-format
+msgid "Missing reference [%s]"
+msgstr "缺少引用 [%s]"
+
+#: gui/hang_position_dialog.cpp:69 gui/hang_position_dialog.cpp:87
+#, c-format
+msgid "Legacy position: %s"
+msgstr "旧位置：%s"
+
+#: gui/hang_position_dialog.cpp:70 gui/hang_position_dialog.cpp:85
+#, c-format
+msgid "Ambiguous position: %s"
+msgstr "位置不明确：%s"
+
+#: gui/hang_position_dialog.cpp:73 gui/scene_navigator_groups.cpp:137
+#, c-format
+msgid "Unnamed [%s]"
+msgstr "未命名 [%s]"
+
+#: gui/hang_position_dialog.cpp:122 gui/mainwindow_layout.cpp:382
+#: gui/mainwindow_layout.cpp:628 gui/mainwindow_menu_builders.cpp:85
+#: gui/scene_navigator_definitions.cpp:201
+msgid "Scene Navigator"
+msgstr "场景导航器"
+
+#: gui/hang_position_dialog.cpp:134
+msgid "Assign hang position"
+msgstr "分配吊挂位置"
+
+#: gui/hang_position_dialog.cpp:134
+msgid "Assign class"
+msgstr "分配类别"
+
+#: gui/hang_position_dialog.cpp:179
+msgid "Keep Current Assignments"
+msgstr "保留当前分配"
+
+#: gui/hang_position_dialog.cpp:180
+msgid "No Class"
+msgstr "未分类"
+
+#: gui/hang_position_dialog.cpp:188
+msgid "New Hang Position…"
+msgstr "新建吊挂位置…"
+
+#: gui/hang_position_dialog.cpp:190
+msgid "Choose a hang position"
+msgstr "选择吊挂位置"
+
+#: gui/hang_position_dialog.cpp:190
+msgid "Choose a class"
+msgstr "选择类别"
+
+#: gui/hang_position_dialog.cpp:191
 msgid "Hang Position"
 msgstr "吊挂位置"
 
-#: gui/hang_position_dialog.cpp:172
-msgid "Select or manage a shared hang position:"
-msgstr "选择或管理共享悬挂位置："
+#: gui/hang_position_dialog.cpp:206
+msgid "New Hang Position"
+msgstr "新建吊挂位置"
 
-#: gui/hang_position_dialog.cpp:181 gui/table_presentation_editor.cpp:154
-#: gui/table_presentation_editor.cpp:374
-msgid "Rename"
-msgstr "重命名图层"
+#: gui/hang_position_dialog.cpp:214
+msgid "Create and assign hang position"
+msgstr "新建并分配吊挂位置"
 
-#: gui/hang_position_dialog.cpp:211 gui/hang_position_dialog.cpp:236
-msgid "Enter hang position name:"
-msgstr "输入新图层名称："
+#: gui/hoist_load_recalculation_prompt.cpp:37 gui/mainwindow_menu.cpp:468
+msgid ""
+"Some positions have ambiguous or missing references or extra weight. Their "
+"automatic loads were left unchanged."
+msgstr "部分位置的引用或额外重量缺失或不明确。其自动载荷保持原值。"
 
-#: gui/hang_position_dialog.cpp:212
-msgid "Add Hang Position"
-msgstr "吊挂位置"
-
-#: gui/hang_position_dialog.cpp:237
-msgid "Rename Hang Position"
-msgstr "重命名悬挂位置"
-
-#: gui/hang_position_dialog.cpp:270
-msgid "Delete this hang position from all affected items?"
-msgstr "从所有受影响的项目中删除此悬挂位置吗？"
-
-#: gui/hang_position_dialog.cpp:271
-msgid "Delete Hang Position"
-msgstr "删除悬挂位置"
-
-#: gui/hoist_load_recalculation_prompt.cpp:57
+#: gui/hoist_load_recalculation_prompt.cpp:38
+#: gui/hoist_load_recalculation_prompt.cpp:67
 msgid "Recalculate hoist loads"
 msgstr "重新计算起重葫芦负载"
 
-#: gui/hoist_load_recalculation_prompt.cpp:106
+#: gui/hoist_load_recalculation_prompt.cpp:110
 msgid "Hoist load warning"
 msgstr "提升机负载警告"
 
@@ -2584,7 +2688,7 @@ msgid "Source: none"
 msgstr "来源：无"
 
 #: gui/inspection/inspector_workspace_panel.cpp:527
-#: gui/mainwindow_layout.cpp:425 gui/mainwindow_menu_builders.cpp:87
+#: gui/mainwindow_layout.cpp:428 gui/mainwindow_menu_builders.cpp:87
 #: gui/summarypanel.cpp:113
 msgid "Summary"
 msgstr "摘要"
@@ -2658,7 +2762,7 @@ msgstr "由于意外错误，无法检查当前项目。"
 #: gui/inspection/inspector_workspace_panel.cpp:1082
 #: gui/inspection/inspector_workspace_panel.cpp:1458
 #: gui/inspection/inspector_workspace_panel.cpp:1466
-#: gui/mainwindow_layout.cpp:455 gui/mainwindow_menu.cpp:235
+#: gui/mainwindow_layout.cpp:458 gui/mainwindow_menu.cpp:236
 #: gui/mainwindow_menu_builders.cpp:71
 msgid "MVR / GDTF Inspector"
 msgstr "MVR / GDTF 检查器"
@@ -3260,7 +3364,7 @@ msgstr "向上移动"
 msgid "Move Down"
 msgstr "下移"
 
-#: gui/layoutpanel.cpp:38 gui/mainwindow_menu.cpp:369
+#: gui/layoutpanel.cpp:38 gui/mainwindow_menu.cpp:370
 #: gui/mainwindow_print.cpp:81
 msgid "Layout"
 msgstr "布局"
@@ -3425,7 +3529,7 @@ msgid "Choose how Perastage should import the selected MVR file."
 msgstr "选择 Perastage 导入所选 MVR 文件的方式。"
 
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:152
-#: gui/mainwindow_menu.cpp:176
+#: gui/mainwindow_menu.cpp:177
 msgid "Import MVR"
 msgstr "导入 MVR"
 
@@ -3565,7 +3669,7 @@ msgstr "正在更新 3D 视口..."
 msgid "Updating 2D viewport..."
 msgstr "正在更新 2D 视口..."
 
-#: gui/mainwindow.cpp:982 gui/mainwindow.cpp:1660
+#: gui/mainwindow.cpp:982 gui/mainwindow.cpp:1661
 msgid "Refreshing panels..."
 msgstr "正在刷新面板..."
 
@@ -3581,7 +3685,7 @@ msgstr "正在更新窗口标题..."
 msgid "Finalizing project load..."
 msgstr "正在完成项目加载..."
 
-#: gui/mainwindow.cpp:1618
+#: gui/mainwindow.cpp:1619
 msgid "Loading tables..."
 msgstr "正在加载表格..."
 
@@ -3781,7 +3885,7 @@ msgstr "在选择端点之前激活 2D 或 3D 场景视口。"
 msgid "Choose two points on the truss line, or press Esc to cancel."
 msgstr "选择桁架线上的两个点，或按 Esc 键取消。"
 
-#: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:487
+#: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:490
 #: gui/mainwindow_startup_splash.cpp:123
 #: gui/services/fixture_symbol_preparation_service.cpp:647
 #: gui/viewer_load_status.cpp:26
@@ -4028,45 +4132,45 @@ msgstr "对象导出成功。"
 msgid "Select table"
 msgstr "选择表格"
 
-#: gui/mainwindow_io.cpp:917 gui/tableprinter.cpp:137 gui/tableprinter.cpp:149
-#: gui/tableprinter.cpp:184
+#: gui/mainwindow_io.cpp:917 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
+#: gui/tableprinter.cpp:190
 msgid "Export CSV"
 msgstr "导出 CSV..."
 
-#: gui/mainwindow_layout.cpp:353
+#: gui/mainwindow_layout.cpp:354
 msgid "Data Views"
 msgstr "布局视图"
 
-#: gui/mainwindow_layout.cpp:367 gui/mainwindow_menu_builders.cpp:78
+#: gui/mainwindow_layout.cpp:368 gui/mainwindow_menu_builders.cpp:78
 msgid "Console"
 msgstr "控制台"
 
-#: gui/mainwindow_layout.cpp:394 gui/mainwindow_menu_builders.cpp:86
+#: gui/mainwindow_layout.cpp:397 gui/mainwindow_menu_builders.cpp:86
 msgid "Layouts"
 msgstr "布局"
 
-#: gui/mainwindow_layout.cpp:408
+#: gui/mainwindow_layout.cpp:411
 msgid "Layout Viewer"
 msgstr "布局视图"
 
-#: gui/mainwindow_layout.cpp:439 gui/mainwindow_menu_builders.cpp:88
+#: gui/mainwindow_layout.cpp:442 gui/mainwindow_menu_builders.cpp:88
 msgid "Rigging"
 msgstr "吊挂"
 
-#: gui/mainwindow_layout.cpp:488
+#: gui/mainwindow_layout.cpp:491
 msgid "X: -- m  Y: -- m  Z: -- m"
 msgstr "X: -- 米 Y: -- 米 Z: -- 米"
 
-#: gui/mainwindow_layout.cpp:490
+#: gui/mainwindow_layout.cpp:493
 #, c-format
 msgid "Version %s"
 msgstr "版本 %s"
 
-#: gui/mainwindow_layout.cpp:1186
+#: gui/mainwindow_layout.cpp:1190
 msgid "Layout view update skipped: target view not found."
 msgstr "布局视图更新已跳过：未找到目标视图。"
 
-#: gui/mainwindow_layout.cpp:1215
+#: gui/mainwindow_layout.cpp:1219
 msgid "Layout view update failed."
 msgstr "布局视图更新失败。"
 
@@ -4074,335 +4178,331 @@ msgstr "布局视图更新失败。"
 msgid "Properties"
 msgstr "属性"
 
-#: gui/mainwindow_menu.cpp:164
+#: gui/mainwindow_menu.cpp:165
 msgid "New"
 msgstr "新建"
 
-#: gui/mainwindow_menu.cpp:166
+#: gui/mainwindow_menu.cpp:167
 msgid "Create a new project"
 msgstr "创建新项目"
 
-#: gui/mainwindow_menu.cpp:167
+#: gui/mainwindow_menu.cpp:168
 msgid "Open"
 msgstr "打开"
 
-#: gui/mainwindow_menu.cpp:169
+#: gui/mainwindow_menu.cpp:170
 msgid "Open an existing project"
 msgstr "打开现有项目"
 
-#: gui/mainwindow_menu.cpp:172
+#: gui/mainwindow_menu.cpp:173
 msgid "Save the current project"
 msgstr "保存当前项目"
 
-#: gui/mainwindow_menu.cpp:173
+#: gui/mainwindow_menu.cpp:174
 msgid "Save As"
 msgstr "另存为"
 
-#: gui/mainwindow_menu.cpp:175
+#: gui/mainwindow_menu.cpp:176
 msgid "Save the current project with a new name"
 msgstr "以新名称保存当前项目"
 
-#: gui/mainwindow_menu.cpp:178
+#: gui/mainwindow_menu.cpp:179
 msgid "Import an MVR file"
 msgstr "导入 MVR 文件"
 
-#: gui/mainwindow_menu.cpp:179
+#: gui/mainwindow_menu.cpp:180
 msgid "Export MVR"
 msgstr "导出 MVR"
 
-#: gui/mainwindow_menu.cpp:181
+#: gui/mainwindow_menu.cpp:182
 msgid "Export the project to MVR"
 msgstr "将项目导出为 MVR"
 
-#: gui/mainwindow_menu.cpp:182 gui/mainwindow_print.cpp:86
+#: gui/mainwindow_menu.cpp:183 gui/mainwindow_print.cpp:86
 msgid "Print"
 msgstr "打印"
 
-#: gui/mainwindow_menu.cpp:184
+#: gui/mainwindow_menu.cpp:185
 msgid "Choose what to print"
 msgstr "选择要打印的内容"
 
-#: gui/mainwindow_menu.cpp:197
+#: gui/mainwindow_menu.cpp:198
 msgid "Undo"
 msgstr "撤销"
 
-#: gui/mainwindow_menu.cpp:199
+#: gui/mainwindow_menu.cpp:200
 msgid "Undo last action"
 msgstr "撤销上一步操作"
 
-#: gui/mainwindow_menu.cpp:200
+#: gui/mainwindow_menu.cpp:201
 msgid "Redo"
 msgstr "重做"
 
-#: gui/mainwindow_menu.cpp:202
+#: gui/mainwindow_menu.cpp:203
 msgid "Redo last undone action"
 msgstr "重做上次撤销的操作"
 
-#: gui/mainwindow_menu.cpp:204
+#: gui/mainwindow_menu.cpp:205
 msgid "Cut"
 msgstr "数量"
 
-#: gui/mainwindow_menu.cpp:206
+#: gui/mainwindow_menu.cpp:207
 msgid "Cut selected scene elements"
 msgstr "剪切选定的场景元素"
 
-#: gui/mainwindow_menu.cpp:207
+#: gui/mainwindow_menu.cpp:208
 msgid "Copy"
 msgstr "复制"
 
-#: gui/mainwindow_menu.cpp:209
+#: gui/mainwindow_menu.cpp:210
 msgid "Copy selected scene elements"
 msgstr "复制选定的场景元素"
 
-#: gui/mainwindow_menu.cpp:210
+#: gui/mainwindow_menu.cpp:211
 msgid "Paste"
 msgstr "粘贴"
 
-#: gui/mainwindow_menu.cpp:212
+#: gui/mainwindow_menu.cpp:213
 msgid "Paste copied scene elements"
 msgstr "粘贴复制的场景元素"
 
-#: gui/mainwindow_menu.cpp:216
+#: gui/mainwindow_menu.cpp:217
 msgid "Edit"
 msgstr "编辑"
 
-#: gui/mainwindow_menu.cpp:224 gui/mainwindow_menu_builders.cpp:68
+#: gui/mainwindow_menu.cpp:225 gui/mainwindow_menu_builders.cpp:68
 msgid "3D Layout View"
 msgstr "3D 布局视图"
 
-#: gui/mainwindow_menu.cpp:226
+#: gui/mainwindow_menu.cpp:227
 msgid "Switch to 3D Layout View"
 msgstr "切换到 3D 布局视图"
 
-#: gui/mainwindow_menu.cpp:228 gui/mainwindow_menu_builders.cpp:69
+#: gui/mainwindow_menu.cpp:229 gui/mainwindow_menu_builders.cpp:69
 msgid "2D Layout View"
 msgstr "2D 布局视图"
 
-#: gui/mainwindow_menu.cpp:230
+#: gui/mainwindow_menu.cpp:231
 msgid "Switch to 2D Layout View"
 msgstr "切换到 2D 布局视图"
 
-#: gui/mainwindow_menu.cpp:232
+#: gui/mainwindow_menu.cpp:233
 msgid "Layout Mode"
 msgstr "布局模式"
 
-#: gui/mainwindow_menu.cpp:234
+#: gui/mainwindow_menu.cpp:235
 msgid "Switch to Layout Mode View"
 msgstr "切换到布局模式视图"
 
-#: gui/mainwindow_menu.cpp:237
+#: gui/mainwindow_menu.cpp:238
 msgid "Switch to MVR / GDTF Inspector"
 msgstr "切换到 MVR / GDTF 检查器"
 
-#: gui/mainwindow_menu.cpp:240
+#: gui/mainwindow_menu.cpp:241
 msgid "Top View"
 msgstr "顶视图"
 
-#: gui/mainwindow_menu.cpp:242
+#: gui/mainwindow_menu.cpp:243
 msgid "Apply top view to active viewport"
 msgstr "将顶视图应用到活动视口"
 
-#: gui/mainwindow_menu.cpp:244
+#: gui/mainwindow_menu.cpp:245
 msgid "Front View"
 msgstr "前视图"
 
-#: gui/mainwindow_menu.cpp:246
+#: gui/mainwindow_menu.cpp:247
 msgid "Apply front view to active viewport"
 msgstr "将前视图应用到活动视口"
 
-#: gui/mainwindow_menu.cpp:248
+#: gui/mainwindow_menu.cpp:249
 msgid "Side View"
 msgstr "侧视图"
 
-#: gui/mainwindow_menu.cpp:250
+#: gui/mainwindow_menu.cpp:251
 msgid "Apply side view to active viewport"
 msgstr "将侧视图应用到活动视口"
 
-#: gui/mainwindow_menu.cpp:253
+#: gui/mainwindow_menu.cpp:254
 msgid "Select Tool"
 msgstr "选择工具"
 
-#: gui/mainwindow_menu.cpp:255
+#: gui/mainwindow_menu.cpp:256
 msgid "Switch to standard selection mode"
 msgstr "切换到标准选择模式"
 
-#: gui/mainwindow_menu.cpp:257
+#: gui/mainwindow_menu.cpp:258
 msgid "Measure Tool"
 msgstr "测量工具"
 
-#: gui/mainwindow_menu.cpp:259
+#: gui/mainwindow_menu.cpp:260
 msgid "Toggle center-to-center measure tool"
 msgstr "切换中心到中心测量工具"
 
-#: gui/mainwindow_menu.cpp:261
+#: gui/mainwindow_menu.cpp:262
 msgid "Gap Measure Tool"
 msgstr "测量工具"
 
-#: gui/mainwindow_menu.cpp:263
+#: gui/mainwindow_menu.cpp:264
 msgid "Toggle edge-to-edge gap measure tool"
 msgstr "切换中心到中心测量工具"
 
-#: gui/mainwindow_menu.cpp:265
+#: gui/mainwindow_menu.cpp:266
 msgid "Axis Lock"
 msgstr "轴向锁定"
 
-#: gui/mainwindow_menu.cpp:266
+#: gui/mainwindow_menu.cpp:267
 msgid "Toggle axis-constrained selection movement"
 msgstr "切换受轴约束的选择移动"
 
-#: gui/mainwindow_menu.cpp:269
+#: gui/mainwindow_menu.cpp:270
 msgid "Drag Move"
 msgstr "拖动移动"
 
-#: gui/mainwindow_menu.cpp:270
+#: gui/mainwindow_menu.cpp:271
 msgid "Toggle left-click selection dragging"
 msgstr "切换鼠标左键拖动选择"
 
-#: gui/mainwindow_menu.cpp:273
+#: gui/mainwindow_menu.cpp:274
 msgid "Local Axes"
 msgstr "本地轴"
 
-#: gui/mainwindow_menu.cpp:275
+#: gui/mainwindow_menu.cpp:276
 msgid "Use local axes for viewport transforms"
 msgstr "视口变换使用本地轴"
 
-#: gui/mainwindow_menu.cpp:278
+#: gui/mainwindow_menu.cpp:279
 msgid "Magnet"
 msgstr "磁吸"
 
-#: gui/mainwindow_menu.cpp:279
+#: gui/mainwindow_menu.cpp:280
 msgid "Toggle Magnet snapping while dragging"
 msgstr "切换拖动时的磁吸对齐"
 
-#: gui/mainwindow_menu.cpp:283
+#: gui/mainwindow_menu.cpp:284
 msgid "Cross-table Actions"
 msgstr "跨表操作"
 
-#: gui/mainwindow_menu.cpp:285
+#: gui/mainwindow_menu.cpp:286
 msgid "Toggle viewport actions across all tables"
 msgstr "2D 视口不可用。"
 
-#: gui/mainwindow_menu.cpp:316 gui/mainwindow_menu_builders.cpp:89
+#: gui/mainwindow_menu.cpp:317 gui/mainwindow_menu_builders.cpp:89
 msgid "Layout Views"
 msgstr "布局视图"
 
-#: gui/mainwindow_menu.cpp:326
+#: gui/mainwindow_menu.cpp:327
 msgid "Insert a new fixture"
 msgstr "插入新灯具"
 
-#: gui/mainwindow_menu.cpp:329
+#: gui/mainwindow_menu.cpp:330
 msgid "Insert a new truss"
 msgstr "插入新桁架"
 
-#: gui/mainwindow_menu.cpp:332
+#: gui/mainwindow_menu.cpp:333
 msgid "Insert a new scene object"
 msgstr "插入新场景对象"
 
-#: gui/mainwindow_menu.cpp:334 gui/mainwindow_menu.cpp:336
+#: gui/mainwindow_menu.cpp:335 gui/mainwindow_menu.cpp:337
 #: mvr/mvrimporter.cpp:320
 msgid "Download GDTF"
 msgstr "下载 GDTF"
 
-#: gui/mainwindow_menu.cpp:337 gui/mainwindow_menu.cpp:339
+#: gui/mainwindow_menu.cpp:338 gui/mainwindow_menu.cpp:340
 #: gui/ridertextdialog.cpp:77
 msgid "Create from text"
 msgstr "从文本创建"
 
-#: gui/mainwindow_menu.cpp:343
+#: gui/mainwindow_menu.cpp:344
 msgid "Tools"
 msgstr "工具"
 
-#: gui/mainwindow_menu.cpp:352
+#: gui/mainwindow_menu.cpp:353
 msgid "Add 2D View"
 msgstr "添加 2D 视图"
 
-#: gui/mainwindow_menu.cpp:353
+#: gui/mainwindow_menu.cpp:354
 msgid "Add 2D View to Layout"
 msgstr "向布局添加 2D 视图"
 
-#: gui/mainwindow_menu.cpp:354
+#: gui/mainwindow_menu.cpp:355
 msgid "Add Legend"
 msgstr "添加图例"
 
-#: gui/mainwindow_menu.cpp:356
+#: gui/mainwindow_menu.cpp:357
 msgid "Add fixture legend to layout"
 msgstr "向布局添加灯具图例"
 
-#: gui/mainwindow_menu.cpp:358
+#: gui/mainwindow_menu.cpp:359
 msgid "Add Event Table"
 msgstr "添加事件表"
 
-#: gui/mainwindow_menu.cpp:359
+#: gui/mainwindow_menu.cpp:360
 msgid "Add event table to layout"
 msgstr "向布局添加事件表"
 
-#: gui/mainwindow_menu.cpp:360
+#: gui/mainwindow_menu.cpp:361
 msgid "Add Text"
 msgstr "添加文本"
 
-#: gui/mainwindow_menu.cpp:362
+#: gui/mainwindow_menu.cpp:363
 msgid "Add text box to layout"
 msgstr "向布局添加文本框"
 
-#: gui/mainwindow_menu.cpp:363
+#: gui/mainwindow_menu.cpp:364
 msgid "Add Image"
 msgstr "添加图像"
 
-#: gui/mainwindow_menu.cpp:365
+#: gui/mainwindow_menu.cpp:366
 msgid "Add image to layout"
 msgstr "向布局添加图像"
 
-#: gui/mainwindow_menu.cpp:384 gui/mainwindow_menu.cpp:387
+#: gui/mainwindow_menu.cpp:385 gui/mainwindow_menu.cpp:388
 msgid "creating a new project"
 msgstr "创建新项目"
 
-#: gui/mainwindow_menu.cpp:387
+#: gui/mainwindow_menu.cpp:388
 msgid "New Project"
 msgstr "新建项目"
 
-#: gui/mainwindow_menu.cpp:417
+#: gui/mainwindow_menu.cpp:418
 msgid "Could not resolve writable user library path."
 msgstr "无法解析可写用户库路径。"
 
-#: gui/mainwindow_menu.cpp:418 gui/mainwindow_menu.cpp:430
+#: gui/mainwindow_menu.cpp:419 gui/mainwindow_menu.cpp:431
 #: gui/mainwindow_menu_builders.cpp:100
 msgid "Open user library folder"
 msgstr "打开用户库文件夹"
 
-#: gui/mainwindow_menu.cpp:429
+#: gui/mainwindow_menu.cpp:430
 msgid "Could not open the user library folder."
 msgstr "打开用户库文件夹"
 
-#: gui/mainwindow_menu.cpp:457
-msgid "No hoists available for weight distribution."
-msgstr "没有可用于重量分配的起重机。"
-
-#: gui/mainwindow_menu.cpp:458 gui/mainwindow_menu.cpp:469
-#: gui/mainwindow_menu.cpp:490
+#: gui/mainwindow_menu.cpp:469 gui/mainwindow_menu.cpp:474
+#: gui/mainwindow_menu.cpp:485
 msgid "Distribute hoist weights"
 msgstr "分配电动葫芦负载..."
 
-#: gui/mainwindow_menu.cpp:463
+#: gui/mainwindow_menu.cpp:473
+msgid "No hoists available for weight distribution."
+msgstr "没有可用于重量分配的起重机。"
+
+#: gui/mainwindow_menu.cpp:479
 msgid "All positions"
 msgstr "所有位置"
 
-#: gui/mainwindow_menu.cpp:468
+#: gui/mainwindow_menu.cpp:484
 msgid "Select hang position(s) to distribute hoist weights."
 msgstr "选择悬挂位置以分配提升重量。"
 
-#: gui/mainwindow_menu.cpp:489
-msgid "No hoists found for the selected position."
-msgstr "设置所选对象的 X 坐标。"
-
-#: gui/mainwindow_menu.cpp:620
+#: gui/mainwindow_menu.cpp:618
 msgid "exiting"
 msgstr "退出"
 
-#: gui/mainwindow_menu.cpp:620
+#: gui/mainwindow_menu.cpp:618
 msgid "Exit"
 msgstr "退出"
 
-#: gui/mainwindow_menu.cpp:717
+#: gui/mainwindow_menu.cpp:715
 #, c-format
 msgid ""
 "Could not create the logs folder.\n"
@@ -4413,12 +4513,12 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:719 gui/mainwindow_menu.cpp:737
-#: gui/mainwindow_menu.cpp:753 gui/mainwindow_menu.cpp:762
+#: gui/mainwindow_menu.cpp:717 gui/mainwindow_menu.cpp:735
+#: gui/mainwindow_menu.cpp:751 gui/mainwindow_menu.cpp:760
 msgid "Perastage Diagnostics"
 msgstr "后期诊断"
 
-#: gui/mainwindow_menu.cpp:735
+#: gui/mainwindow_menu.cpp:733
 #, c-format
 msgid ""
 "Could not open the logs folder.\n"
@@ -4429,7 +4529,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:751
+#: gui/mainwindow_menu.cpp:749
 #, c-format
 msgid ""
 "Could not export the diagnostic report.\n"
@@ -4440,7 +4540,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:760
+#: gui/mainwindow_menu.cpp:758
 #, c-format
 msgid ""
 "Diagnostic report exported successfully.\n"
@@ -4451,11 +4551,11 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:781 gui/update/update_notification_dialog.cpp:30
+#: gui/mainwindow_menu.cpp:779 gui/update/update_notification_dialog.cpp:30
 msgid "Perastage Updates"
 msgstr "后期更新"
 
-#: gui/mainwindow_menu.cpp:783
+#: gui/mainwindow_menu.cpp:781
 msgid ""
 "Could not check for updates.\n"
 "\n"
@@ -4463,11 +4563,11 @@ msgstr ""
 "无法检查更新。\n"
 "\n"
 
-#: gui/mainwindow_menu.cpp:786
+#: gui/mainwindow_menu.cpp:784
 msgid "Please verify your network connection and try again."
 msgstr "请验证您的网络连接并重试。"
 
-#: gui/mainwindow_menu.cpp:795
+#: gui/mainwindow_menu.cpp:793
 #, c-format
 msgid ""
 "Current version: %s\n"
@@ -4478,17 +4578,17 @@ msgstr ""
 "最新版本：%s\n"
 "\n"
 
-#: gui/mainwindow_menu.cpp:799
+#: gui/mainwindow_menu.cpp:797
 msgid "You are up to date."
 msgstr "你是最新的。"
 
-#: gui/mainwindow_menu.cpp:1099 gui/mainwindow_truss_replace.cpp:145
+#: gui/mainwindow_menu.cpp:1097 gui/mainwindow_truss_replace.cpp:145
 msgid ""
 "Unsupported or unreadable truss file. Supported formats are GDTF, GTruss, "
 "GLB, and 3DS."
 msgstr "桁架文件不受支持或不可读。支持的格式有 GDTF、GTruss、GLB 和 3DS。"
 
-#: gui/mainwindow_menu.cpp:1268 gui/mainwindow_menu.cpp:1290
+#: gui/mainwindow_menu.cpp:1266 gui/mainwindow_menu.cpp:1288
 msgid "Select Object file"
 msgstr "选择对象文件"
 
@@ -6174,7 +6274,7 @@ msgstr "创建"
 msgid "Qty"
 msgstr "数量"
 
-#: gui/rider_fixture_resolution_dialog.cpp:108
+#: gui/rider_fixture_resolution_dialog.cpp:108 gui/scene_navigator_panel.cpp:33
 msgid "Positions"
 msgstr "位置"
 
@@ -6378,39 +6478,258 @@ msgstr "按当前解析规则筛选后未检测到灯具行。"
 msgid "Filtered text could not be decoded."
 msgstr "无法解码筛选后的文本。"
 
-#: gui/riggingpanel.cpp:87
+#: gui/riggingpanel.cpp:92
 msgid "Support weight includes zero or missing values in this position."
 msgstr "此位置的支撑件重量有零值或缺失值。"
 
-#: gui/riggingpanel.cpp:182 tests/localization_catalog_integration_test.cpp:196
+#: gui/riggingpanel.cpp:187 tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "位置"
 
-#: gui/riggingpanel.cpp:193 gui/riggingpanel.cpp:260
+#: gui/riggingpanel.cpp:198 gui/riggingpanel.cpp:273
 #: tests/localization_catalog_integration_test.cpp:198
 #: tests/localization_catalog_integration_test.cpp:233
 msgid "Fixture Weight"
 msgstr "灯具重量"
 
-#: gui/riggingpanel.cpp:196 gui/riggingpanel.cpp:261
+#: gui/riggingpanel.cpp:201 gui/riggingpanel.cpp:274
 msgid "Truss Weight"
 msgstr "桁架重量"
 
-#: gui/riggingpanel.cpp:199 gui/riggingpanel.cpp:262
+#: gui/riggingpanel.cpp:204 gui/riggingpanel.cpp:275
 msgid "Supports Weight"
 msgstr "支撑件重量"
 
-#: gui/riggingpanel.cpp:202 gui/riggingpanel.cpp:263
+#: gui/riggingpanel.cpp:207 gui/riggingpanel.cpp:276
 msgid "Extra Weight"
 msgstr "附加重量"
 
-#: gui/riggingpanel.cpp:205 gui/riggingpanel.cpp:264
+#: gui/riggingpanel.cpp:210 gui/riggingpanel.cpp:277
 msgid "Total Weight"
 msgstr "总重量"
 
-#: gui/riggingpanel.cpp:208 gui/riggingpanel.cpp:265
+#: gui/riggingpanel.cpp:213 gui/riggingpanel.cpp:278
 msgid "Rounded Total Weight +5%"
 msgstr "总重量向上取整 +5%"
+
+#: gui/riggingpanel.cpp:222
+msgid ""
+"Some hang positions have unresolved references or extra weight. Affected "
+"totals are unavailable."
+msgstr "部分吊挂位置的引用或额外重量尚未解析。受影响的总重不可用。"
+
+#: gui/riggingpanel.cpp:223
+msgid "Resolve Extra Weight…"
+msgstr "处理额外重量…"
+
+#: gui/riggingpanel.cpp:517
+msgid "Choose the extra weight to resolve"
+msgstr "选择要处理的额外重量"
+
+#: gui/riggingpanel.cpp:518 gui/riggingpanel.cpp:538 gui/riggingpanel.cpp:543
+#: gui/riggingpanel.cpp:549
+msgid "Resolve Extra Weight"
+msgstr "处理额外重量"
+
+#: gui/riggingpanel.cpp:536
+msgid "Delete this extra weight record…"
+msgstr "删除此额外重量记录…"
+
+#: gui/riggingpanel.cpp:537
+msgid "Choose the hang position for this extra weight"
+msgstr "选择此额外重量的吊挂位置"
+
+#: gui/riggingpanel.cpp:543
+msgid "Delete this extra weight record?"
+msgstr "删除此额外重量记录？"
+
+#: gui/riggingpanel.cpp:549
+msgid "The destination already has an extra weight record."
+msgstr "目标已有额外重量记录。"
+
+#: gui/scene_navigator_definitions.cpp:37 gui/scene_navigator_groups.cpp:44
+msgid "Search"
+msgstr "搜索"
+
+#: gui/scene_navigator_definitions.cpp:46 gui/scene_navigator_groups.cpp:52
+msgid "Actions"
+msgstr "操作"
+
+#: gui/scene_navigator_definitions.cpp:47
+msgid "Manage definitions and select or assign members"
+msgstr "管理定义并选择或分配成员"
+
+#: gui/scene_navigator_definitions.cpp:131
+#, c-format
+msgid "Retained MVR references: %zu"
+msgstr "保留的 MVR 引用：%zu"
+
+#: gui/scene_navigator_definitions.cpp:134
+msgid "Select a definition to manage its members"
+msgstr "选择一个定义以管理其成员"
+
+#: gui/scene_navigator_definitions.cpp:149 gui/scene_navigator_groups.cpp:255
+#: gui/table_presentation_editor.cpp:154 gui/table_presentation_editor.cpp:374
+msgid "Rename"
+msgstr "重命名图层"
+
+#: gui/scene_navigator_definitions.cpp:149
+msgid "Select an authored definition"
+msgstr "选择项目中的定义"
+
+#: gui/scene_navigator_definitions.cpp:150
+msgid "Only unused definitions can be deleted"
+msgstr "只能删除未使用的定义"
+
+#: gui/scene_navigator_definitions.cpp:151
+msgid "Select Members"
+msgstr "选择成员"
+
+#: gui/scene_navigator_definitions.cpp:151
+msgid "Replace the scene selection with editable members"
+msgstr "用可编辑成员替换场景选择"
+
+#: gui/scene_navigator_definitions.cpp:152
+msgid "Assign Scene Selection"
+msgstr "分配场景选择"
+
+#: gui/scene_navigator_definitions.cpp:152
+msgid "Select eligible objects in the scene and a destination here"
+msgstr "在场景中选择符合条件的对象，并在此选择目标"
+
+#: gui/scene_navigator_definitions.cpp:196
+msgid "Remove or resolve this hang position's extra weight before deleting it."
+msgstr "删除此吊挂位置前，请移除或处理其额外重量。"
+
+#: gui/scene_navigator_definitions.cpp:201
+msgid "Delete the selected definition?"
+msgstr "删除所选定义？"
+
+#: gui/scene_navigator_definitions.cpp:205
+msgid "Delete definition"
+msgstr "删除定义"
+
+#: gui/scene_navigator_definitions.cpp:210
+#: gui/scene_navigator_definitions.cpp:228
+msgid "Add definition"
+msgstr "添加定义"
+
+#: gui/scene_navigator_definitions.cpp:210
+#: gui/scene_navigator_definitions.cpp:228
+msgid "Rename definition"
+msgstr "重命名定义"
+
+#: gui/scene_navigator_definitions.cpp:221
+msgid ""
+"Resolve the ambiguous extra weight in Rigging before renaming this hang "
+"position."
+msgstr "重命名此吊挂位置前，请在吊挂面板中处理有歧义的额外重量。"
+
+#: gui/scene_navigator_groups.cpp:31
+msgid "Truss"
+msgstr "桁架"
+
+#: gui/scene_navigator_groups.cpp:32
+msgid "Support"
+msgstr "支撑件"
+
+#: gui/scene_navigator_groups.cpp:33
+msgid "Object"
+msgstr "对象"
+
+#: gui/scene_navigator_groups.cpp:34 gui/scene_navigator_groups.cpp:146
+#: gui/scene_navigator_panel.cpp:32
+msgid "Groups"
+msgstr "组"
+
+#: gui/scene_navigator_groups.cpp:53
+msgid "Manage scene groups and their members"
+msgstr "管理场景组及其成员"
+
+#: gui/scene_navigator_groups.cpp:69 gui/scene_navigator_groups.cpp:204
+msgid "Select a group or member"
+msgstr "选择组或成员"
+
+#: gui/scene_navigator_groups.cpp:254 gui/scene_navigator_groups.cpp:307
+msgid "Group Scene Selection"
+msgstr "对场景选择分组"
+
+#: gui/scene_navigator_groups.cpp:254
+msgid "Select at least two objects with the same parent and layer"
+msgstr "选择至少两个父级和图层相同的对象"
+
+#: gui/scene_navigator_groups.cpp:255
+msgid "Select a group"
+msgstr "选择组"
+
+#: gui/scene_navigator_groups.cpp:256 gui/scene_navigator_groups.cpp:308
+msgid "Add Scene Selection to Group"
+msgstr "将场景选择添加到组"
+
+#: gui/scene_navigator_groups.cpp:256
+msgid "Select a destination group and scene objects on its layer"
+msgstr "选择目标组及其图层中的场景对象"
+
+#: gui/scene_navigator_groups.cpp:257 gui/scene_navigator_groups.cpp:309
+msgid "Remove Scene Selection from Groups"
+msgstr "从组中移除场景选择"
+
+#: gui/scene_navigator_groups.cpp:257
+msgid "Keep the selected objects and their world positions"
+msgstr "保留所选对象及其场景坐标"
+
+#: gui/scene_navigator_groups.cpp:258 gui/scene_navigator_groups.cpp:301
+#: gui/scene_navigator_groups.cpp:310 gui/viewport_context_menu.cpp:141
+msgid "Ungroup"
+msgstr "取消编组"
+
+#: gui/scene_navigator_groups.cpp:258
+msgid "Remove the group and keep its contents"
+msgstr "移除组并保留其内容"
+
+#: gui/scene_navigator_groups.cpp:260
+msgid "Select Group"
+msgstr "选择组"
+
+#: gui/scene_navigator_groups.cpp:260
+msgid "Select Object"
+msgstr "选择对象"
+
+#: gui/scene_navigator_groups.cpp:260
+msgid "Replace the scene selection"
+msgstr "替换场景选择"
+
+#: gui/scene_navigator_groups.cpp:261
+msgid "Select Direct Members"
+msgstr "选择直接成员"
+
+#: gui/scene_navigator_groups.cpp:261
+msgid "Select the immediate children"
+msgstr "选择直接子项"
+
+#: gui/scene_navigator_groups.cpp:262
+msgid "Select All Descendant Objects"
+msgstr "选择所有后代对象"
+
+#: gui/scene_navigator_groups.cpp:262
+msgid "Select objects throughout the group hierarchy"
+msgstr "选择组层级中的所有对象"
+
+#: gui/scene_navigator_groups.cpp:263
+msgid "Assign Group Class…"
+msgstr "分配组类别…"
+
+#: gui/scene_navigator_groups.cpp:263
+msgid "A group class does not apply to its children"
+msgstr "组的类别不应用于其子项"
+
+#: gui/scene_navigator_groups.cpp:288 gui/scene_navigator_groups.cpp:291
+msgid "Rename Group"
+msgstr "重命名组"
+
+#: gui/scene_navigator_groups.cpp:301
+msgid "Ungroup and keep all contents?"
+msgstr "取消分组并保留全部内容？"
 
 #: gui/scene_object_primitive_dialogs.cpp:130
 msgid "Save as Default"
@@ -6500,7 +6819,7 @@ msgstr "编辑立方体"
 msgid "Edit Cylinder"
 msgstr "编辑圆柱体"
 
-#: gui/sceneobjecttablepanel.cpp:428
+#: gui/sceneobjecttablepanel.cpp:433
 msgid "Select Object Model"
 msgstr "选择对象模型"
 
@@ -6558,27 +6877,31 @@ msgstr "未指定支撑件用途"
 msgid "Count"
 msgstr "数量"
 
-#: gui/supporttablepanel.cpp:255
+#: gui/supporttablepanel.cpp:247
 msgid "Use automatic value"
 msgstr "使用自动值"
 
-#: gui/supporttablepanel.cpp:655
+#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1029
+msgid "Automatic load is unavailable for this hang position."
+msgstr "此吊挂位置的自动载荷不可用。"
+
+#: gui/supporttablepanel.cpp:664
 msgid "Other..."
 msgstr "其他..."
 
-#: gui/supporttablepanel.cpp:657
+#: gui/supporttablepanel.cpp:666
 msgid "Select function"
 msgstr "选择功能"
 
-#: gui/supporttablepanel.cpp:668
+#: gui/supporttablepanel.cpp:677
 msgid "Enter function"
 msgstr "输入功能"
 
-#: gui/supporttablepanel.cpp:698
+#: gui/supporttablepanel.cpp:707
 msgid "Select dummy preset"
 msgstr "选择虚拟预设"
 
-#: gui/supporttablepanel.cpp:721
+#: gui/supporttablepanel.cpp:730
 msgid ""
 "Dummy preset can only be assigned when there is no linked motor fixture."
 msgstr "仅当未关联电机灯具时，才能分配虚拟预设。"
@@ -6720,11 +7043,11 @@ msgstr "删除此预设？"
 msgid "Replace the saved preset with the current columns?"
 msgstr "用当前列设置替换已保存的预设？"
 
-#: gui/tableprinter.cpp:149
+#: gui/tableprinter.cpp:155
 msgid "Failed to save file."
 msgstr "导入 Rider 失败。"
 
-#: gui/tableprinter.cpp:184
+#: gui/tableprinter.cpp:190
 msgid "CSV exported successfully."
 msgstr "CSV 导出成功。"
 
@@ -6781,7 +7104,7 @@ msgstr "编辑这些字段会创建或更新桁架 GDTF。仅 MVR 字段保留�
 msgid "Truss GDTF"
 msgstr "桁架 GDTF"
 
-#: gui/trusstablepanel.cpp:518
+#: gui/trusstablepanel.cpp:525
 msgid "Select Truss Model"
 msgstr "选择桁架模型"
 
@@ -6876,10 +7199,6 @@ msgstr "选择相同吊挂位置的元素"
 #: gui/viewport_context_menu.cpp:140
 msgid "Group"
 msgstr "编组"
-
-#: gui/viewport_context_menu.cpp:141
-msgid "Ungroup"
-msgstr "取消编组"
 
 #: gui/viewport_context_menu.cpp:189
 msgid "All fixtures"
@@ -7090,6 +7409,15 @@ msgstr "保存 PNG 图像失败。"
 msgid "Measure: %s"
 msgstr "测量：%s"
 
+#~ msgid "Enter hang position name:"
+#~ msgstr "输入新图层名称："
+
+#~ msgid "Delete this hang position from all affected items?"
+#~ msgstr "从所有受影响的项目中删除此悬挂位置吗？"
+
+#~ msgid "No hoists found for the selected position."
+#~ msgstr "设置所选对象的 X 坐标。"
+
 #~ msgid "Hoists"
 #~ msgstr "电动葫芦"
 
@@ -7138,9 +7466,6 @@ msgstr "测量：%s"
 
 #~ msgid "Additional diagnostics omitted."
 #~ msgstr "已省略其他诊断信息。"
-
-#~ msgid "Select group…"
-#~ msgstr "选择组…"
 
 #~ msgid "Labels"
 #~ msgstr "标签"
@@ -7369,9 +7694,6 @@ msgstr "测量：%s"
 
 #~ msgid "Dictionary modified"
 #~ msgstr "字典已修改"
-
-#~ msgid "User assigned"
-#~ msgstr "用户分配"
 
 #~ msgid "Skipped"
 #~ msgstr "跳过"

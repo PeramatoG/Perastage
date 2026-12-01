@@ -2,6 +2,33 @@
 
 Use 3D to check spatial relationships and orientations, and 2D to check plans, positions and readability. Show hidden viewer panes from **View**.
 
+## Scene Navigator
+
+Open **View → Scene Navigator** to show the dockable panel. **Layers** keeps the
+existing layer visibility and active-layer controls. **Classes**, **Groups** and
+**Positions** each have a search field and an **Actions** menu. Searching only
+changes the rows in the panel. Group search keeps matching rows' ancestors.
+
+Use **Assign Scene Selection** to assign an MVR class or hang position. Select
+**Unclassified** or **Unassigned** to clear that relationship. **Select Members**
+replaces the scene selection with the editable members. Names can repeat, so
+check the UUID shown for the selected definition. Reassign or clear members
+before deleting a definition. Retained MVR references can prevent deletion.
+In Data Views, choose the **Organization** preset to show **Class** and
+**Parent Group**. Double-click **Class** or **Hang Pos** to assign it by UUID.
+**Parent Group** shows the immediate parent.
+
+The group menu separates selecting a group, selecting its direct children
+and selecting descendant objects. **Ungroup** keeps the contents in place and
+promotes them to the group's parent. **Remove Scene Selection from Groups**
+moves the selected objects out to their layer at the same world positions.
+Group edits keep objects on their current layer.
+
+Rigging calculates totals separately for each position UUID. If legacy data
+is ambiguous, affected totals are unavailable and automatic loads are left
+unchanged. Use **Resolve Extra Weight…** in Rigging to assign a legacy extra
+weight to one position. Existing manual loads are preserved.
+
 ## Navigate and review
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.

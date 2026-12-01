@@ -53,6 +53,12 @@ std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigMana
         if (field != fields.end())
             initial.push_back(static_cast<int>(field - fields.begin()));
     }
+    if (initial.empty()) {
+        for (std::size_t i = 0; i < fields.size(); ++i)
+            if (std::string_view(fields[i].id) != "class.reference" &&
+                std::string_view(fields[i].id) != "group.reference")
+                initial.push_back(static_cast<int>(i));
+    }
     ColumnSelectionDialog dialog(parent, labels, initial);
     if (dialog.ShowModal() != wxID_OK)
         return {};

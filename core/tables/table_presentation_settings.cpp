@@ -12,7 +12,8 @@
 namespace perastage::tables {
 namespace {
 bool IsRequired(const Schema &schema, std::string_view id) {
-  return schema.row == Row::Layer && id == "layer.name";
+  const auto *column = FindColumn(schema, id);
+  return column && column->required;
 }
 
 icu::UnicodeString CleanName(std::string_view raw) {

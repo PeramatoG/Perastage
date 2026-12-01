@@ -317,6 +317,7 @@ void TrussTablePanel::ReloadData() {
     modelPaths.clear();
     symbolPaths.clear();
 
+    const perastage::organization::PositionIndex positions(cfg.GetScene());
     const auto& trusses = cfg.GetScene().trusses;
 
     std::vector<std::pair<std::string, const Truss*>> sorted;
@@ -379,7 +380,9 @@ void TrussTablePanel::ReloadData() {
         row.push_back(name);
         row.push_back(layer);
         row.push_back(model);
-        wxString posName = wxString::FromUTF8(truss.positionName);
+        const auto positionKey = positions.For(truss);
+        const wxString posName = positionKey.state == perastage::organization::PositionState::Unassigned
+            ? wxString{} : gui::organization::PositionLabel(positions, positionKey);
         row.push_back(posName);
         row.push_back(posX);
         row.push_back(posY);
@@ -418,6 +421,10 @@ void TrussTablePanel::ReloadData() {
         row.push_back(weight);
         row.push_back(load);
 
+        row.push_back(gui::organization::ReferenceLabel(cfg.GetScene(),
+            {perastage::organization::OrganizationKind::Class, truss.classing}));
+        row.push_back(gui::organization::ReferenceLabel(cfg.GetScene(),
+            {perastage::organization::OrganizationKind::Group, truss.parentGroupUuid}));
         const wxUIntPtr rowKey = nextRowKey++;
         store->AppendItem(row, rowKey);
         if (truss.hasManualLoadOverride)
@@ -617,22 +624,15 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         return;
     }
 
-  if (*namedColumn == TrussColumn::HangPosition) {
-    std::vector<unsigned int> selectedRows;
-    for (const auto &it : selections) {
-      const int row = table->ItemToRow(it);
-      if (row != wxNOT_FOUND)
-        selectedRows.push_back(static_cast<unsigned int>(row));
-    }
+  if (*namedColumn == TrussColumn::Group)
+    return;
 
-    HangPositionDialogResult result;
-    if (!ShowHangPositionDialog(this, guiConfigServices->LegacyConfigManager().GetScene(),
-                                current.GetString(), &result) ||
-        identityIndex.Generation() != generation)
-      return;
-    ApplySharedHangPositionChanges(result, false, {}, true, selectedRows, false,
-                                    {});
-    RestoreTableSelection(selectedUuids);
+  if (*namedColumn == TrussColumn::HangPosition || *namedColumn == TrussColumn::Class) {
+    using perastage::organization::OrganizationKind;
+    gui::organization::EditTableAssignment(this, guiConfigServices->LegacyConfigManager(),
+        *namedColumn == TrussColumn::Class ? OrganizationKind::Class : OrganizationKind::Position,
+        perastage::scene_identity::ObjectKind::Truss, selectedUuids, UuidForItem(item),
+        [&] { return identityIndex.Generation() == generation; });
     return;
   }
 
@@ -810,6 +810,21 @@ void TrussTablePanel::OnCaptureLost(wxMouseCaptureLostEvent &WXUNUSED(evt)) {
 
 void TrussTablePanel::OnMouseMove(wxMouseEvent &evt) {
   if (!dragSelecting || !evt.Dragging()) {
+        wxDataViewItem item;
+        wxDataViewColumn *column = nullptr;
+        table->HitTest(evt.GetPosition(), item, column);
+        wxString details;
+        if (item.IsOk() && column) {
+          const int modelColumn = ColumnUtils::ModelIndex(*table, column);
+          if (modelColumn == ColumnIndex(TrussColumn::Class) ||
+              modelColumn == ColumnIndex(TrussColumn::Group)) {
+            details = gui::organization::ReferenceDetails(guiConfigServices->LegacyConfigManager().GetScene(),
+                {perastage::scene_identity::ObjectKind::Truss, UuidForItem(item)},
+                modelColumn == ColumnIndex(TrussColumn::Class) ? "class.reference" : "group.reference");
+          }
+        }
+        if (table->GetToolTipText() != details)
+          table->SetToolTip(details);
         evt.Skip();
         return;
     }

@@ -24,10 +24,6 @@ constexpr int ColumnIndex(SupportColumn column) {
 }
 
 // Normalizes empty position names for load recalculation tracking.
-std::string NormalizePositionName(const std::string &positionName) {
-  return positionName.empty() ? "Unassigned" : positionName;
-}
-
 // Compares source-resolved numeric values without changing existing precision.
 bool NearlyEqualFloat(float a, float b) {
   return std::abs(a - b) < 0.0001f;
@@ -104,6 +100,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
       reads(SupportColumn::Weight);
 
   auto &scene = adapter.GetScene();
+  const perastage::organization::PositionIndex positions(scene);
   const auto distanceUnit = adapter.GetDistanceUnitSystem();
   const auto weightUnit = adapter.GetWeightUnitSystem();
   const size_t count = std::min(static_cast<size_t>(request.table->GetItemCount()),
@@ -143,8 +140,6 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
     }
     if (reads(SupportColumn::Layer))
       layerdomain::PrepareLayerEdit(scene, next, readText(SupportColumn::Layer));
-    if (reads(SupportColumn::HangPosition))
-      next.positionName = readText(SupportColumn::HangPosition);
 
     next.transform = gui::ReadTableTransform<SupportColumn>(
         *request.table, row, old.transform, distanceUnit, request.editedColumn);
@@ -225,7 +220,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
         old.dummyPreset != next.dummyPreset ||
         NormalizeHoistDataSource(old.hoistDataSource) !=
             NormalizeHoistDataSource(next.hoistDataSource) ||
-        old.layer != next.layer || old.layerUuid != next.layerUuid || old.positionName != next.positionName ||
+        old.layer != next.layer || old.layerUuid != next.layerUuid ||
         transformChanged || old.chainLength != next.chainLength ||
         !Units::NearlyEqualWeightKilograms(old.capacityKg, next.capacityKg,
                                            0.001) ||
@@ -253,9 +248,9 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
     result.anyChanged = true;
     if (weightChanged) {
       result.changedWeightPositions.insert(
-          NormalizePositionName(old.positionName));
+          positions.For(old));
       result.changedWeightPositions.insert(
-          NormalizePositionName(next.positionName));
+          positions.For(next));
     }
     const Matrix requestedWorldTransform = next.transform;
     next.transform = old.transform;
@@ -265,8 +260,6 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
       scene_node_operations::ApplyExactWorldTransform(
           scene, MvrNodeType::Support, it->second.uuid,
           requestedWorldTransform);
-    if (old.positionName != next.positionName && !it->second.position.empty())
-      scene.positions[it->second.position] = it->second.positionName;
   }
   return result;
 }

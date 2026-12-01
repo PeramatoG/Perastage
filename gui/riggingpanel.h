@@ -17,6 +17,8 @@
  */
 #pragma once
 
+#include "organization/position_identity.h"
+
 #include <wx/dataview.h>
 #include <wx/wx.h>
 
@@ -48,6 +50,9 @@ private:
   wxDataViewListCtrl *table = nullptr;
   ColorfulDataViewListStore *store = nullptr;
   wxString activeHoverTooltip;
-  std::vector<std::string> rowPositions;
+  void ResolveExtraWeight();
+  std::vector<perastage::organization::PositionKey> rowPositions;
+  wxStaticText *positionWarning_ = nullptr;
+  wxButton *resolveExtraWeight_ = nullptr;
   bool shortcutsTemporarilyDisabled = false;
 };

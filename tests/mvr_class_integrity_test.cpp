@@ -7,6 +7,8 @@
 #include "mvrscenemerger.h"
 #include "scene_clipboard.h"
 #include "scene_grouping.h"
+#include "organization/scene_organization.h"
+#include "rigging_extra_weight_settings.h"
 #include "support/archive_entry_test_utils.h"
 #include "support/gdtf_test_fixture_builder.h"
 #include "support/zip_test_utils.h"
@@ -121,6 +123,71 @@ static void CheckExport(const fs::path &file, int instances = 6, int classes = 3
     }
 }
 
+static void CheckNavigatorRoundTrip(const fs::path &directory) {
+  using namespace perastage::organization;
+  using perastage::scene_identity::ObjectKind;
+  constexpr auto position = "b0000000-0000-4000-8000-000000000001";
+  constexpr auto duplicate = "b0000000-0000-4000-8000-000000000002";
+  auto &config = ConfigManager::Get();
+  config.Reset();
+  auto &scene = config.GetScene();
+  scene = Import(directory / "source.mvr");
+  scene.positions[position] = "Face";
+  scene.positions[duplicate] = "Face";
+  scene.fixtures.at(fixtureId).position = duplicate;
+  scene.fixtures.at(fixtureId).positionName = "Face";
+
+  int edits = 0;
+  const auto before = [&] {
+    ++edits;
+    config.PushUndoState("Scene Navigator");
+  };
+  const std::vector focus{ObjectReference{ObjectKind::SceneObject, focusId}};
+  assert(EraseUnused(scene, {OrganizationKind::Class, unusedId}, before).status == Status::Changed);
+  assert(Assign(scene, {OrganizationKind::Class, {}}, focus, before).status == Status::Changed);
+  assert(edits == 2 && scene.sceneObjects.at(focusId).classing.empty());
+  assert(config.Undo() == "Scene Navigator" && scene.sceneObjects.at(focusId).classing == classId);
+  assert(config.Redo() == "Scene Navigator" && scene.sceneObjects.at(focusId).classing.empty());
+  assert(!scene.classes.contains(unusedId));
+
+  assert(Rename(scene, {OrganizationKind::Position, position}, "Façade & entrée", before).status == Status::Changed);
+  assert(scene.fixtures.at(fixtureId).positionName == "Face");
+  config.SetValue(RiggingExtraWeightSettings::ConfigKey(), R"({"Face":{"valueKg":30,"source":"manual"}})");
+  auto entries = RiggingExtraWeightSettings::ParseEntries(config.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  assert(RiggingExtraWeightSettings::BindLegacyEntry(scene, entries, duplicate));
+  assert(Rename(scene, {OrganizationKind::Position, duplicate}, "Haut", before).status == Status::Changed);
+  config.SetValue(RiggingExtraWeightSettings::ConfigKey(), RiggingExtraWeightSettings::SerializeEntries(entries));
+  assert(config.Undo() == "Scene Navigator" && scene.positions.at(duplicate) == "Face");
+  assert(config.Redo() == "Scene Navigator" && scene.positions.at(duplicate) == "Haut");
+  const auto key = PositionKey{PositionState::Resolved, duplicate};
+  auto checkWeight = [&] {
+    const auto restored = RiggingExtraWeightSettings::ParseEntries(config.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+    assert(RiggingExtraWeightSettings::ResolveEntries(scene, restored).kilograms.at(key) == 30);
+  };
+  checkWeight();
+
+  MvrExporter exporter;
+  const auto mvrFile = directory / "navigator.mvr";
+  assert(exporter.ExportCanonicalSnapshotToFile(scene, mvrFile.string()));
+  std::string xml;
+  assert(tests::zip::ReadEntry(mvrFile, "GeneralSceneDescription.xml", &xml));
+  CheckSchema(xml, true);
+  const auto reimported = Import(mvrFile);
+  assert(!reimported.classes.contains(unusedId));
+  assert(reimported.sceneObjects.at(focusId).classing.empty());
+  assert(reimported.positions.at(position) == "Façade & entrée");
+  assert(reimported.positions.at(duplicate) == "Haut");
+  assert(reimported.fixtures.at(fixtureId).position == duplicate);
+
+  const auto pstgFile = directory / "navigator.pstg";
+  assert(config.SaveProject(pstgFile.string()));
+  config.Reset();
+  assert(config.LoadProject(pstgFile.string()));
+  assert(scene.fixtures.at(fixtureId).position == duplicate);
+  assert(scene.sceneObjects.at(focusId).classing.empty());
+  checkWeight();
+}
+
 int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
@@ -134,6 +201,7 @@ int main(int argc, char **argv) {
   assert(tests::archive::WriteStoredZipWithRawNames(dir / "source.mvr",
       {{"GeneralSceneDescription.xml", xml}, {"target.glb", tests::gdtf::BuildMinimalValidGlb()},
        {"fixture.gdtf", std::string(gdtf.begin(), gdtf.end())}}, error));
+  CheckNavigatorRoundTrip(dir);
   MvrScene scene = Import(dir / "source.mvr");
   MvrExporter exporter;
   assert(exporter.ExportCanonicalSnapshotToFile(scene, (dir / "unchanged.mvr").string()));

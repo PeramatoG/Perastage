@@ -1,350 +1,255 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
 #include "hang_position_dialog.h"
-#include "mvrscene.h"
 
-#include "fixturetable/fixture_table_columns.h"
-#include "fixturetablepanel.h"
-#include "supporttablepanel.h"
-#include "table_column_indices.h"
-#include "trusstablepanel.h"
-
-#include <wx/button.h>
-#include <wx/dataview.h>
-#include <wx/dialog.h>
-#include <wx/listbox.h>
-#include <wx/msgdlg.h>
-#include <wx/stattext.h>
-#include <wx/sizer.h>
-#include <wx/textdlg.h>
+#include "command/command_mutation_transaction.h"
+#include "configmanager.h"
+#include "hoist_load_recalculation_prompt.h"
+#include "mainwindow.h"
+#include "project_mutation_host.h"
 
 #include <algorithm>
-#include <set>
+#include <memory>
+#include <wx/choicdlg.h>
+#include <wx/msgdlg.h>
+#include <wx/textdlg.h>
 
+namespace gui::organization {
 namespace {
+using namespace domain;
+using perastage::query::PropertyStatus;
+using perastage::query::ReferenceValue;
+using perastage::scene_identity::ObjectKind;
 
-// Returns the model column that stores fixture hang position values.
-constexpr int FixtureHangPositionColumn() {
-  return FixtureTableColumns::ToIndex(FixtureTableColumns::Column::HangPosition);
-}
-
-// Returns the model column that stores truss hang position values.
-constexpr int TrussHangPositionColumn() {
-  return TableColumnIndices::ToIndex(TrussTableColumns::Column::HangPosition);
-}
-
-// Returns the model column that stores support hang position values.
-constexpr int SupportHangPositionColumn() {
-  return TableColumnIndices::ToIndex(SupportTableColumns::Column::HangPosition);
-}
-
-// Normalizes a hang position entered by the user.
-wxString NormalizeHangPosition(const wxString &value) {
-  wxString normalized = value;
-  return normalized.Trim(true).Trim(false);
-}
-
-// Collects the existing legacy labels from the authoritative scene.
-std::vector<wxString> CollectSharedHangPositions(const MvrScene &scene) {
-  std::set<wxString> positions;
-  const auto collect = [&](const auto &objects) {
-    for (const auto &[uuid, object] : objects) {
-      const auto named = scene.positions.find(object.position);
-      const auto &name = named != scene.positions.end() ? named->second : object.positionName;
-      if (const auto text = NormalizeHangPosition(wxString::FromUTF8(name)); !text.empty())
-        positions.insert(text);
-    }
-  };
-  collect(scene.fixtures);
-  collect(scene.trusses);
-  collect(scene.supports);
-  return {positions.begin(), positions.end()};
-}
-
-// The legacy name-based dialog cannot choose between definitions with the
-// same label. Leave those references and definitions untouched.
-std::set<wxString> AmbiguousPositionNames(const MvrScene &scene) {
-  std::set<wxString> names;
-  std::set<wxString> ambiguous;
-  for (const auto &[uuid, name] : scene.positions) {
-    const auto label = NormalizeHangPosition(wxString::FromUTF8(name));
-    if (!label.empty() && !names.insert(label).second)
-      ambiguous.insert(label);
+wxString ErrorText(Status status) {
+  switch (status) {
+  case Status::InvalidName: return _("Enter a valid, non-empty name. Hang Position names must be unique when added or renamed.");
+  case Status::InvalidTarget: return _("The selection or definition is no longer available.");
+  case Status::Referenced: return _("The definition is still in use. Reassign or clear its members first.");
+  case Status::Retained: return _("This edit would affect retained MVR content that cannot be edited here.");
+  case Status::Unsupported: return _("The operation is unavailable for one or more selected objects.");
+  case Status::Hierarchy: return _("The edit requires a valid hierarchy and compatible parent groups.");
+  case Status::DifferentLayer: return _("Grouping cannot move objects between layers.");
+  case Status::Changed:
+  case Status::Unchanged: return {};
   }
-  return ambiguous;
+  return {};
 }
 
-// Sets the list box contents and preserves the requested selection when possible.
-void PopulateList(wxListBox *list, const std::vector<wxString> &positions,
-                  const wxString &selection) {
-  list->Clear();
-  for (const wxString &position : positions)
-    list->Append(position);
-  const int selectedIndex = list->FindString(selection, true);
-  if (selectedIndex != wxNOT_FOUND)
-    list->SetSelection(selectedIndex);
-  else if (!positions.empty())
-    list->SetSelection(0);
+wxString NoAssignment(OrganizationKind kind) {
+  return kind == OrganizationKind::Class ? _("Unclassified") : _("Unassigned");
 }
 
-// Replaces table values using accepted rename and delete operations.
-bool ApplyDictionaryChanges(wxDataViewListCtrl *table, int column,
-                            const HangPositionDialogResult &result) {
-  if (!table)
-    return false;
-
-  bool changed = false;
-  const unsigned int count = table->GetItemCount();
-  for (unsigned int row = 0; row < count; ++row) {
-    wxVariant current;
-    table->GetValue(current, row, column);
-    const wxString oldValue = NormalizeHangPosition(current.GetString());
-    wxString newValue = oldValue;
-
-    auto renameIt = result.renamedPositions.find(oldValue);
-    if (renameIt != result.renamedPositions.end())
-      newValue = renameIt->second;
-    if (result.deletedPositions.find(oldValue) != result.deletedPositions.end())
-      newValue.clear();
-
-    if (newValue != oldValue) {
-      table->SetValue(wxVariant(newValue), row, column);
-      changed = true;
+HoistLoadRecalculationPrompt::PositionKeys PositionKeysFor(
+    const MvrScene &scene, std::span<const ObjectReference> targets) {
+  HoistLoadRecalculationPrompt::PositionKeys keys;
+  const PositionIndex positions(scene);
+  for (const auto &target : targets) {
+    auto add = [&](const auto &objects) {
+      if (const auto found = objects.find(target.uuid); found != objects.end())
+        keys.insert(positions.For(found->second));
+    };
+    switch (target.kind) {
+    case ObjectKind::Fixture: add(scene.fixtures); break;
+    case ObjectKind::Truss: add(scene.trusses); break;
+    case ObjectKind::Support: add(scene.supports); break;
+    case ObjectKind::SceneObject:
+    case ObjectKind::Group: break;
     }
   }
-  return changed;
+  return keys;
 }
+} // namespace
 
-// Sets selected rows in a table to the selected hang position.
-bool ApplySelectedRows(wxDataViewListCtrl *table, int column,
-                       const std::vector<unsigned int> &rows,
-                       const wxString &selectedName) {
-  if (!table)
-    return false;
-
-  bool changed = false;
-  const unsigned int count = table->GetItemCount();
-  for (unsigned int row : rows) {
-    if (row >= count)
-      continue;
-    wxVariant current;
-    table->GetValue(current, row, column);
-    if (NormalizeHangPosition(current.GetString()) != selectedName) {
-      table->SetValue(wxVariant(selectedName), row, column);
-      changed = true;
-    }
+wxString DefinitionLabel(const Definition &definition) {
+  const wxString id = wxString::FromUTF8(definition.reference.uuid.substr(0, 8));
+  const wxString name = wxString::FromUTF8(definition.name.value_or(""));
+  switch (definition.membership) {
+  case Membership::Unassigned: return NoAssignment(definition.reference.kind);
+  case Membership::Missing: return wxString::Format(_("Missing reference [%s]"), id);
+  case Membership::Legacy: return wxString::Format(_("Legacy position: %s"), name);
+  case Membership::Ambiguous: return wxString::Format(_("Ambiguous position: %s"), name);
+  case Membership::Definition:
+    if (name.empty())
+      return wxString::Format(_("Unnamed [%s]"), id);
+    if (definition.duplicateName)
+      return wxString::Format("%s [%s]", name, id);
+    return name;
   }
-  return changed;
+  return name;
 }
 
-class HangPositionDialog : public wxDialog {
-public:
-  HangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxString &currentName);
-  HangPositionDialogResult Result() const;
-
-private:
-  void OnAdd(wxCommandEvent &event);
-  void OnRename(wxCommandEvent &event);
-  void OnDelete(wxCommandEvent &event);
-
-  wxListBox *positionList = nullptr;
-  std::vector<wxString> positions;
-  std::map<wxString, wxString> renamedPositions;
-  std::set<wxString> deletedPositions;
-  std::set<wxString> ambiguousNames;
-};
-
-// Builds the shared hang position editor dialog.
-HangPositionDialog::HangPositionDialog(wxWindow *parent, const MvrScene &scene,
-                                       const wxString &currentName)
-    : wxDialog(parent, wxID_ANY, _("Hang Position"), wxDefaultPosition,
-               wxSize(420, 360), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-      positions(CollectSharedHangPositions(scene)),
-      ambiguousNames(AmbiguousPositionNames(scene)) {
-  std::erase_if(positions, [&](const wxString &name) { return ambiguousNames.contains(name); });
-  const wxString normalizedCurrent = NormalizeHangPosition(currentName);
-  if (!normalizedCurrent.empty() &&
-      std::find(positions.begin(), positions.end(), normalizedCurrent) ==
-          positions.end())
-    positions.push_back(normalizedCurrent);
-  std::sort(positions.begin(), positions.end());
-
-  auto *mainSizer = new wxBoxSizer(wxVERTICAL);
-  mainSizer->Add(new wxStaticText(this, wxID_ANY,
-                                  _("Select or manage a shared hang position:")),
-                 0, wxALL, 8);
-
-  positionList = new wxListBox(this, wxID_ANY);
-  PopulateList(positionList, positions, normalizedCurrent);
-  mainSizer->Add(positionList, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
-
-  auto *buttonSizer = new wxBoxSizer(wxHORIZONTAL);
-  auto *addButton = new wxButton(this, wxID_ADD, _("Add"));
-  auto *renameButton = new wxButton(this, wxID_ANY, _("Rename"));
-  auto *deleteButton = new wxButton(this, wxID_DELETE, _("Delete"));
-  buttonSizer->Add(addButton, 0, wxRIGHT, 6);
-  buttonSizer->Add(renameButton, 0, wxRIGHT, 6);
-  buttonSizer->Add(deleteButton, 0);
-  mainSizer->Add(buttonSizer, 0, wxALL, 8);
-
-  mainSizer->Add(CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0,
-                 wxEXPAND | wxALL, 8);
-  SetSizerAndFit(mainSizer);
-
-  addButton->Bind(wxEVT_BUTTON, &HangPositionDialog::OnAdd, this);
-  renameButton->Bind(wxEVT_BUTTON, &HangPositionDialog::OnRename, this);
-  deleteButton->Bind(wxEVT_BUTTON, &HangPositionDialog::OnDelete, this);
+wxString PositionLabel(const PositionIndex &positions, const PositionKey &key) {
+  const auto display = wxString::FromUTF8(positions.Label(key));
+  switch (key.state) {
+  case PositionState::Unassigned: return _("Unassigned");
+  case PositionState::AmbiguousLabel: return wxString::Format(_("Ambiguous position: %s"), display);
+  case PositionState::MissingReference: return wxString::Format(_("Missing reference [%s]"), display);
+  case PositionState::LegacyLabel: return wxString::Format(_("Legacy position: %s"), display);
+  case PositionState::Resolved: return display;
+  }
+  return display;
 }
 
-// Returns the dialog result after the user accepts the changes.
-HangPositionDialogResult HangPositionDialog::Result() const {
-  HangPositionDialogResult result;
-  const int selection = positionList->GetSelection();
-  if (selection != wxNOT_FOUND)
-    result.selectedName = positionList->GetString(selection);
-  result.applySelectedPosition = !ambiguousNames.contains(result.selectedName);
-  result.renamedPositions = renamedPositions;
-  result.deletedPositions = deletedPositions;
+wxString ReferenceLabel(const MvrScene &scene, const OrganizationReference &reference) {
+  if (reference.uuid.empty())
+    return {};
+  if (reference.kind == OrganizationKind::Class) {
+    if (const auto found = scene.classes.find(reference.uuid); found != scene.classes.end()) {
+      if (found->second.name && !found->second.name->empty())
+        return wxString::FromUTF8(*found->second.name);
+      return DefinitionLabel({reference, found->second.name});
+    }
+  } else if (const auto found = scene.groupObjects.find(reference.uuid); found != scene.groupObjects.end()) {
+    return DefinitionLabel({reference, found->second.name});
+  }
+  return DefinitionLabel({reference, {}, Membership::Missing});
+}
+
+wxString ReferenceDetails(const MvrScene &scene, const ObjectReference &object,
+                          std::string_view property) {
+  const auto value = perastage::query::ReadProperty(scene, object, property);
+  const auto *reference = std::get_if<ReferenceValue>(&value.value);
+  if (!reference)
+    return {};
+  const auto &ref = reference->reference;
+  const auto uuid = wxString::FromUTF8(ref.uuid);
+  if (ref.kind != OrganizationKind::Group)
+    return uuid;
+  std::vector<wxString> path;
+  std::unordered_set<std::string> seen;
+  for (auto node = scene.groupObjects.find(ref.uuid);
+       node != scene.groupObjects.end() && seen.insert(node->first).second;
+       node = scene.groupObjects.find(node->second.parentGroupUuid)) {
+    path.push_back(ReferenceLabel(scene, {ref.kind, node->first}));
+  }
+  wxString result;
+  for (auto it = path.rbegin(); it != path.rend(); ++it) {
+    if (!result.empty())
+      result += " / ";
+    result += *it;
+  }
+  return wxString::Format("%s\n%s", result, uuid);
+}
+
+EditResult Edit(wxWindow *parent, ConfigManager &config, const wxString &description,
+                const Operation &operation, const std::function<void()> &afterSnapshot) {
+  auto selected = scene_grouping::ObjectSelection{
+      config.GetSelectedFixtures(), config.GetSelectedTrusses(), config.GetSelectedSupports(),
+      config.GetSelectedSceneObjects(), config.GetSelectedGroupObjects()};
+  GuiProjectMutationHost host(config, afterSnapshot);
+  perastage::command::ExecutionContext context{config.GetScene(), selected, host};
+  std::unique_ptr<perastage::command::MutationTransaction> transaction;
+  const auto result = operation(context.scene, [&] {
+    transaction = std::make_unique<perastage::command::MutationTransaction>(context);
+  });
+  if (result.status == Status::Changed && transaction) {
+    transaction->Commit({true, false}, std::string(description.ToUTF8()));
+  } else if (const auto message = ErrorText(result.status); !message.empty()) {
+    wxMessageBox(message, _("Scene Navigator"), wxOK | wxICON_INFORMATION, parent);
+  }
   return result;
 }
 
-// Adds a new hang position to the shared list.
-void HangPositionDialog::OnAdd(wxCommandEvent &event) {
-  wxTextEntryDialog dialog(this, _("Enter hang position name:"),
-                           _("Add Hang Position"));
-  if (dialog.ShowModal() != wxID_OK)
-    return;
-
-  const wxString value = NormalizeHangPosition(dialog.GetValue());
-  if (value.empty() || ambiguousNames.contains(value))
-    return;
-  if (std::find(positions.begin(), positions.end(), value) == positions.end()) {
-    positions.push_back(value);
-    std::sort(positions.begin(), positions.end());
+EditResult Assign(wxWindow *parent, ConfigManager &config,
+                  const OrganizationReference &reference,
+                  std::span<const ObjectReference> targets) {
+  const bool hangPosition = reference.kind == OrganizationKind::Position;
+  auto affected = hangPosition ? PositionKeysFor(config.GetScene(), targets)
+                              : HoistLoadRecalculationPrompt::PositionKeys{};
+  const auto result = Edit(parent, config,
+      hangPosition ? _("Assign hang position") : _("Assign class"),
+      [&](MvrScene &scene, const BeforeChange &before) {
+        return domain::Assign(scene, reference, targets, before);
+      });
+  if (result.status == Status::Changed && hangPosition) {
+    affected.merge(PositionKeysFor(config.GetScene(), targets));
+    HoistLoadRecalculationPrompt::PromptAndApply(config, parent, affected, false);
   }
-  deletedPositions.erase(value);
-  PopulateList(positionList, positions, value);
+  if (result.status == Status::Changed)
+    if (auto *main = MainWindow::Instance())
+      main->RefreshAfterPublishedSceneUpdate(false);
+  return result;
 }
 
-// Renames the currently selected hang position in the shared list.
-void HangPositionDialog::OnRename(wxCommandEvent &event) {
-  const int selection = positionList->GetSelection();
-  if (selection == wxNOT_FOUND)
-    return;
+void EditTableAssignment(wxWindow *parent, ConfigManager &config,
+                         OrganizationKind kind, ObjectKind objectKind,
+                         const std::vector<std::string> &selectedUuids,
+                         const std::string &activeUuid,
+                         const std::function<bool()> &tableIsCurrent) {
+  const auto epoch = config.GetSceneEpoch();
+  const auto revision = config.GetRenderRevision();
+  std::vector<ObjectReference> targets;
+  targets.reserve(selectedUuids.size());
+  if (std::ranges::find(selectedUuids, activeUuid) == selectedUuids.end())
+    targets.push_back({objectKind, activeUuid});
+  else
+    for (const auto &uuid : selectedUuids)
+      targets.push_back({objectKind, uuid});
 
-  const wxString oldValue = positionList->GetString(selection);
-  if (ambiguousNames.contains(oldValue))
-    return;
-  wxTextEntryDialog dialog(this, _("Enter hang position name:"),
-                           _("Rename Hang Position"), oldValue);
-  if (dialog.ShowModal() != wxID_OK)
-    return;
+  const bool hangPosition = kind == OrganizationKind::Position;
+  const auto &scene = config.GetScene();
+  auto membership = BuildMembership(scene);
+  auto &definitions = hangPosition ? membership.positions : membership.classes;
+  std::erase_if(definitions, [](const auto &row) { return row.membership != Membership::Definition; });
+  std::ranges::sort(definitions, {}, [](const auto &row) { return DefinitionLabel(row).Lower(); });
 
-  const wxString newValue = NormalizeHangPosition(dialog.GetValue());
-  if (newValue.empty() || newValue == oldValue || ambiguousNames.contains(newValue))
-    return;
-
-  positions.erase(std::remove(positions.begin(), positions.end(), oldValue),
-                  positions.end());
-  if (std::find(positions.begin(), positions.end(), newValue) == positions.end())
-    positions.push_back(newValue);
-  std::sort(positions.begin(), positions.end());
-
-  for (auto &rename : renamedPositions) {
-    if (rename.second == oldValue)
-      rename.second = newValue;
+  const auto property = hangPosition ? "position.reference" : "class.reference";
+  const auto current = perastage::query::ReadProperty(scene, ObjectReference{objectKind, activeUuid}, property);
+  const auto *resolved = std::get_if<ReferenceValue>(&current.value);
+  const bool sameAssignment = resolved && std::ranges::all_of(targets, [&](const auto &target) {
+    const auto value = perastage::query::ReadProperty(scene, target, property);
+    const auto *reference = std::get_if<ReferenceValue>(&value.value);
+    return reference && reference->reference == resolved->reference;
+  });
+  wxArrayString choices;
+  choices.Add(_("Keep Current Assignments"));
+  choices.Add(hangPosition ? _("Unassigned") : _("No Class"));
+  int selected = 0;
+  for (const auto &row : definitions) {
+    choices.Add(DefinitionLabel(row));
+    if (sameAssignment && resolved->reference == row.reference)
+      selected = static_cast<int>(choices.size() - 1);
   }
-  renamedPositions[oldValue] = newValue;
-  deletedPositions.erase(oldValue);
-  deletedPositions.erase(newValue);
-  PopulateList(positionList, positions, newValue);
-}
-
-// Deletes the currently selected hang position from the shared list.
-void HangPositionDialog::OnDelete(wxCommandEvent &event) {
-  const int selection = positionList->GetSelection();
-  if (selection == wxNOT_FOUND)
+  if (hangPosition)
+    choices.Add(_("New Hang Position…"));
+  wxSingleChoiceDialog dialog(parent,
+      hangPosition ? _("Choose a hang position") : _("Choose a class"),
+      hangPosition ? _("Hang Position") : _("Class"), choices);
+  dialog.SetSelection(selected);
+  if (dialog.ShowModal() != wxID_OK || config.GetSceneEpoch() != epoch ||
+      config.GetRenderRevision() != revision || !tableIsCurrent())
     return;
-
-  const wxString oldValue = positionList->GetString(selection);
-  if (ambiguousNames.contains(oldValue))
+  const int choice = dialog.GetSelection();
+  if (choice <= 0)
     return;
-  if (wxMessageBox(_("Delete this hang position from all affected items?"),
-                   _("Delete Hang Position"),
-                   wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES)
+  if (static_cast<std::size_t>(choice) <= definitions.size() + 1) {
+    Assign(parent, config,
+           choice == 1 ? OrganizationReference{kind, {}} : definitions[choice - 2].reference,
+           targets);
     return;
-
-  positions.erase(std::remove(positions.begin(), positions.end(), oldValue),
-                  positions.end());
-  renamedPositions.erase(oldValue);
-  for (auto it = renamedPositions.begin(); it != renamedPositions.end();) {
-    if (it->second == oldValue) {
-      deletedPositions.insert(it->first);
-      it = renamedPositions.erase(it);
-    } else {
-      ++it;
-    }
-  }
-  deletedPositions.insert(oldValue);
-  PopulateList(positionList, positions, wxString());
-}
-
-} // namespace
-
-// Shows the shared hang position editor and returns accepted changes.
-bool ShowHangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxString &currentName,
-                            HangPositionDialogResult *result) {
-  HangPositionDialog dialog(parent, scene, currentName);
-  if (dialog.ShowModal() != wxID_OK)
-    return false;
-  if (result)
-    *result = dialog.Result();
-  return true;
-}
-
-// Applies accepted hang position changes to all open rigging tables.
-void ApplySharedHangPositionChanges(
-    const HangPositionDialogResult &result, bool updateFixtures,
-    const std::vector<unsigned int> &fixtureRows, bool updateTrusses,
-    const std::vector<unsigned int> &trussRows, bool updateSupports,
-    const std::vector<unsigned int> &supportRows) {
-  bool fixtureChanged = false;
-  bool trussChanged = false;
-  bool supportChanged = false;
-
-  if (auto *panel = FixtureTablePanel::Instance()) {
-    auto *table = panel->GetTableCtrl();
-    fixtureChanged =
-        ApplyDictionaryChanges(table, FixtureHangPositionColumn(), result);
-    if (updateFixtures && result.applySelectedPosition)
-      fixtureChanged = ApplySelectedRows(table, FixtureHangPositionColumn(),
-                                         fixtureRows, result.selectedName) ||
-                       fixtureChanged;
-    if (fixtureChanged)
-      panel->UpdateSceneData(true,
-                             FixtureTablePanel::SceneDataUpdateType::kMetadataOnly, nullptr,
-                             FixtureHangPositionColumn());
   }
 
-  if (auto *panel = TrussTablePanel::Instance()) {
-    auto *table = panel->GetTableCtrl();
-    trussChanged = ApplyDictionaryChanges(table, TrussHangPositionColumn(),
-                                          result);
-    if (updateTrusses && result.applySelectedPosition)
-      trussChanged = ApplySelectedRows(table, TrussHangPositionColumn(), trussRows,
-                                       result.selectedName) ||
-                     trussChanged;
-    if (trussChanged)
-      panel->UpdateSceneData(true, TrussHangPositionColumn());
-  }
+  wxTextEntryDialog name(parent, _("Name"), _("New Hang Position"));
+  if (name.ShowModal() != wxID_OK || config.GetSceneEpoch() != epoch ||
+      config.GetRenderRevision() != revision || !tableIsCurrent())
+    return;
 
-  if (auto *panel = SupportTablePanel::Instance()) {
-    auto *table = panel->GetTableCtrl();
-    supportChanged = ApplyDictionaryChanges(table, SupportHangPositionColumn(),
-                                          result);
-    if (updateSupports && result.applySelectedPosition)
-      supportChanged = ApplySelectedRows(table, SupportHangPositionColumn(), supportRows,
-                                       result.selectedName) ||
-                     supportChanged;
-    if (supportChanged)
-      panel->UpdateSceneData(true, SupportHangPositionColumn());
+  // Commit creation and assignment together. The transaction rolls both back
+  // if any target fails validation.
+  auto affected = PositionKeysFor(scene, targets);
+  const auto result = Edit(parent, config, _("Create and assign hang position"),
+      [&](MvrScene &mutableScene, const BeforeChange &before) {
+        const auto created = Create(mutableScene, kind, std::string(name.GetValue().Trim().Trim(false).ToUTF8()), before);
+        if (created.status != Status::Changed)
+          return created;
+        return domain::Assign(mutableScene, {kind, created.uuid}, targets, [] {});
+      });
+  if (result.status == Status::Changed) {
+    affected.merge(PositionKeysFor(config.GetScene(), targets));
+    HoistLoadRecalculationPrompt::PromptAndApply(config, parent, affected, false);
+    if (auto *main = MainWindow::Instance())
+      main->RefreshAfterPublishedSceneUpdate(false);
   }
 }
+
+} // namespace gui::organization

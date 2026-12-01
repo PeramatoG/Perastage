@@ -23,7 +23,7 @@ constexpr auto fixtureGeometry = std::array{
     transform[3], transform[4], transform[5]};
 constexpr auto fixtureOrganization = std::array{
     "fixture.id"sv, "object.name"sv, "layer.name"sv, "position.name"sv,
-    "fixture.category"sv};
+    "class.reference"sv, "group.reference"sv, "fixture.category"sv};
 constexpr auto fixtureTechnical = std::array{
     "fixture.id"sv, "object.name"sv, "fixture.type"sv, "dmx.mode"sv, "dmx.footprint"sv,
     "electrical.power"sv, "physical.weight"sv, "fixture.category"sv};
@@ -34,7 +34,8 @@ constexpr auto trussGeometry = std::array{
     "object.name"sv, transform[0], transform[1], transform[2], transform[3],
     transform[4], transform[5], "physical.length"sv, "physical.width"sv,
     "physical.height"sv};
-constexpr auto trussOrganization = std::array{"object.name"sv, "layer.name"sv, "position.name"sv};
+constexpr auto trussOrganization = std::array{"object.name"sv, "layer.name"sv, "position.name"sv,
+                                                "class.reference"sv, "group.reference"sv};
 constexpr auto trussTechnical = std::array{
     "object.name"sv, "truss.manufacturer"sv, "truss.model"sv, "physical.length"sv,
     "physical.width"sv, "physical.height"sv, "physical.weight"sv, "rigging.load"sv};
@@ -45,7 +46,8 @@ constexpr auto supportGeometry = std::array{
     "support.id"sv, "object.name"sv, transform[0], transform[1], transform[2],
     transform[3], transform[4], transform[5], "support.chain_length"sv};
 constexpr auto supportOrganization = std::array{
-    "support.id"sv, "object.name"sv, "layer.name"sv, "position.name"sv, "hoist.function"sv};
+    "support.id"sv, "object.name"sv, "layer.name"sv, "position.name"sv, "hoist.function"sv,
+    "class.reference"sv, "group.reference"sv};
 constexpr auto supportTechnical = std::array{
     "support.id"sv, "object.name"sv, "support.type"sv, "hoist.function"sv,
     "hoist.motor"sv, "hoist.dummy_preset"sv, "support.chain_length"sv,
@@ -54,7 +56,8 @@ constexpr auto objectEssential = std::array{"object.name"sv, "layer.name"sv, "re
 constexpr auto objectGeometry = std::array{
     "object.name"sv, transform[0], transform[1], transform[2], transform[3],
     transform[4], transform[5]};
-constexpr auto objectOrganization = std::array{"object.name"sv, "layer.name"sv};
+constexpr auto objectOrganization = std::array{"object.name"sv, "layer.name"sv,
+                                                 "class.reference"sv, "group.reference"sv};
 constexpr auto layersEssential = std::array{"layer.visible"sv, "layer.name"sv};
 
 constexpr FactoryPreset fixtures[] = {
@@ -98,6 +101,8 @@ std::span<const FactoryPreset> CompactPresets(std::string_view key) {
 std::vector<FactoryPreset> FactoryPresets(const Schema &schema) {
   std::vector<FactoryPreset> result{{kDefaultPreset, TableLabel("Default"), {}},
                                     {kAllPreset, TableLabel("All"), {}}};
+  if (!schema.essential.empty())
+    result.push_back({"essential", TableLabel("Essential"), schema.essential});
   for (const auto &preset : CompactPresets(schema.key)) {
     if (std::all_of(preset.visible.begin(), preset.visible.end(),
                     [&](auto id) { return FindColumn(schema, id); }))

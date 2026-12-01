@@ -17,6 +17,7 @@
  */
 #include "layer_identity.h"
 #include "configmanager.h"
+#include "rigging_extra_weight_settings.h"
 #include "layoutviewpresets.h"
 #include "preference_draft.h"
 #include "model_detail_policy.h"
@@ -52,6 +53,7 @@
 namespace {
 constexpr const char *kHiddenLayersConfigKey = "view_hidden_layers";
 constexpr const char *kCurrentLayerConfigKey = "view_current_layer_uuid";
+constexpr const char *kSceneNavigatorTabKey = "ui_scene_navigator_tab";
 
 struct RestoredUserPreference {
   const char *key = nullptr;
@@ -68,6 +70,7 @@ std::vector<RestoredUserPreference> CaptureUserInteractionPreferences(
       {"ui_position_tool_sidebar_initialized", config.GetValue("ui_position_tool_sidebar_initialized")},
       {"ui_layout_mode_perspective", config.GetValue("ui_layout_mode_perspective")},
       {"ui_layout_properties_visible", config.GetValue("ui_layout_properties_visible")},
+      {kSceneNavigatorTabKey, config.GetValue(kSceneNavigatorTabKey)},
       {"ui_alignment_inline_toolbar", config.GetValue("ui_alignment_inline_toolbar")},
       {magnet_snap::kMagnetEnabledConfigKey,
        config.GetValue(magnet_snap::kMagnetEnabledConfigKey)},
@@ -333,7 +336,7 @@ void ConfigManager::SetValue(const std::string &key, const std::string &value) {
   auto prev = preferencesStore.GetValue(key);
   preferencesStore.SetValue(key, value);
   auto next = preferencesStore.GetValue(key);
-  if (prev == next || key == perastage::tables::kPresentationPreferenceKey)
+  if (prev == next || key == perastage::tables::kPresentationPreferenceKey || key == kSceneNavigatorTabKey)
     return;
   NotifyChange(Change::Preferences);
   if (!suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
@@ -352,7 +355,7 @@ bool ConfigManager::HasKey(const std::string &key) const {
 void ConfigManager::RemoveKey(const std::string &key) {
   const bool had = preferencesStore.HasKey(key);
   preferencesStore.RemoveKey(key);
-  if (had && key != perastage::tables::kPresentationPreferenceKey &&
+  if (had && key != perastage::tables::kPresentationPreferenceKey && key != kSceneNavigatorTabKey &&
       !suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
     projectSession.Touch();
 }
@@ -581,13 +584,14 @@ void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &sel
 // -- Persistence --
 
 namespace {
-void KeepPersonalTablePresentation(UserPreferencesStore &destination,
+void KeepPersonalPresentation(UserPreferencesStore &destination,
                                    const UserPreferencesStore &original) {
-  constexpr auto key = perastage::tables::kPresentationPreferenceKey;
-  if (const auto value = original.GetValue(key))
-    destination.SetValue(key, *value);
-  else
-    destination.RemoveKey(key);
+  for (const auto *key : {perastage::tables::kPresentationPreferenceKey, kSceneNavigatorTabKey}) {
+    if (const auto value = original.GetValue(key))
+      destination.SetValue(key, *value);
+    else
+      destination.RemoveKey(key);
+  }
 }
 } // namespace
 
@@ -597,7 +601,7 @@ bool ConfigManager::LoadFromFile(const std::string &path) {
   bool ok = preferencesStore.LoadFromFile(path);
   if (!ok)
     return false;
-  KeepPersonalTablePresentation(preferencesStore, previousPreferences);
+  KeepPersonalPresentation(preferencesStore, previousPreferences);
   if (!layouts::LayoutManager::Get().LoadFromConfig(*this)) {
     preferencesStore = previousPreferences;
     return false;
@@ -611,7 +615,7 @@ bool ConfigManager::LoadFromBuffer(const std::vector<std::uint8_t> &bytes) {
   const auto previousPreferences = preferencesStore;
   if (!preferencesStore.LoadFromBuffer(bytes))
     return false;
-  KeepPersonalTablePresentation(preferencesStore, previousPreferences);
+  KeepPersonalPresentation(preferencesStore, previousPreferences);
   if (!layouts::LayoutManager::Get().LoadFromConfig(*this)) {
     preferencesStore = previousPreferences;
     return false;
@@ -622,6 +626,7 @@ bool ConfigManager::LoadFromBuffer(const std::vector<std::uint8_t> &bytes) {
 bool ConfigManager::SaveToFile(const std::string &path) const {
   auto projectPreferences = preferencesStore;
   projectPreferences.RemoveKey(perastage::tables::kPresentationPreferenceKey);
+  projectPreferences.RemoveKey(kSceneNavigatorTabKey);
   return projectPreferences.SaveToFile(path);
 }
 
@@ -673,6 +678,7 @@ bool ConfigManager::SaveProject(const std::string &path) {
         UserPreferencesStore serializationSnapshot = preferencesStore;
         serializationSnapshot.RemoveKey("ui_layout_mode_perspective");
         serializationSnapshot.RemoveKey("ui_layout_properties_visible");
+        serializationSnapshot.RemoveKey(kSceneNavigatorTabKey);
         serializationSnapshot.RemoveKey(perastage::tables::kPresentationPreferenceKey);
         if (auto perspective = serializationSnapshot.GetValue("layout_perspective"))
           serializationSnapshot.SetValue("layout_perspective",
@@ -872,6 +878,7 @@ bool ConfigManager::LoadProject(const std::string &path,
       });
 
   if (ok) {
+    ++sceneEpoch;
     fixture_power::RestoreOverrides(GetScene(), GetValue(fixture_power::kProjectKey).value_or("{}"));
     const auto normalization =
         project_identity::NormalizeFixtureLabelOverrides(
@@ -939,13 +946,16 @@ void ConfigManager::SetStartupMetrics(
 
 // Resets configuration and scene state for a fresh project.
 void ConfigManager::Reset() {
+  ++sceneEpoch;
   RevisionGuard guard(*this);
   const auto layoutWorkspace = GetValue("ui_layout_mode_perspective");
   const auto layoutProperties = GetValue("ui_layout_properties_visible");
+  const auto navigatorTab = GetValue(kSceneNavigatorTabKey);
   constexpr auto tableKey = perastage::tables::kPresentationPreferenceKey;
   const auto tablePresentation = GetValue(tableKey);
   preferencesStore.ClearValues();
   if (tablePresentation) preferencesStore.SetValue(tableKey, *tablePresentation);
+  if (navigatorTab) preferencesStore.SetValue(kSceneNavigatorTabKey, *navigatorTab);
   if (layoutWorkspace) preferencesStore.SetValue("ui_layout_mode_perspective", *layoutWorkspace);
   if (layoutProperties) preferencesStore.SetValue("ui_layout_properties_visible", *layoutProperties);
   projectSession.GetScene().Clear();
@@ -989,7 +999,8 @@ void ConfigManager::PushUndoState(const std::string &description) {
                                &layerVisibilityState,
                                GetValue(project_identity::kFixtureLabelOverridesConfigKey),
                                &GetProjectFixtureSymbols(),
-                               &layouts::LayoutImageResourceRegistry::Get());
+                               &layouts::LayoutImageResourceRegistry::Get(),
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()));
   projectSession.Touch();
 }
 
@@ -1002,7 +1013,8 @@ void ConfigManager::PushUndoSnapshot(
                                GetValue(kLayoutsConfigKey),
                                &layerVisibilityState, fixtureLabelOverrides,
                                &GetProjectFixtureSymbols(),
-                               &layouts::LayoutImageResourceRegistry::Get());
+                               &layouts::LayoutImageResourceRegistry::Get(),
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()));
   projectSession.Touch();
 }
 
@@ -1018,7 +1030,8 @@ void ConfigManager::CommitLayoutMutation(
         GetScene(), selectionState, description, GetValue(kLayoutsConfigKey),
         &layerVisibilityState,
         GetValue(project_identity::kFixtureLabelOverridesConfigKey),
-        &GetProjectFixtureSymbols(), &departingResources);
+        &GetProjectFixtureSymbols(), &departingResources,
+        GetValue(RiggingExtraWeightSettings::ConfigKey()));
   }
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) {
@@ -1036,7 +1049,8 @@ bool ConfigManager::CommitFixtureLabelMutation(
   historyManager.PushUndoState(
       GetScene(), selectionState, description, GetValue(kLayoutsConfigKey),
       &layerVisibilityState, previous, &GetProjectFixtureSymbols(),
-      &layouts::LayoutImageResourceRegistry::Get());
+      &layouts::LayoutImageResourceRegistry::Get(),
+      GetValue(RiggingExtraWeightSettings::ConfigKey()));
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) projectSession.TouchPresentation();
   return true;
@@ -1054,11 +1068,12 @@ std::string ConfigManager::Undo() {
   std::optional<std::string> layoutsCollection = GetValue(kLayoutsConfigKey);
   std::optional<std::string> fixtureLabelOverrides =
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
+  auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
   std::string action =
       historyManager.Undo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get());
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,
              *fixtureLabelOverrides);
@@ -1068,6 +1083,10 @@ std::string ConfigManager::Undo() {
     SetValue(kLayoutsConfigKey, *layoutsCollection);
   else
     RemoveKey(kLayoutsConfigKey);
+  if (riggingExtraWeights)
+    SetValue(RiggingExtraWeightSettings::ConfigKey(), *riggingExtraWeights);
+  else
+    RemoveKey(RiggingExtraWeightSettings::ConfigKey());
   layouts::LayoutManager::Get().RestoreFromHistory(layoutsCollection);
   NotifyChange(Change::Scene);
   NotifyChange(Change::Selection);
@@ -1082,11 +1101,12 @@ std::string ConfigManager::Redo() {
   std::optional<std::string> layoutsCollection = GetValue(kLayoutsConfigKey);
   std::optional<std::string> fixtureLabelOverrides =
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
+  auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
   std::string action =
       historyManager.Redo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get());
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,
              *fixtureLabelOverrides);
@@ -1096,6 +1116,10 @@ std::string ConfigManager::Redo() {
     SetValue(kLayoutsConfigKey, *layoutsCollection);
   else
     RemoveKey(kLayoutsConfigKey);
+  if (riggingExtraWeights)
+    SetValue(RiggingExtraWeightSettings::ConfigKey(), *riggingExtraWeights);
+  else
+    RemoveKey(RiggingExtraWeightSettings::ConfigKey());
   layouts::LayoutManager::Get().RestoreFromHistory(layoutsCollection);
   NotifyChange(Change::Scene);
   NotifyChange(Change::Selection);

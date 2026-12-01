@@ -28,6 +28,7 @@
 #include "dataview_item_identity.h"
 #include "colorfulrenderers.h"
 #include "configmanager.h"
+#include "hang_position_dialog.h"
 #include "selection_origin_token.h"
 #include "guiconfigservices.h"
 #include "layerpanel.h"
@@ -335,6 +336,10 @@ void SceneObjectTablePanel::ReloadData() {
         row.push_back(pitch);
         row.push_back(yaw);
 
+        row.push_back(gui::organization::ReferenceLabel(guiConfigServices->LegacyConfigManager().GetScene(),
+            {perastage::organization::OrganizationKind::Class, obj.classing}));
+        row.push_back(gui::organization::ReferenceLabel(guiConfigServices->LegacyConfigManager().GetScene(),
+            {perastage::organization::OrganizationKind::Group, obj.parentGroupUuid}));
         const wxUIntPtr rowKey = nextRowKey++;
         store->AppendItem(row, rowKey);
         modelPaths.push_back(modelFullPath);
@@ -462,6 +467,16 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         RefreshSceneObjectVisuals();
         return;
     }
+
+  if (*namedColumn == SceneObjectColumn::Class) {
+    gui::organization::EditTableAssignment(this, guiConfigServices->LegacyConfigManager(),
+        perastage::organization::OrganizationKind::Class,
+        perastage::scene_identity::ObjectKind::SceneObject, selectedUuids, UuidForItem(item),
+        [&] { return identityIndex.Generation() == generation; });
+    return;
+  }
+  if (*namedColumn == SceneObjectColumn::Group)
+    return;
 
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
@@ -642,6 +657,21 @@ void SceneObjectTablePanel::OnCaptureLost(
 
 void SceneObjectTablePanel::OnMouseMove(wxMouseEvent &evt) {
   if (!dragSelecting || !evt.Dragging()) {
+        wxDataViewItem item;
+        wxDataViewColumn *column = nullptr;
+        table->HitTest(evt.GetPosition(), item, column);
+        wxString details;
+        if (item.IsOk() && column) {
+          const int modelColumn = ColumnUtils::ModelIndex(*table, column);
+          if (modelColumn == ColumnIndex(SceneObjectColumn::Class) ||
+              modelColumn == ColumnIndex(SceneObjectColumn::Group)) {
+            details = gui::organization::ReferenceDetails(guiConfigServices->LegacyConfigManager().GetScene(),
+                {perastage::scene_identity::ObjectKind::SceneObject, UuidForItem(item)},
+                modelColumn == ColumnIndex(SceneObjectColumn::Class) ? "class.reference" : "group.reference");
+          }
+        }
+        if (table->GetToolTipText() != details)
+          table->SetToolTip(details);
         evt.Skip();
         return;
     }

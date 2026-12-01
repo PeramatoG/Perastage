@@ -211,8 +211,9 @@ void RunCases(wxWindow *parent) {
   result = TrussTableEditService::UpdateSceneData(
       adapter, table.get(), {"a", "b", "c"}, {}, {});
   assert(result.anyChanged && adapter.undoCount == undoBeforeMultiRow + 1);
-  assert(result.changedWeightPositions.contains("LX1"));
-  assert(result.changedWeightPositions.contains("LX2"));
+  assert(result.changedWeightPositions.contains(
+      perastage::organization::PositionIndex(adapter.scene).For(first)));
+  assert(first.positionName == "LX1");
   assert(adapter.scene.trusses.at("b").lengthMm == first.lengthMm);
   assert(adapter.scene.trusses.at("b").weightKg == first.weightKg);
   assert(adapter.scene.trusses.at("c").weightKg == 30.0f);

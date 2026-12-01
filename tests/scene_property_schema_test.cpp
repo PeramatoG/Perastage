@@ -17,7 +17,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 5> sizes{21, 17, 18, 9, 3};
+  constexpr std::array<std::size_t, 7> sizes{23, 19, 20, 11, 3, 3, 3};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -32,7 +32,7 @@ void CheckSchemas() {
       const auto &column = *defaults[index].column;
       assert(columnIds.insert(column.id).second);
       assert(tables::FindModelColumn(schema, column.modelIndex) == &column);
-      assert(defaults[index].width == column.width && defaults[index].visible);
+      assert(defaults[index].width == column.width && defaults[index].visible == column.visible);
       const auto *property = FindProperty(column.property);
       assert(property);
       if (column.edit == tables::Edit::Direct) {

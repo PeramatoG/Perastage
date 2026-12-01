@@ -2,6 +2,36 @@
 
 Utilisez la 3D pour vérifier les relations spatiales et orientations, et la 2D pour les plans, positions et lisibilité. Affichez les volets masqués depuis **View**.
 
+## Navigateur de scène
+
+Ouvrez **Affichage → Navigateur de scène** pour afficher le panneau ancrable.
+**Calques** conserve les réglages de visibilité et le calque actif. **Classes**,
+**Groupes** et **Positions** disposent d'une recherche et d'un menu **Actions**.
+La recherche filtre les lignes du panneau en conservant les parents des
+résultats dans l'arbre des groupes.
+
+Utilisez **Attribuer la sélection de scène** pour attribuer une classe ou une
+position d'accroche MVR. Choisissez **Sans classe** ou **Non attribué** pour
+effacer la relation. **Sélectionner les membres** remplace la sélection de
+scène par les membres modifiables. Vérifiez l'UUID de la définition lorsque
+des noms se répètent. Réattribuez ou détachez les membres avant de supprimer
+une définition. Les références MVR conservées peuvent empêcher la suppression.
+Dans les vues de données, le préréglage **Organisation** affiche **Classe** et
+**Groupe parent**. Double-cliquez sur **Classe** ou **Position d’accroche** pour
+attribuer par UUID. **Groupe parent** affiche le parent direct.
+
+Le menu des groupes distingue le groupe, ses enfants directs et ses objets
+descendants. **Dissocier** conserve la position des objets et rattache le
+contenu au parent du groupe. **Retirer la sélection de scène des groupes**
+replace les objets au niveau de leur calque, aux mêmes coordonnées dans la
+scène. Les opérations sur les groupes conservent le calque des objets.
+
+Le rigging calcule les totaux séparément pour chaque UUID de position.
+Les données anciennes ambiguës rendent les totaux concernés indisponibles.
+Les charges automatiques et manuelles sont conservées. Utilisez
+**Résoudre le poids supplémentaire…** pour attribuer un ancien poids à une
+position.
+
 ## Naviguer et vérifier
 
 En 3D, glissez pour orbiter, Maj-glissez ou glissez avec le bouton central pour déplacer la caméra, et utilisez la molette pour zoomer. Le clic droit puis **Render style** change la présentation, notamment les couleurs par type, calque ou univers.

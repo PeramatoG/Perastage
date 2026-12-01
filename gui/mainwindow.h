@@ -54,6 +54,7 @@ class PositionToolPanel;
 class DmxPatchPanel;
 class ViewportPatchWorkspace;
 class LayerPanel;
+class SceneNavigatorPanel;
 class LayoutPanel;
 class LayoutViewerPanel;
 namespace gui::properties { class Panel; }
@@ -123,6 +124,7 @@ public:
   void CompleteManualFixtureSymbolPreparation(const std::string &fixtureUuid,
                                                bool applied);
   void RefreshAfterToolSceneUpdate();
+  void RefreshAfterPublishedSceneUpdate(bool refreshViewport);
   void RefreshAfterToolSceneUpdate(
       const scene_grouping::ObjectSelection &selection);
   void RefreshAfterToolSelectionUpdate(
@@ -176,6 +178,7 @@ private:
   void InitializePositionToolSidebar(bool sceneWorkspace);
   void OnTogglePositionTool(wxCommandEvent &event);
   LayerPanel *layerPanel = nullptr;
+  SceneNavigatorPanel *sceneNavigatorPanel = nullptr;
   LayoutPanel *layoutPanel = nullptr;
   LayoutViewerPanel *layoutViewerPanel = nullptr;
   void CreateLayoutProperties();
@@ -264,7 +267,7 @@ private:
   void OnNotebookPageChanged(wxBookCtrlEvent &event); // Update summary panel
   void OnGlobalCharHook(wxKeyEvent &event);
   void RefreshSummary();                              // Refresh summary counts
-  void RefreshAfterSceneChange(bool refreshViewport = true);
+  void RefreshAfterSceneChange(bool refreshViewport = true, bool notify = true);
   void RefreshAfterUnitSystemChange();
   void LockViewportInteraction();
   void UnlockViewportInteraction();

@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace perastage::tables {
-enum class Id { Fixtures, Trusses, Supports, SceneObjects, Layers };
-enum class Row { Fixture, Truss, Support, SceneObject, Layer };
+enum class Id { Fixtures, Trusses, Supports, SceneObjects, Layers, Classes, Positions };
+enum class Row { Fixture, Truss, Support, SceneObject, Layer, Class, Position };
 enum class Sort { Default, Integer, Decimal, NaturalText };
 enum class Suffix { None, Distance, Mass };
 enum class Role { Text, IconText, Toggle };
@@ -31,6 +31,7 @@ struct Column {
   bool visible = true;
   Alignment alignment = Alignment::Left;
   bool exportable = true;
+  bool required = false;
 };
 struct Schema {
   Id id;
@@ -39,6 +40,7 @@ struct Schema {
   Row row;
   std::span<const Column> columns;
   bool exportable;
+  std::span<const std::string_view> essential{};
 };
 
 std::span<const Schema> Registry();

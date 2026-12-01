@@ -846,6 +846,12 @@ OperationResult UngroupSelection(MvrScene &scene,
   return result;
 }
 
+OperationResult UngroupExact(MvrScene &scene, const std::string &groupUuid) {
+  OperationResult result;
+  UngroupRootTarget(scene, groupUuid, result);
+  return result;
+}
+
 // Builds effective transform roots so group members move as one item.
 std::vector<SceneTransformTarget>
 BuildTransformTargets(const MvrScene &scene, const ObjectSelection &selection) {

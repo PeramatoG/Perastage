@@ -39,6 +39,8 @@ FixtureTablePanel::SceneDataUpdateType UpdateTypeForColumnImpl(int column) {
     return SceneDataUpdateType::kGeneral;
   case Column::Type:
   case Column::HangPosition:
+  case Column::Class:
+  case Column::Group:
   case Column::Mode:
   case Column::ModelFile:
     return SceneDataUpdateType::kMetadataOnly;

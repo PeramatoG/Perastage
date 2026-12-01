@@ -1526,8 +1526,9 @@ void MainWindow::SyncSceneData() {
 }
 
 // Refreshes scene panels and schedules dependent Layout preview regeneration.
-void MainWindow::RefreshAfterSceneChange(bool refreshViewport) {
-  guiConfigServices->LegacyConfigManager().NotifyChange(ConfigManager::Change::Scene);
+void MainWindow::RefreshAfterSceneChange(bool refreshViewport, bool notify) {
+  if (notify)
+    guiConfigServices->LegacyConfigManager().NotifyChange(ConfigManager::Change::Scene);
   PersistFixtureTypeAutoColors(
       GetDefaultGuiConfigServices().LegacyConfigManager());
   if (fixturePanel)

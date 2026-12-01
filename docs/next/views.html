@@ -70,6 +70,28 @@
 </div>
 <div id="content" tabindex="-1"><h1 id="views">Views</h1>
 <p>Use 3D to check spatial relationships and orientations, and 2D to check plans, positions and readability. Show hidden viewer panes from <strong>View</strong>.</p>
+<h2 id="scene-navigator">Scene Navigator</h2>
+<p>Open <strong>View → Scene Navigator</strong> to show the dockable panel. <strong>Layers</strong> keeps the
+existing layer visibility and active-layer controls. <strong>Classes</strong>, <strong>Groups</strong> and
+<strong>Positions</strong> each have a search field and an <strong>Actions</strong> menu. Searching only
+changes the rows in the panel. Group search keeps matching rows&#39; ancestors.</p>
+<p>Use <strong>Assign Scene Selection</strong> to assign an MVR class or hang position. Select
+<strong>Unclassified</strong> or <strong>Unassigned</strong> to clear that relationship. <strong>Select Members</strong>
+replaces the scene selection with the editable members. Names can repeat, so
+check the UUID shown for the selected definition. Reassign or clear members
+before deleting a definition. Retained MVR references can prevent deletion.
+In Data Views, choose the <strong>Organization</strong> preset to show <strong>Class</strong> and
+<strong>Parent Group</strong>. Double-click <strong>Class</strong> or <strong>Hang Pos</strong> to assign it by UUID.
+<strong>Parent Group</strong> shows the immediate parent.</p>
+<p>The group menu separates selecting a group, selecting its direct children
+and selecting descendant objects. <strong>Ungroup</strong> keeps the contents in place and
+promotes them to the group&#39;s parent. <strong>Remove Scene Selection from Groups</strong>
+moves the selected objects out to their layer at the same world positions.
+Group edits keep objects on their current layer.</p>
+<p>Rigging calculates totals separately for each position UUID. If legacy data
+is ambiguous, affected totals are unavailable and automatic loads are left
+unchanged. Use <strong>Resolve Extra Weight…</strong> in Rigging to assign a legacy extra
+weight to one position. Existing manual loads are preserved.</p>
 <h2 id="navigate-and-review">Navigate and review</h2>
 <p>In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose <strong>Render style</strong> for a different presentation, including type, layer or universe coloring.</p>
 <p>In 2D, drag empty space to pan and use the wheel to zoom. Select scene elements to cross-check their rows in Fixtures, Trusses, Supports and Objects. Double-click a cell within a multi-selection to edit that column for the selected rows.</p>
