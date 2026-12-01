@@ -95,15 +95,16 @@ Definition &Ensure(Rows &rows, OrganizationKind kind, Membership state,
 }
 
 void Finish(Rows &rows, std::vector<Definition> &output) {
-  std::unordered_map<std::string, std::size_t> names;
+  DefinitionIdentityLabels labels;
   for (const auto &[key, row] : rows)
-    if (row.membership == Membership::Definition && row.name && !row.name->empty())
-      ++names[*row.name];
+    if (row.membership == Membership::Definition || row.membership == Membership::Missing)
+      labels.Add(row.reference.uuid, row.name.value_or(""));
   for (auto &[key, row] : rows) {
     std::ranges::sort(row.members, {}, [](const auto &member) {
       return std::tie(member.kind, member.uuid);
     });
-    row.duplicateName = row.name && names[*row.name] > 1;
+    row.duplicateName = row.name && labels.NameIsDuplicate(*row.name);
+    row.disambiguator = labels.Disambiguator(row.reference.uuid);
     output.push_back(std::move(row));
   }
 }
@@ -111,7 +112,7 @@ void Finish(Rows &rows, std::vector<Definition> &output) {
 std::string FreshUuid(const MvrScene &scene) {
   for (int attempt = 0; attempt < 32; ++attempt) {
     auto uuid = GenerateUuid();
-    if (uuid.empty() || scene.fixtures.contains(uuid) || scene.trusses.contains(uuid) ||
+    if (!IsValidUuid(uuid) || scene.fixtures.contains(uuid) || scene.trusses.contains(uuid) ||
         scene.supports.contains(uuid) || scene.sceneObjects.contains(uuid) ||
         scene.groupObjects.contains(uuid) || scene.classes.contains(uuid) ||
         scene.positions.contains(uuid) || scene.layers.contains(uuid) ||
@@ -162,7 +163,7 @@ MembershipIndex BuildMembership(const MvrScene &scene) {
     classRow(object.classing).members.push_back(target);
     if constexpr (requires { object.position; }) {
       // A label-only owner is kept separate even if it can be resolved for rigging.
-      const auto key = object.position.empty() && !object.positionName.empty()
+      const auto key = index.HasLabelOnly(object.position, object.positionName)
           ? PositionKey{index.IsAmbiguousName(object.positionName) ? PositionState::AmbiguousLabel
                                                                  : PositionState::LegacyLabel,
                         object.positionName}
@@ -244,6 +245,7 @@ EditResult Rename(MvrScene &scene, const OrganizationReference &ref,
         ? scene.positions.at(ref.uuid) : scene.groupObjects.at(ref.uuid).name;
     if (value == name)
       return {Status::Unchanged};
+    const PositionIndex positions(scene);
     if (ref.kind == OrganizationKind::Position) {
       const auto duplicates = std::ranges::count_if(scene.positions, [&](const auto &entry) {
         return entry.second == value;
@@ -256,7 +258,7 @@ EditResult Rename(MvrScene &scene, const OrganizationReference &ref,
         bool ambiguous = false;
         VisitObjects(scene, [&](const ObjectReference &, const auto &object) {
           if constexpr (requires { object.position; })
-            ambiguous |= object.position.empty() && object.positionName == value;
+            ambiguous |= positions.HasLabelOnly(object.position, object.positionName) && object.positionName == value;
         });
         if (ambiguous)
           return {Status::Referenced};
@@ -269,7 +271,7 @@ EditResult Rename(MvrScene &scene, const OrganizationReference &ref,
       const auto update = [&](auto &objects) {
         for (auto &[id, object] : objects)
           if (object.position == ref.uuid ||
-              (object.position.empty() && !previous.empty() && object.positionName == previous)) {
+              (positions.HasLabelOnly(object.position, object.positionName) && object.positionName == previous)) {
             object.position = ref.uuid;
             object.positionName = name;
           }
@@ -302,13 +304,14 @@ EditResult EraseUnused(MvrScene &scene, const OrganizationReference &ref,
       retained = true;
   if (retained)
     return {Status::Retained};
+  const PositionIndex positions(scene);
   bool referenced = false;
   VisitObjects(scene, [&](const ObjectReference &, const auto &object) {
     if (ref.kind == OrganizationKind::Class)
       referenced |= object.classing == ref.uuid;
     else if constexpr (requires { object.position; })
       referenced |= object.position == ref.uuid ||
-          (object.position.empty() && !object.positionName.empty() &&
+          (positions.HasLabelOnly(object.position, object.positionName) &&
            object.positionName == scene.positions.at(ref.uuid));
   });
   if (referenced)

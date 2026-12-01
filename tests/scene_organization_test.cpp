@@ -55,6 +55,10 @@ void CheckMembershipAndMutations() {
 
   const auto model = BuildMembership(scene);
   assert(Find(model.classes, classOne).duplicateName);
+  assert(Find(model.classes, classOne).disambiguator != Find(model.classes, classTwo).disambiguator);
+  const PositionIndex positions(scene);
+  assert(positions.Label({PositionState::Resolved, positionOne}) !=
+         positions.Label({PositionState::Resolved, positionTwo}));
   assert(Find(model.classes, classOne).members.size() == 1);
   assert(Find(model.classes, classTwo).retainedMembers == 1);
   assert(!Find(model.classes, "unnamed").name.has_value());
@@ -62,6 +66,13 @@ void CheckMembershipAndMutations() {
   assert(Find(model.classes, "", Membership::Unassigned).members.size() == 1);
   assert(Find(model.positions, "Legacy", Membership::Legacy).members.size() == 1);
   assert(Find(model.positions, positionTwo).members.empty());
+
+  DefinitionIdentityLabels collision;
+  const std::string first = "a0000000-0000-4000-8000-000000000003";
+  const std::string second = "a0000000-0000-4000-9000-000000000003";
+  collision.Add(first, "Same");
+  collision.Add(second, "Same");
+  assert(collision.Disambiguator(first) == first && collision.Disambiguator(second) == second);
 
   int history = 0;
   auto before = [&] { ++history; };

@@ -20,6 +20,7 @@ public:
                       IGuiPreferencesService &preferences);
   ~SceneNavigatorPanel() override;
   LayerPanel *Layers() const { return layers_; }
+  void ShowPositions();
 
 private:
   void QueueRefresh();

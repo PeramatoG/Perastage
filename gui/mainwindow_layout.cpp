@@ -500,6 +500,15 @@ void MainWindow::SetupLayout() {
 }
 
 // Restores canonical docking for standard panes.
+void MainWindow::ShowHangPositions() {
+  if (!auiManager || !sceneNavigatorPanel)
+    return;
+  auiManager->GetPane("LayerPanel").Show();
+  auiManager->Update();
+  sceneNavigatorPanel->ShowPositions();
+  UpdateViewMenuChecks();
+}
+
 void MainWindow::ApplyCanonicalPaneDocking() {
   if (!auiManager)
     return;

@@ -61,7 +61,8 @@ HoistLoadRecalculationPrompt::PositionKeys PositionKeysFor(
 } // namespace
 
 wxString DefinitionLabel(const Definition &definition) {
-  const wxString id = wxString::FromUTF8(definition.reference.uuid.substr(0, 8));
+  const wxString id = wxString::FromUTF8(definition.disambiguator.empty()
+      ? ShortUuid(definition.reference.uuid) : definition.disambiguator);
   const wxString name = wxString::FromUTF8(definition.name.value_or(""));
   switch (definition.membership) {
   case Membership::Unassigned: return NoAssignment(definition.reference.kind);
@@ -210,8 +211,10 @@ void EditTableAssignment(wxWindow *parent, ConfigManager &config,
     if (sameAssignment && resolved->reference == row.reference)
       selected = static_cast<int>(choices.size() - 1);
   }
-  if (hangPosition)
+  if (hangPosition) {
     choices.Add(_("New Hang Position…"));
+    choices.Add(_("Manage Hang Positions…"));
+  }
   wxSingleChoiceDialog dialog(parent,
       hangPosition ? _("Choose a hang position") : _("Choose a class"),
       hangPosition ? _("Hang Position") : _("Class"), choices);
@@ -226,6 +229,12 @@ void EditTableAssignment(wxWindow *parent, ConfigManager &config,
     Assign(parent, config,
            choice == 1 ? OrganizationReference{kind, {}} : definitions[choice - 2].reference,
            targets);
+    return;
+  }
+
+  if (static_cast<std::size_t>(choice) == definitions.size() + 3) {
+    if (auto *main = MainWindow::Instance())
+      main->ShowHangPositions();
     return;
   }
 

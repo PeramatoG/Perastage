@@ -125,6 +125,7 @@ public:
                                                bool applied);
   void RefreshAfterToolSceneUpdate();
   void RefreshAfterPublishedSceneUpdate(bool refreshViewport);
+  void ShowHangPositions();
   void RefreshAfterToolSceneUpdate(
       const scene_grouping::ObjectSelection &selection);
   void RefreshAfterToolSelectionUpdate(

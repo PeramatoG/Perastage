@@ -90,7 +90,7 @@ void GroupTab::Reset() {
   objects_.clear();
   groups_.clear();
   orderedGroups_.clear();
-  duplicateNames_.clear();
+  groupLabels_ = {};
   Rebuild();
 }
 
@@ -98,7 +98,7 @@ void GroupTab::Reload() {
   objects_.clear();
   groups_.clear();
   orderedGroups_.clear();
-  duplicateNames_.clear();
+  groupLabels_ = {};
   const auto &scene = config_.GetScene();
   auto objects = perastage::query::ListObjects(scene);
   for (auto &object : objects) {
@@ -108,10 +108,8 @@ void GroupTab::Reload() {
     }
   }
 
-  std::unordered_set<std::string> names;
   for (auto &group : perastage::query::ListGroups(scene)) {
-    if (!names.insert(group.name).second)
-      duplicateNames_.insert(group.name);
+    groupLabels_.Add(group.uuid, group.name);
     orderedGroups_.push_back(group.uuid);
     // Keep authored order while reusing the typed child projection.
     const auto &authored = scene.groupObjects.at(group.uuid).children;
@@ -130,8 +128,10 @@ void GroupTab::Reload() {
 
 wxString GroupTab::LabelFor(const perastage::query::ObjectDescriptor &object) const {
   if (object.kind == ObjectKind::Group) {
-    const auto name = DefinitionLabel({{OrganizationKind::Group, object.uuid}, object.name,
-                                      Membership::Definition, duplicateNames_.contains(object.name)});
+    Definition definition{{OrganizationKind::Group, object.uuid}, object.name};
+    definition.duplicateName = groupLabels_.NameIsDuplicate(object.name);
+    definition.disambiguator = groupLabels_.Disambiguator(object.uuid);
+    const auto name = DefinitionLabel(definition);
     return wxString::Format("%s (%zu)", name, groups_.at(object.uuid).children.size());
   }
   const auto name = object.name.empty() ? wxString::Format(_("Unnamed [%s]"), wxString::FromUTF8(object.uuid.substr(0, 8)))

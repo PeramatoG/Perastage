@@ -26,7 +26,13 @@ void MainWindow::RefreshAfterToolSceneUpdate(
 
 // Refreshes panels after a command has already sent the scene notification.
 void MainWindow::RefreshAfterPublishedSceneUpdate(bool refreshViewport) {
+  ConfigManager &config = guiConfigServices->LegacyConfigManager();
+  config.GetOrderedSelection(); // Prune nodes removed by the command.
+  const scene_grouping::ObjectSelection selection{
+      config.GetSelectedFixtures(), config.GetSelectedTrusses(), config.GetSelectedSupports(),
+      config.GetSelectedSceneObjects(), config.GetSelectedGroupObjects()};
   RefreshAfterSceneChange(refreshViewport, false);
+  RefreshAfterToolSelectionUpdate(selection);
 }
 
 // Publishes selection to tables and viewers without refreshing scene content.

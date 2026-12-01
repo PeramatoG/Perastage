@@ -2797,7 +2797,7 @@ add_executable(hoist_weight_distribution_test hoist_weight_distribution_test.cpp
                ../models/layer.cpp)
 target_include_directories(hoist_weight_distribution_test PRIVATE
                            ../core ../models ../third_party)
-target_link_libraries(hoist_weight_distribution_test PRIVATE ${wxWidgets_LIBRARIES})
+target_link_libraries(hoist_weight_distribution_test PRIVATE ${wxWidgets_LIBRARIES} perastage_uuid)
 add_test(NAME HoistWeightDistribution COMMAND hoist_weight_distribution_test)
 
 add_executable(rider_filter_preview_test rider_filter_preview_test.cpp

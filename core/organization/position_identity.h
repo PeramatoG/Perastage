@@ -2,6 +2,8 @@
 #pragma once
 
 #include "mvrscene.h"
+#include "organization/definition_identity.h"
+#include "uuidutils.h"
 
 #include <compare>
 #include <unordered_set>
@@ -30,12 +32,14 @@ using ByPosition = std::unordered_map<PositionKey, T, PositionKeyHash>;
 class PositionIndex {
 public:
   explicit PositionIndex(const MvrScene &scene) : scene_(scene) {
-    for (const auto &[uuid, name] : scene.positions)
+    for (const auto &[uuid, name] : scene.positions) {
+      labels_.Add(uuid, name);
       if (!name.empty()) {
         auto [entry, added] = byName_.try_emplace(name, uuid);
         if (!added)
           entry->second.clear();
       }
+    }
   }
 
   PositionKey FromLegacyLabel(const std::string &name) const {
@@ -49,8 +53,14 @@ public:
     return {PositionState::LegacyLabel, name};
   }
 
+  bool HasLabelOnly(const std::string &reference, const std::string &label) const {
+    // Older Rider and table data can store the same label in both fields.
+    return !label.empty() && (reference.empty() ||
+        (reference == label && !scene_.positions.contains(reference) && !IsValidUuid(reference)));
+  }
+
   PositionKey Resolve(const std::string &reference, const std::string &label) const {
-    if (reference.empty())
+    if (reference.empty() || HasLabelOnly(reference, label))
       return FromLegacyLabel(label);
     if (scene_.positions.contains(reference))
       return {PositionState::Resolved, reference};
@@ -64,11 +74,10 @@ public:
   std::string Label(const PositionKey &key) const {
     if (key.state == PositionState::Resolved) {
       if (const auto found = scene_.positions.find(key.value); found != scene_.positions.end()) {
-        const auto count = byName_.find(found->second);
         if (found->second.empty())
-          return "[" + key.value.substr(0, 8) + "]";
-        if (count != byName_.end() && count->second.empty())
-          return found->second + " [" + key.value.substr(0, 8) + "]";
+          return "[" + labels_.Disambiguator(key.value) + "]";
+        if (labels_.NameIsDuplicate(found->second))
+          return found->second + " [" + labels_.Disambiguator(key.value) + "]";
         return found->second;
       }
     }
@@ -82,6 +91,7 @@ public:
 private:
   const MvrScene &scene_;
   std::unordered_map<std::string, std::string> byName_;
+  DefinitionIdentityLabels labels_;
 };
 
 inline bool SafeForAutomaticLoads(const PositionKey &key) {

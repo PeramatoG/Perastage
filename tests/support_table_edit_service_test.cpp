@@ -127,6 +127,8 @@ wxVector<wxVariant> MakeRow(const Support &support, const Adapter &adapter) {
   row.push_back(wxString::Format("%.3f", effective.capacityKg));
   row.push_back(wxString::Format("%.3f", effective.weightKg));
   row.push_back(wxString::Format("%.3f", support.loadKg));
+  row.push_back(wxString{});
+  row.push_back(wxString{});
   return row;
 }
 
@@ -147,6 +149,7 @@ void Set(wxDataViewListCtrl &table, unsigned row, Column column,
 // Runs focused row-to-support mutation regression cases.
 void RunCases(wxWindow *parent) {
   Adapter adapter;
+  adapter.scene.positions["position-id"] = "LX1";
   adapter.scene.supports["a"] = MakeSupport("a");
   adapter.scene.supports["other"] = MakeSupport("other");
   adapter.scene.supports["other"].name = "Untouched";

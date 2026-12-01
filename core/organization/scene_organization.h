@@ -22,6 +22,7 @@ struct Definition {
   bool duplicateName = false;
   std::vector<ObjectReference> members;
   std::size_t retainedMembers = 0;
+  std::string disambiguator;
 };
 
 struct MembershipIndex {

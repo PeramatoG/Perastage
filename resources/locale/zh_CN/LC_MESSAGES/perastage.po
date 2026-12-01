@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:37+0100\n"
+"POT-Creation-Date: 2026-12-01 12:42+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -72,7 +72,7 @@ msgstr "默认"
 msgid "All"
 msgstr "全部"
 
-#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:191
+#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:220
 msgid "Class"
 msgstr "类别"
 
@@ -89,9 +89,9 @@ msgstr "灯具 ID"
 #: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
 #: core/tables/table_schema.cpp:210 core/tables/table_schema.cpp:218
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
-#: gui/hang_position_dialog.cpp:206
+#: gui/hang_position_dialog.cpp:241
 #: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/scene_navigator_definitions.cpp:210 gui/scene_navigator_groups.cpp:288
+#: gui/scene_navigator_definitions.cpp:218 gui/scene_navigator_groups.cpp:288
 msgid "Name"
 msgstr "名称"
 
@@ -309,8 +309,8 @@ msgstr "图层"
 msgid "Classes"
 msgstr "类别"
 
-#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:197
-#: gui/scene_navigator_definitions.cpp:222 gui/scene_navigator_panel.cpp:34
+#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:205
+#: gui/scene_navigator_definitions.cpp:230 gui/scene_navigator_panel.cpp:34
 msgid "Hang Positions"
 msgstr "吊挂位置"
 
@@ -736,12 +736,12 @@ msgid "Could not duplicate the dictionary."
 msgstr "无法复制字典。"
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:102
-#: gui/scene_navigator_definitions.cpp:148
+#: gui/scene_navigator_definitions.cpp:156
 msgid "Add"
 msgstr "添加"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:103
-#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:150
+#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:158
 #: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "删除"
@@ -2362,74 +2362,78 @@ msgstr "分组不能在图层之间移动对象。"
 msgid "Unclassified"
 msgstr "未分类"
 
-#: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:84
-#: gui/hang_position_dialog.cpp:180
+#: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
+#: gui/hang_position_dialog.cpp:207
 msgid "Unassigned"
 msgstr "未分配"
 
-#: gui/hang_position_dialog.cpp:68 gui/hang_position_dialog.cpp:86
+#: gui/hang_position_dialog.cpp:69 gui/hang_position_dialog.cpp:87
 #, c-format
 msgid "Missing reference [%s]"
 msgstr "缺少引用 [%s]"
 
-#: gui/hang_position_dialog.cpp:69 gui/hang_position_dialog.cpp:87
+#: gui/hang_position_dialog.cpp:70 gui/hang_position_dialog.cpp:88
 #, c-format
 msgid "Legacy position: %s"
 msgstr "旧位置：%s"
 
-#: gui/hang_position_dialog.cpp:70 gui/hang_position_dialog.cpp:85
+#: gui/hang_position_dialog.cpp:71 gui/hang_position_dialog.cpp:86
 #, c-format
 msgid "Ambiguous position: %s"
 msgstr "位置不明确：%s"
 
-#: gui/hang_position_dialog.cpp:73 gui/scene_navigator_groups.cpp:137
+#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_groups.cpp:137
 #, c-format
 msgid "Unnamed [%s]"
 msgstr "未命名 [%s]"
 
-#: gui/hang_position_dialog.cpp:122 gui/mainwindow_layout.cpp:382
-#: gui/mainwindow_layout.cpp:628 gui/mainwindow_menu_builders.cpp:85
-#: gui/scene_navigator_definitions.cpp:201
+#: gui/hang_position_dialog.cpp:149 gui/mainwindow_layout.cpp:382
+#: gui/mainwindow_layout.cpp:637 gui/mainwindow_menu_builders.cpp:85
+#: gui/scene_navigator_definitions.cpp:209
 msgid "Scene Navigator"
 msgstr "场景导航器"
 
-#: gui/hang_position_dialog.cpp:134
+#: gui/hang_position_dialog.cpp:161
 msgid "Assign hang position"
 msgstr "分配吊挂位置"
 
-#: gui/hang_position_dialog.cpp:134
+#: gui/hang_position_dialog.cpp:161
 msgid "Assign class"
 msgstr "分配类别"
 
-#: gui/hang_position_dialog.cpp:179
+#: gui/hang_position_dialog.cpp:206
 msgid "Keep Current Assignments"
 msgstr "保留当前分配"
 
-#: gui/hang_position_dialog.cpp:180
+#: gui/hang_position_dialog.cpp:207
 msgid "No Class"
 msgstr "未分类"
 
-#: gui/hang_position_dialog.cpp:188
+#: gui/hang_position_dialog.cpp:215
 msgid "New Hang Position…"
 msgstr "新建吊挂位置…"
 
-#: gui/hang_position_dialog.cpp:190
+#: gui/hang_position_dialog.cpp:216
+msgid "Manage Hang Positions…"
+msgstr "管理吊挂位置…"
+
+#: gui/hang_position_dialog.cpp:219
 msgid "Choose a hang position"
 msgstr "选择吊挂位置"
 
-#: gui/hang_position_dialog.cpp:190
+#: gui/hang_position_dialog.cpp:219
 msgid "Choose a class"
 msgstr "选择类别"
 
-#: gui/hang_position_dialog.cpp:191
+#: gui/hang_position_dialog.cpp:220
 msgid "Hang Position"
 msgstr "吊挂位置"
 
-#: gui/hang_position_dialog.cpp:206
+#: gui/hang_position_dialog.cpp:241
 msgid "New Hang Position"
 msgstr "新建吊挂位置"
 
-#: gui/hang_position_dialog.cpp:214
+#: gui/hang_position_dialog.cpp:249
 msgid "Create and assign hang position"
 msgstr "新建并分配吊挂位置"
 
@@ -4166,11 +4170,11 @@ msgstr "X: -- 米 Y: -- 米 Z: -- 米"
 msgid "Version %s"
 msgstr "版本 %s"
 
-#: gui/mainwindow_layout.cpp:1190
+#: gui/mainwindow_layout.cpp:1199
 msgid "Layout view update skipped: target view not found."
 msgstr "布局视图更新已跳过：未找到目标视图。"
 
-#: gui/mainwindow_layout.cpp:1219
+#: gui/mainwindow_layout.cpp:1228
 msgid "Layout view update failed."
 msgstr "布局视图更新失败。"
 
@@ -6547,79 +6551,79 @@ msgstr "删除此额外重量记录？"
 msgid "The destination already has an extra weight record."
 msgstr "目标已有额外重量记录。"
 
-#: gui/scene_navigator_definitions.cpp:37 gui/scene_navigator_groups.cpp:44
+#: gui/scene_navigator_definitions.cpp:39 gui/scene_navigator_groups.cpp:44
 msgid "Search"
 msgstr "搜索"
 
-#: gui/scene_navigator_definitions.cpp:46 gui/scene_navigator_groups.cpp:52
+#: gui/scene_navigator_definitions.cpp:54 gui/scene_navigator_groups.cpp:52
 msgid "Actions"
 msgstr "操作"
 
-#: gui/scene_navigator_definitions.cpp:47
+#: gui/scene_navigator_definitions.cpp:55
 msgid "Manage definitions and select or assign members"
 msgstr "管理定义并选择或分配成员"
 
-#: gui/scene_navigator_definitions.cpp:131
+#: gui/scene_navigator_definitions.cpp:139
 #, c-format
 msgid "Retained MVR references: %zu"
 msgstr "保留的 MVR 引用：%zu"
 
-#: gui/scene_navigator_definitions.cpp:134
+#: gui/scene_navigator_definitions.cpp:142
 msgid "Select a definition to manage its members"
 msgstr "选择一个定义以管理其成员"
 
-#: gui/scene_navigator_definitions.cpp:149 gui/scene_navigator_groups.cpp:255
+#: gui/scene_navigator_definitions.cpp:157 gui/scene_navigator_groups.cpp:255
 #: gui/table_presentation_editor.cpp:154 gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "重命名图层"
 
-#: gui/scene_navigator_definitions.cpp:149
+#: gui/scene_navigator_definitions.cpp:157
 msgid "Select an authored definition"
 msgstr "选择项目中的定义"
 
-#: gui/scene_navigator_definitions.cpp:150
+#: gui/scene_navigator_definitions.cpp:158
 msgid "Only unused definitions can be deleted"
 msgstr "只能删除未使用的定义"
 
-#: gui/scene_navigator_definitions.cpp:151
+#: gui/scene_navigator_definitions.cpp:159
 msgid "Select Members"
 msgstr "选择成员"
 
-#: gui/scene_navigator_definitions.cpp:151
+#: gui/scene_navigator_definitions.cpp:159
 msgid "Replace the scene selection with editable members"
 msgstr "用可编辑成员替换场景选择"
 
-#: gui/scene_navigator_definitions.cpp:152
+#: gui/scene_navigator_definitions.cpp:160
 msgid "Assign Scene Selection"
 msgstr "分配场景选择"
 
-#: gui/scene_navigator_definitions.cpp:152
+#: gui/scene_navigator_definitions.cpp:160
 msgid "Select eligible objects in the scene and a destination here"
 msgstr "在场景中选择符合条件的对象，并在此选择目标"
 
-#: gui/scene_navigator_definitions.cpp:196
+#: gui/scene_navigator_definitions.cpp:204
 msgid "Remove or resolve this hang position's extra weight before deleting it."
 msgstr "删除此吊挂位置前，请移除或处理其额外重量。"
 
-#: gui/scene_navigator_definitions.cpp:201
+#: gui/scene_navigator_definitions.cpp:209
 msgid "Delete the selected definition?"
 msgstr "删除所选定义？"
 
-#: gui/scene_navigator_definitions.cpp:205
+#: gui/scene_navigator_definitions.cpp:213
 msgid "Delete definition"
 msgstr "删除定义"
 
-#: gui/scene_navigator_definitions.cpp:210
-#: gui/scene_navigator_definitions.cpp:228
+#: gui/scene_navigator_definitions.cpp:218
+#: gui/scene_navigator_definitions.cpp:236
 msgid "Add definition"
 msgstr "添加定义"
 
-#: gui/scene_navigator_definitions.cpp:210
-#: gui/scene_navigator_definitions.cpp:228
+#: gui/scene_navigator_definitions.cpp:218
+#: gui/scene_navigator_definitions.cpp:236
 msgid "Rename definition"
 msgstr "重命名定义"
 
-#: gui/scene_navigator_definitions.cpp:221
+#: gui/scene_navigator_definitions.cpp:229
 msgid ""
 "Resolve the ambiguous extra weight in Rigging before renaming this hang "
 "position."
@@ -6881,7 +6885,7 @@ msgstr "数量"
 msgid "Use automatic value"
 msgstr "使用自动值"
 
-#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1029
+#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1034
 msgid "Automatic load is unavailable for this hang position."
 msgstr "此吊挂位置的自动载荷不可用。"
 

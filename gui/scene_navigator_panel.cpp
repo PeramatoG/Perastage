@@ -69,6 +69,12 @@ SceneNavigatorPanel::~SceneNavigatorPanel() {
     LayerPanel::SetInstance(nullptr);
 }
 
+void SceneNavigatorPanel::ShowPositions() {
+  notebook_->SetSelection(notebook_->FindPage(positions_));
+  notebook_->SetFocus();
+  QueueRefresh();
+}
+
 void SceneNavigatorPanel::QueueRefresh() {
   if (pending_ || !IsShown())
     return;

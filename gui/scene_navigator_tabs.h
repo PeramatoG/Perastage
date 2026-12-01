@@ -68,7 +68,7 @@ private:
   std::unordered_map<std::string, perastage::query::ObjectDescriptor> objects_;
   std::unordered_map<std::string, perastage::query::GroupDescriptor> groups_;
   std::vector<std::string> orderedGroups_;
-  std::unordered_set<std::string> duplicateNames_;
+  domain::DefinitionIdentityLabels groupLabels_;
   std::optional<domain::ObjectReference> selection_;
   std::unordered_set<std::string> expanded_;
   bool rebuilding_ = false;

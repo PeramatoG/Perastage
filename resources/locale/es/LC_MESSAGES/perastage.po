@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:37+0100\n"
+"POT-Creation-Date: 2026-12-01 12:42+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -74,7 +74,7 @@ msgstr "Predeterminado"
 msgid "All"
 msgstr "Todas"
 
-#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:191
+#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:220
 msgid "Class"
 msgstr "Clase"
 
@@ -91,9 +91,9 @@ msgstr "ID del aparato"
 #: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
 #: core/tables/table_schema.cpp:210 core/tables/table_schema.cpp:218
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
-#: gui/hang_position_dialog.cpp:206
+#: gui/hang_position_dialog.cpp:241
 #: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/scene_navigator_definitions.cpp:210 gui/scene_navigator_groups.cpp:288
+#: gui/scene_navigator_definitions.cpp:218 gui/scene_navigator_groups.cpp:288
 msgid "Name"
 msgstr "Nombre"
 
@@ -311,8 +311,8 @@ msgstr "Capas"
 msgid "Classes"
 msgstr "Clases"
 
-#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:197
-#: gui/scene_navigator_definitions.cpp:222 gui/scene_navigator_panel.cpp:34
+#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:205
+#: gui/scene_navigator_definitions.cpp:230 gui/scene_navigator_panel.cpp:34
 msgid "Hang Positions"
 msgstr "Posiciones de cuelgue"
 
@@ -746,12 +746,12 @@ msgid "Could not duplicate the dictionary."
 msgstr "No se pudo duplicar el diccionario."
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:102
-#: gui/scene_navigator_definitions.cpp:148
+#: gui/scene_navigator_definitions.cpp:156
 msgid "Add"
 msgstr "Añadir"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:103
-#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:150
+#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:158
 #: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "Eliminar"
@@ -2431,74 +2431,78 @@ msgstr "Agrupar no permite mover objetos entre capas."
 msgid "Unclassified"
 msgstr "Sin clase"
 
-#: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:84
-#: gui/hang_position_dialog.cpp:180
+#: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
+#: gui/hang_position_dialog.cpp:207
 msgid "Unassigned"
 msgstr "Sin asignar"
 
-#: gui/hang_position_dialog.cpp:68 gui/hang_position_dialog.cpp:86
+#: gui/hang_position_dialog.cpp:69 gui/hang_position_dialog.cpp:87
 #, c-format
 msgid "Missing reference [%s]"
 msgstr "Referencia ausente [%s]"
 
-#: gui/hang_position_dialog.cpp:69 gui/hang_position_dialog.cpp:87
+#: gui/hang_position_dialog.cpp:70 gui/hang_position_dialog.cpp:88
 #, c-format
 msgid "Legacy position: %s"
 msgstr "Posición antigua: %s"
 
-#: gui/hang_position_dialog.cpp:70 gui/hang_position_dialog.cpp:85
+#: gui/hang_position_dialog.cpp:71 gui/hang_position_dialog.cpp:86
 #, c-format
 msgid "Ambiguous position: %s"
 msgstr "Posición ambigua: %s"
 
-#: gui/hang_position_dialog.cpp:73 gui/scene_navigator_groups.cpp:137
+#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_groups.cpp:137
 #, c-format
 msgid "Unnamed [%s]"
 msgstr "Sin nombre [%s]"
 
-#: gui/hang_position_dialog.cpp:122 gui/mainwindow_layout.cpp:382
-#: gui/mainwindow_layout.cpp:628 gui/mainwindow_menu_builders.cpp:85
-#: gui/scene_navigator_definitions.cpp:201
+#: gui/hang_position_dialog.cpp:149 gui/mainwindow_layout.cpp:382
+#: gui/mainwindow_layout.cpp:637 gui/mainwindow_menu_builders.cpp:85
+#: gui/scene_navigator_definitions.cpp:209
 msgid "Scene Navigator"
 msgstr "Navegador de escena"
 
-#: gui/hang_position_dialog.cpp:134
+#: gui/hang_position_dialog.cpp:161
 msgid "Assign hang position"
 msgstr "Asignar posición de cuelgue"
 
-#: gui/hang_position_dialog.cpp:134
+#: gui/hang_position_dialog.cpp:161
 msgid "Assign class"
 msgstr "Asignar clase"
 
-#: gui/hang_position_dialog.cpp:179
+#: gui/hang_position_dialog.cpp:206
 msgid "Keep Current Assignments"
 msgstr "Conservar asignaciones actuales"
 
-#: gui/hang_position_dialog.cpp:180
+#: gui/hang_position_dialog.cpp:207
 msgid "No Class"
 msgstr "Sin clase"
 
-#: gui/hang_position_dialog.cpp:188
+#: gui/hang_position_dialog.cpp:215
 msgid "New Hang Position…"
 msgstr "Nueva posición de cuelgue…"
 
-#: gui/hang_position_dialog.cpp:190
+#: gui/hang_position_dialog.cpp:216
+msgid "Manage Hang Positions…"
+msgstr "Gestionar posiciones de cuelgue…"
+
+#: gui/hang_position_dialog.cpp:219
 msgid "Choose a hang position"
 msgstr "Elige una posición de cuelgue"
 
-#: gui/hang_position_dialog.cpp:190
+#: gui/hang_position_dialog.cpp:219
 msgid "Choose a class"
 msgstr "Elige una clase"
 
-#: gui/hang_position_dialog.cpp:191
+#: gui/hang_position_dialog.cpp:220
 msgid "Hang Position"
 msgstr "Posición colgante"
 
-#: gui/hang_position_dialog.cpp:206
+#: gui/hang_position_dialog.cpp:241
 msgid "New Hang Position"
 msgstr "Nueva posición de cuelgue"
 
-#: gui/hang_position_dialog.cpp:214
+#: gui/hang_position_dialog.cpp:249
 msgid "Create and assign hang position"
 msgstr "Crear y asignar posición de cuelgue"
 
@@ -4267,13 +4271,13 @@ msgstr "X: -- m Y: -- m Z: -- m"
 msgid "Version %s"
 msgstr "Versión %s"
 
-#: gui/mainwindow_layout.cpp:1190
+#: gui/mainwindow_layout.cpp:1199
 msgid "Layout view update skipped: target view not found."
 msgstr ""
 "Se omitió la actualización de la vista de diseño: no se encontró la vista de "
 "destino."
 
-#: gui/mainwindow_layout.cpp:1219
+#: gui/mainwindow_layout.cpp:1228
 msgid "Layout view update failed."
 msgstr "Error al actualizar la vista de diseño."
 
@@ -6766,81 +6770,81 @@ msgstr "¿Eliminar este registro de peso adicional?"
 msgid "The destination already has an extra weight record."
 msgstr "El destino ya tiene un registro de peso adicional."
 
-#: gui/scene_navigator_definitions.cpp:37 gui/scene_navigator_groups.cpp:44
+#: gui/scene_navigator_definitions.cpp:39 gui/scene_navigator_groups.cpp:44
 msgid "Search"
 msgstr "Buscar"
 
-#: gui/scene_navigator_definitions.cpp:46 gui/scene_navigator_groups.cpp:52
+#: gui/scene_navigator_definitions.cpp:54 gui/scene_navigator_groups.cpp:52
 msgid "Actions"
 msgstr "Acciones"
 
-#: gui/scene_navigator_definitions.cpp:47
+#: gui/scene_navigator_definitions.cpp:55
 msgid "Manage definitions and select or assign members"
 msgstr "Gestiona definiciones y selecciona o asigna miembros"
 
-#: gui/scene_navigator_definitions.cpp:131
+#: gui/scene_navigator_definitions.cpp:139
 #, c-format
 msgid "Retained MVR references: %zu"
 msgstr "Referencias MVR conservadas: %zu"
 
-#: gui/scene_navigator_definitions.cpp:134
+#: gui/scene_navigator_definitions.cpp:142
 msgid "Select a definition to manage its members"
 msgstr "Selecciona una definición para gestionar sus miembros"
 
-#: gui/scene_navigator_definitions.cpp:149 gui/scene_navigator_groups.cpp:255
+#: gui/scene_navigator_definitions.cpp:157 gui/scene_navigator_groups.cpp:255
 #: gui/table_presentation_editor.cpp:154 gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "Rebautizar"
 
-#: gui/scene_navigator_definitions.cpp:149
+#: gui/scene_navigator_definitions.cpp:157
 msgid "Select an authored definition"
 msgstr "Selecciona una definición del proyecto"
 
-#: gui/scene_navigator_definitions.cpp:150
+#: gui/scene_navigator_definitions.cpp:158
 msgid "Only unused definitions can be deleted"
 msgstr "Solo se pueden eliminar las definiciones sin uso"
 
-#: gui/scene_navigator_definitions.cpp:151
+#: gui/scene_navigator_definitions.cpp:159
 msgid "Select Members"
 msgstr "Seleccionar miembros"
 
-#: gui/scene_navigator_definitions.cpp:151
+#: gui/scene_navigator_definitions.cpp:159
 msgid "Replace the scene selection with editable members"
 msgstr "Sustituye la selección de escena por los miembros editables"
 
-#: gui/scene_navigator_definitions.cpp:152
+#: gui/scene_navigator_definitions.cpp:160
 msgid "Assign Scene Selection"
 msgstr "Asignar selección de escena"
 
-#: gui/scene_navigator_definitions.cpp:152
+#: gui/scene_navigator_definitions.cpp:160
 msgid "Select eligible objects in the scene and a destination here"
 msgstr "Selecciona objetos compatibles en la escena y un destino aquí"
 
-#: gui/scene_navigator_definitions.cpp:196
+#: gui/scene_navigator_definitions.cpp:204
 msgid "Remove or resolve this hang position's extra weight before deleting it."
 msgstr ""
 "Quita o resuelve el peso adicional antes de eliminar esta posición de "
 "cuelgue."
 
-#: gui/scene_navigator_definitions.cpp:201
+#: gui/scene_navigator_definitions.cpp:209
 msgid "Delete the selected definition?"
 msgstr "¿Eliminar la definición seleccionada?"
 
-#: gui/scene_navigator_definitions.cpp:205
+#: gui/scene_navigator_definitions.cpp:213
 msgid "Delete definition"
 msgstr "Eliminar definición"
 
-#: gui/scene_navigator_definitions.cpp:210
-#: gui/scene_navigator_definitions.cpp:228
+#: gui/scene_navigator_definitions.cpp:218
+#: gui/scene_navigator_definitions.cpp:236
 msgid "Add definition"
 msgstr "Añadir definición"
 
-#: gui/scene_navigator_definitions.cpp:210
-#: gui/scene_navigator_definitions.cpp:228
+#: gui/scene_navigator_definitions.cpp:218
+#: gui/scene_navigator_definitions.cpp:236
 msgid "Rename definition"
 msgstr "Renombrar definición"
 
-#: gui/scene_navigator_definitions.cpp:221
+#: gui/scene_navigator_definitions.cpp:229
 msgid ""
 "Resolve the ambiguous extra weight in Rigging before renaming this hang "
 "position."
@@ -7104,7 +7108,7 @@ msgstr "Cantidad"
 msgid "Use automatic value"
 msgstr "Usar valor automático"
 
-#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1029
+#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1034
 msgid "Automatic load is unavailable for this hang position."
 msgstr "La carga automática no está disponible para esta posición de cuelgue."
 

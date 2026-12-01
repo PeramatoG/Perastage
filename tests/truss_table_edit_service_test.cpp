@@ -97,6 +97,8 @@ wxVector<wxVariant> MakeRow(const Truss &truss) {
   row.push_back(truss.hasManualLoadOverride
                     ? wxString::Format("%.3f", truss.manualLoadKg)
                     : wxString());
+  row.push_back(wxString{});
+  row.push_back(wxString{});
   return row;
 }
 
