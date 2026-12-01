@@ -73,7 +73,7 @@ wxString DefinitionLabel(const Definition &definition) {
     if (name.empty())
       return wxString::Format(_("Unnamed [%s]"), id);
     if (definition.duplicateName)
-      return wxString::Format("%s [%s]", name, id);
+      return wxString::Format("[%s] %s", id, name);
     return name;
   }
   return name;

@@ -7,8 +7,8 @@
 namespace perastage::organization {
 
 inline std::string ShortUuid(const std::string &uuid) {
-  return uuid.size() > 13 ? uuid.substr(0, 8) + "…" + uuid.substr(uuid.size() - 4)
-                          : uuid;
+  constexpr std::size_t shortLength = 8;
+  return uuid.size() > shortLength ? uuid.substr(uuid.size() - shortLength) : uuid;
 }
 
 class DefinitionIdentityLabels {
