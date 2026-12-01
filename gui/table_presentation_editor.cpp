@@ -49,7 +49,7 @@ bool Ask(wxWindow *parent, const wxString &message) {
 wxString NameError(PresetNameResult result) {
   switch (result) {
   case PresetNameResult::Accepted: return {};
-  case PresetNameResult::Invalid: return _("Enter a preset name of 1–64 characters.");
+  case PresetNameResult::Invalid: return _("Enter a preset name of 1 to 64 characters.");
   case PresetNameResult::Duplicate: return _("That preset name is already in use.");
   case PresetNameResult::Reserved: return _("That name is reserved for a built-in preset.");
   case PresetNameResult::Limit: return _("Delete a custom preset to make room for a new one.");
@@ -66,7 +66,7 @@ std::vector<PresetChoice> PresetChoices(const perastage::tables::Schema &schema,
   for (const auto &preset : FactoryPresets(schema))
     choices.push_back({std::string(preset.id), wxGetTranslation(wxString::FromUTF8(preset.label))});
   for (const auto &preset : table.customPresets)
-    choices.push_back({preset.id, wxString::Format(_("User preset – %s"), wxString::FromUTF8(preset.name))});
+    choices.push_back({preset.id, wxString::Format(_("User preset (%s)"), wxString::FromUTF8(preset.name))});
   return choices;
 }
 
@@ -134,7 +134,8 @@ TablePresentationEditor::TablePresentationEditor(wxWindow *parent, bool chooseTa
   geometry->AddSpacer(FromDIP(10));
   geometry->Add(new wxStaticText(this, wxID_ANY, _("Width (DIP)")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
   width = new wxSpinCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition,
-                         FromDIP(wxSize(80, -1)), wxSP_ARROW_KEYS, kMinWidth, kMaxWidth);
+                         wxDefaultSize, wxSP_ARROW_KEYS, kMinWidth, kMaxWidth);
+  width->SetMinSize(FromDIP(wxSize(100, -1)));
   width->SetName("tablePresentationWidth");
   width->SetToolTip(wxString::Format(_("Column width from %d to %d logical pixels."), kMinWidth, kMaxWidth));
   geometry->Add(width, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
@@ -148,7 +149,7 @@ TablePresentationEditor::TablePresentationEditor(wxWindow *parent, bool chooseTa
   root->Add(geometry, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
 
   auto *actions = new wxGridSizer(2, 3, FromDIP(4), FromDIP(4));
-  saveAs = makeButton(*actions, _("Save As…"), [this] { NamePreset(); });
+  saveAs = makeButton(*actions, _("Save As..."), [this] { NamePreset(); });
   duplicateButton = makeButton(*actions, _("Duplicate"), [this] { NamePreset(true); });
   renameButton = makeButton(*actions, _("Rename"), [this] { NamePreset(false, true); });
   update = makeButton(*actions, _("Update preset"), [this] { UpdatePreset(); });
@@ -213,7 +214,7 @@ void TablePresentationEditor::RefreshControls(std::string_view selected) {
     const auto label = labels[column->modelIndex];
     if (!filter.empty() && !label.Lower().Contains(filter) && !category.Lower().Contains(filter))
       continue;
-    const auto row = columns->Append(category.empty() ? label : wxString::Format(_("%s · %s"), label, category));
+    const auto row = columns->Append(category.empty() ? label : wxString::Format(_("%s (%s)"), label, category));
     displayedColumns.push_back(entry.id);
     columns->Check(row, entry.visible);
     if (entry.id == selectedId)
@@ -370,7 +371,7 @@ bool TablePresentationEditor::NamePreset(bool duplicate, bool rename) {
     reserved.emplace_back(wxGetTranslation(wxString::FromUTF8(preset.label)).ToUTF8());
 
   for (;;) {
-    wxTextEntryDialog dialog(this, _("Preset name"), rename ? _("Rename") : _("Save As…"), value);
+    wxTextEntryDialog dialog(this, _("Preset name"), rename ? _("Rename") : _("Save As..."), value);
     if (dialog.ShowModal() != wxID_OK)
       return false;
     value = dialog.GetValue();
@@ -418,7 +419,7 @@ void TablePresentationEditor::UseCurrentWidths(ColumnLayout layout) {
 
 bool ShowTablePresentationEditor(wxWindow *parent, IGuiPreferencesService &preferences,
                                  Id table, EditorAction action, ColumnLayout nativeWidths) {
-  wxDialog dialog(parent, wxID_ANY, action == EditorAction::Manage ? _("Manage Presets…") : _("Configure Columns…"),
+  wxDialog dialog(parent, wxID_ANY, action == EditorAction::Manage ? _("Manage Presets...") : _("Configure Columns..."),
                   wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
   auto *sizer = new wxBoxSizer(wxVERTICAL);
   auto *editor = new TablePresentationEditor(&dialog, false);

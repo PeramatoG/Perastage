@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 23:49+0100\n"
+"POT-Creation-Date: 2026-12-01 07:15+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -273,7 +273,7 @@ msgid "Trusses"
 msgstr "桁架"
 
 #: core/tables/table_schema.cpp:183 gui/riggingpanel.cpp:191
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:181
+#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:182
 msgid "Supports"
 msgstr "支撑件"
 
@@ -713,7 +713,7 @@ msgstr "添加"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/hang_position_dialog.cpp:182
 #: gui/layerpanel.cpp:103 gui/layoutviewerpanel.cpp:1284
-#: gui/table_presentation_editor.cpp:155 gui/viewport_context_menu.cpp:143
+#: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "删除"
 
@@ -2311,8 +2311,8 @@ msgstr "吊挂位置"
 msgid "Select or manage a shared hang position:"
 msgstr "选择或管理共享悬挂位置："
 
-#: gui/hang_position_dialog.cpp:181 gui/table_presentation_editor.cpp:153
-#: gui/table_presentation_editor.cpp:373
+#: gui/hang_position_dialog.cpp:181 gui/table_presentation_editor.cpp:154
+#: gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "重命名图层"
 
@@ -4504,7 +4504,8 @@ msgstr "加载\tCtrl+L"
 msgid "Save\tCtrl+S"
 msgstr "保存\tCtrl+S"
 
-#: gui/mainwindow_menu_builders.cpp:17
+#: gui/mainwindow_menu_builders.cpp:17 gui/table_presentation_editor.cpp:152
+#: gui/table_presentation_editor.cpp:374
 msgid "Save As..."
 msgstr "另存为..."
 
@@ -6027,8 +6028,8 @@ msgid "By universe"
 msgstr "按 DMX 域"
 
 #: gui/preferencesdialog.cpp:73 gui/preferencesdialog.cpp:156
-#: gui/preferencesdialog.cpp:173 gui/table_presentation_controls.cpp:267
-#: gui/table_presentation_editor.cpp:435
+#: gui/preferencesdialog.cpp:173 gui/table_presentation_controls.cpp:272
+#: gui/table_presentation_editor.cpp:436
 #: tests/localization_catalog_integration_test.cpp:123
 #: tests/localization_catalog_integration_test.cpp:144
 #: tests/localization_catalog_integration_test.cpp:175
@@ -6090,8 +6091,8 @@ msgstr "表格"
 msgid "Apply"
 msgstr "应用"
 
-#: gui/preferencesdialog.cpp:156 gui/table_presentation_controls.cpp:267
-#: gui/table_presentation_editor.cpp:435
+#: gui/preferencesdialog.cpp:156 gui/table_presentation_controls.cpp:272
+#: gui/table_presentation_editor.cpp:436
 msgid "Could not save table preferences."
 msgstr "无法保存表格首选项。"
 
@@ -6548,7 +6549,7 @@ msgstr "正在准备灯具符号：%s - %s - %zu 个待处理"
 msgid "Loading Perastage..."
 msgstr "正在加载表格..."
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:202
+#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:203
 msgid "Unspecified support function"
 msgstr "未指定支撑件用途"
 
@@ -6593,26 +6594,26 @@ msgid "Table settings"
 msgstr "表格设置"
 
 #: gui/table_presentation_controls.cpp:136
-#: gui/table_presentation_editor.cpp:231
+#: gui/table_presentation_editor.cpp:232
 msgid "These settings were saved by an unsupported version."
 msgstr "这些设置由不受支持的版本保存。"
 
 #: gui/table_presentation_controls.cpp:147
-#: gui/table_presentation_editor.cpp:421
-msgid "Configure Columns…"
+#: gui/table_presentation_editor.cpp:422
+msgid "Configure Columns..."
 msgstr "配置列…"
 
 #: gui/table_presentation_controls.cpp:148
-msgid "Save as Preset…"
+msgid "Save as Preset..."
 msgstr "另存为预设…"
 
 #: gui/table_presentation_controls.cpp:149
-#: gui/table_presentation_editor.cpp:421
-msgid "Manage Presets…"
+#: gui/table_presentation_editor.cpp:422
+msgid "Manage Presets..."
 msgstr "管理预设…"
 
 #: gui/table_presentation_controls.cpp:150
-#: gui/table_presentation_editor.cpp:156
+#: gui/table_presentation_editor.cpp:157
 msgid "Reset to Defaults"
 msgstr "恢复默认值"
 
@@ -6624,12 +6625,12 @@ msgstr "标识"
 msgid "Resources"
 msgstr "资源"
 
-#: gui/table_presentation_editor.cpp:46 gui/table_presentation_editor.cpp:387
+#: gui/table_presentation_editor.cpp:46 gui/table_presentation_editor.cpp:388
 msgid "Table presets"
 msgstr "表格预设"
 
 #: gui/table_presentation_editor.cpp:52
-msgid "Enter a preset name of 1–64 characters."
+msgid "Enter a preset name of 1 to 64 characters."
 msgstr "请输入 1 至 64 个字符的预设名称。"
 
 #: gui/table_presentation_editor.cpp:53
@@ -6644,13 +6645,13 @@ msgstr "此名称为内置预设保留。"
 msgid "Delete a custom preset to make room for a new one."
 msgstr "请删除一个自定义预设，再添加新预设。"
 
-#: gui/table_presentation_editor.cpp:65 gui/table_presentation_editor.cpp:368
+#: gui/table_presentation_editor.cpp:65 gui/table_presentation_editor.cpp:369
 msgid "Custom"
 msgstr "自定义"
 
 #: gui/table_presentation_editor.cpp:69
 #, c-format
-msgid "User preset – %s"
+msgid "User preset (%s)"
 msgstr "用户预设 – %s"
 
 #: gui/table_presentation_editor.cpp:97
@@ -6673,53 +6674,49 @@ msgstr "可见列标题"
 msgid "Width (DIP)"
 msgstr "宽度（DIP）"
 
-#: gui/table_presentation_editor.cpp:139
+#: gui/table_presentation_editor.cpp:140
 #, c-format
 msgid "Column width from %d to %d logical pixels."
 msgstr "列宽范围为 %d 至 %d 个逻辑像素。"
 
-#: gui/table_presentation_editor.cpp:147
+#: gui/table_presentation_editor.cpp:148
 msgid "Default width"
 msgstr "默认宽度"
 
-#: gui/table_presentation_editor.cpp:151 gui/table_presentation_editor.cpp:373
-msgid "Save As…"
-msgstr "另存为…"
-
-#: gui/table_presentation_editor.cpp:152 gui/viewport_context_menu.cpp:142
+#: gui/table_presentation_editor.cpp:153 gui/viewport_context_menu.cpp:142
 msgid "Duplicate"
 msgstr "复制"
 
-#: gui/table_presentation_editor.cpp:154
+#: gui/table_presentation_editor.cpp:155
 msgid "Update preset"
 msgstr "更新预设"
 
-#: gui/table_presentation_editor.cpp:216
+#: gui/table_presentation_editor.cpp:217
 #, c-format
-msgid "%s · %s"
+msgid "%s (%s)"
 msgstr "%s · %s"
 
-#: gui/table_presentation_editor.cpp:233 gui/table_presentation_editor.cpp:348
+#: gui/table_presentation_editor.cpp:234 gui/table_presentation_editor.cpp:349
 msgid "Custom working layout. Switching presets replaces these edits."
 msgstr "当前布局已自定义。切换预设将替换这些修改。"
 
-#: gui/table_presentation_editor.cpp:314
+#: gui/table_presentation_editor.cpp:315
 msgid "The layer name must remain visible."
 msgstr "图层名称必须保持可见。"
 
-#: gui/table_presentation_editor.cpp:315
+#: gui/table_presentation_editor.cpp:316
 msgid "Keep at least one column visible."
 msgstr "请至少保留一个可见列。"
 
-#: gui/table_presentation_editor.cpp:373
+#: gui/table_presentation_editor.cpp:374
 msgid "Preset name"
 msgstr "预设名称"
 
-#: gui/table_presentation_editor.cpp:392
+#: gui/table_presentation_editor.cpp:393
 msgid "Delete this saved preset?"
 msgstr "删除此预设？"
 
-#: gui/table_presentation_editor.cpp:399
+#: gui/table_presentation_editor.cpp:400
 msgid "Replace the saved preset with the current columns?"
 msgstr "用当前列设置替换已保存的预设？"
 

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 23:49+0100\n"
+"POT-Creation-Date: 2026-12-01 07:15+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -279,7 +279,7 @@ msgid "Trusses"
 msgstr "Traversen"
 
 #: core/tables/table_schema.cpp:183 gui/riggingpanel.cpp:191
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:181
+#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:182
 msgid "Supports"
 msgstr "Aufhängungen"
 
@@ -726,7 +726,7 @@ msgstr "Hinzufügen"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/hang_position_dialog.cpp:182
 #: gui/layerpanel.cpp:103 gui/layoutviewerpanel.cpp:1284
-#: gui/table_presentation_editor.cpp:155 gui/viewport_context_menu.cpp:143
+#: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "Löschen"
 
@@ -2376,8 +2376,8 @@ msgstr "Hängeposition"
 msgid "Select or manage a shared hang position:"
 msgstr "Gemeinsame Hängeposition auswählen oder verwalten:"
 
-#: gui/hang_position_dialog.cpp:181 gui/table_presentation_editor.cpp:153
-#: gui/table_presentation_editor.cpp:373
+#: gui/hang_position_dialog.cpp:181 gui/table_presentation_editor.cpp:154
+#: gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "Umbenennen"
 
@@ -4610,7 +4610,8 @@ msgstr "Laden\tCtrl+L"
 msgid "Save\tCtrl+S"
 msgstr "Speichern\tCtrl+S"
 
-#: gui/mainwindow_menu_builders.cpp:17
+#: gui/mainwindow_menu_builders.cpp:17 gui/table_presentation_editor.cpp:152
+#: gui/table_presentation_editor.cpp:374
 msgid "Save As..."
 msgstr "Speichern unter…"
 
@@ -6210,8 +6211,8 @@ msgid "By universe"
 msgstr "Nach Universum"
 
 #: gui/preferencesdialog.cpp:73 gui/preferencesdialog.cpp:156
-#: gui/preferencesdialog.cpp:173 gui/table_presentation_controls.cpp:267
-#: gui/table_presentation_editor.cpp:435
+#: gui/preferencesdialog.cpp:173 gui/table_presentation_controls.cpp:272
+#: gui/table_presentation_editor.cpp:436
 #: tests/localization_catalog_integration_test.cpp:123
 #: tests/localization_catalog_integration_test.cpp:144
 #: tests/localization_catalog_integration_test.cpp:175
@@ -6273,8 +6274,8 @@ msgstr "Tabellen"
 msgid "Apply"
 msgstr "Anwenden"
 
-#: gui/preferencesdialog.cpp:156 gui/table_presentation_controls.cpp:267
-#: gui/table_presentation_editor.cpp:435
+#: gui/preferencesdialog.cpp:156 gui/table_presentation_controls.cpp:272
+#: gui/table_presentation_editor.cpp:436
 msgid "Could not save table preferences."
 msgstr "Tabelleneinstellungen konnten nicht gespeichert werden."
 
@@ -6761,7 +6762,7 @@ msgstr "Scheinwerfersymbole werden vorbereitet: %s - %s - %zu ausstehend"
 msgid "Loading Perastage..."
 msgstr "Perastage wird geladen…"
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:202
+#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:203
 msgid "Unspecified support function"
 msgstr "Funktion der Aufhängung nicht angegeben"
 
@@ -6808,26 +6809,27 @@ msgid "Table settings"
 msgstr "Tabelleneinstellungen"
 
 #: gui/table_presentation_controls.cpp:136
-#: gui/table_presentation_editor.cpp:231
+#: gui/table_presentation_editor.cpp:232
 msgid "These settings were saved by an unsupported version."
-msgstr "Diese Einstellungen wurden mit einer nicht unterstützten Version gespeichert."
+msgstr ""
+"Diese Einstellungen wurden mit einer nicht unterstützten Version gespeichert."
 
 #: gui/table_presentation_controls.cpp:147
-#: gui/table_presentation_editor.cpp:421
-msgid "Configure Columns…"
+#: gui/table_presentation_editor.cpp:422
+msgid "Configure Columns..."
 msgstr "Spalten konfigurieren…"
 
 #: gui/table_presentation_controls.cpp:148
-msgid "Save as Preset…"
+msgid "Save as Preset..."
 msgstr "Als Profil speichern…"
 
 #: gui/table_presentation_controls.cpp:149
-#: gui/table_presentation_editor.cpp:421
-msgid "Manage Presets…"
+#: gui/table_presentation_editor.cpp:422
+msgid "Manage Presets..."
 msgstr "Profile verwalten…"
 
 #: gui/table_presentation_controls.cpp:150
-#: gui/table_presentation_editor.cpp:156
+#: gui/table_presentation_editor.cpp:157
 msgid "Reset to Defaults"
 msgstr "Standardeinstellungen wiederherstellen"
 
@@ -6839,12 +6841,12 @@ msgstr "Identität"
 msgid "Resources"
 msgstr "Ressourcen"
 
-#: gui/table_presentation_editor.cpp:46 gui/table_presentation_editor.cpp:387
+#: gui/table_presentation_editor.cpp:46 gui/table_presentation_editor.cpp:388
 msgid "Table presets"
 msgstr "Tabellenprofile"
 
 #: gui/table_presentation_editor.cpp:52
-msgid "Enter a preset name of 1–64 characters."
+msgid "Enter a preset name of 1 to 64 characters."
 msgstr "Gib einen Profilnamen mit 1–64 Zeichen ein."
 
 #: gui/table_presentation_editor.cpp:53
@@ -6859,13 +6861,13 @@ msgstr "Dieser Name ist für ein integriertes Profil reserviert."
 msgid "Delete a custom preset to make room for a new one."
 msgstr "Lösche ein eigenes Profil, um Platz für ein neues zu schaffen."
 
-#: gui/table_presentation_editor.cpp:65 gui/table_presentation_editor.cpp:368
+#: gui/table_presentation_editor.cpp:65 gui/table_presentation_editor.cpp:369
 msgid "Custom"
 msgstr "Benutzerdefiniert"
 
 #: gui/table_presentation_editor.cpp:69
 #, c-format
-msgid "User preset – %s"
+msgid "User preset (%s)"
 msgstr "Eigenes Profil – %s"
 
 #: gui/table_presentation_editor.cpp:97
@@ -6888,53 +6890,51 @@ msgstr "Sichtbare Spaltenüberschriften"
 msgid "Width (DIP)"
 msgstr "Breite (DIP)"
 
-#: gui/table_presentation_editor.cpp:139
+#: gui/table_presentation_editor.cpp:140
 #, c-format
 msgid "Column width from %d to %d logical pixels."
 msgstr "Spaltenbreite von %d bis %d logischen Pixeln."
 
-#: gui/table_presentation_editor.cpp:147
+#: gui/table_presentation_editor.cpp:148
 msgid "Default width"
 msgstr "Standardbreite"
 
-#: gui/table_presentation_editor.cpp:151 gui/table_presentation_editor.cpp:373
-msgid "Save As…"
-msgstr "Speichern unter…"
-
-#: gui/table_presentation_editor.cpp:152 gui/viewport_context_menu.cpp:142
+#: gui/table_presentation_editor.cpp:153 gui/viewport_context_menu.cpp:142
 msgid "Duplicate"
 msgstr "Duplizieren"
 
-#: gui/table_presentation_editor.cpp:154
+#: gui/table_presentation_editor.cpp:155
 msgid "Update preset"
 msgstr "Profil aktualisieren"
 
-#: gui/table_presentation_editor.cpp:216
+#: gui/table_presentation_editor.cpp:217
 #, c-format
-msgid "%s · %s"
+msgid "%s (%s)"
 msgstr "%s · %s"
 
-#: gui/table_presentation_editor.cpp:233 gui/table_presentation_editor.cpp:348
+#: gui/table_presentation_editor.cpp:234 gui/table_presentation_editor.cpp:349
 msgid "Custom working layout. Switching presets replaces these edits."
-msgstr "Benutzerdefinierte Ansicht. Beim Profilwechsel werden diese Änderungen ersetzt."
+msgstr ""
+"Benutzerdefinierte Ansicht. Beim Profilwechsel werden diese Änderungen "
+"ersetzt."
 
-#: gui/table_presentation_editor.cpp:314
+#: gui/table_presentation_editor.cpp:315
 msgid "The layer name must remain visible."
 msgstr "Der Ebenenname muss sichtbar bleiben."
 
-#: gui/table_presentation_editor.cpp:315
+#: gui/table_presentation_editor.cpp:316
 msgid "Keep at least one column visible."
 msgstr "Mindestens eine Spalte muss sichtbar bleiben."
 
-#: gui/table_presentation_editor.cpp:373
+#: gui/table_presentation_editor.cpp:374
 msgid "Preset name"
 msgstr "Profilname"
 
-#: gui/table_presentation_editor.cpp:392
+#: gui/table_presentation_editor.cpp:393
 msgid "Delete this saved preset?"
 msgstr "Dieses gespeicherte Profil löschen?"
 
-#: gui/table_presentation_editor.cpp:399
+#: gui/table_presentation_editor.cpp:400
 msgid "Replace the saved preset with the current columns?"
 msgstr "Das gespeicherte Profil durch die aktuellen Spalten ersetzen?"
 

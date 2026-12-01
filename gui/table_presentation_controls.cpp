@@ -53,7 +53,7 @@ private:
   wxTimer gestureTimer;
   std::vector<PresetChoice> choices;
   ColumnLayout applied;
-  std::vector<int> resized;
+  std::map<int, int> resized;
   bool orderChanged = false;
   bool applying = false;
   bool reorderable = false;
@@ -144,9 +144,9 @@ void PresentationControls::OnSelect(wxCommandEvent &event) {
 
 void PresentationControls::OnGear(wxCommandEvent &) {
   wxMenu menu;
-  auto *configure = menu.Append(wxID_ANY, _("Configure Columns…"));
-  auto *saveAs = menu.Append(wxID_ANY, _("Save as Preset…"));
-  auto *manage = menu.Append(wxID_ANY, _("Manage Presets…"));
+  auto *configure = menu.Append(wxID_ANY, _("Configure Columns..."));
+  auto *saveAs = menu.Append(wxID_ANY, _("Save as Preset..."));
+  auto *manage = menu.Append(wxID_ANY, _("Manage Presets..."));
   auto *reset = menu.Append(wxID_ANY, _("Reset to Defaults"));
   auto settings = ReadTablePreferences(preferences);
   const auto &presentation = settings.For(schema);
@@ -161,12 +161,11 @@ void PresentationControls::OnGear(wxCommandEvent &) {
 
 void PresentationControls::OnResizeFinished(wxHeaderCtrlEvent &event) {
   event.Skip();
-  if (applying || event.GetColumn() >= table.GetColumnCount())
+  if (applying || event.GetColumn() >= table.GetColumnCount() || event.GetWidth() <= 0)
     return;
   if (auto *view = table.GetColumn(event.GetColumn())) {
-    const auto modelColumn = static_cast<int>(view->GetModelColumn());
-    if (std::ranges::find(resized, modelColumn) == resized.end())
-      resized.push_back(modelColumn);
+    const int width = std::clamp(table.ToDIP(event.GetWidth()), kMinWidth, kMaxWidth);
+    resized.insert_or_assign(static_cast<int>(view->GetModelColumn()), width);
     gestureTimer.StartOnce(200);
   }
 }
@@ -201,8 +200,14 @@ void PresentationControls::SaveNativeGesture(wxTimerEvent &) {
   auto &working = draft.For(schema).working;
   if (orderChanged)
     working = CaptureNativePresentation(table, schema, std::move(working), true);
-  for (const int modelColumn : resized)
-    working = CaptureNativePresentation(table, schema, std::move(working), false, modelColumn);
+  for (const auto &[model, width] : resized) {
+    const auto *column = FindModelColumn(schema, model);
+    if (!column)
+      continue;
+    const auto setting = std::ranges::find(working, column->id, &ColumnSetting::id);
+    if (setting != working.end())
+      setting->width = width;
+  }
   resized.clear();
   orderChanged = false;
   if (CommitTablePreferences(preferences, original, draft)) {

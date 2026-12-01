@@ -5,6 +5,8 @@
 #include "columnutils.h"
 #include <wx/checklst.h>
 #include <wx/headerctrl.h>
+#include <wx/evtloop.h>
+#include <wx/timer.h>
 #include <algorithm>
 #include <wx/spinctrl.h>
 #include "apppaths.h"
@@ -192,6 +194,8 @@ void CheckTablePreferences(wxFrame &frame, Notices &notices) {
     auto *columns = static_cast<wxCheckListBox *>(wxWindow::FindWindowByName("tablePresentationColumns", page));
     auto *width = static_cast<wxSpinCtrl *>(wxWindow::FindWindowByName("tablePresentationWidth", page));
     assert(table->GetCount() == Registry().size() && columns->GetCount() == fixtureSchema.columns.size());
+    assert(columns->GetString(0).StartsWith("Fixture ID"));
+    assert(wxWindow::FindWindowByLabel("Save As...", page) != nullptr);
     choose(preset, "Essential");
     columns->Check(2, false);
     wxCommandEvent toggle(wxEVT_CHECKLISTBOX, columns->GetId());
@@ -251,23 +255,42 @@ void CheckTablePreferences(wxFrame &frame, Notices &notices) {
     std::swap(order[0], order[1]);
     header->SetColumnsOrder(order);
     auto *column = fixtures->GetColumn(0);
-    wxDataViewEvent moved(wxEVT_DATAVIEW_COLUMN_REORDERED, fixtures, column);
-    fixtures->ProcessWindowEvent(moved);
+    auto *newFirst = fixtures->GetColumn(1);
+    const int newFirstModel = newFirst->GetModelColumn();
+    assert(fixtures->GetColumnPosition(newFirst) == 0);
     const int savesBeforeResize = preferences.saves;
     const int resizedModel = column->GetModelColumn();
+    wxHeaderCtrlEvent moved(wxEVT_HEADER_END_REORDER, header->GetId());
+    moved.SetEventObject(header);
+    moved.SetColumn(1);
+    moved.SetNewOrder(0);
+    header->ProcessWindowEvent(moved);
     wxHeaderCtrlEvent resized(wxEVT_HEADER_END_RESIZE, header->GetId());
     resized.SetEventObject(header);
     resized.SetColumn(0);
     resized.SetWidth(fixtures->FromDIP(155));
     header->ProcessWindowEvent(resized);
-    for (int attempt = 0; attempt < 30 && preferences.saves <= savesBeforeResize; ++attempt) {
-      wxMilliSleep(25);
-      wxTheApp->Yield();
-    }
+    wxEventLoop loop;
+    struct GestureWait : wxTimer {
+      GestureWait(wxEventLoop &loop, const Preferences &preferences, int before)
+          : loop(loop), preferences(preferences), before(before) {}
+      void Notify() override {
+        if (preferences.saves > before || ++attempts == 100)
+          loop.Exit();
+      }
+      wxEventLoop &loop;
+      const Preferences &preferences;
+      int before;
+      int attempts = 0;
+    } wait(loop, preferences, savesBeforeResize);
+    wait.Start(20);
+    loop.Run();
+    wait.Stop();
+    assert(preferences.saves == savesBeforeResize + 1);
     auto native = ReadTablePreferences(preferences);
     const auto &layout = native.For(fixtureSchema).working;
-    const auto *model = FindColumn(fixtureSchema, layout[0].id);
-    assert(fixtures->GetColumnPosition(ColumnUtils::FindModelColumn(*fixtures, model->modelIndex)) == 0);
+    assert(FindColumn(fixtureSchema, layout[0].id)->modelIndex == newFirstModel);
+    assert(fixtures->GetColumnPosition(ColumnUtils::FindModelColumn(*fixtures, newFirstModel)) == 0);
     const auto *resizedField = FindModelColumn(fixtureSchema, resizedModel);
     const auto resizedSetting = std::ranges::find(layout, resizedField->id, &ColumnSetting::id);
     assert(resizedSetting != layout.end() && resizedSetting->width == 155);

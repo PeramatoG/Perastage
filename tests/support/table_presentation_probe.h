@@ -1,7 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #pragma once
 
-#include "../../gui/preferencesdialog.h"
 #include "configmanager.h"
 #include "fixturetablepanel.h"
 #include "layerpanel.h"
@@ -19,8 +18,6 @@
 #include <wx/dcmemory.h>
 #include <wx/dcscreen.h>
 #include <wx/notebook.h>
-#include <wx/treebook.h>
-#include <wx/timer.h>
 
 namespace table_presentation_probe {
 inline void Require(bool condition, const char *message) {
@@ -107,20 +104,6 @@ inline void Check(wxWindow &frame, ConfigManager &config) {
     if (fixtures.IsShownOnScreen())
       SaveScreenshot(fixtures, std::string(base) + "-quick.png", 140);
 
-    PreferencesDialog dialog(&frame);
-    auto *book = wxDynamicCast(dialog.GetChildren().GetFirst()->GetData(), wxTreebook);
-    Require(book != nullptr, "Preferences tree not found");
-    for (std::size_t i = 0; i < book->GetPageCount(); ++i)
-      if (book->GetPageText(i) == "Tables")
-        book->SetSelection(i);
-    wxTimer capture(&dialog);
-    dialog.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
-      dialog.Raise();
-      SaveScreenshot(dialog, std::string(base) + "-preferences.png");
-      dialog.EndModal(wxID_CANCEL);
-    }, capture.GetId());
-    capture.StartOnce(120);
-    dialog.ShowModal();
   }
 }
 } // namespace table_presentation_probe

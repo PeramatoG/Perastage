@@ -73,7 +73,7 @@ with default widths.
 
 The wxWidgets generic header emits completed resize and reorder events.
 Cocoa also emits completed column reorder events. The toolbar saves these
-changes after a short debounce. GTK in wxWidgets 3.2 uses explicit width
+changes after a short debounce. The wxWidgets GTK backend uses explicit width
 and order controls, and Cocoa uses the explicit width editor. The quick
 Save as Preset action on backends without a completed resize event
 backends can capture visible widths on scene tables, excluding the
