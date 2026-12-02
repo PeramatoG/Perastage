@@ -6,7 +6,7 @@ main_window="$repo_root/gui/mainwindow.cpp"
 controller="$repo_root/viewer3d/viewer3dcontroller.cpp"
 
 prepare_line="$(rg -n -m1 'viewportPanel->PrepareForSceneReplacement\(\)' "$main_window" | cut -d: -f1)"
-load_line="$(rg -n -m1 'LegacyConfigManager\(\)\.LoadProject\(' "$main_window" | cut -d: -f1)"
+load_line="$(rg -n -m1 'loadedConfig\.LoadProject\(' "$main_window" | cut -d: -f1)"
 complete_line="$(rg -n -m1 'viewportPanel->CompleteSceneReplacement\(\)' "$main_window" | cut -d: -f1)"
 
 if [[ -z "$prepare_line" || -z "$load_line" || -z "$complete_line" ]] ||

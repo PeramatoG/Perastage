@@ -63,11 +63,13 @@ assert 'progress.completed < progress.total' in source_query
 assert 'IsResourceSyncPending()' in source_query
 assert 'representationsPending' not in source_query
 load = function('gui/mainwindow.cpp', 'bool MainWindow::LoadProjectFromPath')
+config_alias = 'auto &loadedConfig = GetDefaultGuiConfigServices().LegacyConfigManager();'
+archive_load = 'loadedConfig.LoadProject('
 ordered(load, 'std::make_unique<wxWindowDisabler>()',
-        'LegacyConfigManager().LoadProject(', 'projectLoadProgressDialog.reset();',
+        config_alias, archive_load, 'projectLoadProgressDialog.reset();',
         'projectLoadDisabler.reset();', 'finishLoad();', 'return false;')
 # Archive failure precedes freezing. Composition exceptions unwind the RAII locker.
-ordered(load, 'LegacyConfigManager().LoadProject(', 'return false;',
+ordered(load, archive_load, 'return false;',
         'std::make_unique<wxWindowUpdateLocker>(this)', 'ApplySavedLayout();',
         'fixturePanel->ReloadData();', 'trussPanel->ReloadData();',
         'supportPanel->ReloadData();', 'sceneObjPanel->ReloadData();',

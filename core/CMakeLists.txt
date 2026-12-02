@@ -739,7 +739,9 @@ target_link_libraries(perastage_scene_properties PUBLIC
 target_link_libraries(${PROJECT_NAME} PRIVATE
     perastage_table_schema perastage_scene_properties perastage_command_core)
 
-add_library(perastage_scene_organization STATIC organization/scene_organization.cpp)
+add_library(perastage_scene_organization STATIC
+    organization/scene_organization.cpp
+    organization/continuous_placement_scene.cpp)
 target_include_directories(perastage_scene_organization PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models)
 target_compile_features(perastage_scene_organization PUBLIC cxx_std_20)

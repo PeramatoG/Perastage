@@ -53,7 +53,7 @@
 #include "canvas2d.h"
 #include "clipboard_placement_confirmation.h"
 #include "configmanager.h"
-#include "continuous_placement_scene.h"
+#include "organization/continuous_placement_scene.h"
 #include "diagnostics/DiagnosticReport.h"
 #include "editable_focus_utils.h"
 #include "../gui/viewport_context_menu.h"

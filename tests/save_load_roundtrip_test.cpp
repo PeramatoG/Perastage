@@ -759,8 +759,14 @@ int main() {
            dirtyStateBeforeFailedSave.revision);
     assert(dirtyStateAfterFailedSave.savedRevision ==
            dirtyStateBeforeFailedSave.savedRevision);
-    assert(std::filesystem::path(loaded.originalMvrGdtfSpec).filename() ==
+    const auto &afterRollback =
+        cfg.GetScene().fixtures.at("20000000-0000-4000-8000-000000000001");
+    assert(afterRollback.gdtfSpec == savedGdtfSpec);
+    assert(std::filesystem::path(afterRollback.originalMvrGdtfSpec).filename() ==
            "Perastage@Original@Perastage.gdtf");
+    const auto recovery = cfg.GetLastProjectSaveOutcome();
+    assert(recovery.status == ProjectSaveStatus::RecoverySaved);
+    assert(std::filesystem::remove(PathUtils::PathFromUtf8(recovery.recoveryPath)));
 
     nlohmann::json legacyConfig = firstConfig;
     nlohmann::json legacyOverrides = firstOverrides;

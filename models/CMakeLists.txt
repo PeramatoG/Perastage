@@ -8,7 +8,6 @@ target_include_directories(perastage_mvr_scene_model PUBLIC
 )
 
 target_sources(${PROJECT_NAME} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/continuous_placement_scene.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/continuous_placement_state.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layer.cpp

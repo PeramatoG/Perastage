@@ -3358,11 +3358,8 @@ add_test(NAME HistoryManager COMMAND history_manager_test)
 
 add_executable(continuous_placement_scene_test
                continuous_placement_scene_test.cpp
-               ../models/continuous_placement_scene.cpp
                ../models/continuous_placement_state.cpp)
-target_include_directories(continuous_placement_scene_test PRIVATE
-                           ../models)
-target_link_libraries(continuous_placement_scene_test PRIVATE perastage_mvr_core_support)
+target_link_libraries(continuous_placement_scene_test PRIVATE perastage_scene_organization)
 add_test(NAME ContinuousPlacementScene COMMAND continuous_placement_scene_test)
 
 add_executable(viewer2d_render_frame_plan_test

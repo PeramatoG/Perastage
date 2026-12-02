@@ -54,7 +54,7 @@
 #include "scene_object_primitive_editing.h"
 #include "../gui/selection_origin_token.h"
 #include "configmanager.h"
-#include "continuous_placement_scene.h"
+#include "organization/continuous_placement_scene.h"
 #include "clipboard_placement_confirmation.h"
 #include "selection_movement_settings.h"
 #include "interaction/navigation_interaction_policy.h"

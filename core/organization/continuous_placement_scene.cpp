@@ -1,4 +1,4 @@
-#include "continuous_placement_scene.h"
+#include "organization/continuous_placement_scene.h"
 
 #include "mvrscene.h"
 #include "layer_identity.h"
@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <limits>
-
 #include <utility>
 
 namespace continuous_placement {

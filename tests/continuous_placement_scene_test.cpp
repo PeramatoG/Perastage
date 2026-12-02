@@ -1,4 +1,4 @@
-#include "continuous_placement_scene.h"
+#include "organization/continuous_placement_scene.h"
 #include "continuous_placement_state.h"
 #include "mvrscene.h"
 #include "uuidutils.h"
