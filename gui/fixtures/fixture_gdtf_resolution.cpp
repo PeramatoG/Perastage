@@ -1,5 +1,6 @@
 #include "symbols/fixture_symbol_operation_counters.h"
 #include "fixtures/fixture_gdtf_resolution.h"
+#include "filesystem_path_utils.h"
 
 #include <algorithm>
 #include <cctype>
