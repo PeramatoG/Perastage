@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.60\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 07:52+0100\n"
+"POT-Creation-Date: 2026-12-02 08:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2288,11 +2288,11 @@ msgid "No Class"
 msgstr ""
 
 #: gui/hang_position_dialog.cpp:218
-msgid "New Hang Position…"
+msgid "New Hang Position..."
 msgstr ""
 
 #: gui/hang_position_dialog.cpp:219
-msgid "Manage Hang Positions…"
+msgid "Manage Hang Positions..."
 msgstr ""
 
 #: gui/hang_position_dialog.cpp:222
@@ -2818,7 +2818,7 @@ msgstr ""
 
 #: gui/layerpanel.cpp:272 gui/scene_navigator_definitions.cpp:158
 #: gui/scene_navigator_groups.cpp:270
-msgid "View Members…"
+msgid "View Members..."
 msgstr ""
 
 #: gui/layerpanel.cpp:273 gui/layerpanel.cpp:309
@@ -6336,7 +6336,8 @@ msgstr ""
 msgid "Resolve Extra Weight…"
 msgstr ""
 
-#: gui/riggingpanel.cpp:513 gui/table_presentation_editor.cpp:217
+#: gui/riggingpanel.cpp:513 gui/scene_navigator_groups.cpp:140
+#: gui/table_presentation_editor.cpp:217
 #, c-format
 msgid "%s (%s)"
 msgstr ""
@@ -6520,7 +6521,7 @@ msgid "Select objects throughout the group hierarchy"
 msgstr ""
 
 #: gui/scene_navigator_groups.cpp:274
-msgid "Assign Group Class…"
+msgid "Assign Group Class..."
 msgstr ""
 
 #: gui/scene_navigator_groups.cpp:274

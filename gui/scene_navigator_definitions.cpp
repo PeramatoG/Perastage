@@ -138,7 +138,7 @@ void DefinitionTab::UpdateActions() {
       details = wxString::FromUTF8(row->reference.uuid);
     if (row->retainedMembers) {
       if (!details.empty())
-        details += " • ";
+        details += ", ";
       details += wxString::Format(_("Retained MVR references: %zu"), row->retainedMembers);
     }
   } else {
@@ -155,7 +155,7 @@ void DefinitionTab::ShowActions(bool fromButton) {
       !config_.GetSelectedSupports().empty() || !config_.GetSelectedSceneObjects().empty() ||
       !config_.GetSelectedGroupObjects().empty();
   wxMenu menu;
-  menu.Append(static_cast<int>(wxID_HIGHEST) + Summary + 1, _("View Members…"));
+  menu.Append(static_cast<int>(wxID_HIGHEST) + Summary + 1, _("View Members..."));
   menu.Enable(static_cast<int>(wxID_HIGHEST) + Summary + 1, selected != nullptr);
   menu.Append(static_cast<int>(wxID_HIGHEST) + SelectMembers + 1, _("Select Members"), _("Replace the scene selection with editable members"));
   menu.Append(static_cast<int>(wxID_HIGHEST) + Assign + 1, _("Assign Scene Selection"), _("Select eligible objects in the scene and a destination here"));

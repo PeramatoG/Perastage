@@ -215,8 +215,8 @@ void EditTableAssignment(wxWindow *parent, ConfigManager &config,
       selected = static_cast<int>(choices.size() - 1);
   }
   if (hangPosition) {
-    choices.Add(_("New Hang Position…"));
-    choices.Add(_("Manage Hang Positions…"));
+    choices.Add(_("New Hang Position..."));
+    choices.Add(_("Manage Hang Positions..."));
   }
   wxSingleChoiceDialog dialog(parent,
       hangPosition ? _("Choose a hang position") : _("Choose a class"),

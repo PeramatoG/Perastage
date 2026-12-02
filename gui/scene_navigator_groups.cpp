@@ -137,7 +137,7 @@ wxString GroupTab::LabelFor(const perastage::query::ObjectDescriptor &object) co
   }
   const auto name = object.name.empty() ? wxString::Format(_("Unnamed [%s]"), wxString::FromUTF8(object.uuid.substr(0, 8)))
                                         : wxString::FromUTF8(object.name);
-  return wxString::Format("%s · %s", name, TypeLabel(object.kind));
+  return wxString::Format(_("%s (%s)"), name, TypeLabel(object.kind));
 }
 
 void GroupTab::Rebuild() {
@@ -267,11 +267,11 @@ void GroupTab::ShowActions(bool fromButton) {
   add(Add, _("Add Scene Selection to Group"), group && count, _("Select a destination group and scene objects on its layer"));
   add(Remove, _("Remove Scene Selection from Groups"), count != 0, _("Keep the selected objects and their world positions"));
   menu.AppendSeparator();
-  add(Summary, _("View Members…"), group, _("Select a group"));
+  add(Summary, _("View Members..."), group, _("Select a group"));
   add(SelectGroup, group ? _("Select Group") : _("Select Object"), selected.has_value(), _("Replace the scene selection"));
   add(DirectMembers, _("Select Direct Members"), group, _("Select the immediate children"));
   add(AllMembers, _("Select All Descendant Objects"), group, _("Select objects throughout the group hierarchy"));
-  add(AssignClass, _("Assign Group Class…"), group, _("A group class does not apply to its children"));
+  add(AssignClass, _("Assign Group Class..."), group, _("A group class does not apply to its children"));
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
   });

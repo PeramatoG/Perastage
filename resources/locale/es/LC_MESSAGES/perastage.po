@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 07:52+0100\n"
+"POT-Creation-Date: 2026-12-02 08:08+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -2484,12 +2484,12 @@ msgid "No Class"
 msgstr "Sin clase"
 
 #: gui/hang_position_dialog.cpp:218
-msgid "New Hang Position…"
-msgstr "Nueva posición de cuelgue…"
+msgid "New Hang Position..."
+msgstr "Nueva posición de cuelgue..."
 
 #: gui/hang_position_dialog.cpp:219
-msgid "Manage Hang Positions…"
-msgstr "Gestionar posiciones de cuelgue…"
+msgid "Manage Hang Positions..."
+msgstr "Gestionar posiciones de cuelgue..."
 
 #: gui/hang_position_dialog.cpp:222
 msgid "Choose a hang position"
@@ -3021,8 +3021,8 @@ msgstr "Eliminar capa"
 
 #: gui/layerpanel.cpp:272 gui/scene_navigator_definitions.cpp:158
 #: gui/scene_navigator_groups.cpp:270
-msgid "View Members…"
-msgstr "Ver miembros…"
+msgid "View Members..."
+msgstr "Ver miembros..."
 
 #: gui/layerpanel.cpp:273 gui/layerpanel.cpp:309
 msgid "Layer Color"
@@ -6755,7 +6755,8 @@ msgstr ""
 msgid "Resolve Extra Weight…"
 msgstr "Resolver peso adicional…"
 
-#: gui/riggingpanel.cpp:513 gui/table_presentation_editor.cpp:217
+#: gui/riggingpanel.cpp:513 gui/scene_navigator_groups.cpp:140
+#: gui/table_presentation_editor.cpp:217
 #, c-format
 msgid "%s (%s)"
 msgstr "%s · %s"
@@ -6943,8 +6944,8 @@ msgid "Select objects throughout the group hierarchy"
 msgstr "Selecciona los objetos de toda la jerarquía del grupo"
 
 #: gui/scene_navigator_groups.cpp:274
-msgid "Assign Group Class…"
-msgstr "Asignar clase al grupo…"
+msgid "Assign Group Class..."
+msgstr "Asignar clase al grupo..."
 
 #: gui/scene_navigator_groups.cpp:274
 msgid "A group class does not apply to its children"

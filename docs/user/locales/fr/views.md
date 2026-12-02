@@ -10,7 +10,7 @@ Ouvrez **Affichage → Navigateur de scène** pour afficher le panneau ancrable.
 La recherche filtre les lignes du panneau en conservant les parents des
 résultats dans l'arbre des groupes.
 
-Chaque onglet propose des icônes pour ajouter, renommer, supprimer et ouvrir **Actions**. Dans Groupes, le bouton de suppression dissocie le groupe et conserve les objets. Choisissez **Afficher les membres…** pour consulter les noms, types et UUID. Le résumé d’un groupe inclut les membres des groupes imbriqués.
+Chaque onglet propose des icônes pour ajouter, renommer, supprimer et ouvrir **Actions**. Dans Groupes, le bouton de suppression dissocie le groupe et conserve les objets. Choisissez **Afficher les membres...** pour consulter les noms, types et UUID. Le résumé d’un groupe inclut les membres des groupes imbriqués.
 
 Utilisez **Attribuer la sélection de scène** pour attribuer une classe ou une
 position d'accroche MVR. Choisissez **Sans classe** ou **Non attribué** pour

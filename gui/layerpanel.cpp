@@ -269,7 +269,7 @@ void LayerPanel::ShowActions(int row, bool fromButton) {
     wxMenu menu;
     constexpr int summaryId = wxID_HIGHEST + 1;
     constexpr int colorId = wxID_HIGHEST + 2;
-    menu.Append(summaryId, _("View Members…"));
+    menu.Append(summaryId, _("View Members..."));
     menu.Append(colorId, _("Layer Color"));
     menu.Bind(wxEVT_MENU, [this, uuid, generation](wxCommandEvent &) {
         if (identityIndex.Generation() == generation)

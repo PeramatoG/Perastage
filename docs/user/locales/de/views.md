@@ -10,7 +10,7 @@ Prüfen Sie mit 3D räumliche Beziehungen und Ausrichtungen, mit 2D Pläne, Posi
 Die Suche filtert nur die Zeilen im Fenster und zeigt bei Gruppentreffern die
 übergeordneten Elemente weiter an.
 
-Jeder Reiter hat Symbole zum Hinzufügen, Umbenennen, Löschen und Öffnen von **Aktionen**. In Gruppen hebt das Löschsymbol die Gruppierung auf und behält die Objekte. Unter **Mitglieder anzeigen…** stehen Namen, Typen und UUIDs. Die Übersicht enthält auch Mitglieder verschachtelter Gruppen.
+Jeder Reiter hat Symbole zum Hinzufügen, Umbenennen, Löschen und Öffnen von **Aktionen**. In Gruppen hebt das Löschsymbol die Gruppierung auf und behält die Objekte. Unter **Mitglieder anzeigen...** stehen Namen, Typen und UUIDs. Die Übersicht enthält auch Mitglieder verschachtelter Gruppen.
 
 Mit **Szenenauswahl zuweisen** weisen Sie eine MVR-Klasse oder Hängeposition zu.
 **Ohne Klasse** oder **Nicht zugewiesen** hebt die jeweilige Zuordnung auf.
