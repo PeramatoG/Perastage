@@ -14,6 +14,7 @@ std::vector<std::string> g_selectedFixtures;
 std::vector<std::string> g_selectedTrusses;
 std::vector<std::string> g_selectedSupports;
 std::vector<std::string> g_selectedSceneObjects;
+std::vector<std::string> g_selectedGroups;
 std::unordered_set<std::string> g_hiddenLayers;
 std::string g_currentLayer;
 }
@@ -101,6 +102,18 @@ const std::vector<std::string> &ConfigManager::GetSelectedSceneObjects() const {
 // Stores selected scene-object UUIDs in the lightweight ConfigManager test stub.
 void ConfigManager::SetSelectedSceneObjects(const std::vector<std::string> &uuids) {
   g_selectedSceneObjects = uuids;
+}
+
+const std::vector<std::string> &ConfigManager::GetSelectedGroupObjects() const {
+  return g_selectedGroups;
+}
+
+void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &selection) {
+  g_selectedFixtures = selection.fixtures;
+  g_selectedTrusses = selection.trusses;
+  g_selectedSupports = selection.supports;
+  g_selectedSceneObjects = selection.sceneObjects;
+  g_selectedGroups = selection.groupObjects;
 }
 
 // Returns hidden layer names tracked by the lightweight ConfigManager test stub.

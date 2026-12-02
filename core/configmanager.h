@@ -62,8 +62,12 @@ public:
     void RemoveKey(const std::string& key);
     void ClearValues();
 
+    // Returns true only for a normal PSTG. A recovery artifact is reported
+    // separately so callers can retain the dirty session.
     bool SaveProject(const std::string& path);
     const std::string& GetLastProjectSaveError() const;
+    const ProjectSaveOutcome &GetLastProjectSaveOutcome() const { return lastProjectSaveOutcome; }
+    bool IsOpenedRecoveryProject() const { return openedRecoveryProject; }
     const ProjectSaveFailure &GetLastProjectSaveFailure() const { return lastProjectSaveFailure; }
     bool LoadProject(const std::string& path,
                      LoadProjectProgressCallback progressCallback = {});
@@ -194,6 +198,9 @@ private:
     SelectionState selectionState;
     HistoryManager historyManager;
     LayerVisibilityState layerVisibilityState;
+    bool WriteProject(const std::string &path, const std::string *recoveryIntendedPath);
+    ProjectSaveOutcome lastProjectSaveOutcome;
+    bool openedRecoveryProject = false;
     ProjectSaveFailure lastProjectSaveFailure;
     std::string lastProjectSaveError;
 

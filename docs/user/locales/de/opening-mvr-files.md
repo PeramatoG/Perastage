@@ -36,3 +36,18 @@ Importierte Werte von FixtureID, FixtureIDNumeric und UnitNumber bleiben bei unt
 Die [Einstellungen](preferences.md#mvr-import---export) bieten eine Kompatibilitätsoption für Traversengeometrie. In PSTG gespeicherte Projektsymbole werden weder nach MVR exportiert noch in GDTFs eingebettet.
 
 Der normale Export verwendet immer kanonisches MVR und entspricht bei gleichem Szenenzustand der `scene.mvr` im PSTG. Für eine alternative Datei aktivieren Sie **Kompatibilitätsexport für diese Datei verwenden** im Exportdialog und wählen die Darstellung. Die gespeicherte Voreinstellung schlägt diese Auswahl vor; sie aktiviert den Kompatibilitätsexport nicht automatisch. Direktes Geometry3D löst die Symbol/Symdef-Verweise der Traversen auf, ohne die Projektszene oder ihre Kennungen zu verändern.
+
+
+## Projektwiederherstellung
+
+Wenn das normale Speichern fehlschlägt, versucht Perastage, den aktuellen
+Arbeitsstand in einer separaten Datei `.recovery.pstg` zu sichern, und zeigt
+den vollständigen Pfad an. Die bisherige Projektdatei bleibt unverändert.
+Die Bearbeitungssitzung gilt weiterhin als ungespeichert. Öffnen Sie die
+angezeigte Datei über **Datei → Öffnen** und wählen Sie **Speichern unter**,
+um nach Behebung des Problems ein normales Projekt anzulegen. Suchen Sie
+fehlende Originalressourcen und stellen Sie deren Verknüpfungen wieder her.
+
+Wenn beim Speichern Szenenreparaturen gemeldet werden, öffnen Sie das
+gespeicherte Projekt erneut, um mit der reparierten Szene weiterzuarbeiten.
+Das Diagnoseprotokoll führt die Reparaturen auf.

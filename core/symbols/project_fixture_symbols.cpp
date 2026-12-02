@@ -216,7 +216,7 @@ std::string ProjectFixtureSymbolStore::ContentIdForDefinition(
 
 bool ProjectFixtureSymbolStore::CollectArchiveResources(
     const MvrScene &scene, std::vector<ProjectArchiveResource> &resources,
-    std::string &error) const {
+    std::string &error, bool recovery) const {
   Json index = {{"schema_version", kProjectFixtureSymbolSchemaVersion},
                 {"fixture_bindings", Json::object()}, {"definitions", Json::object()}};
   std::set<std::string> contentIds;
@@ -226,12 +226,16 @@ bool ProjectFixtureSymbolStore::CollectArchiveResources(
       continue;
     const std::string uuid = CanonicalizeUuid(fixture.uuid);
     const auto definition = definitions_.find(fixture.projectSymbolDefinitionId);
-    if (uuid.empty() || definition == definitions_.end() ||
-        !bundles_.contains(definition->second))
+    if (definition == definitions_.end() || !bundles_.contains(definition->second)) {
+      if (recovery)
+        continue;
       return Fail(error, "scene references a missing authoritative project definition");
-    if (index["fixture_bindings"].contains(uuid))
-      return Fail(error, "fixture UUID collision prevents durable symbol binding");
-    index["fixture_bindings"][uuid] = definition->first;
+    }
+    if (!recovery) {
+      if (uuid.empty() || index["fixture_bindings"].contains(uuid))
+        return Fail(error, "fixture UUID collision prevents durable symbol binding");
+      index["fixture_bindings"][uuid] = definition->first;
+    }
     index["definitions"][definition->first] = definition->second;
     contentIds.insert(definition->second);
   }

@@ -319,12 +319,12 @@ void MainWindow::ProcessDeferredStartupOpenPath() {
 void MainWindow::OnSave(wxCommandEvent &event) {
   CancelActiveSceneClipboardPlacement();
   diagnostics::DiagnosticLogger::Info("Project save requested.");
-  if (currentProjectPath.empty()) {
+  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  if (currentProjectPath.empty() || cfg.IsOpenedRecoveryProject()) {
     OnSaveAs(event);
     return;
   }
 
-  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   const auto result = project_save_ui::Run(*this, [&] {
     // Sync table edits inside the scope; exceptions also restore enabled windows.
     SyncSceneData();
@@ -332,7 +332,14 @@ void MainWindow::OnSave(wxCommandEvent &event) {
     return cfg.SaveProject(currentProjectPath);
   });
   if (!result.saved) {
-    const std::string reason = result.threw ? result.exceptionDetail : cfg.GetLastProjectSaveError();
+    const auto &outcome = cfg.GetLastProjectSaveOutcome();
+    std::string reason = result.threw ? result.exceptionDetail : cfg.GetLastProjectSaveError();
+    if (!result.threw && outcome.status == ProjectSaveStatus::RecoverySaved) {
+      project_save_ui::ShowRecovery(*this, outcome.recoveryPath, reason);
+      return;
+    }
+    if (!result.threw && !outcome.recoveryError.empty())
+      reason += "\n\n" + outcome.recoveryError;
     const auto message = project_save_ui::FailureMessage(result.threw
         ? ProjectSaveFailureKind::Unexpected : cfg.GetLastProjectSaveFailure().kind);
     diagnostics::DiagnosticLogger::Error(
@@ -345,6 +352,8 @@ void MainWindow::OnSave(wxCommandEvent &event) {
         "Project save completed: " +
         diagnostics::DiagnosticLogger::FileNameOnly(currentProjectPath));
     ProjectUtils::SaveLastProjectPath(currentProjectPath);
+    if (GetStatusBar() && cfg.GetLastProjectSaveOutcome().status == ProjectSaveStatus::SavedWithRepairs)
+      SetStatusText(_("Project saved with scene repairs. Reopen the saved project to use the repaired scene."), 0);
     if (consolePanel)
       consolePanel->AppendMessage("[INFO] Saved " +
                                   wxString::FromUTF8(currentProjectPath));
@@ -396,7 +405,14 @@ void MainWindow::OnSaveAs(wxCommandEvent &event) {
     return cfg.SaveProject(destinationPath);
   });
   if (!result.saved) {
-    const std::string reason = result.threw ? result.exceptionDetail : cfg.GetLastProjectSaveError();
+    const auto &outcome = cfg.GetLastProjectSaveOutcome();
+    std::string reason = result.threw ? result.exceptionDetail : cfg.GetLastProjectSaveError();
+    if (!result.threw && outcome.status == ProjectSaveStatus::RecoverySaved) {
+      project_save_ui::ShowRecovery(*this, outcome.recoveryPath, reason);
+      return;
+    }
+    if (!result.threw && !outcome.recoveryError.empty())
+      reason += "\n\n" + outcome.recoveryError;
     const auto message = project_save_ui::FailureMessage(result.threw
         ? ProjectSaveFailureKind::Unexpected : cfg.GetLastProjectSaveFailure().kind);
     diagnostics::DiagnosticLogger::Error(
@@ -411,6 +427,8 @@ void MainWindow::OnSaveAs(wxCommandEvent &event) {
         "Project save-as completed: " +
         diagnostics::DiagnosticLogger::FileNameOnly(currentProjectPath));
     ProjectUtils::SaveLastProjectPath(currentProjectPath);
+    if (GetStatusBar() && cfg.GetLastProjectSaveOutcome().status == ProjectSaveStatus::SavedWithRepairs)
+      SetStatusText(_("Project saved with scene repairs. Reopen the saved project to use the repaired scene."), 0);
     if (consolePanel)
       consolePanel->AppendMessage("[INFO] Saved " +
                                   wxString::FromUTF8(currentProjectPath));

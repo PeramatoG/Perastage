@@ -12,3 +12,10 @@ struct ProjectSaveFailure {
   std::string detail;
   std::string entry;
 };
+
+enum class ProjectSaveStatus { Failed, Saved, SavedWithRepairs, RecoverySaved };
+struct ProjectSaveOutcome {
+  ProjectSaveStatus status = ProjectSaveStatus::Failed;
+  std::string recoveryPath;
+  std::string recoveryError;
+};

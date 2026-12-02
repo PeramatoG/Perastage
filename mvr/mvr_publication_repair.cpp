@@ -6,6 +6,7 @@
 #include "mvr_source_structure_internal.h"
 #include "mvr_matrix_precision.h"
 #include "fixture_patch_service.h"
+#include "scene_grouping.h"
 #include "uuidutils.h"
 #include <algorithm>
 #include <cmath>
@@ -415,21 +416,27 @@ void RepairNative(MvrScene &scene, Findings &out) {
            before, MvrExportDiagnosticImpact::DataSubstituted);
     }
   }
+  // Check every ancestor against the same snapshot. Mutating a cycle one
+  // group at a time would make the repair depend on map iteration order.
+  std::map<std::string, std::pair<std::string, bool>> groupParents;
+  for (const auto &[id, group] : scene.groupObjects) {
+    Matrix inverse;
+    groupParents.emplace(id, std::pair{group.parentGroupUuid,
+        source_structure::Inverse(group.transform, inverse)});
+  }
   const auto detach = [&](auto &values, const char *type) {
     for (auto &[id, node] : values) {
       std::set<std::string> ancestors{id};
       auto parent = node.parentGroupUuid;
       bool invalid = false;
       while (!parent.empty()) {
-        Matrix inverse;
-        if (!scene.groupObjects.contains(parent) ||
-            !ancestors.insert(parent).second ||
-            !source_structure::Inverse(scene.groupObjects.at(parent).transform,
-                                       inverse)) {
+        const auto ancestor = groupParents.find(parent);
+        if (ancestor == groupParents.end() ||
+            !ancestors.insert(parent).second || !ancestor->second.second) {
           invalid = true;
           break;
         }
-        parent = scene.groupObjects.at(parent).parentGroupUuid;
+        parent = ancestor->second.first;
       }
       if (invalid) {
         Note(out, type, id, "parentGroupUuid",
@@ -474,6 +481,13 @@ void RepairNative(MvrScene &scene, Findings &out) {
     for (const auto &[uuid, type] : remaining)
       group.children.push_back({type, uuid});
   }
+  scene_grouping::SynchronizeGroupObjectLayerOwnership(
+      scene, [&](const GroupObjectChildRef &child, const std::string &before,
+                 const std::string &owner) {
+        Note(out, "GroupObject child", child.uuid, "Layer",
+             "Restored parent GroupObject layer ownership to " + owner, before,
+             MvrExportDiagnosticImpact::DataSubstituted);
+      });
   for (auto &[id, fixture] : scene.fixtures)
     if (!fixture.focus.empty()) {
       auto it = scene.sceneObjects.find(fixture.focus);

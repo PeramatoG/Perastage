@@ -1,7 +1,8 @@
 #include "scene_clipboard.h"
 
 #include "scene_node_operations.h"
-#include "uuidutils.h"
+#include "layer_identity.h"
+#include "organization/allocate_scene_uuid.h"
 
 #include <algorithm>
 #include <unordered_set>
@@ -42,6 +43,7 @@ void ResolveParent(MvrScene &scene, T &clone, MvrNodeType type,
     clone.hasLocalTransform = false;
     return;
   }
+  layerdomain::AssignLayer(scene, clone, parent->second.layerUuid);
   parent->second.children.push_back({type, clone.uuid});
   clone.transform = sourceWorld;
   scene_grouping::SetTargetWorldTransform(scene, {type, clone.uuid}, sourceWorld);
@@ -95,23 +97,13 @@ bool InsertClone(MvrScene &scene, const Item &item, const std::string &uuid,
   }, item.value);
 }
 
-// Reports whether an instance UUID is unused across every scene node namespace.
-bool IsInstanceUuidAvailable(const MvrScene &scene, const std::string &uuid) {
-  return !scene.fixtures.contains(uuid) && !scene.trusses.contains(uuid) &&
-         !scene.supports.contains(uuid) && !scene.sceneObjects.contains(uuid) &&
-         !scene.groupObjects.contains(uuid) && !scene.classes.contains(uuid) &&
-         !scene.symdefs.contains(uuid) && !scene.layers.contains(uuid) &&
-         !scene.positions.contains(uuid);
-}
-
 // Allocates a fresh UUID that cannot collide with the scene or current batch.
 std::string AllocateInstanceUuid(
     const MvrScene &scene, const std::unordered_set<std::string> &allocated) {
   constexpr int kMaximumAttempts = 128;
   for (int attempt = 0; attempt < kMaximumAttempts; ++attempt) {
-    const std::string candidate = GenerateUuid();
-    if (IsValidUuid(candidate) && IsInstanceUuidAvailable(scene, candidate) &&
-        !allocated.contains(candidate)) {
+    const std::string candidate = perastage::organization::AllocateSceneUuid(scene);
+    if (!candidate.empty() && !allocated.contains(candidate)) {
       return candidate;
     }
   }

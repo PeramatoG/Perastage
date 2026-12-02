@@ -2016,17 +2016,12 @@ void Viewer2DPanel::ConfirmContinuousPlacement() {
   cfg.PushUndoState(std::string("place ") + continuous_placement::ElementName(
                                                 m_placementSession.Type()));
   m_placementSession.RecordConfirmedUuid();
-  const std::string nextUuid =
-      wxString::Format(
-          "uuid_%lld",
-          static_cast<long long>(
-              std::chrono::steady_clock::now().time_since_epoch().count()))
-          .ToStdString();
-  if ((!continuous_placement::CloneElement(
-          cfg.GetScene(), m_placementSession.Type(),
-          m_placementSession.ProvisionalUuid(), nextUuid)) ||
-      nextUuid.empty()) {
-    CancelContinuousPlacement();
+  const std::string nextUuid = continuous_placement::CloneElement(
+      cfg.GetScene(), m_placementSession.Type(), m_placementSession.ProvisionalUuid());
+  if (nextUuid.empty()) {
+    CommitActiveMagnetSnap();
+    EndContinuousPlacementState();
+    RefreshContinuousPlacementViews();
     return;
   }
   continuous_placement::SetPositionMeters(

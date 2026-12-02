@@ -91,13 +91,12 @@ void EmptyGeometryEvidence(MvrScene &scene, const SceneObject &object) {
   node.uuid = object.uuid;
   node.kind =
       object.kind == SceneObjectKind::FocusPoint ? "FocusPoint" : "SceneObject";
-  node.parentUuid = object.parentGroupUuid;
+  node.parentUuid = object.parentGroupUuid.empty() ? object.layerUuid
+                                                   : object.parentGroupUuid;
   node.projectedParentUuid = object.parentGroupUuid;
   node.layerUuid = object.layerUuid;
   node.modeled = node.valid = node.geometryAuthority = true;
   node.authoredWorld = node.displayedWorld = object.transform;
-  node.localSource =
-      ParseCanonicalMatrix(MatrixUtils::FormatMatrix(object.localTransform));
   node.xml = "<" + node.kind + " uuid='" + object.uuid + "'><Geometries/></" +
              node.kind + ">";
   source->nodes.push_back(std::move(node));

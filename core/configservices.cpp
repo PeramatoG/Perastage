@@ -2,6 +2,9 @@
 #include "layer_identity.h"
 #include "configservices.h"
 #include "project_archive_publication.h"
+#include "project_archive_verification.h"
+#include "project_recovery.h"
+#include "uuidutils.h"
 #include "user_preferences_save.h"
 #include "filesystem_path_utils.h"
 #include "apppaths.h"
@@ -220,10 +223,7 @@ bool WriteZipBytes(wxZipOutputStream &zip, const std::string &entryName,
       return false;
     }
   }
-  const bool written = zip.CloseEntry();
-  if (written)
-    symbols::diagnostics::Count(symbols::diagnostics::Operation::ResourceWrite);
-  return written;
+  return zip.CloseEntry();
 }
 
 // Writes one owned payload to a temporary compatibility file.
@@ -847,7 +847,9 @@ bool ProjectSession::SaveProject(
 bool ProjectSession::SaveProject(
     const std::string &path, const SaveConfigToBufferFn &saveConfigToBuffer,
     const SaveSceneToBufferFn &saveSceneToBuffer,
-    const CollectArchiveResourcesFromSceneFn &collectResources) const {
+    const CollectArchiveResourcesFromSceneFn &collectResources, bool recovery) const {
+  const std::string configEntryName(recovery ? project_recovery::kConfigEntry : "config.json");
+  const std::string sceneEntryName(recovery ? project_recovery::kSceneEntry : "scene.mvr");
   lastSaveFailure = {};
   const auto fail = [this](const std::string &stage, const std::string &detail,
                           const std::string &entry = {},
@@ -878,9 +880,8 @@ bool ProjectSession::SaveProject(
 
   const auto stageStart = std::chrono::steady_clock::now();
   const fs::path targetPath = PathFromUtf8(path);
-  const fs::path tempPath = targetPath.string() + ".tmp";
-  std::error_code cleanupEc;
-  fs::remove(tempPath, cleanupEc);
+  auto tempPath = targetPath;
+  tempPath += ".tmp-" + GenerateUuid();
   struct TempArchiveCleanup {
     fs::path path;
     bool keep = false;
@@ -899,7 +900,7 @@ bool ProjectSession::SaveProject(
   auto &out = *output;
   if (!out.IsOk())
     return fail("OpenOutput", "could not open temporary project archive",
-                                 tempPath.string());
+                                 Utf8StringFromPath(tempPath));
   wxZipOutputStream zip(out);
 
   const auto configStart = std::chrono::steady_clock::now();
@@ -908,23 +909,8 @@ bool ProjectSession::SaveProject(
     return false;
   if (configBytes.empty())
     return fail("SerializeConfig", "config.json payload is empty");
-  auto *configEntry = new wxZipEntry("config.json");
-  configEntry->SetMethod(
-      SelectZipCompressionMethod("config.json", configBytes.size()));
-  if (!zip.PutNextEntry(configEntry))
-    return fail("WriteConfigEntry", "could not create ZIP entry",
-                "config.json");
-  if (!configBytes.empty()) {
-    zip.Write(configBytes.data(), configBytes.size());
-    if (!zip.IsOk()) {
-      zip.CloseEntry();
-      return fail("WriteConfigEntry", "could not write entry bytes",
-                  "config.json");
-    }
-  }
-  if (!zip.CloseEntry())
-    return fail("WriteConfigEntry", "could not close ZIP entry",
-                "config.json");
+  if (!WriteZipBytes(zip, configEntryName, configBytes))
+    return fail("WriteConfigEntry", "could not write ZIP entry", configEntryName);
   const auto configEnd = std::chrono::steady_clock::now();
 
   const auto sceneStart = std::chrono::steady_clock::now();
@@ -933,29 +919,14 @@ bool ProjectSession::SaveProject(
     return false;
   if (sceneBytes.empty())
     return fail("SerializeScene", "scene.mvr payload is empty");
-  auto *sceneEntry = new wxZipEntry("scene.mvr");
-  sceneEntry->SetMethod(
-      SelectZipCompressionMethod("scene.mvr", sceneBytes.size()));
-  if (!zip.PutNextEntry(sceneEntry))
-    return fail("WriteSceneEntry", "could not create ZIP entry",
-                "scene.mvr");
-  if (!sceneBytes.empty()) {
-    zip.Write(sceneBytes.data(), sceneBytes.size());
-    if (!zip.IsOk()) {
-      zip.CloseEntry();
-      return fail("WriteSceneEntry", "could not write entry bytes",
-                  "scene.mvr");
-    }
-  }
-  if (!zip.CloseEntry())
-    return fail("WriteSceneEntry", "could not close ZIP entry",
-                "scene.mvr");
+  if (!WriteZipBytes(zip, sceneEntryName, sceneBytes))
+    return fail("WriteSceneEntry", "could not write ZIP entry", sceneEntryName);
   const auto sceneEnd = std::chrono::steady_clock::now();
 
   const auto resourcesStart = std::chrono::steady_clock::now();
   std::vector<ArchiveResource> resourceEntries;
   std::string symbolError;
-  if (!fixtureSymbols.CollectArchiveResources(scene, resourceEntries, symbolError))
+  if (!fixtureSymbols.CollectArchiveResources(scene, resourceEntries, symbolError, recovery))
     return fail("CollectRequiredSymbols", symbolError);
   if (collectResources) {
     std::string resourceError;
@@ -977,7 +948,8 @@ bool ProjectSession::SaveProject(
     }
   }
   std::unordered_set<std::string> writtenResourceNames = {
-      "config.json", "scene.mvr"};
+      configEntryName, sceneEntryName};
+  project_archive::RequiredEntries required{{configEntryName, &configBytes}, {sceneEntryName, &sceneBytes}};
   for (const auto &resource : resourceEntries) {
     const std::string resourceIdentity = ToLowerCopy(resource.entryName);
     if (!writtenResourceNames.insert(resourceIdentity).second) {
@@ -1000,6 +972,10 @@ bool ProjectSession::SaveProject(
       Logger::Instance().Log(Logger::Level::Warn,
                              "Skipping optional project resource '" +
                                  resource.entryName + "' because it could not be written.");
+    } else {
+      symbols::diagnostics::Count(symbols::diagnostics::Operation::ResourceWrite);
+      if (resource.required)
+        required.emplace(resource.entryName, &resource.bytes);
     }
   }
   const auto resourcesEnd = std::chrono::steady_clock::now();
@@ -1007,12 +983,14 @@ bool ProjectSession::SaveProject(
   const auto finalizeStart = std::chrono::steady_clock::now();
   if (!zip.Close())
     return fail("FinalizeArchive", "could not close project ZIP",
-                                 tempPath.string());
+                                 Utf8StringFromPath(tempPath));
   if (!out.Close())
-    return fail("FinalizeArchive", "could not flush and close project archive", tempPath.string());
+    return fail("FinalizeArchive", "could not flush and close project archive", Utf8StringFromPath(tempPath));
+  if (!project_archive::Verify(tempPath, std::move(required)))
+    return fail("VerifyArchive", "staged project archive could not be read back", Utf8StringFromPath(tempPath));
   std::string publicationError;
   if (!project_archive::Publish(tempPath, targetPath, publicationError))
-    return fail("FinalizeArchive", publicationError, targetPath.string());
+    return fail("FinalizeArchive", publicationError, Utf8StringFromPath(targetPath));
   tempCleanup.keep = true;
   const auto finalizeEnd = std::chrono::steady_clock::now();
   std::error_code sizeError;
@@ -1187,10 +1165,18 @@ bool ProjectSession::LoadProject(const std::string &path,
   while ((entry.reset(zip.GetNextEntry())), entry) {
     if (entry->IsDir())
       continue;
-    std::string baseName =
-        ToLowerCopy(fs::path(entry->GetName().ToStdString()).filename().string());
-    if (baseName != "config.json" && baseName != "scene.mvr") {
-      const std::string entryName = fs::path(entry->GetName().ToStdString()).generic_string();
+    const auto entryName = entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8);
+    const auto baseName = ToLowerCopy(entryName.substr(entryName.find_last_of('/') + 1));
+    const bool recoveryScene = entryName == project_recovery::kSceneEntry;
+    const bool projectConfig = baseName == "config.json" || entryName == project_recovery::kConfigEntry;
+    if (!projectConfig && baseName != "scene.mvr" && !recoveryScene) {
+      if (entryName.starts_with(project_recovery::kAssetRoot)) {
+        const auto relative = entryName.substr(project_recovery::kAssetRoot.size());
+        const auto asset = PathUtils::ResolveSceneResourcePath(
+            relative, resourceDir / "recovery" / "assets");
+        if (asset.empty() || !ExtractCurrentZipEntry(zip, asset))
+          return false;
+      }
       if (baseName == "generalscenedescription.xml")
         hasMvrSceneXml = true;
       if (IsLayoutImageResourceEntry(entryName) &&
@@ -1258,8 +1244,11 @@ bool ProjectSession::LoadProject(const std::string &path,
     }
 
     std::array<char, 64 * 1024> payloadBuffer{};
-    if (baseName == "config.json") {
-      configPayload.logicalName = "config.json";
+    if (projectConfig) {
+      if (!configPayload.logicalName.empty())
+        return false;
+      configPayload.logicalName = entryName == project_recovery::kConfigEntry
+                                      ? entryName : "config.json";
       configPayload.resourceRoot = Utf8StringFromPath(resourceDir);
       while (true) {
         zip.Read(payloadBuffer.data(), payloadBuffer.size());
@@ -1271,7 +1260,10 @@ bool ProjectSession::LoadProject(const std::string &path,
                                    payloadBuffer.begin() + count);
       }
     } else {
-      scenePayload.logicalName = "scene.mvr";
+      if (!scenePayload.logicalName.empty())
+        return false;
+      scenePayload.logicalName = recoveryScene ? entryName : "scene.mvr";
+      scenePayload.resourceRoot = Utf8StringFromPath(resourceDir);
       std::ofstream spill;
       while (true) {
         zip.Read(payloadBuffer.data(), payloadBuffer.size());
@@ -1288,7 +1280,7 @@ bool ProjectSession::LoadProject(const std::string &path,
             spill.write(reinterpret_cast<const char *>(scenePayload.bytes.data()),
                         scenePayload.bytes.size());
           scenePayload.bytes.clear();
-          scenePayload.spillPath = spillPath.string();
+          scenePayload.spillPath = Utf8StringFromPath(spillPath);
         }
         if (spill.is_open())
           spill.write(payloadBuffer.data(), count);
@@ -1343,6 +1335,10 @@ bool ProjectSession::LoadProject(const std::string &path,
     Logger::Instance().Log(Logger::Level::Error, symbolLoadError);
     return false;
   }
+  const bool recovery = scenePayload.logicalName == project_recovery::kSceneEntry;
+  if (recovery != (configPayload.logicalName == project_recovery::kConfigEntry) ||
+      (recovery && configPayload.bytes.empty()))
+    return false;
   bool ok = true;
   if (!scenePayload.bytes.empty() || !scenePayload.spillPath.empty()) {
     reportProgress("Importing project scene...");
@@ -1382,12 +1378,12 @@ bool ProjectSession::LoadProject(const std::string &path,
             std::chrono::steady_clock::now() - archiveStartedAt)
             .count();
   }
-  if (ok && !restoredSymbols.RestoreFixtureBindings(scene, symbolLoadError)) {
+  if (ok && !recovery && !restoredSymbols.RestoreFixtureBindings(scene, symbolLoadError)) {
     Logger::Instance().Log(Logger::Level::Error, symbolLoadError);
     return false;
   }
   if (ok) {
-    if (!restoredSymbols.AppendReferencedResourceFingerprints(
+    if (!recovery && !restoredSymbols.AppendReferencedResourceFingerprints(
             scene, layoutResourceFingerprints, symbolLoadError,
             &loadedArchiveResources)) {
       Logger::Instance().Log(Logger::Level::Error, symbolLoadError);
@@ -1396,7 +1392,7 @@ bool ProjectSession::LoadProject(const std::string &path,
     loadedCacheValidationContext.packagedLayoutResourceFingerprint =
         project_cache::AggregateNamedPayloadFingerprints(
             std::move(layoutResourceFingerprints));
-    loadedCacheValidationContext.packagedLayoutResourcesCovered = true;
+    loadedCacheValidationContext.packagedLayoutResourcesCovered = !recovery;
     fixtureSymbols = std::move(restoredSymbols);
   }
   return finishLoad(ok);

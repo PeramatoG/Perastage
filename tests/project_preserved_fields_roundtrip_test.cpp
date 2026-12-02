@@ -26,6 +26,7 @@
 
 namespace fs = std::filesystem;
 int RunSymbolCollisionRegression(int argc, char **argv);
+int RunProjectIntegrityRecoveryCases();
 static std::string Read(const fs::path &path) {
   std::ifstream in(path, std::ios::binary);
   return {std::istreambuf_iterator<char>(in), {}};
@@ -40,6 +41,8 @@ int main(int argc, char **argv) {
   if (argc > 1 && std::string(argv[1]).starts_with("--symbol-"))
     return RunSymbolCollisionRegression(argc, argv);
   const std::string mode = argc > 1 ? argv[1] : "";
+  if (mode == "--integrity-recovery")
+    return RunProjectIntegrityRecoveryCases();
   const bool publication = mode.starts_with("--publication-");
   const auto publicationCase = publication ? mode.substr(14) : std::string{};
   const bool anomaly = mode.starts_with("--anomalies");

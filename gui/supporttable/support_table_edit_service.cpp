@@ -257,7 +257,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, const Request &request) {
     }
     const Matrix requestedWorldTransform = next.transform;
     next.transform = old.transform;
-    layerdomain::CommitLayerEdit(scene, next);
+    layerdomain::CommitLayerEdit(scene, next, old.layerUuid);
     it->second = next;
     if (transformChanged)
       scene_node_operations::ApplyExactWorldTransform(

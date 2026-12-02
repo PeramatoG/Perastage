@@ -23,6 +23,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -57,7 +58,11 @@ struct SelectionFeedback {
 };
 
 // Synchronizes GroupObject children to the layer owned by their parent group.
-std::size_t SynchronizeGroupObjectLayerOwnership(MvrScene &scene);
+using GroupLayerRepair = std::function<void(const GroupObjectChildRef &child,
+                                           const std::string &previousLayer,
+                                           const std::string &owningLayer)>;
+std::size_t SynchronizeGroupObjectLayerOwnership(
+    MvrScene &scene, const GroupLayerRepair &onRepair = {});
 
 // Creates one MVR-compatible GroupObject from the selected scene entities.
 OperationResult GroupSelection(MvrScene &scene,

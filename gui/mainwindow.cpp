@@ -838,7 +838,8 @@ bool MainWindow::LoadProjectFromPath(const std::string &path,
   if (viewport2DPanel)
     viewport2DPanel->PrepareForSceneReplacement();
 
-  if (!GetDefaultGuiConfigServices().LegacyConfigManager().LoadProject(
+  auto &loadedConfig = GetDefaultGuiConfigServices().LegacyConfigManager();
+  if (!loadedConfig.LoadProject(
           path, [&](const std::string &stage, int completed, int total) {
             reportProjectLoadProgress(wxString::FromUTF8(stage), false,
                                       completed, total);
@@ -881,8 +882,8 @@ bool MainWindow::LoadProjectFromPath(const std::string &path,
             .LegacyConfigManager()
             .GetLoadedProjectCacheValidationContext());
   }
-  viewer2d::ReconcileFixtureLabelOverridesWithScene(
-      GetDefaultGuiConfigServices().LegacyConfigManager());
+  if (!loadedConfig.IsOpenedRecoveryProject())
+    viewer2d::ReconcileFixtureLabelOverridesWithScene(loadedConfig);
 
   loadProfiler.BeginPhase("scene_setup");
   reportProjectLoadProgress(_("Building scene..."), true);
@@ -983,10 +984,10 @@ bool MainWindow::LoadProjectFromPath(const std::string &path,
   RefreshSummary();
   reportProjectLoadProgress(_("Refreshing rigging..."), true);
   RefreshRigging();
-  ConfigManager &loadedConfig =
-      GetDefaultGuiConfigServices().LegacyConfigManager();
-  loadedConfig.MarkSaved();
-  ConsolidateLoadedProjectGdtfs(loadedConfig);
+  if (!loadedConfig.IsOpenedRecoveryProject()) {
+    loadedConfig.MarkSaved();
+    ConsolidateLoadedProjectGdtfs(loadedConfig);
+  }
   loadProfiler.EndPhase();
   loadProfiler.BeginPhase("finalize_project_load");
   reportProjectLoadProgress(_("Updating window title..."), true);
@@ -1008,6 +1009,8 @@ bool MainWindow::LoadProjectFromPath(const std::string &path,
   reportProjectLoadProgress(_("Finalizing project load..."), false,
                             projectLoadProgressStep,
                             kProjectLoadProgressSteps, true);
+  if (loadedConfig.IsOpenedRecoveryProject() && GetStatusBar())
+    SetStatusText(_("Recovery project opened. Use Save As to create a normal project."), 0);
   projectLoadProgressDialog.reset();
   if (showBlockingLoadUi)
     projectLoadDisabler.reset();

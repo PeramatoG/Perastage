@@ -2,6 +2,7 @@
 
 #include "mvrscene.h"
 #include "scene_parent_transform.h"
+#include <algorithm>
 #include <unordered_set>
 
 namespace layerdomain {
@@ -46,11 +47,23 @@ void AssignLayer(MvrScene &scene, Object &object, const std::string &reference) 
 }
 
 template <typename Object>
-void CommitLayerEdit(MvrScene &scene, Object &object) {
+void CommitLayerEdit(MvrScene &scene, Object &object,
+                     const std::string &previousLayer) {
   if (object.layerUuid.empty()) {
     AssignLayer(scene, object, object.layer);
     RefreshLayerLabels(scene);
   }
+  if (object.layerUuid == previousLayer)
+    return;
+  if (const auto parent = scene.groupObjects.find(object.parentGroupUuid);
+      parent != scene.groupObjects.end()) {
+    std::erase_if(parent->second.children, [&](const auto &child) {
+      return child.uuid == object.uuid;
+    });
+  }
+  // An explicit move in the table keeps the requested layer and world pose.
+  object.parentGroupUuid.clear();
+  scene_parent_transform::SynchronizeRootLocal(scene, object);
 }
 
 } // namespace layerdomain

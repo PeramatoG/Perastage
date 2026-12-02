@@ -3024,14 +3024,13 @@ void Viewer3DPanel::ConfirmContinuousPlacement()
                       continuous_placement::ElementName(
                           m_continuousPlacementSession.Type()));
     m_continuousPlacementSession.RecordConfirmed();
-    const std::string nextUuid = wxString::Format("uuid_%lld", static_cast<long long>(
-            std::chrono::steady_clock::now().time_since_epoch().count()))
-            .ToStdString();
-    if ((!continuous_placement::CloneElement(
-            cfg.GetScene(), m_continuousPlacementSession.Type(),
-            m_continuousPlacementSession.Uuid(), nextUuid)) || nextUuid.empty()) {
-        CancelContinuousPlacement();
-        return;
+    const std::string nextUuid = continuous_placement::CloneElement(
+        cfg.GetScene(), m_continuousPlacementSession.Type(), m_continuousPlacementSession.Uuid());
+    if (nextUuid.empty()) {
+      CommitActiveMagnetSnap();
+      EndContinuousPlacementState(true);
+      RefreshContinuousPlacementViews();
+      return;
     }
     continuous_placement::SetPositionMeters(
         cfg.GetScene(), m_continuousPlacementSession.Type(), nextUuid, nextRawPosition);

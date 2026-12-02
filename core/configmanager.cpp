@@ -32,6 +32,9 @@
 #include "mvrexporter.h"
 #include "mvrimporter.h"
 #include "project_fixture_identity.h"
+#include "project_recovery.h"
+#include "apppaths.h"
+#include "filesystem_path_utils.h"
 #include "fixture_power_project_metadata.h"
 #include "selection_movement_settings.h"
 #include "uuidutils.h"
@@ -638,28 +641,92 @@ void ConfigManager::SetProjectArchiveResourceProvider(
 
 // Saves the current project state as a packaged archive with config, scene content, and used resources.
 bool ConfigManager::SaveProject(const std::string &path) {
-  const auto beforePreferences = preferencesStore;
-  const auto beforeScene = GetScene();
-  const auto beforeSymbols = GetProjectFixtureSymbols();
-  const auto beforeResources = layouts::LayoutImageResourceRegistry::Get();
-  const auto beforeLayouts = layouts::LayoutManager::Get();
+  lastProjectSaveError.clear();
+  lastProjectSaveFailure = {};
+  lastProjectSaveOutcome = {};
+  try {
+    if (WriteProject(path, nullptr)) {
+      if (lastProjectSaveOutcome.status == ProjectSaveStatus::Failed)
+        lastProjectSaveOutcome.status = ProjectSaveStatus::Saved;
+      openedRecoveryProject = false;
+      return true;
+    }
+  } catch (const std::exception &error) {
+    lastProjectSaveFailure = {ProjectSaveFailureKind::Unexpected, "SaveProject",
+                              error.what(), {}};
+  } catch (...) {
+    lastProjectSaveFailure = {ProjectSaveFailureKind::Unexpected, "SaveProject",
+                              "Unknown error during project save.", {}};
+  }
+  if (lastProjectSaveError.empty())
+    lastProjectSaveError = lastProjectSaveFailure.stage + ": " +
+                           lastProjectSaveFailure.detail;
+
+  const auto canonicalFailure = lastProjectSaveFailure;
+  const auto canonicalError = lastProjectSaveError;
+  lastProjectSaveOutcome = {};
+  const auto attemptRecovery = [&](const std::filesystem::path &directory,
+                                   const std::filesystem::path &stem) {
+    std::string recoveryPath;
+    try {
+      auto name = stem;
+      name += "-" + GenerateUuid() + ".recovery.pstg";
+      recoveryPath = PathUtils::PathToUtf8(std::filesystem::absolute(directory / name));
+      lastProjectSaveFailure = {};
+      lastProjectSaveError = canonicalError;
+      if (WriteProject(recoveryPath, &path)) {
+        lastProjectSaveOutcome = {ProjectSaveStatus::RecoverySaved, recoveryPath, {}};
+        Logger::Instance().Log(Logger::Level::Warn, "Project recovery saved: " + recoveryPath);
+        return true;
+      }
+      lastProjectSaveOutcome.recoveryError += recoveryPath + ": " +
+          lastProjectSaveFailure.stage + " " + lastProjectSaveFailure.detail + "\n";
+    } catch (const std::exception &error) {
+      lastProjectSaveOutcome.recoveryError += recoveryPath + ": " + error.what() + "\n";
+    } catch (...) {
+      lastProjectSaveOutcome.recoveryError += "Unknown error during project recovery.\n";
+    }
+    return false;
+  };
+  try {
+    const auto target = PathUtils::PathFromUtf8(path);
+    if (!attemptRecovery(target.parent_path(), target.stem())) {
+      const auto fallback = AppPaths::GetUserDataDir() / "recovery";
+      const auto tempFallback = AppPaths::GetUserDataTempFallbackDir() / "recovery";
+      if ((!AppPaths::EnsureDirectory(fallback) || !attemptRecovery(fallback, "project")) &&
+          AppPaths::EnsureDirectory(tempFallback))
+        attemptRecovery(tempFallback, "project");
+    }
+  } catch (const std::exception &error) {
+    lastProjectSaveOutcome.recoveryError += error.what();
+  }
+  lastProjectSaveFailure = canonicalFailure;
+  lastProjectSaveError = canonicalError;
+  return false;
+}
+
+bool ConfigManager::WriteProject(const std::string &path,
+                                 const std::string *recoveryIntendedPath) {
+  auto beforePreferences = preferencesStore;
+  auto beforeScene = GetScene();
+  auto beforeSymbols = GetProjectFixtureSymbols();
+  auto beforeResources = layouts::LayoutImageResourceRegistry::Get();
+  auto beforeLayouts = layouts::LayoutManager::Get();
   const auto beforeDirty = CaptureDirtyState();
   struct Rollback {
     std::function<void()> restore;
     bool committed = false;
     ~Rollback() { if (!committed) restore(); }
   } rollback{[&] {
-    preferencesStore = beforePreferences;
-    GetScene() = beforeScene;
-    GetProjectFixtureSymbols() = beforeSymbols;
-    layouts::LayoutManager::Get() = beforeLayouts;
-    layouts::LayoutImageResourceRegistry::Get() = beforeResources;
+    preferencesStore = std::move(beforePreferences);
+    GetScene() = std::move(beforeScene);
+    GetProjectFixtureSymbols() = std::move(beforeSymbols);
+    layouts::LayoutManager::Get() = std::move(beforeLayouts);
+    layouts::LayoutImageResourceRegistry::Get() = std::move(beforeResources);
     RestoreDirtyState(beforeDirty);
   }};
   RevisionGuard preparationGuard(*this);
-  lastProjectSaveError.clear();
-  lastProjectSaveFailure = {};
-  if (!symbols::MaterializeLegacyFixtureSymbols(GetScene(),
+  if (!recoveryIntendedPath && !symbols::MaterializeLegacyFixtureSymbols(GetScene(),
           GetProjectFixtureSymbols(), ProjectUtils::GetDefaultLibraryPath("fixtures"),
           lastProjectSaveError)) {
     lastProjectSaveFailure = {ProjectSaveFailureKind::Resource, "MaterializeFixtureSymbols",
@@ -673,8 +740,9 @@ bool ConfigManager::SaveProject(const std::string &path) {
            SerializeHiddenLayerChecks(GetHiddenLayers()));
   SetValue(kHiddenFixtureTypesConfigKey,
            SerializeStringSet(GetHiddenFixtureTypes()));
+  std::vector<ProjectArchiveResource> recoveredAssets;
   bool ok = projectSession.SaveProject(
-      path, [this](std::vector<uint8_t> &configBytes) {
+      path, [this, recoveryIntendedPath](std::vector<uint8_t> &configBytes) {
         UserPreferencesStore serializationSnapshot = preferencesStore;
         serializationSnapshot.RemoveKey("ui_layout_mode_perspective");
         serializationSnapshot.RemoveKey("ui_layout_properties_visible");
@@ -684,20 +752,22 @@ bool ConfigManager::SaveProject(const std::string &path) {
           serializationSnapshot.SetValue("layout_perspective",
                                          WithoutLayoutPropertiesPane(std::move(*perspective)));
         serializationSnapshot.SetValue(fixture_power::kProjectKey, fixture_power::SerializeOverrides(GetScene()));
-        const auto normalization =
-            project_identity::NormalizeFixtureLabelOverrides(
-                serializationSnapshot.GetValue(
-                    project_identity::kFixtureLabelOverridesConfigKey),
-                project_identity::CollectRecoverableFixtureUuids(GetScene()));
-        if (normalization.serializedOverrides) {
-          serializationSnapshot.SetValue(
-              project_identity::kFixtureLabelOverridesConfigKey,
-              *normalization.serializedOverrides);
-        } else {
-          serializationSnapshot.RemoveKey(
-              project_identity::kFixtureLabelOverridesConfigKey);
+        if (!recoveryIntendedPath) {
+          const auto normalization =
+              project_identity::NormalizeFixtureLabelOverrides(
+                  serializationSnapshot.GetValue(
+                      project_identity::kFixtureLabelOverridesConfigKey),
+                  project_identity::CollectRecoverableFixtureUuids(GetScene()));
+          if (normalization.serializedOverrides) {
+            serializationSnapshot.SetValue(
+                project_identity::kFixtureLabelOverridesConfigKey,
+                *normalization.serializedOverrides);
+          } else {
+            serializationSnapshot.RemoveKey(
+                project_identity::kFixtureLabelOverridesConfigKey);
+          }
+          LogFixtureMetadataNormalization("Project save", normalization);
         }
-        LogFixtureMetadataNormalization("Project save", normalization);
         std::ostringstream configOut;
         if (!serializationSnapshot.SaveToStream(configOut))
           return false;
@@ -705,7 +775,21 @@ bool ConfigManager::SaveProject(const std::string &path) {
         configBytes.assign(serializedConfig.begin(), serializedConfig.end());
         return true;
       },
-      [this](std::vector<uint8_t> &sceneBytes) {
+      [this, recoveryIntendedPath, &recoveredAssets](std::vector<uint8_t> &sceneBytes) {
+        if (recoveryIntendedPath) {
+          project_recovery::Snapshot snapshot{*recoveryIntendedPath, CaptureDirtyState().revision,
+                                              lastProjectSaveError, GetScene(), {}, {}};
+          project_recovery::CollectAssets(snapshot, recoveredAssets);
+          sceneBytes = project_recovery::Encode(snapshot);
+          project_recovery::Snapshot decoded;
+          std::string error;
+          if (!project_recovery::Decode(sceneBytes, decoded, error)) {
+            lastProjectSaveFailure = {ProjectSaveFailureKind::Serialization,
+                                      "VerifyRecoveryScene", error, {}};
+            return false;
+          }
+          return true;
+        }
         const auto sceneExportStart = std::chrono::steady_clock::now();
         MvrExporter exporter;
         const bool exported =
@@ -718,6 +802,13 @@ bool ConfigManager::SaveProject(const std::string &path) {
                                    sceneExportEnd - sceneExportStart)
                                    .count()) +
                 " scene_bytes=" + std::to_string(sceneBytes.size()));
+        if (exported && std::ranges::any_of(exporter.GetExportDiagnostics(), [](const auto &finding) {
+              return finding.code == MvrExportDiagnosticCode::TransformRepaired ||
+                     finding.impact == MvrExportDiagnosticImpact::IdentityChanged ||
+                     finding.impact == MvrExportDiagnosticImpact::DataSubstituted ||
+                     finding.impact == MvrExportDiagnosticImpact::DataOmitted;
+            }))
+          lastProjectSaveOutcome.status = ProjectSaveStatus::SavedWithRepairs;
         if (!exported) {
           Logger::Instance().Log(Logger::Level::Error,
                                  "Project save scene MVR serialization failed.");
@@ -749,10 +840,16 @@ bool ConfigManager::SaveProject(const std::string &path) {
         }
         return exported;
       },
-      [this](
+      [this, recoveryIntendedPath, &recoveredAssets](
           const std::vector<std::uint8_t> &sceneBytes,
           std::vector<ProjectSession::ArchiveResource> &resources,
           std::string &errorMessage) {
+        if (recoveryIntendedPath) {
+          resources = std::move(recoveredAssets);
+          for (const auto &entry : layouts::LayoutImageResourceRegistry::Get().UsedResources())
+            resources.push_back({entry.archivePath, entry.bytes, true});
+          return true;
+        }
         project_cache::ValidationContext validationContext;
         validationContext.scenePackageFingerprint =
             project_cache::FingerprintBytes(sceneBytes.data(),
@@ -762,7 +859,7 @@ bool ConfigManager::SaveProject(const std::string &path) {
             renderingResourceFingerprints;
         for (const auto &entry :
              layouts::LayoutImageResourceRegistry::Get().UsedResources()) {
-          resources.push_back({entry.archivePath, entry.bytes});
+          resources.push_back({entry.archivePath, entry.bytes, true});
           renderingResourceFingerprints.push_back(
               {std::filesystem::path(entry.archivePath).generic_string(),
                project_cache::FingerprintBytes(entry.bytes.data(),
@@ -794,12 +891,12 @@ bool ConfigManager::SaveProject(const std::string &path) {
           }
         }
         return true;
-      });
-  if (ok) {
+      }, recoveryIntendedPath != nullptr);
+  if (ok && !recoveryIntendedPath) {
     projectSession.GetFixtureSymbols().PruneUnreferenced(GetScene());
     projectSession.MarkSaved();
     rollback.committed = true;
-  } else {
+  } else if (!ok) {
     if (lastProjectSaveFailure.kind == ProjectSaveFailureKind::None)
       lastProjectSaveFailure = projectSession.GetLastSaveFailure();
     lastProjectSaveError = lastProjectSaveFailure.stage + ": " + lastProjectSaveFailure.detail;
@@ -834,6 +931,7 @@ bool ConfigManager::LoadProject(const std::string &path,
     RestoreUserInteractionPreferences(*this, userInteractionPreferences);
   };
 
+  bool recovered = false;
   bool ok = projectSession.LoadProject(
       path, [this](const ProjectSession::ProjectConfigPayload &config) {
         const bool loaded = LoadFromBuffer(config.bytes);
@@ -842,7 +940,30 @@ bool ConfigManager::LoadProject(const std::string &path,
         }
         return loaded;
       },
-      [progressCallback](const ProjectSession::ProjectScenePayload &scene) {
+      [this, progressCallback, &recovered](const ProjectSession::ProjectScenePayload &scene) {
+        if (scene.logicalName == project_recovery::kSceneEntry) {
+          std::vector<std::uint8_t> spill;
+          if (!scene.IsMemoryBacked()) {
+            std::ifstream input(PathUtils::PathFromUtf8(scene.spillPath), std::ios::binary);
+            if (!input)
+              return false;
+            spill.assign(std::istreambuf_iterator<char>{input}, {});
+          }
+          project_recovery::Snapshot snapshot;
+          std::string error;
+          if (!project_recovery::Decode(scene.IsMemoryBacked() ? scene.bytes : spill,
+                                        snapshot, error)) {
+            Logger::Instance().Log(Logger::Level::Error, "Project recovery could not be opened: " + error);
+            return false;
+          }
+          project_recovery::RebindAssets(snapshot, scene.resourceRoot);
+          Logger::Instance().Log(Logger::Level::Warn,
+              "Opened recovery for " + snapshot.intendedPath +
+              ", revision " + std::to_string(snapshot.revision) + ": " + snapshot.saveFailure);
+          GetScene() = std::move(snapshot.scene);
+          recovered = true;
+          return true;
+        }
         MvrImportOptions options;
         options.promptConflicts = false;
         options.applyDictionary = false;
@@ -878,22 +999,25 @@ bool ConfigManager::LoadProject(const std::string &path,
       });
 
   if (ok) {
+    openedRecoveryProject = recovered;
     ++sceneEpoch;
-    fixture_power::RestoreOverrides(GetScene(), GetValue(fixture_power::kProjectKey).value_or("{}"));
-    const auto normalization =
-        project_identity::NormalizeFixtureLabelOverrides(
-            GetValue(project_identity::kFixtureLabelOverridesConfigKey),
-            project_identity::CollectRecoverableFixtureUuids(GetScene()));
-    if (normalization.changed) {
-      RevisionGuard guard(*this);
-      if (normalization.serializedOverrides) {
-        SetValue(project_identity::kFixtureLabelOverridesConfigKey,
-                 *normalization.serializedOverrides);
-      } else {
-        RemoveKey(project_identity::kFixtureLabelOverridesConfigKey);
+    if (!recovered) {
+      fixture_power::RestoreOverrides(GetScene(), GetValue(fixture_power::kProjectKey).value_or("{}"));
+      const auto normalization =
+          project_identity::NormalizeFixtureLabelOverrides(
+              GetValue(project_identity::kFixtureLabelOverridesConfigKey),
+              project_identity::CollectRecoverableFixtureUuids(GetScene()));
+      if (normalization.changed) {
+        RevisionGuard guard(*this);
+        if (normalization.serializedOverrides) {
+          SetValue(project_identity::kFixtureLabelOverridesConfigKey,
+                   *normalization.serializedOverrides);
+        } else {
+          RemoveKey(project_identity::kFixtureLabelOverridesConfigKey);
+        }
       }
+      LogFixtureMetadataNormalization("Project load", normalization);
     }
-    LogFixtureMetadataNormalization("Project load", normalization);
     SetHiddenLayers(
         DeserializeHiddenLayerChecks(GetValue(kHiddenLayersConfigKey)));
     SetCurrentLayer(GetValue(kCurrentLayerConfigKey).value_or(
@@ -904,6 +1028,8 @@ bool ConfigManager::LoadProject(const std::string &path,
     ClearHistory();
     selectionState.Clear();
     projectSession.ResetDirty();
+    if (recovered)
+      projectSession.Touch();
   }
   if (!ok) {
     projectSession.GetScene() = previousScene;
@@ -947,6 +1073,8 @@ void ConfigManager::SetStartupMetrics(
 // Resets configuration and scene state for a fresh project.
 void ConfigManager::Reset() {
   ++sceneEpoch;
+  openedRecoveryProject = false;
+  lastProjectSaveOutcome = {};
   RevisionGuard guard(*this);
   const auto layoutWorkspace = GetValue("ui_layout_mode_perspective");
   const auto layoutProperties = GetValue("ui_layout_properties_visible");

@@ -115,7 +115,7 @@ include(${CMAKE_SOURCE_DIR}/cmake/PerastageGitBashResolver.cmake)
 
 add_library(perastage_test_no_dialog OBJECT windows_no_dialog_runtime.cpp)
 link_libraries($<TARGET_OBJECTS:perastage_test_no_dialog>)
-link_libraries(perastage_project_archive_publication)
+link_libraries(perastage_project_archive_publication perastage_project_recovery)
 
 function(set_perastage_test_labels test_name)
     set(options)
@@ -2194,6 +2194,10 @@ target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE
     ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2 perastage_mvr_read
     perastage_mvr_import_application_read perastage_inspection_validation
     perastage_layer_validation)
+target_sources(project_preserved_fields_roundtrip_test PRIVATE project_integrity_recovery_cases.cpp)
+add_test(NAME ProjectIntegrityRecovery COMMAND project_preserved_fields_roundtrip_test --integrity-recovery)
+set_library_env(ProjectIntegrityRecovery)
+set_perastage_test_labels(ProjectIntegrityRecovery LAYER standard-strict DOMAINS mvr project)
 add_test(NAME ProjectPreservedFieldsRoundtrip COMMAND project_preserved_fields_roundtrip_test)
 add_test(NAME MvrSymbolCollisionLifecycle COMMAND project_preserved_fields_roundtrip_test --symbol-collisions)
 add_test(NAME MvrSymbolInvalidIsolation COMMAND project_preserved_fields_roundtrip_test --symbol-invalid)
@@ -3358,6 +3362,7 @@ add_executable(continuous_placement_scene_test
                ../models/continuous_placement_state.cpp)
 target_include_directories(continuous_placement_scene_test PRIVATE
                            ../models)
+target_link_libraries(continuous_placement_scene_test PRIVATE perastage_mvr_core_support)
 add_test(NAME ContinuousPlacementScene COMMAND continuous_placement_scene_test)
 
 add_executable(viewer2d_render_frame_plan_test
@@ -4881,6 +4886,8 @@ if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN AND PERASTAGE_PDFTOPPM)
 endif()
 set_perastage_test_labels(ProjectSaveUi LAYER unit DOMAINS project gui)
 add_bash_policy_test(ProjectSaveUiBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_project_save_ui_boundary.sh LABELS "project;gui;architecture")
+add_bash_policy_test(ProjectRecoveryBoundary
+    ${CMAKE_CURRENT_SOURCE_DIR}/check_project_recovery_boundary.sh LABELS "project;mvr;architecture")
 
 # GTK exposes the native custom controls as wxWindows for this interaction test.
 if(UNIX AND NOT APPLE)

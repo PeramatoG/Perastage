@@ -1,6 +1,12 @@
 #include "continuous_placement_scene.h"
 
 #include "mvrscene.h"
+#include "layer_identity.h"
+#include "organization/allocate_scene_uuid.h"
+#include "scene_grouping.h"
+
+#include <algorithm>
+#include <limits>
 
 #include <utility>
 
@@ -24,72 +30,82 @@ bool Contains(const MvrScene &scene, ContinuousPlacementType type,
   return false;
 }
 
-// Clones a supported scene element with a new UUID.
-bool CloneElement(MvrScene &scene, ContinuousPlacementType type,
-                  const std::string &sourceUuid, const std::string &nextUuid) {
+namespace {
+
+template <typename Operation>
+bool WithTypedElement(MvrScene &scene, ContinuousPlacementType type,
+                      Operation operation) {
   switch (type) {
-  case ContinuousPlacementType::Fixture: {
-    const auto it = scene.fixtures.find(sourceUuid);
-    if (it == scene.fixtures.end())
-      return false;
-    Fixture next = it->second;
-    next.uuid = nextUuid;
-    next.fixtureId += 1;
-    scene.fixtures[nextUuid] = std::move(next);
-    return true;
-  }
-  case ContinuousPlacementType::Truss: {
-    const auto it = scene.trusses.find(sourceUuid);
-    if (it == scene.trusses.end())
-      return false;
-    Truss next = it->second;
-    next.uuid = nextUuid;
-    scene.trusses[nextUuid] = std::move(next);
-    return true;
-  }
-  case ContinuousPlacementType::Support: {
-    const auto it = scene.supports.find(sourceUuid);
-    if (it == scene.supports.end())
-      return false;
-    Support next = it->second;
-    next.uuid = nextUuid;
-    scene.supports[nextUuid] = std::move(next);
-    return true;
-  }
-  case ContinuousPlacementType::SceneObject: {
-    const auto it = scene.sceneObjects.find(sourceUuid);
-    if (it == scene.sceneObjects.end())
-      return false;
-    SceneObject next = it->second;
-    next.uuid = nextUuid;
-    scene.sceneObjects[nextUuid] = std::move(next);
-    return true;
-  }
+  case ContinuousPlacementType::Fixture:
+    return operation(scene.fixtures, MvrNodeType::Fixture);
+  case ContinuousPlacementType::Truss:
+    return operation(scene.trusses, MvrNodeType::Truss);
+  case ContinuousPlacementType::Support:
+    return operation(scene.supports, MvrNodeType::Support);
+  case ContinuousPlacementType::SceneObject:
+    return operation(scene.sceneObjects, MvrNodeType::SceneObject);
   case ContinuousPlacementType::None:
     return false;
   }
   return false;
 }
 
-// Removes a supported scene element by UUID.
+} // namespace
+
+std::string CloneElement(MvrScene &scene, ContinuousPlacementType type,
+                         const std::string &sourceUuid) {
+  const auto nextUuid = perastage::organization::AllocateSceneUuid(scene);
+  if (nextUuid.empty())
+    return {};
+  const bool inserted = WithTypedElement(scene, type, [&](auto &elements, MvrNodeType kind) {
+    const auto source = elements.find(sourceUuid);
+    if (source == elements.end())
+      return false;
+    auto clone = source->second;
+    clone.uuid = nextUuid;
+    if constexpr (requires { clone.fixtureId; }) {
+      if (clone.fixtureId < std::numeric_limits<int>::max())
+        ++clone.fixtureId;
+    }
+    if constexpr (requires { clone.sourceSymbolUuid; }) {
+      if (!clone.sourceSymbolUuid.empty()) {
+        clone.sourceSymbolUuid = perastage::organization::AllocateSceneUuid(scene, nextUuid);
+        if (clone.sourceSymbolUuid.empty())
+          return false;
+      }
+    }
+    const auto parent = scene.groupObjects.find(clone.parentGroupUuid);
+    if (parent == scene.groupObjects.end())
+      clone.parentGroupUuid.clear();
+    const auto layer = parent == scene.groupObjects.end() ? clone.layerUuid
+                                                          : parent->second.layerUuid;
+    layerdomain::AssignLayer(scene, clone, layer.empty() ? clone.layer : layer);
+    const auto [element, added] = elements.emplace(nextUuid, std::move(clone));
+    if (!added)
+      return false;
+    if (parent != scene.groupObjects.end())
+      parent->second.children.push_back({kind, nextUuid});
+    scene_grouping::SetTargetWorldTransform(scene, {kind, nextUuid},
+                                           element->second.transform);
+    return true;
+  });
+  return inserted ? nextUuid : std::string{};
+}
+
 void EraseElement(MvrScene &scene, ContinuousPlacementType type,
                   const std::string &uuid) {
-  switch (type) {
-  case ContinuousPlacementType::Fixture:
-    scene.fixtures.erase(uuid);
-    break;
-  case ContinuousPlacementType::Truss:
-    scene.trusses.erase(uuid);
-    break;
-  case ContinuousPlacementType::Support:
-    scene.supports.erase(uuid);
-    break;
-  case ContinuousPlacementType::SceneObject:
-    scene.sceneObjects.erase(uuid);
-    break;
-  case ContinuousPlacementType::None:
-    break;
-  }
+  WithTypedElement(scene, type, [&](auto &elements, MvrNodeType kind) {
+    const auto element = elements.find(uuid);
+    if (element == elements.end())
+      return false;
+    const auto parent = scene.groupObjects.find(element->second.parentGroupUuid);
+    if (parent != scene.groupObjects.end())
+      std::erase_if(parent->second.children, [&](const auto &child) {
+        return child.type == kind && child.uuid == uuid;
+      });
+    elements.erase(element);
+    return true;
+  });
 }
 
 // Returns the element origin in viewer world units.
@@ -139,29 +155,16 @@ std::array<float, 3> PositionMeters(const MvrScene &scene,
 void SetPositionMeters(MvrScene &scene, ContinuousPlacementType type,
                        const std::string &uuid,
                        const std::array<float, 3> &positionMeters) {
-  auto setOrigin = [&](auto &elements) {
-    const auto it = elements.find(uuid);
-    if (it != elements.end())
-      it->second.transform.o = {positionMeters[0] * 1000.0f,
-                                positionMeters[1] * 1000.0f,
-                                positionMeters[2] * 1000.0f};
-  };
-  switch (type) {
-  case ContinuousPlacementType::Fixture:
-    setOrigin(scene.fixtures);
-    break;
-  case ContinuousPlacementType::Truss:
-    setOrigin(scene.trusses);
-    break;
-  case ContinuousPlacementType::Support:
-    setOrigin(scene.supports);
-    break;
-  case ContinuousPlacementType::SceneObject:
-    setOrigin(scene.sceneObjects);
-    break;
-  case ContinuousPlacementType::None:
-    break;
-  }
+  WithTypedElement(scene, type, [&](auto &elements, MvrNodeType kind) {
+    const auto element = elements.find(uuid);
+    if (element == elements.end())
+      return false;
+    auto world = element->second.transform;
+    world.o = {positionMeters[0] * 1000.0f, positionMeters[1] * 1000.0f,
+               positionMeters[2] * 1000.0f};
+    scene_grouping::SetTargetWorldTransform(scene, {kind, uuid}, world);
+    return true;
+  });
 }
 
 // Returns a user-facing lowercase name for the placement element type.

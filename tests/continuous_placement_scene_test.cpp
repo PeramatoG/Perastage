@@ -1,6 +1,7 @@
 #include "continuous_placement_scene.h"
 #include "continuous_placement_state.h"
 #include "mvrscene.h"
+#include "uuidutils.h"
 
 #include <cassert>
 #include <cstdint>
@@ -85,16 +86,18 @@ int main() {
   object.transform.o = {7000.0f, 8000.0f, 9000.0f};
   scene.sceneObjects[object.uuid] = object;
 
-  assert(continuous_placement::CloneElement(
-      scene, ContinuousPlacementType::Fixture, "fixture-1", "fixture-2"));
-  assert(scene.fixtures.at("fixture-2").fixtureId == 8);
-  assert(continuous_placement::CloneElement(
-      scene, ContinuousPlacementType::Truss, "truss-1", "truss-2"));
-  assert(continuous_placement::CloneElement(
-      scene, ContinuousPlacementType::Support, "support-1", "support-2"));
-  assert(scene.supports.at("support-2").capacityKg == 500.0f);
-  assert(continuous_placement::CloneElement(
-      scene, ContinuousPlacementType::SceneObject, "object-1", "object-2"));
+  const auto fixtureClone = continuous_placement::CloneElement(
+      scene, ContinuousPlacementType::Fixture, "fixture-1");
+  const auto trussClone = continuous_placement::CloneElement(
+      scene, ContinuousPlacementType::Truss, "truss-1");
+  const auto supportClone = continuous_placement::CloneElement(
+      scene, ContinuousPlacementType::Support, "support-1");
+  const auto objectClone = continuous_placement::CloneElement(
+      scene, ContinuousPlacementType::SceneObject, "object-1");
+  for (const auto &clone : {fixtureClone, trussClone, supportClone, objectClone})
+    assert(CanonicalizeUuid(clone) == clone && !clone.empty());
+  assert(scene.fixtures.at(fixtureClone).fixtureId == 8);
+  assert(scene.supports.at(supportClone).capacityKg == 500.0f);
 
   // A confirmed snapped source remains snapped while its next clone starts
   // from the raw pointer anchor rather than inheriting the old preview.
@@ -107,14 +110,14 @@ int main() {
         : type == ContinuousPlacementType::Truss ? "truss-1"
         : type == ContinuousPlacementType::Support ? "support-1"
                                                    : "object-1";
-    const std::string clone = source + "-raw-clone";
     const auto snapped =
         continuous_placement::PositionMeters(scene, type, source);
     const std::array<float, 3> preview{0.25f, -0.5f, 0.75f};
     const std::array<float, 3> raw{snapped[0] - preview[0],
                                    snapped[1] - preview[1],
                                    snapped[2] - preview[2]};
-    assert(continuous_placement::CloneElement(scene, type, source, clone));
+    const auto clone = continuous_placement::CloneElement(scene, type, source);
+    assert(!clone.empty());
     continuous_placement::SetPositionMeters(scene, type, clone, raw);
     assert(continuous_placement::PositionMeters(scene, type, source) ==
            snapped);
@@ -135,19 +138,45 @@ int main() {
          (std::array<float, 3>{7.0f, 8.0f, 9.0f}));
 
   continuous_placement::EraseElement(scene, ContinuousPlacementType::Fixture,
-                                     "fixture-2");
+                                     fixtureClone);
   continuous_placement::EraseElement(scene, ContinuousPlacementType::Truss,
-                                     "truss-2");
+                                     trussClone);
   continuous_placement::EraseElement(scene, ContinuousPlacementType::Support,
-                                     "support-2");
+                                     supportClone);
   continuous_placement::EraseElement(
-      scene, ContinuousPlacementType::SceneObject, "object-2");
+      scene, ContinuousPlacementType::SceneObject, objectClone);
   assert(!continuous_placement::Contains(
-      scene, ContinuousPlacementType::Fixture, "fixture-2"));
+      scene, ContinuousPlacementType::Fixture, fixtureClone));
   assert(!continuous_placement::Contains(scene, ContinuousPlacementType::Truss,
-                                         "truss-2"));
+                                         trussClone));
   assert(!continuous_placement::Contains(scene, ContinuousPlacementType::Support,
-                                         "support-2"));
+                                         supportClone));
   assert(!continuous_placement::Contains(
-      scene, ContinuousPlacementType::SceneObject, "object-2"));
+      scene, ContinuousPlacementType::SceneObject, objectClone));
+  const auto groupId = GenerateUuid();
+  const auto owner = GenerateUuid();
+  scene.layers.emplace(owner, Layer{owner, "Group layer", {}, {}});
+  GroupObject group;
+  group.uuid = groupId;
+  group.layerUuid = owner;
+  group.transform.o = {200.0f, 450.0f, -300.0f};
+  group.children.push_back({MvrNodeType::Fixture, "fixture-1"});
+  scene.groupObjects.emplace(groupId, group);
+
+  auto &groupedSource = scene.fixtures.at("fixture-1");
+  groupedSource.parentGroupUuid = groupId;
+  const auto newest = continuous_placement::CloneElement(
+      scene, ContinuousPlacementType::Fixture, groupedSource.uuid);
+  assert(!newest.empty() && IsValidUuid(newest));
+  assert(scene.fixtures.at(newest).layerUuid == owner);
+  assert(scene.fixtures.at(newest).parentGroupUuid == groupId);
+  assert(scene.groupObjects.at(groupId).children.size() == 2);
+  continuous_placement::SetPositionMeters(
+      scene, ContinuousPlacementType::Fixture, newest, {2.0f, 3.0f, 4.0f});
+  assert(scene.fixtures.at(newest).localTransform.o ==
+         (std::array<float, 3>{1800.0f, 2550.0f, 4300.0f}));
+  continuous_placement::EraseElement(scene, ContinuousPlacementType::Fixture, newest);
+  assert(scene.groupObjects.at(groupId).children.size() == 1);
+  assert(scene.fixtures.at("fixture-1").parentGroupUuid == groupId);
+
 }

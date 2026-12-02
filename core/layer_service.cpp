@@ -3,7 +3,7 @@
 
 #include "configmanager.h"
 #include "utf8_utils.h"
-#include "uuidutils.h"
+#include "organization/allocate_scene_uuid.h"
 
 #include <algorithm>
 #include <cctype>
@@ -77,60 +77,60 @@ std::optional<std::string> FindLayerLabel(const MvrScene &scene,
 }
 
 // Generates a canonical UUID that does not collide with existing layers.
-std::optional<std::string> GenerateLayerUuid(const MvrScene &scene) {
-  for (int i = 0; i < 32; ++i) {
-    const std::string uuid = CanonicalizeUuid(GenerateUuid());
-    if (!uuid.empty() && scene.layers.find(uuid) == scene.layers.end())
-      return uuid;
-  }
-  return std::nullopt;
-}
-
 // Deletes all objects assigned to the given layer UUID and cleans selections.
 void DeleteLayerContents(ConfigManager &config, const std::string &layerUuid) {
   MvrScene &scene = config.GetScene();
-  auto eraseLayer = [&](auto &container) {
-    for (auto it = container.begin(); it != container.end();) {
-      if (it->second.layerUuid == layerUuid)
-        it = container.erase(it);
-      else
-        ++it;
+  std::map<MvrNodeType, std::unordered_set<std::string>> removed;
+  const auto eraseLayer = [&](auto &objects, MvrNodeType type) {
+    auto &ids = removed[type];
+    std::erase_if(objects, [&](const auto &entry) {
+      if (entry.second.layerUuid != layerUuid)
+        return false;
+      ids.insert(entry.first);
+      return true;
+    });
+  };
+  eraseLayer(scene.fixtures, MvrNodeType::Fixture);
+  eraseLayer(scene.trusses, MvrNodeType::Truss);
+  eraseLayer(scene.supports, MvrNodeType::Support);
+  eraseLayer(scene.sceneObjects, MvrNodeType::SceneObject);
+  eraseLayer(scene.groupObjects, MvrNodeType::GroupObject);
+
+  const auto rootSurvivors = [&](auto &objects) {
+    for (auto &[id, object] : objects) {
+      if (removed.at(MvrNodeType::GroupObject).contains(object.parentGroupUuid)) {
+        object.parentGroupUuid.clear();
+        scene_parent_transform::SynchronizeRootLocal(scene, object);
+      }
     }
   };
-  eraseLayer(scene.fixtures);
-  eraseLayer(scene.trusses);
-  eraseLayer(scene.supports);
-  eraseLayer(scene.sceneObjects);
-  eraseLayer(scene.groupObjects);
+  rootSurvivors(scene.fixtures);
+  rootSurvivors(scene.trusses);
+  rootSurvivors(scene.supports);
+  rootSurvivors(scene.sceneObjects);
+  rootSurvivors(scene.groupObjects);
+  for (auto &[id, group] : scene.groupObjects)
+    std::erase_if(group.children, [&](const auto &child) {
+      const auto ids = removed.find(child.type);
+      return ids != removed.end() && ids->second.contains(child.uuid);
+    });
+  for (auto &[id, support] : scene.supports)
+    if (removed.at(MvrNodeType::Fixture).contains(support.motorFixtureUuid))
+      support.motorFixtureUuid.clear();
+  for (auto &[id, fixture] : scene.fixtures)
+    if (removed.at(MvrNodeType::SceneObject).contains(fixture.focus))
+      fixture.focus.clear();
 
-  auto keepFixtures = config.GetSelectedFixtures();
-  keepFixtures.erase(std::remove_if(keepFixtures.begin(), keepFixtures.end(),
-                                    [&](const std::string &uuid) {
-                                      return scene.fixtures.count(uuid) == 0;
-                                    }),
-                     keepFixtures.end());
-  config.SetSelectedFixtures(keepFixtures);
-  auto keepTrusses = config.GetSelectedTrusses();
-  keepTrusses.erase(std::remove_if(keepTrusses.begin(), keepTrusses.end(),
-                                   [&](const std::string &uuid) {
-                                     return scene.trusses.count(uuid) == 0;
-                                   }),
-                    keepTrusses.end());
-  config.SetSelectedTrusses(keepTrusses);
-  auto keepSupports = config.GetSelectedSupports();
-  keepSupports.erase(std::remove_if(keepSupports.begin(), keepSupports.end(),
-                                    [&](const std::string &uuid) {
-                                      return scene.supports.count(uuid) == 0;
-                                    }),
-                     keepSupports.end());
-  config.SetSelectedSupports(keepSupports);
-  auto keepObjects = config.GetSelectedSceneObjects();
-  keepObjects.erase(std::remove_if(keepObjects.begin(), keepObjects.end(),
-                                   [&](const std::string &uuid) {
-                                     return scene.sceneObjects.count(uuid) == 0;
-                                   }),
-                    keepObjects.end());
-  config.SetSelectedSceneObjects(keepObjects);
+  const auto keep = [&](auto selected, MvrNodeType type) {
+    std::erase_if(selected, [&](const auto &id) { return removed.at(type).contains(id); });
+    return selected;
+  };
+  config.SetSceneSelection({
+      .fixtures = keep(config.GetSelectedFixtures(), MvrNodeType::Fixture),
+      .trusses = keep(config.GetSelectedTrusses(), MvrNodeType::Truss),
+      .supports = keep(config.GetSelectedSupports(), MvrNodeType::Support),
+      .sceneObjects = keep(config.GetSelectedSceneObjects(), MvrNodeType::SceneObject),
+      .groupObjects = keep(config.GetSelectedGroupObjects(), MvrNodeType::GroupObject)});
 }
 
 } // namespace
@@ -160,13 +160,13 @@ LayerResult CreateLayer(ConfigManager &config, const std::string &name) {
     if (layer.name == normalized)
       return {LayerStatus::DuplicateName, "Layer name already exists"};
   }
-  const auto uuid = GenerateLayerUuid(scene);
-  if (!uuid)
+  const auto uuid = perastage::organization::AllocateSceneUuid(scene);
+  if (uuid.empty())
     return {LayerStatus::InvalidUuid, "Could not generate a unique layer UUID"};
   config.PushUndoState("add layer");
-  scene.layers[*uuid] = Layer{*uuid, normalized, {}, {}};
-  config.SetCurrentLayer(*uuid);
-  result = {LayerStatus::Success, {}, *uuid, normalized, {}};
+  scene.layers.emplace(uuid, Layer{uuid, normalized, {}, {}});
+  config.SetCurrentLayer(uuid);
+  result = {LayerStatus::Success, {}, uuid, normalized, {}};
   result.changes.layerStructureChanged = true;
   result.changes.currentLayerChanged = true;
   LogLayerAction("create", result);
@@ -232,6 +232,7 @@ LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   result.changes.layerStructureChanged = true;
   result.changes.sceneContentChanged = true;
   result.changes.selectionChanged = true;
+  config.NotifyChange(ConfigManager::Change::Scene);
   LogLayerAction("delete", result);
   return result;
 }

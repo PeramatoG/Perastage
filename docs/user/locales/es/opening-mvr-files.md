@@ -36,3 +36,17 @@ Los valores importados de FixtureID, FixtureIDNumeric y UnitNumber se conservan 
 [Preferencias](preferences.md#importación--exportación-mvr) ofrece una opción de compatibilidad para la geometría de trusses. Los símbolos del proyecto guardados en PSTG no se exportan a MVR ni a los GDTF incrustados.
 
 La exportación normal siempre usa MVR canónico y coincide con `scene.mvr` de PSTG para el mismo estado de escena. Para crear un archivo alternativo, activa **Usar la exportación de compatibilidad para este archivo** en el diálogo de exportación y elige la representación. La preferencia guardada sugiere esa elección; no activa la compatibilidad automáticamente. Geometry3D directo expande las referencias Symbol/Symdef de los trusses sin modificar la escena del proyecto ni sus identificadores.
+
+
+## Recuperación de proyectos
+
+Si falla el guardado normal, Perastage intenta guardar el trabajo actual en
+un archivo `.recovery.pstg` separado y muestra la ruta completa. El proyecto
+anterior queda intacto y la sesión sigue sin guardar. Abre el archivo con
+**Archivo → Abrir** y usa **Guardar como** para crear un proyecto normal cuando
+resuelvas el problema indicado. Si faltaba un recurso, localiza el archivo
+original y restablece su vínculo.
+
+Si el guardado normal indica que se ha reparado la escena, vuelve a abrir el
+proyecto guardado para seguir editando la escena reparada. El registro de
+diagnóstico detalla las correcciones.
