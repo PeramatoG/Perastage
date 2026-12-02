@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 12:42+0100\n"
+"POT-Creation-Date: 2026-12-02 07:06+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -78,7 +78,7 @@ msgstr "Par défaut"
 msgid "All"
 msgstr "Toutes"
 
-#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:220
+#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:223
 msgid "Class"
 msgstr "Classe"
 
@@ -95,7 +95,7 @@ msgstr "ID du projecteur"
 #: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
 #: core/tables/table_schema.cpp:210 core/tables/table_schema.cpp:218
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
-#: gui/hang_position_dialog.cpp:241
+#: gui/hang_position_dialog.cpp:244
 #: gui/inspection/inspector_workspace_panel.cpp:482
 #: gui/scene_navigator_definitions.cpp:218 gui/scene_navigator_groups.cpp:288
 msgid "Name"
@@ -2443,7 +2443,7 @@ msgid "Unclassified"
 msgstr "Sans classe"
 
 #: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
-#: gui/hang_position_dialog.cpp:207
+#: gui/hang_position_dialog.cpp:210
 msgid "Unassigned"
 msgstr "Non attribué"
 
@@ -2467,53 +2467,53 @@ msgstr "Position ambiguë : %s"
 msgid "Unnamed [%s]"
 msgstr "Sans nom [%s]"
 
-#: gui/hang_position_dialog.cpp:149 gui/mainwindow_layout.cpp:382
+#: gui/hang_position_dialog.cpp:152 gui/mainwindow_layout.cpp:382
 #: gui/mainwindow_layout.cpp:637 gui/mainwindow_menu_builders.cpp:85
 #: gui/scene_navigator_definitions.cpp:209
 msgid "Scene Navigator"
 msgstr "Navigateur de scène"
 
-#: gui/hang_position_dialog.cpp:161
+#: gui/hang_position_dialog.cpp:164
 msgid "Assign hang position"
 msgstr "Attribuer une position d’accroche"
 
-#: gui/hang_position_dialog.cpp:161
+#: gui/hang_position_dialog.cpp:164
 msgid "Assign class"
 msgstr "Attribuer une classe"
 
-#: gui/hang_position_dialog.cpp:206
+#: gui/hang_position_dialog.cpp:209
 msgid "Keep Current Assignments"
 msgstr "Conserver les attributions actuelles"
 
-#: gui/hang_position_dialog.cpp:207
+#: gui/hang_position_dialog.cpp:210
 msgid "No Class"
 msgstr "Sans classe"
 
-#: gui/hang_position_dialog.cpp:215
+#: gui/hang_position_dialog.cpp:218
 msgid "New Hang Position…"
 msgstr "Nouvelle position d’accroche…"
 
-#: gui/hang_position_dialog.cpp:216
+#: gui/hang_position_dialog.cpp:219
 msgid "Manage Hang Positions…"
 msgstr "Gérer les positions d’accroche…"
 
-#: gui/hang_position_dialog.cpp:219
+#: gui/hang_position_dialog.cpp:222
 msgid "Choose a hang position"
 msgstr "Choisissez une position d’accroche"
 
-#: gui/hang_position_dialog.cpp:219
+#: gui/hang_position_dialog.cpp:222
 msgid "Choose a class"
 msgstr "Choisissez une classe"
 
-#: gui/hang_position_dialog.cpp:220
+#: gui/hang_position_dialog.cpp:223
 msgid "Hang Position"
 msgstr "Position d’accroche"
 
-#: gui/hang_position_dialog.cpp:241
+#: gui/hang_position_dialog.cpp:244
 msgid "New Hang Position"
 msgstr "Nouvelle position d’accroche"
 
-#: gui/hang_position_dialog.cpp:249
+#: gui/hang_position_dialog.cpp:251
 msgid "Create and assign hang position"
 msgstr "Créer et attribuer une position d’accroche"
 
@@ -6749,6 +6749,11 @@ msgstr ""
 msgid "Resolve Extra Weight…"
 msgstr "Résoudre le poids supplémentaire…"
 
+#: gui/riggingpanel.cpp:513 gui/table_presentation_editor.cpp:217
+#, c-format
+msgid "%s (%s)"
+msgstr "%s · %s"
+
 #: gui/riggingpanel.cpp:517
 msgid "Choose the extra weight to resolve"
 msgstr "Choisissez le poids supplémentaire à résoudre"
@@ -7247,11 +7252,6 @@ msgstr "Dupliquer"
 #: gui/table_presentation_editor.cpp:155
 msgid "Update preset"
 msgstr "Mettre à jour le profil"
-
-#: gui/table_presentation_editor.cpp:217
-#, c-format
-msgid "%s (%s)"
-msgstr "%s · %s"
 
 #: gui/table_presentation_editor.cpp:234 gui/table_presentation_editor.cpp:349
 msgid "Custom working layout. Switching presets replaces these edits."

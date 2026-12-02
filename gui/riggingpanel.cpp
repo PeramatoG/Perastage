@@ -510,7 +510,7 @@ void RiggingPanel::ResolveExtraWeight() {
   wxArrayString choices;
   for (const auto &name : resolved.unresolved) {
     const auto &entry = entries.at(name);
-    choices.Add(wxString::Format("%s (%s)", wxString::FromUTF8(name),
+    choices.Add(wxString::Format(_("%s (%s)"), wxString::FromUTF8(name),
         wxString::FromUTF8(Units::FormatWeightFromKilograms(
           entry.valueKg, ResolveWeightUnitSystem(), Units::ValueFormatContext::Table))));
   }

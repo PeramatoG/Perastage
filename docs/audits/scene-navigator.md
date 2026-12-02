@@ -37,7 +37,7 @@ Focused commands, with a Debug build directory named `build`:
 ```sh
 ctest --test-dir build --output-on-failure -R 'SceneOrganization|SceneGroupingPreservesTransforms|MvrClassIntegrity|MvrClassIndependent|HoistWeightDistribution'
 xvfb-run -a ctest --test-dir build --output-on-failure -R 'TableIdentitySafety|ScenePropertySchema|TablePresentationSettings|SupportTableEditService|TrussTableEditService'
-python3 scripts/localization_catalog.py check-po
+cmake --build build --target perastage_check_translations
 node tools/docs/build_static_docs.cjs --check
 ```
 
