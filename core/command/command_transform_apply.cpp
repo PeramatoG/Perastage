@@ -2,6 +2,8 @@
 
 #include "matrixutils.h"
 
+#include <cmath>
+
 namespace perastage::command::transform::detail {
 namespace {
 
@@ -15,7 +17,7 @@ void ApplyPosition(
   for (size_t index = 0; index < targets.size(); ++index) {
     const double value =
         component.values.size() == 2 && targets.size() > 1
-            ? start + (end - start) * index / (targets.size() - 1)
+            ? std::lerp(start, end, static_cast<double>(index) / (targets.size() - 1))
             : start;
     Matrix matrix =
         scene_grouping::GetTargetWorldTransform(scene, targets[index]);
@@ -42,7 +44,7 @@ void ApplyRotation(
   for (size_t index = 0; index < targets.size(); ++index) {
     const float angle = static_cast<float>(
         component.values.size() == 2 && targets.size() > 1
-            ? start + (end - start) * index / (targets.size() - 1)
+            ? std::lerp(start, end, static_cast<double>(index) / (targets.size() - 1))
             : start);
     const Matrix matrix =
         scene_grouping::GetTargetWorldTransform(scene, targets[index]);

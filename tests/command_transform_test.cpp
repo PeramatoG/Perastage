@@ -338,6 +338,13 @@ int main() {
   assert(result.Success());
   assert(groupedHost.publications == beforeGroupedMulti + 1);
 
+  const auto negativeRange = text::ParseCommandLine("pos x -4 thru 4");
+  assert(negativeRange.Success());
+  const auto negativeTransform = text::AdaptTransform(
+      std::get<text::TransformCommand>(negativeRange.commands.front()));
+  assert(negativeTransform.components.front().values ==
+         std::vector<double>({-4000.0, 4000.0}));
+
   const auto parsed = text::ParseCommandLine("pos x 1 t 2 --local");
   assert(parsed.Success());
   const auto adapted = text::AdaptTransform(

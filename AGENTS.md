@@ -77,6 +77,17 @@ source.
 - The guard evaluates the current tracked tree, not historical Git objects. History cleanup, including removal of old binary objects, requires a separate explicit migration decision.
 - A legitimate new binary class or exceptional file requires a narrow, documented policy rule and review of its path, format, purpose, and maximum size; never regenerate policy allowances automatically.
 
+## Native project preservation
+
+- Normal PSTG continues to package a strictly validated canonical MVR scene.
+  Standalone MVR export and Inspector snapshots remain read-only.
+- Repair unambiguous scene inconsistencies on the save snapshot and report the
+  findings. If canonical save fails, preserve the current editable project
+  through the independent recovery archive. Keep recovery and canonical
+  outcomes distinct, including dirty state and the previous destination.
+- Allocate canonical scene UUIDs at creation and reconcile parent GroupObject
+  and layer ownership at mutation boundaries. See the [native save contract](docs/developer/architecture.md#native-project-preservation).
+
 ## Change quality
 - Keep changes small, focused, and explicit in responsibility naming.
 - Before introducing cross-module coupling, prefer an interface/helper in the module that owns the responsibility.

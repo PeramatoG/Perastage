@@ -458,8 +458,7 @@ void FixtureTablePanel::ReloadData() {
     rowUuids.back() = identityIndex.UuidForKey(rowKey);
   }
 
-  if (Viewer3DPanel::Instance())
-    Viewer3DPanel::Instance()->SetSelectedFixtures({});
+  RestoreTableSelection(cfg.GetSelectedFixtures());
 
   RunValidationHighlights(SceneDataUpdateType::kGeneral);
   HighlightFixture(highlightedUuid, highlightedRelatedUuids, true);
@@ -467,8 +466,8 @@ void FixtureTablePanel::ReloadData() {
   // Let wxDataViewListCtrl manage column headers and sorting
   if (LayerPanel::Instance())
     LayerPanel::Instance()->ReloadLayers();
-  if (SummaryPanel::Instance() && IsActivePage())
-    SummaryPanel::Instance()->ShowFixtureSummary();
+  if (SummaryPanel::Instance())
+    SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
   table->Thaw();
 }
 
@@ -949,9 +948,12 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
+  auto &config = guiConfigServices->LegacyConfigManager();
+  const auto selectionRevision = config.GetSelectionRevision();
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-  if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+  if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation ||
+      config.GetSelectionRevision() != selectionRevision)
     return;
 
   wxString raw = dlg.GetValue();
@@ -959,7 +961,6 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxString value = raw.Trim(true).Trim(false);
 
   {
-    auto &config = guiConfigServices->LegacyConfigManager();
     const auto edit = gui::scene_tables::EditPropertyCell(
         config, *table, identityIndex, selections, perastage::tables::Id::Fixtures,
         col, value, Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system")), "edit fixture", false);
@@ -981,7 +982,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   if (!intCol && FixtureTableColumns::IsTransform(*namedColumn) &&
       (value.StartsWith("++") || value.StartsWith("--"))) {
     wxString numStr = value.Mid(2);
-    if (numStr.ToDouble(&delta)) {
+    if (numStr.ToDouble(&delta) && std::isfinite(delta)) {
       if (value.StartsWith("--"))
         delta = -delta;
       relative = true;
@@ -1013,6 +1014,10 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         table->SetValue(wxVariant(out), r, col);
       }
     } else {
+      auto capturedRows = BuildRowsFromSelectionOrderUuids(selectedUuids, identityIndex);
+      std::sort(capturedRows.begin(), capturedRows.end());
+      const auto orderedRows = FixtureTableEditService::BuildOrderedRows(
+          capturedRows, BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
       auto range = FixtureTableParser::SplitRangeParts(value);
       wxArrayString parts = range.parts;
       if (parts.size() == 0 || parts.size() > 2) {
@@ -1058,18 +1063,6 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
           sequential = selections.size() > 1;
         }
 
-        std::vector<int> selectedRows;
-        selectedRows.reserve(selections.size());
-        for (const auto &it : selections) {
-          int r = table->ItemToRow(it);
-          if (r != wxNOT_FOUND)
-            selectedRows.push_back(r);
-        }
-
-        auto orderedRows = FixtureTableEditService::BuildOrderedRows(
-            selectedRows,
-            BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
-
         for (size_t i = 0; i < orderedRows.size(); ++i) {
           long val = v1;
           if (interp)
@@ -1083,26 +1076,26 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
       } else // floating point stored as string
       {
         double v1, v2 = 0.0;
-        if (!parts[0].ToDouble(&v1)) {
+        if (!parts[0].ToDouble(&v1) || !std::isfinite(v1)) {
           wxMessageBox(_("Invalid value"), _("Error"), wxOK | wxICON_ERROR);
           return;
         }
         bool interp = false;
         bool sequential = false;
         if (parts.size() == 2) {
-          if (!parts[1].ToDouble(&v2)) {
+          if (!parts[1].ToDouble(&v2) || !std::isfinite(v2)) {
             wxMessageBox(_("Invalid value"), _("Error"), wxOK | wxICON_ERROR);
             return;
           }
-          interp = selections.size() > 1;
+          interp = orderedRows.size() > 1;
         } else if (range.usedSeparator && range.trailingSeparator) {
-          sequential = selections.size() > 1;
+          sequential = orderedRows.size() > 1;
         }
 
-        for (size_t i = 0; i < selections.size(); ++i) {
+        for (size_t i = 0; i < orderedRows.size(); ++i) {
           double val = v1;
           if (interp)
-            val = v1 + (v2 - v1) * i / (selections.size() - 1);
+            val = std::lerp(v1, v2, static_cast<double>(i) / (orderedRows.size() - 1));
           else if (sequential)
             val = v1 + static_cast<double>(i);
 
@@ -1112,9 +1105,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
           else
             out = wxString::Format("%.3f", val);
 
-          int r = table->ItemToRow(selections[i]);
-          if (r != wxNOT_FOUND)
-            table->SetValue(wxVariant(out), r, col);
+          table->SetValue(wxVariant(out), orderedRows[i], col);
         }
       }
     }
@@ -1224,7 +1215,7 @@ bool FixtureTablePanel::RequiresFullViewerSceneUpdate(
 // Checks whether the fixture table panel is the active notebook page.
 bool FixtureTablePanel::IsActivePage() const {
   auto *nb = dynamic_cast<wxNotebook *>(GetParent());
-  return nb && nb->GetPage(nb->GetSelection()) == this;
+  return nb && nb->GetCurrentPage() == this;
 }
 
 // Clears all current table row selections.
@@ -1345,7 +1336,7 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
   }
 
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowFixtureSummary();
+    SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
@@ -1637,9 +1628,9 @@ void FixtureTablePanel::UpdateSceneData(
   if (RequiresRiggingRefresh(updateType) && RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
 
-  if (SummaryPanel::Instance() && IsActivePage() &&
+  if (SummaryPanel::Instance() &&
       ShouldRefreshFixtureSummary(updateType))
-    SummaryPanel::Instance()->ShowFixtureSummary();
+    SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 }
 
 // Applies a GDTF mode selection and fills dependent fixture attributes.

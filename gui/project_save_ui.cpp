@@ -57,6 +57,17 @@ void ShowFailure(wxWindow &owner, const wxString &message,
   dialog.ShowModal();
 }
 
+void ShowRecovery(wxWindow &owner, const std::string &path,
+                  const std::string &canonicalError) {
+  const wxString message = wxString::Format(
+      _("A recovery project contains your current work. To continue from the copy, open this file:\n\n%s"),
+      wxString::FromUTF8(path));
+  wxRichMessageDialog dialog(&owner, message, _("Project recovery"),
+                            wxOK | wxICON_WARNING);
+  dialog.ShowDetailedText(wxString::FromUTF8(canonicalError));
+  dialog.ShowModal();
+}
+
 wxString FailureMessage(ProjectSaveFailureKind kind) {
   switch (kind) {
   case ProjectSaveFailureKind::MvrPreservation:

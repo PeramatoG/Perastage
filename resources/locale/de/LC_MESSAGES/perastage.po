@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 08:08+0100\n"
+"POT-Creation-Date: 2026-12-02 22:21+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -106,15 +106,15 @@ msgstr "Name"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
-#: gui/scene_navigator_actions.cpp:50 gui/summarypanel.cpp:258
-#: gui/summarypanel.cpp:267 mvr/mvrimporter.cpp:316
+#: gui/scene_navigator_actions.cpp:50 gui/summarypanel.cpp:278
+#: gui/summarypanel.cpp:287 mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "Typ"
 
 #: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
 #: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
-#: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:719
-#: gui/sceneobjecttablepanel.cpp:405 gui/supporttablepanel.cpp:752
+#: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:718
+#: gui/sceneobjecttablepanel.cpp:407 gui/supporttablepanel.cpp:753
 #: gui/trusstablepanel.cpp:498
 msgid "Layer"
 msgstr "Ebene"
@@ -189,7 +189,7 @@ msgid "Weight"
 msgstr "Gewicht"
 
 #: core/tables/table_schema.cpp:89 gui/dictionaryeditdialog.cpp:519
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:825
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:824
 msgid "Category"
 msgstr "Kategorie"
 
@@ -241,8 +241,8 @@ msgstr "Last"
 msgid "Support ID"
 msgstr "Aufhängungs-ID"
 
-#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:666
-#: gui/supporttablepanel.cpp:677
+#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:667
+#: gui/supporttablepanel.cpp:678
 msgid "Function"
 msgstr "Funktion"
 
@@ -250,8 +250,8 @@ msgstr "Funktion"
 msgid "Motor"
 msgstr "Motor"
 
-#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:707
-#: gui/supporttablepanel.cpp:731
+#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:708
+#: gui/supporttablepanel.cpp:732
 msgid "Dummy Preset"
 msgstr "Dummy-Voreinstellung"
 
@@ -266,8 +266,8 @@ msgstr "Kettenlänge"
 msgid "Capacity"
 msgstr "Tragfähigkeit"
 
-#: core/tables/table_schema.cpp:199 gui/summarypanel.cpp:254
-#: gui/summarypanel.cpp:314 tests/localization_catalog_integration_test.cpp:192
+#: core/tables/table_schema.cpp:199 gui/summarypanel.cpp:274
+#: gui/summarypanel.cpp:334 tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr "Sichtbar"
 
@@ -275,7 +275,7 @@ msgstr "Sichtbar"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
-#: gui/summarypanel.cpp:262 gui/summarypanel.cpp:316
+#: gui/summarypanel.cpp:282 gui/summarypanel.cpp:336
 #: viewer2d/viewer2drenderpanel.cpp:217
 msgid "Color"
 msgstr "Farbe"
@@ -292,21 +292,21 @@ msgstr "UUID"
 
 #: core/tables/table_schema.cpp:231 gui/dictionaryeditdialog.cpp:599
 #: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:190
-#: gui/summarypanel.cpp:141
+#: gui/summarypanel.cpp:161
 msgid "Fixtures"
 msgstr "Scheinwerfer"
 
 #: core/tables/table_schema.cpp:232 gui/dictionaryeditdialog.cpp:600
-#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:174
+#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:194
 msgid "Trusses"
 msgstr "Traversen"
 
 #: core/tables/table_schema.cpp:233 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:182
+#: gui/summarypanel.cpp:204 tests/viewport_regression_smoke.cpp:224
 msgid "Supports"
 msgstr "Aufhängungen"
 
-#: core/tables/table_schema.cpp:234 gui/summarypanel.cpp:197
+#: core/tables/table_schema.cpp:234 gui/summarypanel.cpp:217
 msgid "Objects"
 msgstr "Objekte"
 
@@ -1089,19 +1089,19 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:507
-#: gui/mainwindow_fixture_replace.cpp:227 gui/mainwindow_menu.cpp:997
+#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:506
+#: gui/mainwindow_fixture_replace.cpp:258 gui/mainwindow_menu.cpp:997
 #: gui/mainwindow_menu.cpp:1020
 msgid "Select GDTF file"
 msgstr "GDTF-Datei auswählen"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:675
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:674
 msgid "Select DMX mode"
 msgstr "DMX-Modus auswählen"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:675
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:674
 msgid "DMX Mode"
 msgstr "DMX-Modus"
 
@@ -1365,7 +1365,7 @@ msgstr ""
 "Traversenverzeichnis auf Standardwerte zurückgesetzt.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:825
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:824
 msgid "Select category"
 msgstr "Kategorie auswählen"
 
@@ -1702,63 +1702,63 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "DMX-Patch bearbeiten"
 
-#: gui/fixturetablepanel.cpp:719 gui/sceneobjecttablepanel.cpp:405
-#: gui/supporttablepanel.cpp:752 gui/trusstablepanel.cpp:498
+#: gui/fixturetablepanel.cpp:718 gui/sceneobjecttablepanel.cpp:407
+#: gui/supporttablepanel.cpp:753 gui/trusstablepanel.cpp:498
 msgid "Select layer"
 msgstr "Ebene auswählen"
 
-#: gui/fixturetablepanel.cpp:952 gui/sceneobjecttablepanel.cpp:481
-#: gui/supporttablepanel.cpp:810 gui/trusstablepanel.cpp:639
+#: gui/fixturetablepanel.cpp:953 gui/sceneobjecttablepanel.cpp:483
+#: gui/supporttablepanel.cpp:811 gui/trusstablepanel.cpp:639
 msgid "Edit value:"
 msgstr "Wert bearbeiten:"
 
-#: gui/fixturetablepanel.cpp:1019 gui/fixturetablepanel.cpp:1024
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:544
-#: gui/sceneobjecttablepanel.cpp:549 gui/supporttablepanel.cpp:878
-#: gui/supporttablepanel.cpp:883 gui/trusstablepanel.cpp:713
+#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1029
+#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:546
+#: gui/sceneobjecttablepanel.cpp:551 gui/supporttablepanel.cpp:879
+#: gui/supporttablepanel.cpp:884 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718
 msgid "Invalid numeric value"
 msgstr "Ungültiger Zahlenwert"
 
-#: gui/fixturetablepanel.cpp:1019 gui/fixturetablepanel.cpp:1024
-#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1037
-#: gui/fixturetablepanel.cpp:1045 gui/fixturetablepanel.cpp:1051
-#: gui/fixturetablepanel.cpp:1087 gui/fixturetablepanel.cpp:1094
+#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1029
+#: gui/fixturetablepanel.cpp:1036 gui/fixturetablepanel.cpp:1042
+#: gui/fixturetablepanel.cpp:1050 gui/fixturetablepanel.cpp:1056
+#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
-#: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:441
-#: gui/mainwindow_io.cpp:463 gui/mainwindow_io.cpp:487
-#: gui/mainwindow_io.cpp:546 gui/mainwindow_io.cpp:681
-#: gui/mainwindow_io.cpp:691 gui/mainwindow_io.cpp:741
-#: gui/mainwindow_io.cpp:827 gui/mainwindow_io.cpp:868
-#: gui/mainwindow_io.cpp:886 gui/mainwindow_menu.cpp:1099
+#: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:459
+#: gui/mainwindow_io.cpp:481 gui/mainwindow_io.cpp:505
+#: gui/mainwindow_io.cpp:564 gui/mainwindow_io.cpp:699
+#: gui/mainwindow_io.cpp:709 gui/mainwindow_io.cpp:759
+#: gui/mainwindow_io.cpp:845 gui/mainwindow_io.cpp:886
+#: gui/mainwindow_io.cpp:904 gui/mainwindow_menu.cpp:1099
 #: gui/project_save_ui.cpp:55 gui/ridertextdialog.cpp:218
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:544
-#: gui/sceneobjecttablepanel.cpp:549 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:878
-#: gui/supporttablepanel.cpp:883 gui/supporttablepanel.cpp:889
-#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:713
+#: gui/scene_table_properties.cpp:124 gui/sceneobjecttablepanel.cpp:546
+#: gui/sceneobjecttablepanel.cpp:551 gui/sceneobjecttablepanel.cpp:557
+#: gui/sceneobjecttablepanel.cpp:564 gui/supporttablepanel.cpp:879
+#: gui/supporttablepanel.cpp:884 gui/supporttablepanel.cpp:890
+#: gui/supporttablepanel.cpp:897 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Error"
 msgstr "Fehler"
 
-#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1045
-#: gui/fixturetablepanel.cpp:1087 gui/fixturetablepanel.cpp:1094
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:889
-#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:724
+#: gui/fixturetablepanel.cpp:1036 gui/fixturetablepanel.cpp:1050
+#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
+#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:557
+#: gui/sceneobjecttablepanel.cpp:564 gui/supporttablepanel.cpp:890
+#: gui/supporttablepanel.cpp:897 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Invalid value"
 msgstr "Ungültiger Wert"
 
-#: gui/fixturetablepanel.cpp:1037 gui/fixturetablepanel.cpp:1051
+#: gui/fixturetablepanel.cpp:1042 gui/fixturetablepanel.cpp:1056
 msgid "Channel out of range (1-512)"
 msgstr "Kanal außerhalb des Bereichs (1–512)"
 
@@ -2774,7 +2774,7 @@ msgstr "Quelle: keine"
 
 #: gui/inspection/inspector_workspace_panel.cpp:527
 #: gui/mainwindow_layout.cpp:428 gui/mainwindow_menu_builders.cpp:87
-#: gui/summarypanel.cpp:113
+#: gui/summarypanel.cpp:118
 msgid "Summary"
 msgstr "Übersicht"
 
@@ -3758,47 +3758,53 @@ msgstr "Perastage lädt noch"
 msgid "Project loading"
 msgstr "Projekt wird geladen"
 
-#: gui/mainwindow.cpp:831 gui/mainwindow.cpp:1052
+#: gui/mainwindow.cpp:831 gui/mainwindow.cpp:1055
 msgid "Loading project file..."
 msgstr "Projektdatei wird geladen…"
 
-#: gui/mainwindow.cpp:888
+#: gui/mainwindow.cpp:889
 msgid "Building scene..."
 msgstr "Szene wird aufgebaut…"
 
-#: gui/mainwindow.cpp:896
+#: gui/mainwindow.cpp:897
 msgid "Applying saved layout..."
 msgstr "Gespeichertes Layout wird angewendet…"
 
-#: gui/mainwindow.cpp:924
+#: gui/mainwindow.cpp:925
 msgid "Reloading fixture/truss/support tables..."
 msgstr "Scheinwerfer-, Traversen- und Stützentabellen werden neu geladen…"
 
-#: gui/mainwindow.cpp:950
+#: gui/mainwindow.cpp:951
 msgid "Updating 3D viewport..."
 msgstr "3D-Ansicht wird aktualisiert…"
 
-#: gui/mainwindow.cpp:964
+#: gui/mainwindow.cpp:965
 msgid "Updating 2D viewport..."
 msgstr "2D-Ansicht wird aktualisiert…"
 
-#: gui/mainwindow.cpp:982 gui/mainwindow.cpp:1661
+#: gui/mainwindow.cpp:983 gui/mainwindow.cpp:1664
 msgid "Refreshing panels..."
 msgstr "Bereiche werden aktualisiert…"
 
-#: gui/mainwindow.cpp:984
+#: gui/mainwindow.cpp:985
 msgid "Refreshing rigging..."
 msgstr "Rigging wird aktualisiert…"
 
-#: gui/mainwindow.cpp:992
+#: gui/mainwindow.cpp:993
 msgid "Updating window title..."
 msgstr "Fenstertitel wird aktualisiert…"
 
-#: gui/mainwindow.cpp:1008
+#: gui/mainwindow.cpp:1009
 msgid "Finalizing project load..."
 msgstr "Laden des Projekts wird abgeschlossen…"
 
-#: gui/mainwindow.cpp:1619
+#: gui/mainwindow.cpp:1013
+msgid "Recovery project opened. Use Save As to create a normal project."
+msgstr ""
+"Wiederherstellungsprojekt geöffnet. Erstellen Sie über Speichern unter ein "
+"normales Projekt."
+
+#: gui/mainwindow.cpp:1622
 msgid "Loading tables..."
 msgstr "Tabellen werden geladen…"
 
@@ -3920,16 +3926,16 @@ msgstr "Keine Szenenobjekte mit gültiger Modelldatei konvertiert."
 msgid "Converted %zu scene object(s) with model '%s' to truss."
 msgstr "%zu Szenenobjekte mit Modell „%s“ in Traverse konvertiert."
 
-#: gui/mainwindow_fixture_add_flow.cpp:87
+#: gui/mainwindow_fixture_add_flow.cpp:86
 msgid "No GDTF file selected."
 msgstr "Keine GDTF-Datei ausgewählt."
 
-#: gui/mainwindow_fixture_add_flow.cpp:87
-#: gui/mainwindow_fixture_add_flow.cpp:104
+#: gui/mainwindow_fixture_add_flow.cpp:86
+#: gui/mainwindow_fixture_add_flow.cpp:103
 msgid "Add fixture"
 msgstr "Scheinwerfer hinzufügen"
 
-#: gui/mainwindow_fixture_add_flow.cpp:102
+#: gui/mainwindow_fixture_add_flow.cpp:101
 msgid "Could not add the selected GDTF fixture.\n"
 msgstr "Ausgewählter GDTF-Scheinwerfer konnte nicht hinzugefügt werden.\n"
 
@@ -4020,198 +4026,241 @@ msgstr "Bereit"
 msgid "Fixtures distributed between the selected truss points."
 msgstr "Scheinwerfer zwischen den gewählten Traversenpunkten verteilt."
 
-#: gui/mainwindow_fixture_replace.cpp:117
+#: gui/mainwindow_fixture_replace.cpp:109
 msgid "Select fixture mode"
 msgstr "Scheinwerfermodus auswählen"
 
-#: gui/mainwindow_fixture_replace.cpp:117
+#: gui/mainwindow_fixture_replace.cpp:109
 #: gui/rider_fixture_resolution_dialog.cpp:276
 msgid "Fixture mode"
 msgstr "Scheinwerfermodus"
 
-#: gui/mainwindow_fixture_replace.cpp:134
+#: gui/mainwindow_fixture_replace.cpp:174
 msgid "Select at least one fixture before running Replace Fixtures."
 msgstr "Vor dem Ersetzen mindestens einen Scheinwerfer auswählen."
 
-#: gui/mainwindow_fixture_replace.cpp:135
-#: gui/mainwindow_fixture_replace.cpp:145
-#: gui/mainwindow_fixture_replace.cpp:169
-#: gui/mainwindow_fixture_replace.cpp:179
-#: gui/mainwindow_fixture_replace.cpp:195
+#: gui/mainwindow_fixture_replace.cpp:175
+#: gui/mainwindow_fixture_replace.cpp:187
 #: gui/mainwindow_fixture_replace.cpp:209
-#: gui/mainwindow_fixture_replace.cpp:213
+#: gui/mainwindow_fixture_replace.cpp:219
+#: gui/mainwindow_fixture_replace.cpp:226
 #: gui/mainwindow_fixture_replace.cpp:240
-#: gui/mainwindow_fixture_replace.cpp:249
+#: gui/mainwindow_fixture_replace.cpp:244
+#: gui/mainwindow_fixture_replace.cpp:271
+#: gui/mainwindow_fixture_replace.cpp:293
+#: gui/mainwindow_fixture_replace.cpp:304
+#: gui/mainwindow_fixture_replace.cpp:347
+#: gui/mainwindow_fixture_replace.cpp:359
 msgid "Replace Fixtures"
 msgstr "Scheinwerfer ersetzen"
 
-#: gui/mainwindow_fixture_replace.cpp:140
+#: gui/mainwindow_fixture_replace.cpp:182
 msgid "Fixture from scene"
 msgstr "Scheinwerfer aus der Szene"
 
-#: gui/mainwindow_fixture_replace.cpp:141
+#: gui/mainwindow_fixture_replace.cpp:183
 msgid "Fixture from dictionary"
 msgstr "Scheinwerfer aus dem Verzeichnis"
 
-#: gui/mainwindow_fixture_replace.cpp:142
+#: gui/mainwindow_fixture_replace.cpp:184
 msgid "GDTF file"
 msgstr "GDTF-Datei"
 
-#: gui/mainwindow_fixture_replace.cpp:145
+#: gui/mainwindow_fixture_replace.cpp:187
 msgid "Choose the source for the replacement fixture:"
 msgstr "Quelle für den Ersatzscheinwerfer auswählen:"
 
-#: gui/mainwindow_fixture_replace.cpp:160
-msgid "(no mode)"
-msgstr "(kein Modus)"
-
-#: gui/mainwindow_fixture_replace.cpp:163
-#, c-format
-msgid "%s | %s | ID %d"
-msgstr "%s | %s | ID %d"
-
-#: gui/mainwindow_fixture_replace.cpp:168
+#: gui/mainwindow_fixture_replace.cpp:208
 msgid "There are no fixtures with GDTF data in the scene."
 msgstr "Keine Scheinwerfer mit GDTF-Daten in der Szene vorhanden."
 
-#: gui/mainwindow_fixture_replace.cpp:179
+#: gui/mainwindow_fixture_replace.cpp:214
+msgid "(no mode)"
+msgstr "(kein Modus)"
+
+#: gui/mainwindow_fixture_replace.cpp:215
+#, c-format
+msgid "%s | %s | %s"
+msgstr "%s | %s | %s"
+
+#: gui/mainwindow_fixture_replace.cpp:219
 msgid "Choose a fixture from the scene:"
 msgstr "Scheinwerfer aus der Szene auswählen:"
 
-#: gui/mainwindow_fixture_replace.cpp:195
+#: gui/mainwindow_fixture_replace.cpp:226
 msgid "The fixture dictionary is empty."
 msgstr "Das Scheinwerferverzeichnis ist leer."
 
-#: gui/mainwindow_fixture_replace.cpp:208
+#: gui/mainwindow_fixture_replace.cpp:239
 msgid "No dictionary entries contain a GDTF path."
 msgstr "Kein Verzeichniseintrag enthält einen GDTF-Pfad."
 
-#: gui/mainwindow_fixture_replace.cpp:212
+#: gui/mainwindow_fixture_replace.cpp:243
 msgid "Choose a fixture from the dictionary:"
 msgstr "Scheinwerfer aus dem Verzeichnis auswählen:"
 
-#: gui/mainwindow_fixture_replace.cpp:240
+#: gui/mainwindow_fixture_replace.cpp:271
 msgid "Invalid replacement fixture selection."
 msgstr "Ungültige Auswahl des Ersatzscheinwerfers."
 
-#: gui/mainwindow_fixture_replace.cpp:248
-msgid "Could not read fixture modes from the selected GDTF."
+#: gui/mainwindow_fixture_replace.cpp:291
+#, c-format
+msgid ""
+"Could not read fixture modes from the selected GDTF.\n"
+"\n"
+"%s"
 msgstr ""
-"Scheinwerfermodi konnten aus der ausgewählten GDTF-Datei nicht gelesen "
-"werden."
+"Die Modi der ausgewählten GDTF-Datei konnten nicht gelesen werden.\n"
+"\n"
+"%s"
 
-#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:364
+#
+#: gui/mainwindow_fixture_replace.cpp:303
+msgid "The selected GDTF mode is ambiguous or invalid."
+msgstr "Der ausgewählte GDTF-Modus ist mehrdeutig oder ungültig."
+
+#: gui/mainwindow_fixture_replace.cpp:345
+#, c-format
+msgid ""
+"The existing fixture patch is incompatible with the selected GDTF.\n"
+"\n"
+"%s"
+msgstr ""
+"Der aktuelle Gerätepatch ist mit der ausgewählten GDTF-Datei inkompatibel.\n"
+"\n"
+"%s"
+
+#: gui/mainwindow_fixture_replace.cpp:357
+#, c-format
+msgid ""
+"The replacement GDTF could not be copied into the project.\n"
+"\n"
+"%s"
+msgstr ""
+"Die GDTF-Ersatzdatei konnte nicht in das Projekt kopiert werden.\n"
+"\n"
+"%s"
+
+#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:373
 #, c-format
 msgid "Perastage files (*%s)|*%s"
 msgstr "Perastage-Dateien (*%s)|*%s"
 
-#: gui/mainwindow_io.cpp:383
+#: gui/mainwindow_io.cpp:356 gui/mainwindow_io.cpp:431
+msgid ""
+"Project saved with scene repairs. Reopen the saved project to use the "
+"repaired scene."
+msgstr ""
+"Projekt mit Szenenreparaturen gespeichert. Öffnen Sie das gespeicherte "
+"Projekt erneut, um die reparierte Szene zu verwenden."
+
+#: gui/mainwindow_io.cpp:392
 msgid "Save Project"
 msgstr "Projekt speichern"
 
-#: gui/mainwindow_io.cpp:430 gui/ridertextdialog.cpp:201
+#: gui/mainwindow_io.cpp:448 gui/ridertextdialog.cpp:201
 msgid "Import Rider"
 msgstr "Rider importieren"
 
-#: gui/mainwindow_io.cpp:441
+#: gui/mainwindow_io.cpp:459
 msgid "Failed to read rider."
 msgstr "Rider konnte nicht gelesen werden."
 
-#: gui/mainwindow_io.cpp:463 gui/ridertextdialog.cpp:233
+#: gui/mainwindow_io.cpp:481 gui/ridertextdialog.cpp:233
 msgid "Failed to import rider."
 msgstr "Rider konnte nicht importiert werden."
 
-#: gui/mainwindow_io.cpp:487 gui/ridertextdialog.cpp:319
+#: gui/mainwindow_io.cpp:505 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:346
 msgid "Rider text is empty."
 msgstr "Rider-Text ist leer."
 
-#: gui/mainwindow_io.cpp:528
+#: gui/mainwindow_io.cpp:546
 msgid "Text scene creation progress"
 msgstr "Fortschritt der Szenenerstellung aus Text"
 
-#: gui/mainwindow_io.cpp:535
+#: gui/mainwindow_io.cpp:553
 #, c-format
 msgid "Text import: %s (%d/%d)"
 msgstr "Textimport: %s (%d/%d)"
 
-#: gui/mainwindow_io.cpp:541
+#: gui/mainwindow_io.cpp:559
 #, c-format
 msgid "Text import: %s"
 msgstr "Textimport: %s"
 
-#: gui/mainwindow_io.cpp:546
+#: gui/mainwindow_io.cpp:564
 msgid "Failed to import rider text."
 msgstr "Rider-Text konnte nicht importiert werden."
 
-#: gui/mainwindow_io.cpp:550
+#: gui/mainwindow_io.cpp:568
 msgid "Text import failed."
 msgstr "Textimport fehlgeschlagen."
 
-#: gui/mainwindow_io.cpp:572
+#: gui/mainwindow_io.cpp:590
 msgid "Text import completed."
 msgstr "Textimport abgeschlossen."
 
-#: gui/mainwindow_io.cpp:596
+#: gui/mainwindow_io.cpp:614
 msgid "Export MVR file"
 msgstr "MVR-Datei exportieren"
 
-#: gui/mainwindow_io.cpp:612 gui/project_save_ui.cpp:21
+#: gui/mainwindow_io.cpp:630 gui/project_save_ui.cpp:21
 msgid "Saving project..."
 msgstr "Projekt wird gespeichert…"
 
-#: gui/mainwindow_io.cpp:641
+#: gui/mainwindow_io.cpp:659
 msgid "No truss data available."
 msgstr "Keine Traversendaten verfügbar."
 
-#: gui/mainwindow_io.cpp:641 gui/mainwindow_io.cpp:700
+#: gui/mainwindow_io.cpp:659 gui/mainwindow_io.cpp:718
 msgid "Export Truss"
 msgstr "Traverse exportieren"
 
-#: gui/mainwindow_io.cpp:669
+#: gui/mainwindow_io.cpp:687
 msgid "Save Truss"
 msgstr "Traverse speichern"
 
-#: gui/mainwindow_io.cpp:681 gui/mainwindow_io.cpp:868
+#: gui/mainwindow_io.cpp:699 gui/mainwindow_io.cpp:886
 msgid "Model file not found."
 msgstr "Modelldatei nicht gefunden."
 
-#: gui/mainwindow_io.cpp:690
+#: gui/mainwindow_io.cpp:708
 msgid "Failed to export truss GDTF."
 msgstr "Traversen-GDTF konnte nicht exportiert werden."
 
-#: gui/mainwindow_io.cpp:700
+#: gui/mainwindow_io.cpp:718
 msgid "Truss exported successfully."
 msgstr "Traverse erfolgreich exportiert."
 
-#: gui/mainwindow_io.cpp:714
+#: gui/mainwindow_io.cpp:732
 msgid "No fixture data available."
 msgstr "Keine Scheinwerferdaten verfügbar."
 
-#: gui/mainwindow_io.cpp:714 gui/mainwindow_io.cpp:755
-#: gui/mainwindow_io.cpp:764 gui/mainwindow_io.cpp:772
-#: gui/mainwindow_io.cpp:831
+#: gui/mainwindow_io.cpp:732 gui/mainwindow_io.cpp:773
+#: gui/mainwindow_io.cpp:782 gui/mainwindow_io.cpp:790
+#: gui/mainwindow_io.cpp:849
 msgid "Export Fixture"
 msgstr "Scheinwerfer exportieren"
 
-#: gui/mainwindow_io.cpp:741
+#: gui/mainwindow_io.cpp:759
 msgid "GDTF file not found."
 msgstr "GDTF-Datei nicht gefunden."
 
-#: gui/mainwindow_io.cpp:754
+#: gui/mainwindow_io.cpp:772
 msgid "Could not create the Perastage fixture derivative."
 msgstr "Abgeleitete Perastage-Scheinwerferdatei konnte nicht erstellt werden."
 
-#: gui/mainwindow_io.cpp:763
+#: gui/mainwindow_io.cpp:781
 msgid "Could not update the Perastage fixture derivative."
 msgstr ""
 "Abgeleitete Perastage-Scheinwerferdatei konnte nicht aktualisiert werden."
 
-#: gui/mainwindow_io.cpp:795
+#: gui/mainwindow_io.cpp:813
 msgid "Save Fixture"
 msgstr "Scheinwerfer speichern"
 
-#: gui/mainwindow_io.cpp:807
+#: gui/mainwindow_io.cpp:825
 msgid ""
 "This will overwrite the original GDTF library asset. Perastage normally "
 "preserves originals and exports a derived copy instead.\n"
@@ -4223,44 +4272,44 @@ msgstr ""
 "\n"
 "Ursprüngliche GDTF-Datei überschreiben?"
 
-#: gui/mainwindow_io.cpp:810
+#: gui/mainwindow_io.cpp:828
 msgid "Overwrite Original GDTF"
 msgstr "Original-GDTF überschreiben"
 
-#: gui/mainwindow_io.cpp:825
+#: gui/mainwindow_io.cpp:843
 #, c-format
 msgid "Failed to write file: %s"
 msgstr "Datei konnte nicht geschrieben werden: %s"
 
-#: gui/mainwindow_io.cpp:831
+#: gui/mainwindow_io.cpp:849
 msgid "Fixture exported successfully."
 msgstr "Scheinwerfer erfolgreich exportiert."
 
-#: gui/mainwindow_io.cpp:844
+#: gui/mainwindow_io.cpp:862
 msgid "No scene objects available."
 msgstr "Keine Szenenobjekte verfügbar."
 
-#: gui/mainwindow_io.cpp:844 gui/mainwindow_io.cpp:890
+#: gui/mainwindow_io.cpp:862 gui/mainwindow_io.cpp:908
 msgid "Export Scene Object"
 msgstr "Szenenobjekt exportieren"
 
-#: gui/mainwindow_io.cpp:876
+#: gui/mainwindow_io.cpp:894
 msgid "Save Object"
 msgstr "Objekt speichern"
 
-#: gui/mainwindow_io.cpp:886
+#: gui/mainwindow_io.cpp:904
 msgid "Failed to copy file."
 msgstr "Datei konnte nicht kopiert werden."
 
-#: gui/mainwindow_io.cpp:890
+#: gui/mainwindow_io.cpp:908
 msgid "Object exported successfully."
 msgstr "Objekt erfolgreich exportiert."
 
-#: gui/mainwindow_io.cpp:917 gui/mainwindow_print.cpp:556
+#: gui/mainwindow_io.cpp:935 gui/mainwindow_print.cpp:556
 msgid "Select table"
 msgstr "Tabelle auswählen"
 
-#: gui/mainwindow_io.cpp:917 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
+#: gui/mainwindow_io.cpp:935 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
 #: gui/tableprinter.cpp:190
 msgid "Export CSV"
 msgstr "CSV exportieren"
@@ -4719,7 +4768,7 @@ msgstr ""
 "Nicht unterstützte oder unlesbare Traversendatei. Unterstützte Formate: "
 "GDTF, GTruss, GLB und 3DS."
 
-#: gui/mainwindow_menu.cpp:1266 gui/mainwindow_menu.cpp:1288
+#: gui/mainwindow_menu.cpp:1267 gui/mainwindow_menu.cpp:1289
 msgid "Select Object file"
 msgstr "Objektdatei auswählen"
 
@@ -6421,6 +6470,23 @@ msgstr ""
 "\n"
 
 #: gui/project_save_ui.cpp:63
+#, c-format
+msgid ""
+"A recovery project contains your current work. To continue from the copy, "
+"open this file:\n"
+"\n"
+"%s"
+msgstr ""
+"Das Wiederherstellungsprojekt enthält Ihren aktuellen Arbeitsstand. Öffnen "
+"Sie diese Datei, um mit der Kopie weiterzuarbeiten:\n"
+"\n"
+"%s"
+
+#: gui/project_save_ui.cpp:65
+msgid "Project recovery"
+msgstr "Projektwiederherstellung"
+
+#: gui/project_save_ui.cpp:74
 msgid ""
 "The project contains MVR information that cannot yet be saved without loss. "
 "The previous file was kept. See the diagnostic log for the affected content."
@@ -6429,7 +6495,7 @@ msgstr ""
 "gespeichert werden können. Die vorherige Datei wurde beibehalten. Angaben zu "
 "den betroffenen Inhalten finden Sie im Diagnoseprotokoll."
 
-#: gui/project_save_ui.cpp:65
+#: gui/project_save_ui.cpp:76
 msgid ""
 "Required project resources could not be saved. See the diagnostic log for "
 "details."
@@ -6437,7 +6503,7 @@ msgstr ""
 "Erforderliche Projektressourcen konnten nicht gespeichert werden. Weitere "
 "Informationen finden Sie im Diagnoseprotokoll."
 
-#: gui/project_save_ui.cpp:67
+#: gui/project_save_ui.cpp:78
 msgid ""
 "The project archive could not be written. Check the destination and "
 "available disk space. See the diagnostic log for details."
@@ -6446,14 +6512,14 @@ msgstr ""
 "und den verfügbaren Speicherplatz. Weitere Informationen finden Sie im "
 "Diagnoseprotokoll."
 
-#: gui/project_save_ui.cpp:69
+#: gui/project_save_ui.cpp:80
 msgid ""
 "Project data could not be serialized. See the diagnostic log for details."
 msgstr ""
 "Die Projektdaten konnten nicht serialisiert werden. Weitere Informationen "
 "finden Sie im Diagnoseprotokoll."
 
-#: gui/project_save_ui.cpp:71
+#: gui/project_save_ui.cpp:82
 msgid ""
 "An unexpected error interrupted project saving. See the diagnostic log for "
 "details."
@@ -7054,7 +7120,7 @@ msgstr "Würfel bearbeiten"
 msgid "Edit Cylinder"
 msgstr "Zylinder bearbeiten"
 
-#: gui/sceneobjecttablepanel.cpp:433
+#: gui/sceneobjecttablepanel.cpp:435
 msgid "Select Object Model"
 msgstr "Objektmodell auswählen"
 
@@ -7103,12 +7169,12 @@ msgstr "Scheinwerfersymbole werden vorbereitet: %s - %s - %zu ausstehend"
 msgid "Loading Perastage..."
 msgstr "Perastage wird geladen…"
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:203
+#: gui/summarypanel.cpp:213 tests/viewport_regression_smoke.cpp:246
 msgid "Unspecified support function"
 msgstr "Funktion der Aufhängung nicht angegeben"
 
-#: gui/summarypanel.cpp:256 gui/summarypanel.cpp:265 gui/summarypanel.cpp:315
-#: gui/summarypanel.cpp:345 tests/localization_catalog_integration_test.cpp:194
+#: gui/summarypanel.cpp:276 gui/summarypanel.cpp:285 gui/summarypanel.cpp:335
+#: gui/summarypanel.cpp:365 tests/localization_catalog_integration_test.cpp:194
 msgid "Count"
 msgstr "Anzahl"
 
@@ -7116,27 +7182,27 @@ msgstr "Anzahl"
 msgid "Use automatic value"
 msgstr "Automatischen Wert verwenden"
 
-#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1034
+#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1035
 msgid "Automatic load is unavailable for this hang position."
 msgstr "Die automatische Last ist für diese Hängeposition nicht verfügbar."
 
-#: gui/supporttablepanel.cpp:664
+#: gui/supporttablepanel.cpp:665
 msgid "Other..."
 msgstr "Andere…"
 
-#: gui/supporttablepanel.cpp:666
+#: gui/supporttablepanel.cpp:667
 msgid "Select function"
 msgstr "Funktion auswählen"
 
-#: gui/supporttablepanel.cpp:677
+#: gui/supporttablepanel.cpp:678
 msgid "Enter function"
 msgstr "Funktion eingeben"
 
-#: gui/supporttablepanel.cpp:707
+#: gui/supporttablepanel.cpp:708
 msgid "Select dummy preset"
 msgstr "Dummy-Voreinstellung auswählen"
 
-#: gui/supporttablepanel.cpp:730
+#: gui/supporttablepanel.cpp:731
 msgid ""
 "Dummy preset can only be assigned when there is no linked motor fixture."
 msgstr ""
@@ -7552,11 +7618,11 @@ msgstr "Gewicht (kg)"
 msgid "Hoist ID"
 msgstr "Kettenzug-ID"
 
-#: viewer2d/viewer2dpanel.cpp:3276
+#: viewer2d/viewer2dpanel.cpp:3269
 msgid "Gap measure: "
 msgstr "Abstandsmessung: "
 
-#: viewer2d/viewer2dpanel.cpp:3277
+#: viewer2d/viewer2dpanel.cpp:3270
 msgid "Measure: "
 msgstr "Messung: "
 
@@ -7624,29 +7690,29 @@ msgstr "Z-Lineal"
 msgid "Edit Fixture Labels..."
 msgstr "Gerätebeschriftungen bearbeiten..."
 
-#: viewer3d/viewer3dpanel.cpp:1319
+#: viewer3d/viewer3dpanel.cpp:1311
 msgid "Cannot export while the 3D viewer is hidden."
 msgstr "Export nicht möglich, solange die 3D-Ansicht ausgeblendet ist."
 
-#: viewer3d/viewer3dpanel.cpp:1319 viewer3d/viewer3dpanel.cpp:1324
-#: viewer3d/viewer3dpanel.cpp:1335 viewer3d/viewer3dpanel.cpp:1378
-#: viewer3d/viewer3dpanel.cpp:1427
+#: viewer3d/viewer3dpanel.cpp:1311 viewer3d/viewer3dpanel.cpp:1316
+#: viewer3d/viewer3dpanel.cpp:1327 viewer3d/viewer3dpanel.cpp:1370
+#: viewer3d/viewer3dpanel.cpp:1419
 msgid "Export image"
 msgstr "Bild exportieren"
 
-#: viewer3d/viewer3dpanel.cpp:1335
+#: viewer3d/viewer3dpanel.cpp:1327
 msgid "OpenGL is not initialized yet."
 msgstr "OpenGL ist noch nicht initialisiert."
 
-#: viewer3d/viewer3dpanel.cpp:1377
+#: viewer3d/viewer3dpanel.cpp:1369
 msgid "Failed to create an offscreen framebuffer for export."
 msgstr "Offscreen-Framebuffer für den Export konnte nicht erstellt werden."
 
-#: viewer3d/viewer3dpanel.cpp:1427
+#: viewer3d/viewer3dpanel.cpp:1419
 msgid "Failed to save PNG image."
 msgstr "PNG-Bild konnte nicht gespeichert werden."
 
-#: viewer3d/viewer3dpanel.cpp:1681
+#: viewer3d/viewer3dpanel.cpp:1673
 #, c-format
 msgid "Measure: %s"
 msgstr "Messung: %s"

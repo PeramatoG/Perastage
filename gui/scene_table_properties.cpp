@@ -8,7 +8,9 @@
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 
+#include <algorithm>
 #include <cmath>
+#include <set>
 #include <memory>
 #include <wx/msgdlg.h>
 
@@ -127,20 +129,34 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
     return reject();
 
   auto &scene = config.GetScene();
-  std::vector<query::PropertyEdit> edits;
-  edits.reserve(selection.size());
-  for (std::size_t i = 0; i < selection.size(); ++i) {
-    auto uuid = identity.UuidForKey(StableItemKey(table, selection[i]));
+  std::set<std::string> pending;
+  for (const auto &item : selection) {
+    auto uuid = identity.UuidForKey(StableItemKey(table, item));
     if (uuid.empty())
       return reject();
-    query::PropertyEdit edit{{*kind, std::move(uuid)}, column->property, {}};
+    pending.insert(std::move(uuid));
+  }
+  std::vector<std::string> ordered;
+  ordered.reserve(pending.size());
+  for (const auto &target : config.GetOrderedSelection()) {
+    // The cell selection may contain a fallback row that is not selected in
+    // the scene. Only UUIDs captured from this table are editable here.
+    if (pending.erase(target.uuid))
+      ordered.push_back(target.uuid);
+  }
+  ordered.insert(ordered.end(), pending.begin(), pending.end());
+
+  std::vector<query::PropertyEdit> edits;
+  edits.reserve(ordered.size());
+  for (std::size_t i = 0; i < ordered.size(); ++i) {
+    query::PropertyEdit edit{{*kind, std::move(ordered[i])}, column->property, {}};
     if (rename) {
       edit.value = std::string(input.ToUTF8());
     } else {
       const auto before = query::ReadProperty(scene, edit.target, edit.property);
       if (before.status != PropertyStatus::Value)
         return reject();
-      edit.value = WorldCoordinate(*distance, i, selection.size(),
+      edit.value = WorldCoordinate(*distance, i, ordered.size(),
                                    std::get<double>(before.value), units);
     }
     edits.push_back(std::move(edit));

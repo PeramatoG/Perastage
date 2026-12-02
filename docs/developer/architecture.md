@@ -866,3 +866,52 @@ by both viewports. Picking remains in viewport adapters; wx construction and
 existing command/editor dispatch are shared by `gui/viewport_context_menu.*`.
 See [Viewport context menus](viewport_context_menus.md) for selection, gesture,
 mutation ownership and the historical regression analysis.
+
+
+## Native project preservation
+
+Normal PSTG continues to contain `config.json`, a validated canonical
+`scene.mvr` and the referenced project resources. Native saves and standalone
+exports use the existing canonical preparation and validation. In particular,
+a valid GroupObject hierarchy owns its members' layers. Preparation repairs
+the explicit parent/child membership and then reconciles child layers through
+the shared grouping service before transform validation. Diagnosed changes
+include the original and corrected layer identities. The world matrices
+remain authoritative. Explicit table layer moves detach the edited child and
+recompute its layer-local matrix from the existing world placement.
+
+Canonical repairs operate on a copy. The editable revision, identity-based
+selection, external references and Undo/Redo history remain coherent while a
+project is open. After a successful save with repairs, reopening the saved
+PSTG explicitly adopts the repaired scene using the normal project loader.
+This creates a new editing session and avoids repeating the same repairs.
+Standalone export and read-only inspection never publish repairs back to the
+editable scene.
+
+On export, serialization, resource or destination failure, ConfigManager
+attempts a versioned recovery ZIP ending in `.recovery.pstg`. It uses
+`recovery/scene.cbor` and `recovery/preferences.json`. The CBOR document has
+the format ID `PerastageEditableProjectRecovery`, schema version 1, the intended
+path, revision, original failure, typed scene values, retained source evidence,
+and resource bindings and findings. Owned model and GDTF files are below
+`recovery/assets/`. The resource registry writes packaged Layout images and
+readable project symbol definitions at their usual project resource paths.
+Recovery binds symbols through the typed fixture data, including fixtures with
+legacy UUIDs. Runtime leases, rendering caches and Undo/Redo snapshots are
+session data. Reopen rebuilds them as applicable.
+
+Recovery writes the editable scene directly through Core's versioned codec.
+It preserves unresolved references and retained XML as evidence. Ordinary MVR
+export after reopening still applies the existing standard-data validators.
+If a referenced file cannot be read, the recovery snapshot retains its
+reference and records the reason so the original asset can be restored later.
+Update the recovery codec and round-trip tests when adding persistent scene
+fields.
+
+Both save paths close their staging ZIP and verify required entry bytes before
+atomic publication. The recovery path validates the typed payload with its
+decoder and gives each copy a unique destination. It tries the intended folder,
+then the per-user recovery folder and its system temporary fallback. Recovery
+success leaves the original destination and unsaved session intact. Failed
+recovery leaves the session open with its dirty state. Genuine storage,
+permission and memory failures can prevent both saves.

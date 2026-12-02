@@ -60,7 +60,7 @@ public:
   std::string ContentIdForDefinition(const std::string &definitionId) const;
   bool CollectArchiveResources(const MvrScene &scene,
                                std::vector<ProjectArchiveResource> &resources,
-                               std::string &errorMessage) const;
+                               std::string &errorMessage, bool recovery = false) const;
   // Covers authoritative symbol bytes in the existing layout-cache proof.
   // On restore, hashes packaged bytes only for the referenced resource names.
   bool AppendReferencedResourceFingerprints(

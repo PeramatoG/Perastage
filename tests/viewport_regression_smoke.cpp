@@ -18,6 +18,7 @@
 #include "../gui/consolepanel.h"
 #include "fixture_label_editor.h"
 #include "fixturetablepanel.h"
+#include "layer_service.h"
 #include "mainwindow.h"
 #include "mainwindow/ids/mainwindow_command_ids.h"
 #include "summarypanel.h"
@@ -161,6 +162,47 @@ void ActivateTextCell(wxDataViewListCtrl &table, Column field, const wxString &v
   Require(*accepted, "Scene property editor did not present its input dialog");
 }
 
+void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
+  using FixtureColumn = FixtureTableColumns::Column;
+  auto *panel = FixtureTablePanel::Instance();
+  auto *notebook = wxDynamicCast(panel->GetParent(), wxNotebook);
+  notebook->SetSelection(0);
+
+  auto &scene = cfg.GetScene();
+  auto fixture = scene.fixtures.at(fixtureUuid);
+  fixture.uuid = "11111111-1111-4111-8111-111111111117";
+  fixture.fixtureId = 2;
+  fixture.instanceName = "First selected";
+  scene.fixtures.emplace(fixture.uuid, fixture);
+  cfg.SetSelectedFixtures({fixture.uuid});
+  cfg.SetSelectedFixtures({fixture.uuid, fixtureUuid});
+  panel->ReloadData();
+  Require(panel->GetTableCtrl() != nullptr, "Fixtures table is missing");
+  ActivateTextCell(*panel->GetTableCtrl(), FixtureColumn::PositionX, "-4 t 4");
+  Require(scene.fixtures.at(fixture.uuid).transform.o[0] == -4000.0f &&
+              scene.fixtures.at(fixtureUuid).transform.o[0] == 4000.0f,
+          "Fixture range ignored selection chronology");
+
+  const auto layer = layerdomain::CreateLayer(cfg, "Summary regression");
+  Require(layer.status == layerdomain::LayerStatus::Success, "Could not create fixture test layer");
+  scene.fixtures.at(fixture.uuid).layerUuid = layer.layerUuid;
+  Require(layerdomain::DeleteLayer(cfg, layer.layerUuid).status == layerdomain::LayerStatus::Success,
+          "Could not delete the fixture test layer");
+  panel->ReloadData();
+
+  auto *summary = SummaryPanel::Instance();
+  summary->RefreshForActiveSceneTable();
+  SupportTablePanel::Instance()->ReloadData();
+  wxDataViewListCtrl *summaryTable = nullptr;
+  for (auto *child : summary->GetChildren()) {
+    if ((summaryTable = wxDynamicCast(child, wxDataViewListCtrl)))
+      break;
+  }
+  Require(summaryTable && summaryTable->GetItemCount() > 0 &&
+              scene.fixtures.contains(fixtureUuid) && !scene.fixtures.contains(fixture.uuid),
+          "Reloading inactive Supports replaced the active fixture Summary");
+}
+
 void CheckSupportTableAndSummary(ConfigManager &cfg) {
   Support generic;
   generic.uuid = "11111111-1111-4111-8111-111111111112";
@@ -181,16 +223,17 @@ void CheckSupportTableAndSummary(ConfigManager &cfg) {
               notebook->GetPage(2) == panel &&
               notebook->GetPageText(2) == wxGetTranslation("Supports"),
           "Supports tab lost its existing position or label");
+  cfg.SetSelectedSupports({generic.uuid});
   panel->ReloadData();
   Require(panel->GetTableCtrl()->GetItemCount() == supports.size(),
           "Supports table omitted a scene support");
-  panel->SelectByUuid({generic.uuid}, false);
   Require(panel->GetSelectedUuids() == std::vector<std::string>{generic.uuid},
-          "Support with no motor metadata was not selectable by UUID");
+          "Support table reload failed to restore the authoritative selection");
 
   auto *summary = SummaryPanel::Instance();
   Require(summary != nullptr, "Support summary is missing");
-  summary->ShowSupportSummary();
+  notebook->SetSelection(2);
+  summary->RefreshForActiveSceneTable();
   wxDataViewListCtrl *summaryTable = nullptr;
   for (auto *child : summary->GetChildren()) {
     if ((summaryTable = wxDynamicCast(child, wxDataViewListCtrl)))
@@ -260,10 +303,14 @@ void CheckOtherSceneTableEdits(ConfigManager &cfg) {
   scene.trusses.at(trussUuid).transform.o = original;
   scene.sceneObjects.at(objectUuid).transform.o = original;
 
+  cfg.SetSceneSelection({.fixtures = {fixtureUuid}, .trusses = {trussUuid},
+                         .sceneObjects = {objectUuid}});
+
   const auto edit = [&]<class Column>(auto &panel, const std::string &uuid,
                                        Column name, Column x, const wxString &value) {
     panel.ReloadData();
-    panel.SelectByUuid({uuid}, false);
+    Require(panel.GetSelectedUuids() == std::vector<std::string>{uuid},
+            "Scene table reload failed to restore the authoritative selection");
     auto &table = *panel.GetTableCtrl();
     ActivateTextCell(table, name, value);
     ActivateTextCell(table, x, "++0.001");
@@ -686,6 +733,7 @@ public:
         CheckLayoutTextEditorFontSelection(*frame_);
         Require(Pixels().size() == 600*600*4, "Viewport capture failed after reload");
         table_presentation_probe::Check(*frame_, cfg);
+        CheckFixtureOrderAndSummary(cfg);
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();

@@ -25,7 +25,7 @@
 #include "mainwindow_menu_builders.h"
 #include "mainwindow_menu_text_utils.h"
 #include "mainwindow_view_controller.h"
-#include "uuidutils.h"
+#include "organization/allocate_scene_uuid.h"
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -1120,7 +1120,6 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
         base, baseTruss.modelFile, "Add truss model path");
   }
 
-  auto baseId = std::chrono::steady_clock::now().time_since_epoch().count();
   std::string layerName = cfg.GetCurrentLayer();
 
   std::vector<std::string> addedTrussUuids;
@@ -1129,7 +1128,9 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
       baseTruss.lengthMm > 0.0f ? baseTruss.lengthMm : 0.0f;
   for (long i = 0; i < qty; ++i) {
     Truss t = baseTruss;
-    t.uuid = GenerateUuid();
+    t.uuid = perastage::organization::AllocateSceneUuid(scene);
+    if (t.uuid.empty())
+      break;
     if (qty > 1)
       t.name = defaultName + " " + std::to_string(i + 1);
     else
@@ -1327,7 +1328,6 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
     }
   }
 
-  auto baseId = std::chrono::steady_clock::now().time_since_epoch().count();
   std::string layerName = cfg.GetCurrentLayer();
 
 
@@ -1335,7 +1335,9 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   addedObjectUuids.reserve(static_cast<size_t>(qty));
   for (long i = 0; i < qty; ++i) {
     SceneObject obj;
-    obj.uuid = GenerateUuid();
+    obj.uuid = perastage::organization::AllocateSceneUuid(scene);
+    if (obj.uuid.empty())
+      break;
     if (qty > 1)
       obj.name = defaultName + " " + std::to_string(i + 1);
     else

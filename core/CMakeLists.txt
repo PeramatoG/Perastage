@@ -20,6 +20,14 @@ target_include_directories(perastage_project_archive_publication PUBLIC ${CMAKE_
 target_compile_features(perastage_project_archive_publication PUBLIC cxx_std_20)
 target_link_libraries(${PROJECT_NAME} PRIVATE perastage_project_archive_publication)
 
+add_library(perastage_project_recovery STATIC
+    project_recovery.h project_recovery_scene.cpp project_recovery_assets.cpp)
+target_include_directories(perastage_project_recovery PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/models PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
+target_compile_features(perastage_project_recovery PUBLIC cxx_std_20)
+target_link_libraries(perastage_project_recovery PRIVATE perastage_mvr_read perastage_runtime_storage)
+target_link_libraries(${PROJECT_NAME} PRIVATE perastage_project_recovery)
+
 add_library(perastage_legend_composition STATIC
     preference_draft.h layouts/PhysicalViewport.h layouts/PageOutputMapping.h layouts/EventTableComposition.h layouts/EventTableComposition.cpp
     layouts/DocumentComposition.h layouts/LegendComposition.h
@@ -731,7 +739,9 @@ target_link_libraries(perastage_scene_properties PUBLIC
 target_link_libraries(${PROJECT_NAME} PRIVATE
     perastage_table_schema perastage_scene_properties perastage_command_core)
 
-add_library(perastage_scene_organization STATIC organization/scene_organization.cpp)
+add_library(perastage_scene_organization STATIC
+    organization/scene_organization.cpp
+    organization/continuous_placement_scene.cpp)
 target_include_directories(perastage_scene_organization PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models)
 target_compile_features(perastage_scene_organization PUBLIC cxx_std_20)

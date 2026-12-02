@@ -13,6 +13,8 @@ struct Result {
 };
 // The busy window and disabler are destroyed before this function returns.
 Result Run(wxWindow &owner, const std::function<bool()> &save);
+void ShowRecovery(wxWindow &owner, const std::string &path,
+                  const std::string &canonicalError);
 wxString FailureMessage(ProjectSaveFailureKind kind);
 void ShowFailure(wxWindow &owner, const wxString &message,
                   const std::string &details);

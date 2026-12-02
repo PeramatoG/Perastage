@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 08:08+0100\n"
+"POT-Creation-Date: 2026-12-02 22:21+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -100,15 +100,15 @@ msgstr "名称"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
-#: gui/scene_navigator_actions.cpp:50 gui/summarypanel.cpp:258
-#: gui/summarypanel.cpp:267 mvr/mvrimporter.cpp:316
+#: gui/scene_navigator_actions.cpp:50 gui/summarypanel.cpp:278
+#: gui/summarypanel.cpp:287 mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "类型"
 
 #: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
 #: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
-#: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:719
-#: gui/sceneobjecttablepanel.cpp:405 gui/supporttablepanel.cpp:752
+#: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:718
+#: gui/sceneobjecttablepanel.cpp:407 gui/supporttablepanel.cpp:753
 #: gui/trusstablepanel.cpp:498
 msgid "Layer"
 msgstr "图层"
@@ -183,7 +183,7 @@ msgid "Weight"
 msgstr "重量"
 
 #: core/tables/table_schema.cpp:89 gui/dictionaryeditdialog.cpp:519
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:825
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:824
 msgid "Category"
 msgstr "类别"
 
@@ -235,8 +235,8 @@ msgstr "负载"
 msgid "Support ID"
 msgstr "支撑件 ID"
 
-#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:666
-#: gui/supporttablepanel.cpp:677
+#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:667
+#: gui/supporttablepanel.cpp:678
 msgid "Function"
 msgstr "功能"
 
@@ -244,8 +244,8 @@ msgstr "功能"
 msgid "Motor"
 msgstr "电机"
 
-#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:707
-#: gui/supporttablepanel.cpp:731
+#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:708
+#: gui/supporttablepanel.cpp:732
 msgid "Dummy Preset"
 msgstr "虚拟预设"
 
@@ -260,8 +260,8 @@ msgstr "链条长度"
 msgid "Capacity"
 msgstr "额定载荷"
 
-#: core/tables/table_schema.cpp:199 gui/summarypanel.cpp:254
-#: gui/summarypanel.cpp:314 tests/localization_catalog_integration_test.cpp:192
+#: core/tables/table_schema.cpp:199 gui/summarypanel.cpp:274
+#: gui/summarypanel.cpp:334 tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr "可见"
 
@@ -269,7 +269,7 @@ msgstr "可见"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
-#: gui/summarypanel.cpp:262 gui/summarypanel.cpp:316
+#: gui/summarypanel.cpp:282 gui/summarypanel.cpp:336
 #: viewer2d/viewer2drenderpanel.cpp:217
 msgid "Color"
 msgstr "颜色"
@@ -286,21 +286,21 @@ msgstr "UUID"
 
 #: core/tables/table_schema.cpp:231 gui/dictionaryeditdialog.cpp:599
 #: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:190
-#: gui/summarypanel.cpp:141
+#: gui/summarypanel.cpp:161
 msgid "Fixtures"
 msgstr "灯具"
 
 #: core/tables/table_schema.cpp:232 gui/dictionaryeditdialog.cpp:600
-#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:174
+#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:194
 msgid "Trusses"
 msgstr "桁架"
 
 #: core/tables/table_schema.cpp:233 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:184 tests/viewport_regression_smoke.cpp:182
+#: gui/summarypanel.cpp:204 tests/viewport_regression_smoke.cpp:224
 msgid "Supports"
 msgstr "支撑件"
 
-#: core/tables/table_schema.cpp:234 gui/summarypanel.cpp:197
+#: core/tables/table_schema.cpp:234 gui/summarypanel.cpp:217
 msgid "Objects"
 msgstr "对象"
 
@@ -1067,19 +1067,19 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:507
-#: gui/mainwindow_fixture_replace.cpp:227 gui/mainwindow_menu.cpp:997
+#: gui/fixtureeditdialog.cpp:646 gui/fixturetablepanel.cpp:506
+#: gui/mainwindow_fixture_replace.cpp:258 gui/mainwindow_menu.cpp:997
 #: gui/mainwindow_menu.cpp:1020
 msgid "Select GDTF file"
 msgstr "选择 GDTF 文件"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:675
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:674
 msgid "Select DMX mode"
 msgstr "选择 DMX 模式"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:675
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:674
 msgid "DMX Mode"
 msgstr "DMX 模式"
 
@@ -1340,7 +1340,7 @@ msgstr ""
 "桁架字典恢复为默认值.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:825
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:824
 msgid "Select category"
 msgstr "选择类别"
 
@@ -1665,63 +1665,63 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "编辑 DMX 配接"
 
-#: gui/fixturetablepanel.cpp:719 gui/sceneobjecttablepanel.cpp:405
-#: gui/supporttablepanel.cpp:752 gui/trusstablepanel.cpp:498
+#: gui/fixturetablepanel.cpp:718 gui/sceneobjecttablepanel.cpp:407
+#: gui/supporttablepanel.cpp:753 gui/trusstablepanel.cpp:498
 msgid "Select layer"
 msgstr "选择图层"
 
-#: gui/fixturetablepanel.cpp:952 gui/sceneobjecttablepanel.cpp:481
-#: gui/supporttablepanel.cpp:810 gui/trusstablepanel.cpp:639
+#: gui/fixturetablepanel.cpp:953 gui/sceneobjecttablepanel.cpp:483
+#: gui/supporttablepanel.cpp:811 gui/trusstablepanel.cpp:639
 msgid "Edit value:"
 msgstr "编辑值："
 
-#: gui/fixturetablepanel.cpp:1019 gui/fixturetablepanel.cpp:1024
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:544
-#: gui/sceneobjecttablepanel.cpp:549 gui/supporttablepanel.cpp:878
-#: gui/supporttablepanel.cpp:883 gui/trusstablepanel.cpp:713
+#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1029
+#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:546
+#: gui/sceneobjecttablepanel.cpp:551 gui/supporttablepanel.cpp:879
+#: gui/supporttablepanel.cpp:884 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718
 msgid "Invalid numeric value"
 msgstr "无效的数值"
 
-#: gui/fixturetablepanel.cpp:1019 gui/fixturetablepanel.cpp:1024
-#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1037
-#: gui/fixturetablepanel.cpp:1045 gui/fixturetablepanel.cpp:1051
-#: gui/fixturetablepanel.cpp:1087 gui/fixturetablepanel.cpp:1094
+#: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1029
+#: gui/fixturetablepanel.cpp:1036 gui/fixturetablepanel.cpp:1042
+#: gui/fixturetablepanel.cpp:1050 gui/fixturetablepanel.cpp:1056
+#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
-#: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:441
-#: gui/mainwindow_io.cpp:463 gui/mainwindow_io.cpp:487
-#: gui/mainwindow_io.cpp:546 gui/mainwindow_io.cpp:681
-#: gui/mainwindow_io.cpp:691 gui/mainwindow_io.cpp:741
-#: gui/mainwindow_io.cpp:827 gui/mainwindow_io.cpp:868
-#: gui/mainwindow_io.cpp:886 gui/mainwindow_menu.cpp:1099
+#: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:459
+#: gui/mainwindow_io.cpp:481 gui/mainwindow_io.cpp:505
+#: gui/mainwindow_io.cpp:564 gui/mainwindow_io.cpp:699
+#: gui/mainwindow_io.cpp:709 gui/mainwindow_io.cpp:759
+#: gui/mainwindow_io.cpp:845 gui/mainwindow_io.cpp:886
+#: gui/mainwindow_io.cpp:904 gui/mainwindow_menu.cpp:1099
 #: gui/project_save_ui.cpp:55 gui/ridertextdialog.cpp:218
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/scene_table_properties.cpp:122 gui/sceneobjecttablepanel.cpp:544
-#: gui/sceneobjecttablepanel.cpp:549 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:878
-#: gui/supporttablepanel.cpp:883 gui/supporttablepanel.cpp:889
-#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:713
+#: gui/scene_table_properties.cpp:124 gui/sceneobjecttablepanel.cpp:546
+#: gui/sceneobjecttablepanel.cpp:551 gui/sceneobjecttablepanel.cpp:557
+#: gui/sceneobjecttablepanel.cpp:564 gui/supporttablepanel.cpp:879
+#: gui/supporttablepanel.cpp:884 gui/supporttablepanel.cpp:890
+#: gui/supporttablepanel.cpp:897 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Error"
 msgstr "错误"
 
-#: gui/fixturetablepanel.cpp:1031 gui/fixturetablepanel.cpp:1045
-#: gui/fixturetablepanel.cpp:1087 gui/fixturetablepanel.cpp:1094
-#: gui/scene_table_properties.cpp:121 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:889
-#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:724
+#: gui/fixturetablepanel.cpp:1036 gui/fixturetablepanel.cpp:1050
+#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
+#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:557
+#: gui/sceneobjecttablepanel.cpp:564 gui/supporttablepanel.cpp:890
+#: gui/supporttablepanel.cpp:897 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Invalid value"
 msgstr "无效值"
 
-#: gui/fixturetablepanel.cpp:1037 gui/fixturetablepanel.cpp:1051
+#: gui/fixturetablepanel.cpp:1042 gui/fixturetablepanel.cpp:1056
 msgid "Channel out of range (1-512)"
 msgstr "通道超出范围（1-512）"
 
@@ -2698,7 +2698,7 @@ msgstr "来源：无"
 
 #: gui/inspection/inspector_workspace_panel.cpp:527
 #: gui/mainwindow_layout.cpp:428 gui/mainwindow_menu_builders.cpp:87
-#: gui/summarypanel.cpp:113
+#: gui/summarypanel.cpp:118
 msgid "Summary"
 msgstr "摘要"
 
@@ -3659,47 +3659,51 @@ msgstr "Perastage 仍在加载"
 msgid "Project loading"
 msgstr "正在加载项目"
 
-#: gui/mainwindow.cpp:831 gui/mainwindow.cpp:1052
+#: gui/mainwindow.cpp:831 gui/mainwindow.cpp:1055
 msgid "Loading project file..."
 msgstr "正在加载项目文件..."
 
-#: gui/mainwindow.cpp:888
+#: gui/mainwindow.cpp:889
 msgid "Building scene..."
 msgstr "正在构建场景..."
 
-#: gui/mainwindow.cpp:896
+#: gui/mainwindow.cpp:897
 msgid "Applying saved layout..."
 msgstr "正在应用已保存的布局..."
 
-#: gui/mainwindow.cpp:924
+#: gui/mainwindow.cpp:925
 msgid "Reloading fixture/truss/support tables..."
 msgstr "正在重新加载灯具/桁架/支撑表格..."
 
-#: gui/mainwindow.cpp:950
+#: gui/mainwindow.cpp:951
 msgid "Updating 3D viewport..."
 msgstr "正在更新 3D 视口..."
 
-#: gui/mainwindow.cpp:964
+#: gui/mainwindow.cpp:965
 msgid "Updating 2D viewport..."
 msgstr "正在更新 2D 视口..."
 
-#: gui/mainwindow.cpp:982 gui/mainwindow.cpp:1661
+#: gui/mainwindow.cpp:983 gui/mainwindow.cpp:1664
 msgid "Refreshing panels..."
 msgstr "正在刷新面板..."
 
-#: gui/mainwindow.cpp:984
+#: gui/mainwindow.cpp:985
 msgid "Refreshing rigging..."
 msgstr "正在刷新吊挂数据..."
 
-#: gui/mainwindow.cpp:992
+#: gui/mainwindow.cpp:993
 msgid "Updating window title..."
 msgstr "正在更新窗口标题..."
 
-#: gui/mainwindow.cpp:1008
+#: gui/mainwindow.cpp:1009
 msgid "Finalizing project load..."
 msgstr "正在完成项目加载..."
 
-#: gui/mainwindow.cpp:1619
+#: gui/mainwindow.cpp:1013
+msgid "Recovery project opened. Use Save As to create a normal project."
+msgstr "已打开恢复项目。请使用“另存为”创建普通项目。"
+
+#: gui/mainwindow.cpp:1622
 msgid "Loading tables..."
 msgstr "正在加载表格..."
 
@@ -3821,16 +3825,16 @@ msgstr "没有转换具有有效模型文件的场景对象。"
 msgid "Converted %zu scene object(s) with model '%s' to truss."
 msgstr "Converted %zu scene object(s) with model '%s' to truss."
 
-#: gui/mainwindow_fixture_add_flow.cpp:87
+#: gui/mainwindow_fixture_add_flow.cpp:86
 msgid "No GDTF file selected."
 msgstr "未选择布局。"
 
-#: gui/mainwindow_fixture_add_flow.cpp:87
-#: gui/mainwindow_fixture_add_flow.cpp:104
+#: gui/mainwindow_fixture_add_flow.cpp:86
+#: gui/mainwindow_fixture_add_flow.cpp:103
 msgid "Add fixture"
 msgstr "添加灯具"
 
-#: gui/mainwindow_fixture_add_flow.cpp:102
+#: gui/mainwindow_fixture_add_flow.cpp:101
 msgid "Could not add the selected GDTF fixture.\n"
 msgstr "Could not add the selected GDTF fixture.\n"
 
@@ -3910,195 +3914,238 @@ msgstr "就绪"
 msgid "Fixtures distributed between the selected truss points."
 msgstr "固定装置分布在选定的桁架点之间。"
 
-#: gui/mainwindow_fixture_replace.cpp:117
+#: gui/mainwindow_fixture_replace.cpp:109
 msgid "Select fixture mode"
 msgstr "选择夹具模式"
 
-#: gui/mainwindow_fixture_replace.cpp:117
+#: gui/mainwindow_fixture_replace.cpp:109
 #: gui/rider_fixture_resolution_dialog.cpp:276
 msgid "Fixture mode"
 msgstr "灯具类型"
 
-#: gui/mainwindow_fixture_replace.cpp:134
+#: gui/mainwindow_fixture_replace.cpp:174
 msgid "Select at least one fixture before running Replace Fixtures."
 msgstr "在运行替换夹具之前至少选择一个夹具。"
 
-#: gui/mainwindow_fixture_replace.cpp:135
-#: gui/mainwindow_fixture_replace.cpp:145
-#: gui/mainwindow_fixture_replace.cpp:169
-#: gui/mainwindow_fixture_replace.cpp:179
-#: gui/mainwindow_fixture_replace.cpp:195
+#: gui/mainwindow_fixture_replace.cpp:175
+#: gui/mainwindow_fixture_replace.cpp:187
 #: gui/mainwindow_fixture_replace.cpp:209
-#: gui/mainwindow_fixture_replace.cpp:213
+#: gui/mainwindow_fixture_replace.cpp:219
+#: gui/mainwindow_fixture_replace.cpp:226
 #: gui/mainwindow_fixture_replace.cpp:240
-#: gui/mainwindow_fixture_replace.cpp:249
+#: gui/mainwindow_fixture_replace.cpp:244
+#: gui/mainwindow_fixture_replace.cpp:271
+#: gui/mainwindow_fixture_replace.cpp:293
+#: gui/mainwindow_fixture_replace.cpp:304
+#: gui/mainwindow_fixture_replace.cpp:347
+#: gui/mainwindow_fixture_replace.cpp:359
 msgid "Replace Fixtures"
 msgstr "替换灯具..."
 
-#: gui/mainwindow_fixture_replace.cpp:140
+#: gui/mainwindow_fixture_replace.cpp:182
 msgid "Fixture from scene"
 msgstr "场景中的固定装置"
 
-#: gui/mainwindow_fixture_replace.cpp:141
+#: gui/mainwindow_fixture_replace.cpp:183
 msgid "Fixture from dictionary"
 msgstr "字典中的夹具"
 
-#: gui/mainwindow_fixture_replace.cpp:142
+#: gui/mainwindow_fixture_replace.cpp:184
 msgid "GDTF file"
 msgstr "GDTF 文件"
 
-#: gui/mainwindow_fixture_replace.cpp:145
+#: gui/mainwindow_fixture_replace.cpp:187
 msgid "Choose the source for the replacement fixture:"
 msgstr "选择替换灯具的来源："
 
-#: gui/mainwindow_fixture_replace.cpp:160
-msgid "(no mode)"
-msgstr "（无模式）"
-
-#: gui/mainwindow_fixture_replace.cpp:163
-#, c-format
-msgid "%s | %s | ID %d"
-msgstr "%s | %s | ID %d"
-
-#: gui/mainwindow_fixture_replace.cpp:168
+#: gui/mainwindow_fixture_replace.cpp:208
 msgid "There are no fixtures with GDTF data in the scene."
 msgstr "场景中没有带有 GDTF 数据的灯具。"
 
-#: gui/mainwindow_fixture_replace.cpp:179
+#: gui/mainwindow_fixture_replace.cpp:214
+msgid "(no mode)"
+msgstr "（无模式）"
+
+#: gui/mainwindow_fixture_replace.cpp:215
+#, c-format
+msgid "%s | %s | %s"
+msgstr "%s | %s | %s"
+
+#: gui/mainwindow_fixture_replace.cpp:219
 msgid "Choose a fixture from the scene:"
 msgstr "从场景中选择一个灯具："
 
-#: gui/mainwindow_fixture_replace.cpp:195
+#: gui/mainwindow_fixture_replace.cpp:226
 msgid "The fixture dictionary is empty."
 msgstr "所选布局为空。"
 
-#: gui/mainwindow_fixture_replace.cpp:208
+#: gui/mainwindow_fixture_replace.cpp:239
 msgid "No dictionary entries contain a GDTF path."
 msgstr "没有字典条目包含 GDTF 路径。"
 
-#: gui/mainwindow_fixture_replace.cpp:212
+#: gui/mainwindow_fixture_replace.cpp:243
 msgid "Choose a fixture from the dictionary:"
 msgstr "从字典中选择一个灯具："
 
-#: gui/mainwindow_fixture_replace.cpp:240
+#: gui/mainwindow_fixture_replace.cpp:271
 msgid "Invalid replacement fixture selection."
 msgstr "更换夹具选择无效。"
 
-#: gui/mainwindow_fixture_replace.cpp:248
-msgid "Could not read fixture modes from the selected GDTF."
-msgstr "无法从选定的 GDTF 读取灯具模式。"
+#: gui/mainwindow_fixture_replace.cpp:291
+#, c-format
+msgid ""
+"Could not read fixture modes from the selected GDTF.\n"
+"\n"
+"%s"
+msgstr ""
+"无法读取所选 GDTF 中的灯具模式。\n"
+"\n"
+"%s"
 
-#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:364
+#
+#: gui/mainwindow_fixture_replace.cpp:303
+msgid "The selected GDTF mode is ambiguous or invalid."
+msgstr "所选 GDTF 模式有歧义或无效。"
+
+#: gui/mainwindow_fixture_replace.cpp:345
+#, c-format
+msgid ""
+"The existing fixture patch is incompatible with the selected GDTF.\n"
+"\n"
+"%s"
+msgstr ""
+"灯具现有的配接与所选 GDTF 不兼容。\n"
+"\n"
+"%s"
+
+#: gui/mainwindow_fixture_replace.cpp:357
+#, c-format
+msgid ""
+"The replacement GDTF could not be copied into the project.\n"
+"\n"
+"%s"
+msgstr ""
+"无法将替换用的 GDTF 复制到项目中。\n"
+"\n"
+"%s"
+
+#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:373
 #, c-format
 msgid "Perastage files (*%s)|*%s"
 msgstr "Perastage 文件 (*%s)|*%s"
 
-#: gui/mainwindow_io.cpp:383
+#: gui/mainwindow_io.cpp:356 gui/mainwindow_io.cpp:431
+msgid ""
+"Project saved with scene repairs. Reopen the saved project to use the "
+"repaired scene."
+msgstr "项目已保存，并修复了场景。请重新打开已保存的项目以使用修复后的场景。"
+
+#: gui/mainwindow_io.cpp:392
 msgid "Save Project"
 msgstr "保存项目"
 
-#: gui/mainwindow_io.cpp:430 gui/ridertextdialog.cpp:201
+#: gui/mainwindow_io.cpp:448 gui/ridertextdialog.cpp:201
 msgid "Import Rider"
 msgstr "导入 Rider"
 
-#: gui/mainwindow_io.cpp:441
+#: gui/mainwindow_io.cpp:459
 msgid "Failed to read rider."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow_io.cpp:463 gui/ridertextdialog.cpp:233
+#: gui/mainwindow_io.cpp:481 gui/ridertextdialog.cpp:233
 msgid "Failed to import rider."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow_io.cpp:487 gui/ridertextdialog.cpp:319
+#: gui/mainwindow_io.cpp:505 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:346
 msgid "Rider text is empty."
 msgstr "Rider 文本为空。"
 
-#: gui/mainwindow_io.cpp:528
+#: gui/mainwindow_io.cpp:546
 msgid "Text scene creation progress"
 msgstr "文本场景创建进度"
 
-#: gui/mainwindow_io.cpp:535
+#: gui/mainwindow_io.cpp:553
 #, c-format
 msgid "Text import: %s (%d/%d)"
 msgstr "文本导入：%s (%d/%d)"
 
-#: gui/mainwindow_io.cpp:541
+#: gui/mainwindow_io.cpp:559
 #, c-format
 msgid "Text import: %s"
 msgstr "文本导入：%s"
 
-#: gui/mainwindow_io.cpp:546
+#: gui/mainwindow_io.cpp:564
 msgid "Failed to import rider text."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow_io.cpp:550
+#: gui/mainwindow_io.cpp:568
 msgid "Text import failed."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow_io.cpp:572
+#: gui/mainwindow_io.cpp:590
 msgid "Text import completed."
 msgstr "文本导入完成。"
 
-#: gui/mainwindow_io.cpp:596
+#: gui/mainwindow_io.cpp:614
 msgid "Export MVR file"
 msgstr "导出 MVR 文件"
 
-#: gui/mainwindow_io.cpp:612 gui/project_save_ui.cpp:21
+#: gui/mainwindow_io.cpp:630 gui/project_save_ui.cpp:21
 msgid "Saving project..."
 msgstr "正在加载上次项目..."
 
-#: gui/mainwindow_io.cpp:641
+#: gui/mainwindow_io.cpp:659
 msgid "No truss data available."
 msgstr "没有可用的 GDTF 目录。"
 
-#: gui/mainwindow_io.cpp:641 gui/mainwindow_io.cpp:700
+#: gui/mainwindow_io.cpp:659 gui/mainwindow_io.cpp:718
 msgid "Export Truss"
 msgstr "导出桁架..."
 
-#: gui/mainwindow_io.cpp:669
+#: gui/mainwindow_io.cpp:687
 msgid "Save Truss"
 msgstr "保存桁架"
 
-#: gui/mainwindow_io.cpp:681 gui/mainwindow_io.cpp:868
+#: gui/mainwindow_io.cpp:699 gui/mainwindow_io.cpp:886
 msgid "Model file not found."
 msgstr "模型文件"
 
-#: gui/mainwindow_io.cpp:690
+#: gui/mainwindow_io.cpp:708
 msgid "Failed to export truss GDTF."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow_io.cpp:700
+#: gui/mainwindow_io.cpp:718
 msgid "Truss exported successfully."
 msgstr "桁架导出成功。"
 
-#: gui/mainwindow_io.cpp:714
+#: gui/mainwindow_io.cpp:732
 msgid "No fixture data available."
 msgstr "没有可用的 GDTF 目录。"
 
-#: gui/mainwindow_io.cpp:714 gui/mainwindow_io.cpp:755
-#: gui/mainwindow_io.cpp:764 gui/mainwindow_io.cpp:772
-#: gui/mainwindow_io.cpp:831
+#: gui/mainwindow_io.cpp:732 gui/mainwindow_io.cpp:773
+#: gui/mainwindow_io.cpp:782 gui/mainwindow_io.cpp:790
+#: gui/mainwindow_io.cpp:849
 msgid "Export Fixture"
 msgstr "导出灯具..."
 
-#: gui/mainwindow_io.cpp:741
+#: gui/mainwindow_io.cpp:759
 msgid "GDTF file not found."
 msgstr "未找到 GDTF 文件。"
 
-#: gui/mainwindow_io.cpp:754
+#: gui/mainwindow_io.cpp:772
 msgid "Could not create the Perastage fixture derivative."
 msgstr "无法创建 Perastage 固定装置衍生产品。"
 
-#: gui/mainwindow_io.cpp:763
+#: gui/mainwindow_io.cpp:781
 msgid "Could not update the Perastage fixture derivative."
 msgstr "无法更新 Perastage 固定装置衍生品。"
 
-#: gui/mainwindow_io.cpp:795
+#: gui/mainwindow_io.cpp:813
 msgid "Save Fixture"
 msgstr "保存夹具"
 
-#: gui/mainwindow_io.cpp:807
+#: gui/mainwindow_io.cpp:825
 msgid ""
 "This will overwrite the original GDTF library asset. Perastage normally "
 "preserves originals and exports a derived copy instead.\n"
@@ -4109,44 +4156,44 @@ msgstr ""
 "\n"
 "您要覆盖原始 GDTF 文件吗？"
 
-#: gui/mainwindow_io.cpp:810
+#: gui/mainwindow_io.cpp:828
 msgid "Overwrite Original GDTF"
 msgstr "覆盖原始 GDTF"
 
-#: gui/mainwindow_io.cpp:825
+#: gui/mainwindow_io.cpp:843
 #, c-format
 msgid "Failed to write file: %s"
 msgstr "写入文件失败：%s"
 
-#: gui/mainwindow_io.cpp:831
+#: gui/mainwindow_io.cpp:849
 msgid "Fixture exported successfully."
 msgstr "夹具导出成功。"
 
-#: gui/mainwindow_io.cpp:844
+#: gui/mainwindow_io.cpp:862
 msgid "No scene objects available."
 msgstr "没有可用的 GDTF 目录。"
 
-#: gui/mainwindow_io.cpp:844 gui/mainwindow_io.cpp:890
+#: gui/mainwindow_io.cpp:862 gui/mainwindow_io.cpp:908
 msgid "Export Scene Object"
 msgstr "导出场景对象..."
 
-#: gui/mainwindow_io.cpp:876
+#: gui/mainwindow_io.cpp:894
 msgid "Save Object"
 msgstr "保存对象"
 
-#: gui/mainwindow_io.cpp:886
+#: gui/mainwindow_io.cpp:904
 msgid "Failed to copy file."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow_io.cpp:890
+#: gui/mainwindow_io.cpp:908
 msgid "Object exported successfully."
 msgstr "对象导出成功。"
 
-#: gui/mainwindow_io.cpp:917 gui/mainwindow_print.cpp:556
+#: gui/mainwindow_io.cpp:935 gui/mainwindow_print.cpp:556
 msgid "Select table"
 msgstr "选择表格"
 
-#: gui/mainwindow_io.cpp:917 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
+#: gui/mainwindow_io.cpp:935 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
 #: gui/tableprinter.cpp:190
 msgid "Export CSV"
 msgstr "导出 CSV..."
@@ -4602,7 +4649,7 @@ msgid ""
 "GLB, and 3DS."
 msgstr "桁架文件不受支持或不可读。支持的格式有 GDTF、GTruss、GLB 和 3DS。"
 
-#: gui/mainwindow_menu.cpp:1266 gui/mainwindow_menu.cpp:1288
+#: gui/mainwindow_menu.cpp:1267 gui/mainwindow_menu.cpp:1289
 msgid "Select Object file"
 msgstr "选择对象文件"
 
@@ -6227,6 +6274,22 @@ msgstr ""
 "\n"
 
 #: gui/project_save_ui.cpp:63
+#, c-format
+msgid ""
+"A recovery project contains your current work. To continue from the copy, "
+"open this file:\n"
+"\n"
+"%s"
+msgstr ""
+"恢复项目包含当前工作。要从副本继续，请打开此文件：\n"
+"\n"
+"%s"
+
+#: gui/project_save_ui.cpp:65
+msgid "Project recovery"
+msgstr "项目恢复"
+
+#: gui/project_save_ui.cpp:74
 msgid ""
 "The project contains MVR information that cannot yet be saved without loss. "
 "The previous file was kept. See the diagnostic log for the affected content."
@@ -6234,25 +6297,25 @@ msgstr ""
 "项目包含目前尚无法无损保存的 MVR 信息。原有文件已保留。请查看诊断日志以了解受"
 "影响的内容。"
 
-#: gui/project_save_ui.cpp:65
+#: gui/project_save_ui.cpp:76
 msgid ""
 "Required project resources could not be saved. See the diagnostic log for "
 "details."
 msgstr "无法保存项目所需的资源。请查看诊断日志了解详情。"
 
-#: gui/project_save_ui.cpp:67
+#: gui/project_save_ui.cpp:78
 msgid ""
 "The project archive could not be written. Check the destination and "
 "available disk space. See the diagnostic log for details."
 msgstr ""
 "无法写入项目文件。请检查保存位置和可用磁盘空间，并查看诊断日志了解详情。"
 
-#: gui/project_save_ui.cpp:69
+#: gui/project_save_ui.cpp:80
 msgid ""
 "Project data could not be serialized. See the diagnostic log for details."
 msgstr "无法序列化项目数据。请查看诊断日志了解详情。"
 
-#: gui/project_save_ui.cpp:71
+#: gui/project_save_ui.cpp:82
 msgid ""
 "An unexpected error interrupted project saving. See the diagnostic log for "
 "details."
@@ -6824,7 +6887,7 @@ msgstr "编辑立方体"
 msgid "Edit Cylinder"
 msgstr "编辑圆柱体"
 
-#: gui/sceneobjecttablepanel.cpp:433
+#: gui/sceneobjecttablepanel.cpp:435
 msgid "Select Object Model"
 msgstr "选择对象模型"
 
@@ -6873,12 +6936,12 @@ msgstr "正在准备灯具符号：%s - %s - %zu 个待处理"
 msgid "Loading Perastage..."
 msgstr "正在加载表格..."
 
-#: gui/summarypanel.cpp:193 tests/viewport_regression_smoke.cpp:203
+#: gui/summarypanel.cpp:213 tests/viewport_regression_smoke.cpp:246
 msgid "Unspecified support function"
 msgstr "未指定支撑件用途"
 
-#: gui/summarypanel.cpp:256 gui/summarypanel.cpp:265 gui/summarypanel.cpp:315
-#: gui/summarypanel.cpp:345 tests/localization_catalog_integration_test.cpp:194
+#: gui/summarypanel.cpp:276 gui/summarypanel.cpp:285 gui/summarypanel.cpp:335
+#: gui/summarypanel.cpp:365 tests/localization_catalog_integration_test.cpp:194
 msgid "Count"
 msgstr "数量"
 
@@ -6886,27 +6949,27 @@ msgstr "数量"
 msgid "Use automatic value"
 msgstr "使用自动值"
 
-#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1034
+#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1035
 msgid "Automatic load is unavailable for this hang position."
 msgstr "此吊挂位置的自动载荷不可用。"
 
-#: gui/supporttablepanel.cpp:664
+#: gui/supporttablepanel.cpp:665
 msgid "Other..."
 msgstr "其他..."
 
-#: gui/supporttablepanel.cpp:666
+#: gui/supporttablepanel.cpp:667
 msgid "Select function"
 msgstr "选择功能"
 
-#: gui/supporttablepanel.cpp:677
+#: gui/supporttablepanel.cpp:678
 msgid "Enter function"
 msgstr "输入功能"
 
-#: gui/supporttablepanel.cpp:707
+#: gui/supporttablepanel.cpp:708
 msgid "Select dummy preset"
 msgstr "选择虚拟预设"
 
-#: gui/supporttablepanel.cpp:730
+#: gui/supporttablepanel.cpp:731
 msgid ""
 "Dummy preset can only be assigned when there is no linked motor fixture."
 msgstr "仅当未关联电机灯具时，才能分配虚拟预设。"
@@ -7310,11 +7373,11 @@ msgstr "重量 (kg)"
 msgid "Hoist ID"
 msgstr "电动葫芦 ID"
 
-#: viewer2d/viewer2dpanel.cpp:3276
+#: viewer2d/viewer2dpanel.cpp:3269
 msgid "Gap measure: "
 msgstr "测量工具"
 
-#: viewer2d/viewer2dpanel.cpp:3277
+#: viewer2d/viewer2dpanel.cpp:3270
 msgid "Measure: "
 msgstr "测量工具"
 
@@ -7382,29 +7445,29 @@ msgstr "Z尺"
 msgid "Edit Fixture Labels..."
 msgstr "编辑灯具标签..."
 
-#: viewer3d/viewer3dpanel.cpp:1319
+#: viewer3d/viewer3dpanel.cpp:1311
 msgid "Cannot export while the 3D viewer is hidden."
 msgstr "3D 查看器隐藏时无法导出。"
 
-#: viewer3d/viewer3dpanel.cpp:1319 viewer3d/viewer3dpanel.cpp:1324
-#: viewer3d/viewer3dpanel.cpp:1335 viewer3d/viewer3dpanel.cpp:1378
-#: viewer3d/viewer3dpanel.cpp:1427
+#: viewer3d/viewer3dpanel.cpp:1311 viewer3d/viewer3dpanel.cpp:1316
+#: viewer3d/viewer3dpanel.cpp:1327 viewer3d/viewer3dpanel.cpp:1370
+#: viewer3d/viewer3dpanel.cpp:1419
 msgid "Export image"
 msgstr "导出"
 
-#: viewer3d/viewer3dpanel.cpp:1335
+#: viewer3d/viewer3dpanel.cpp:1327
 msgid "OpenGL is not initialized yet."
 msgstr "OpenGL 尚未初始化。"
 
-#: viewer3d/viewer3dpanel.cpp:1377
+#: viewer3d/viewer3dpanel.cpp:1369
 msgid "Failed to create an offscreen framebuffer for export."
 msgstr "无法创建用于导出的离屏帧缓冲区。"
 
-#: viewer3d/viewer3dpanel.cpp:1427
+#: viewer3d/viewer3dpanel.cpp:1419
 msgid "Failed to save PNG image."
 msgstr "保存 PNG 图像失败。"
 
-#: viewer3d/viewer3dpanel.cpp:1681
+#: viewer3d/viewer3dpanel.cpp:1673
 #, c-format
 msgid "Measure: %s"
 msgstr "测量：%s"

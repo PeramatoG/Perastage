@@ -610,10 +610,11 @@ void SupportTablePanel::ReloadData() {
     ++supportId;
   }
 
+  RestoreTableSelection(cfg.GetSelectedSupports());
   if (LayerPanel::Instance())
     LayerPanel::Instance()->ReloadLayers();
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowSupportSummary();
+    SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
 }
@@ -823,7 +824,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
     if (edit.status == CellEdit::Changed) {
       RestoreTableSelection(selectedUuids);
       if (SummaryPanel::Instance())
-        SummaryPanel::Instance()->ShowSupportSummary();
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
       if (RiggingPanel::Instance())
         RiggingPanel::Instance()->RefreshData();
       gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
@@ -1194,7 +1195,7 @@ void SupportTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
     ReloadData();
 
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowSupportSummary();
+    SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
   gui::sceneviewrefresh::RefreshLayout2DViewsAfterSceneChange(this);
@@ -1337,7 +1338,7 @@ void SupportTablePanel::DeleteSelected(bool pushUndoState) {
   }
 
   if (SummaryPanel::Instance())
-    SummaryPanel::Instance()->ShowSupportSummary();
+    SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();

@@ -63,14 +63,25 @@ profile can use the installed generic profile; the warning identifies the
 substitution. Restore the original asset and re-export when fidelity matters.
 Warnings and original field evidence survive reopening; missing asset bytes
 still require the original source package. Saving never changes the imported MVR.
-Actual write/replace failures still preserve the previous destination and unsaved
-session. Successful export does not certify every third-party extension; see the
-[data-integrity coverage report](../audits/mvr-1.6-data-integrity-and-roundtrip.md).
+See the [data-integrity coverage report](../audits/mvr-1.6-data-integrity-and-roundtrip.md)
+for verified interchange coverage.
 
 Authored FixtureID, FixtureIDNumeric and UnitNumber values retain optional
 presence, zero and duplicates. Valid integers beyond the editor's numeric range
 are preserved as standard text without implicit renumbering. Explicit edits
 remain possible. Malformed source fields are disclosed individually.
+
+## Project recovery
+
+If a normal save fails, Perastage attempts to save your current work in a
+separate `.recovery.pstg` file and shows its full path. The previous project
+file remains unchanged and the editing session stays unsaved. Open the file
+shown in the message with **File → Open**, then use **Save As** to create a
+normal project once the reported issue is resolved. If a referenced resource
+was already missing, find the original file and restore the link.
+
+If a regular save reports scene repairs, reopen the saved project to continue
+editing with the repaired scene. The diagnostic log lists the repairs.
 
 ## Export MVR
 

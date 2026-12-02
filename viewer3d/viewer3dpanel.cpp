@@ -54,7 +54,7 @@
 #include "scene_object_primitive_editing.h"
 #include "../gui/selection_origin_token.h"
 #include "configmanager.h"
-#include "continuous_placement_scene.h"
+#include "organization/continuous_placement_scene.h"
 #include "clipboard_placement_confirmation.h"
 #include "selection_movement_settings.h"
 #include "interaction/navigation_interaction_policy.h"
@@ -502,24 +502,16 @@ void DrawTexturedGroundPlaneBackdrop() {
 void ApplyObjectSelectionToUi(const HoverTableHighlights& selection,
                               Viewer3DPanel* panel)
 {
-    ConfigManager& cfg = ConfigManager::Get();
-    const bool selectionChanged =
-        selection.fixtures != cfg.GetSelectedFixtures() ||
-        selection.trusses != cfg.GetSelectedTrusses() ||
-        selection.supports != cfg.GetSelectedSupports() ||
-        selection.sceneObjects != cfg.GetSelectedSceneObjects();
-    if (selectionChanged) {
-        cfg.PushUndoState("object selection");
-        cfg.SetSelectedFixtures(selection.fixtures);
-        cfg.SetSelectedTrusses(selection.trusses);
-        cfg.SetSelectedSupports(selection.supports);
-        cfg.SetSelectedSceneObjects(selection.sceneObjects);
-    }
-
-    if (panel)
-        panel->SetSelectedFixtures(viewer3d::interaction::FlattenTypedSelection(selection));
-
     selection::ScopedOrigin selectionOrigin(selection::Origin::Viewer3D);
+    ConfigManager::Get().SetSceneSelection({
+        .fixtures = selection.fixtures, .trusses = selection.trusses,
+        .supports = selection.supports, .sceneObjects = selection.sceneObjects});
+
+    const auto visible = viewer3d::interaction::FlattenTypedSelection(selection);
+    if (panel)
+        panel->SetSelectedFixtures(visible);
+    if (Viewer2DPanel::Instance())
+        Viewer2DPanel::Instance()->SetSelectedUuids(visible);
     if (FixtureTablePanel::Instance())
         FixtureTablePanel::Instance()->SelectByUuid(selection.fixtures, false);
     if (TrussTablePanel::Instance())
@@ -1869,11 +1861,6 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
                                          h, uuid, pickedTable, true)
             : QueryHoverUuid(m_controller, activeTable, pickPos.x, pickPos.y, w,
                              h, uuid, true);
-        if (!found && !m_hoverUuid.empty()) {
-            uuid = m_hoverUuid;
-            found = true;
-        }
-
         ConfigManager& cfg = ConfigManager::Get();
         if (m_measureState.enabled) {
             if (!found) {
@@ -1883,10 +1870,6 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
                                              w, h, uuid, pickedTable, false)
                             : QueryHoverUuid(m_controller, activeTable, pickPos.x,
                                              pickPos.y, w, h, uuid, false);
-            }
-            if (!found && !m_hoverUuid.empty()) {
-                uuid = m_hoverUuid;
-                found = true;
             }
             if (found) {
                 const auto worldPos = ResolveMeasureWorldFromUuid(pickedTable, uuid);
@@ -1926,7 +1909,9 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
             const bool additive = event.ShiftDown() || event.ControlDown();
             const bool addOnly = event.ControlDown();
             const HoverTableHighlights clickedSelection =
-                viewer3d::interaction::BuildClickSelection(cfg.GetScene(), uuid);
+                viewer3d::interaction::BuildClickSelection(
+                    cfg.GetScene(), uuid,
+                    selection_movement_settings::LoadInteractiveTransformPolicy(cfg));
             HoverTableHighlights resolvedSelection;
       resolvedSelection.fixtures =
           viewer3d::interaction::ResolveClickedSelection(cfg.GetSelectedFixtures(),
@@ -1942,7 +1927,7 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
                 additive, addOnly);
             ApplyObjectSelectionToUi(resolvedSelection, this);
     } else {
-            ClearAllObjectSelections("clear selection");
+            ClearAllObjectSelections();
         }
     }
     m_navigationSession.ClearMoved();
@@ -1996,32 +1981,9 @@ void Viewer3DPanel::SynchronizeHoverHighlight() {
 
 
 // Clears every object-selection store and synchronizes table and viewport highlights.
-void Viewer3DPanel::ClearAllObjectSelections(const char* undoLabel)
+void Viewer3DPanel::ClearAllObjectSelections()
 {
-    ConfigManager& cfg = ConfigManager::Get();
-    const bool hasAnySelection =
-        !cfg.GetSelectedFixtures().empty() || !cfg.GetSelectedTrusses().empty() ||
-        !cfg.GetSelectedSupports().empty() || !cfg.GetSelectedSceneObjects().empty();
-
-    if (hasAnySelection) {
-        cfg.PushUndoState(undoLabel);
-        cfg.SetSelectedFixtures({});
-        cfg.SetSelectedTrusses({});
-        cfg.SetSelectedSupports({});
-        cfg.SetSelectedSceneObjects({});
-    }
-
-    SetSelectedFixtures({});
-    if (Viewer2DPanel::Instance())
-        Viewer2DPanel::Instance()->SetSelectedUuids({});
-    if (FixtureTablePanel::Instance())
-        FixtureTablePanel::Instance()->ClearSelection();
-    if (TrussTablePanel::Instance())
-        TrussTablePanel::Instance()->ClearSelection();
-    if (SupportTablePanel::Instance())
-        SupportTablePanel::Instance()->ClearSelection();
-    if (SceneObjectTablePanel::Instance())
-        SceneObjectTablePanel::Instance()->ClearSelection();
+    ApplyObjectSelectionToUi({}, this);
 }
 
 // Returns the display key used to group trusses by model or source file.
@@ -3024,14 +2986,13 @@ void Viewer3DPanel::ConfirmContinuousPlacement()
                       continuous_placement::ElementName(
                           m_continuousPlacementSession.Type()));
     m_continuousPlacementSession.RecordConfirmed();
-    const std::string nextUuid = wxString::Format("uuid_%lld", static_cast<long long>(
-            std::chrono::steady_clock::now().time_since_epoch().count()))
-            .ToStdString();
-    if ((!continuous_placement::CloneElement(
-            cfg.GetScene(), m_continuousPlacementSession.Type(),
-            m_continuousPlacementSession.Uuid(), nextUuid)) || nextUuid.empty()) {
-        CancelContinuousPlacement();
-        return;
+    const std::string nextUuid = continuous_placement::CloneElement(
+        cfg.GetScene(), m_continuousPlacementSession.Type(), m_continuousPlacementSession.Uuid());
+    if (nextUuid.empty()) {
+      CommitActiveMagnetSnap();
+      EndContinuousPlacementState(true);
+      RefreshContinuousPlacementViews();
+      return;
     }
     continuous_placement::SetPositionMeters(
         cfg.GetScene(), m_continuousPlacementSession.Type(), nextUuid, nextRawPosition);
@@ -3418,9 +3379,7 @@ void Viewer3DPanel::OnMouseDClick(wxMouseEvent &event) {
     if (cameraWasMoving)
         m_controller.SetCameraMoving(true);
 
-    if (!found && !m_hoverUuid.empty())
-        uuid = m_hoverUuid;
-    if (uuid.empty())
+    if (!found || uuid.empty())
         return;
 
     ConfigManager &cfg = ConfigManager::Get();

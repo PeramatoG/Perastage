@@ -11,8 +11,8 @@ namespace continuous_placement {
 
 bool Contains(const MvrScene &scene, ContinuousPlacementType type,
               const std::string &uuid);
-bool CloneElement(MvrScene &scene, ContinuousPlacementType type,
-                  const std::string &sourceUuid, const std::string &nextUuid);
+std::string CloneElement(MvrScene &scene, ContinuousPlacementType type,
+                         const std::string &sourceUuid);
 void EraseElement(MvrScene &scene, ContinuousPlacementType type,
                   const std::string &uuid);
 std::array<float, 3> PositionMeters(const MvrScene &scene,

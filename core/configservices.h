@@ -203,6 +203,7 @@ public:
     std::vector<std::uint8_t> bytes;
     std::string spillPath;
     std::string logicalName;
+    std::string resourceRoot;
 
     // Reports whether this payload owns bytes instead of a temporary spill file.
     bool IsMemoryBacked() const { return spillPath.empty(); }
@@ -239,7 +240,8 @@ public:
       const std::string &path,
       const SaveConfigToBufferFn &saveConfigToBuffer,
       const SaveSceneToBufferFn &saveSceneToBuffer,
-      const CollectArchiveResourcesFromSceneFn &collectResources) const;
+      const CollectArchiveResourcesFromSceneFn &collectResources,
+      bool recovery = false) const;
   const ProjectSaveFailure &GetLastSaveFailure() const { return lastSaveFailure; }
   bool LoadProject(const std::string &path, const LoadConfigFn &loadConfig,
                    const LoadSceneFn &loadScene,

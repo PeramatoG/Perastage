@@ -82,3 +82,11 @@ so normal export does not repeatedly repair application-generated identities.
 Malformed, missing, duplicate, conflicting, or unresolved identities introduced
 later still produce the established diagnostics. Representation normalization
 and source identity preservation remain separate concerns.
+
+
+Canonical preparation reconciles child ownership to its valid parent
+GroupObject before transform validation. Explicit table edits move a grouped
+child to the requested layer by rooting it there with the same world pose.
+Deleting a layer removes its UUID-owned entries and removes links to those
+entries from surviving groups. Surviving children of a deleted group retain
+their own layer and world pose. See the [native project contract](architecture.md#native-project-preservation).

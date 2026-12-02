@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <exception>
+#include <limits>
 #include <string>
 
 namespace perastage::command::transform {
@@ -42,7 +43,10 @@ bool Validate(const Command &command, Result &result) {
     if (component.axis < 0 || component.axis > 2 ||
         (component.values.size() != 1 && component.values.size() != 2) ||
         std::any_of(component.values.begin(), component.values.end(),
-                    [](double value) { return !std::isfinite(value); })) {
+                    [](double value) {
+                      return !std::isfinite(value) ||
+                             std::abs(value) > std::numeric_limits<float>::max();
+                    })) {
       result.diagnostics.push_back({DiagnosticSeverity::Error,
                                     DiagnosticPhase::Validation,
                                     "scene.transform.invalid_component",
@@ -64,7 +68,10 @@ bool Validate(const Command &command, Result &result) {
   }
   if (command.pivotMm &&
       std::any_of(command.pivotMm->begin(), command.pivotMm->end(),
-                  [](double value) { return !std::isfinite(value); })) {
+                  [](double value) {
+                      return !std::isfinite(value) ||
+                             std::abs(value) > std::numeric_limits<float>::max();
+                    })) {
     result.diagnostics.push_back(
         {DiagnosticSeverity::Error, DiagnosticPhase::Validation,
          "scene.transform.invalid_component",

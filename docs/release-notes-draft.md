@@ -1,5 +1,14 @@
 # Perastage 1.8.0
 
+- When a normal project save fails, Perastage attempts to preserve the current
+  scene and layouts in a separate recovery project and reports its location.
+  Fixed project saves blocked by recoverable GroupObject layer mismatches and
+  corrected persistent IDs for new continuous placements.
+- Fixture Summary follows the active table after layer updates. Replace Fixtures
+  groups scene choices by resource and mode, reads project-embedded definitions,
+  and validates existing patch assignments before replacing selected fixtures.
+  Viewport clicks use the current hit target and position ranges follow selection order.
+
 - Dock the **Scene Navigator** to manage Layers, Classes, Groups and Hang
   Positions. Use the icon toolbar to manage entries and open member summaries.
   Assign selected objects by UUID and select members explicitly.

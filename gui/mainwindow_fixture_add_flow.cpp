@@ -18,9 +18,8 @@
 #include "layer_identity.h"
 #include "filesystem_path_utils.h"
 #include "mainwindow.h"
-#include "uuidutils.h"
+#include "organization/allocate_scene_uuid.h"
 
-#include <chrono>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -153,7 +152,6 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
       spec = PathUtils::PathToUtf8(fs::relative(abs, b));
   }
 
-  auto baseId = std::chrono::steady_clock::now().time_since_epoch().count();
   std::string layerName = cfg.GetCurrentLayer();
 
 
@@ -168,7 +166,9 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
   std::string firstAddedFixtureUuid;
   for (int i = 0; i < count; ++i) {
     Fixture f;
-    f.uuid = GenerateUuid();
+    f.uuid = perastage::organization::AllocateSceneUuid(sceneRef);
+    if (f.uuid.empty())
+      break;
     if (firstAddedFixtureUuid.empty())
       firstAddedFixtureUuid = f.uuid;
     f.instanceName = name;

@@ -36,3 +36,17 @@ Les valeurs importées de FixtureID, FixtureIDNumeric et UnitNumber sont conserv
 Les [Préférences](preferences.md#import--export-mvr) proposent une option de compatibilité pour la géométrie des structures. Les symboles du projet enregistrés dans PSTG ne sont pas exportés vers MVR ni intégrés aux GDTF.
 
 L’exportation normale utilise toujours le MVR canonique, identique à `scene.mvr` du PSTG pour le même état de scène. Pour créer un fichier alternatif, activez **Utiliser l’exportation de compatibilité pour ce fichier** dans la boîte de dialogue d’exportation et choisissez la représentation. La préférence enregistrée suggère ce choix ; elle n’active pas automatiquement la compatibilité. Geometry3D direct développe les références Symbol/Symdef des structures sans modifier la scène du projet ni ses identifiants.
+
+
+## Récupération du projet
+
+Si l’enregistrement normal échoue, Perastage tente de sauvegarder votre
+travail dans un fichier `.recovery.pstg` distinct et affiche son chemin complet.
+Le projet précédent reste intact et la session reste non enregistrée. Ouvrez
+le fichier avec **Fichier → Ouvrir**, puis utilisez **Enregistrer sous** pour
+créer un projet normal après avoir résolu le problème. Si une ressource
+manquait déjà, retrouvez le fichier original et rétablissez son lien.
+
+Si l’enregistrement indique que la scène a été réparée, rouvrez le projet
+enregistré pour travailler sur la scène réparée. Le journal de diagnostic
+détaille les réparations.

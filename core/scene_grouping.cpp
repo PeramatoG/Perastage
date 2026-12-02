@@ -137,8 +137,11 @@ std::string ParentGroupUuidFor(const MvrScene &scene, const MvrNodeType type,
     return it == scene.sceneObjects.end() ? std::string{}
                                           : it->second.parentGroupUuid;
   }
-  case MvrNodeType::GroupObject:
-    break;
+  case MvrNodeType::GroupObject: {
+    const auto it = scene.groupObjects.find(uuid);
+    return it == scene.groupObjects.end() ? std::string{}
+                                          : it->second.parentGroupUuid;
+  }
   }
   return {};
 }
@@ -368,20 +371,29 @@ void ApplyParentAndLayer(MvrScene &scene, const SelectedObjectRef &object,
 // Recursively applies parent group layer ownership through nested groups.
 std::size_t
 SynchronizeGroupObjectLayerOwnershipFrom(MvrScene &scene,
-                                                     const std::string &groupUuid) {
-  auto groupIt = scene.groupObjects.find(groupUuid);
-  if (groupIt == scene.groupObjects.end())
+                                         const std::string &groupUuid,
+                                         const GroupLayerRepair &onRepair = {}) {
+  const auto groupIt = scene.groupObjects.find(groupUuid);
+  if (groupIt == scene.groupObjects.end() ||
+      !scene.layers.contains(groupIt->second.layerUuid))
     return 0;
 
   std::size_t repairedCount = 0;
-  const std::string groupLayer = groupIt->second.layerUuid;
-  const std::vector<GroupObjectChildRef> children = groupIt->second.children;
-  for (const auto &child : children) {
-    if (ApplyGroupLayerToChild(scene, child, groupLayer))
+  const auto &groupLayer = groupIt->second.layerUuid;
+  std::unordered_set<std::string> seen;
+  for (const auto &child : groupIt->second.children) {
+    if (ParentGroupUuidFor(scene, child.type, child.uuid) != groupUuid ||
+        !seen.insert(child.uuid).second)
+      continue;
+    const auto previous = LayerForObject(scene, child.type, child.uuid);
+    if (previous && ApplyGroupLayerToChild(scene, child, groupLayer)) {
       ++repairedCount;
+      if (onRepair)
+        onRepair(child, *previous, groupLayer);
+    }
     if (child.type == MvrNodeType::GroupObject)
-      repairedCount +=
-          SynchronizeGroupObjectLayerOwnershipFrom(scene, child.uuid);
+      repairedCount += SynchronizeGroupObjectLayerOwnershipFrom(
+          scene, child.uuid, onRepair);
   }
   return repairedCount;
 }
@@ -707,15 +719,17 @@ void UngroupRootTarget(MvrScene &scene, const std::string &groupUuid,
 
 // Repairs GroupObject child layers so parent group ownership stays
 // authoritative.
-std::size_t SynchronizeGroupObjectLayerOwnership(MvrScene &scene) {
+std::size_t SynchronizeGroupObjectLayerOwnership(
+    MvrScene &scene, const GroupLayerRepair &onRepair) {
   layerdomain::MigrateLayerMembership(scene);
   std::size_t repairedCount = 0;
-  for (auto &[groupUuid, group] : scene.groupObjects) {
-    if (group.parentGroupUuid.empty()) {
-      repairedCount +=
-          SynchronizeGroupObjectLayerOwnershipFrom(scene, groupUuid);
-    }
-  }
+  std::vector<std::string> roots;
+  for (const auto &[uuid, group] : scene.groupObjects)
+    if (group.parentGroupUuid.empty())
+      roots.push_back(uuid);
+  std::sort(roots.begin(), roots.end());
+  for (const auto &uuid : roots)
+    repairedCount += SynchronizeGroupObjectLayerOwnershipFrom(scene, uuid, onRepair);
   return repairedCount;
 }
 

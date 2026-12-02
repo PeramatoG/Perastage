@@ -446,8 +446,8 @@ void TrussTablePanel::ReloadData() {
     // Let wxDataViewListCtrl manage column headers and sorting
     if (LayerPanel::Instance())
         LayerPanel::Instance()->ReloadLayers();
-    if (SummaryPanel::Instance() && IsActivePage())
-        SummaryPanel::Instance()->ShowTrussSummary();
+    if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 }
 
 // Handles context-menu editing workflows and avoids expensive refreshes when no
@@ -659,8 +659,8 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
       }
       AppendTrussUpdateLog(updates, true);
       RestoreTableSelection(selectedUuids);
-      if (SummaryPanel::Instance() && IsActivePage())
-        SummaryPanel::Instance()->ShowTrussSummary();
+      if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
       if (RiggingPanel::Instance())
         RiggingPanel::Instance()->RefreshData();
       gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
@@ -1027,8 +1027,8 @@ void TrussTablePanel::UpdateSceneData(bool logChanges, int editedColumn)
     HoistLoadRecalculationPrompt::PromptAndApply(
         cfg, this, result.changedWeightPositions);
 
-    if (SummaryPanel::Instance() && IsActivePage())
-        SummaryPanel::Instance()->ShowTrussSummary();
+    if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 
     if (RiggingPanel::Instance())
         RiggingPanel::Instance()->RefreshData();
@@ -1050,7 +1050,7 @@ void TrussTablePanel::SetInstance(TrussTablePanel* panel)
 bool TrussTablePanel::IsActivePage() const
 {
     auto* nb = dynamic_cast<wxNotebook*>(GetParent());
-    return nb && nb->GetPage(nb->GetSelection()) == this;
+    return nb && nb->GetCurrentPage() == this;
 }
 
 // Applies a primary hover highlight to one truss row.
@@ -1187,7 +1187,7 @@ void TrussTablePanel::DeleteSelected(bool pushUndoState) {
         this, gui::sceneviewrefresh::SceneUpdateScope::Full);
 
     if (SummaryPanel::Instance())
-        SummaryPanel::Instance()->ShowTrussSummary();
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 
     if (RiggingPanel::Instance())
         RiggingPanel::Instance()->RefreshData();
