@@ -98,7 +98,7 @@ int main() {
 
     const auto missingMap =
         HoistWeightDistribution::BuildMissingWeightMapByHangPosition(scene);
-    auto it = missingMap.find("LX3");
+    auto it = missingMap.find({perastage::organization::PositionState::LegacyLabel, "LX3"});
     assert(it != missingMap.end());
     assert(it->second);
   }

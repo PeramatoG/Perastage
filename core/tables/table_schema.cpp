@@ -24,6 +24,25 @@ constexpr Column Bind(Field field, const char *id, const char *label, int width,
           sort, suffix, role, edit, source, localize, true, alignment, !isLayer};
 }
 
+constexpr Column WithVisibility(Column column, bool visible, bool required = false) {
+  column.visible = visible;
+  column.required = required;
+  return column;
+}
+
+template <class Field>
+constexpr Column ClassColumn() {
+  return WithVisibility(Bind(Field::Class, "class.reference", TableLabel("Class"),
+                             120, Sort::NaturalText), false);
+}
+
+template <class Field>
+constexpr Column GroupColumn() {
+  return WithVisibility(Bind(Field::Group, "group.reference", TableLabel("Parent Group"),
+                             120, Sort::NaturalText, Suffix::None, Role::Text,
+                             Edit::ReadOnly), false);
+}
+
 template <class Field, size_t N>
 consteval bool Complete(const Column (&columns)[N]) {
   if (static_cast<size_t>(Field::Count) != N)
@@ -72,6 +91,8 @@ constexpr Column kFixture[] = {
          90, Sort::Default, Suffix::None, Role::IconText),
     Bind(FixtureField::MvrColor, "fixture.color_filter", TableLabel("Color Filter"),
          90, Sort::Default, Suffix::None, Role::IconText),
+    ClassColumn<FixtureField>(),
+    GroupColumn<FixtureField>(),
 };
 static_assert(Complete<FixtureField>(kFixture));
 
@@ -109,6 +130,8 @@ constexpr Column kTruss[] = {
     Bind(TrussField::Height, "physical.height", TableLabel("Height"), 90, Sort::Decimal, Suffix::Distance),
     Bind(TrussField::Weight, "physical.weight", TableLabel("Weight"), 90, Sort::Decimal, Suffix::Mass),
     Bind(TrussField::Load, "rigging.load", TableLabel("Load"), 90, Sort::Decimal, Suffix::Mass),
+    ClassColumn<TrussField>(),
+    GroupColumn<TrussField>(),
 };
 static_assert(Complete<TrussField>(kTruss));
 
@@ -144,6 +167,8 @@ constexpr Column kSupport[] = {
          110, Sort::Decimal, Suffix::Mass),
     Bind(SupportField::Weight, "physical.weight", TableLabel("Weight"), 100, Sort::Decimal, Suffix::Mass),
     Bind(SupportField::Load, "rigging.load", TableLabel("Load"), 100, Sort::Decimal, Suffix::Mass),
+    ClassColumn<SupportField>(),
+    GroupColumn<SupportField>(),
 };
 static_assert(Complete<SupportField>(kSupport));
 
@@ -164,6 +189,8 @@ constexpr Column kSceneObject[] = {
     Bind(SceneObjectField::Roll, "transform.rotation.roll", TableLabel("Roll (X)"), 80, Sort::Decimal),
     Bind(SceneObjectField::Pitch, "transform.rotation.pitch", TableLabel("Pitch (Y)"), 80, Sort::Decimal),
     Bind(SceneObjectField::Yaw, "transform.rotation.yaw", TableLabel("Yaw (Z)"), 80, Sort::Decimal),
+    ClassColumn<SceneObjectField>(),
+    GroupColumn<SceneObjectField>(),
 };
 static_assert(Complete<SceneObjectField>(kSceneObject));
 
@@ -171,11 +198,34 @@ using LayerField = LayerTableColumns::Column;
 constexpr Column kLayer[] = {
     Bind(LayerField::Visible, "layer.visible", TableLabel("Visible"),
          80, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
-    Bind(LayerField::Layer, "layer.name", TableLabel("Layer"), 120),
+    WithVisibility(Bind(LayerField::Layer, "layer.name", TableLabel("Layer"), 120),
+                   true, true),
     Bind(LayerField::Color, "layer.color", TableLabel("Color"),
          40, Sort::Default, Suffix::None, Role::IconText),
 };
 static_assert(Complete<LayerField>(kLayer));
+
+using OrganizationField = OrganizationTableColumns::Column;
+constexpr Column kClasses[] = {
+    WithVisibility(Bind(OrganizationField::Name, "class.name", TableLabel("Name"),
+                        130, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), true, true),
+    Bind(OrganizationField::Members, "class.member_count", TableLabel("Members"),
+         62, Sort::Integer, Suffix::None, Role::Text, Edit::ReadOnly),
+    WithVisibility(Bind(OrganizationField::Uuid, "class.uuid", TableLabel("UUID"),
+                        180, Sort::Default, Suffix::None, Role::Text, Edit::ReadOnly), false),
+};
+constexpr Column kPositions[] = {
+    WithVisibility(Bind(OrganizationField::Name, "position.name", TableLabel("Name"),
+                        130, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), true, true),
+    Bind(OrganizationField::Members, "position.member_count", TableLabel("Members"),
+         62, Sort::Integer, Suffix::None, Role::Text, Edit::ReadOnly),
+    WithVisibility(Bind(OrganizationField::Uuid, "position.uuid", TableLabel("UUID"),
+                        180, Sort::Default, Suffix::None, Role::Text, Edit::ReadOnly), false),
+};
+static_assert(Complete<OrganizationField>(kClasses));
+static_assert(Complete<OrganizationField>(kPositions));
+constexpr std::array<std::string_view, 2> kClassesEssential{kClasses[0].id, kClasses[1].id};
+constexpr std::array<std::string_view, 2> kPositionsEssential{kPositions[0].id, kPositions[1].id};
 
 constexpr Schema kTables[] = {
     {Id::Fixtures, "fixtures", TableLabel("Fixtures"), Row::Fixture, kFixture, true},
@@ -183,6 +233,8 @@ constexpr Schema kTables[] = {
     {Id::Supports, "supports", TableLabel("Supports"), Row::Support, kSupport, true},
     {Id::SceneObjects, "scene_objects", TableLabel("Objects"), Row::SceneObject, kSceneObject, true},
     {Id::Layers, "layers", TableLabel("Layers"), Row::Layer, kLayer, false},
+    {Id::Classes, "classes", TableLabel("Classes"), Row::Class, kClasses, false, kClassesEssential},
+    {Id::Positions, "positions", TableLabel("Hang Positions"), Row::Position, kPositions, false, kPositionsEssential},
 };
 } // namespace
 
@@ -229,7 +281,7 @@ std::vector<PresentedColumn> ResolvePresentation(
                           ? std::clamp(*pref->width, kMinWidth, kMaxWidth)
                           : column.width;
     result.push_back({&column, width,
-                      pref ? pref->visible.value_or(column.visible) : column.visible});
+                      column.required || (pref ? pref->visible.value_or(column.visible) : column.visible)});
   };
   for (const auto &pref : preferences)
     if (const auto *column = FindColumn(schema, pref.id))

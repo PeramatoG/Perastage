@@ -77,6 +77,9 @@ OperationResult RemoveSelectionFromGroup(MvrScene &scene,
 OperationResult UngroupSelection(MvrScene &scene,
                                  const ObjectSelection &selection);
 
+// Removes the exact group, promoting its children to its parent.
+OperationResult UngroupExact(MvrScene &scene, const std::string &groupUuid);
+
 // Builds structural group roots for grouping, ungrouping, and highlighting.
 std::vector<SceneTransformTarget>
 BuildTransformTargets(const MvrScene &scene, const ObjectSelection &selection);

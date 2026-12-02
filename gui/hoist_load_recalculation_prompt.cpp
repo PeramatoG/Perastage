@@ -6,35 +6,45 @@
 #include "supporttablepanel.h"
 #include "rigging_extra_weight_settings.h"
 #include "support.h"
+#include "hang_position_dialog.h"
 
 #include <algorithm>
 #include <vector>
 #include <wx/msgdlg.h>
 
-namespace {
-
-constexpr const char *kUnassignedPosition = "Unassigned";
-
-std::string NormalizePositionName(const std::string &positionName) {
-  return positionName.empty() ? kUnassignedPosition : positionName;
-}
-
-} // namespace
-
 namespace HoistLoadRecalculationPrompt {
+using namespace perastage::organization;
 
 bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
-                    const std::unordered_set<std::string> &positionNames,
+                    const PositionKeys &positionKeys,
                     const bool reloadSupportTable) {
-  if (positionNames.empty())
+  if (positionKeys.empty())
+    return false;
+  auto &scene = cfg.GetScene();
+  const auto epoch = cfg.GetSceneEpoch();
+  const auto revision = cfg.GetRenderRevision();
+  const PositionIndex positions(scene);
+  const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
+      cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  const auto resolvedExtra = RiggingExtraWeightSettings::ResolveEntries(scene, extraWeights);
+  const auto roundedTotalsByPosition =
+      HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
+          scene, resolvedExtra.kilograms, resolvedExtra.blocked);
+  const auto incomplete = HoistWeightDistribution::UnresolvedLoadPositions(scene);
+  if (std::ranges::any_of(positionKeys, [&](const auto &key) {
+        return incomplete.contains(key) || !SafeForAutomaticLoads(key) || resolvedExtra.blocked.contains(key);
+      }))
+    wxMessageBox(_("Some positions have ambiguous or missing references or extra weight. Their automatic loads were left unchanged."),
+                 _("Recalculate hoist loads"), wxOK | wxICON_WARNING, parent);
+  if (cfg.GetSceneEpoch() != epoch || cfg.GetRenderRevision() != revision)
     return false;
 
-  auto &scene = cfg.GetScene();
   std::unordered_set<std::string> supportsInPositions;
   supportsInPositions.reserve(scene.supports.size());
   for (const auto &[supportUuid, support] : scene.supports) {
-    const std::string supportPosition = NormalizePositionName(support.positionName);
-    if (positionNames.find(supportPosition) != positionNames.end())
+    const auto supportPosition = positions.For(support);
+    if (positionKeys.contains(supportPosition) && roundedTotalsByPosition.contains(supportPosition) &&
+        support.loadSource != "Manual")
       supportsInPositions.insert(supportUuid);
   }
 
@@ -42,29 +52,23 @@ bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
     return false;
 
   wxString message;
-  if (positionNames.size() == 1) {
+  if (positionKeys.size() == 1) {
     message = wxString::Format(
         "Position \"%s\" has hoists.\n\nDo you want to recalculate hoist loads "
         "using the updated rounded rigging total?",
-        wxString::FromUTF8(positionNames.begin()->c_str()));
+        gui::organization::PositionLabel(positions, *positionKeys.begin()));
   } else {
     message = wxString::Format(
         "%zu positions with hoists were updated.\n\nDo you want to recalculate "
         "hoist loads using the updated rounded rigging totals?",
-        positionNames.size());
+        positionKeys.size());
   }
 
   const int answer = wxMessageBox(message, _("Recalculate hoist loads"),
                                   wxYES_NO | wxICON_QUESTION, parent);
-  if (answer != wxYES)
+  if (answer != wxYES || cfg.GetSceneEpoch() != epoch ||
+      cfg.GetRenderRevision() != revision)
     return false;
-
-  const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
-      cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
-  const auto roundedTotalsByPosition =
-      HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
-          scene,
-          RiggingExtraWeightSettings::BuildKilogramsByPosition(extraWeights));
 
   std::vector<std::string> supportUuids(supportsInPositions.begin(),
                                         supportsInPositions.end());

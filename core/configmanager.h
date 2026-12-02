@@ -85,6 +85,7 @@ public:
     // Access to current MVR scene (modifiable)
     MvrScene& GetScene();
     const MvrScene& GetScene() const;
+    std::size_t GetSceneEpoch() const { return sceneEpoch; }
     size_t GetRenderRevision() const { return projectSession.GetRenderRevision(); }
     symbols::ProjectFixtureSymbolStore &GetProjectFixtureSymbols();
     const symbols::ProjectFixtureSymbolStore &GetProjectFixtureSymbols() const;
@@ -197,6 +198,7 @@ private:
     std::string lastProjectSaveError;
 
     bool suppressRevision = false;
+    std::size_t sceneEpoch = 0;
     std::size_t nextListenerId = 0;
     std::size_t selectionRevision = 0;
     std::unordered_map<std::size_t, ChangeListener> changeListeners;

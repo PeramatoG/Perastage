@@ -82,7 +82,7 @@ wxMenu *BuildViewMenu() {
   viewMenu->AppendCheckItem(ID_View_ToggleViewport, _("3D Viewport"));
   viewMenu->AppendCheckItem(ID_View_ToggleViewport2D, _("2D Viewport"));
   viewMenu->AppendCheckItem(ID_View_ToggleRender2D, _("2D Render Options"));
-  viewMenu->AppendCheckItem(ID_View_ToggleLayers, _("Layers"));
+  viewMenu->AppendCheckItem(ID_View_ToggleLayers, _("Scene Navigator"));
   viewMenu->AppendCheckItem(ID_View_ToggleLayouts, _("Layouts"));
   viewMenu->AppendCheckItem(ID_View_ToggleSummary, _("Summary"));
   viewMenu->AppendCheckItem(ID_View_ToggleRigging, _("Rigging"));

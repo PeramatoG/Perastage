@@ -613,7 +613,8 @@ void HistoryManager::PushUndoState(
     const LayerVisibilityState *layerState,
     const std::optional<std::string> &fixtureLabelOverrides,
     const symbols::ProjectFixtureSymbolStore *fixtureSymbols,
-    const layouts::LayoutImageResourceRegistry *layoutImageResources) {
+    const layouts::LayoutImageResourceRegistry *layoutImageResources,
+    const std::optional<std::string> &riggingExtraWeights) {
   Snapshot snap{scene,
                 selection.GetSelectedFixtures(),
                 selection.GetSelectedTrusses(),
@@ -627,6 +628,7 @@ void HistoryManager::PushUndoState(
                 layerState ? layerState->GetCurrentLayer() : std::string{},
                 fixtureSymbols ? *fixtureSymbols : symbols::ProjectFixtureSymbolStore{},
                 layoutImageResources ? std::optional(*layoutImageResources) : std::nullopt};
+  snap.riggingExtraWeights = riggingExtraWeights;
   snap.selectionOrder = selection.GetOrderedSelection();
   undoStack.push_back(std::move(snap));
   if (undoStack.size() > maxHistory)
@@ -644,48 +646,10 @@ std::string HistoryManager::Undo(
     LayerVisibilityState *layerState,
     std::optional<std::string> *fixtureLabelOverrides,
     symbols::ProjectFixtureSymbolStore *fixtureSymbols,
-    layouts::LayoutImageResourceRegistry *layoutImageResources) {
-  if (undoStack.empty())
-    return {};
-  const Snapshot snap = undoStack.back();
-  redoStack.push_back({scene,
-                       selection.GetSelectedFixtures(),
-                       selection.GetSelectedTrusses(),
-                       selection.GetSelectedSupports(),
-                       selection.GetSelectedSceneObjects(),
-                       selection.GetSelectedGroupObjects(),
-                       snap.description,
-                       layoutsCollection ? *layoutsCollection : snap.layoutsCollection,
-                       fixtureLabelOverrides ? *fixtureLabelOverrides
-                                             : snap.fixtureLabelOverrides,
-                       layerState ? layerState->GetHiddenLayers() : std::unordered_set<std::string>{},
-                       layerState ? layerState->GetCurrentLayer() : std::string{},
-                       fixtureSymbols ? *fixtureSymbols : symbols::ProjectFixtureSymbolStore{},
-                       layoutImageResources ? std::optional(*layoutImageResources)
-                                            : snap.layoutImageResources});
-  redoStack.back().selectionOrder = selection.GetOrderedSelection();
-  scene = snap.scene;
-  if (layoutImageResources && snap.layoutImageResources)
-    *layoutImageResources = *snap.layoutImageResources;
-  if (fixtureSymbols)
-    *fixtureSymbols = snap.fixtureSymbols;
-  if (layoutsCollection)
-    *layoutsCollection = snap.layoutsCollection;
-  if (fixtureLabelOverrides)
-    *fixtureLabelOverrides = snap.fixtureLabelOverrides;
-  selection.SetSelectedFixtures(snap.selFixtures);
-  selection.SetSelectedTrusses(snap.selTrusses);
-  selection.SetSelectedSupports(snap.selSupports);
-  selection.SetSelectedSceneObjects(snap.selSceneObjects);
-  selection.SetSelectedGroupObjects(snap.selGroupObjects);
-  selection.RestoreOrderedSelection(snap.selectionOrder);
-  if (layerState) {
-    layerState->SetHiddenLayers(snap.hiddenLayers);
-    if (!snap.currentLayer.empty())
-      layerState->SetCurrentLayer(snap.currentLayer);
-  }
-  undoStack.pop_back();
-  return snap.description;
+    layouts::LayoutImageResourceRegistry *layoutImageResources,
+    std::optional<std::string> *riggingExtraWeights) {
+  return RestoreSnapshot(undoStack, redoStack, scene, selection, layoutsCollection, layerState, fixtureLabelOverrides,
+                        fixtureSymbols, layoutImageResources, riggingExtraWeights);
 }
 
 std::string HistoryManager::Redo(
@@ -694,11 +658,25 @@ std::string HistoryManager::Redo(
     LayerVisibilityState *layerState,
     std::optional<std::string> *fixtureLabelOverrides,
     symbols::ProjectFixtureSymbolStore *fixtureSymbols,
-    layouts::LayoutImageResourceRegistry *layoutImageResources) {
-  if (redoStack.empty())
+    layouts::LayoutImageResourceRegistry *layoutImageResources,
+    std::optional<std::string> *riggingExtraWeights) {
+  return RestoreSnapshot(redoStack, undoStack, scene, selection, layoutsCollection, layerState, fixtureLabelOverrides,
+                        fixtureSymbols, layoutImageResources, riggingExtraWeights);
+}
+
+std::string HistoryManager::RestoreSnapshot(
+    std::vector<Snapshot> &from, std::vector<Snapshot> &to,
+    MvrScene &scene, SelectionState &selection,
+    std::optional<std::string> *layoutsCollection,
+    LayerVisibilityState *layerState,
+    std::optional<std::string> *fixtureLabelOverrides,
+    symbols::ProjectFixtureSymbolStore *fixtureSymbols,
+    layouts::LayoutImageResourceRegistry *layoutImageResources,
+    std::optional<std::string> *riggingExtraWeights) {
+  if (from.empty())
     return {};
-  const Snapshot snap = redoStack.back();
-  undoStack.push_back({scene,
+  const Snapshot snap = from.back();
+  to.push_back({scene,
                        selection.GetSelectedFixtures(),
                        selection.GetSelectedTrusses(),
                        selection.GetSelectedSupports(),
@@ -713,7 +691,8 @@ std::string HistoryManager::Redo(
                        fixtureSymbols ? *fixtureSymbols : symbols::ProjectFixtureSymbolStore{},
                        layoutImageResources ? std::optional(*layoutImageResources)
                                             : snap.layoutImageResources});
-  undoStack.back().selectionOrder = selection.GetOrderedSelection();
+  to.back().riggingExtraWeights = riggingExtraWeights ? *riggingExtraWeights : snap.riggingExtraWeights;
+  to.back().selectionOrder = selection.GetOrderedSelection();
   scene = snap.scene;
   if (layoutImageResources && snap.layoutImageResources)
     *layoutImageResources = *snap.layoutImageResources;
@@ -723,6 +702,8 @@ std::string HistoryManager::Redo(
     *layoutsCollection = snap.layoutsCollection;
   if (fixtureLabelOverrides)
     *fixtureLabelOverrides = snap.fixtureLabelOverrides;
+  if (riggingExtraWeights)
+    *riggingExtraWeights = snap.riggingExtraWeights;
   selection.SetSelectedFixtures(snap.selFixtures);
   selection.SetSelectedTrusses(snap.selTrusses);
   selection.SetSelectedSupports(snap.selSupports);
@@ -734,7 +715,7 @@ std::string HistoryManager::Redo(
     if (!snap.currentLayer.empty())
       layerState->SetCurrentLayer(snap.currentLayer);
   }
-  redoStack.pop_back();
+  from.pop_back();
   return snap.description;
 }
 

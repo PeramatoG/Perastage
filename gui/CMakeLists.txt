@@ -1,4 +1,8 @@
 target_sources(${PROJECT_NAME} PRIVATE
+    scene_navigator_panel.cpp
+    scene_navigator_actions.cpp
+    scene_navigator_definitions.cpp
+    scene_navigator_groups.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/viewport_scene_editing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/viewport_context_menu.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_dmx_patch.cpp

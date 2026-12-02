@@ -116,6 +116,7 @@ public:
     symbols::ProjectFixtureSymbolStore fixtureSymbols;
     std::optional<layouts::LayoutImageResourceRegistry> layoutImageResources;
     std::vector<scene_grouping::SceneTransformTarget> selectionOrder;
+    std::optional<std::string> riggingExtraWeights;
   };
 
   void PushUndoState(const MvrScene &scene, const SelectionState &selection,
@@ -126,7 +127,8 @@ public:
                      const std::optional<std::string> &fixtureLabelOverrides =
                          std::nullopt,
                      const symbols::ProjectFixtureSymbolStore *fixtureSymbols = nullptr,
-                     const layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr);
+                     const layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr,
+                     const std::optional<std::string> &riggingExtraWeights = std::nullopt);
   bool CanUndo() const;
   bool CanRedo() const;
   // Optional metadata pointers are in/out: supply the departing state.
@@ -135,16 +137,26 @@ public:
                    LayerVisibilityState *layerState = nullptr,
                    std::optional<std::string> *fixtureLabelOverrides = nullptr,
                    symbols::ProjectFixtureSymbolStore *fixtureSymbols = nullptr,
-                   layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr);
+                   layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr,
+                   std::optional<std::string> *riggingExtraWeights = nullptr);
   std::string Redo(MvrScene &scene, SelectionState &selection,
                    std::optional<std::string> *layoutsCollection = nullptr,
                    LayerVisibilityState *layerState = nullptr,
                    std::optional<std::string> *fixtureLabelOverrides = nullptr,
                    symbols::ProjectFixtureSymbolStore *fixtureSymbols = nullptr,
-                   layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr);
+                   layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr,
+                   std::optional<std::string> *riggingExtraWeights = nullptr);
   void ClearHistory();
 
 private:
+  static std::string RestoreSnapshot(
+      std::vector<Snapshot> &from, std::vector<Snapshot> &to,
+      MvrScene &scene, SelectionState &selection,
+      std::optional<std::string> *layoutsCollection, LayerVisibilityState *layerState,
+      std::optional<std::string> *fixtureLabelOverrides,
+      symbols::ProjectFixtureSymbolStore *fixtureSymbols,
+      layouts::LayoutImageResourceRegistry *layoutImageResources,
+      std::optional<std::string> *riggingExtraWeights);
   std::vector<Snapshot> undoStack;
   std::vector<Snapshot> redoStack;
   size_t maxHistory = 20;

@@ -67,6 +67,7 @@
 #include "gdtfloader.h"
 #include "guiconfigservices.h"
 #include "hoist_weight_distribution.h"
+#include "hang_position_dialog.h"
 #include "supporttablepanel.h"
 #include "layerpanel.h"
 #include "layoutpanel.h"
@@ -443,63 +444,60 @@ void MainWindow::OnDistributeHoistWeights(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   auto &scene = cfg.GetScene();
 
-  auto normalizePosition = [](const std::string &positionName) {
-    return positionName.empty() ? std::string("Unassigned") : positionName;
-  };
-
-  std::set<std::string> hoistPositions;
+  using namespace perastage::organization;
+  const auto epoch = cfg.GetSceneEpoch();
+  const auto revision = cfg.GetRenderRevision();
+  const PositionIndex positions(scene);
+  const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
+      cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  const auto resolvedExtra = RiggingExtraWeightSettings::ResolveEntries(scene, extraWeights);
+  const auto totals = HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
+      scene, resolvedExtra.kilograms, resolvedExtra.blocked);
+  std::set<PositionKey> candidates;
+  bool excluded = false;
   for (const auto &[uuid, support] : scene.supports) {
-    (void)uuid;
-    hoistPositions.insert(normalizePosition(support.positionName));
+    if (support.loadSource == "Manual")
+      continue;
+    const auto key = positions.For(support);
+    if (totals.contains(key))
+      candidates.insert(key);
+    else
+      excluded = true;
   }
-
-  if (hoistPositions.empty()) {
+  if (excluded)
+    wxMessageBox(_("Some positions have ambiguous or missing references or extra weight. Their automatic loads were left unchanged."),
+                 _("Distribute hoist weights"), wxOK | wxICON_WARNING, this);
+  if (cfg.GetSceneEpoch() != epoch || cfg.GetRenderRevision() != revision)
+    return;
+  if (candidates.empty()) {
     wxMessageBox(_("No hoists available for weight distribution."),
-                 _("Distribute hoist weights"), wxOK | wxICON_INFORMATION);
+                 _("Distribute hoist weights"), wxOK | wxICON_INFORMATION, this);
     return;
   }
-
+  const std::vector<PositionKey> keys(candidates.begin(), candidates.end());
   wxArrayString choices;
   choices.Add(_("All positions"));
-  for (const std::string &positionName : hoistPositions)
-    choices.Add(wxString::FromUTF8(positionName));
+  for (const auto &key : keys)
+    choices.Add(gui::organization::PositionLabel(positions, key));
 
   wxSingleChoiceDialog dialog(
       this, _("Select hang position(s) to distribute hoist weights."),
       _("Distribute hoist weights"), choices);
   dialog.SetSelection(0);
-  if (dialog.ShowModal() != wxID_OK)
+  if (dialog.ShowModal() != wxID_OK || cfg.GetSceneEpoch() != epoch ||
+      cfg.GetRenderRevision() != revision)
+    return;
+  const int selected = dialog.GetSelection();
+  if (selected == wxNOT_FOUND)
     return;
 
-  const int selectedIndex = dialog.GetSelection();
-  const wxString selectedChoice = dialog.GetStringSelection();
-  const bool applyAllPositions = selectedIndex == 0;
-  const std::string selectedPosition = WxToUtf8(selectedChoice);
-
-  std::vector<std::string> selectedSupportUuids;
-  selectedSupportUuids.reserve(scene.supports.size());
-  for (const auto &[uuid, support] : scene.supports) {
-    if (applyAllPositions ||
-        normalizePosition(support.positionName) == selectedPosition) {
-      selectedSupportUuids.push_back(uuid);
-    }
-  }
-
-  if (selectedSupportUuids.empty()) {
-    wxMessageBox(_("No hoists found for the selected position."),
-                 _("Distribute hoist weights"), wxOK | wxICON_INFORMATION);
-    return;
-  }
-
+  std::vector<std::string> supportUuids;
+  for (const auto &[uuid, support] : scene.supports)
+    if (support.loadSource != "Manual" &&
+        (selected == 0 || positions.For(support) == keys[selected - 1]))
+      supportUuids.push_back(uuid);
   cfg.PushUndoState("distribute hoist weights");
-  const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
-      cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
-  const auto roundedTotalsByPosition =
-      HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
-          scene,
-          RiggingExtraWeightSettings::BuildKilogramsByPosition(extraWeights));
-  HoistWeightDistribution::ApplyForImportedSupports(scene, selectedSupportUuids,
-                                                    roundedTotalsByPosition);
+  HoistWeightDistribution::ApplyForImportedSupports(scene, supportUuids, totals);
   RefreshAfterSceneChange();
 }
 

@@ -4,24 +4,30 @@
 #include <unordered_map>
 #include <vector>
 
-#include "mvrscene.h"
+#include "organization/position_identity.h"
 
 namespace HoistWeightDistribution {
+
+using perastage::organization::ByPosition;
+using perastage::organization::PositionKey;
 
 float RoundUpToNextFiveKg(float valueKg);
 float RoundRiggingTotalForHangPosition(float totalWeightKg);
 
-std::unordered_map<std::string, bool>
+ByPosition<bool> UnresolvedLoadPositions(const MvrScene &scene);
+
+ByPosition<bool>
 BuildMissingWeightMapByHangPosition(const MvrScene &scene);
 
-std::unordered_map<std::string, float>
+ByPosition<float>
 BuildRoundedRiggingTotalByHangPosition(
     const MvrScene &scene,
-    const std::unordered_map<std::string, float> &extraWeightKgByPosition = {});
+    const ByPosition<float> &extraWeightKgByPosition = {},
+    const ByPosition<bool> &blocked = {});
 
 void ApplyForImportedSupports(MvrScene &scene,
                               const std::vector<std::string> &importedSupportUuids,
-                              const std::unordered_map<std::string, float>
+                              const ByPosition<float>
                                   &roundedRiggingTotalByPosition);
 
 } // namespace HoistWeightDistribution

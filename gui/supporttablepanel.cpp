@@ -82,11 +82,7 @@ const wxString &DegreeSymbol() {
   return kDegreeSymbol;
 }
 
-constexpr const char *kUnassignedPosition = "Unassigned";
-
-std::string NormalizePositionName(const std::string &positionName) {
-  return positionName.empty() ? kUnassignedPosition : positionName;
-}
+using namespace perastage::organization;
 
 bool IsRedCell(const ColorfulDataViewListStore *store, int row, int col) {
   if (!store || row < 0 || col < 0)
@@ -108,27 +104,19 @@ bool HasManualLoad(const Support &support) {
   return support.loadSource == "Manual";
 }
 
-// Reports whether an automatic load depends on missing scene weight data.
-bool HasMissingLoadInputs(const MvrScene &scene, const Support &support) {
-  const std::string position = NormalizePositionName(support.positionName);
-  for (const auto &[uuid, fixture] : scene.fixtures) {
-    if (NormalizePositionName(fixture.positionName) == position &&
-        fixture.weightKg <= 0.0f)
-      return true;
-  }
-  for (const auto &[uuid, truss] : scene.trusses) {
-    if (NormalizePositionName(truss.positionName) == position &&
-        truss.weightKg <= 0.0f)
-      return true;
-  }
-  for (const auto &[uuid, candidate] : scene.supports) {
-    if (NormalizePositionName(candidate.positionName) != position)
-      continue;
-    const auto effective = ResolveEffectiveSupportData(candidate);
-    if (effective.weightKg <= 0.0f)
-      return true;
-  }
-  return false;
+// Builds load input feedback for all supports in one scene pass.
+ByPosition<bool> MissingLoadInputs(const MvrScene &scene, const PositionIndex &positions) {
+  ByPosition<bool> missing;
+  for (const auto &[uuid, fixture] : scene.fixtures)
+    if (fixture.weightKg <= 0.0f)
+      missing[positions.For(fixture)] = true;
+  for (const auto &[uuid, truss] : scene.trusses)
+    if (truss.weightKg <= 0.0f)
+      missing[positions.For(truss)] = true;
+  for (const auto &[uuid, support] : scene.supports)
+    if (ResolveEffectiveSupportData(support).weightKg <= 0.0f)
+      missing[positions.For(support)] = true;
+  return missing;
 }
 
 // Recalculates selected automatic hoist loads from current rigging totals.
@@ -137,10 +125,11 @@ void RecalculateAutomaticLoads(
   MvrScene &scene = cfg.GetScene();
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
       cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  const auto resolvedExtra = RiggingExtraWeightSettings::ResolveEntries(scene, extraWeights);
   const auto roundedTotals =
       HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
           scene,
-          RiggingExtraWeightSettings::BuildKilogramsByPosition(extraWeights));
+          resolvedExtra.kilograms, resolvedExtra.blocked);
   HoistWeightDistribution::ApplyForImportedSupports(scene, supportUuids,
                                                      roundedTotals);
 }
@@ -156,17 +145,20 @@ std::unordered_map<std::string, float> CalculateAutomaticLoads(
   }
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
       cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  const auto resolvedExtra = RiggingExtraWeightSettings::ResolveEntries(scene, extraWeights);
   const auto roundedTotals =
       HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
           scene,
-          RiggingExtraWeightSettings::BuildKilogramsByPosition(extraWeights));
+          resolvedExtra.kilograms, resolvedExtra.blocked);
   HoistWeightDistribution::ApplyForImportedSupports(scene, supportUuids,
                                                      roundedTotals);
 
+  const PositionIndex positions(scene);
   std::unordered_map<std::string, float> result;
   for (const std::string &uuid : supportUuids) {
     auto supportIt = scene.supports.find(uuid);
-    if (supportIt != scene.supports.end())
+    if (supportIt != scene.supports.end() &&
+        roundedTotals.contains(positions.For(supportIt->second)))
       result[uuid] = supportIt->second.loadKg;
   }
   return result;
@@ -242,7 +234,7 @@ public:
   // Builds a load editor that can insert the calculated automatic value.
   LoadEditDialog(wxWindow *parent, const wxString &title,
                  const wxString &currentValue,
-                 const wxString &automaticValue)
+                 const wxString &automaticValue, bool automaticAvailable)
       : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
         automaticValue(automaticValue) {
@@ -253,6 +245,9 @@ public:
     auto *buttonSizer = new wxBoxSizer(wxHORIZONTAL);
     auto *recalculateButton =
         new wxButton(this, wxID_ANY, _("Use automatic value"));
+    recalculateButton->Enable(automaticAvailable);
+    if (!automaticAvailable)
+      recalculateButton->SetToolTip(_("Automatic load is unavailable for this hang position."));
     buttonSizer->Add(recalculateButton, 0, wxRIGHT, 8);
     buttonSizer->AddStretchSpacer();
     auto *okButton = new wxButton(this, wxID_OK);
@@ -472,6 +467,7 @@ void SupportTablePanel::ReloadData() {
   store->DeleteAllItems();
   rowUuids.clear();
   rowLoadStates.clear();
+  unavailableAutomaticLoads.clear();
   loadStateByKey.clear();
 
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
@@ -487,6 +483,11 @@ void SupportTablePanel::ReloadData() {
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
       cfg.GetValue(
           RiggingExtraWeightSettings::ConfigKey()));
+  const PositionIndex positions(scene);
+  const auto resolvedExtra = RiggingExtraWeightSettings::ResolveEntries(scene, extraWeights);
+  const auto incomplete = HoistWeightDistribution::UnresolvedLoadPositions(scene);
+  const auto missingInputs = MissingLoadInputs(scene, positions);
+
 
   std::vector<std::pair<std::string, Support *>> sorted;
   sorted.reserve(supports.size());
@@ -538,7 +539,9 @@ void SupportTablePanel::ReloadData() {
     wxString layer = support.layerUuid == layerdomain::DefaultLayerUuid()
                          ? wxString()
                          : wxString::FromUTF8(support.layer);
-    wxString posName = wxString::FromUTF8(support.positionName);
+    const auto positionKey = positions.For(support);
+    const wxString posName = positionKey.state == perastage::organization::PositionState::Unassigned
+        ? wxString{} : gui::organization::PositionLabel(positions, positionKey);
 
     const auto &[posX, posY, posZ] = cells.position;
 
@@ -575,17 +578,23 @@ void SupportTablePanel::ReloadData() {
     row.push_back(weight);
     row.push_back(load);
 
+    row.push_back(gui::organization::ReferenceLabel(scene,
+        {perastage::organization::OrganizationKind::Class, support.classing}));
+    row.push_back(gui::organization::ReferenceLabel(scene,
+        {perastage::organization::OrganizationKind::Group, support.parentGroupUuid}));
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     const unsigned int rowIndex = static_cast<unsigned int>(rowUuids.size());
     const bool manualLoad = HasManualLoad(support);
-    const auto extraWeightIt =
-        extraWeights.find(NormalizePositionName(support.positionName));
-    const bool unvalidatedExtraWeight =
-        extraWeightIt != extraWeights.end() &&
-        extraWeightIt->second.requiresValidation;
+    const auto position = positions.For(support);
+    const auto stored = resolvedExtra.storageKeys.find(position);
+    const bool unvalidatedExtraWeight = stored != resolvedExtra.storageKeys.end() &&
+        extraWeights.at(stored->second).requiresValidation;
+    const bool unresolved = incomplete.contains(position) || resolvedExtra.blocked.contains(position);
+    if (!manualLoad && unresolved)
+      unavailableAutomaticLoads.insert(uuid);
     const bool missingLoadInputs = !manualLoad &&
-        (HasMissingLoadInputs(scene, support) || unvalidatedExtraWeight);
+        (missingInputs.contains(position) || unresolved || unvalidatedExtraWeight);
     if (HoistLoadLimitUtils::IsCritical(loadState) || manualLoad ||
         missingLoadInputs)
       store->SetCellTextColour(rowIndex, ColumnIndex(SupportColumn::Load),
@@ -763,6 +772,9 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
+  if (*namedColumn == SupportColumn::Group)
+    return;
+
   if (*namedColumn == SupportColumn::Load) {
     const auto automaticLoads =
         CalculateAutomaticLoads(guiConfigServices->LegacyConfigManager(),
@@ -776,7 +788,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
           Units::ValueFormatContext::Table));
     }
     LoadEditDialog loadDialog(this, columnLabels[col], current.GetString(),
-                              automaticValue);
+                              automaticValue, automaticIt != automaticLoads.end());
     if (loadDialog.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
       return;
 
@@ -787,22 +799,12 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxString value;
   if (*namedColumn == SupportColumn::Load) {
     value = current.GetString().Trim(true).Trim(false);
-  } else if (*namedColumn == SupportColumn::HangPosition) {
-    std::vector<unsigned int> selectedRows;
-    for (const auto &it : selections) {
-      const int row = table->ItemToRow(it);
-      if (row != wxNOT_FOUND)
-        selectedRows.push_back(static_cast<unsigned int>(row));
-    }
-
-    HangPositionDialogResult result;
-    if (!ShowHangPositionDialog(this, guiConfigServices->LegacyConfigManager().GetScene(),
-                                current.GetString(), &result) ||
-        identityIndex.Generation() != generation)
-      return;
-    ApplySharedHangPositionChanges(result, false, {}, false, {}, true,
-                                    selectedRows);
-    RestoreTableSelection(selectedUuids);
+  } else if (*namedColumn == SupportColumn::HangPosition || *namedColumn == SupportColumn::Class) {
+    using perastage::organization::OrganizationKind;
+    gui::organization::EditTableAssignment(this, guiConfigServices->LegacyConfigManager(),
+        *namedColumn == SupportColumn::Class ? OrganizationKind::Class : OrganizationKind::Position,
+        perastage::scene_identity::ObjectKind::Support, selectedUuids, UuidForItem(item),
+        [&] { return identityIndex.Generation() == generation; });
     return;
   } else {
     wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
@@ -1014,7 +1016,12 @@ void SupportTablePanel::UpdateHoverTooltip(const wxPoint &position) {
   if (item.IsOk() && column) {
     const int row = table->ItemToRow(item);
     const int modelColumn = ColumnUtils::ModelIndex(*table, column);
-    if (modelColumn == ColumnIndex(SupportColumn::Load) &&
+    if (modelColumn == ColumnIndex(SupportColumn::Class) ||
+        modelColumn == ColumnIndex(SupportColumn::Group)) {
+      tooltip = gui::organization::ReferenceDetails(guiConfigServices->LegacyConfigManager().GetScene(),
+          {perastage::scene_identity::ObjectKind::Support, UuidForItem(item)},
+          modelColumn == ColumnIndex(SupportColumn::Class) ? "class.reference" : "group.reference");
+    } else if (modelColumn == ColumnIndex(SupportColumn::Load) &&
         IsRedCell(store, row, modelColumn) && row >= 0 &&
         static_cast<size_t>(row) < rowLoadStates.size()) {
       const std::string uuid = rowUuids[static_cast<size_t>(row)];
@@ -1023,9 +1030,8 @@ void SupportTablePanel::UpdateHoverTooltip(const wxPoint &position) {
       if (supportIt != scene.supports.end() &&
           HasManualLoad(supportIt->second)) {
         tooltip = "Load was entered manually.";
-      } else if (supportIt != scene.supports.end() &&
-                 HasMissingLoadInputs(scene, supportIt->second)) {
-        tooltip = "Automatic load uses one or more missing weight values.";
+      } else if (unavailableAutomaticLoads.contains(uuid)) {
+        tooltip = _("Automatic load is unavailable for this hang position.");
       } else {
         tooltip = wxString::FromUTF8(HoistLoadLimitUtils::TooltipForState(
             rowLoadStates[static_cast<size_t>(row)]));

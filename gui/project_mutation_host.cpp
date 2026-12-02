@@ -4,8 +4,8 @@
 #include "project_fixture_identity.h"
 
 // Creates an application mutation publisher backed by the active project.
-GuiProjectMutationHost::GuiProjectMutationHost(ConfigManager &config)
-    : config_(config), selectionOrderBefore_(config.GetOrderedSelection()) {}
+GuiProjectMutationHost::GuiProjectMutationHost(ConfigManager &config, std::function<void()> afterSnapshot)
+    : config_(config), afterSnapshot_(std::move(afterSnapshot)), selectionOrderBefore_(config.GetOrderedSelection()) {}
 
 // Publishes the exact pre-command scene and selection as one Undo entry.
 perastage::command::MutationPublication GuiProjectMutationHost::CommitMutation(
@@ -23,6 +23,8 @@ perastage::command::MutationPublication GuiProjectMutationHost::CommitMutation(
       sceneBefore, selection,
       config_.GetValue(project_identity::kFixtureLabelOverridesConfigKey),
       undoLabel);
+  if (afterSnapshot_)
+    afterSnapshot_();
   config_.NotifyChange(ConfigManager::Change::Scene);
   return {true, config_.IsDirty()};
 }

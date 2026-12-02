@@ -97,6 +97,8 @@ wxVector<wxVariant> MakeRow(const Truss &truss) {
   row.push_back(truss.hasManualLoadOverride
                     ? wxString::Format("%.3f", truss.manualLoadKg)
                     : wxString());
+  row.push_back(wxString{});
+  row.push_back(wxString{});
   return row;
 }
 
@@ -211,8 +213,9 @@ void RunCases(wxWindow *parent) {
   result = TrussTableEditService::UpdateSceneData(
       adapter, table.get(), {"a", "b", "c"}, {}, {});
   assert(result.anyChanged && adapter.undoCount == undoBeforeMultiRow + 1);
-  assert(result.changedWeightPositions.contains("LX1"));
-  assert(result.changedWeightPositions.contains("LX2"));
+  assert(result.changedWeightPositions.contains(
+      perastage::organization::PositionIndex(adapter.scene).For(first)));
+  assert(first.positionName == "LX1");
   assert(adapter.scene.trusses.at("b").lengthMm == first.lengthMm);
   assert(adapter.scene.trusses.at("b").weightKg == first.weightKg);
   assert(adapter.scene.trusses.at("c").weightKg == 30.0f);

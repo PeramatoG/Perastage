@@ -1,5 +1,7 @@
 #pragma once
 
+#include "organization/position_identity.h"
+
 #include "mvrscene.h"
 #include "units/units.h"
 
@@ -25,7 +27,7 @@ public:
 struct Result {
   bool anyChanged = false;
   std::vector<std::pair<std::string, std::string>> updatedTrusses;
-  std::unordered_set<std::string> changedWeightPositions;
+  perastage::organization::PositionKeys changedWeightPositions;
 };
 
 // Applies committed truss table rows to the scene and synchronizes equal types.

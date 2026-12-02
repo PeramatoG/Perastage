@@ -309,6 +309,7 @@ void FixtureTablePanel::ReloadData() {
   rowUuids.clear();
 
 
+  const perastage::organization::PositionIndex positions(guiConfigServices->LegacyConfigManager().GetScene());
   const auto &fixtures =
       guiConfigServices->LegacyConfigManager().GetScene().fixtures;
 
@@ -374,7 +375,9 @@ void FixtureTablePanel::ReloadData() {
         chCount >= 0 ? wxString::Format("%d", chCount) : wxString();
 
     const auto &[posX, posY, posZ] = cells.position;
-    wxString posName = wxString::FromUTF8(fixture->positionName);
+    const auto positionKey = positions.For(*fixture);
+    const wxString posName = positionKey.state == perastage::organization::PositionState::Unassigned
+        ? wxString{} : gui::organization::PositionLabel(positions, positionKey);
 
     auto euler = MatrixUtils::MatrixToEuler(fixture->transform);
     wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
@@ -443,6 +446,10 @@ void FixtureTablePanel::ReloadData() {
       var << wxDataViewIconText();
       row.push_back(var);
     }
+    row.push_back(gui::organization::ReferenceLabel(guiConfigServices->LegacyConfigManager().GetScene(),
+        {perastage::organization::OrganizationKind::Class, fixture->classing}));
+    row.push_back(gui::organization::ReferenceLabel(guiConfigServices->LegacyConfigManager().GetScene(),
+        {perastage::organization::OrganizationKind::Group, fixture->parentGroupUuid}));
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     rowUuids.push_back(uuid);
@@ -930,23 +937,15 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
-  if (*namedColumn == FixtureTableColumns::Column::HangPosition) {
-    std::vector<unsigned int> selectedRows;
-    for (const auto &it : selections) {
-      const int row = table->ItemToRow(it);
-      if (row != wxNOT_FOUND)
-        selectedRows.push_back(static_cast<unsigned int>(row));
-    }
+  if (*namedColumn == FixtureTableColumns::Column::Group)
+    return;
 
-    HangPositionDialogResult result;
-    if (!ShowHangPositionDialog(this, guiConfigServices->LegacyConfigManager().GetScene(),
-                                current.GetString(), &result) ||
-        identityIndex.Generation() != generation)
-      return;
-    ApplySharedHangPositionChanges(result, true, selectedRows, false, {}, false,
-                                    {});
-    RestoreTableSelection(selectedUuids);
-    RefreshViewersForFixtureUpdate(SceneDataUpdateType::kMetadataOnly);
+  if (*namedColumn == FixtureTableColumns::Column::HangPosition || *namedColumn == FixtureTableColumns::Column::Class) {
+    using perastage::organization::OrganizationKind;
+    gui::organization::EditTableAssignment(this, guiConfigServices->LegacyConfigManager(),
+        *namedColumn == FixtureTableColumns::Column::Class ? OrganizationKind::Class : OrganizationKind::Position,
+        perastage::scene_identity::ObjectKind::Fixture, selectedUuids, UuidForItem(item),
+        [&] { return identityIndex.Generation() == generation; });
     return;
   }
 
@@ -1414,7 +1413,12 @@ void FixtureTablePanel::UpdateHoverTooltip(const wxPoint &position) {
   if (item.IsOk() && column) {
     int row = table->ItemToRow(item);
     int modelColumn = ColumnUtils::ModelIndex(*table, column);
-    if (IsRedCell(store, row, modelColumn)) {
+    if (modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Class) ||
+        modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Group)) {
+      tooltip = gui::organization::ReferenceDetails(guiConfigServices->LegacyConfigManager().GetScene(),
+          {perastage::scene_identity::ObjectKind::Fixture, UuidForItem(item)},
+          modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Class) ? "class.reference" : "group.reference");
+    } else if (IsRedCell(store, row, modelColumn)) {
       if (modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category) && row >= 0 &&
           static_cast<size_t>(row) < rowUuids.size()) {
         const auto &fixtures =
@@ -1594,7 +1598,7 @@ void FixtureTablePanel::UpdateSceneData(
   if (identityIndex.Generation() != generation) return;
 
   ConfigManagerSceneAdapter adapter;
-  std::unordered_set<std::string> changedWeightPositions;
+  perastage::organization::PositionKeys changedWeightPositions;
 
   switch (updateType) {
   case SceneDataUpdateType::kPatchOnly:

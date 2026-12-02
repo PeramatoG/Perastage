@@ -69,6 +69,7 @@ private:
   ColorfulDataViewListStore *store;
   wxDataViewListCtrl *table;
   std::vector<wxString> columnLabels;
+  std::unordered_set<std::string> unavailableAutomaticLoads;
   std::vector<std::string> rowUuids;
   std::vector<HoistLoadLimitUtils::LoadLimitState> rowLoadStates;
   gui::StableDataViewIdentityIndex identityIndex;

@@ -27,6 +27,8 @@
 #include "supporttablepanel.h"
 #include "layer_service.h"
 #include "wx_text_utils.h"
+#include <wx/bmpbuttn.h>
+#include <wx/menu.h>
 #include "fixturetablepanel.h"
 #include "sceneobjecttablepanel.h"
 #include "table_column_indices.h"
@@ -97,7 +99,13 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
 
     wxButton* addBtn = nullptr;
     wxButton* delBtn = nullptr;
-    if (showButtons) {
+    if (showButtons && configurable) {
+        actions = gui::organization::AddActionBar(*this, *sizer, _("Add Layer"), _("Delete Layer"),
+            [this] { wxCommandEvent event; OnAddLayer(event); },
+            [this] { RenameLayer(list->GetSelectedRow()); },
+            [this] { wxCommandEvent event; OnDeleteLayer(event); },
+            [this] { ShowActions(list->GetSelectedRow(), true); });
+    } else if (showButtons) {
         wxBoxSizer* btnSizer = new wxBoxSizer(wxHORIZONTAL);
         addBtn = new wxButton(this, wxID_ADD, _("Add"));
         delBtn = new wxButton(this, wxID_DELETE, _("Delete"));
@@ -131,6 +139,7 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     if (delBtn)
         delBtn->Bind(wxEVT_BUTTON, &LayerPanel::OnDeleteLayer, this);
 
+    UpdateActions();
     if (populationPolicy == gui::InitialPopulationPolicy::Immediate)
         ReloadLayers();
 }
@@ -193,6 +202,7 @@ void LayerPanel::ReloadLayers() {
     if (!uuid.empty())
       layerdomain::SetCurrentLayer(*configManager, uuid);
   }
+  UpdateActions();
 }
 
 // Returns the stable layer UUID bound to a visible row.
@@ -223,6 +233,7 @@ void LayerPanel::OnCheck(wxDataViewEvent &evt) {
 
 // Updates the current layer when the selected row changes.
 void LayerPanel::OnSelect(wxDataViewEvent &evt) {
+    UpdateActions();
     unsigned int idx = list->ItemToRow(evt.GetItem());
     if (idx == wxNOT_FOUND)
         return;
@@ -231,9 +242,47 @@ void LayerPanel::OnSelect(wxDataViewEvent &evt) {
         layerdomain::SetCurrentLayer(*configManager, uuid);
 }
 
-// Opens the layer color picker for the context-menu row.
+void LayerPanel::UpdateActions() {
+    if (!actions.menu)
+        return;
+    const auto uuid = LayerUuidForRow(list->GetSelectedRow());
+    const bool exists = !uuid.empty() && configManager->GetScene().layers.contains(uuid);
+    const bool editable = exists && uuid != layerdomain::DefaultLayerUuid();
+    actions.rename->Enable(editable);
+    actions.remove->Enable(editable);
+    actions.menu->Enable(exists);
+}
+
 void LayerPanel::OnContext(wxDataViewEvent &evt) {
-    unsigned int idx = list->ItemToRow(evt.GetItem());
+    const auto row = list->ItemToRow(evt.GetItem());
+    if (actions.menu)
+        ShowActions(row);
+    else
+        EditLayerColor(row);
+}
+
+void LayerPanel::ShowActions(int row, bool fromButton) {
+    const auto uuid = LayerUuidForRow(row);
+    if (uuid.empty())
+        return;
+    const auto generation = identityIndex.Generation();
+    wxMenu menu;
+    constexpr int summaryId = wxID_HIGHEST + 1;
+    constexpr int colorId = wxID_HIGHEST + 2;
+    menu.Append(summaryId, _("View Members..."));
+    menu.Append(colorId, _("Layer Color"));
+    menu.Bind(wxEVT_MENU, [this, uuid, generation](wxCommandEvent &) {
+        if (identityIndex.Generation() == generation)
+            gui::organization::ShowLayerMembers(*this, configManager->GetScene(), uuid);
+    }, summaryId);
+    menu.Bind(wxEVT_MENU, [this, row, generation](wxCommandEvent &) {
+        if (identityIndex.Generation() == generation)
+            EditLayerColor(row);
+    }, colorId);
+    PopupMenu(&menu, fromButton ? actions.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
+}
+
+void LayerPanel::EditLayerColor(int idx) {
     if (idx == wxNOT_FOUND)
         return;
   const std::string uuid = LayerUuidForRow(static_cast<int>(idx));
@@ -368,11 +417,11 @@ void LayerPanel::OnRenameLayer(wxDataViewEvent &evt) {
         evt.Skip();
         return;
     }
-    unsigned int idx = list->ItemToRow(evt.GetItem());
-    if (idx == wxNOT_FOUND)
-        return;
+    RenameLayer(list->ItemToRow(evt.GetItem()));
+}
 
-    const std::string uuid = LayerUuidForRow(static_cast<int>(idx));
+void LayerPanel::RenameLayer(int row) {
+    const std::string uuid = LayerUuidForRow(row);
     auto &scene = (*configManager).GetScene();
     auto layerIt = scene.layers.find(uuid);
     if (uuid.empty() || layerIt == scene.layers.end())

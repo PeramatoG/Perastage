@@ -46,7 +46,7 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
   wxDataViewRenderer *renderer = nullptr;
   switch (column.role) {
   case Role::Text:
-    if (layerTable)
+    if (!schema.exportable)
       renderer = new wxDataViewTextRenderer();
     else
       renderer = new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT, alignment);

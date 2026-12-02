@@ -44,6 +44,7 @@
 #include "layoutviewerpanel.h"
 #include "layoutviewpresets.h"
 #include "layerpanel.h"
+#include "scene_navigator_panel.h"
 #include "riggingpanel.h"
 #include "sceneobjecttablepanel.h"
 #include "summarypanel.h"
@@ -372,17 +373,19 @@ void MainWindow::SetupLayout() {
                                         .MaximizeButton(true)
                                         .PaneBorder(true));
 
-  layerPanel = new LayerPanel(this, true, nullptr,
-                              gui::InitialPopulationPolicy::Deferred, true);
+  sceneNavigatorPanel = new SceneNavigatorPanel(
+      *this, guiConfigServices->LegacyConfigManager(), guiConfigServices->Preferences());
+  layerPanel = sceneNavigatorPanel->Layers();
   LayerPanel::SetInstance(layerPanel);
-  auiManager->AddPane(layerPanel, wxAuiPaneInfo()
+  auiManager->AddPane(sceneNavigatorPanel, wxAuiPaneInfo()
                                       .Name("LayerPanel")
-                                      .Caption(gui::scene_tables::Title(perastage::tables::Id::Layers))
+                                      .Caption(_("Scene Navigator"))
                                       .Right()
                                       .Layer(1)
                                       .Row(0)
                                       .Position(0)
-                                      .BestSize(295, 300)
+                                      .BestSize(FromDIP(wxSize(295, 300)))
+                                      .MinSize(FromDIP(wxSize(195, 175)))
                                       .CloseButton(true)
                                       .MaximizeButton(true)
                                       .PaneBorder(true));
@@ -497,6 +500,15 @@ void MainWindow::SetupLayout() {
 }
 
 // Restores canonical docking for standard panes.
+void MainWindow::ShowHangPositions() {
+  if (!auiManager || !sceneNavigatorPanel)
+    return;
+  auiManager->GetPane("LayerPanel").Show();
+  auiManager->Update();
+  sceneNavigatorPanel->ShowPositions();
+  UpdateViewMenuChecks();
+}
+
 void MainWindow::ApplyCanonicalPaneDocking() {
   if (!auiManager)
     return;
@@ -622,6 +634,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
     const std::string adjustedPerspective =
         ApplyBottomPaneProportionsToPerspective(*perspective);
     auiManager->LoadPerspective(adjustedPerspective, false);
+    auiManager->GetPane("LayerPanel").Caption(_("Scene Navigator"));
     if (startupSplashInitializationPending && startupMetrics_)
       ++startupMetrics_->auiPerspectiveLoads;
   } else {

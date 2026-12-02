@@ -1,5 +1,7 @@
 #pragma once
 
+#include "organization/position_identity.h"
+
 #include <string>
 #include <unordered_set>
 
@@ -8,8 +10,8 @@ class wxWindow;
 
 namespace HoistLoadRecalculationPrompt {
 
-bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
-                    const std::unordered_set<std::string> &positionNames,
+using perastage::organization::PositionKeys;
+bool PromptAndApply(ConfigManager &cfg, wxWindow *parent, const PositionKeys &positions,
                     bool reloadSupportTable = true);
 
 } // namespace HoistLoadRecalculationPrompt

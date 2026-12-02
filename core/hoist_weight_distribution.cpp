@@ -7,6 +7,7 @@
 
 namespace HoistWeightDistribution {
 namespace {
+using namespace perastage::organization;
 constexpr float kFiveKgStep = 5.0f;
 constexpr float kSafetyMarginFactor = 0.05f;
 constexpr float kCollinearTolerance = 0.001f;
@@ -25,10 +26,6 @@ const std::vector<float> *GetLoadPercentagesForCount(size_t hoistCount) {
   };
   auto it = kPercentages.find(hoistCount);
   return it == kPercentages.end() ? nullptr : &it->second;
-}
-
-std::string NormalizePosition(const std::string &positionName) {
-  return positionName.empty() ? std::string("Unassigned") : positionName;
 }
 
 Point3 ToPoint(const Support &support) {
@@ -83,11 +80,12 @@ bool AreSupportsCollinear(const std::vector<Support *> &supports) {
 }
 
 std::vector<Support *> GetSupportsByPosition(MvrScene &scene,
-                                             const std::string &positionName) {
+                                             const PositionIndex &positions,
+                                             const PositionKey &position) {
   std::vector<Support *> supports;
   for (auto &[uuid, support] : scene.supports) {
     (void)uuid;
-    if (NormalizePosition(support.positionName) == positionName &&
+    if (positions.For(support) == position &&
         support.loadSource != "Manual")
       supports.push_back(&support);
   }
@@ -109,13 +107,37 @@ float RoundRiggingTotalForHangPosition(float totalWeightKg) {
   return RoundUpToNextFiveKg(withMargin);
 }
 
-std::unordered_map<std::string, bool>
+ByPosition<bool> UnresolvedLoadPositions(const MvrScene &scene) {
+  const PositionIndex positions(scene);
+  ByPosition<bool> result;
+  std::unordered_set<std::string> possibleNames;
+  const auto collect = [&](const auto &objects) {
+    for (const auto &[uuid, object] : objects) {
+      const auto position = positions.For(object);
+      if (!SafeForAutomaticLoads(position)) {
+        result[position] = true;
+        if (!object.positionName.empty())
+          possibleNames.insert(object.positionName);
+      }
+    }
+  };
+  collect(scene.fixtures);
+  collect(scene.trusses);
+  collect(scene.supports);
+  for (const auto &[uuid, name] : scene.positions)
+    if (possibleNames.contains(name))
+      result[{PositionState::Resolved, uuid}] = true;
+  return result;
+}
+
+ByPosition<bool>
 BuildMissingWeightMapByHangPosition(const MvrScene &scene) {
-  std::unordered_map<std::string, bool> hasMissingWeightByPosition;
+  ByPosition<bool> hasMissingWeightByPosition;
+  const PositionIndex positions(scene);
 
   for (const auto &[uuid, fixture] : scene.fixtures) {
     (void)uuid;
-    const std::string pos = NormalizePosition(fixture.positionName);
+    const auto pos = positions.For(fixture);
     if (fixture.weightKg <= 0.0f)
       hasMissingWeightByPosition[pos] = true;
     else
@@ -124,7 +146,7 @@ BuildMissingWeightMapByHangPosition(const MvrScene &scene) {
 
   for (const auto &[uuid, truss] : scene.trusses) {
     (void)uuid;
-    const std::string pos = NormalizePosition(truss.positionName);
+    const auto pos = positions.For(truss);
     if (truss.weightKg <= 0.0f)
       hasMissingWeightByPosition[pos] = true;
     else
@@ -133,7 +155,7 @@ BuildMissingWeightMapByHangPosition(const MvrScene &scene) {
 
   for (const auto &[uuid, support] : scene.supports) {
     (void)uuid;
-    const std::string pos = NormalizePosition(support.positionName);
+    const auto pos = positions.For(support);
     if (support.weightKg <= 0.0f)
       hasMissingWeightByPosition[pos] = true;
     else
@@ -143,31 +165,39 @@ BuildMissingWeightMapByHangPosition(const MvrScene &scene) {
   return hasMissingWeightByPosition;
 }
 
-std::unordered_map<std::string, float>
+ByPosition<float>
 BuildRoundedRiggingTotalByHangPosition(
     const MvrScene &scene,
-    const std::unordered_map<std::string, float> &extraWeightKgByPosition) {
-  std::unordered_map<std::string, float> roundedTotals;
-
-  auto accumulateWeight = [&](const std::string &positionName, float weightKg) {
-    roundedTotals[NormalizePosition(positionName)] += weightKg;
+    const ByPosition<float> &extraWeightKgByPosition,
+    const ByPosition<bool> &blocked) {
+  ByPosition<float> roundedTotals;
+  const PositionIndex positions(scene);
+  auto accumulateWeight = [&](const PositionKey &position, float weightKg) {
+    if (SafeForAutomaticLoads(position))
+      roundedTotals[position] += weightKg;
   };
 
   for (const auto &[uuid, fixture] : scene.fixtures) {
     (void)uuid;
-    accumulateWeight(fixture.positionName, fixture.weightKg);
+    accumulateWeight(positions.For(fixture), fixture.weightKg);
   }
   for (const auto &[uuid, truss] : scene.trusses) {
     (void)uuid;
-    accumulateWeight(truss.positionName, truss.weightKg);
+    accumulateWeight(positions.For(truss), truss.weightKg);
   }
   for (const auto &[uuid, support] : scene.supports) {
     (void)uuid;
-    accumulateWeight(support.positionName, support.weightKg);
+    accumulateWeight(positions.For(support), support.weightKg);
   }
   for (const auto &[positionName, extraWeightKg] : extraWeightKgByPosition) {
     accumulateWeight(positionName, extraWeightKg);
   }
+
+  for (const auto &[position, excluded] : UnresolvedLoadPositions(scene))
+    roundedTotals.erase(position);
+  for (const auto &[position, excluded] : blocked)
+    if (excluded)
+      roundedTotals.erase(position);
 
   for (auto &[positionName, total] : roundedTotals)
     total = RoundRiggingTotalForHangPosition(total);
@@ -177,20 +207,22 @@ BuildRoundedRiggingTotalByHangPosition(
 
 void ApplyForImportedSupports(MvrScene &scene,
                               const std::vector<std::string> &importedSupportUuids,
-                              const std::unordered_map<std::string, float>
+                              const ByPosition<float>
                                   &roundedRiggingTotalByPosition) {
-  std::unordered_set<std::string> targetPositions;
+  const PositionIndex positions(scene);
+  std::unordered_set<PositionKey, PositionKeyHash> targetPositions;
   targetPositions.reserve(importedSupportUuids.size());
 
   for (const std::string &uuid : importedSupportUuids) {
     auto it = scene.supports.find(uuid);
     if (it == scene.supports.end())
       continue;
-    targetPositions.insert(NormalizePosition(it->second.positionName));
+    if (const auto key = positions.For(it->second); SafeForAutomaticLoads(key))
+      targetPositions.insert(key);
   }
 
-  for (const std::string &positionName : targetPositions) {
-    std::vector<Support *> supports = GetSupportsByPosition(scene, positionName);
+  for (const auto &positionName : targetPositions) {
+    std::vector<Support *> supports = GetSupportsByPosition(scene, positions, positionName);
     if (supports.empty())
       continue;
 

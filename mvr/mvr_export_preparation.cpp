@@ -287,7 +287,7 @@ void PreparePositions(Result &result) {
     return value;
   };
   for (const auto &[rawUuid, rawName] : result.scene.positions) {
-    const std::string name = TrimAscii(rawName);
+    const std::string &name = rawName;
     const std::string canonical = CanonicalizeUuid(rawUuid);
     if (!canonical.empty()) {
       const std::string stable = reserve(
@@ -306,31 +306,18 @@ void PreparePositions(Result &result) {
           result.positions[generated] + "')");
     }
   }
+  // Legacy labels can resolve only when a single definition owns that name.
   std::unordered_map<std::string, std::string> byName;
-  for (const auto &[uuid, name] : result.positions)
-    if (!name.empty())
-      byName[name] = uuid;
+  for (const auto &[uuid, name] : result.positions) {
+    if (name.empty())
+      continue;
+    auto [entry, added] = byName.try_emplace(name, uuid);
+    if (!added)
+      entry->second.clear();
+  }
   auto ensure = [&](const std::string &id, const std::string &name) {
-    if (auto it = legacyToCanonical.find(id); it != legacyToCanonical.end()) {
-      if (!name.empty()) {
-        result.positions[it->second] = name;
-        byName[name] = it->second;
-      }
-      return;
-    }
-    const std::string canonical = CanonicalizeUuid(id);
-    if (!canonical.empty()) {
-      auto it = result.positions.find(canonical);
-      if (it == result.positions.end())
-        return;
-      const bool inserted = false;
-      if (!inserted && !name.empty())
-        it->second = name;
-      if (!name.empty())
-        byName.try_emplace(name, canonical);
-      return;
-    }
-    if (name.empty() || byName.contains(name))
+    if (legacyToCanonical.contains(id) || !CanonicalizeUuid(id).empty() ||
+        name.empty() || byName.contains(name))
       return;
     const std::string generated = reserve({}, "mvr:position:name:" + name);
     result.positions[generated] = name;
@@ -369,12 +356,21 @@ void PreparePositions(Result &result) {
     bool resolvedByName = false;
     const std::string resolved =
         resolve(position, positionName, resolvedByName);
+    if (resolvedByName && resolved.empty()) {
+      result.diagnostics.push_back({
+          MvrExportDiagnosticCode::StandardDataPreservationBlocked,
+          MvrExportDiagnosticSeverity::Error, MvrExportDiagnosticImpact::ExportFailed,
+          true, type, name, uuid, {},
+          "Legacy Position label matches several definitions: '" + positionName +
+              "'. Assign a Position UUID in Scene Navigator before saving or exporting."});
+      return;
+    }
     result.positionReferences[uuid] = resolved;
     if (resolvedByName && !position.empty() && resolved != position)
       result.positionReferenceInformationalLogs.emplace(
           uuid, "MVR export remapped non-canonical Position '" + position +
                     "' to '" + resolved + "' by name '" + positionName + "'");
-    if (resolved.empty() && !TrimAscii(position).empty())
+    if (resolved.empty() && (!TrimAscii(position).empty() || !positionName.empty()))
       result.positionReferenceDiagnostics.emplace(
           uuid,
           MvrExportDiagnostic{
@@ -461,6 +457,10 @@ Result Prepare(const MvrScene &sourceScene, const MvrExportOptions &options,
   if (!integrity.success)
     return result;
   PreparePositions(result);
+  if (std::ranges::any_of(result.diagnostics, [](const auto &diagnostic) {
+        return diagnostic.severity == MvrExportDiagnosticSeverity::Error;
+      }))
+    return result;
   PrepareObjectIds(result);
   result.fixtureUnitNumbers = BuildFixtureUnitNumbers(result.scene.fixtures);
   for (const auto &[uuid, layer] : result.scene.layers)

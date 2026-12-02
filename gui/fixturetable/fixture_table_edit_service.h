@@ -1,5 +1,7 @@
 #pragma once
 
+#include "organization/position_identity.h"
+
 #include "mvrscene.h"
 #include "scene_object_identity.h"
 #include "units/units.h"
@@ -32,7 +34,7 @@ void UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                      const std::vector<std::string> &rowUuids,
                      const std::vector<wxString> &gdtfPaths,
                      const std::unordered_set<std::string> *manualCategoryUuids = nullptr,
-                     std::unordered_set<std::string> *changedWeightPositions = nullptr,
+                     perastage::organization::PositionKeys *changedWeightPositions = nullptr,
                      bool logChanges = true);
 
 void UpdatePatchForRows(ISceneAdapter &adapter, wxDataViewListCtrl *table,
@@ -60,7 +62,7 @@ void UpdateFullRowData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                        const std::vector<std::string> &rowUuids,
                        const std::vector<wxString> &gdtfPaths,
                        const std::unordered_set<std::string> *manualCategoryUuids = nullptr,
-                       std::unordered_set<std::string> *changedWeightPositions = nullptr,
+                       perastage::organization::PositionKeys *changedWeightPositions = nullptr,
                        bool logChanges = true, int editedColumn = -1);
 
 void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,

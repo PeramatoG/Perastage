@@ -730,3 +730,11 @@ target_link_libraries(perastage_scene_properties PUBLIC
     perastage_scene_node_operations perastage_layer_identity)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     perastage_table_schema perastage_scene_properties perastage_command_core)
+
+add_library(perastage_scene_organization STATIC organization/scene_organization.cpp)
+target_include_directories(perastage_scene_organization PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models)
+target_compile_features(perastage_scene_organization PUBLIC cxx_std_20)
+target_link_libraries(perastage_scene_organization PUBLIC perastage_mvr_core_support
+    PRIVATE tinyxml2::tinyxml2 perastage_uuid)
+target_link_libraries(${PROJECT_NAME} PRIVATE perastage_scene_organization)

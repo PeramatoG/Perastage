@@ -2044,6 +2044,7 @@ endif()
 
 add_executable(mvr_class_integrity_test mvr_class_integrity_test.cpp
                ../core/scene_clipboard.cpp
+               ../core/rigging_extra_weight_settings.cpp
                ../mvr/mvrscenemerger.cpp
                ../mvr/mvr_merge_analyzer.cpp
                ../mvr/mvr_merge_applier.cpp
@@ -2067,7 +2068,7 @@ target_include_directories(mvr_class_integrity_test PRIVATE
 target_link_libraries(mvr_class_integrity_test PRIVATE
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2
                       perastage_mvr_read perastage_mvr_import_application_read
-                      perastage_inspection_validation)
+                      perastage_inspection_validation perastage_scene_organization)
 add_test(NAME MvrClassIntegrity COMMAND mvr_class_integrity_test)
 set_library_env(MvrClassIntegrity)
 
@@ -2796,7 +2797,7 @@ add_executable(hoist_weight_distribution_test hoist_weight_distribution_test.cpp
                ../models/layer.cpp)
 target_include_directories(hoist_weight_distribution_test PRIVATE
                            ../core ../models ../third_party)
-target_link_libraries(hoist_weight_distribution_test PRIVATE ${wxWidgets_LIBRARIES})
+target_link_libraries(hoist_weight_distribution_test PRIVATE ${wxWidgets_LIBRARIES} perastage_uuid)
 add_test(NAME HoistWeightDistribution COMMAND hoist_weight_distribution_test)
 
 add_executable(rider_filter_preview_test rider_filter_preview_test.cpp
@@ -5194,3 +5195,12 @@ add_test(NAME ScenePropertySchema COMMAND scene_property_schema_test)
 add_executable(table_presentation_settings_test table_presentation_settings_test.cpp)
 target_link_libraries(table_presentation_settings_test PRIVATE perastage_table_presentation)
 add_test(NAME TablePresentationSettings COMMAND table_presentation_settings_test)
+
+add_executable(scene_organization_test scene_organization_test.cpp
+    ../core/hoist_weight_distribution.cpp
+    ../core/rigging_extra_weight_settings.cpp)
+target_include_directories(scene_organization_test PRIVATE ../third_party)
+target_link_libraries(scene_organization_test PRIVATE
+    perastage_scene_organization perastage_uuid)
+add_test(NAME SceneOrganization COMMAND scene_organization_test)
+set_perastage_test_labels(SceneOrganization LAYER standard-strict DOMAINS unit mvr gui)

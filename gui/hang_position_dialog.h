@@ -1,25 +1,35 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
 #pragma once
 
+#include "organization/scene_organization.h"
+
 #include <wx/string.h>
-#include <wx/window.h>
 
-#include <map>
-#include <set>
-#include <vector>
+class ConfigManager;
+class wxWindow;
 
-struct HangPositionDialogResult {
-  wxString selectedName;
-  bool applySelectedPosition = true;
-  std::map<wxString, wxString> renamedPositions;
-  std::set<wxString> deletedPositions;
-};
+namespace gui::organization {
 
-class MvrScene;
+namespace domain = perastage::organization;
 
-bool ShowHangPositionDialog(wxWindow *parent, const MvrScene &scene, const wxString &currentName,
-                            HangPositionDialogResult *result);
-void ApplySharedHangPositionChanges(
-    const HangPositionDialogResult &result, bool updateFixtures,
-    const std::vector<unsigned int> &fixtureRows, bool updateTrusses,
-    const std::vector<unsigned int> &trussRows, bool updateSupports,
-    const std::vector<unsigned int> &supportRows);
+wxString DefinitionLabel(const domain::Definition &definition);
+wxString PositionLabel(const domain::PositionIndex &positions, const domain::PositionKey &key);
+wxString ReferenceLabel(const MvrScene &scene, const domain::OrganizationReference &reference);
+wxString ReferenceDetails(const MvrScene &scene, const domain::ObjectReference &object,
+                          std::string_view property);
+
+using Operation = std::function<domain::EditResult(MvrScene &, const domain::BeforeChange &)>;
+domain::EditResult Edit(wxWindow *parent, ConfigManager &config, const wxString &description,
+                        const Operation &operation,
+                        const std::function<void()> &afterSnapshot = {});
+domain::EditResult Assign(wxWindow *parent, ConfigManager &config,
+                           const domain::OrganizationReference &reference,
+                           std::span<const domain::ObjectReference> targets);
+void EditTableAssignment(wxWindow *parent, ConfigManager &config,
+                         domain::OrganizationKind kind,
+                         perastage::scene_identity::ObjectKind objectKind,
+                         const std::vector<std::string> &selectedUuids,
+                         const std::string &activeUuid,
+                         const std::function<bool()> &tableIsCurrent);
+
+} // namespace gui::organization

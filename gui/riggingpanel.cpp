@@ -18,6 +18,7 @@
 #include "riggingpanel.h"
 #include "localized_unit_labels.h"
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <string>
@@ -29,15 +30,19 @@
 #include "configmanager.h"
 #include "guiconfigservices.h"
 #include "hoist_load_recalculation_prompt.h"
+#include "hoist_weight_distribution.h"
 #include "mainwindow.h"
 #include "rigging_extra_weight_settings.h"
+#include "hang_position_dialog.h"
+#include <wx/choicdlg.h>
+#include <wx/msgdlg.h>
 #include "rigging_weight_validation.h"
 #include "table_column_indices.h"
 #include "units/unit_label_utils.h"
 #include "units/units.h"
 
 namespace {
-constexpr const char *UNASSIGNED_POSITION = "Unassigned";
+using namespace perastage::organization;
 
 using RiggingColumn = RiggingTableColumns::Column;
 
@@ -213,6 +218,14 @@ RiggingPanel::RiggingPanel(wxWindow *parent) : wxPanel(parent, wxID_ANY) {
 
   auto *sizer = new wxBoxSizer(wxVERTICAL);
   sizer->Add(table, 1, wxEXPAND | wxALL, 5);
+  positionWarning_ = new wxStaticText(this, wxID_ANY,
+      _("Some hang positions have unresolved references or extra weight. Affected totals are unavailable."));
+  resolveExtraWeight_ = new wxButton(this, wxID_ANY, _("Resolve Extra Weight…"));
+  resolveExtraWeight_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ResolveExtraWeight(); });
+  sizer->Add(positionWarning_, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(5));
+  sizer->Add(resolveExtraWeight_, 0, wxALL, FromDIP(5));
+  positionWarning_->Hide();
+  resolveExtraWeight_->Hide();
   SetSizer(sizer);
 }
 
@@ -249,7 +262,7 @@ void RiggingPanel::RefreshData() {
     bool hasZeroWeightSupport = false;
   };
 
-  std::map<std::string, Totals> rows;
+  std::map<PositionKey, Totals> rows;
   const auto weightUnit = ResolveWeightUnitSystem();
   const wxString weightSuffix =
       wxString::FromUTF8(Units::WeightUnitSuffix(weightUnit));
@@ -267,10 +280,14 @@ void RiggingPanel::RefreshData() {
   const auto &scene = cfg.GetScene();
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
           cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  const PositionIndex positions(scene);
+  const auto resolved = RiggingExtraWeightSettings::ResolveEntries(scene, extraWeights);
+  const auto incomplete = HoistWeightDistribution::UnresolvedLoadPositions(scene);
+  positionWarning_->Show(!incomplete.empty() || !resolved.unresolved.empty());
+  resolveExtraWeight_->Show(!resolved.unresolved.empty());
+  Layout();
   for (const auto &[uuid, fixture] : scene.fixtures) {
-    std::string pos = fixture.positionName.empty() ? UNASSIGNED_POSITION
-                                                   : fixture.positionName;
-    auto &entry = rows[pos];
+    auto &entry = rows[positions.For(fixture)];
     entry.fixtures++;
     if (!gui::rigging::AccumulateValidPhysicalWeightKg(
             fixture.weightKg, entry.fixtureWeight))
@@ -278,9 +295,7 @@ void RiggingPanel::RefreshData() {
   }
 
   for (const auto &[uuid, truss] : scene.trusses) {
-    std::string pos =
-        truss.positionName.empty() ? UNASSIGNED_POSITION : truss.positionName;
-    auto &entry = rows[pos];
+    auto &entry = rows[positions.For(truss)];
     entry.trusses++;
     if (!gui::rigging::AccumulateValidPhysicalWeightKg(truss.weightKg,
                                                        entry.trussWeight))
@@ -288,20 +303,18 @@ void RiggingPanel::RefreshData() {
   }
 
   for (const auto &[uuid, support] : scene.supports) {
-    std::string pos = support.positionName.empty() ? UNASSIGNED_POSITION
-                                                   : support.positionName;
-    auto &entry = rows[pos];
+    auto &entry = rows[positions.For(support)];
     entry.supports++;
     if (!gui::rigging::AccumulateValidPhysicalWeightKg(support.weightKg,
                                                        entry.supportWeight))
       entry.hasZeroWeightSupport = true;
   }
 
-  for (auto &[position, totals] : rows) {
-    if (const auto it = extraWeights.find(position); it != extraWeights.end()) {
-      totals.extraWeight = it->second.valueKg;
-      totals.hasAutoUnvalidatedExtraWeight = it->second.requiresValidation;
-    }
+  for (const auto &[position, storageKey] : resolved.storageKeys) {
+    const auto &entry = extraWeights.at(storageKey);
+    auto &totals = rows[position];
+    totals.extraWeight = entry.valueKg;
+    totals.hasAutoUnvalidatedExtraWeight = entry.requiresValidation;
   }
 
   // Clear the custom store through one path so rows and colour attributes stay
@@ -314,7 +327,7 @@ void RiggingPanel::RefreshData() {
                         totals.supportWeight + totals.extraWeight;
     float roundedFivePercentIncrease = RoundUpToNextFiveKg(totalWeight);
     wxVector<wxVariant> row;
-    row.push_back(wxString::FromUTF8(position));
+    row.push_back(gui::organization::PositionLabel(positions, position));
     row.push_back(wxString::Format("%d", totals.fixtures));
     row.push_back(wxString::Format("%d", totals.trusses));
     row.push_back(wxString::Format("%d", totals.supports));
@@ -456,21 +469,94 @@ void RiggingPanel::OnItemValueChanged(wxDataViewEvent &event) {
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
       cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
-  const std::string &positionName = rowPositions[static_cast<size_t>(row)];
-  const float valueKg = static_cast<float>(*parsedKg);
-  if (Units::NearlyEqualWeightKilograms(valueKg, 0.0, 0.0001)) {
-    extraWeights.erase(positionName);
-  } else {
-    RiggingExtraWeightSettings::Entry &entry = extraWeights[positionName];
-    entry.valueKg = valueKg;
-    entry.requiresValidation = false;
+  const auto position = rowPositions[static_cast<size_t>(row)];
+  const auto resolved = RiggingExtraWeightSettings::ResolveEntries(cfg.GetScene(), extraWeights);
+  if (!SafeForAutomaticLoads(position) || resolved.blocked.contains(position)) {
+    RefreshData();
+    return;
   }
-
+  const float valueKg = static_cast<float>(*parsedKg);
+  const auto old = resolved.kilograms.find(position);
+  const auto storageKey = resolved.storageKeys.find(position);
+  const bool needsValidation = storageKey != resolved.storageKeys.end() &&
+      extraWeights.at(storageKey->second).requiresValidation;
+  if (!needsValidation && Units::NearlyEqualWeightKilograms(
+        valueKg, old == resolved.kilograms.end() ? 0.0f : old->second, 0.0001)) {
+    RefreshData();
+    return;
+  }
+  const auto entry = Units::NearlyEqualWeightKilograms(valueKg, 0.0, 0.0001)
+      ? std::nullopt : std::optional(RiggingExtraWeightSettings::Entry{valueKg, false});
+  RiggingExtraWeightSettings::SetEntry(extraWeights, resolved, position, entry);
+  cfg.PushUndoState("edit rigging extra weight");
   cfg.SetValue(RiggingExtraWeightSettings::ConfigKey(),
                RiggingExtraWeightSettings::SerializeEntries(extraWeights));
+  HoistLoadRecalculationPrompt::PromptAndApply(cfg, this,
+      HoistLoadRecalculationPrompt::PositionKeys{position});
 
-  HoistLoadRecalculationPrompt::PromptAndApply(cfg, this, {positionName});
+  RefreshData();
+}
 
+void RiggingPanel::ResolveExtraWeight() {
+  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  const auto epoch = cfg.GetSceneEpoch();
+  const auto revision = cfg.GetRenderRevision();
+  const auto current = [&] { return cfg.GetSceneEpoch() == epoch && cfg.GetRenderRevision() == revision; };
+  const auto &scene = cfg.GetScene();
+  auto entries = RiggingExtraWeightSettings::ParseEntries(cfg.GetValue(RiggingExtraWeightSettings::ConfigKey()));
+  const auto resolved = RiggingExtraWeightSettings::ResolveEntries(scene, entries);
+  if (resolved.unresolved.empty())
+    return;
+  wxArrayString choices;
+  for (const auto &name : resolved.unresolved) {
+    const auto &entry = entries.at(name);
+    choices.Add(wxString::Format(_("%s (%s)"), wxString::FromUTF8(name),
+        wxString::FromUTF8(Units::FormatWeightFromKilograms(
+          entry.valueKg, ResolveWeightUnitSystem(), Units::ValueFormatContext::Table))));
+  }
+  wxSingleChoiceDialog original(this, _("Choose the extra weight to resolve"),
+                                 _("Resolve Extra Weight"), choices);
+  if (original.ShowModal() != wxID_OK || !current() || original.GetSelection() == wxNOT_FOUND)
+    return;
+  const auto &id = resolved.unresolved[original.GetSelection()];
+  auto entry = entries.at(id);
+  entries.erase(id);
+  const auto withoutOriginal = RiggingExtraWeightSettings::ResolveEntries(scene, entries);
+
+  const PositionIndex positions(scene);
+  std::vector<PositionKey> keys{{}};
+  for (const auto &[uuid, name] : scene.positions)
+    keys.push_back({PositionState::Resolved, uuid});
+  std::sort(keys.begin() + 1, keys.end(), [&](const auto &lhs, const auto &rhs) {
+    return positions.Label(lhs) < positions.Label(rhs);
+  });
+  choices.Clear();
+  for (const auto &key : keys)
+    choices.Add(gui::organization::PositionLabel(positions, key));
+  choices.Add(_("Delete this extra weight record…"));
+  wxSingleChoiceDialog destination(this, _("Choose the hang position for this extra weight"),
+                                    _("Resolve Extra Weight"), choices);
+  if (destination.ShowModal() != wxID_OK || !current() || destination.GetSelection() == wxNOT_FOUND)
+    return;
+  const auto index = static_cast<std::size_t>(destination.GetSelection());
+  if (index == keys.size()) {
+    if (wxMessageBox(_("Delete this extra weight record?"), _("Resolve Extra Weight"),
+                     wxYES_NO | wxNO_DEFAULT, this) != wxYES || !current())
+      return;
+  } else {
+    const auto &key = keys[index];
+    if (withoutOriginal.kilograms.contains(key) || withoutOriginal.blocked.contains(key)) {
+      wxMessageBox(_("The destination already has an extra weight record."), _("Resolve Extra Weight"),
+                   wxOK | wxICON_INFORMATION, this);
+      return;
+    }
+    RiggingExtraWeightSettings::SetEntry(entries, withoutOriginal, key, entry);
+  }
+  cfg.PushUndoState("resolve rigging extra weight");
+  cfg.SetValue(RiggingExtraWeightSettings::ConfigKey(), RiggingExtraWeightSettings::SerializeEntries(entries));
+  if (index < keys.size())
+    HoistLoadRecalculationPrompt::PromptAndApply(cfg, this,
+        HoistLoadRecalculationPrompt::PositionKeys{keys[index]});
   RefreshData();
 }
 

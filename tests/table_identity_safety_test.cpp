@@ -156,6 +156,10 @@ void CheckSupportExports(wxWindow *parent) {
                                   {"position", "type", "height"}) ==
          (std::vector<int>{index(Column::HangPosition), index(Column::Type)}));
 
+  assert((ResolveExportPreferences(TableType::Supports, titles,
+                                  {"group.reference", "class.reference"}) ==
+          std::vector<int>{index(Column::Group), index(Column::Class)}));
+
   std::vector<std::string> canonical;
   for (int i : selected)
     canonical.emplace_back(fields[i].id);
@@ -197,7 +201,7 @@ void CheckTransforms(wxWindow *parent) {
   table->AppendItem({wxVariant("name"), wxVariant("layer"), wxVariant("file"),
       wxVariant("3.333"), wxVariant("4.500"), wxVariant("5.600"),
       wxVariant("invalid"), wxVariant(wxString::Format("%.1f", euler[1])),
-      wxVariant(wxString::Format("%.1f", euler[0]))});
+      wxVariant(wxString::Format("%.1f", euler[0])), wxVariant(""), wxVariant("")});
   const auto unchanged = gui::ReadTableTransform<Column>(
       *table, 0, authored, Units::DistanceUnitSystem::Metric, static_cast<int>(Column::Name));
   assert(!gui::TableTransformChanged(unchanged, authored));
@@ -223,7 +227,7 @@ void CheckSchemaColumns(wxWindow *parent) {
     for (const auto &binding : schema.columns) {
       auto *column = ColumnUtils::FindModelColumn(*table, binding.modelIndex);
       assert(column && column->GetTitle() == labels[binding.modelIndex]);
-      assert(!column->IsHidden());
+      assert(column->IsHidden() == !binding.visible);
       if (binding.suffix == Suffix::Distance)
         assert(column->GetTitle().EndsWith("(ft)"));
       if (binding.suffix == Suffix::Mass)
@@ -274,10 +278,10 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
   auto working = defaults;
   std::rotate(working.begin(), std::next(working.begin()), working.end());
   working.front().width = 180;
-  if (schema.row != Row::Layer)
+  if (schema.exportable)
     working.back().visible = false;
   else
-    working[1].visible = false;
+    working[1].visible = schema.row != Row::Layer;
   int transitions = 0;
   auto apply = [&](const ColumnLayout &old, const ColumnLayout &next) {
     return ApplyNativePresentation(*table, schema, old, next, false,

@@ -2,6 +2,36 @@
 
 Utiliza 3D para comprobar relaciones espaciales y orientaciones, y 2D para revisar planos, posiciones y legibilidad. Muestra los visores ocultos desde **View**.
 
+## Navegador de escena
+
+Abre **Ver → Navegador de escena** para mostrar el panel acoplable. **Capas**
+conserva los controles de visibilidad y capa activa. **Clases**, **Grupos** y
+**Posiciones** incluyen búsqueda y un menú **Acciones**. La búsqueda solo
+cambia las filas del panel y conserva los antecesores en el árbol de grupos.
+
+Cada pestaña tiene iconos para añadir, renombrar, eliminar y abrir **Acciones**. En Grupos, el botón de eliminar desagrupa y conserva los objetos. Elige **Ver miembros...** en Acciones para consultar nombres, tipos y UUID. El resumen de un grupo también incluye los miembros de los grupos anidados.
+
+Usa **Asignar selección de escena** para asignar una clase o posición de cuelgue
+MVR. Selecciona **Sin clase** o **Sin asignar** para quitar esa relación.
+**Seleccionar miembros** sustituye la selección de escena por los miembros
+editables. Los nombres pueden repetirse. Comprueba el UUID de la definición
+seleccionada. Reasigna o desvincula los miembros antes de eliminar una
+definición. Las referencias MVR conservadas pueden impedir su eliminación.
+En las vistas de datos, el preajuste **Organización** muestra **Clase** y
+**Grupo padre**. Haz doble clic en **Clase** o **Posición de cuelgue** para asignar
+por UUID. **Grupo padre** muestra el padre inmediato.
+
+El menú de grupos permite seleccionar el grupo, sus hijos directos o sus
+objetos descendientes. **Desagrupar** conserva las posiciones y mueve el
+contenido al padre del grupo. **Quitar selección de escena de los grupos**
+devuelve los objetos seleccionados a su capa conservando sus posiciones en
+la escena. Las operaciones de grupo mantienen la capa de los objetos.
+
+Rigging calcula los totales por UUID de posición. Si los datos antiguos son
+ambiguos, los totales afectados no están disponibles y las cargas automáticas
+se conservan. Usa **Resolver peso adicional…** para asignar un peso antiguo a
+una posición. Las cargas manuales se conservan.
+
 ## Navegar y revisar
 
 En 3D, arrastra para orbitar, usa Shift y arrastre o el botón central para desplazar, y la rueda para acercar o alejar. Haz clic derecho y elige **Render style** para cambiar la presentación, incluido el color por tipo, capa o universo.

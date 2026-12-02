@@ -15,7 +15,7 @@ using scene_identity::ObjectKind;
 constexpr unsigned Mask(ObjectKind kind) { return 1u << static_cast<unsigned>(kind); }
 constexpr auto F = Mask(ObjectKind::Fixture), T = Mask(ObjectKind::Truss),
                S = Mask(ObjectKind::Support), O = Mask(ObjectKind::SceneObject),
-               G = Mask(ObjectKind::Group), L = 1u << 8;
+               G = Mask(ObjectKind::Group), L = 1u << 8, CDef = 1u << 9, PDef = 1u << 10;
 constexpr auto sceneRows = F | T | S | O;
 using VT = ValueType;
 using D = Dimension;
@@ -41,8 +41,16 @@ constexpr PropertyDescriptor kProperties[] = {
      C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Layer},
     {"position.reference", "Hang Pos", VT::Reference, D::None,
      C::Organization, P::Mvr, A::Specialized, F | T | S, true, OrganizationKind::Position},
-    {"group.reference", "Group", VT::Reference, D::None,
+    {"group.reference", "Parent Group", VT::Reference, D::None,
      C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Group},
+    {"class.reference", "Class", VT::Reference, D::None,
+     C::Organization, P::Mvr, A::Specialized, sceneRows | G, true, OrganizationKind::Class},
+    {"class.name", "Name", VT::Text, D::None, C::Organization, P::Mvr, A::Specialized, CDef, true},
+    {"class.uuid", "UUID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, CDef},
+    Provided({"class.member_count", "Members", VT::Integer, D::None, C::Organization, P::Computed, A::ReadOnly, CDef}),
+    {"position.name", "Name", VT::Text, D::None, C::Organization, P::Mvr, A::Specialized, PDef, true},
+    {"position.uuid", "UUID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, PDef},
+    Provided({"position.member_count", "Members", VT::Integer, D::None, C::Organization, P::Computed, A::ReadOnly, PDef}),
     {"layer.name", "Layer", VT::Text, D::None, C::Organization, P::Mvr, A::Specialized, L},
     {"layer.color", "Color", VT::Color, D::None, C::Appearance, P::Project, A::Specialized, L, true},
     Provided({"layer.visible", "Visible", VT::Boolean, D::None, C::Appearance, P::Session, A::Session, L}),
@@ -105,6 +113,9 @@ PropertyResult Reference(const MvrScene &scene, OrganizationKind kind,
   } else if (kind == OrganizationKind::Position) {
     if (auto it = scene.positions.find(uuid); it != scene.positions.end())
       return {PropertyStatus::Value, ReferenceValue{{kind, uuid}, it->second}};
+  } else if (kind == OrganizationKind::Class) {
+    if (auto it = scene.classes.find(uuid); it != scene.classes.end())
+      return {PropertyStatus::Value, ReferenceValue{{kind, uuid}, it->second.name.value_or("")}};
   } else if (auto it = scene.groupObjects.find(uuid); it != scene.groupObjects.end()) {
     return {PropertyStatus::Value, ReferenceValue{{kind, uuid}, it->second.name}};
   }
@@ -115,6 +126,8 @@ template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
                                               const Entity &row, std::string_view id) {
   if (id == "layer.reference")
     return Reference(scene, OrganizationKind::Layer, row.layerUuid, row.layer);
+  if (id == "class.reference")
+    return Reference(scene, OrganizationKind::Class, row.classing);
   if (id == "group.reference")
     return Reference(scene, OrganizationKind::Group, row.parentGroupUuid);
   if constexpr (!std::is_same_v<Entity, GroupObject>) {
@@ -180,6 +193,21 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
   if (!definition)
     return {PropertyStatus::UnknownProperty};
   if (const auto *ref = std::get_if<OrganizationReference>(&entity)) {
+    if (ref->kind == OrganizationKind::Class || ref->kind == OrganizationKind::Position) {
+      const bool isClass = ref->kind == OrganizationKind::Class;
+      if (!(definition->kinds & (isClass ? CDef : PDef)))
+        return {PropertyStatus::NotApplicable};
+      const auto resolved = Reference(scene, ref->kind, ref->uuid);
+      if (resolved.status != PropertyStatus::Value)
+        return {PropertyStatus::EntityNotFound};
+      if (definition->readSource == ReadSource::Provider)
+        return {PropertyStatus::Unsupported};
+      if (property.ends_with(".uuid"))
+        return {PropertyStatus::Value, ref->uuid};
+      if (isClass && !scene.classes.at(ref->uuid).name)
+        return {PropertyStatus::Missing};
+      return {PropertyStatus::Value, std::get<ReferenceValue>(resolved.value).name};
+    }
     if (ref->kind != OrganizationKind::Layer)
       return {PropertyStatus::NotApplicable};
     const auto it = scene.layers.find(ref->uuid);
@@ -204,7 +232,7 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
       const bool known = scene.fixtures.contains(ref.uuid) || scene.trusses.contains(ref.uuid) ||
                          scene.supports.contains(ref.uuid) || scene.sceneObjects.contains(ref.uuid) ||
                          scene.groupObjects.contains(ref.uuid) || scene.layers.contains(ref.uuid) ||
-                         scene.positions.contains(ref.uuid);
+                         scene.positions.contains(ref.uuid) || scene.classes.contains(ref.uuid);
       return {known ? PropertyStatus::KindMismatch : PropertyStatus::EntityNotFound};
     }
     if (!(definition->kinds & Mask(ref.kind)))
