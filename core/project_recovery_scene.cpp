@@ -131,7 +131,7 @@ std::vector<std::uint8_t> Encode(const Snapshot &snapshot) {
       sources.push_back(nullptr);
   }
   return Json::to_cbor(Json{
-      {"format", kFormat},
+      {"format", std::string(kFormat)},
       {"version", kSchemaVersion},
       {"intendedPath", snapshot.intendedPath},
       {"revision", snapshot.revision},
@@ -146,8 +146,10 @@ bool Decode(const std::vector<std::uint8_t> &bytes, Snapshot &snapshot,
             std::string &error) {
   try {
     const auto document = Json::from_cbor(bytes);
-    if (document.at("format") != kFormat ||
-        document.at("version") != kSchemaVersion) {
+    const auto &format = document.at("format").get_ref<const std::string &>();
+    const auto &version = document.at("version");
+    if (format != kFormat || !version.is_number_integer() ||
+        version.get<int>() != kSchemaVersion) {
       error = "Unsupported project recovery format or version.";
       return false;
     }

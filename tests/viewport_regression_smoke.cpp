@@ -185,8 +185,8 @@ void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
 
   const auto layer = layerdomain::CreateLayer(cfg, "Summary regression");
   Require(layer.status == layerdomain::LayerStatus::Success, "Could not create fixture test layer");
-  scene.fixtures.at(fixture.uuid).layerUuid = layer.uuid;
-  Require(layerdomain::DeleteLayer(cfg, layer.uuid).status == layerdomain::LayerStatus::Success,
+  scene.fixtures.at(fixture.uuid).layerUuid = layer.layerUuid;
+  Require(layerdomain::DeleteLayer(cfg, layer.layerUuid).status == layerdomain::LayerStatus::Success,
           "Could not delete the fixture test layer");
   panel->ReloadData();
 
