@@ -9,6 +9,8 @@ conserva los controles de visibilidad y capa activa. **Clases**, **Grupos** y
 **Posiciones** incluyen búsqueda y un menú **Acciones**. La búsqueda solo
 cambia las filas del panel y conserva los antecesores en el árbol de grupos.
 
+Cada pestaña tiene iconos para añadir, renombrar, eliminar y abrir **Acciones**. En Grupos, el botón de eliminar desagrupa y conserva los objetos. Elige **Ver miembros…** en Acciones para consultar nombres, tipos y UUID. El resumen de un grupo también incluye los miembros de los grupos anidados.
+
 Usa **Asignar selección de escena** para asignar una clase o posición de cuelgue
 MVR. Selecciona **Sin clase** o **Sin asignar** para quitar esa relación.
 **Seleccionar miembros** sustituye la selección de escena por los miembros

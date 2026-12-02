@@ -6,7 +6,7 @@
 #include "query/scene_query.h"
 
 #include <algorithm>
-#include <wx/button.h>
+#include <wx/bmpbuttn.h>
 #include <wx/menu.h>
 #include <wx/msgdlg.h>
 #include <wx/srchctrl.h>
@@ -49,12 +49,12 @@ GroupTab::GroupTab(wxWindow *parent, MainWindow &owner, ConfigManager &config)
   layout->Add(tree_, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(4));
   details_ = new wxStaticText(this, wxID_ANY, {}, wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
   layout->Add(details_, 0, wxEXPAND | wxALL, FromDIP(4));
-  auto *actions = new wxButton(this, wxID_ANY, _("Actions"));
-  actions->SetToolTip(_("Manage scene groups and their members"));
-  layout->Add(actions, 0, wxALL, FromDIP(4));
+  actions_ = AddActionBar(*this, *layout, _("Group Scene Selection"), _("Ungroup"),
+      [this] { Run(Group); }, [this] { Run(Rename); }, [this] { Run(Ungroup); },
+      [this] { ShowActions(true); });
+  UpdateActions();
   SetSizer(layout);
 
-  actions->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ShowActions(); });
   search_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { Rebuild(); });
   search_->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent &) { search_->Clear(); });
   tree_->Bind(wxEVT_TREE_ITEM_MENU, [this](wxTreeEvent &event) {
@@ -65,6 +65,7 @@ GroupTab::GroupTab(wxWindow *parent, MainWindow &owner, ConfigManager &config)
   tree_->Bind(wxEVT_TREE_SEL_CHANGED, [this](wxTreeEvent &) {
     if (!rebuilding_) {
       selection_ = Selected();
+      UpdateActions();
       const auto label = selection_ ? wxString::FromUTF8(selection_->uuid)
                                     : _("Select a group or member");
       details_->SetLabel(label);
@@ -200,6 +201,7 @@ void GroupTab::Rebuild() {
   if (selectedItem.IsOk())
     tree_->SelectItem(selectedItem);
   rebuilding_ = false;
+  UpdateActions();
   const auto selected = Selected();
   details_->SetLabel(selected ? wxString::FromUTF8(selected->uuid) : _("Select a group or member"));
   details_->SetToolTip(details_->GetLabel());
@@ -213,7 +215,7 @@ std::optional<ObjectReference> GroupTab::Selected() const {
   return {};
 }
 
-std::vector<ObjectReference> GroupTab::Members(const std::string &uuid, bool recursive) const {
+std::vector<ObjectReference> GroupTab::Members(const std::string &uuid, bool recursive, bool includeGroups) const {
   std::vector<ObjectReference> result;
   std::vector<std::string> pending{uuid};
   std::unordered_set<std::string> found;
@@ -232,14 +234,25 @@ std::vector<ObjectReference> GroupTab::Members(const std::string &uuid, bool rec
         continue;
       if (recursive && child.kind == ObjectKind::Group)
         pending.push_back(child.uuid);
-      else
+      if (includeGroups || !recursive || child.kind != ObjectKind::Group)
         result.push_back(child);
     }
   }
   return result;
 }
 
-void GroupTab::ShowActions() {
+void GroupTab::UpdateActions() {
+  const auto selected = Selected();
+  const bool group = selected && selected->kind == ObjectKind::Group;
+  const auto count = config_.GetSelectedFixtures().size() + config_.GetSelectedTrusses().size() +
+      config_.GetSelectedSupports().size() + config_.GetSelectedSceneObjects().size() +
+      config_.GetSelectedGroupObjects().size();
+  actions_.add->Enable(count > 1);
+  actions_.rename->Enable(group);
+  actions_.remove->Enable(group);
+}
+
+void GroupTab::ShowActions(bool fromButton) {
   const auto selected = Selected();
   const bool group = selected && selected->kind == ObjectKind::Group;
   const auto count = config_.GetSelectedFixtures().size() + config_.GetSelectedTrusses().size() +
@@ -251,12 +264,10 @@ void GroupTab::ShowActions() {
     menu.Append(id, label, help);
     menu.Enable(id, enabled);
   };
-  add(Group, _("Group Scene Selection"), count > 1, _("Select at least two objects with the same parent and layer"));
-  add(Rename, _("Rename"), group, _("Select a group"));
   add(Add, _("Add Scene Selection to Group"), group && count, _("Select a destination group and scene objects on its layer"));
   add(Remove, _("Remove Scene Selection from Groups"), count != 0, _("Keep the selected objects and their world positions"));
-  add(Ungroup, _("Ungroup"), group, _("Remove the group and keep its contents"));
   menu.AppendSeparator();
+  add(Summary, _("View Members…"), group, _("Select a group"));
   add(SelectGroup, group ? _("Select Group") : _("Select Object"), selected.has_value(), _("Replace the scene selection"));
   add(DirectMembers, _("Select Direct Members"), group, _("Select the immediate children"));
   add(AllMembers, _("Select All Descendant Objects"), group, _("Select objects throughout the group hierarchy"));
@@ -264,7 +275,7 @@ void GroupTab::ShowActions() {
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
   });
-  PopupMenu(&menu);
+  PopupMenu(&menu, fromButton ? actions_.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 
 void GroupTab::Run(Action action) {
@@ -272,6 +283,27 @@ void GroupTab::Run(Action action) {
   const auto group = target && target->kind == ObjectKind::Group ? target->uuid : std::string{};
   const auto epoch = config_.GetSceneEpoch();
   const auto revision = config_.GetRenderRevision();
+  if (action == Summary && !group.empty()) {
+    const auto &scene = config_.GetScene();
+    const auto members = Members(group, true, true);
+    std::unordered_set<std::string> groupIds{group};
+    for (const auto &member : members)
+      if (member.kind == ObjectKind::Group)
+        groupIds.insert(member.uuid);
+    std::size_t retained = 0;
+    for (const auto &source : scene.sourceStructures)
+      if (source)
+        retained += std::ranges::count_if(source->nodes, [&](const auto &node) {
+          return !node.modeled && (groupIds.contains(node.parentUuid) ||
+                                   groupIds.contains(node.projectedParentUuid));
+        });
+    const auto &name = groups_.at(group).name;
+    Definition definition{{OrganizationKind::Group, group}, name};
+    definition.duplicateName = groupLabels_.NameIsDuplicate(name);
+    definition.disambiguator = groupLabels_.Disambiguator(group);
+    ShowMembers(*this, scene, DefinitionLabel(definition), members, retained);
+    return;
+  }
   if (action == SelectGroup && target) {
     owner_.RefreshAfterToolSelectionUpdate(MakeSelection(std::span<const ObjectReference>(&*target, 1)));
     return;

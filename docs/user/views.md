@@ -9,6 +9,8 @@ existing layer visibility and active-layer controls. **Classes**, **Groups** and
 **Positions** each have a search field and an **Actions** menu. Searching only
 changes the rows in the panel. Group search keeps matching rows' ancestors.
 
+Each tab has icon buttons to add, rename, delete and open **Actions**. In Groups, the delete button ungroups and keeps the objects. Choose **View Members…** in Actions to see names, types and UUIDs. A group summary also includes members of nested groups.
+
 Use **Assign Scene Selection** to assign an MVR class or hang position. Select
 **Unclassified** or **Unassigned** to clear that relationship. **Select Members**
 replaces the scene selection with the editable members. Names can repeat, so

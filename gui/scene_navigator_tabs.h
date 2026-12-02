@@ -2,6 +2,7 @@
 #pragma once
 
 #include "hang_position_dialog.h"
+#include "scene_navigator_actions.h"
 #include "query/query_contract.h"
 
 #include <optional>
@@ -27,9 +28,9 @@ public:
   void UpdateActions();
 
 private:
-  enum Action { Add, Rename, Delete, SelectMembers, Assign };
+  enum Action { Add, Rename, Delete, Summary, SelectMembers, Assign };
   void Rebuild();
-  void ShowActions();
+  void ShowActions(bool fromButton = false);
   void Run(Action action);
   const domain::Definition *Selected() const;
 
@@ -39,6 +40,7 @@ private:
   wxDataViewListCtrl *list_;
   wxSearchCtrl *search_;
   wxStaticText *details_;
+  ActionBar actions_;
   std::vector<domain::Definition> rows_;
   std::optional<std::pair<domain::Membership, std::string>> selection_;
   bool rebuilding_ = false;
@@ -50,14 +52,15 @@ public:
   GroupTab(wxWindow *parent, MainWindow &owner, ConfigManager &config);
   void Reload();
   void Reset();
+  void UpdateActions();
 
 private:
-  enum Action { Group, Rename, Add, Remove, Ungroup, SelectGroup, DirectMembers, AllMembers, AssignClass };
+  enum Action { Group, Rename, Add, Remove, Ungroup, Summary, SelectGroup, DirectMembers, AllMembers, AssignClass };
   void Rebuild();
-  void ShowActions();
+  void ShowActions(bool fromButton = false);
   void Run(Action action);
   std::optional<domain::ObjectReference> Selected() const;
-  std::vector<domain::ObjectReference> Members(const std::string &uuid, bool recursive) const;
+  std::vector<domain::ObjectReference> Members(const std::string &uuid, bool recursive, bool includeGroups = false) const;
   wxString LabelFor(const perastage::query::ObjectDescriptor &object) const;
 
   MainWindow &owner_;
@@ -65,6 +68,7 @@ private:
   wxSearchCtrl *search_;
   wxTreeCtrl *tree_;
   wxStaticText *details_;
+  ActionBar actions_;
   std::unordered_map<std::string, perastage::query::ObjectDescriptor> objects_;
   std::unordered_map<std::string, perastage::query::GroupDescriptor> groups_;
   std::vector<std::string> orderedGroups_;

@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 #include "initial_population_policy.h"
+#include "scene_navigator_actions.h"
 
 class ConfigManager;
 
@@ -47,8 +48,13 @@ private:
     void OnAddLayer(wxCommandEvent& evt);
     void OnDeleteLayer(wxCommandEvent& evt);
     void OnRenameLayer(wxDataViewEvent& evt);
+    void RenameLayer(int row);
+    void EditLayerColor(int row);
+    void ShowActions(int row, bool fromButton = false);
+    void UpdateActions();
     std::string LayerUuidForRow(int row) const;
     wxDataViewListCtrl* list = nullptr;
+    gui::organization::ActionBar actions;
     gui::StableDataViewIdentityIndex identityIndex;
     wxUIntPtr nextRowKey = 1;
     static LayerPanel* s_instance;

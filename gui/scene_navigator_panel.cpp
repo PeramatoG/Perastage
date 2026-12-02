@@ -97,9 +97,13 @@ void SceneNavigatorPanel::RefreshCurrentPage() {
     definitionsDirty_ = groupsDirty_ = true;
   }
   auto *page = notebook_->GetCurrentPage();
-  if (page == groups_ && groupsDirty_) {
-    groupsDirty_ = false;
-    groups_->Reload();
+  if (page == groups_) {
+    if (groupsDirty_) {
+      groupsDirty_ = false;
+      groups_->Reload();
+    } else {
+      groups_->UpdateActions();
+    }
   } else if (page == classes_ || page == positions_) {
     if (definitionsDirty_) {
       definitionsDirty_ = false;

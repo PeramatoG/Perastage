@@ -10,7 +10,7 @@
 #include "tables/model_columns.h"
 
 #include <algorithm>
-#include <wx/button.h>
+#include <wx/bmpbuttn.h>
 #include <wx/dataview.h>
 #include <wx/menu.h>
 #include <wx/msgdlg.h>
@@ -51,12 +51,11 @@ DefinitionTab::DefinitionTab(wxWindow *parent, MainWindow &owner, ConfigManager 
   layout->Add(list_, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(4));
   details_ = new wxStaticText(this, wxID_ANY, {}, wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
   layout->Add(details_, 0, wxEXPAND | wxALL, FromDIP(4));
-  auto *actions = new wxButton(this, wxID_ANY, _("Actions"));
-  actions->SetToolTip(_("Manage definitions and select or assign members"));
-  layout->Add(actions, 0, wxALL, FromDIP(4));
+  actions_ = AddActionBar(*this, *layout, _("Add"), _("Delete"),
+      [this] { Run(Add); }, [this] { Run(Rename); }, [this] { Run(Delete); },
+      [this] { ShowActions(true); });
   SetSizer(layout);
 
-  actions->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ShowActions(); });
   search_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { Rebuild(); });
   search_->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent &) { search_->Clear(); });
   list_->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, [this](wxDataViewEvent &) {
@@ -129,6 +128,10 @@ void DefinitionTab::UpdateActions() {
       Rebuild();
     return;
   }
+  const auto *selected = Selected();
+  const bool definition = selected && selected->membership == Membership::Definition;
+  actions_.rename->Enable(definition);
+  actions_.remove->Enable(definition && selected->members.empty() && !selected->retainedMembers);
   wxString details;
   if (const auto *row = Selected()) {
     if (row->membership == Membership::Definition || row->membership == Membership::Missing)
@@ -145,21 +148,17 @@ void DefinitionTab::UpdateActions() {
   details_->SetToolTip(details);
 }
 
-void DefinitionTab::ShowActions() {
+void DefinitionTab::ShowActions(bool fromButton) {
   const auto *selected = Selected();
   const bool definition = selected && selected->membership == Membership::Definition;
-  const bool hasMembers = selected && (!selected->members.empty() || selected->retainedMembers);
   const bool anySelected = !config_.GetSelectedFixtures().empty() || !config_.GetSelectedTrusses().empty() ||
       !config_.GetSelectedSupports().empty() || !config_.GetSelectedSceneObjects().empty() ||
       !config_.GetSelectedGroupObjects().empty();
   wxMenu menu;
-  menu.Append(static_cast<int>(wxID_HIGHEST) + Add + 1, _("Add"));
-  menu.Append(static_cast<int>(wxID_HIGHEST) + Rename + 1, _("Rename"), _("Select an authored definition"));
-  menu.Append(static_cast<int>(wxID_HIGHEST) + Delete + 1, _("Delete"), _("Only unused definitions can be deleted"));
+  menu.Append(static_cast<int>(wxID_HIGHEST) + Summary + 1, _("View Members…"));
+  menu.Enable(static_cast<int>(wxID_HIGHEST) + Summary + 1, selected != nullptr);
   menu.Append(static_cast<int>(wxID_HIGHEST) + SelectMembers + 1, _("Select Members"), _("Replace the scene selection with editable members"));
   menu.Append(static_cast<int>(wxID_HIGHEST) + Assign + 1, _("Assign Scene Selection"), _("Select eligible objects in the scene and a destination here"));
-  menu.Enable(static_cast<int>(wxID_HIGHEST) + Rename + 1, definition);
-  menu.Enable(static_cast<int>(wxID_HIGHEST) + Delete + 1, definition && !hasMembers);
   menu.Enable(static_cast<int>(wxID_HIGHEST) + SelectMembers + 1, selected && !selected->members.empty());
   const bool eligible = kind_ == OrganizationKind::Class ||
       (config_.GetSelectedSceneObjects().empty() && config_.GetSelectedGroupObjects().empty());
@@ -168,7 +167,7 @@ void DefinitionTab::ShowActions() {
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
   });
-  PopupMenu(&menu);
+  PopupMenu(&menu, fromButton ? actions_.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 
 void DefinitionTab::Run(Action action) {
@@ -178,13 +177,15 @@ void DefinitionTab::Run(Action action) {
   if (action != Add && !selected)
     return;
   const auto ref = selected ? selected->reference : OrganizationReference{kind_, {}};
-  if (action == SelectMembers || action == Assign) {
+  if (action == Summary || action == SelectMembers || action == Assign) {
     auto snapshot = BuildMembership(config_.GetScene());
     const auto &rows = kind_ == OrganizationKind::Class ? snapshot.classes : snapshot.positions;
     const auto row = std::ranges::find(rows, Identity(*selected), Identity);
     if (row == rows.end())
       return;
-    if (action == SelectMembers)
+    if (action == Summary)
+      ShowMembers(*this, config_.GetScene(), DefinitionLabel(*row), row->members, row->retainedMembers);
+    else if (action == SelectMembers)
       owner_.RefreshAfterToolSelectionUpdate(MakeSelection(row->members));
     else if (row->membership == Membership::Definition || row->membership == Membership::Unassigned) {
       const auto typed = SelectedObjects({config_.GetSelectedFixtures(), config_.GetSelectedTrusses(),

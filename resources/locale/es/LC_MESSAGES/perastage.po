@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 07:06+0100\n"
+"POT-Creation-Date: 2026-12-02 07:52+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -93,14 +93,16 @@ msgstr "ID del aparato"
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
 #: gui/hang_position_dialog.cpp:244
 #: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/scene_navigator_definitions.cpp:218 gui/scene_navigator_groups.cpp:288
+#: gui/scene_navigator_actions.cpp:49 gui/scene_navigator_definitions.cpp:219
+#: gui/scene_navigator_groups.cpp:320
 msgid "Name"
 msgstr "Nombre"
 
 #: core/tables/table_schema.cpp:65 core/tables/table_schema.cpp:144
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
-#: gui/inspection/inspector_workspace_panel.cpp:483 gui/summarypanel.cpp:258
+#: gui/inspection/inspector_workspace_panel.cpp:483
+#: gui/scene_navigator_actions.cpp:50 gui/summarypanel.cpp:258
 #: gui/summarypanel.cpp:267 mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "Tipo"
@@ -275,11 +277,12 @@ msgid "Color"
 msgstr "Color"
 
 #: core/tables/table_schema.cpp:212 core/tables/table_schema.cpp:220
+#: gui/scene_navigator_actions.cpp:34
 msgid "Members"
 msgstr "Miembros"
 
 #: core/tables/table_schema.cpp:214 core/tables/table_schema.cpp:222
-#: gui/gdtf_catalog_details_panel.cpp:44
+#: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:51
 msgid "UUID"
 msgstr "UUID"
 
@@ -311,8 +314,8 @@ msgstr "Capas"
 msgid "Classes"
 msgstr "Clases"
 
-#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:205
-#: gui/scene_navigator_definitions.cpp:230 gui/scene_navigator_panel.cpp:34
+#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:206
+#: gui/scene_navigator_definitions.cpp:231 gui/scene_navigator_panel.cpp:34
 msgid "Hang Positions"
 msgstr "Posiciones de cuelgue"
 
@@ -745,13 +748,13 @@ msgstr "Diccionario duplicado exitosamente."
 msgid "Could not duplicate the dictionary."
 msgstr "No se pudo duplicar el diccionario."
 
-#: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:102
-#: gui/scene_navigator_definitions.cpp:156
+#: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:110
+#: gui/scene_navigator_definitions.cpp:54
 msgid "Add"
 msgstr "Añadir"
 
-#: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:103
-#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:158
+#: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:111
+#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:54
 #: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "Eliminar"
@@ -1966,7 +1969,8 @@ msgid "Selected revision"
 msgstr "Revisión seleccionada"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
-#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_groups.cpp:30
+#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:23
+#: gui/scene_navigator_groups.cpp:30
 msgid "Fixture"
 msgstr "Aparato"
 
@@ -2451,14 +2455,15 @@ msgstr "Posición antigua: %s"
 msgid "Ambiguous position: %s"
 msgstr "Posición ambigua: %s"
 
-#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_groups.cpp:137
+#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_actions.cpp:55
+#: gui/scene_navigator_groups.cpp:138
 #, c-format
 msgid "Unnamed [%s]"
 msgstr "Sin nombre [%s]"
 
 #: gui/hang_position_dialog.cpp:152 gui/mainwindow_layout.cpp:382
 #: gui/mainwindow_layout.cpp:637 gui/mainwindow_menu_builders.cpp:85
-#: gui/scene_navigator_definitions.cpp:209
+#: gui/scene_navigator_definitions.cpp:210
 msgid "Scene Navigator"
 msgstr "Navegador de escena"
 
@@ -3005,41 +3010,46 @@ msgstr "GDTF incrustado: %s"
 msgid "Embedded in inspected MVR"
 msgstr "Incrustado en el MVR inspeccionado"
 
-#: gui/layerpanel.cpp:260
+#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:333 gui/layerpanel.cpp:340
+msgid "Add Layer"
+msgstr "Añadir capa"
+
+#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:358 gui/layerpanel.cpp:364
+#: gui/layerpanel.cpp:384 gui/layerpanel.cpp:390 gui/layerpanel.cpp:396
+msgid "Delete Layer"
+msgstr "Eliminar capa"
+
+#: gui/layerpanel.cpp:272 gui/scene_navigator_definitions.cpp:158
+#: gui/scene_navigator_groups.cpp:270
+msgid "View Members…"
+msgstr "Ver miembros…"
+
+#: gui/layerpanel.cpp:273 gui/layerpanel.cpp:309
 msgid "Layer Color"
 msgstr "Color de capa"
 
-#: gui/layerpanel.cpp:284 gui/layerpanel.cpp:388
+#: gui/layerpanel.cpp:333 gui/layerpanel.cpp:437
 #: tests/localization_catalog_integration_test.cpp:210
 msgid "Enter new layer name:"
 msgstr "Introduzca el nombre de la nueva capa:"
 
-#: gui/layerpanel.cpp:284 gui/layerpanel.cpp:291
-msgid "Add Layer"
-msgstr "Añadir capa"
-
-#: gui/layerpanel.cpp:309 gui/layerpanel.cpp:341
+#: gui/layerpanel.cpp:358 gui/layerpanel.cpp:390
 msgid "Layer no longer exists."
 msgstr "La capa ya no existe."
 
-#: gui/layerpanel.cpp:309 gui/layerpanel.cpp:315 gui/layerpanel.cpp:335
-#: gui/layerpanel.cpp:341 gui/layerpanel.cpp:347
-msgid "Delete Layer"
-msgstr "Eliminar capa"
-
-#: gui/layerpanel.cpp:315
+#: gui/layerpanel.cpp:364
 msgid "Cannot delete default layer."
 msgstr "No se puede eliminar la capa predeterminada."
 
-#: gui/layerpanel.cpp:334
+#: gui/layerpanel.cpp:383
 msgid "Layer is not empty. Delete all elements?"
 msgstr "La capa no está vacía. ¿Desea eliminar todos los elementos?"
 
-#: gui/layerpanel.cpp:383
+#: gui/layerpanel.cpp:432
 msgid "Cannot rename default layer."
 msgstr "No se puede cambiar el nombre de la capa predeterminada."
 
-#: gui/layerpanel.cpp:383 gui/layerpanel.cpp:388 gui/layerpanel.cpp:396
+#: gui/layerpanel.cpp:432 gui/layerpanel.cpp:437 gui/layerpanel.cpp:445
 msgid "Rename Layer"
 msgstr "Cambiar nombre de capa"
 
@@ -6775,81 +6785,90 @@ msgstr "¿Eliminar este registro de peso adicional?"
 msgid "The destination already has an extra weight record."
 msgstr "El destino ya tiene un registro de peso adicional."
 
-#: gui/scene_navigator_definitions.cpp:39 gui/scene_navigator_groups.cpp:44
-msgid "Search"
-msgstr "Buscar"
+#: gui/scene_navigator_actions.cpp:24 gui/scene_navigator_groups.cpp:31
+msgid "Truss"
+msgstr "Truss"
 
-#: gui/scene_navigator_definitions.cpp:54 gui/scene_navigator_groups.cpp:52
-msgid "Actions"
-msgstr "Acciones"
+#: gui/scene_navigator_actions.cpp:25 gui/scene_navigator_groups.cpp:32
+msgid "Support"
+msgstr "Soporte"
 
-#: gui/scene_navigator_definitions.cpp:55
-msgid "Manage definitions and select or assign members"
-msgstr "Gestiona definiciones y selecciona o asigna miembros"
+#: gui/scene_navigator_actions.cpp:26 gui/scene_navigator_groups.cpp:33
+msgid "Object"
+msgstr "Objeto"
 
-#: gui/scene_navigator_definitions.cpp:139
+#: gui/scene_navigator_actions.cpp:27
+msgid "Group object"
+msgstr "Objeto de grupo"
+
+#: gui/scene_navigator_actions.cpp:41
+#, c-format
+msgid "Members: %zu"
+msgstr "Miembros: %zu"
+
+#: gui/scene_navigator_actions.cpp:45 gui/scene_navigator_definitions.cpp:142
 #, c-format
 msgid "Retained MVR references: %zu"
 msgstr "Referencias MVR conservadas: %zu"
 
-#: gui/scene_navigator_definitions.cpp:142
-msgid "Select a definition to manage its members"
-msgstr "Selecciona una definición para gestionar sus miembros"
-
-#: gui/scene_navigator_definitions.cpp:157 gui/scene_navigator_groups.cpp:255
-#: gui/table_presentation_editor.cpp:154 gui/table_presentation_editor.cpp:374
+#: gui/scene_navigator_actions.cpp:84 gui/table_presentation_editor.cpp:154
+#: gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "Rebautizar"
 
-#: gui/scene_navigator_definitions.cpp:157
-msgid "Select an authored definition"
-msgstr "Selecciona una definición del proyecto"
+#: gui/scene_navigator_actions.cpp:86
+msgid "Actions"
+msgstr "Acciones"
 
-#: gui/scene_navigator_definitions.cpp:158
-msgid "Only unused definitions can be deleted"
-msgstr "Solo se pueden eliminar las definiciones sin uso"
+#: gui/scene_navigator_definitions.cpp:39 gui/scene_navigator_groups.cpp:44
+msgid "Search"
+msgstr "Buscar"
 
-#: gui/scene_navigator_definitions.cpp:159
+#: gui/scene_navigator_definitions.cpp:145
+msgid "Select a definition to manage its members"
+msgstr "Selecciona una definición para gestionar sus miembros"
+
+#: gui/scene_navigator_definitions.cpp:160
 msgid "Select Members"
 msgstr "Seleccionar miembros"
 
-#: gui/scene_navigator_definitions.cpp:159
+#: gui/scene_navigator_definitions.cpp:160
 msgid "Replace the scene selection with editable members"
 msgstr "Sustituye la selección de escena por los miembros editables"
 
-#: gui/scene_navigator_definitions.cpp:160
+#: gui/scene_navigator_definitions.cpp:161
 msgid "Assign Scene Selection"
 msgstr "Asignar selección de escena"
 
-#: gui/scene_navigator_definitions.cpp:160
+#: gui/scene_navigator_definitions.cpp:161
 msgid "Select eligible objects in the scene and a destination here"
 msgstr "Selecciona objetos compatibles en la escena y un destino aquí"
 
-#: gui/scene_navigator_definitions.cpp:204
+#: gui/scene_navigator_definitions.cpp:205
 msgid "Remove or resolve this hang position's extra weight before deleting it."
 msgstr ""
 "Quita o resuelve el peso adicional antes de eliminar esta posición de "
 "cuelgue."
 
-#: gui/scene_navigator_definitions.cpp:209
+#: gui/scene_navigator_definitions.cpp:210
 msgid "Delete the selected definition?"
 msgstr "¿Eliminar la definición seleccionada?"
 
-#: gui/scene_navigator_definitions.cpp:213
+#: gui/scene_navigator_definitions.cpp:214
 msgid "Delete definition"
 msgstr "Eliminar definición"
 
-#: gui/scene_navigator_definitions.cpp:218
-#: gui/scene_navigator_definitions.cpp:236
+#: gui/scene_navigator_definitions.cpp:219
+#: gui/scene_navigator_definitions.cpp:237
 msgid "Add definition"
 msgstr "Añadir definición"
 
-#: gui/scene_navigator_definitions.cpp:218
-#: gui/scene_navigator_definitions.cpp:236
+#: gui/scene_navigator_definitions.cpp:219
+#: gui/scene_navigator_definitions.cpp:237
 msgid "Rename definition"
 msgstr "Renombrar definición"
 
-#: gui/scene_navigator_definitions.cpp:229
+#: gui/scene_navigator_definitions.cpp:230
 msgid ""
 "Resolve the ambiguous extra weight in Rigging before renaming this hang "
 "position."
@@ -6857,109 +6876,85 @@ msgstr ""
 "Resuelve el peso adicional ambiguo en Rigging antes de renombrar esta "
 "posición de cuelgue."
 
-#: gui/scene_navigator_groups.cpp:31
-msgid "Truss"
-msgstr "Truss"
-
-#: gui/scene_navigator_groups.cpp:32
-msgid "Support"
-msgstr "Soporte"
-
-#: gui/scene_navigator_groups.cpp:33
-msgid "Object"
-msgstr "Objeto"
-
-#: gui/scene_navigator_groups.cpp:34 gui/scene_navigator_groups.cpp:146
+#: gui/scene_navigator_groups.cpp:34 gui/scene_navigator_groups.cpp:147
 #: gui/scene_navigator_panel.cpp:32
 msgid "Groups"
 msgstr "Grupos"
 
-#: gui/scene_navigator_groups.cpp:53
-msgid "Manage scene groups and their members"
-msgstr "Gestiona los grupos y sus miembros"
-
-#: gui/scene_navigator_groups.cpp:69 gui/scene_navigator_groups.cpp:204
-msgid "Select a group or member"
-msgstr "Selecciona un grupo o miembro"
-
-#: gui/scene_navigator_groups.cpp:254 gui/scene_navigator_groups.cpp:307
+#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:339
 msgid "Group Scene Selection"
 msgstr "Agrupar selección de escena"
 
-#: gui/scene_navigator_groups.cpp:254
-msgid "Select at least two objects with the same parent and layer"
-msgstr "Selecciona al menos dos objetos con el mismo padre y capa"
-
-#: gui/scene_navigator_groups.cpp:255
-msgid "Select a group"
-msgstr "Selecciona un grupo"
-
-#: gui/scene_navigator_groups.cpp:256 gui/scene_navigator_groups.cpp:308
-msgid "Add Scene Selection to Group"
-msgstr "Añadir selección de escena al grupo"
-
-#: gui/scene_navigator_groups.cpp:256
-msgid "Select a destination group and scene objects on its layer"
-msgstr "Selecciona un grupo de destino y objetos en su capa"
-
-#: gui/scene_navigator_groups.cpp:257 gui/scene_navigator_groups.cpp:309
-msgid "Remove Scene Selection from Groups"
-msgstr "Quitar selección de escena de los grupos"
-
-#: gui/scene_navigator_groups.cpp:257
-msgid "Keep the selected objects and their world positions"
-msgstr "Conserva los objetos seleccionados y sus posiciones en la escena"
-
-#: gui/scene_navigator_groups.cpp:258 gui/scene_navigator_groups.cpp:301
-#: gui/scene_navigator_groups.cpp:310 gui/viewport_context_menu.cpp:141
+#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:333
+#: gui/scene_navigator_groups.cpp:342 gui/viewport_context_menu.cpp:141
 msgid "Ungroup"
 msgstr "Desagrupar"
 
-#: gui/scene_navigator_groups.cpp:258
-msgid "Remove the group and keep its contents"
-msgstr "Elimina el grupo y conserva su contenido"
+#: gui/scene_navigator_groups.cpp:70 gui/scene_navigator_groups.cpp:206
+msgid "Select a group or member"
+msgstr "Selecciona un grupo o miembro"
 
-#: gui/scene_navigator_groups.cpp:260
+#: gui/scene_navigator_groups.cpp:267 gui/scene_navigator_groups.cpp:340
+msgid "Add Scene Selection to Group"
+msgstr "Añadir selección de escena al grupo"
+
+#: gui/scene_navigator_groups.cpp:267
+msgid "Select a destination group and scene objects on its layer"
+msgstr "Selecciona un grupo de destino y objetos en su capa"
+
+#: gui/scene_navigator_groups.cpp:268 gui/scene_navigator_groups.cpp:341
+msgid "Remove Scene Selection from Groups"
+msgstr "Quitar selección de escena de los grupos"
+
+#: gui/scene_navigator_groups.cpp:268
+msgid "Keep the selected objects and their world positions"
+msgstr "Conserva los objetos seleccionados y sus posiciones en la escena"
+
+#: gui/scene_navigator_groups.cpp:270
+msgid "Select a group"
+msgstr "Selecciona un grupo"
+
+#: gui/scene_navigator_groups.cpp:271
 msgid "Select Group"
 msgstr "Seleccionar grupo"
 
-#: gui/scene_navigator_groups.cpp:260
+#: gui/scene_navigator_groups.cpp:271
 msgid "Select Object"
 msgstr "Seleccionar objeto"
 
-#: gui/scene_navigator_groups.cpp:260
+#: gui/scene_navigator_groups.cpp:271
 msgid "Replace the scene selection"
 msgstr "Sustituye la selección de escena"
 
-#: gui/scene_navigator_groups.cpp:261
+#: gui/scene_navigator_groups.cpp:272
 msgid "Select Direct Members"
 msgstr "Seleccionar miembros directos"
 
-#: gui/scene_navigator_groups.cpp:261
+#: gui/scene_navigator_groups.cpp:272
 msgid "Select the immediate children"
 msgstr "Selecciona los hijos directos"
 
-#: gui/scene_navigator_groups.cpp:262
+#: gui/scene_navigator_groups.cpp:273
 msgid "Select All Descendant Objects"
 msgstr "Seleccionar todos los objetos descendientes"
 
-#: gui/scene_navigator_groups.cpp:262
+#: gui/scene_navigator_groups.cpp:273
 msgid "Select objects throughout the group hierarchy"
 msgstr "Selecciona los objetos de toda la jerarquía del grupo"
 
-#: gui/scene_navigator_groups.cpp:263
+#: gui/scene_navigator_groups.cpp:274
 msgid "Assign Group Class…"
 msgstr "Asignar clase al grupo…"
 
-#: gui/scene_navigator_groups.cpp:263
+#: gui/scene_navigator_groups.cpp:274
 msgid "A group class does not apply to its children"
 msgstr "La clase del grupo no se aplica a sus hijos"
 
-#: gui/scene_navigator_groups.cpp:288 gui/scene_navigator_groups.cpp:291
+#: gui/scene_navigator_groups.cpp:320 gui/scene_navigator_groups.cpp:323
 msgid "Rename Group"
 msgstr "Renombrar grupo"
 
-#: gui/scene_navigator_groups.cpp:301
+#: gui/scene_navigator_groups.cpp:333
 msgid "Ungroup and keep all contents?"
 msgstr "¿Desagrupar y conservar todo el contenido?"
 
@@ -7649,6 +7644,24 @@ msgstr "No se pudo guardar la imagen PNG."
 #, c-format
 msgid "Measure: %s"
 msgstr "Medida: %s"
+
+#~ msgid "Manage definitions and select or assign members"
+#~ msgstr "Gestiona definiciones y selecciona o asigna miembros"
+
+#~ msgid "Select an authored definition"
+#~ msgstr "Selecciona una definición del proyecto"
+
+#~ msgid "Only unused definitions can be deleted"
+#~ msgstr "Solo se pueden eliminar las definiciones sin uso"
+
+#~ msgid "Manage scene groups and their members"
+#~ msgstr "Gestiona los grupos y sus miembros"
+
+#~ msgid "Select at least two objects with the same parent and layer"
+#~ msgstr "Selecciona al menos dos objetos con el mismo padre y capa"
+
+#~ msgid "Remove the group and keep its contents"
+#~ msgstr "Elimina el grupo y conserva su contenido"
 
 #~ msgid "Enter hang position name:"
 #~ msgstr "Introduzca el nombre de la posición de colgar:"
