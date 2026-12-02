@@ -223,12 +223,12 @@ void CheckSupportTableAndSummary(ConfigManager &cfg) {
               notebook->GetPage(2) == panel &&
               notebook->GetPageText(2) == wxGetTranslation("Supports"),
           "Supports tab lost its existing position or label");
+  cfg.SetSelectedSupports({generic.uuid});
   panel->ReloadData();
   Require(panel->GetTableCtrl()->GetItemCount() == supports.size(),
           "Supports table omitted a scene support");
-  panel->SelectByUuid({generic.uuid}, false);
   Require(panel->GetSelectedUuids() == std::vector<std::string>{generic.uuid},
-          "Support with no motor metadata was not selectable by UUID");
+          "Support table reload failed to restore the authoritative selection");
 
   auto *summary = SummaryPanel::Instance();
   Require(summary != nullptr, "Support summary is missing");
@@ -303,10 +303,14 @@ void CheckOtherSceneTableEdits(ConfigManager &cfg) {
   scene.trusses.at(trussUuid).transform.o = original;
   scene.sceneObjects.at(objectUuid).transform.o = original;
 
+  cfg.SetSceneSelection({.fixtures = {fixtureUuid}, .trusses = {trussUuid},
+                         .sceneObjects = {objectUuid}});
+
   const auto edit = [&]<class Column>(auto &panel, const std::string &uuid,
                                        Column name, Column x, const wxString &value) {
     panel.ReloadData();
-    panel.SelectByUuid({uuid}, false);
+    Require(panel.GetSelectedUuids() == std::vector<std::string>{uuid},
+            "Scene table reload failed to restore the authoritative selection");
     auto &table = *panel.GetTableCtrl();
     ActivateTextCell(table, name, value);
     ActivateTextCell(table, x, "++0.001");

@@ -273,8 +273,8 @@ void SceneObjectTablePanel::ReloadData() {
     modelPaths.clear();
     rowUuids.clear();
 
-  const auto &objs =
-      guiConfigServices->LegacyConfigManager().GetScene().sceneObjects;
+    const auto &cfg = guiConfigServices->LegacyConfigManager();
+    const auto &objs = cfg.GetScene().sceneObjects;
 
     // Copy objects into a sortable vector
   std::vector<std::pair<std::string, SceneObject>> sortedObjs(objs.begin(),
@@ -348,6 +348,8 @@ void SceneObjectTablePanel::ReloadData() {
         identityIndex.SetModelRow(rowKey, static_cast<unsigned>(rowUuids.size() - 1));
         rowUuids.back() = identityIndex.UuidForKey(rowKey);
     }
+
+    RestoreTableSelection(cfg.GetSelectedSceneObjects());
 
     // Let wxDataViewListCtrl manage column headers and sorting
     if (LayerPanel::Instance())

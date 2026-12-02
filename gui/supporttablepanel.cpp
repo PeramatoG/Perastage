@@ -610,6 +610,7 @@ void SupportTablePanel::ReloadData() {
     ++supportId;
   }
 
+  RestoreTableSelection(cfg.GetSelectedSupports());
   if (LayerPanel::Instance())
     LayerPanel::Instance()->ReloadLayers();
   if (SummaryPanel::Instance())

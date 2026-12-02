@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 17:16+0100\n"
+"POT-Creation-Date: 2026-12-02 22:21+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -114,7 +114,7 @@ msgstr "Type"
 #: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
 #: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
 #: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:718
-#: gui/sceneobjecttablepanel.cpp:405 gui/supporttablepanel.cpp:752
+#: gui/sceneobjecttablepanel.cpp:407 gui/supporttablepanel.cpp:753
 #: gui/trusstablepanel.cpp:498
 msgid "Layer"
 msgstr "Calque"
@@ -241,8 +241,8 @@ msgstr "Charge"
 msgid "Support ID"
 msgstr "ID du support"
 
-#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:666
-#: gui/supporttablepanel.cpp:677
+#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:667
+#: gui/supporttablepanel.cpp:678
 msgid "Function"
 msgstr "Fonction"
 
@@ -250,8 +250,8 @@ msgstr "Fonction"
 msgid "Motor"
 msgstr "Moteur"
 
-#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:707
-#: gui/supporttablepanel.cpp:731
+#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:708
+#: gui/supporttablepanel.cpp:732
 msgid "Dummy Preset"
 msgstr "Préréglage fictif"
 
@@ -1705,20 +1705,20 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "Modifier le patch DMX"
 
-#: gui/fixturetablepanel.cpp:718 gui/sceneobjecttablepanel.cpp:405
-#: gui/supporttablepanel.cpp:752 gui/trusstablepanel.cpp:498
+#: gui/fixturetablepanel.cpp:718 gui/sceneobjecttablepanel.cpp:407
+#: gui/supporttablepanel.cpp:753 gui/trusstablepanel.cpp:498
 msgid "Select layer"
 msgstr "Sélectionner un calque"
 
-#: gui/fixturetablepanel.cpp:953 gui/sceneobjecttablepanel.cpp:481
-#: gui/supporttablepanel.cpp:810 gui/trusstablepanel.cpp:639
+#: gui/fixturetablepanel.cpp:953 gui/sceneobjecttablepanel.cpp:483
+#: gui/supporttablepanel.cpp:811 gui/trusstablepanel.cpp:639
 msgid "Edit value:"
 msgstr "Modifier la valeur :"
 
 #: gui/fixturetablepanel.cpp:1024 gui/fixturetablepanel.cpp:1029
-#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:544
-#: gui/sceneobjecttablepanel.cpp:549 gui/supporttablepanel.cpp:878
-#: gui/supporttablepanel.cpp:883 gui/trusstablepanel.cpp:713
+#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:546
+#: gui/sceneobjecttablepanel.cpp:551 gui/supporttablepanel.cpp:879
+#: gui/supporttablepanel.cpp:884 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718
 msgid "Invalid numeric value"
 msgstr "Valeur numérique invalide"
@@ -1742,11 +1742,11 @@ msgstr "Valeur numérique invalide"
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/scene_table_properties.cpp:124 gui/sceneobjecttablepanel.cpp:544
-#: gui/sceneobjecttablepanel.cpp:549 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:878
-#: gui/supporttablepanel.cpp:883 gui/supporttablepanel.cpp:889
-#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:713
+#: gui/scene_table_properties.cpp:124 gui/sceneobjecttablepanel.cpp:546
+#: gui/sceneobjecttablepanel.cpp:551 gui/sceneobjecttablepanel.cpp:557
+#: gui/sceneobjecttablepanel.cpp:564 gui/supporttablepanel.cpp:879
+#: gui/supporttablepanel.cpp:884 gui/supporttablepanel.cpp:890
+#: gui/supporttablepanel.cpp:897 gui/trusstablepanel.cpp:713
 #: gui/trusstablepanel.cpp:718 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Error"
@@ -1754,9 +1754,9 @@ msgstr "Erreur"
 
 #: gui/fixturetablepanel.cpp:1036 gui/fixturetablepanel.cpp:1050
 #: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1087
-#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:562 gui/supporttablepanel.cpp:889
-#: gui/supporttablepanel.cpp:896 gui/trusstablepanel.cpp:724
+#: gui/scene_table_properties.cpp:123 gui/sceneobjecttablepanel.cpp:557
+#: gui/sceneobjecttablepanel.cpp:564 gui/supporttablepanel.cpp:890
+#: gui/supporttablepanel.cpp:897 gui/trusstablepanel.cpp:724
 #: gui/trusstablepanel.cpp:731
 msgid "Invalid value"
 msgstr "Valeur invalide"
@@ -7120,7 +7120,7 @@ msgstr "Modifier le cube"
 msgid "Edit Cylinder"
 msgstr "Modifier le cylindre"
 
-#: gui/sceneobjecttablepanel.cpp:433
+#: gui/sceneobjecttablepanel.cpp:435
 msgid "Select Object Model"
 msgstr "Sélectionner un modèle d’objet"
 
@@ -7182,27 +7182,27 @@ msgstr "Nombre"
 msgid "Use automatic value"
 msgstr "Utiliser la valeur automatique"
 
-#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1034
+#: gui/supporttablepanel.cpp:250 gui/supporttablepanel.cpp:1035
 msgid "Automatic load is unavailable for this hang position."
 msgstr "La charge automatique est indisponible pour cette position d’accroche."
 
-#: gui/supporttablepanel.cpp:664
+#: gui/supporttablepanel.cpp:665
 msgid "Other..."
 msgstr "Autre…"
 
-#: gui/supporttablepanel.cpp:666
+#: gui/supporttablepanel.cpp:667
 msgid "Select function"
 msgstr "Sélectionner une fonction"
 
-#: gui/supporttablepanel.cpp:677
+#: gui/supporttablepanel.cpp:678
 msgid "Enter function"
 msgstr "Saisir une fonction"
 
-#: gui/supporttablepanel.cpp:707
+#: gui/supporttablepanel.cpp:708
 msgid "Select dummy preset"
 msgstr "Sélectionner un préréglage fictif"
 
-#: gui/supporttablepanel.cpp:730
+#: gui/supporttablepanel.cpp:731
 msgid ""
 "Dummy preset can only be assigned when there is no linked motor fixture."
 msgstr ""
