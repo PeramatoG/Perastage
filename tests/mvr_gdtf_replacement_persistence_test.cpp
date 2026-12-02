@@ -1,4 +1,5 @@
 /* This file is part of Perastage. */
+#include "gdtf/fixture_replacement_choices.h"
 #include "configmanager.h"
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
@@ -133,6 +134,27 @@ void CheckProject(const fs::path &path, const std::map<int, std::string> &hashes
 } // namespace
 
 void VerifyGdtfReplacementPersistence() {
+  {
+    MvrScene scene;
+    for (int i = 0; i < 10; ++i) {
+      Fixture fixture;
+      fixture.uuid = std::to_string(i);
+      fixture.typeName = "Shared Name";
+      fixture.gdtfSpec = i < 9 ? "resource-a.gdtf" : "resource-b.gdtf";
+      fixture.gdtfMode = i == 8 ? "Second mode" : "Mode";
+      scene.fixtures.emplace(fixture.uuid, fixture);
+    }
+    int resolutions = 0;
+    const auto choices = fixture_replacement::CollectChoices(scene, [&](const Fixture &fixture) {
+      ++resolutions;
+      return std::pair{fixture.gdtfSpec, fixture.gdtfSpec};
+    });
+    assert(resolutions == 2 && choices.size() == 3);
+    assert(choices[0].reference == "resource-a.gdtf" && choices[0].mode == "Mode");
+    assert(choices[1].reference == "resource-b.gdtf" && choices[1].mode == "Mode");
+    assert(choices[2].reference == "resource-a.gdtf" && choices[2].mode == "Second mode");
+  }
+
   const auto root = fs::temp_directory_path() / "perastage-replacement-persistence";
   fs::remove_all(root);
   fs::create_directories(root / "downloads");

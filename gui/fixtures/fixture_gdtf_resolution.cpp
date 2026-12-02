@@ -28,7 +28,7 @@ std::string BuildLogPrefix(const Fixture &fixture,
     out << " context='" << traceContext << "'";
   out << " uuid='" << fixture.uuid << "'"
       << " scene.basePath='" << scene.basePath << "'"
-      << " gdtfSpec='" << specPath.string() << "'";
+      << " gdtfSpec='" << PathUtils::PathToUtf8(specPath) << "'";
   return out.str();
 }
 
@@ -99,7 +99,7 @@ bool ResolveFixtureGdtfDeterministic(const Fixture &fixture,
 
   const std::string sanitizedSpec =
       NormalizePathSeparators(DecodePathEscapes(TrimPathRef(fixture.gdtfSpec)));
-  const fs::path specPath = fs::path(sanitizedSpec);
+  const fs::path specPath = PathUtils::PathFromUtf8(sanitizedSpec);
   const std::string logPrefix =
       BuildLogPrefix(fixture, scene, specPath, traceContext);
 
@@ -113,14 +113,14 @@ bool ResolveFixtureGdtfDeterministic(const Fixture &fixture,
   std::vector<std::string> discarded;
   const auto discard = [&](const std::string &label,
                            const fs::path &path, const std::string &reason) {
-    discarded.push_back(label + " candidate '" + path.string() + "': " + reason);
+    discarded.push_back(label + " candidate '" + PathUtils::PathToUtf8(path) + "': " + reason);
   };
   std::error_code ec;
   if (specPath.is_absolute()) {
     ec.clear();
     symbols::diagnostics::Count(symbols::diagnostics::Operation::FilesystemResolution);
-    if (fs::exists(specPath, ec) && !ec) {
-      resolution.selectedPath = specPath.string();
+    if (fs::is_regular_file(specPath, ec) && !ec) {
+      resolution.selectedPath = PathUtils::PathToUtf8(specPath);
       LogSelection(logPrefix, resolution.selectedPath);
       return true;
     }
@@ -129,11 +129,12 @@ bool ResolveFixtureGdtfDeterministic(const Fixture &fixture,
   }
 
   if (!scene.basePath.empty() && !specPath.is_absolute()) {
-    const fs::path sceneCandidate = fs::path(scene.basePath) / specPath;
+    const fs::path sceneCandidate = PathUtils::ResolveSceneResourcePath(
+        sanitizedSpec, PathUtils::PathFromUtf8(scene.basePath));
     ec.clear();
     symbols::diagnostics::Count(symbols::diagnostics::Operation::FilesystemResolution);
-    if (fs::exists(sceneCandidate, ec) && !ec) {
-      resolution.scenePath = sceneCandidate.string();
+    if (fs::is_regular_file(sceneCandidate, ec) && !ec) {
+      resolution.scenePath = PathUtils::PathToUtf8(sceneCandidate);
       resolution.selectedPath = resolution.scenePath;
       LogSelection(logPrefix, resolution.selectedPath);
       return true;
@@ -147,7 +148,7 @@ bool ResolveFixtureGdtfDeterministic(const Fixture &fixture,
                      "gdtfSpec is absolute, scene-relative resolution skipped");
   }
 
-  const std::string fileName = specPath.filename().string();
+  const auto fileName = specPath.filename();
   if (fileName.empty()) {
     errorMessage =
         "Fixture gdtfSpec has no file name; cannot resolve fixtures library candidate.";
@@ -157,12 +158,12 @@ bool ResolveFixtureGdtfDeterministic(const Fixture &fixture,
   }
 
   const fs::path fixturesLibrary =
-      fs::path(ProjectUtils::GetDefaultLibraryPath("fixtures"));
+      PathUtils::PathFromUtf8(ProjectUtils::GetDefaultLibraryPath("fixtures"));
   const fs::path libraryCandidate = fixturesLibrary / fileName;
   ec.clear();
   symbols::diagnostics::Count(symbols::diagnostics::Operation::FilesystemResolution);
-  if (fs::exists(libraryCandidate, ec) && !ec) {
-    resolution.libraryPath = libraryCandidate.string();
+  if (fs::is_regular_file(libraryCandidate, ec) && !ec) {
+    resolution.libraryPath = PathUtils::PathToUtf8(libraryCandidate);
     resolution.selectedPath = resolution.libraryPath;
     LogSelection(logPrefix, resolution.selectedPath);
     return true;

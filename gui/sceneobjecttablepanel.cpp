@@ -352,8 +352,8 @@ void SceneObjectTablePanel::ReloadData() {
     // Let wxDataViewListCtrl manage column headers and sorting
     if (LayerPanel::Instance())
         LayerPanel::Instance()->ReloadLayers();
-    if (SummaryPanel::Instance() && IsActivePage())
-        SummaryPanel::Instance()->ShowSceneObjectSummary();
+    if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 }
 
 // Handles context-menu edits and updates scene/rendering only when an actual
@@ -493,8 +493,8 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
     using gui::scene_tables::CellEdit;
     if (edit.status == CellEdit::Changed) {
       RestoreTableSelection(selectedUuids);
-      if (SummaryPanel::Instance() && IsActivePage())
-        SummaryPanel::Instance()->ShowSceneObjectSummary();
+      if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
       RefreshSceneObjectVisuals();
     }
     if (edit.status != CellEdit::Specialized)
@@ -901,8 +901,8 @@ void SceneObjectTablePanel::UpdateSceneData(bool logChanges, int editedColumn) {
     if (!anyChanged)
         return;
 
-    if (SummaryPanel::Instance() && IsActivePage())
-        SummaryPanel::Instance()->ShowSceneObjectSummary();
+    if (SummaryPanel::Instance())
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 
     RefreshSceneObjectVisuals();
 }
@@ -921,7 +921,7 @@ void SceneObjectTablePanel::SetInstance(SceneObjectTablePanel* panel)
 bool SceneObjectTablePanel::IsActivePage() const
 {
     auto* nb = dynamic_cast<wxNotebook*>(GetParent());
-    return nb && nb->GetPage(nb->GetSelection()) == this;
+    return nb && nb->GetCurrentPage() == this;
 }
 
 // Applies a primary hover highlight to one scene object row.
@@ -1078,7 +1078,7 @@ void SceneObjectTablePanel::DeleteSelected(bool pushUndoState) {
     RefreshSceneObjectVisuals();
 
     if (SummaryPanel::Instance())
-        SummaryPanel::Instance()->ShowSceneObjectSummary();
+        SummaryPanel::Instance()->RefreshForActiveSceneTable(this);
 
     RestoreTableSelection({});
 }

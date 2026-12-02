@@ -2729,22 +2729,22 @@ void Viewer2DPanel::ClearHoverForOtherScopes(InteractionScope scope) {
 // Applies a pure click-selection decision to configuration, tables, and viewer.
 bool Viewer2DPanel::ApplyClickSelectionDecision(
     const viewer2d::interaction::ClickSelectionDecision &decision) {
+  selection::ScopedOrigin selectionOrigin(selection::Origin::Viewer2D);
   ConfigManager &cfg = ConfigManager::Get();
   if (decision.clearAll) {
     const auto current = CurrentSelectionBuckets();
     const bool changed =
         !current.fixtures.empty() || !current.trusses.empty() ||
-        !current.supports.empty() || !current.sceneObjects.empty();
+        !current.supports.empty() || !current.sceneObjects.empty() ||
+        !cfg.GetSelectedGroupObjects().empty();
     if (changed) {
-      cfg.PushUndoState("clear selection");
-      cfg.SetSelectedFixtures({});
-      cfg.SetSelectedTrusses({});
-      cfg.SetSelectedSupports({});
-      cfg.SetSelectedSceneObjects({});
+      cfg.SetSceneSelection({});
       if (Viewer2DRenderPanel::Instance())
         Viewer2DRenderPanel::Instance()->RefreshLabelControlsFromSelection();
     }
     m_controller.SetSelectedUuids({});
+    if (changed && Viewer3DPanel::Instance())
+      Viewer3DPanel::Instance()->SetSelectedFixtures({});
     if (FixtureTablePanel::Instance())
       FixtureTablePanel::Instance()->ClearSelection();
     if (TrussTablePanel::Instance())
@@ -2762,7 +2762,6 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
   case SceneElementKind::Fixture:
     selection = decision.selection.fixtures;
     if (selection != cfg.GetSelectedFixtures()) {
-      cfg.PushUndoState("fixture selection");
       cfg.SetSelectedFixtures(selection);
       changed = true;
       if (Viewer2DRenderPanel::Instance())
@@ -2774,7 +2773,6 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
   case SceneElementKind::Truss:
     selection = decision.selection.trusses;
     if (selection != cfg.GetSelectedTrusses()) {
-      cfg.PushUndoState("truss selection");
       cfg.SetSelectedTrusses(selection);
       changed = true;
     }
@@ -2784,7 +2782,6 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
   case SceneElementKind::Support:
     selection = decision.selection.supports;
     if (selection != cfg.GetSelectedSupports()) {
-      cfg.PushUndoState("support selection");
       cfg.SetSelectedSupports(selection);
       changed = true;
     }
@@ -2794,7 +2791,6 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
   case SceneElementKind::SceneObject:
     selection = decision.selection.sceneObjects;
     if (selection != cfg.GetSelectedSceneObjects()) {
-      cfg.PushUndoState("scene object selection");
       cfg.SetSelectedSceneObjects(selection);
       changed = true;
     }
@@ -2813,6 +2809,8 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
                                               decision.additive),
         decision.additive ? BuildDirectSelection(cfg) : selection);
   }
+  if (changed && Viewer3DPanel::Instance())
+    Viewer3DPanel::Instance()->SetSelectedFixtures(BuildDirectSelection(cfg));
   return changed;
 }
 

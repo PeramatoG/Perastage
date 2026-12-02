@@ -26,6 +26,11 @@
 #include "table_column_indices.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
+#include "fixturetablepanel.h"
+#include "trusstablepanel.h"
+#include "supporttablepanel.h"
+#include "sceneobjecttablepanel.h"
+
 #include <algorithm>
 #include <map>
 #include <set>
@@ -136,7 +141,22 @@ void SummaryPanel::ShowSummary(
     }
 }
 
-// Builds and displays deterministic fixture summary rows by fixture type.
+// Only the active scene-table page owns the main Summary pane.
+void SummaryPanel::RefreshForActiveSceneTable(const wxWindow *changedTable) {
+  const auto active = [changedTable](const auto *tablePanel) {
+    return tablePanel && (!changedTable || changedTable == tablePanel) &&
+           tablePanel->IsActivePage();
+  };
+  if (active(FixtureTablePanel::Instance()))
+    ShowFixtureSummary();
+  else if (active(TrussTablePanel::Instance()))
+    ShowTrussSummary();
+  else if (active(SupportTablePanel::Instance()))
+    ShowSupportSummary();
+  else if (active(SceneObjectTablePanel::Instance()))
+    ShowSceneObjectSummary();
+}
+
 void SummaryPanel::ShowFixtureSummary() {
     UpdatePaneCaption(_("Fixtures"));
   if (!table || !store)

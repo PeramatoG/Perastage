@@ -473,7 +473,7 @@ void MainWindow::SetupLayout() {
   auiManager->Update();
 
   if (summaryPanel)
-    summaryPanel->ShowFixtureSummary();
+    summaryPanel->RefreshForActiveSceneTable();
   if (riggingPanel)
     riggingPanel->RefreshData();
 

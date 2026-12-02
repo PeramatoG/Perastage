@@ -31,16 +31,18 @@ public:
     explicit SummaryPanel(wxWindow* parent, ConfigManager* visibilityConfig = nullptr,
                           ConfigManager* colorConfig = nullptr);
 
+    void RefreshForActiveSceneTable(const wxWindow *changedTable = nullptr);
+    // Standalone Layout viewport dialogs own an independent fixture summary.
     void ShowFixtureSummary();
-    void ShowTrussSummary();
-    void ShowSupportSummary();
-    void ShowSceneObjectSummary();
     void SetVisibleRefreshTargets(Viewer2DPanel* viewer2D, Viewer3DPanel* viewer3D);
 
     static SummaryPanel* Instance();
     static void SetInstance(SummaryPanel* panel);
 
 private:
+    void ShowTrussSummary();
+    void ShowSupportSummary();
+    void ShowSceneObjectSummary();
     enum class SummaryMode {
         Fixture,
         Generic

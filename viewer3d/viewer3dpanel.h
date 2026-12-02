@@ -232,7 +232,7 @@ private:
         const wxPoint& mousePos);
 
     // Clear all selected scene object types and refresh related UI state.
-    void ClearAllObjectSelections(const char* undoLabel);
+    void ClearAllObjectSelections();
     // Synchronizes the current hover highlight with the 3D controller and tables.
     void SynchronizeHoverHighlight();
     void OnCaptureLost(wxMouseCaptureLostEvent& event);

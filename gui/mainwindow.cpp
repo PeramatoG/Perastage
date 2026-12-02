@@ -1705,17 +1705,8 @@ void MainWindow::OnNotebookPageChanged(wxBookCtrlEvent &event) {
 }
 
 void MainWindow::RefreshSummary() {
-  if (summaryPanel && notebook) {
-    int sel = notebook->GetSelection();
-    if (notebook->GetPage(sel) == fixturePanel)
-      summaryPanel->ShowFixtureSummary();
-    else if (notebook->GetPage(sel) == trussPanel)
-      summaryPanel->ShowTrussSummary();
-    else if (notebook->GetPage(sel) == supportPanel)
-      summaryPanel->ShowSupportSummary();
-    else if (notebook->GetPage(sel) == sceneObjPanel)
-      summaryPanel->ShowSceneObjectSummary();
-  }
+  if (summaryPanel)
+    summaryPanel->RefreshForActiveSceneTable();
 
   if (layoutViewerPanel)
     layoutViewerPanel->RefreshLegendData();
