@@ -15,6 +15,7 @@
 #include "support/zip_test_utils.h"
 #include <tinyxml2.h>
 #include <wx/init.h>
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
@@ -195,10 +196,25 @@ int main(int argc, char **argv) {
   Export(layerMoved, directory / "layer-moved.mvr");
   auto preparedLayer = scene;
   auto &preparedTruss = preparedLayer.trusses.at(direct);
+  const auto previousLayer = preparedTruss.layerUuid;
   layerdomain::PrepareLayerEdit(preparedLayer, preparedTruss, otherLayer);
-  layerdomain::CommitLayerEdit(preparedLayer, preparedTruss);
+  layerdomain::CommitLayerEdit(preparedLayer, preparedTruss, previousLayer);
   assert(preparedTruss.localTransform.o == layerMoved.trusses.at(direct).localTransform.o);
   Export(preparedLayer, directory / "layer-prepared.mvr");
+
+  auto &groupedTruss = preparedLayer.trusses.at(nested);
+  const auto previousGroup = groupedTruss.parentGroupUuid;
+  const auto groupedLayer = groupedTruss.layerUuid;
+  const auto world = groupedTruss.transform;
+  layerdomain::PrepareLayerEdit(preparedLayer, groupedTruss, otherLayer);
+  layerdomain::CommitLayerEdit(preparedLayer, groupedTruss, groupedLayer);
+  assert(groupedTruss.parentGroupUuid.empty() && groupedTruss.layerUuid == otherLayer);
+  assert(std::ranges::none_of(preparedLayer.groupObjects.at(previousGroup).children,
+      [&](const auto &child) { return child.uuid == nested; }));
+  assert(groupedTruss.transform.o == world.o);
+  assert(MatrixUtils::Multiply(preparedLayer.layers.at(otherLayer).transform,
+      groupedTruss.localTransform).o == world.o);
+  Export(preparedLayer, directory / "grouped-layer-moved.mvr");
 
   const auto equivalent = mvr::AnalyzeImportedSceneMerge(scene, scene);
   assert(equivalent.skippedIncomingLayerUuids.contains(layerId));
