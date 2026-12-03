@@ -60,6 +60,11 @@ void CheckPolicy() {
                        OrganizationKind::Group, Id("missing")}}, Action::Lock) == ChangeResult::InvalidScope);
   assert(flags == before);
   const Index index(scene, flags);
+  assert(index.Hidden().Contains(MvrNodeType::Support, support));
+  assert(index.Hidden().Contains(MvrNodeType::Fixture, fixture));
+  assert(index.Hidden().Contains(MvrNodeType::GroupObject, nested));
+  assert(!index.Hidden().Contains(MvrNodeType::Truss, fixture));
+  assert(!index.Hidden().Contains(MvrNodeType::Fixture, Id("unrelated")));
   assert(index.Find(supportTarget.front())->hiddenBy == classScope);
   assert(index.Find(supportTarget.front())->lockedBy == positionScope);
   assert(index.Find(fixtureTarget.front())->hiddenBy == classScope);
@@ -68,6 +73,15 @@ void CheckPolicy() {
   assert(index.Validate(rootTarget, true, false)->reason == Denial::Locked);
   assert(index.Validate(fixtureTarget, false, true)->reason == Denial::Hidden);
   assert(!index.Validate(fixtureTarget, false, false));
+
+  Flags onlyPosition;
+  assert(SetDimension(scene, onlyPosition, OrganizationKind::Position, Action::Hide) ==
+         ChangeResult::Changed);
+  const Index positionHidden(scene, onlyPosition);
+  assert(positionHidden.Hidden().Contains(MvrNodeType::Support, support));
+  assert(!positionHidden.Hidden().Contains(MvrNodeType::Fixture, fixture));
+  assert(!positionHidden.Hidden().Contains(MvrNodeType::GroupObject, nested));
+  assert(!positionHidden.IsVisibleForGesture(MvrNodeType::GroupObject, nested));
 
   assert(SetScopes(scene, flags, std::array{groupScope}, Action::Hide) == ChangeResult::Changed);
   std::unordered_set<std::string> fixtureTypes{"Example"};

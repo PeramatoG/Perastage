@@ -767,6 +767,7 @@ Viewer3DPanel::Viewer3DPanel(wxWindow* parent)
                  wxFULL_REPAINT_ON_RESIZE | wxWANTS_CHARS),
     m_glContext(new wxGLContext(this))
 {
+    m_controller.SetSceneVisibilityProvider([] { return ConfigManager::Get().GetSceneVisibility(); });
     m_magnetEnabled = ConfigManager::Get().GetValue(
                           magnet_snap::kMagnetEnabledConfigKey) == "1";
     m_leftDragSelectionMovementEnabled =

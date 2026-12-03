@@ -1,4 +1,5 @@
 #include "fixture_gdtf_apply_services.h"
+#include "configmanager.h"
 #include "fixture_network_reference.h"
 
 #include "gdtf_mutation_audit.h"
@@ -15,6 +16,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <wx/intl.h>
 
 namespace {
 
@@ -84,8 +86,19 @@ std::string BuildMutationDiagnostic(const std::filesystem::path &path,
 namespace gui {
 
 // Builds the GUI-hosted service bridge used by the non-GUI fixture adapter.
-gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices() {
+gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
+    const ConfigManager &config) {
   gdtf::ProjectFixtureGdtfApplyServices services;
+  services.checkWriteTargets = [&config](std::span<const std::string> uuids)
+      -> std::optional<std::string> {
+    std::vector<perastage::scene_identity::ObjectReference> targets;
+    targets.reserve(uuids.size());
+    for (const auto &uuid : uuids)
+      targets.push_back({perastage::scene_identity::ObjectKind::Fixture, uuid});
+    if (config.GetSceneAccessIndex().Validate(targets, false, false))
+      return std::string(_("The selection contains protected scene elements.").ToUTF8());
+    return std::nullopt;
+  };
   services.inspectNetworks = fixture_network::InspectReferences;
   services.readPlanningPower = [](const std::filesystem::path &path) {
     return gdtf::ReadGdtfDescription(gdtf::ReadGdtfArchive(path).descriptionXml).electricalPower.planningW;

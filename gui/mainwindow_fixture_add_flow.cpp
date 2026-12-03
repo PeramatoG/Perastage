@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "scene_navigator_actions.h"
 #include "layer_identity.h"
 #include "filesystem_path_utils.h"
 #include "mainwindow.h"
@@ -139,6 +140,9 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
   std::string mode = dlg.GetMode();
 
   namespace fs = std::filesystem;
+  if (!gui::organization::CheckScopeEditable(*this, cfg,
+          {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
+    return;
   cfg.PushUndoState("add fixture");
   auto &sceneRef = cfg.GetScene();
   std::string base = sceneRef.basePath;

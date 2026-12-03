@@ -54,6 +54,7 @@ void MainWindow::Ensure2DViewport(bool commitAui) {
   int halfWidth = GetClientSize().GetWidth() / 2;
   viewport2DWorkspace = CreateDmxViewportWorkspace();
   viewport2DPanel = new Viewer2DPanel(viewport2DWorkspace);
+  viewport2DPanel->UseSceneVisibility(GetDefaultGuiConfigServices().LegacyConfigManager());
   viewport2DWorkspace->SetViewport(viewport2DPanel);
   std::weak_ptr<int> lifetimeToken = cursorStatusCallbackLifetimeToken;
   viewport2DPanel->SetCursorWorldPositionCallback(

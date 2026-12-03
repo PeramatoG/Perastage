@@ -13,9 +13,6 @@ public:
                           bool useFrustumCulling, float minPixels,
                           const IVisibilityContext::VisibleSet &layerVisibleCandidates,
                           IVisibilityContext::VisibleSet &out) const;
-  bool TryBuildLayerVisibleCandidates(
-      const std::unordered_set<std::string> &hiddenLayers,
-      IVisibilityContext::VisibleSet &out) const;
   const IVisibilityContext::VisibleSet &
   GetVisibleSet(const IVisibilityContext::ViewFrustumSnapshot &frustum,
                 const std::unordered_set<std::string> &hiddenLayers,
@@ -23,5 +20,11 @@ public:
   void RebuildVisibleSetCache();
 
 private:
+  bool TryBuildLayerVisibleCandidates(
+      const std::unordered_set<std::string> &hiddenLayers,
+      const std::unordered_set<std::string> &hiddenTypes,
+      const perastage::scene_access::VisibilitySnapshot &visibility,
+      IVisibilityContext::VisibleSet &out) const;
+  mutable perastage::scene_access::VisibilitySnapshot candidateVisibility_;
   IVisibilityContext &m_controller;
 };

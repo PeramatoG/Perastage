@@ -21,6 +21,7 @@
 #include "layerpanel.h"
 #include "access_toggle_renderer.h"
 #include "colorstore.h"
+#include "scene_navigator_actions.h"
 #include "scene_table_columns.h"
 #include "table_native_presentation.h"
 #include "table_presentation_controls.h"
@@ -342,7 +343,7 @@ void LayerPanel::UpdateActions() {
     const bool editable = exists && uuid != layerdomain::DefaultLayerUuid() && !IsLayerLocked(uuid);
     actions.rename->Enable(editable);
     actions.remove->Enable(editable);
-    actions.menu->Enable(exists);
+    actions.menu->Enable();
 }
 
 void LayerPanel::OnContext(wxDataViewEvent &evt) {
@@ -355,10 +356,14 @@ void LayerPanel::OnContext(wxDataViewEvent &evt) {
 
 void LayerPanel::ShowActions(int row, bool fromButton) {
     const auto uuid = LayerUuidForRow(row);
-    if (uuid.empty())
-        return;
-    const auto generation = identityIndex.Generation();
     wxMenu menu;
+    if (uuid.empty()) {
+        gui::organization::AddSceneAccessActions(menu, *configManager,
+            perastage::scene_access::OrganizationKind::Layer);
+        PopupMenu(&menu, fromButton ? actions.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
+        return;
+    }
+    const auto generation = identityIndex.Generation();
     constexpr int summaryId = wxID_HIGHEST + 1;
     constexpr int colorId = wxID_HIGHEST + 2;
     menu.Append(summaryId, _("View Members..."));
@@ -384,21 +389,8 @@ void LayerPanel::ShowActions(int row, bool fromButton) {
         if (identityIndex.Generation() == generation)
             EditLayerColor(row);
     }, colorId);
-    if (fromButton) {
-        constexpr int showAllId = wxID_HIGHEST + 3;
-        constexpr int hideAllId = wxID_HIGHEST + 4;
-        menu.AppendSeparator();
-        menu.Append(showAllId, _("Show all layers"));
-        menu.Append(hideAllId, _("Hide all layers"));
-        const auto epoch = configManager->GetSceneEpoch();
-        menu.Bind(wxEVT_MENU, [this, epoch, showAllId](wxCommandEvent &event) {
-            namespace access = perastage::scene_access;
-            if (configManager->GetSceneEpoch() == epoch)
-                configManager->SetSceneAccess(access::OrganizationKind::Layer,
-                    event.GetId() == showAllId ? access::Action::Show : access::Action::Hide);
-        }, showAllId, hideAllId);
-        gui::organization::AddSceneVisibilityActions(menu, *configManager);
-    }
+    gui::organization::AddSceneAccessActions(
+        menu, *configManager, perastage::scene_access::OrganizationKind::Layer);
     PopupMenu(&menu, fromButton ? actions.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 
@@ -480,7 +472,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
     }
     if (IsLayerLocked(uuid))
         return;
-    const std::string name = layerIt->second.name;
+    const auto epoch = configManager->GetSceneEpoch();
+    const auto revision = configManager->GetRenderRevision();
     if (uuid == layerdomain::DefaultLayerUuid())
     {
         wxMessageBox(_("Cannot delete default layer."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
@@ -508,11 +501,64 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
             return;
     }
 
+    if (configManager->GetSceneEpoch() != epoch || configManager->GetRenderRevision() != revision)
+        return;
     if (scene.layers.find(uuid) == scene.layers.end()) {
         wxMessageBox(_("Layer no longer exists."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
         return;
     }
     if (IsLayerLocked(uuid))
+        return;
+    using namespace perastage::scene_identity;
+    const auto belongsToLayer = [&](const auto &object) {
+        return layerdomain::ResolveLayerReference(
+                   scene, object.layerUuid.empty() ? object.layer : object.layerUuid) == uuid;
+    };
+    std::unordered_set<std::string> fixtures, groups, objects, supports, trusses;
+    std::vector<ObjectReference> targets;
+    const auto collect = [&](const auto &container, ObjectKind kind, auto &ids) {
+        for (const auto &[id, object] : container) {
+            if (belongsToLayer(object)) {
+                ids.insert(id);
+                targets.push_back({kind, id});
+            }
+        }
+    };
+    collect(scene.fixtures, ObjectKind::Fixture, fixtures);
+    collect(scene.groupObjects, ObjectKind::Group, groups);
+    collect(scene.sceneObjects, ObjectKind::SceneObject, objects);
+    collect(scene.supports, ObjectKind::Support, supports);
+    collect(scene.trusses, ObjectKind::Truss, trusses);
+    const auto collectSurvivingChildren = [&](const auto &container, ObjectKind kind) {
+        for (const auto &[id, object] : container)
+            if (groups.contains(object.parentGroupUuid))
+                targets.push_back({kind, id});
+    };
+    collectSurvivingChildren(scene.fixtures, ObjectKind::Fixture);
+    collectSurvivingChildren(scene.groupObjects, ObjectKind::Group);
+    collectSurvivingChildren(scene.sceneObjects, ObjectKind::SceneObject);
+    collectSurvivingChildren(scene.supports, ObjectKind::Support);
+    collectSurvivingChildren(scene.trusses, ObjectKind::Truss);
+    const auto isRemovedChild = [&](const auto &child) {
+        switch (child.type) {
+        case MvrNodeType::Fixture: return fixtures.contains(child.uuid);
+        case MvrNodeType::GroupObject: return groups.contains(child.uuid);
+        case MvrNodeType::SceneObject: return objects.contains(child.uuid);
+        case MvrNodeType::Support: return supports.contains(child.uuid);
+        case MvrNodeType::Truss: return trusses.contains(child.uuid);
+        default: return false;
+        }
+    };
+    for (const auto &[id, group] : scene.groupObjects)
+        if (std::ranges::any_of(group.children, isRemovedChild))
+            targets.push_back({ObjectKind::Group, id});
+    for (const auto &[id, support] : scene.supports)
+        if (fixtures.contains(support.motorFixtureUuid))
+            targets.push_back({ObjectKind::Support, id});
+    for (const auto &[id, fixture] : scene.fixtures)
+        if (objects.contains(fixture.focus))
+            targets.push_back({ObjectKind::Fixture, id});
+    if (!gui::organization::CheckTargetsEditable(*this, *configManager, targets, false))
         return;
     auto result = layerdomain::DeleteLayer(*configManager, uuid);
     if (result.status != layerdomain::LayerStatus::Success) {

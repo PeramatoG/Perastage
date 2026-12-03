@@ -2195,7 +2195,7 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
     auto supports = Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
-        cfg.GetHiddenLayers());
+        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility());
     auto sceneObjects = m_controller.GetSceneObjectsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
     if (additive) {
@@ -2295,7 +2295,7 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
              SupportTablePanel::Instance()->IsActivePage()) {
     auto selection = Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
-        cfg.GetHiddenLayers());
+        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility());
     if (additive)
       selection = MergeSelectionAdditive(cfg.GetSelectedSupports(), selection);
     if (selection != cfg.GetSelectedSupports()) {
@@ -2507,11 +2507,17 @@ void Viewer2DPanel::InvalidatePickCache() {
   m_runtimeState.InvalidatePickCache();
 }
 
+void Viewer2DPanel::UseSceneVisibility(ConfigManager &project) {
+  m_controller.SetSceneVisibilityProvider([&project] { return project.GetSceneVisibility(); });
+}
+
 // Builds a hash for hidden-layer state and invalidates stale pick cache
 // entries.
 size_t Viewer2DPanel::BuildHiddenLayersHash() {
   const size_t hash =
-      HashStringContainer(ConfigManager::Get().GetHiddenLayers());
+      HashStringContainer(ConfigManager::Get().GetHiddenLayers()) ^
+      HashStringContainer(ConfigManager::Get().GetHiddenFixtureTypes()) ^
+      std::hash<const void *>{}(m_controller.GetSceneVisibility().get());
   m_runtimeState.ObserveHiddenLayersFingerprint(hash);
   return hash;
 }
@@ -2640,7 +2646,7 @@ bool Viewer2DPanel::TryResolvePickLabelWithCache(
     found = Viewer2DSupportSelection::FindSupportAtScreenPoint(
         framebufferPos.x, framebufferPos.y, viewportHeight,
         ConfigManager::Get().GetScene(), ConfigManager::Get().GetHiddenLayers(),
-        pickedUuid, pos, label);
+        pickedUuid, pos, label, m_controller.GetSceneVisibility());
     break;
   case PickQueryKind::SceneObjectLabel:
     found = m_controller.GetSceneObjectLabelAt(

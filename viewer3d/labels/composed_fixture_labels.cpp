@@ -93,11 +93,13 @@ void DrawComposedFixtureLabels(ISelectionContext &controller, int width, int hei
       if (view == Viewer2DView::Side) return {-y, z};
       return {x, y};
     };
+    const auto visibility = controller.GetSceneVisibility();
     for (const auto &[uuid, fixture] : cfg.GetScene().fixtures) {
       if (!capture && provisionalFixtures && provisionalFixtures->contains(uuid))
         continue;
       if (!ControllerIsLayerVisibleCached(hiddenLayers, fixture.layerUuid) ||
-          hiddenFixtureTypes.contains(fixture.typeName))
+          hiddenFixtureTypes.contains(fixture.typeName) ||
+          (visibility && visibility->Contains(MvrNodeType::Fixture, uuid)))
         continue;
       const auto origin = point(fixture.transform.o[0] * RENDER_SCALE,
                                 fixture.transform.o[1] * RENDER_SCALE, fixture.transform.o[2] * RENDER_SCALE);

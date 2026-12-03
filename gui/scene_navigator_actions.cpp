@@ -6,31 +6,106 @@
 #include "layer_identity.h"
 #include "outline_icon.h"
 #include "query/scene_query.h"
+#include "scene_node_operations.h"
 
 #include <algorithm>
 #include <set>
 #include <wx/dialog.h>
 #include <wx/listctrl.h>
 #include <wx/menu.h>
+#include <wx/msgdlg.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 
 namespace gui::organization {
-void AddSceneVisibilityActions(wxMenu &menu, ConfigManager &config) {
-  namespace access = perastage::scene_access;
-  menu.AppendSeparator();
+namespace access = perastage::scene_access;
+
+void AddSceneAccessActions(wxMenu &menu, ConfigManager &config,
+                           access::OrganizationKind kind,
+                           const std::optional<access::OrganizationReference> &selected) {
   const auto epoch = config.GetSceneEpoch();
-  const auto add = [&](access::Action action, const wxString &label,
-                       const wxString &help) {
-    const auto id = menu.Append(wxID_ANY, label, help)->GetId();
-    menu.Bind(wxEVT_MENU, [&config, epoch, action](wxCommandEvent &) {
+  const auto add = [&](access::ScopeSelection scope, access::Action action,
+                       const wxString &label) {
+    const auto id = menu.Append(wxID_ANY, label)->GetId();
+    menu.Bind(wxEVT_MENU, [&config, epoch, scope = std::move(scope), action](wxCommandEvent &) {
       if (config.GetSceneEpoch() == epoch)
-        config.SetSceneAccess(access::EntireScene{}, action);
+        config.SetSceneAccess(scope, action);
     }, id);
   };
-  add(access::Action::Show, _("Show entire scene"),
-      _("Clear Navigator visibility filters and the Summary fixture type filter"));
-  add(access::Action::Hide, _("Hide entire scene"), _("Hide every layer"));
+
+  menu.AppendSeparator();
+  if (selected && access::ScopeExists(config.GetScene(), *selected)) {
+    const auto flags = config.GetSceneAccessFlags();
+    const bool hidden = flags.hidden.contains(*selected);
+    const bool locked = flags.locked.contains(*selected);
+    add(*selected, hidden ? access::Action::Show : access::Action::Hide,
+        hidden ? _("Show selected definition") : _("Hide selected definition"));
+    add(*selected, locked ? access::Action::Unlock : access::Action::Lock,
+        locked ? _("Unlock selected definition") : _("Lock selected definition"));
+    menu.AppendSeparator();
+  }
+  switch (kind) {
+  case access::OrganizationKind::Layer:
+    add(kind, access::Action::Show, _("Show all layers"));
+    add(kind, access::Action::Hide, _("Hide all layers"));
+    add(kind, access::Action::Lock, _("Lock all layers"));
+    add(kind, access::Action::Unlock, _("Unlock all layers"));
+    break;
+  case access::OrganizationKind::Class:
+    add(kind, access::Action::Show, _("Show all classes"));
+    add(kind, access::Action::Hide, _("Hide all classes"));
+    add(kind, access::Action::Lock, _("Lock all classes"));
+    add(kind, access::Action::Unlock, _("Unlock all classes"));
+    break;
+  case access::OrganizationKind::Group:
+    add(kind, access::Action::Show, _("Show all groups"));
+    add(kind, access::Action::Hide, _("Hide all groups"));
+    add(kind, access::Action::Lock, _("Lock all groups"));
+    add(kind, access::Action::Unlock, _("Unlock all groups"));
+    break;
+  case access::OrganizationKind::Position:
+    add(kind, access::Action::Show, _("Show all positions"));
+    add(kind, access::Action::Hide, _("Hide all positions"));
+    add(kind, access::Action::Lock, _("Lock all positions"));
+    add(kind, access::Action::Unlock, _("Unlock all positions"));
+    break;
+  }
+  menu.AppendSeparator();
+  add(access::EntireScene{}, access::Action::Show, _("Show entire scene"));
+  add(access::EntireScene{}, access::Action::Hide, _("Hide entire scene"));
+  add(access::EntireScene{}, access::Action::Lock, _("Lock entire scene"));
+  add(access::EntireScene{}, access::Action::Unlock, _("Unlock entire scene"));
+}
+
+bool CheckRemovalEditable(wxWindow &owner, const ConfigManager &config,
+                          std::span<const scene_grouping::SceneTransformTarget> targets) {
+  const auto &index = config.GetSceneAccessIndex();
+  if (!index.ValidateTransform(targets, false) &&
+      !index.ValidateNodes(scene_node_operations::RemovalAffectedTargets(config.GetScene(), targets),
+                           false, false))
+    return true;
+  wxMessageBox(_("The selection contains protected scene elements."), _("Scene Navigator"),
+               wxOK | wxICON_INFORMATION, &owner);
+  return false;
+}
+
+bool CheckScopeEditable(wxWindow &owner, const ConfigManager &config,
+                        const access::OrganizationReference &scope) {
+  if (scope.uuid.empty() || !config.GetSceneAccessFlags().locked.contains(scope))
+    return true;
+  wxMessageBox(_("The selected definition is locked."), _("Scene Navigator"),
+               wxOK | wxICON_INFORMATION, &owner);
+  return false;
+}
+
+bool CheckTargetsEditable(wxWindow &owner, const ConfigManager &config,
+                          std::span<const access::ObjectReference> targets,
+                          bool includeDescendants) {
+  if (!config.GetSceneAccessIndex().Validate(targets, includeDescendants, false))
+    return true;
+  wxMessageBox(_("The selection contains protected scene elements."), _("Scene Navigator"),
+               wxOK | wxICON_INFORMATION, &owner);
+  return false;
 }
 
 namespace {

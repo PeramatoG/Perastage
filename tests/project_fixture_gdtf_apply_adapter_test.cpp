@@ -1,5 +1,6 @@
 #include "gdtf/editor/project_fixture_gdtf_apply_adapter.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <filesystem>
@@ -26,6 +27,9 @@ gdtf::ProjectFixtureGdtfApplyServices MakeServices(bool failDerivative = false,
                                                    bool failWrite = false,
                                                    bool failPublish = false) {
   gdtf::ProjectFixtureGdtfApplyServices services;
+  services.checkWriteTargets = [](std::span<const std::string>) {
+    return std::optional<std::string>{};
+  };
   services.modeExists = [](const std::filesystem::path &, const std::string &mode) {
     return mode == "Mode A" || mode == "Mode B";
   };
@@ -128,6 +132,23 @@ int main() {
   request.values.modeName = "Mode B";
   request.changedDocumentFields.insert(gdtf::GdtfFieldId::Weight);
   request.values.weightKg = 12.0f;
+  auto protectedServices = MakeServices();
+  protectedServices.checkWriteTargets = [](std::span<const std::string> uuids)
+      -> std::optional<std::string> {
+    if (std::ranges::find(uuids, "b") != uuids.end())
+      return "Fixture b is protected.";
+    return std::nullopt;
+  };
+  unsigned writes = 0;
+  protectedServices.writeDocumentMutation = [&](const auto &, const auto &, auto &) {
+    ++writes;
+    return true;
+  };
+  gdtf::ProjectFixtureGdtfApplyAdapter protectedAdapter(std::move(protectedServices));
+  const auto denied = protectedAdapter.Apply({request, &fixtures});
+  assert(!denied.common.success && denied.updatedFixtures.empty() && writes == 0);
+  assert(fixtures.at("a").weightKg == 10.0f && fixtures.at("b").weightKg == 10.0f);
+
   result = adapter.Apply({request, &fixtures});
   assert(result.common.success);
   assert(std::fabs(fixtures["a"].weightKg - 10.0f) < 0.001f);
@@ -177,7 +198,9 @@ int main() {
   request.values.powerConsumptionW = 380.0f;
   request.sourcePath.clear();
   request.writePolicy = gdtf::GdtfWritePolicy::ReadOnly;
-  gdtf::ProjectFixtureGdtfApplyAdapter overrideAdapter({});
+  gdtf::ProjectFixtureGdtfApplyAdapter missingAccess({});
+  assert(!missingAccess.Apply({request, &fixtures}).common.success);
+  gdtf::ProjectFixtureGdtfApplyAdapter overrideAdapter(MakeServices());
   result = overrideAdapter.Apply({request, &fixtures});
   assert(result.common.success);
   assert(result.updatedFixtures.at("a").powerConsumptionW == 380);

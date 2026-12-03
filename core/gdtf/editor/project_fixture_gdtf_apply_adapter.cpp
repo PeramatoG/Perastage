@@ -117,6 +117,11 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   const float resultingWeight = request.values.weightKg.value_or(original.weightKg);
   const float resultingPower = request.values.powerConsumptionW.value_or(original.powerConsumptionW);
 
+  if (!services_.checkWriteTargets)
+    return Fail("Project fixture editing requires an access policy.");
+  if (auto denial = services_.checkWriteTargets(std::span(&request.stableHostId, 1)))
+    return Fail(*denial);
+
   if (resultingType.empty())
     return Fail("Fixture type name cannot be empty.");
   if (!std::isfinite(resultingWeight) || resultingWeight < 0.0f)
@@ -178,6 +183,19 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
       return Fail("The GDTF write policy is not supported for fixture mutation.");
     } else if (request.sourceKind != GdtfSourceKind::PerastageGeneratedDerivative) {
       return Fail("OverwriteOwnedFile requires an explicitly owned Perastage derivative source.");
+    }
+    const auto &publishedReference = preparedDerivative.publishedReference.empty()
+                                         ? resultingSource : preparedDerivative.publishedReference;
+    std::vector<std::string> affected{request.stableHostId};
+    for (const auto &[uuid, fixture] : *input.fixtures) {
+      if (uuid != request.stableHostId &&
+          MatchesResultingFamily(fixture, original.gdtfSpec, publishedReference, resultingType))
+        affected.push_back(uuid);
+    }
+    if (auto denial = services_.checkWriteTargets(affected)) {
+      if (services_.discardDerivative)
+        services_.discardDerivative(preparedDerivative);
+      return Fail(*denial);
     }
     if (!services_.writeDocumentMutation) {
       if (services_.discardDerivative)

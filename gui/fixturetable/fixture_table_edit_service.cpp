@@ -687,9 +687,18 @@ void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     edits.push_back({{perastage::scene_identity::ObjectKind::Fixture, rowUuids[row]},
                      "object.name", std::string(value.GetString().ToUTF8())});
   }
-  const auto result = ApplyPropertyEdits(scene, edits, [&] {
+  const auto result = ApplyPropertyEdits(scene, edits, adapter.GetPropertyEditAccess(), [&] {
     PushUndoIfNeeded(adapter, tracking);
   });
+  if (result.status != PropertyStatus::Value) {
+    for (const int row : selectedRows) {
+      const auto fixture = scene.fixtures.find(rowUuids[row]);
+      if (fixture != scene.fixtures.end())
+        table->SetValue(wxString::FromUTF8(fixture->second.instanceName), row,
+                        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
+    }
+    return;
+  }
   if (logChanges)
     LogUpdatedFixtures(scene, result.affected);
 }

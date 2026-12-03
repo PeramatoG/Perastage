@@ -66,10 +66,6 @@ GroupTab::GroupTab(wxWindow *parent, MainWindow &owner, ConfigManager &config)
     if (!rebuilding_) {
       selection_ = Selected();
       UpdateActions();
-      const auto label = selection_ ? wxString::FromUTF8(selection_->uuid)
-                                    : _("Select a group or member");
-      details_->SetLabel(label);
-      details_->SetToolTip(label);
     }
   });
   tree_->Bind(wxEVT_TREE_ITEM_EXPANDED, [this](wxTreeEvent &event) {
@@ -202,9 +198,6 @@ void GroupTab::Rebuild() {
     tree_->SelectItem(selectedItem);
   rebuilding_ = false;
   UpdateActions();
-  const auto selected = Selected();
-  details_->SetLabel(selected ? wxString::FromUTF8(selected->uuid) : _("Select a group or member"));
-  details_->SetToolTip(details_->GetLabel());
 }
 
 std::optional<ObjectReference> GroupTab::Selected() const {
@@ -248,8 +241,19 @@ void GroupTab::UpdateActions() {
       config_.GetSelectedSupports().size() + config_.GetSelectedSceneObjects().size() +
       config_.GetSelectedGroupObjects().size();
   actions_.add->Enable(count > 1);
-  actions_.rename->Enable(group);
-  actions_.remove->Enable(group);
+  const auto *restriction = selected && config_.HasSceneAccessFilters()
+      ? config_.GetSceneAccessIndex().Find(*selected) : nullptr;
+  const bool locked = restriction && restriction->lockedBy.has_value();
+  actions_.rename->Enable(group && !locked);
+  actions_.remove->Enable(group && !locked);
+  wxString label = selected ? wxString::FromUTF8(selected->uuid) : _("Select a group or member");
+  if (restriction && restriction->hiddenBy)
+    label += "\n" + wxString::Format(_("Hidden by %s"), ReferenceLabel(config_.GetScene(), *restriction->hiddenBy));
+  if (locked)
+    label += "\n" + wxString::Format(_("Locked by %s"), ReferenceLabel(config_.GetScene(), *restriction->lockedBy));
+  label.Replace("\n", " | ");
+  details_->SetLabel(label);
+  details_->SetToolTip(label);
 }
 
 void GroupTab::ShowActions(bool fromButton) {
@@ -271,11 +275,14 @@ void GroupTab::ShowActions(bool fromButton) {
   add(SelectGroup, group ? _("Select Group") : _("Select Object"), selected.has_value(), _("Replace the scene selection"));
   add(DirectMembers, _("Select Direct Members"), group, _("Select the immediate children"));
   add(AllMembers, _("Select All Descendant Objects"), group, _("Select objects throughout the group hierarchy"));
-  add(AssignClass, _("Assign Group Class..."), group, _("A group class does not apply to its children"));
+  add(AssignClass, _("Assign Group Class..."), group, _("A group class affects inherited visibility and edit protection"));
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
   }, static_cast<int>(wxID_HIGHEST) + Add + 1, static_cast<int>(wxID_HIGHEST) + AssignClass + 1);
-  AddSceneVisibilityActions(menu, config_);
+  AddSceneAccessActions(menu, config_, OrganizationKind::Group,
+                        group ? std::optional(OrganizationReference{OrganizationKind::Group,
+                                                                    selected->uuid})
+                              : std::nullopt);
   PopupMenu(&menu, fromButton ? actions_.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 
@@ -320,7 +327,8 @@ void GroupTab::Run(Action action) {
   if (action == Rename && !group.empty()) {
     wxTextEntryDialog dialog(this, _("Name"), _("Rename Group"), wxString::FromUTF8(groups_.at(group).name));
     if (dialog.ShowModal() == wxID_OK && config_.GetSceneEpoch() == epoch &&
-        config_.GetRenderRevision() == revision) {
+        config_.GetRenderRevision() == revision &&
+        CheckTargetsEditable(*this, config_, std::span(&*target, 1), false)) {
       const auto result = Edit(this, config_, _("Rename Group"), [&](MvrScene &scene, const BeforeChange &before) {
         return domain::Rename(scene, {OrganizationKind::Group, group},
                               std::string(dialog.GetValue().Trim().Trim(false).ToUTF8()), before);
@@ -345,6 +353,16 @@ void GroupTab::Run(Action action) {
   }
   const auto selected = SelectedObjects({config_.GetSelectedFixtures(), config_.GetSelectedTrusses(),
       config_.GetSelectedSupports(), config_.GetSelectedSceneObjects(), config_.GetSelectedGroupObjects()});
+  if (operation == GroupAction::Ungroup) {
+    if (!target || !CheckTargetsEditable(*this, config_, std::span(&*target, 1), true))
+      return;
+  } else {
+    if (!CheckTargetsEditable(*this, config_, selected, true))
+      return;
+    if (operation == GroupAction::Add &&
+        (!target || !CheckTargetsEditable(*this, config_, std::span(&*target, 1), false)))
+      return;
+  }
   const auto result = Edit(this, config_, description, [&](MvrScene &scene, const BeforeChange &before) {
     return EditHierarchy(scene, operation, selected, group, before);
   });

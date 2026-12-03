@@ -95,11 +95,13 @@ bool FindSupportAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
                             const MvrScene &scene,
                             const std::unordered_set<std::string> &hiddenLayers,
                             std::string &outUuid, wxPoint &outScreenPos,
-                            wxString &outLabel) {
+                            wxString &outLabel,
+                            const perastage::scene_access::VisibilitySnapshot &visibility) {
   bool found = false;
   int bestDistanceSquared = std::numeric_limits<int>::max();
   for (const auto &[uuid, support] : scene.supports) {
-    if (!IsLayerVisible(hiddenLayers, support.layerUuid))
+    if (!IsLayerVisible(hiddenLayers, support.layerUuid) ||
+        (visibility && visibility->Contains(MvrNodeType::Support, uuid)))
       continue;
 
     wxPoint projected;
@@ -126,7 +128,8 @@ bool FindSupportAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
 std::vector<std::string>
 GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
                       int viewportHeight, const MvrScene &scene,
-                      const std::unordered_set<std::string> &hiddenLayers) {
+                      const std::unordered_set<std::string> &hiddenLayers,
+                      const perastage::scene_access::VisibilitySnapshot &visibility) {
   const int minX = std::max(0, std::min(x1, x2));
   const int maxX = std::min(viewportWidth, std::max(x1, x2));
   const int minY = std::max(0, std::min(y1, y2));
@@ -136,7 +139,8 @@ GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
   selection.reserve(scene.supports.size());
 
   for (const auto &[uuid, support] : scene.supports) {
-    if (!IsLayerVisible(hiddenLayers, support.layerUuid))
+    if (!IsLayerVisible(hiddenLayers, support.layerUuid) ||
+        (visibility && visibility->Contains(MvrNodeType::Support, uuid)))
       continue;
 
     wxPoint projected;

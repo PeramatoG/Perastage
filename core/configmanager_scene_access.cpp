@@ -30,8 +30,20 @@ const access::Index &ConfigManager::GetSceneAccessIndex() const {
   if (!accessIndex || version != accessIndexVersion) {
     accessIndex = std::make_unique<access::Index>(GetScene(), GetSceneAccessFlags());
     accessIndexVersion = version;
+    const auto &hidden = accessIndex->Hidden();
+    if (hidden.Empty())
+      sceneVisibility.reset();
+    else if (!sceneVisibility || *sceneVisibility != hidden)
+      sceneVisibility = std::make_shared<const access::HiddenObjects>(hidden);
   }
   return *accessIndex;
+}
+
+access::VisibilitySnapshot ConfigManager::GetSceneVisibility() const {
+  if (!HasSceneAccessFilters())
+    return {};
+  GetSceneAccessIndex();
+  return sceneVisibility;
 }
 
 access::ChangeResult ConfigManager::SetSceneAccess(const access::ScopeSelection &selection,
@@ -87,7 +99,13 @@ access::ChangeResult ConfigManager::SetSceneAccess(const access::ScopeSelection 
       case MvrNodeType::GroupObject: filtered.groupObjects.push_back(target.uuid); break;
       }
     }
-    SetSceneSelection(filtered);
+    selectionState.SetSelectedFixtures(filtered.fixtures);
+    selectionState.SetSelectedTrusses(filtered.trusses);
+    selectionState.SetSelectedSupports(filtered.supports);
+    selectionState.SetSelectedSceneObjects(filtered.sceneObjects);
+    selectionState.SetSelectedGroupObjects(filtered.groupObjects);
+    selectionState.RestoreOrderedSelection(selected);
+    NotifyChange(Change::Selection);
   }
   NotifyChange(Change::SceneAccess);
   return result;

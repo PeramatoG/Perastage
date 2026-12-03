@@ -37,6 +37,7 @@
 #include "layerpanel.h"
 #include "table_transform_edit.h"
 #include "scene_grouping.h"
+#include "scene_navigator_actions.h"
 #include "scene_node_operations.h"
 #include "scene_view_refresh.h"
 #include "riggingpanel.h"
@@ -120,7 +121,7 @@ ByPosition<bool> MissingLoadInputs(const MvrScene &scene, const PositionIndex &p
 }
 
 // Recalculates selected automatic hoist loads from current rigging totals.
-void RecalculateAutomaticLoads(
+bool RecalculateAutomaticLoads(
     ConfigManager &cfg, const std::vector<std::string> &supportUuids) {
   MvrScene &scene = cfg.GetScene();
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
@@ -130,8 +131,23 @@ void RecalculateAutomaticLoads(
       HoistWeightDistribution::BuildRoundedRiggingTotalByHangPosition(
           scene,
           resolvedExtra.kilograms, resolvedExtra.blocked);
+  const PositionIndex positions(scene);
+  PositionKeys affected;
+  for (const auto &uuid : supportUuids) {
+    const auto key = positions.For(scene.supports.at(uuid));
+    if (const auto total = roundedTotals.find(key); total != roundedTotals.end() && total->second > 0.0f)
+      affected.insert(key);
+  }
+  using namespace perastage::scene_identity;
+  std::vector<ObjectReference> targets;
+  for (const auto &[uuid, support] : scene.supports)
+    if (!HasManualLoad(support) && affected.contains(positions.For(support)))
+      targets.push_back({ObjectKind::Support, uuid});
+  if (cfg.GetSceneAccessIndex().Validate(targets, false, false))
+    return false;
   HoistWeightDistribution::ApplyForImportedSupports(scene, supportUuids,
                                                      roundedTotals);
+  return true;
 }
 
 // Calculates automatic load values without changing the active scene.
@@ -478,8 +494,9 @@ void SupportTablePanel::ReloadData() {
     if (!HasManualLoad(support) && support.loadKg <= 0.0f)
       missingAutomaticLoadUuids.push_back(uuid);
   }
-  if (!missingAutomaticLoadUuids.empty())
-    RecalculateAutomaticLoads(cfg, missingAutomaticLoadUuids);
+  if (!missingAutomaticLoadUuids.empty() &&
+      !RecalculateAutomaticLoads(cfg, missingAutomaticLoadUuids))
+    unavailableAutomaticLoads.insert(missingAutomaticLoadUuids.begin(), missingAutomaticLoadUuids.end());
   const auto extraWeights = RiggingExtraWeightSettings::ParseEntries(
       cfg.GetValue(
           RiggingExtraWeightSettings::ConfigKey()));
@@ -507,7 +524,7 @@ void SupportTablePanel::ReloadData() {
   int supportId = 1;
   for (const auto &pair : sorted) {
     const std::string &uuid = pair.first;
-    Support &support = *pair.second;
+    Support support = *pair.second;
     wxVector<wxVariant> row;
 
     row.push_back(wxVariant(supportId));
@@ -557,6 +574,8 @@ void SupportTablePanel::ReloadData() {
         effective.weightKg, weightUnit, Units::ValueFormatContext::Table));
     wxString load = wxString::FromUTF8(Units::FormatWeightFromKilograms(
         support.loadKg, weightUnit, Units::ValueFormatContext::Table));
+    if (unavailableAutomaticLoads.contains(uuid))
+      load = _("Unavailable");
     const auto loadState =
         HoistLoadLimitUtils::Evaluate(support.loadKg, effective.capacityKg);
 
@@ -590,7 +609,8 @@ void SupportTablePanel::ReloadData() {
     const auto stored = resolvedExtra.storageKeys.find(position);
     const bool unvalidatedExtraWeight = stored != resolvedExtra.storageKeys.end() &&
         extraWeights.at(stored->second).requiresValidation;
-    const bool unresolved = incomplete.contains(position) || resolvedExtra.blocked.contains(position);
+    const bool unresolved = incomplete.contains(position) || resolvedExtra.blocked.contains(position) ||
+                            unavailableAutomaticLoads.contains(uuid);
     if (!manualLoad && unresolved)
       unavailableAutomaticLoads.insert(uuid);
     const bool missingLoadInputs = !manualLoad &&
@@ -650,6 +670,12 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
       selectedUuids.push_back(uuid);
   }
 
+  const gui::scene_tables::EditAccess editAccess(
+      *this, guiConfigServices->LegacyConfigManager(),
+      perastage::scene_identity::ObjectKind::Support, selectedUuids);
+  if (!editAccess.Validate())
+    return;
+
 
   int row = table->ItemToRow(item);
   if (row == wxNOT_FOUND)
@@ -671,13 +697,13 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
         sdlg.SetSelection(selIdx);
     else
         sdlg.SetSelection(static_cast<int>(choices.size() - 1));
-    if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
     wxString sel = sdlg.GetStringSelection();
     if (sel == "Other...") {
       wxTextEntryDialog otherDlg(this, _("Enter function"), _("Function"),
                                  current.GetString());
-      if (otherDlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+      if (otherDlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
         return;
       sel = otherDlg.GetValue().Trim(true).Trim(false);
       if (sel.empty())
@@ -707,7 +733,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
     wxArrayString choices = BuildDummyPresetChoices();
     wxSingleChoiceDialog sdlg(this, _("Select dummy preset"), _("Dummy Preset"),
                               choices);
-    if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
 
     wxString sel = sdlg.GetStringSelection();
@@ -751,9 +777,11 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
     for (const auto &n : layers)
       choices.push_back(wxString::FromUTF8(n));
     wxSingleChoiceDialog sdlg(this, _("Select layer"), _("Layer"), choices);
-    if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
     wxString sel = sdlg.GetStringSelection();
+    if (!editAccess.ValidateLayer(sel))
+      return;
     wxString val =
         sel == wxString::FromUTF8(DEFAULT_LAYER_NAME) ? wxString() : sel;
     for (const auto &itSel : selections) {
@@ -790,7 +818,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
     }
     LoadEditDialog loadDialog(this, columnLabels[col], current.GetString(),
                               automaticValue, automaticIt != automaticLoads.end());
-    if (loadDialog.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (loadDialog.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
 
     current = wxVariant(loadDialog.GetValue());
@@ -810,7 +838,7 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
   } else {
     wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                           current.GetString());
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
     value = dlg.GetValue().Trim(true).Trim(false);
   }
@@ -1298,9 +1326,7 @@ void SupportTablePanel::DeleteSelected(bool pushUndoState) {
     return;
 
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
-  if (pushUndoState)
-    cfg.PushUndoState("delete support");
-  cfg.SetSelectedSupports({});
+
 
   std::vector<int> rows;
   rows.reserve(selections.size());
@@ -1318,6 +1344,11 @@ void SupportTablePanel::DeleteSelected(bool pushUndoState) {
     if (r >= 0 && static_cast<size_t>(r) < rowUuids.size())
       removalTargets.push_back({MvrNodeType::Support, rowUuids[r]});
   }
+  if (removalTargets.empty() || !gui::organization::CheckRemovalEditable(*this, cfg, removalTargets))
+    return;
+  if (pushUndoState)
+    cfg.PushUndoState("delete support");
+  cfg.SetSelectedSupports({});
   scene_node_operations::RemoveNodes(scene, removalTargets);
   {
     wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);

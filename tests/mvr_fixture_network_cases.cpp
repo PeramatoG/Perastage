@@ -129,6 +129,9 @@ void RunFixtureNetworkCases(const fs::path &dir, const MvrScene &scene,
   request.changedContextFields.insert(gdtf::GdtfFieldId::SourceFileReference);
   request.values.sourceFileReference = replacement.string();
   gdtf::ProjectFixtureGdtfApplyServices applyServices;
+  applyServices.checkWriteTargets = [](std::span<const std::string>) {
+    return std::optional<std::string>{};
+  };
   applyServices.inspectNetworks = fixture_network::InspectReferences;
   const auto rejected = gdtf::ProjectFixtureGdtfApplyAdapter(applyServices).Apply({request, &fixtures});
   assert(!rejected.common.success && rejected.networkConflict);

@@ -1,9 +1,12 @@
 #pragma once
 
+#include <memory>
 #include <array>
 #include <string>
 #include <unordered_set>
 #include <vector>
+
+namespace perastage::scene_access { class HiddenObjects; }
 
 // MVR coordinates are defined in millimeters. This constant converts
 // them to meters when rendering.
@@ -90,4 +93,5 @@ struct RenderFrameContext {
   bool sketchBasePass = false;
 
   std::unordered_set<std::string> hiddenLayers;
+  std::shared_ptr<const perastage::scene_access::HiddenObjects> sceneVisibility;
 };

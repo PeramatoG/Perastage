@@ -51,6 +51,8 @@ public:
     std::array<double, 16> projection{};
     ISelectionContext::ViewFrustumSnapshot frustum{};
     std::unordered_set<std::string> hiddenLayers;
+    std::unordered_set<std::string> hiddenTypes;
+    perastage::scene_access::VisibilitySnapshot sceneVisibility;
     const ISelectionContext::VisibleSet *visibleSet = nullptr;
     bool hasDepthWorldPoint = false;
     std::array<double, 3> depthWorldPoint{0.0, 0.0, 0.0};

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "organization/scene_access_visibility.h"
 #include "viewer3d_types.h"
 #include "canvas2d.h"
 #include <cstdint>
@@ -20,6 +21,7 @@ public:
   enum class PickReadResult { Unavailable, Miss, Hit };
 
   virtual ~ISelectionContext() = default;
+  virtual perastage::scene_access::VisibilitySnapshot GetSceneVisibility() const { return {}; }
   virtual const viewer2d::FixtureLabelPresentationContext *GetFixtureLabelPresentation() const { return nullptr; }
 
   virtual void ApplyHighlightUuid(const std::string &uuid) = 0;

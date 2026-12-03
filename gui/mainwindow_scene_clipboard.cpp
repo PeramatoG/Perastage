@@ -1,3 +1,4 @@
+#include "scene_navigator_actions.h"
 #include "mainwindow.h"
 
 #include "configmanager.h"
@@ -8,12 +9,15 @@
 #include "supporttablepanel.h"
 #include "json.hpp"
 #include "project_fixture_identity.h"
+#include "organization/position_identity.h"
+#include "layer_identity.h"
 #include "sceneobjecttablepanel.h"
 #include "trusstablepanel.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 
 #include <wx/window.h>
+#include <wx/msgdlg.h>
 
 namespace {
 
@@ -23,6 +27,45 @@ struct PasteBeforeState {
   ConfigManager::DirtyState dirty;
   std::optional<std::string> labelOverrides;
 };
+
+bool PasteDestinationsEditable(const ConfigManager &config,
+                               const scene_clipboard::Payload &payload) {
+  namespace access = perastage::scene_access;
+  const auto flags = config.GetSceneAccessFlags();
+  if (flags.locked.empty())
+    return true;
+  const auto &scene = config.GetScene();
+  const auto &index = config.GetSceneAccessIndex();
+  const perastage::organization::PositionIndex positions(scene);
+  for (const auto &item : payload.items) {
+    const bool allowed = std::visit([&](const auto &source) {
+      auto layer = source.layerUuid.empty() && source.layer.empty()
+                       ? layerdomain::DefaultLayerUuid() : source.layerUuid;
+      if (const auto parent = scene.groupObjects.find(source.parentGroupUuid);
+          parent != scene.groupObjects.end()) {
+        const access::ObjectReference group{perastage::scene_identity::ObjectKind::Group,
+                                            parent->first};
+        if (index.Validate(std::span(&group, 1), false, false))
+          return false;
+        layer = parent->second.layerUuid;
+      }
+      if (!scene.layers.contains(layer) ||
+          flags.locked.contains({access::OrganizationKind::Layer, layer}) ||
+          flags.locked.contains({access::OrganizationKind::Class, source.classing}))
+        return false;
+      if constexpr (requires { source.positionName; }) {
+        const auto position = positions.For(source);
+        if (position.state == perastage::organization::PositionState::Resolved &&
+            flags.locked.contains({access::OrganizationKind::Position, position.value}))
+          return false;
+      }
+      return true;
+    }, item.value);
+    if (!allowed)
+      return false;
+  }
+  return true;
+}
 
 // Reads fixture label overrides as opaque JSON values keyed by fixture UUID.
 std::unordered_map<std::string, std::string>
@@ -137,15 +180,22 @@ void MainWindow::OnCut(wxCommandEvent &event) {
   ConfigManager &config = guiConfigServices->LegacyConfigManager();
   SelectionState selection = BuildSelection(config);
   auto overrides = ReadFixtureLabelOverrides(config);
-  if (!sceneClipboard.Capture(config.GetScene(), selection,
+  scene_clipboard::Service candidate;
+  if (!candidate.Capture(config.GetScene(), selection,
                               sceneClipboardEpoch, overrides)) {
     return;
   }
+  std::vector<scene_grouping::SceneTransformTarget> targets;
+  for (const auto &item : candidate.GetPayload().items)
+    targets.push_back({item.type, item.sourceUuid});
+  if (!gui::organization::CheckRemovalEditable(*this, config, targets))
+    return;
   config.PushUndoState("cut scene elements");
-  const auto result = sceneClipboard.Cut(config.GetScene(), selection,
+  const auto result = candidate.Cut(config.GetScene(), selection,
                                          sceneClipboardEpoch, &overrides);
   if (!result.changed)
     return;
+  sceneClipboard = std::move(candidate);
   WriteFixtureLabelOverrides(config, overrides);
   config.SetSelectedFixtures({});
   config.SetSelectedTrusses({});
@@ -170,12 +220,16 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
   if (!sceneClipboard.CanPaste(sceneClipboardEpoch))
     return;
   ConfigManager &config = guiConfigServices->LegacyConfigManager();
+  if (!PasteDestinationsEditable(config, sceneClipboard.GetPayload())) {
+    wxMessageBox(_("The paste destination includes protected scene elements."),
+                 _("Paste"), wxOK | wxICON_INFORMATION, this);
+    return;
+  }
   auto overrides = ReadFixtureLabelOverrides(config);
   auto before = std::make_shared<PasteBeforeState>(PasteBeforeState{
       config.GetScene(), BuildSelection(config), config.CaptureDirtyState(),
       config.GetValue(project_identity::kFixtureLabelOverridesConfigKey)});
-  const auto result = sceneClipboard.Paste(config.GetScene(),
-                                           sceneClipboardEpoch, &overrides);
+  const auto result = sceneClipboard.Paste(config.GetScene(), sceneClipboardEpoch, &overrides);
   if (!result.changed)
     return;
 

@@ -20,6 +20,7 @@
 #include "about_dialog.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_share_download_workflow.h"
+#include "scene_navigator_actions.h"
 #include "mainwindow.h"
 #include "mainwindow/controllers/mainwindow_io_controller.h"
 #include "mainwindow_menu_builders.h"
@@ -491,11 +492,20 @@ void MainWindow::OnDistributeHoistWeights(wxCommandEvent &WXUNUSED(event)) {
   if (selected == wxNOT_FOUND)
     return;
 
+  using namespace perastage::scene_identity;
   std::vector<std::string> supportUuids;
-  for (const auto &[uuid, support] : scene.supports)
-    if (support.loadSource != "Manual" &&
-        (selected == 0 || positions.For(support) == keys[selected - 1]))
+  std::vector<ObjectReference> targets;
+  for (const auto &[uuid, support] : scene.supports) {
+    const auto key = positions.For(support);
+    const auto total = totals.find(key);
+    if (support.loadSource != "Manual" && total != totals.end() && total->second > 0.0f &&
+        (selected == 0 || key == keys[selected - 1])) {
       supportUuids.push_back(uuid);
+      targets.push_back({ObjectKind::Support, uuid});
+    }
+  }
+  if (targets.empty() || !gui::organization::CheckTargetsEditable(*this, cfg, targets, false))
+    return;
   cfg.PushUndoState("distribute hoist weights");
   HoistWeightDistribution::ApplyForImportedSupports(scene, supportUuids, totals);
   RefreshAfterSceneChange();
@@ -1111,6 +1121,9 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
   if (qty <= 0)
     return;
 
+  if (!gui::organization::CheckScopeEditable(*this, cfg,
+          {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
+    return;
   cfg.PushUndoState("add truss");
   const std::string base = scene.basePath;
   baseTruss.symbolFile = gui::MakeSceneRelativeResourcePathOrOriginal(
@@ -1306,6 +1319,9 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
     return;
 
   namespace fs = std::filesystem;
+  if (!gui::organization::CheckScopeEditable(*this, cfg,
+          {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
+    return;
   cfg.PushUndoState("add scene object");
   std::string base = scene.basePath;
   const bool useTemplateGeometry =
@@ -1457,6 +1473,21 @@ void MainWindow::OnDelete(wxCommandEvent &WXUNUSED(event)) {
     if (sceneObjPanel && sceneObjPanel->GetSelectedUuids().empty())
       sceneObjPanel->SelectByUuid(cfg.GetSelectedSceneObjects(), false);
   };
+
+  std::vector<scene_grouping::SceneTransformTarget> removals;
+  const auto append = [&](const auto *panel, const auto &selection, MvrNodeType type) {
+    if (!panel || selection.empty())
+      return;
+    const auto selectedRows = panel->GetSelectedUuids();
+    for (const auto &id : selectedRows.empty() ? selection : selectedRows)
+      removals.push_back({type, id});
+  };
+  append(fixturePanel, cfg.GetSelectedFixtures(), MvrNodeType::Fixture);
+  append(trussPanel, cfg.GetSelectedTrusses(), MvrNodeType::Truss);
+  append(supportPanel, cfg.GetSelectedSupports(), MvrNodeType::Support);
+  append(sceneObjPanel, cfg.GetSelectedSceneObjects(), MvrNodeType::SceneObject);
+  if (removals.empty() || !gui::organization::CheckRemovalEditable(*this, cfg, removals))
+    return;
 
   const bool hasAnySelection = !cfg.GetSelectedFixtures().empty() ||
                                !cfg.GetSelectedTrusses().empty() ||

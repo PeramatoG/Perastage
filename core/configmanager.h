@@ -98,6 +98,7 @@ public:
     bool HasSceneAccessFilters() const;
     perastage::scene_access::Flags GetSceneAccessFlags() const;
     const perastage::scene_access::Index &GetSceneAccessIndex() const;
+    perastage::scene_access::VisibilitySnapshot GetSceneVisibility() const;
     perastage::scene_access::ChangeResult SetSceneAccess(
         const perastage::scene_access::ScopeSelection &selection,
         perastage::scene_access::Action action);
@@ -224,6 +225,7 @@ private:
                             bool changeFixtureTypes);
     std::size_t accessRevision = 0;
     mutable std::array<std::size_t, 3> accessIndexVersion{};
+    mutable perastage::scene_access::VisibilitySnapshot sceneVisibility;
     mutable std::unique_ptr<perastage::scene_access::Index> accessIndex;
     std::size_t sceneEpoch = 0;
     std::size_t nextListenerId = 0;

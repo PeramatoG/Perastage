@@ -35,6 +35,7 @@
 #include "layerpanel.h"
 #include "table_transform_edit.h"
 #include "scene_grouping.h"
+#include "scene_navigator_actions.h"
 #include "scene_node_operations.h"
 #include "projectutils.h"
 #include "riggingpanel.h"
@@ -481,6 +482,12 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
             selectedUuids.push_back(uuid);
     }
 
+  const gui::scene_tables::EditAccess editAccess(
+      *this, guiConfigServices->LegacyConfigManager(),
+      perastage::scene_identity::ObjectKind::Truss, selectedUuids);
+  if (!editAccess.Validate())
+    return;
+
 
     int row = table->ItemToRow(item);
     if (row == wxNOT_FOUND)
@@ -496,9 +503,11 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         for (const auto& n : layers)
             choices.push_back(wxString::FromUTF8(n));
         wxSingleChoiceDialog sdlg(this, _("Select layer"), _("Layer"), choices);
-        if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+        if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
             return;
         wxString sel = sdlg.GetStringSelection();
+    if (!editAccess.ValidateLayer(sel))
+      return;
     wxString val =
         sel == wxString::FromUTF8(DEFAULT_LAYER_NAME) ? wxString() : sel;
     for (const auto &itSel : selections) {
@@ -527,7 +536,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
                       "(*.gdtf;*.gtruss;*.3ds;*.glb)|*.gdtf;*.gtruss;*.3ds;*."
                       "glb|All files|*.*",
                           wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-    if (fdlg.ShowModal() == wxID_OK && identityIndex.Generation() == generation) {
+    if (fdlg.ShowModal() == wxID_OK && identityIndex.Generation() == generation && editAccess.Validate()) {
             bool changed = false;
             wxString selPath = fdlg.GetPath();
             std::string archivePath(selPath.ToUTF8());
@@ -638,7 +647,7 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
         return;
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
@@ -1133,9 +1142,7 @@ void TrussTablePanel::DeleteSelected(bool pushUndoState) {
         return;
 
     ConfigManager& cfg = guiConfigServices->LegacyConfigManager();
-    if (pushUndoState)
-        cfg.PushUndoState("delete truss");
-    cfg.SetSelectedTrusses({});
+
 
     std::vector<int> rows;
     rows.reserve(selections.size());
@@ -1158,6 +1165,11 @@ void TrussTablePanel::DeleteSelected(bool pushUndoState) {
         if (!uuid.empty())
             removalTargets.push_back({MvrNodeType::Truss, uuid});
     }
+    if (removalTargets.empty() || !gui::organization::CheckRemovalEditable(*this, cfg, removalTargets))
+      return;
+    if (pushUndoState)
+        cfg.PushUndoState("delete truss");
+    cfg.SetSelectedTrusses({});
     scene_node_operations::RemoveNodes(scene, removalTargets);
     {
       wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);

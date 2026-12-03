@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "scene_navigator_actions.h"
 #include "fixtureeditdialog.h"
 #include "gdtf/fixture_symbol_comparison_panel.h"
 #include "configmanager.h"
@@ -241,6 +242,9 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
       panel(p), row(r) {
   if (panel && row >= 0 && static_cast<std::size_t>(row) < panel->rowUuids.size())
     targetUuid = panel->rowUuids[row];
+  const auto &config = GetDefaultGuiConfigServices().LegacyConfigManager();
+  sceneEpoch = config.GetSceneEpoch();
+  sceneRevision = config.GetRenderRevision();
   BuildEditSession();
   wxBoxSizer *topSizer = new wxBoxSizer(wxVERTICAL);
   auto *contentPanel = new wxPanel(this, wxID_ANY);
@@ -980,6 +984,9 @@ bool FixtureEditDialog::ApplyChanges() {
   SyncSessionDirtyToLegacyFlags();
   if (!ValidateSessionBeforeApply())
     return false;
+  const auto &config = GetDefaultGuiConfigServices().LegacyConfigManager();
+  if (config.GetSceneEpoch() != sceneEpoch || config.GetRenderRevision() != sceneRevision)
+    return false;
   const auto targetRow = panel->identityIndex.ModelRowForUuid(targetUuid);
   if (!targetRow) return false;
   row = static_cast<int>(*targetRow);
@@ -996,6 +1003,28 @@ bool FixtureEditDialog::ApplyChanges() {
   if (!hasUserChanges)
     return true;
 
+  const perastage::scene_identity::ObjectReference target{
+      perastage::scene_identity::ObjectKind::Fixture, targetUuid};
+  if (!gui::organization::CheckTargetsEditable(*this, config, std::span(&target, 1), false))
+    return false;
+
+  const auto colorColumn = static_cast<std::size_t>(
+      FixtureTableColumns::ToIndex(FixtureTableColumns::Column::VisualColor));
+  if (gdtfEditorPanel && colorColumn < modifiedColumns.size() &&
+      modifiedColumns[colorColumn]) {
+    const auto &fixtures = config.GetScene().fixtures;
+    const auto &fixture = fixtures.at(targetUuid);
+    const auto type = gdtfEditorPanel->GetIdentityValue(GdtfTypeIdentityField::FixtureTypeName)
+                          .value_or(fixture.typeName);
+    const auto mode = gdtfEditorPanel->GetSelectedMode();
+    std::vector<perastage::scene_identity::ObjectReference> propagated;
+    for (const auto &[uuid, member] : fixtures)
+      if (member.typeName == type && member.gdtfMode == mode)
+        propagated.push_back({perastage::scene_identity::ObjectKind::Fixture, uuid});
+    if (!gui::organization::CheckTargetsEditable(*this, config, propagated, false))
+      return false;
+  }
+
   perastage::organization::PositionKeys changedWeightPositions;
   gdtf::ProjectFixtureGdtfApplyResult fixtureApplyResult;
   if (gdtfEditSession) {
@@ -1004,7 +1033,7 @@ bool FixtureEditDialog::ApplyChanges() {
                                    !request.changedContextFields.empty();
     if (hasAdapterChanges) {
       gdtf::ProjectFixtureGdtfApplyAdapter adapter(
-          gui::MakeFixtureGdtfApplyServices());
+          gui::MakeFixtureGdtfApplyServices(config));
       const auto &scene =
           GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
       gdtf::ProjectFixtureGdtfApplyInput applyInput;
@@ -1167,6 +1196,7 @@ bool FixtureEditDialog::ApplyChanges() {
   HoistLoadRecalculationPrompt::PromptAndApply(
       GetDefaultGuiConfigServices().LegacyConfigManager(), panel,
       changedWeightPositions);
+  sceneRevision = config.GetRenderRevision();
   applied = true;
   const bool requiresFullSceneUpdate =
       FixtureTablePanel::RequiresFullViewerSceneUpdate(updateType);

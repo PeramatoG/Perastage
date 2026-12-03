@@ -9,12 +9,14 @@
 #include <functional>
 #include <unordered_map>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace gdtf {
 
 struct ProjectFixtureGdtfApplyServices {
+  std::function<std::optional<std::string>(std::span<const std::string>)> checkWriteTargets;
   std::function<bool(const std::filesystem::path &)> canWritePlanningPower;
   std::function<std::optional<float>(const std::filesystem::path &)> readPlanningPower;
   std::function<bool(const std::filesystem::path &, const std::string &)> modeExists;

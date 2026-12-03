@@ -1098,12 +1098,7 @@ void Viewer3DController::SynchronizeResourceBounds() {
 }
 
 // Attempts to build Layer Visible Candidates.
-bool Viewer3DController::TryBuildLayerVisibleCandidates(
-    const std::unordered_set<std::string> &hiddenLayers,
-    VisibleSet &out) const {
-  return m_impl->visibilitySystem->TryBuildLayerVisibleCandidates(hiddenLayers,
-                                                                  out);
-}
+
 
 // Attempts to build Visible Set.
 bool Viewer3DController::TryBuildVisibleSet(

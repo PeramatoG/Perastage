@@ -63,6 +63,10 @@ SceneNavigatorPanel::SceneNavigatorPanel(MainWindow &owner, ConfigManager &confi
       QueueRefresh();
     } else if (change == ConfigManager::Change::SceneAccess) {
       layers_->RefreshAccessFlags();
+      classes_->RefreshAccessFlags();
+      positions_->RefreshAccessFlags();
+      if (notebook_->GetCurrentPage() == groups_)
+        groups_->UpdateActions();
       if (auto *summary = SummaryPanel::Instance())
         summary->RefreshFixtureVisibilityStyles();
       if (auto *viewer = Viewer2DPanel::Instance(); viewer && viewer->IsShownOnScreen())

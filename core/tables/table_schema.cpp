@@ -215,6 +215,10 @@ constexpr Column kClasses[] = {
          62, Sort::Integer, Suffix::None, Role::Text, Edit::ReadOnly),
     WithVisibility(Bind(OrganizationField::Uuid, "class.uuid", TableLabel("UUID"),
                         180, Sort::Default, Suffix::None, Role::Text, Edit::ReadOnly), false),
+    Bind(OrganizationField::Visible, "class.visible", TableLabel("Visible"),
+         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+    Bind(OrganizationField::Editable, "class.editable", TableLabel("Editable"),
+         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
 };
 constexpr Column kPositions[] = {
     WithVisibility(Bind(OrganizationField::Name, "position.name", TableLabel("Name"),
@@ -223,6 +227,10 @@ constexpr Column kPositions[] = {
          62, Sort::Integer, Suffix::None, Role::Text, Edit::ReadOnly),
     WithVisibility(Bind(OrganizationField::Uuid, "position.uuid", TableLabel("UUID"),
                         180, Sort::Default, Suffix::None, Role::Text, Edit::ReadOnly), false),
+    Bind(OrganizationField::Visible, "position.visible", TableLabel("Visible"),
+         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+    Bind(OrganizationField::Editable, "position.editable", TableLabel("Editable"),
+         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
 };
 static_assert(Complete<OrganizationField>(kClasses));
 static_assert(Complete<OrganizationField>(kPositions));

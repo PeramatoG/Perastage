@@ -621,9 +621,16 @@ bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
   if (!BuildMouseRay(mouseX, mouseY, height, projection, mouseRay))
     return false;
 
-  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers) {
+  const auto sceneVisibility = m_controller.GetSceneVisibility();
+  const auto hiddenTypes = cfg.GetHiddenFixtureTypes();
+  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers ||
+      hiddenTypes != m_queryCache.hiddenTypes ||
+      sceneVisibility != m_queryCache.sceneVisibility) {
     m_queryCache.hiddenLayers = hiddenLayers;
+    m_queryCache.hiddenTypes = hiddenTypes;
+    m_queryCache.sceneVisibility = sceneVisibility;
     m_queryCache.visibleSet = nullptr;
+    m_queryCache.depthMouseX = -1;
   }
 
   const auto depthReadStart = std::chrono::steady_clock::now();
@@ -792,9 +799,16 @@ bool SelectionSystem::GetFixtureLabelAt(int mouseX, int mouseY, int width,
   Ray mouseRay;
   if (!BuildMouseRay(mouseX, mouseY, height, projection, mouseRay))
     return false;
-  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers) {
+  const auto sceneVisibility = m_controller.GetSceneVisibility();
+  const auto hiddenTypes = cfg.GetHiddenFixtureTypes();
+  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers ||
+      hiddenTypes != m_queryCache.hiddenTypes ||
+      sceneVisibility != m_queryCache.sceneVisibility) {
     m_queryCache.hiddenLayers = hiddenLayers;
+    m_queryCache.hiddenTypes = hiddenTypes;
+    m_queryCache.sceneVisibility = sceneVisibility;
     m_queryCache.visibleSet = nullptr;
+    m_queryCache.depthMouseX = -1;
   }
   const auto depthReadStart = std::chrono::steady_clock::now();
   bool hasDepthWorldPoint = false;
@@ -995,9 +1009,16 @@ bool SelectionSystem::GetTrussLabelAt(int mouseX, int mouseY, int width,
   Ray mouseRay;
   if (!BuildMouseRay(mouseX, mouseY, height, projection, mouseRay))
     return false;
-  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers) {
+  const auto sceneVisibility = m_controller.GetSceneVisibility();
+  const auto hiddenTypes = cfg.GetHiddenFixtureTypes();
+  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers ||
+      hiddenTypes != m_queryCache.hiddenTypes ||
+      sceneVisibility != m_queryCache.sceneVisibility) {
     m_queryCache.hiddenLayers = hiddenLayers;
+    m_queryCache.hiddenTypes = hiddenTypes;
+    m_queryCache.sceneVisibility = sceneVisibility;
     m_queryCache.visibleSet = nullptr;
+    m_queryCache.depthMouseX = -1;
   }
   const auto depthReadStart = std::chrono::steady_clock::now();
   bool hasDepthWorldPoint = false;
@@ -1176,9 +1197,16 @@ bool SelectionSystem::GetSceneObjectLabelAt(int mouseX, int mouseY, int width,
   Ray mouseRay;
   if (!BuildMouseRay(mouseX, mouseY, height, projection, mouseRay))
     return false;
-  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers) {
+  const auto sceneVisibility = m_controller.GetSceneVisibility();
+  const auto hiddenTypes = cfg.GetHiddenFixtureTypes();
+  if (projectionChanged || hiddenLayers != m_queryCache.hiddenLayers ||
+      hiddenTypes != m_queryCache.hiddenTypes ||
+      sceneVisibility != m_queryCache.sceneVisibility) {
     m_queryCache.hiddenLayers = hiddenLayers;
+    m_queryCache.hiddenTypes = hiddenTypes;
+    m_queryCache.sceneVisibility = sceneVisibility;
     m_queryCache.visibleSet = nullptr;
+    m_queryCache.depthMouseX = -1;
   }
   const auto depthReadStart = std::chrono::steady_clock::now();
   bool hasDepthWorldPoint = false;

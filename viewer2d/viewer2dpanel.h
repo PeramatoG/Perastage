@@ -99,6 +99,7 @@ public:
   layouts::FixtureLabelPresentation labelPresentation;
   std::optional<std::vector<std::string>> layoutFixtureLabelSelection;
   std::optional<std::string> PickFixtureForLayoutLabels(const wxPoint &position);
+  void UseSceneVisibility(ConfigManager &project);
   void SetLayoutFixtureLabelSelection(std::vector<std::string> selection);
   void ApplyFixtureLabelPresentation(const layouts::FixtureLabelPresentation &, const ConfigManager &);
   void SetFixtureLabelPresentationContext(std::shared_ptr<const viewer2d::FixtureLabelPresentationContext> context) {
