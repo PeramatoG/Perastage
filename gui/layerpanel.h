@@ -44,7 +44,7 @@ public:
     static void SetInstance(LayerPanel* p);
 
 private:
-    void OnCheck(wxDataViewEvent& evt);
+    void OnAccessToggle(wxDataViewEvent &event);
     void OnAccessHover(wxMouseEvent &event);
     void OnSelect(wxDataViewEvent& evt);
     void OnContext(wxDataViewEvent& evt);

@@ -138,7 +138,7 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
         });
     }
 
-    list->Bind(wxEVT_DATAVIEW_ITEM_VALUE_CHANGED, &LayerPanel::OnCheck, this);
+    list->Bind(gui::EVT_ACCESS_TOGGLE, &LayerPanel::OnAccessToggle, this);
     list->Bind(wxEVT_MOTION, &LayerPanel::OnAccessHover, this);
     list->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, &LayerPanel::OnSelect, this);
     list->Bind(wxEVT_DATAVIEW_ITEM_CONTEXT_MENU, &LayerPanel::OnContext, this);
@@ -286,7 +286,7 @@ void LayerPanel::SetLayerVisible(const std::string &uuid, bool visible) {
 }
 
 // Applies visibility or editability changes using the stable row identity.
-void LayerPanel::OnCheck(wxDataViewEvent &evt) {
+void LayerPanel::OnAccessToggle(wxDataViewEvent &evt) {
     const auto modelColumn = ColumnUtils::ModelIndex(evt);
     if (modelColumn != ColumnIndex(LayerColumn::Visible) &&
         modelColumn != ColumnIndex(LayerColumn::Editable))
@@ -298,11 +298,11 @@ void LayerPanel::OnCheck(wxDataViewEvent &evt) {
   const std::string uuid = LayerUuidForRow(idx);
     if (uuid.empty())
         return;
-    const bool enabled = list->GetToggleValue(idx, modelColumn);
+    const bool enable = !list->GetToggleValue(idx, modelColumn);
     if (modelColumn == ColumnIndex(LayerColumn::Editable))
-        SetLayerEditable(uuid, enabled);
+        SetLayerEditable(uuid, enable);
     else
-        SetLayerVisible(uuid, enabled);
+        SetLayerVisible(uuid, enable);
 }
 
 void LayerPanel::OnAccessHover(wxMouseEvent &event) {

@@ -9,6 +9,8 @@
 
 namespace gui {
 
+inline const wxEventTypeTag<wxDataViewEvent> EVT_ACCESS_TOGGLE(wxNewEventType());
+
 inline wxColour MutedAccessColour(const wxColour &foreground, const wxColour &background) {
   const auto blend = [](auto fg, auto bg) { return (fg * 7 + bg * 3) / 10; };
   return wxColour(blend(foreground.Red(), background.Red()),
@@ -63,12 +65,14 @@ public:
 
   bool ActivateCell(const wxRect &, wxDataViewModel *model, const wxDataViewItem &item,
                     unsigned int column, const wxMouseEvent *) override {
-    if (!item.IsOk() || !model->IsEnabled(item, column))
+    auto *viewColumn = GetOwner();
+    auto *view = viewColumn ? viewColumn->GetOwner() : nullptr;
+    if (!view || view->GetModel() != model || viewColumn->GetModelColumn() != column ||
+        !item.IsOk() || !model->IsEnabled(item, column))
       return false;
-    wxVariant current;
-    model->GetValue(current, item, column);
-    return current.GetType() == "bool" &&
-           model->ChangeValue(wxVariant(!current.GetBool()), item, column);
+    // Carry the actual column so native view order cannot retarget the action.
+    wxDataViewEvent event(EVT_ACCESS_TOGGLE, view, viewColumn, item);
+    return view->GetEventHandler()->ProcessEvent(event);
   }
 
 #if wxUSE_ACCESSIBILITY

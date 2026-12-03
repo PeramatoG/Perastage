@@ -3791,11 +3791,14 @@ target_include_directories(stable_dataview_identity_index_test PRIVATE ../gui)
 add_test(NAME StableDataViewIdentityIndex COMMAND stable_dataview_identity_index_test)
 
 add_executable(table_identity_safety_test table_identity_safety_test.cpp
+               support/outline_icon_resources_stub.cpp
                ../gui/stable_dataview_identity_index.cpp ../gui/scene_table_columns.cpp
                ../gui/table_native_presentation.cpp ../gui/dataview_edit_commit.cpp
                ../gui/localized_unit_labels.cpp
                ../core/units/units.cpp)
 target_include_directories(table_identity_safety_test PRIVATE ../gui ../core ../models)
+target_compile_definitions(table_identity_safety_test PRIVATE
+                           PERASTAGE_TEST_OUTLINE_RESOURCE_ROOT="${CMAKE_SOURCE_DIR}/resources")
 target_link_libraries(table_identity_safety_test PRIVATE perastage_table_presentation ${wxWidgets_LIBRARIES})
 if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
     add_test(NAME TableIdentitySafety COMMAND "${PERASTAGE_XVFB_RUN}" -a "$<TARGET_FILE:table_identity_safety_test>")
@@ -4537,6 +4540,7 @@ endif()
 add_executable(preferences_dialog_test
                preferences_dialog_test.cpp
                preferences_dialog_backend_stubs.cpp
+               support/outline_icon_resources_stub.cpp
                ../core/localization/localization_manager.cpp
                localization_diagnostic_logger_stub.cpp
                ../gui/preferencesdialog.cpp
@@ -4572,6 +4576,7 @@ target_include_directories(preferences_dialog_test PRIVATE
 target_link_libraries(preferences_dialog_test PRIVATE ${wxWidgets_LIBRARIES}
                        perastage_table_presentation perastage_scene_properties)
 target_compile_definitions(preferences_dialog_test PRIVATE
+                           PERASTAGE_TEST_OUTLINE_RESOURCE_ROOT="${CMAKE_SOURCE_DIR}/resources"
                            PERASTAGE_ENABLE_LOCALIZATION=$<BOOL:${PERASTAGE_ENABLE_LOCALIZATION}>)
 if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
   add_test(NAME PreferencesDialog
