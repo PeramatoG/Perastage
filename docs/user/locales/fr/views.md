@@ -36,6 +36,8 @@ position.
 
 Dans Calques, **Sans calque** reste en tête. Le menu d’actions permet d’**Afficher tous les calques** ou de **Masquer tous les calques**, y compris Sans calque. Les deux actions peuvent être annulées.
 
+Utilisez **Afficher toute la scène** dans n’importe quel onglet du Navigateur pour effacer aussi le filtre par type de projecteur du Récapitulatif. **Masquer toute la scène** masque tous les calques.
+
 ## Naviguer et vérifier
 
 En 3D, glissez pour orbiter, Maj-glissez ou glissez avec le bouton central pour déplacer la caméra, et utilisez la molette pour zoomer. Le clic droit puis **Render style** change la présentation, notamment les couleurs par type, calque ou univers.

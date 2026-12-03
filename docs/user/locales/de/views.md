@@ -36,6 +36,8 @@ Zusatzgewicht einer Position zu.
 
 Unter Ebenen bleibt **Keine Ebene** ganz oben. Im Aktionsmenü lassen sich **Alle Ebenen anzeigen** oder **Alle Ebenen ausblenden**, einschließlich Keine Ebene. Beide Aktionen lassen sich rückgängig machen.
 
+**Gesamte Szene anzeigen** in einer beliebigen Navigator-Registerkarte setzt auch den Gerätetypfilter der Übersicht zurück. **Gesamte Szene ausblenden** blendet alle Ebenen aus.
+
 ## Navigieren und prüfen
 
 Ziehen Sie in 3D zum Orbitieren, mit Umschalt oder mittlerer Maustaste zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Rechtsklick und **Render style** ändern die Darstellung, einschließlich Farben nach Typ, Ebene oder Universum.

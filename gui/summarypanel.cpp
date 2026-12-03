@@ -402,12 +402,18 @@ void SummaryPanel::RefreshFixtureVisibilityStyles() {
 
     const auto hiddenFixtureTypes =
         (*visibilityConfigManager).GetHiddenFixtureTypes();
+    wxEventBlocker updates(table, wxEVT_DATAVIEW_ITEM_VALUE_CHANGED);
     for (unsigned int row = 0; row < table->GetItemCount(); ++row) {
         store->ClearRowTextColour(row);
-    wxString typeName = table->GetTextValue(
-        static_cast<int>(row), FixtureColumnIndex(FixtureSummaryColumn::Type));
-    if (hiddenFixtureTypes.find(typeName.ToStdString()) !=
-        hiddenFixtureTypes.end())
+        const auto typeName = table->GetTextValue(
+            static_cast<int>(row), FixtureColumnIndex(FixtureSummaryColumn::Type));
+        const bool visible = !hiddenFixtureTypes.contains(typeName.ToStdString());
+        const auto column = FixtureColumnIndex(FixtureSummaryColumn::Visible);
+        wxVariant current;
+        table->GetValue(current, row, column);
+        if (current.GetBool() != visible)
+            table->SetValue(wxVariant(visible), row, column);
+        if (!visible)
             store->SetRowTextColour(row, *wxRED);
     }
     table->Refresh();

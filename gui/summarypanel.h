@@ -34,6 +34,7 @@ public:
     void RefreshForActiveSceneTable(const wxWindow *changedTable = nullptr);
     // Standalone Layout viewport dialogs own an independent fixture summary.
     void ShowFixtureSummary();
+    void RefreshFixtureVisibilityStyles();
     void SetVisibleRefreshTargets(Viewer2DPanel* viewer2D, Viewer3DPanel* viewer3D);
 
     static SummaryPanel* Instance();
@@ -72,7 +73,6 @@ private:
     void BindTableEvents();
     void ApplyInitialColumnWidths();
     void RecreateTableControl();
-    void RefreshFixtureVisibilityStyles();
     void RefreshVisibleViewers() const;
     void OnItemValueChanged(wxDataViewEvent& event);
     void OnItemActivated(wxDataViewEvent& event);

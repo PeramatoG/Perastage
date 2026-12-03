@@ -8,8 +8,10 @@
 #include <wx/string.h>
 
 class MvrScene;
+class ConfigManager;
 class wxBitmapButton;
 class wxBoxSizer;
+class wxMenu;
 class wxWindow;
 
 namespace gui::organization {
@@ -29,5 +31,6 @@ void ShowMembers(wxWindow &owner, const MvrScene &scene, const wxString &name,
                  std::span<const perastage::scene_identity::ObjectReference> members,
                  std::size_t retained = 0);
 void ShowLayerMembers(wxWindow &owner, const MvrScene &scene, const std::string &uuid);
+void AddSceneVisibilityActions(wxMenu &menu, ConfigManager &config);
 
 } // namespace gui::organization

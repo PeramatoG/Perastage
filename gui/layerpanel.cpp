@@ -315,6 +315,7 @@ void LayerPanel::ShowActions(int row, bool fromButton) {
                 configManager->SetSceneAccess(access::OrganizationKind::Layer,
                     event.GetId() == showAllId ? access::Action::Show : access::Action::Hide);
         }, showAllId, hideAllId);
+        gui::organization::AddSceneVisibilityActions(menu, *configManager);
     }
     PopupMenu(&menu, fromButton ? actions.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }

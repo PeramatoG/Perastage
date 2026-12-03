@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_navigator_panel.h"
+#include "summarypanel.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 
@@ -60,6 +61,8 @@ SceneNavigatorPanel::SceneNavigatorPanel(MainWindow &owner, ConfigManager &confi
       QueueRefresh();
     } else if (change == ConfigManager::Change::SceneAccess) {
       layers_->RefreshAccessFlags();
+      if (auto *summary = SummaryPanel::Instance())
+        summary->RefreshFixtureVisibilityStyles();
       if (auto *viewer = Viewer2DPanel::Instance(); viewer && viewer->IsShownOnScreen())
         viewer->Refresh(false);
       if (auto *viewer = Viewer3DPanel::Instance(); viewer && viewer->IsShownOnScreen())

@@ -33,6 +33,8 @@ weight to one position. Existing manual loads are preserved.
 
 In Layers, **No Layer** stays first. Use the Layers action menu to **Show all layers** or **Hide all layers**, including No Layer. Both actions can be undone.
 
+Use **Show entire scene** from the action menu on any Navigator tab to also clear the Summary fixture-type filter. **Hide entire scene** hides all layers.
+
 ## Navigate and review
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.

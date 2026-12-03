@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 08:24+0100\n"
+"POT-Creation-Date: 2026-12-03 08:35+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -97,8 +97,8 @@ msgstr "Scheinwerfer-ID"
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
 #: gui/hang_position_dialog.cpp:244
 #: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/scene_navigator_actions.cpp:49 gui/scene_navigator_definitions.cpp:219
-#: gui/scene_navigator_groups.cpp:320
+#: gui/scene_navigator_actions.cpp:68 gui/scene_navigator_definitions.cpp:220
+#: gui/scene_navigator_groups.cpp:321
 msgid "Name"
 msgstr "Name"
 
@@ -106,7 +106,7 @@ msgstr "Name"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
-#: gui/scene_navigator_actions.cpp:50 gui/summarypanel.cpp:278
+#: gui/scene_navigator_actions.cpp:69 gui/summarypanel.cpp:278
 #: gui/summarypanel.cpp:287 mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "Typ"
@@ -281,12 +281,12 @@ msgid "Color"
 msgstr "Farbe"
 
 #: core/tables/table_schema.cpp:212 core/tables/table_schema.cpp:220
-#: gui/scene_navigator_actions.cpp:34
+#: gui/scene_navigator_actions.cpp:53
 msgid "Members"
 msgstr "Mitglieder"
 
 #: core/tables/table_schema.cpp:214 core/tables/table_schema.cpp:222
-#: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:51
+#: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:70
 msgid "UUID"
 msgstr "UUID"
 
@@ -310,16 +310,16 @@ msgstr "Aufhängungen"
 msgid "Objects"
 msgstr "Objekte"
 
-#: core/tables/table_schema.cpp:235 gui/scene_navigator_panel.cpp:32
+#: core/tables/table_schema.cpp:235 gui/scene_navigator_panel.cpp:33
 msgid "Layers"
 msgstr "Ebenen"
 
-#: core/tables/table_schema.cpp:236 gui/scene_navigator_panel.cpp:33
+#: core/tables/table_schema.cpp:236 gui/scene_navigator_panel.cpp:34
 msgid "Classes"
 msgstr "Klassen"
 
-#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:206
-#: gui/scene_navigator_definitions.cpp:231 gui/scene_navigator_panel.cpp:36
+#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:207
+#: gui/scene_navigator_definitions.cpp:232 gui/scene_navigator_panel.cpp:37
 msgid "Hang Positions"
 msgstr "Hängepositionen"
 
@@ -1965,7 +1965,7 @@ msgid "Selected revision"
 msgstr "Ausgewählte Revision"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
-#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:23
+#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:42
 #: gui/scene_navigator_groups.cpp:30
 msgid "Fixture"
 msgstr "Gerät"
@@ -2460,7 +2460,7 @@ msgstr "Frühere Position: %s"
 msgid "Ambiguous position: %s"
 msgstr "Mehrdeutige Position: %s"
 
-#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_actions.cpp:55
+#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_actions.cpp:74
 #: gui/scene_navigator_groups.cpp:138
 #, c-format
 msgid "Unnamed [%s]"
@@ -2468,7 +2468,7 @@ msgstr "Ohne Namen [%s]"
 
 #: gui/hang_position_dialog.cpp:152 gui/mainwindow_layout.cpp:382
 #: gui/mainwindow_layout.cpp:637 gui/mainwindow_menu_builders.cpp:85
-#: gui/scene_navigator_definitions.cpp:210
+#: gui/scene_navigator_definitions.cpp:211
 msgid "Scene Navigator"
 msgstr "Szenennavigator"
 
@@ -3020,54 +3020,54 @@ msgstr "Eingebettetes GDTF: %s"
 msgid "Embedded in inspected MVR"
 msgstr "Im geprüften MVR eingebettet"
 
-#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:360 gui/layerpanel.cpp:367
+#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:371 gui/layerpanel.cpp:378
 msgid "Add Layer"
 msgstr "Ebene hinzufügen"
 
-#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:385 gui/layerpanel.cpp:391
-#: gui/layerpanel.cpp:411 gui/layerpanel.cpp:417 gui/layerpanel.cpp:423
+#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:396 gui/layerpanel.cpp:402
+#: gui/layerpanel.cpp:422 gui/layerpanel.cpp:428 gui/layerpanel.cpp:434
 msgid "Delete Layer"
 msgstr "Ebene löschen"
 
-#: gui/layerpanel.cpp:285 gui/scene_navigator_definitions.cpp:158
+#: gui/layerpanel.cpp:295 gui/scene_navigator_definitions.cpp:158
 #: gui/scene_navigator_groups.cpp:270
 msgid "View Members..."
 msgstr "Mitglieder anzeigen..."
 
-#: gui/layerpanel.cpp:286 gui/layerpanel.cpp:336
+#: gui/layerpanel.cpp:296 gui/layerpanel.cpp:347
 msgid "Layer Color"
 msgstr "Ebenenfarbe"
 
-#: gui/layerpanel.cpp:299
+#: gui/layerpanel.cpp:309
 msgid "Show all layers"
 msgstr "Alle Ebenen anzeigen"
 
-#: gui/layerpanel.cpp:300
+#: gui/layerpanel.cpp:310
 msgid "Hide all layers"
 msgstr "Alle Ebenen ausblenden"
 
-#: gui/layerpanel.cpp:360 gui/layerpanel.cpp:464
+#: gui/layerpanel.cpp:371 gui/layerpanel.cpp:475
 #: tests/localization_catalog_integration_test.cpp:210
 msgid "Enter new layer name:"
 msgstr "Namen der neuen Ebene eingeben:"
 
-#: gui/layerpanel.cpp:385 gui/layerpanel.cpp:417
+#: gui/layerpanel.cpp:396 gui/layerpanel.cpp:428
 msgid "Layer no longer exists."
 msgstr "Ebene existiert nicht mehr."
 
-#: gui/layerpanel.cpp:391
+#: gui/layerpanel.cpp:402
 msgid "Cannot delete default layer."
 msgstr "Standardebene kann nicht gelöscht werden."
 
-#: gui/layerpanel.cpp:410
+#: gui/layerpanel.cpp:421
 msgid "Layer is not empty. Delete all elements?"
 msgstr "Ebene ist nicht leer. Alle Elemente löschen?"
 
-#: gui/layerpanel.cpp:459
+#: gui/layerpanel.cpp:470
 msgid "Cannot rename default layer."
 msgstr "Standardebene kann nicht umbenannt werden."
 
-#: gui/layerpanel.cpp:459 gui/layerpanel.cpp:464 gui/layerpanel.cpp:472
+#: gui/layerpanel.cpp:470 gui/layerpanel.cpp:475 gui/layerpanel.cpp:483
 msgid "Rename Layer"
 msgstr "Ebene umbenennen"
 
@@ -4906,7 +4906,7 @@ msgid "Layout Mode View"
 msgstr "Layoutmodus-Ansicht"
 
 #: gui/mainwindow_menu_builders.cpp:79 gui/mainwindow_position_tool.cpp:20
-#: gui/positiontoolpanel.cpp:224 gui/viewport_context_menu.cpp:139
+#: gui/positiontoolpanel.cpp:227 gui/viewport_context_menu.cpp:139
 msgid "Position Tool"
 msgstr "Positionswerkzeug"
 
@@ -5978,11 +5978,11 @@ msgstr ""
 msgid "Enter a valid distance."
 msgstr "Geben Sie eine gültige Entfernung ein."
 
-#: gui/positiontoolpanel.cpp:205
+#: gui/positiontoolpanel.cpp:208
 msgid "Position could not be updated."
 msgstr "Die Position konnte nicht aktualisiert werden."
 
-#: gui/positiontoolpanel.cpp:223
+#: gui/positiontoolpanel.cpp:226
 msgid "Select a group to position."
 msgstr "Wählen Sie eine Gruppe zum Positionieren aus."
 
@@ -6565,7 +6565,7 @@ msgstr "Erstellen"
 msgid "Qty"
 msgstr "Anz."
 
-#: gui/rider_fixture_resolution_dialog.cpp:108 gui/scene_navigator_panel.cpp:35
+#: gui/rider_fixture_resolution_dialog.cpp:108 gui/scene_navigator_panel.cpp:36
 msgid "Positions"
 msgstr "Positionen"
 
@@ -6867,38 +6867,54 @@ msgstr "Diesen Zusatzgewichtseintrag löschen?"
 msgid "The destination already has an extra weight record."
 msgstr "Das Ziel hat bereits einen Zusatzgewichtseintrag."
 
-#: gui/scene_navigator_actions.cpp:24 gui/scene_navigator_groups.cpp:31
+#: gui/scene_navigator_actions.cpp:31
+msgid "Show entire scene"
+msgstr "Gesamte Szene anzeigen"
+
+#: gui/scene_navigator_actions.cpp:32
+msgid "Clear Navigator visibility filters and the Summary fixture type filter"
+msgstr "Sichtbarkeitsfilter des Navigators und Gerätetypfilter der Übersicht zurücksetzen"
+
+#: gui/scene_navigator_actions.cpp:33
+msgid "Hide entire scene"
+msgstr "Gesamte Szene ausblenden"
+
+#: gui/scene_navigator_actions.cpp:33
+msgid "Hide every layer"
+msgstr "Alle Ebenen ausblenden"
+
+#: gui/scene_navigator_actions.cpp:43 gui/scene_navigator_groups.cpp:31
 msgid "Truss"
 msgstr "Traverse"
 
-#: gui/scene_navigator_actions.cpp:25 gui/scene_navigator_groups.cpp:32
+#: gui/scene_navigator_actions.cpp:44 gui/scene_navigator_groups.cpp:32
 msgid "Support"
 msgstr "Aufhängung"
 
-#: gui/scene_navigator_actions.cpp:26 gui/scene_navigator_groups.cpp:33
+#: gui/scene_navigator_actions.cpp:45 gui/scene_navigator_groups.cpp:33
 msgid "Object"
 msgstr "Objekt"
 
-#: gui/scene_navigator_actions.cpp:27
+#: gui/scene_navigator_actions.cpp:46
 msgid "Group object"
 msgstr "Gruppenobjekt"
 
-#: gui/scene_navigator_actions.cpp:41
+#: gui/scene_navigator_actions.cpp:60
 #, c-format
 msgid "Members: %zu"
 msgstr "Mitglieder: %zu"
 
-#: gui/scene_navigator_actions.cpp:45 gui/scene_navigator_definitions.cpp:142
+#: gui/scene_navigator_actions.cpp:64 gui/scene_navigator_definitions.cpp:142
 #, c-format
 msgid "Retained MVR references: %zu"
 msgstr "Erhaltene MVR-Referenzen: %zu"
 
-#: gui/scene_navigator_actions.cpp:84 gui/table_presentation_editor.cpp:154
+#: gui/scene_navigator_actions.cpp:103 gui/table_presentation_editor.cpp:154
 #: gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "Umbenennen"
 
-#: gui/scene_navigator_actions.cpp:86
+#: gui/scene_navigator_actions.cpp:105
 msgid "Actions"
 msgstr "Aktionen"
 
@@ -6926,31 +6942,31 @@ msgstr "Szenenauswahl zuweisen"
 msgid "Select eligible objects in the scene and a destination here"
 msgstr "Geeignete Objekte in der Szene und hier ein Ziel auswählen"
 
-#: gui/scene_navigator_definitions.cpp:205
+#: gui/scene_navigator_definitions.cpp:206
 msgid "Remove or resolve this hang position's extra weight before deleting it."
 msgstr ""
 "Entfernen Sie das Zusatzgewicht oder klären Sie seine Zuordnung vor dem "
 "Löschen der Hängeposition."
 
-#: gui/scene_navigator_definitions.cpp:210
+#: gui/scene_navigator_definitions.cpp:211
 msgid "Delete the selected definition?"
 msgstr "Die ausgewählte Definition löschen?"
 
-#: gui/scene_navigator_definitions.cpp:214
+#: gui/scene_navigator_definitions.cpp:215
 msgid "Delete definition"
 msgstr "Definition löschen"
 
-#: gui/scene_navigator_definitions.cpp:219
-#: gui/scene_navigator_definitions.cpp:237
+#: gui/scene_navigator_definitions.cpp:220
+#: gui/scene_navigator_definitions.cpp:238
 msgid "Add definition"
 msgstr "Definition hinzufügen"
 
-#: gui/scene_navigator_definitions.cpp:219
-#: gui/scene_navigator_definitions.cpp:237
+#: gui/scene_navigator_definitions.cpp:220
+#: gui/scene_navigator_definitions.cpp:238
 msgid "Rename definition"
 msgstr "Definition umbenennen"
 
-#: gui/scene_navigator_definitions.cpp:230
+#: gui/scene_navigator_definitions.cpp:231
 msgid ""
 "Resolve the ambiguous extra weight in Rigging before renaming this hang "
 "position."
@@ -6959,16 +6975,16 @@ msgstr ""
 "Hängeposition."
 
 #: gui/scene_navigator_groups.cpp:34 gui/scene_navigator_groups.cpp:147
-#: gui/scene_navigator_panel.cpp:34
+#: gui/scene_navigator_panel.cpp:35
 msgid "Groups"
 msgstr "Gruppen"
 
-#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:339
+#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:340
 msgid "Group Scene Selection"
 msgstr "Szenenauswahl gruppieren"
 
-#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:333
-#: gui/scene_navigator_groups.cpp:342 gui/viewport_context_menu.cpp:141
+#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:334
+#: gui/scene_navigator_groups.cpp:343 gui/viewport_context_menu.cpp:141
 msgid "Ungroup"
 msgstr "Gruppierung aufheben"
 
@@ -6976,7 +6992,7 @@ msgstr "Gruppierung aufheben"
 msgid "Select a group or member"
 msgstr "Gruppe oder Mitglied auswählen"
 
-#: gui/scene_navigator_groups.cpp:267 gui/scene_navigator_groups.cpp:340
+#: gui/scene_navigator_groups.cpp:267 gui/scene_navigator_groups.cpp:341
 msgid "Add Scene Selection to Group"
 msgstr "Szenenauswahl zur Gruppe hinzufügen"
 
@@ -6984,7 +7000,7 @@ msgstr "Szenenauswahl zur Gruppe hinzufügen"
 msgid "Select a destination group and scene objects on its layer"
 msgstr "Zielgruppe und Szenenobjekte auf ihrer Ebene auswählen"
 
-#: gui/scene_navigator_groups.cpp:268 gui/scene_navigator_groups.cpp:341
+#: gui/scene_navigator_groups.cpp:268 gui/scene_navigator_groups.cpp:342
 msgid "Remove Scene Selection from Groups"
 msgstr "Szenenauswahl aus Gruppen entfernen"
 
@@ -7032,11 +7048,11 @@ msgstr "Gruppenklasse zuweisen..."
 msgid "A group class does not apply to its children"
 msgstr "Die Gruppenklasse gilt nur für die Gruppe selbst"
 
-#: gui/scene_navigator_groups.cpp:320 gui/scene_navigator_groups.cpp:323
+#: gui/scene_navigator_groups.cpp:321 gui/scene_navigator_groups.cpp:324
 msgid "Rename Group"
 msgstr "Gruppe umbenennen"
 
-#: gui/scene_navigator_groups.cpp:333
+#: gui/scene_navigator_groups.cpp:334
 msgid "Ungroup and keep all contents?"
 msgstr "Gruppierung aufheben und den gesamten Inhalt beibehalten?"
 
@@ -7626,11 +7642,11 @@ msgstr "Gewicht (kg)"
 msgid "Hoist ID"
 msgstr "Kettenzug-ID"
 
-#: viewer2d/viewer2dpanel.cpp:3269
+#: viewer2d/viewer2dpanel.cpp:3272
 msgid "Gap measure: "
 msgstr "Abstandsmessung: "
 
-#: viewer2d/viewer2dpanel.cpp:3270
+#: viewer2d/viewer2dpanel.cpp:3273
 msgid "Measure: "
 msgstr "Messung: "
 

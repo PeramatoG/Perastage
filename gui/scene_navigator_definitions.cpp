@@ -167,6 +167,7 @@ void DefinitionTab::ShowActions(bool fromButton) {
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
   });
+  AddSceneVisibilityActions(menu, config_);
   PopupMenu(&menu, fromButton ? actions_.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 
