@@ -1164,11 +1164,14 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
         };
         std::vector<viewer_common::MagnetAnchorScreenReference> screenReferences;
         if (magnetSource->type == magnet_snap::ObjectType::Fixture) {
+            const auto hidden = m_controller.GetSceneVisibility();
             std::vector<viewer_common::FixtureAttachmentScreenPath> screenPaths;
             for (const auto &path : magnet_snap::BuildFixtureAttachmentPathReferences(
                      ConfigManager::Get().GetScene(),
                      &m_trussAttachmentPathResolver, &m_fixtureMagnetTargets,
-                     ConfigManager::Get().GetRenderRevision())) {
+                     ConfigManager::Get().GetRenderRevision(), [&](const std::string &uuid) {
+                       return !hidden || !hidden->Contains(MvrNodeType::Truss, uuid);
+                     })) {
                 viewer_common::FixtureAttachmentScreenPath screenPath;
                 for (const auto &point : path.worldPointsMm) {
                     const auto position = ProjectWorldToFramebuffer(toMeters(point));
@@ -2716,7 +2719,10 @@ void Viewer3DPanel::CommitActiveMagnetSnap() {
     if (!m_selectionDragSession.PendingSnap() || !m_selectionDragSession.PendingSnap()->needsGrouping)
         return;
     ConfigManager& cfg = ConfigManager::Get();
-    magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_selectionDragSession.PendingSnap());
+    const auto canAttach = [&](MvrNodeType type, const std::string &uuid) {
+      return !cfg.HasSceneAccessFilters() || cfg.GetSceneAccessIndex().CanAttachTo(type, uuid);
+    };
+    magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_selectionDragSession.PendingSnap(), canAttach);
 }
 
 // Applies a world-space delta to every object in the active selection drag.

@@ -1201,6 +1201,11 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
   }
 
   performance::Scope overlays(performance::Work::View2DOverlays, profile);
+  if (auto visibility = m_controller.GetSceneVisibility(); visibility != m_lastHoverVisibility) {
+    m_lastHoverVisibility = std::move(visibility);
+    m_fastHoverHasPos = false;
+    InvalidatePickCache();
+  }
   if (m_enableSelection && m_mouseInside &&
       m_interaction.mode == DragMode::None) {
     if (!m_fastHoverHasPos || m_lastFastHoverScreenPos != m_lastMousePos) {
@@ -1275,11 +1280,14 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
     };
     std::vector<viewer_common::MagnetAnchorScreenReference> screenReferences;
     if (magnetSource->type == magnet_snap::ObjectType::Fixture) {
+      const auto hidden = m_controller.GetSceneVisibility();
       std::vector<viewer_common::FixtureAttachmentScreenPath> screenPaths;
       for (const auto &path : magnet_snap::BuildFixtureAttachmentPathReferences(
                ConfigManager::Get().GetScene(),
                &m_trussAttachmentPathResolver, &m_fixtureMagnetTargets,
-               ConfigManager::Get().GetRenderRevision())) {
+               ConfigManager::Get().GetRenderRevision(), [&](const std::string &uuid) {
+                 return !hidden || !hidden->Contains(MvrNodeType::Truss, uuid);
+               })) {
         viewer_common::FixtureAttachmentScreenPath screenPath;
         for (const auto &point : path.worldPointsMm) {
           const auto position = Viewer2DMeasureWorldToScreen(
@@ -1785,7 +1793,10 @@ void Viewer2DPanel::CommitActiveMagnetSnap() {
   if (!m_pendingMagnetSnap || !m_pendingMagnetSnap->needsGrouping)
     return;
   ConfigManager &cfg = ConfigManager::Get();
-  magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_pendingMagnetSnap);
+  const auto canAttach = [&](MvrNodeType type, const std::string &uuid) {
+    return !cfg.HasSceneAccessFilters() || cfg.GetSceneAccessIndex().CanAttachTo(type, uuid);
+  };
+  magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_pendingMagnetSnap, canAttach);
 }
 
 bool Viewer2DPanel::ApplySelectionDelta(

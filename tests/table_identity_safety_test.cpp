@@ -334,17 +334,12 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
       assert(name && !name->IsHidden() && name->GetMinWidth() == table->FromDIP(kMinWidth));
     }
   }
-  assert(!apply(working, working));
-  assert(apply(working, defaults));
-  assert(transitions == 2 && table->GetModel() == model);
-  assert(table->GetStore()->m_cols == backingCols);
-  assert(table->GetStore()->m_data == items);
-  assert(table->GetItemCount() == rowCount);
-  assert(table->GetItemData(first) == 1 && table->GetItemData(last) == rowCount);
-  assert(table->IsSelected(first) && table->IsSelected(last));
-  if (schema.row == Row::Layer) {
-    const auto *editable = FindColumn(schema, "layer.editable");
-    const auto *visible = FindColumn(schema, "layer.visible");
+  if (schema.row == Row::Layer || schema.row == Row::Class || schema.row == Row::Position) {
+    const std::string prefix = schema.row == Row::Layer ? "layer" :
+                               schema.row == Row::Class ? "class" : "position";
+    const auto *editable = FindColumn(schema, prefix + ".editable");
+    const auto *visible = FindColumn(schema, prefix + ".visible");
+    assert(editable && visible);
     auto *column = ColumnUtils::FindModelColumn(*table, editable->modelIndex);
     assert(table->GetColumnPosition(column) != static_cast<unsigned>(editable->modelIndex));
     table->Bind(gui::EVT_ACCESS_TOGGLE, [table, first, modelIndex = editable->modelIndex](wxDataViewEvent &event) {
@@ -356,6 +351,14 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
     assert(table->GetToggleValue(0, editable->modelIndex));
     assert(!table->GetToggleValue(0, visible->modelIndex));
   }
+  assert(!apply(working, working));
+  assert(apply(working, defaults));
+  assert(transitions == 2 && table->GetModel() == model);
+  assert(table->GetStore()->m_cols == backingCols);
+  assert(table->GetStore()->m_data == items);
+  assert(table->GetItemCount() == rowCount);
+  assert(table->GetItemData(first) == 1 && table->GetItemData(last) == rowCount);
+  assert(table->IsSelected(first) && table->IsSelected(last));
   table->Destroy();
 }
 

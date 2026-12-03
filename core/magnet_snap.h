@@ -110,7 +110,8 @@ BuildAnchorReferences(const MvrScene &scene, const SnapSource &source,
 std::vector<AttachmentPathReference> BuildFixtureAttachmentPathReferences(
     const MvrScene &scene,
     truss_attachment_paths::Resolver *pathResolver = nullptr,
-    FixtureTargetCache *cache = nullptr, std::size_t renderRevision = 0);
+    FixtureTargetCache *cache = nullptr, std::size_t renderRevision = 0,
+    const std::function<bool(const std::string &)> &includesTruss = {});
 
 // Converts resolved attachment paths into viewer guidance references.
 std::vector<AttachmentPathReference> BuildFixtureAttachmentPathReferences(
@@ -128,7 +129,9 @@ bool ApplySnapTransform(
     const scene_grouping::InteractiveTransformPolicy &policy = {});
 
 // Creates or extends official MVR GroupObjects after a committed snap.
-bool ApplyCommittedSnapGrouping(MvrScene &scene, const SnapResult &result);
+bool ApplyCommittedSnapGrouping(
+    MvrScene &scene, const SnapResult &result,
+    const std::function<bool(MvrNodeType, const std::string &)> &canAttach = {});
 
 // Removes the snapped source from its direct GroupObject when it is detached.
 bool DetachSnapSourceFromGroup(MvrScene &scene, const SnapResult &result);

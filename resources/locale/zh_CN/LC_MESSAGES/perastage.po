@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 00:02+0100\n"
+"POT-Creation-Date: 2026-12-04 00:07+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1075,7 +1075,7 @@ msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
 #: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:539
-#: gui/mainwindow_fixture_replace.cpp:258 gui/mainwindow_menu.cpp:1007
+#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:1007
 #: gui/mainwindow_menu.cpp:1030
 msgid "Select GDTF file"
 msgstr "选择 GDTF 文件"
@@ -1092,7 +1092,7 @@ msgstr "DMX 模式"
 
 #: gui/dictionaryeditdialog.cpp:1556 gui/dictionaryeditdialog.cpp:2307
 #: gui/mainwindow_menu.cpp:1063 gui/mainwindow_menu.cpp:1082
-#: gui/mainwindow_truss_replace.cpp:115
+#: gui/mainwindow_truss_replace.cpp:116
 msgid "Select Truss file"
 msgstr "选择桁架文件"
 
@@ -3953,84 +3953,84 @@ msgstr "就绪"
 msgid "Fixtures distributed between the selected truss points."
 msgstr "固定装置分布在选定的桁架点之间。"
 
-#: gui/mainwindow_fixture_replace.cpp:109
+#: gui/mainwindow_fixture_replace.cpp:110
 msgid "Select fixture mode"
 msgstr "选择夹具模式"
 
-#: gui/mainwindow_fixture_replace.cpp:109
+#: gui/mainwindow_fixture_replace.cpp:110
 #: gui/rider_fixture_resolution_dialog.cpp:276
 msgid "Fixture mode"
 msgstr "灯具类型"
 
-#: gui/mainwindow_fixture_replace.cpp:174
+#: gui/mainwindow_fixture_replace.cpp:175
 msgid "Select at least one fixture before running Replace Fixtures."
 msgstr "在运行替换夹具之前至少选择一个夹具。"
 
-#: gui/mainwindow_fixture_replace.cpp:175
-#: gui/mainwindow_fixture_replace.cpp:187
-#: gui/mainwindow_fixture_replace.cpp:209
-#: gui/mainwindow_fixture_replace.cpp:219
-#: gui/mainwindow_fixture_replace.cpp:226
-#: gui/mainwindow_fixture_replace.cpp:240
-#: gui/mainwindow_fixture_replace.cpp:244
-#: gui/mainwindow_fixture_replace.cpp:271
-#: gui/mainwindow_fixture_replace.cpp:293
-#: gui/mainwindow_fixture_replace.cpp:304
-#: gui/mainwindow_fixture_replace.cpp:347
-#: gui/mainwindow_fixture_replace.cpp:359
+#: gui/mainwindow_fixture_replace.cpp:176
+#: gui/mainwindow_fixture_replace.cpp:196
+#: gui/mainwindow_fixture_replace.cpp:218
+#: gui/mainwindow_fixture_replace.cpp:228
+#: gui/mainwindow_fixture_replace.cpp:235
+#: gui/mainwindow_fixture_replace.cpp:249
+#: gui/mainwindow_fixture_replace.cpp:253
+#: gui/mainwindow_fixture_replace.cpp:280
+#: gui/mainwindow_fixture_replace.cpp:302
+#: gui/mainwindow_fixture_replace.cpp:314
+#: gui/mainwindow_fixture_replace.cpp:357
+#: gui/mainwindow_fixture_replace.cpp:369
 msgid "Replace Fixtures"
 msgstr "替换灯具..."
 
-#: gui/mainwindow_fixture_replace.cpp:182
+#: gui/mainwindow_fixture_replace.cpp:191
 msgid "Fixture from scene"
 msgstr "场景中的固定装置"
 
-#: gui/mainwindow_fixture_replace.cpp:183
+#: gui/mainwindow_fixture_replace.cpp:192
 msgid "Fixture from dictionary"
 msgstr "字典中的夹具"
 
-#: gui/mainwindow_fixture_replace.cpp:184
+#: gui/mainwindow_fixture_replace.cpp:193
 msgid "GDTF file"
 msgstr "GDTF 文件"
 
-#: gui/mainwindow_fixture_replace.cpp:187
+#: gui/mainwindow_fixture_replace.cpp:196
 msgid "Choose the source for the replacement fixture:"
 msgstr "选择替换灯具的来源："
 
-#: gui/mainwindow_fixture_replace.cpp:208
+#: gui/mainwindow_fixture_replace.cpp:217
 msgid "There are no fixtures with GDTF data in the scene."
 msgstr "场景中没有带有 GDTF 数据的灯具。"
 
-#: gui/mainwindow_fixture_replace.cpp:214
+#: gui/mainwindow_fixture_replace.cpp:223
 msgid "(no mode)"
 msgstr "（无模式）"
 
-#: gui/mainwindow_fixture_replace.cpp:215
+#: gui/mainwindow_fixture_replace.cpp:224
 #, c-format
 msgid "%s | %s | %s"
 msgstr "%s | %s | %s"
 
-#: gui/mainwindow_fixture_replace.cpp:219
+#: gui/mainwindow_fixture_replace.cpp:228
 msgid "Choose a fixture from the scene:"
 msgstr "从场景中选择一个灯具："
 
-#: gui/mainwindow_fixture_replace.cpp:226
+#: gui/mainwindow_fixture_replace.cpp:235
 msgid "The fixture dictionary is empty."
 msgstr "所选布局为空。"
 
-#: gui/mainwindow_fixture_replace.cpp:239
+#: gui/mainwindow_fixture_replace.cpp:248
 msgid "No dictionary entries contain a GDTF path."
 msgstr "没有字典条目包含 GDTF 路径。"
 
-#: gui/mainwindow_fixture_replace.cpp:243
+#: gui/mainwindow_fixture_replace.cpp:252
 msgid "Choose a fixture from the dictionary:"
 msgstr "从字典中选择一个灯具："
 
-#: gui/mainwindow_fixture_replace.cpp:271
+#: gui/mainwindow_fixture_replace.cpp:280
 msgid "Invalid replacement fixture selection."
 msgstr "更换夹具选择无效。"
 
-#: gui/mainwindow_fixture_replace.cpp:291
+#: gui/mainwindow_fixture_replace.cpp:300
 #, c-format
 msgid ""
 "Could not read fixture modes from the selected GDTF.\n"
@@ -4042,11 +4042,11 @@ msgstr ""
 "%s"
 
 #
-#: gui/mainwindow_fixture_replace.cpp:303
+#: gui/mainwindow_fixture_replace.cpp:313
 msgid "The selected GDTF mode is ambiguous or invalid."
 msgstr "所选 GDTF 模式有歧义或无效。"
 
-#: gui/mainwindow_fixture_replace.cpp:345
+#: gui/mainwindow_fixture_replace.cpp:355
 #, c-format
 msgid ""
 "The existing fixture patch is incompatible with the selected GDTF.\n"
@@ -4057,7 +4057,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_fixture_replace.cpp:357
+#: gui/mainwindow_fixture_replace.cpp:367
 #, c-format
 msgid ""
 "The replacement GDTF could not be copied into the project.\n"
@@ -4682,7 +4682,7 @@ msgstr ""
 msgid "You are up to date."
 msgstr "你是最新的。"
 
-#: gui/mainwindow_menu.cpp:1107 gui/mainwindow_truss_replace.cpp:145
+#: gui/mainwindow_menu.cpp:1107 gui/mainwindow_truss_replace.cpp:158
 msgid ""
 "Unsupported or unreadable truss file. Supported formats are GDTF, GTruss, "
 "GLB, and 3DS."
@@ -5039,50 +5039,50 @@ msgstr "打印表格"
 msgid "The paste destination includes protected scene elements."
 msgstr "粘贴目标包含受保护的场景元素。"
 
-#: gui/mainwindow_truss_replace.cpp:46
+#: gui/mainwindow_truss_replace.cpp:47
 msgid "Truss from scene"
 msgstr "场景中的桁架"
 
-#: gui/mainwindow_truss_replace.cpp:47
+#: gui/mainwindow_truss_replace.cpp:48
 msgid "Truss from dictionary"
 msgstr "字典中的桁架"
 
-#: gui/mainwindow_truss_replace.cpp:48
+#: gui/mainwindow_truss_replace.cpp:49
 msgid "Truss file"
 msgstr "桁架锉刀"
 
-#: gui/mainwindow_truss_replace.cpp:50
+#: gui/mainwindow_truss_replace.cpp:51
 msgid "Choose the source for the replacement truss:"
 msgstr "选择替换桁架的来源："
 
-#: gui/mainwindow_truss_replace.cpp:50 gui/mainwindow_truss_replace.cpp:61
-#: gui/mainwindow_truss_replace.cpp:69 gui/mainwindow_truss_replace.cpp:83
-#: gui/mainwindow_truss_replace.cpp:98 gui/mainwindow_truss_replace.cpp:103
-#: gui/mainwindow_truss_replace.cpp:135 gui/mainwindow_truss_replace.cpp:147
+#: gui/mainwindow_truss_replace.cpp:51 gui/mainwindow_truss_replace.cpp:62
+#: gui/mainwindow_truss_replace.cpp:70 gui/mainwindow_truss_replace.cpp:84
+#: gui/mainwindow_truss_replace.cpp:99 gui/mainwindow_truss_replace.cpp:104
+#: gui/mainwindow_truss_replace.cpp:136 gui/mainwindow_truss_replace.cpp:160
 msgid "Replace Trusses"
 msgstr "替换灯具..."
 
-#: gui/mainwindow_truss_replace.cpp:60
+#: gui/mainwindow_truss_replace.cpp:61
 msgid "There are no reusable truss definitions in the scene."
 msgstr "场景中没有可重用的桁架定义。"
 
-#: gui/mainwindow_truss_replace.cpp:69
+#: gui/mainwindow_truss_replace.cpp:70
 msgid "Choose a truss from the scene:"
 msgstr "从场景中选择一个桁架："
 
-#: gui/mainwindow_truss_replace.cpp:83
+#: gui/mainwindow_truss_replace.cpp:84
 msgid "The truss dictionary is empty."
 msgstr "所选布局为空。"
 
-#: gui/mainwindow_truss_replace.cpp:97
+#: gui/mainwindow_truss_replace.cpp:98
 msgid "No dictionary entries contain a truss file path."
 msgstr "没有字典条目包含桁架文件路径。"
 
-#: gui/mainwindow_truss_replace.cpp:102
+#: gui/mainwindow_truss_replace.cpp:103
 msgid "Choose a truss from the dictionary:"
 msgstr "从字典中选择桁架："
 
-#: gui/mainwindow_truss_replace.cpp:134
+#: gui/mainwindow_truss_replace.cpp:135
 msgid "Select at least one truss before running Replace Trusses."
 msgstr "在运行“替换桁架”之前，至少选择一个桁架。"
 
@@ -7538,11 +7538,11 @@ msgstr "重量 (kg)"
 msgid "Hoist ID"
 msgstr "电动葫芦 ID"
 
-#: viewer2d/viewer2dpanel.cpp:3290
+#: viewer2d/viewer2dpanel.cpp:3301
 msgid "Gap measure: "
 msgstr "测量工具"
 
-#: viewer2d/viewer2dpanel.cpp:3291
+#: viewer2d/viewer2dpanel.cpp:3302
 msgid "Measure: "
 msgstr "测量工具"
 
@@ -7610,29 +7610,29 @@ msgstr "Z尺"
 msgid "Edit Fixture Labels..."
 msgstr "编辑灯具标签..."
 
-#: viewer3d/viewer3dpanel.cpp:1312
+#: viewer3d/viewer3dpanel.cpp:1315
 msgid "Cannot export while the 3D viewer is hidden."
 msgstr "3D 查看器隐藏时无法导出。"
 
-#: viewer3d/viewer3dpanel.cpp:1312 viewer3d/viewer3dpanel.cpp:1317
-#: viewer3d/viewer3dpanel.cpp:1328 viewer3d/viewer3dpanel.cpp:1371
-#: viewer3d/viewer3dpanel.cpp:1420
+#: viewer3d/viewer3dpanel.cpp:1315 viewer3d/viewer3dpanel.cpp:1320
+#: viewer3d/viewer3dpanel.cpp:1331 viewer3d/viewer3dpanel.cpp:1374
+#: viewer3d/viewer3dpanel.cpp:1423
 msgid "Export image"
 msgstr "导出"
 
-#: viewer3d/viewer3dpanel.cpp:1328
+#: viewer3d/viewer3dpanel.cpp:1331
 msgid "OpenGL is not initialized yet."
 msgstr "OpenGL 尚未初始化。"
 
-#: viewer3d/viewer3dpanel.cpp:1370
+#: viewer3d/viewer3dpanel.cpp:1373
 msgid "Failed to create an offscreen framebuffer for export."
 msgstr "无法创建用于导出的离屏帧缓冲区。"
 
-#: viewer3d/viewer3dpanel.cpp:1420
+#: viewer3d/viewer3dpanel.cpp:1423
 msgid "Failed to save PNG image."
 msgstr "保存 PNG 图像失败。"
 
-#: viewer3d/viewer3dpanel.cpp:1674
+#: viewer3d/viewer3dpanel.cpp:1677
 #, c-format
 msgid "Measure: %s"
 msgstr "测量：%s"

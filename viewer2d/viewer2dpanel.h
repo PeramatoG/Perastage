@@ -413,6 +413,7 @@ private:
   wxTimer m_hoverHitTestTimer;
   wxPoint m_pendingHoverScreenPos;
   wxPoint m_lastFastHoverScreenPos;
+  perastage::scene_access::VisibilitySnapshot m_lastHoverVisibility;
   bool m_fastHoverHasPos = false;
   bool m_logFirstPickAfterSceneUpdate = false;
   bool m_lastUpdateSceneReloadRequested = false;

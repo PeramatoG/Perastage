@@ -210,6 +210,12 @@ int main(int argc, char **argv) {
   config.Reset(); config.GetScene() = scene;
   config.SetSelectedFixtures({multi});
   assert(!config.CanUndo());
+  namespace access = perastage::scene_access;
+  assert(config.SetSceneAccess(access::EntireScene{}, access::Action::Lock) == access::ChangeResult::Changed);
+  assert(!fixture_patch_workflow::AutoPatch(config));
+  assert(config.GetScene().fixtures.at(multi).address == scene.fixtures.at(multi).address);
+  assert(config.GetSelectedFixtures() == std::vector<std::string>{multi});
+  assert(!config.Undo().empty() && !config.CanUndo());
   assert(fixture_patch_workflow::AutoPatch(config));
   assert(config.CanUndo());
   Export(config.GetScene(), dir / "auto-gui.mvr");

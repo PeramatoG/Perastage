@@ -1,3 +1,4 @@
+#include "scene_navigator_actions.h"
 #include "truss_instance_replacement.h"
 #include "mainwindow.h"
 
@@ -135,9 +136,21 @@ void MainWindow::OnReplaceSelectedTrusses(wxCommandEvent &WXUNUSED(event)) {
                  _("Replace Trusses"), wxOK | wxICON_INFORMATION, this);
     return;
   }
+  using namespace perastage::scene_identity;
+  std::vector<ObjectReference> targets;
+  targets.reserve(selectedUuids.size());
+  for (const auto &uuid : selectedUuids)
+    targets.push_back({ObjectKind::Truss, uuid});
+  if (!gui::organization::CheckTargetsEditable(*this, cfg, targets, false))
+    return;
 
+  const auto epoch = cfg.GetSceneEpoch();
+  const auto revision = cfg.GetRenderRevision();
+  const auto selectionRevision = cfg.GetSelectionRevision();
   auto selectedPath = ChooseReplacementTrussPath(this, cfg.GetScene());
-  if (!selectedPath.has_value())
+  if (!selectedPath.has_value() || cfg.GetSceneEpoch() != epoch ||
+      cfg.GetRenderRevision() != revision || cfg.GetSelectionRevision() != selectionRevision ||
+      !gui::organization::CheckTargetsEditable(*this, cfg, targets, false))
     return;
 
   Truss replacement;
