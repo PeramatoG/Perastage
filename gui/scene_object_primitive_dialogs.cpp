@@ -60,6 +60,36 @@ double DisplayDistanceToMillimeters(double displayValue,
   return UiUnitUtils::DistanceDisplayToMillimeters(displayValue, unitSystem);
 }
 
+double NormalizeDisplayZero(double value) {
+  return std::abs(value) < 0.005 ? 0.0 : value;
+}
+
+// A spin control may return the rounded or clamped display value on OK.
+double ReadNumber(const wxSpinCtrlDouble& control, double original) {
+  const double current = control.GetValue();
+  const double shown = std::clamp(original, control.GetMin(), control.GetMax());
+  const auto display = [](double value) {
+    return wxString::Format("%.2f", NormalizeDisplayZero(value));
+  };
+  return !std::isfinite(current) || display(current) == display(shown)
+             ? original : current;
+}
+
+double ReadPosition(const wxSpinCtrlDouble& control, double millimeters,
+                    Units::DistanceUnitSystem unitSystem) {
+  const double shown = MillimetersToDisplayDistance(millimeters, unitSystem);
+  const double current = ReadNumber(control, shown);
+  return current == shown ? millimeters
+                          : DisplayDistanceToMillimeters(current, unitSystem);
+}
+
+double ReadSize(const wxSpinCtrlDouble& control, double meters,
+                Units::DistanceUnitSystem unitSystem) {
+  const double shown = MetersToDisplayDistance(meters, unitSystem);
+  const double current = ReadNumber(control, shown);
+  return current == shown ? meters : DisplayDistanceToMeters(current, unitSystem);
+}
+
 // Builds a localized distance label with the active unit suffix.
 wxString DistanceLabel(const wxString &baseLabel,
                        Units::DistanceUnitSystem unitSystem) {
@@ -103,7 +133,7 @@ wxSpinCtrlDouble *AddNumberRow(wxWindow *parent, wxFlexGridSizer *grid,
   ctrl->SetRange(minValue, maxValue);
   ctrl->SetIncrement(increment);
   ctrl->SetDigits(2);
-  ctrl->SetValue(value);
+  ctrl->SetValue(NormalizeDisplayZero(value));
   grid->Add(ctrl, 1, wxEXPAND);
   return ctrl;
 }
@@ -119,7 +149,8 @@ wxSpinCtrlDouble *AddSignedDistanceRow(wxWindow *parent, wxFlexGridSizer *grid,
                  MillimetersToDisplayDistance(1000000.0, unitSystem));
   ctrl->SetIncrement(0.1);
   ctrl->SetDigits(2);
-  ctrl->SetValue(MillimetersToDisplayDistance(millimeters, unitSystem));
+  ctrl->SetValue(NormalizeDisplayZero(
+      MillimetersToDisplayDistance(millimeters, unitSystem)));
   grid->Add(ctrl, 1, wxEXPAND);
   return ctrl;
 }
@@ -200,8 +231,9 @@ public:
     request.name = nameCtrl_->GetValue().ToStdString();
     if (request.name.empty())
       request.name = "Sphere";
-    request.radiusMeters = std::max(
-        DisplayDistanceToMeters(radiusCtrl_->GetValue(), unitSystem_), 0.01);
+    request.radiusMeters = liveRequest_
+        ? ReadSize(*radiusCtrl_, liveRequest_->radiusMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(radiusCtrl_->GetValue(), unitSystem_), 0.01);
     request.quantity = includeQuantity_ ? quantityCtrl_->GetValue() : 1;
     return request;
   }
@@ -212,14 +244,17 @@ public:
     if (!placement_)
       return request;
     request.positionXMeters =
-        DisplayDistanceToMillimeters(positionXCtrl_->GetValue(), unitSystem_);
+        ReadPosition(*positionXCtrl_, placement_->positionXMeters, unitSystem_);
     request.positionYMeters =
-        DisplayDistanceToMillimeters(positionYCtrl_->GetValue(), unitSystem_);
+        ReadPosition(*positionYCtrl_, placement_->positionYMeters, unitSystem_);
     request.positionZMeters =
-        DisplayDistanceToMillimeters(positionZCtrl_->GetValue(), unitSystem_);
-    request.rotationXDegrees = rotationXCtrl_->GetValue();
-    request.rotationYDegrees = rotationYCtrl_->GetValue();
-    request.rotationZDegrees = rotationZCtrl_->GetValue();
+        ReadPosition(*positionZCtrl_, placement_->positionZMeters, unitSystem_);
+    request.rotationXDegrees =
+        ReadNumber(*rotationXCtrl_, placement_->rotationXDegrees);
+    request.rotationYDegrees =
+        ReadNumber(*rotationYCtrl_, placement_->rotationYDegrees);
+    request.rotationZDegrees =
+        ReadNumber(*rotationZCtrl_, placement_->rotationZDegrees);
     return request;
   }
 
@@ -314,12 +349,15 @@ public:
     request.name = nameCtrl_->GetValue().ToStdString();
     if (request.name.empty())
       request.name = "Cube";
-    request.lengthMeters = std::max(
-        DisplayDistanceToMeters(lengthCtrl_->GetValue(), unitSystem_), 0.01);
-    request.heightMeters = std::max(
-        DisplayDistanceToMeters(heightCtrl_->GetValue(), unitSystem_), 0.01);
-    request.widthMeters = std::max(
-        DisplayDistanceToMeters(widthCtrl_->GetValue(), unitSystem_), 0.01);
+    request.lengthMeters = liveRequest_
+        ? ReadSize(*lengthCtrl_, liveRequest_->lengthMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(lengthCtrl_->GetValue(), unitSystem_), 0.01);
+    request.heightMeters = liveRequest_
+        ? ReadSize(*heightCtrl_, liveRequest_->heightMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(heightCtrl_->GetValue(), unitSystem_), 0.01);
+    request.widthMeters = liveRequest_
+        ? ReadSize(*widthCtrl_, liveRequest_->widthMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(widthCtrl_->GetValue(), unitSystem_), 0.01);
     request.quantity = includeQuantity_ ? quantityCtrl_->GetValue() : 1;
     return request;
   }
@@ -330,14 +368,17 @@ public:
     if (!placement_)
       return request;
     request.positionXMeters =
-        DisplayDistanceToMillimeters(positionXCtrl_->GetValue(), unitSystem_);
+        ReadPosition(*positionXCtrl_, placement_->positionXMeters, unitSystem_);
     request.positionYMeters =
-        DisplayDistanceToMillimeters(positionYCtrl_->GetValue(), unitSystem_);
+        ReadPosition(*positionYCtrl_, placement_->positionYMeters, unitSystem_);
     request.positionZMeters =
-        DisplayDistanceToMillimeters(positionZCtrl_->GetValue(), unitSystem_);
-    request.rotationXDegrees = rotationXCtrl_->GetValue();
-    request.rotationYDegrees = rotationYCtrl_->GetValue();
-    request.rotationZDegrees = rotationZCtrl_->GetValue();
+        ReadPosition(*positionZCtrl_, placement_->positionZMeters, unitSystem_);
+    request.rotationXDegrees =
+        ReadNumber(*rotationXCtrl_, placement_->rotationXDegrees);
+    request.rotationYDegrees =
+        ReadNumber(*rotationYCtrl_, placement_->rotationYDegrees);
+    request.rotationZDegrees =
+        ReadNumber(*rotationZCtrl_, placement_->rotationZDegrees);
     return request;
   }
 
@@ -438,12 +479,15 @@ public:
     request.name = nameCtrl_->GetValue().ToStdString();
     if (request.name.empty())
       request.name = "Cylinder";
-    request.topRadiusMeters = std::max(
-        DisplayDistanceToMeters(topRadiusCtrl_->GetValue(), unitSystem_), 0.01);
-    request.bottomRadiusMeters = std::max(
-        DisplayDistanceToMeters(bottomRadiusCtrl_->GetValue(), unitSystem_), 0.01);
-    request.heightMeters = std::max(
-        DisplayDistanceToMeters(heightCtrl_->GetValue(), unitSystem_), 0.01);
+    request.topRadiusMeters = liveRequest_
+        ? ReadSize(*topRadiusCtrl_, liveRequest_->topRadiusMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(topRadiusCtrl_->GetValue(), unitSystem_), 0.01);
+    request.bottomRadiusMeters = liveRequest_
+        ? ReadSize(*bottomRadiusCtrl_, liveRequest_->bottomRadiusMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(bottomRadiusCtrl_->GetValue(), unitSystem_), 0.01);
+    request.heightMeters = liveRequest_
+        ? ReadSize(*heightCtrl_, liveRequest_->heightMeters, unitSystem_)
+        : std::max(DisplayDistanceToMeters(heightCtrl_->GetValue(), unitSystem_), 0.01);
     request.quantity = includeQuantity_ ? quantityCtrl_->GetValue() : 1;
     return request;
   }
@@ -454,14 +498,17 @@ public:
     if (!placement_)
       return request;
     request.positionXMeters =
-        DisplayDistanceToMillimeters(positionXCtrl_->GetValue(), unitSystem_);
+        ReadPosition(*positionXCtrl_, placement_->positionXMeters, unitSystem_);
     request.positionYMeters =
-        DisplayDistanceToMillimeters(positionYCtrl_->GetValue(), unitSystem_);
+        ReadPosition(*positionYCtrl_, placement_->positionYMeters, unitSystem_);
     request.positionZMeters =
-        DisplayDistanceToMillimeters(positionZCtrl_->GetValue(), unitSystem_);
-    request.rotationXDegrees = rotationXCtrl_->GetValue();
-    request.rotationYDegrees = rotationYCtrl_->GetValue();
-    request.rotationZDegrees = rotationZCtrl_->GetValue();
+        ReadPosition(*positionZCtrl_, placement_->positionZMeters, unitSystem_);
+    request.rotationXDegrees =
+        ReadNumber(*rotationXCtrl_, placement_->rotationXDegrees);
+    request.rotationYDegrees =
+        ReadNumber(*rotationYCtrl_, placement_->rotationYDegrees);
+    request.rotationZDegrees =
+        ReadNumber(*rotationZCtrl_, placement_->rotationZDegrees);
     return request;
   }
 
@@ -535,7 +582,7 @@ public:
       : wxDialog(parent, wxID_ANY, _("Edit Screen"), wxDefaultPosition,
                  wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-        unitSystem_(ResolveDistanceUnitSystem()) {
+        unitSystem_(ResolveDistanceUnitSystem()), initial_(initial) {
     auto *root = new wxBoxSizer(wxVERTICAL);
     auto *grid = new wxFlexGridSizer(2, 2, 8, 8);
 
@@ -553,9 +600,9 @@ public:
   ScreenEditRequest Request() const {
     ScreenEditRequest request;
     request.widthMeters =
-        DisplayDistanceToMeters(widthCtrl_->GetValue(), unitSystem_);
+        ReadSize(*widthCtrl_, initial_.widthMeters, unitSystem_);
     request.heightMeters =
-        DisplayDistanceToMeters(heightCtrl_->GetValue(), unitSystem_);
+        ReadSize(*heightCtrl_, initial_.heightMeters, unitSystem_);
     return request;
   }
 
@@ -569,6 +616,7 @@ private:
   wxSpinCtrlDouble *widthCtrl_ = nullptr;
   wxSpinCtrlDouble *heightCtrl_ = nullptr;
   Units::DistanceUnitSystem unitSystem_ = Units::DistanceUnitSystem::Metric;
+  ScreenEditRequest initial_;
 };
 
 class PipeEditDialog : public wxDialog {
@@ -577,7 +625,7 @@ public:
       : wxDialog(parent, wxID_ANY, _("Edit Pipe"), wxDefaultPosition,
                  wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-        unitSystem_(ResolveDistanceUnitSystem()) {
+        unitSystem_(ResolveDistanceUnitSystem()), initial_(initial) {
     auto *root = new wxBoxSizer(wxVERTICAL);
     auto *grid = new wxFlexGridSizer(1, 2, 8, 8);
 
@@ -595,13 +643,14 @@ public:
   PipeEditRequest Request() const {
     PipeEditRequest request;
     request.lengthMeters =
-        DisplayDistanceToMeters(lengthCtrl_->GetValue(), unitSystem_);
+        ReadSize(*lengthCtrl_, initial_.lengthMeters, unitSystem_);
     return request;
   }
 
 private:
   wxSpinCtrlDouble *lengthCtrl_ = nullptr;
   Units::DistanceUnitSystem unitSystem_ = Units::DistanceUnitSystem::Metric;
+  PipeEditRequest initial_;
 };
 
 constexpr double kPrimitiveSphereDiameterMillimeters = 1000.0;

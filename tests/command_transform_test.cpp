@@ -170,7 +170,7 @@ int main() {
       Component(0, 100.0, true, transform_space::TransformSpace::Local)};
   result = transform::Execute(relative, context, policy);
   assert(Near(scene.fixtures[fixture.uuid].transform.o[0], 0.0f));
-  assert(Near(std::fabs(scene.fixtures[fixture.uuid].transform.o[1]), 100.0f));
+  assert(Near(scene.fixtures[fixture.uuid].transform.o[1], 100.0f));
 
   selection.fixtures.clear();
   selection.trusses = {truss.uuid};
@@ -322,8 +322,10 @@ int main() {
          std::vector<double>({0.0, 0.0, 0.0}));
   assert(RequestEqual(*result.request, transform::BuildRequest(pivotRotation)));
   assert(
-      Near(std::fabs(groupedScene.fixtures[groupedFixture.uuid].transform.o[1]),
-           100.0f));
+      Near(groupedScene.fixtures[groupedFixture.uuid].transform.o[1], -100.0f));
+
+  assert(Near(groupedScene.trusses[groupedTruss.uuid].transform.o[1], 100.0f));
+  assert(Near(groupedScene.trusses[groupedTruss.uuid].transform.u[1], 1.0f));
 
   pivotRotation.pivotMm.reset();
   const auto defaultTargets = scene_grouping::BuildInteractiveTransformTargets(
@@ -340,8 +342,8 @@ int main() {
       groupedScene.fixtures[groupedFixture.uuid].transform.o;
   const float relativeX = beforeDefaultPivot[0] - defaultPivot[0];
   const float relativeY = beforeDefaultPivot[1] - defaultPivot[1];
-  assert(Near(afterDefaultPivot[0], defaultPivot[0] + relativeY));
-  assert(Near(afterDefaultPivot[1], defaultPivot[1] - relativeX));
+  assert(Near(afterDefaultPivot[0], defaultPivot[0] - relativeY));
+  assert(Near(afterDefaultPivot[1], defaultPivot[1] + relativeX));
 
   transform::Command groupedMultiRotation;
   groupedMultiRotation.kind = transform::Kind::Rotation;

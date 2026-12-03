@@ -44,6 +44,7 @@ architecture or repository-layout specification.
   packages as a separate headless executable. The [Developer CLI](cli.md) owns
   its grammar and technical contract. The Rust [MCP adapter](mcp_adapter.md)
   remains separately configured and is not packaged with Perastage.
+- **Scene transforms:** [Rotation conventions](rotation_conventions.md) covers scene matrices, angle editing and file compatibility.
 - **Semantic commands:** the [Command API contract](command_api.md) owns typed
   requests, results, headless execution context, transactional mutation, and
   versioned machine output independently of the current Console grammar.

@@ -107,9 +107,9 @@ as millimeters for position and degrees for rotation. Kinds are `fixture`,
 `truss`, `support`, `scene_object`, and `group`; components are `position` or
 `rotation`, axes are `x`, `y`, or `z`, modes are `absolute` or `relative`, and
 spaces are `world` or `local`. Each index is one component, and repeated targets
-retain request order. Absolute components retain the existing world-coordinate
-position and Euler rotation semantics; the space parameter affects relative
-components exactly as it does for existing selection transforms.
+retain request order. Absolute position uses world coordinates and absolute
+rotation edits the canonical world Euler angles. The space argument affects
+relative components, as it does for selection transforms.
 
 The complete batch is validated and applied to a preview scene before one
 `MutationTransaction` publishes its changes. Missing or mismatched identities,
@@ -131,10 +131,13 @@ present.
 
 Selection transform execution uses only the scene and current `ObjectSelection` supplied through
 `ExecutionContext`, plus an explicitly supplied `InteractiveTransformPolicy`.
-Relative transforms use the existing transform-space helpers. Absolute
-rotation retains the established Console Euler-axis mapping and preserves
-origin and scale. Group rotation uses either its explicit pivot or the center
-of the current effective targets' world origins.
+Positive rotation follows the right-hand rule. X is Roll, Y is Pitch and Z
+is Yaw. Absolute rotation uses Rz(Yaw) * Ry(Pitch) * Rx(Roll). Relative
+rotation acts around the requested world or local axis. Group rotation uses
+its explicit pivot or the center of the current effective targets' world
+origins. Existing matrices retain their physical orientations. Scripts using
+angles from the former Euler convention may require updated values.
+[Scene rotation conventions](rotation_conventions.md)
 
 Every semantic transform runs through one `MutationTransaction`. A changed
 multi-axis selection command publishes one pre-mutation snapshot with the compatible
@@ -198,7 +201,7 @@ The deliberately small address mapping is:
   or `z`), millimetre value, relative boolean, space (`world` or `local`), and
   group boolean. Integer booleans accept only `0` and `1`;
 - `/perastage/transform/rotation` with the same tag pattern and order, with the
-  value interpreted in degrees.
+  value interpreted as right-handed degrees with X Roll, Y Pitch and Z Yaw.
 
 Each transform message carries exactly one axis and one value. Consequently,
 OSC exposure of the semantic transform operations is partial: ranges,

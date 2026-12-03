@@ -186,7 +186,7 @@ Result Execute(const Command &command, ExecutionContext &context,
               : BoundsCenter(preview, targets);
       scene_grouping::RotateSelectionAroundPivot(
           preview, context.selection, component.axis,
-          static_cast<float>(component.values.front()), pivot, component.space,
+          component.values.front(), pivot, component.space,
           policy);
     } else {
       for (const Component &component : command.components) {

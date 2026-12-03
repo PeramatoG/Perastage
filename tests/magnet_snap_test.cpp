@@ -345,7 +345,7 @@ int main() {
       {3000, 400, 400}, rotated, "rotated");
   CHECK_OR_RETURN(rotatedCandidates.size() == 2);
   CHECK_OR_RETURN(
-      std::fabs(std::fabs(rotatedCandidates[1].worldTransform.o[1]) - 3000.0f) <
+      std::fabs(rotatedCandidates[1].worldTransform.o[1] - 3000.0f) <
       0.001f);
 
   SetStage("straight group candidates");

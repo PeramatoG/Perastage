@@ -190,7 +190,11 @@ diagnostics rather than being mistaken for an empty result.</p>
 <h2 id="batch-transform-example">Batch transform example</h2>
 <p>Discover UUIDs with <code>live_objects_list</code> or <code>live_groups_list</code>, then replace the
 example UUIDs with explicit targets in the current scene. Positions are in
-millimetres and rotations in degrees. Submit this payload to
+millimetres and rotations in right-handed degrees (X Roll, Y Pitch, Z Yaw).
+Absolute values edit world Euler components. Relative values act around the
+specified world or local axis. Review scripts using values from the former
+Euler convention. <a href="rotation_conventions.html">Scene rotation conventions</a></p>
+<p>Submit this payload to
 <code>live_batch_transform</code>:</p>
 <pre><code class="language-json">{
   &quot;targets&quot;: [

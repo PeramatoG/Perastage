@@ -35,7 +35,7 @@
 #include "supporttable/support_table_edit_service.h"
 #include "hoist_weight_distribution.h"
 #include "layerpanel.h"
-#include "matrixutils.h"
+#include "table_transform_edit.h"
 #include "scene_grouping.h"
 #include "scene_node_operations.h"
 #include "scene_view_refresh.h"
@@ -546,9 +546,9 @@ void SupportTablePanel::ReloadData() {
     const auto &[posX, posY, posZ] = cells.position;
 
     auto euler = MatrixUtils::MatrixToEuler(support.transform);
-    wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
-    wxString pitch = wxString::Format("%.1f", euler[1]) + DegreeSymbol();
-    wxString yaw = wxString::Format("%.1f", euler[0]) + DegreeSymbol();
+    wxString roll = gui::FormatTableAngle(euler[2]) + DegreeSymbol();
+    wxString pitch = gui::FormatTableAngle(euler[1]) + DegreeSymbol();
+    wxString yaw = gui::FormatTableAngle(euler[0]) + DegreeSymbol();
 
     wxString chainLen = wxString::Format("%.2f", support.chainLength);
     wxString capacity = wxString::FromUTF8(Units::FormatWeightFromKilograms(

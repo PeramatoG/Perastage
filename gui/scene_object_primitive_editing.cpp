@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <optional>
 #include <string>
 
 namespace scene_object_primitives {
@@ -17,7 +18,6 @@ namespace {
 constexpr const char *kPrimitiveSphereToken = "primitive:sphere";
 constexpr const char *kPrimitiveCubeToken = "primitive:cube";
 constexpr const char *kPrimitiveCylinderToken = "primitive:cylinder";
-constexpr float kScreenDepthMeters = 0.1f;
 constexpr double kCylinderRoundToleranceMeters = 1e-6;
 
 enum class PrimitiveKind {
@@ -119,18 +119,24 @@ PrimitivePlacementRequest PlacementFromObject(const SceneObject &object) {
   return request;
 }
 
-// Builds an exact world placement transform while preserving object scale.
-Matrix BuildPlacementTransform(const SceneObject &object,
+// Preserve the basis for translation-only edits, and preserve the original
+// affine residual when an angle actually changes.
+Matrix BuildPlacementTransform(const Matrix &source,
+                               const PrimitivePlacementRequest &before,
                                const PrimitivePlacementRequest &request) {
-  Matrix rotation = MatrixUtils::EulerToMatrix(
-      static_cast<float>(request.rotationZDegrees),
-      static_cast<float>(request.rotationYDegrees),
-      static_cast<float>(request.rotationXDegrees));
-  return MatrixUtils::ApplyRotationPreservingScale(
-      object.transform, rotation,
-      {static_cast<float>(request.positionXMeters),
-       static_cast<float>(request.positionYMeters),
-       static_cast<float>(request.positionZMeters)});
+  Matrix result = source;
+  if (request.rotationZDegrees != before.rotationZDegrees ||
+      request.rotationYDegrees != before.rotationYDegrees ||
+      request.rotationXDegrees != before.rotationXDegrees) {
+    result = MatrixUtils::ReplaceOrientation(
+        source, MatrixUtils::EulerToMatrix(request.rotationZDegrees,
+                                           request.rotationYDegrees,
+                                           request.rotationXDegrees));
+  }
+  result.o = {static_cast<float>(request.positionXMeters),
+              static_cast<float>(request.positionYMeters),
+              static_cast<float>(request.positionZMeters)};
+  return result;
 }
 
 Matrix ResolveEditableTransform(const SceneObject &object,
@@ -161,16 +167,17 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
     ScreenEditRequest request;
     request.widthMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.u)));
     request.heightMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.w)));
+    const ScreenEditRequest before = request;
     if (!ShowScreenEditDialog(parent, request))
       return false;
 
     Matrix requestedTransform = object.transform;
-    requestedTransform.u = AxisWithLength(
-        requestedTransform.u, static_cast<float>(request.widthMeters));
-    requestedTransform.v = AxisWithLength(requestedTransform.v,
-                                          kScreenDepthMeters);
-    requestedTransform.w = AxisWithLength(
-        requestedTransform.w, static_cast<float>(request.heightMeters));
+    if (request.widthMeters != before.widthMeters)
+      requestedTransform.u = AxisWithLength(
+          requestedTransform.u, static_cast<float>(request.widthMeters));
+    if (request.heightMeters != before.heightMeters)
+      requestedTransform.w = AxisWithLength(
+          requestedTransform.w, static_cast<float>(request.heightMeters));
 
     if (requestedTransform.u == object.transform.u &&
         requestedTransform.v == object.transform.v &&
@@ -185,7 +192,8 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
   if (IsPipeObject(object)) {
     PipeEditRequest request;
     request.lengthMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.u)));
-    if (!ShowPipeEditDialog(parent, request))
+    const double originalLength = request.lengthMeters;
+    if (!ShowPipeEditDialog(parent, request) || request.lengthMeters == originalLength)
       return false;
 
     Matrix requestedTransform = object.transform;
@@ -199,151 +207,119 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
     return true;
   }
 
-  const PrimitiveGeometryTarget target = ResolvePrimitiveTarget(object);
+  PrimitiveGeometryTarget target = ResolvePrimitiveTarget(object);
   if (target.kind == PrimitiveKind::None)
     return false;
 
-  const Matrix currentTransform = ResolveEditableTransform(object, target);
-
-  Matrix updatedTransform = currentTransform;
+  const Matrix geometryTransform = ResolveEditableTransform(object, target);
   PrimitivePlacementRequest placement = PlacementFromObject(object);
-  const Matrix oldObjectTransform = object.transform;
-  const std::string oldObjectName = object.name;
-  bool accepted = false;
-  bool primitiveTokenUpdated = false;
+  PrimitivePlacementRequest appliedPlacement = placement;
+  bool changed = false;
+
+  const auto apply = [&](const std::string &name,
+                         const std::optional<Matrix> &geometry,
+                         const std::string &token) {
+    const Matrix before = object.transform;
+    const Matrix after = BuildPlacementTransform(before, appliedPlacement, placement);
+    const bool placementChanged = before.u != after.u || before.v != after.v ||
+                                  before.w != after.w || before.o != after.o;
+    if (!geometry && !placementChanged && object.name == name)
+      return;
+    cfg.PushUndoState("edit primitive geometry");
+    object.name = name;
+    if (placementChanged) {
+      scene_grouping::SetTargetWorldTransform(
+          scene, {MvrNodeType::SceneObject, uuid}, after);
+      appliedPlacement = placement;
+    }
+    if (geometry) {
+      if (target.usesGeometryEntry) {
+        auto &entry = object.geometries[target.geometryIndex];
+        if (target.kind == PrimitiveKind::Cylinder)
+          entry.modelFile = token;
+        entry.localTransform = *geometry;
+      } else {
+        GeometryInstance entry;
+        entry.modelFile = token;
+        entry.localTransform = *geometry;
+        target.geometryIndex = object.geometries.size();
+        object.geometries.push_back(std::move(entry));
+        target.usesGeometryEntry = true;
+        object.modelFile = token;
+      }
+    }
+    changed = true;
+  };
 
   if (target.kind == PrimitiveKind::Sphere) {
     SphereRequest request;
-    request.name = object.name.empty() ? "Sphere" : object.name;
+    request.name = object.name;
     const double uniformScale = std::max(
-        {static_cast<double>(AxisLength(currentTransform.u)),
-         static_cast<double>(AxisLength(currentTransform.v)),
-         static_cast<double>(AxisLength(currentTransform.w)), 0.01});
-    request.radiusMeters = uniformScale * 0.5;
-    accepted = ShowSphereEditDialog(parent, request, placement, [&]() {
-      cfg.PushUndoState("apply primitive geometry");
-      object.name = request.name;
-      scene_grouping::SetTargetWorldTransform(
-          scene, {MvrNodeType::SceneObject, uuid},
-          BuildPlacementTransform(object, placement));
-      if (target.usesGeometryEntry && target.geometryIndex < object.geometries.size())
-        object.geometries[target.geometryIndex].localTransform =
-            BuildSphereScaleTransform(request.radiusMeters);
-    });
-    if (!accepted)
-      return false;
-    object.name = request.name;
-    updatedTransform = BuildSphereScaleTransform(request.radiusMeters);
+        {static_cast<double>(AxisLength(geometryTransform.u)),
+         static_cast<double>(AxisLength(geometryTransform.v)),
+         static_cast<double>(AxisLength(geometryTransform.w)), 0.01});
+    request.radiusMeters = std::max(uniformScale * 0.5, 0.01);
+    double radius = request.radiusMeters;
+    const auto commit = [&] {
+      const auto geometry = request.radiusMeters != radius
+                                ? std::optional{BuildSphereScaleTransform(request.radiusMeters)}
+                                : std::nullopt;
+      apply(request.name, geometry, kPrimitiveSphereToken);
+      radius = request.radiusMeters;
+    };
+    if (ShowSphereEditDialog(parent, request, placement, commit))
+      commit();
   } else if (target.kind == PrimitiveKind::Cube) {
     CubeRequest request;
-    request.name = object.name.empty() ? "Cube" : object.name;
+    request.name = object.name;
     request.lengthMeters =
-        std::max(static_cast<double>(AxisLength(currentTransform.u)), 0.01);
+        std::max(static_cast<double>(AxisLength(geometryTransform.u)), 0.01);
     request.widthMeters =
-        std::max(static_cast<double>(AxisLength(currentTransform.v)), 0.01);
+        std::max(static_cast<double>(AxisLength(geometryTransform.v)), 0.01);
     request.heightMeters =
-        std::max(static_cast<double>(AxisLength(currentTransform.w)), 0.01);
-    accepted = ShowCubeEditDialog(parent, request, placement, [&]() {
-      cfg.PushUndoState("apply primitive geometry");
-      object.name = request.name;
-      scene_grouping::SetTargetWorldTransform(
-          scene, {MvrNodeType::SceneObject, uuid},
-          BuildPlacementTransform(object, placement));
-      if (target.usesGeometryEntry && target.geometryIndex < object.geometries.size())
-        object.geometries[target.geometryIndex].localTransform =
-            BuildCubeScaleTransform(request.lengthMeters, request.heightMeters,
-                                    request.widthMeters);
-    });
-    if (!accepted)
-      return false;
-    object.name = request.name;
-    updatedTransform = BuildCubeScaleTransform(request.lengthMeters,
-                                               request.heightMeters,
-                                               request.widthMeters);
+        std::max(static_cast<double>(AxisLength(geometryTransform.w)), 0.01);
+    CubeRequest applied = request;
+    const auto commit = [&] {
+      const bool resized = request.lengthMeters != applied.lengthMeters ||
+                           request.widthMeters != applied.widthMeters ||
+                           request.heightMeters != applied.heightMeters;
+      const auto geometry = resized
+                                ? std::optional{BuildCubeScaleTransform(
+                                      request.lengthMeters, request.heightMeters,
+                                      request.widthMeters)}
+                                : std::nullopt;
+      apply(request.name, geometry, kPrimitiveCubeToken);
+      applied = request;
+    };
+    if (ShowCubeEditDialog(parent, request, placement, commit))
+      commit();
   } else if (target.kind == PrimitiveKind::Cylinder) {
     CylinderRequest request = ParseCylinderPrimitiveToken(
-        target.usesGeometryEntry && target.geometryIndex < object.geometries.size()
-            ? object.geometries[target.geometryIndex].modelFile
-            : object.modelFile,
-        currentTransform);
-    request.name = object.name.empty() ? "Cylinder" : object.name;
-    accepted = ShowCylinderEditDialog(parent, request, placement, [&]() {
-      cfg.PushUndoState("apply primitive geometry");
-      object.name = request.name;
-      scene_grouping::SetTargetWorldTransform(
-          scene, {MvrNodeType::SceneObject, uuid},
-          BuildPlacementTransform(object, placement));
-      const bool applyRound = std::fabs(request.topRadiusMeters - request.bottomRadiusMeters) <
-                              kCylinderRoundToleranceMeters;
-      const std::string applyToken =
-          applyRound ? std::string(kPrimitiveCylinderToken)
-                     : BuildCylinderPrimitiveToken(request.topRadiusMeters,
-                                                   request.bottomRadiusMeters,
-                                                   request.heightMeters);
-      const Matrix applyTransform =
-          applyRound ? BuildCylinderScaleTransform(request.topRadiusMeters,
-                                                   request.heightMeters)
-                     : Matrix{};
-      if (target.usesGeometryEntry && target.geometryIndex < object.geometries.size()) {
-        object.geometries[target.geometryIndex].modelFile = applyToken;
-        object.geometries[target.geometryIndex].localTransform = applyTransform;
-      } else {
-        object.modelFile = applyToken;
-      }
-    });
-    if (!accepted)
-      return false;
-    object.name = request.name;
-    const bool isRoundCylinder =
-        std::fabs(request.topRadiusMeters - request.bottomRadiusMeters) <
-        kCylinderRoundToleranceMeters;
-    updatedTransform =
-        isRoundCylinder
-            ? BuildCylinderScaleTransform(request.topRadiusMeters, request.heightMeters)
-            : Matrix{};
-    const std::string updatedToken =
-        isRoundCylinder
-            ? std::string(kPrimitiveCylinderToken)
-            : BuildCylinderPrimitiveToken(request.topRadiusMeters,
-                                          request.bottomRadiusMeters,
-                                          request.heightMeters);
-    if (target.usesGeometryEntry && target.geometryIndex < object.geometries.size()) {
-      object.geometries[target.geometryIndex].modelFile = updatedToken;
-    } else {
-      object.modelFile = updatedToken;
-    }
-    primitiveTokenUpdated = true;
+        target.usesGeometryEntry ? object.geometries[target.geometryIndex].modelFile
+                                 : object.modelFile,
+        geometryTransform);
+    request.name = object.name;
+    CylinderRequest applied = request;
+    const auto commit = [&] {
+      const bool resized = request.topRadiusMeters != applied.topRadiusMeters ||
+                           request.bottomRadiusMeters != applied.bottomRadiusMeters ||
+                           request.heightMeters != applied.heightMeters;
+      const bool round = std::abs(request.topRadiusMeters - request.bottomRadiusMeters) <
+                         kCylinderRoundToleranceMeters;
+      const auto geometry = resized ? std::optional{
+          round ? BuildCylinderScaleTransform(request.topRadiusMeters, request.heightMeters)
+                : Matrix{}} : std::nullopt;
+      const std::string token = round ? std::string(kPrimitiveCylinderToken)
+          : BuildCylinderPrimitiveToken(request.topRadiusMeters,
+                                       request.bottomRadiusMeters, request.heightMeters);
+      apply(request.name, geometry, token);
+      applied = request;
+    };
+    if (ShowCylinderEditDialog(parent, request, placement, commit))
+      commit();
   }
 
-  if (!accepted)
-    return false;
-
-  scene_grouping::SetTargetWorldTransform(
-      scene, {MvrNodeType::SceneObject, uuid},
-      BuildPlacementTransform(object, placement));
-
-  if (!primitiveTokenUpdated &&
-      updatedTransform.u == currentTransform.u &&
-      updatedTransform.v == currentTransform.v &&
-      updatedTransform.w == currentTransform.w &&
-      object.transform.u == oldObjectTransform.u &&
-      object.transform.v == oldObjectTransform.v &&
-      object.transform.w == oldObjectTransform.w &&
-      object.transform.o == oldObjectTransform.o &&
-      object.name == oldObjectName)
-    return false;
-
-  cfg.PushUndoState("edit primitive geometry");
-  if (target.usesGeometryEntry && target.geometryIndex < object.geometries.size()) {
-    object.geometries[target.geometryIndex].localTransform = updatedTransform;
-  } else {
-    GeometryInstance geometry;
-    geometry.modelFile = object.modelFile;
-    geometry.localTransform = updatedTransform;
-    object.geometries.push_back(geometry);
-  }
-
-  return true;
+  return changed;
 }
 
 } // namespace scene_object_primitives

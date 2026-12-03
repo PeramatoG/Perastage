@@ -100,7 +100,12 @@ diagnostics rather than being mistaken for an empty result.
 
 Discover UUIDs with `live_objects_list` or `live_groups_list`, then replace the
 example UUIDs with explicit targets in the current scene. Positions are in
-millimetres and rotations in degrees. Submit this payload to
+millimetres and rotations in right-handed degrees (X Roll, Y Pitch, Z Yaw).
+Absolute values edit world Euler components. Relative values act around the
+specified world or local axis. Review scripts using values from the former
+Euler convention. [Scene rotation conventions](rotation_conventions.md)
+
+Submit this payload to
 `live_batch_transform`:
 
 ```json

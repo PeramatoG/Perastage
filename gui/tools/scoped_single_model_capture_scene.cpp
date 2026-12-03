@@ -83,10 +83,10 @@ void ScopedSingleModelCaptureScene::RestoreScene() noexcept {
   scene.supports.swap(originalSupports_);
 }
 
-// Removes rotation while preserving translation and scale.
+// Removes rotation while preserving translation and the affine residual.
 Matrix ScopedSingleModelCaptureScene::AlignTransform(const Matrix &source) {
   const Matrix identity = MatrixUtils::Identity();
-  return MatrixUtils::ApplyRotationPreservingScale(source, identity, source.o);
+  return MatrixUtils::ReplaceOrientation(source, identity);
 }
 
 } // namespace tools

@@ -161,6 +161,19 @@ def main() -> int:
         assert overwritten_json["output_published"] is True
         assert digest(source) == source_digest
 
+        with zipfile.ZipFile(output) as archive:
+            xml = ET.fromstring(archive.read("GeneralSceneDescription.xml"))
+            matrix = xml.findtext(".//Fixture/Matrix")
+            assert matrix
+            columns = [tuple(map(float, column.split(",")))
+                       for column in matrix.strip("{}").split("}{")]
+            assert len(columns) == 4
+            # A positive 90-degree yaw turns local X to world +Y and Y to -X.
+            for actual, expected in zip(columns, [(0, 1, 0), (-1, 0, 0),
+                                                   (0, 0, 1), (0, 0, 0)]):
+                assert len(actual) == 3
+                assert all(abs(a - b) < 1e-6 for a, b in zip(actual, expected))
+
         unsafe = root / "unsupported-standard-data.mvr"
         unsafe_xml = SCENE_XML.replace(
             "</Fixture>",

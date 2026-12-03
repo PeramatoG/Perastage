@@ -19,6 +19,7 @@
 
 #include <string>
 #include <array>
+#include <algorithm>
 #include <sstream>
 #include <cmath>
 #include <vector>
@@ -36,35 +37,121 @@
 // Utility functions for handling 4x3 transformation matrices
 namespace MatrixUtils {
 
-    inline std::array<float, 3> ExtractScale(const Matrix& m)
-    {
-        auto norm = [](const std::array<float, 3>& v) {
-            return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        };
-        return {norm(m.u), norm(m.v), norm(m.w)};
+    namespace detail {
+        using Direction = std::array<double, 3>;
+
+        inline double Dot(const Direction& a, const Direction& b)
+        {
+            return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        }
+
+        inline Direction Cross(const Direction& a, const Direction& b)
+        {
+            return {a[1] * b[2] - a[2] * b[1],
+                    a[2] * b[0] - a[0] * b[2],
+                    a[0] * b[1] - a[1] * b[0]};
+        }
+
+        inline double Length(const Direction& axis)
+        {
+            return std::hypot(axis[0], axis[1], axis[2]);
+        }
+
+        inline Direction Normalize(Direction axis)
+        {
+            const double length = Length(axis);
+            if (length == 0.0 || !std::isfinite(length))
+                return {};
+            for (double& value : axis)
+                value /= length;
+            return axis;
+        }
+
+        inline Direction UnitDirection(const std::array<float, 3>& axis)
+        {
+            return Normalize({axis[0], axis[1], axis[2]});
+        }
+
+        inline std::array<float, 3> ToFloat(const Direction& axis)
+        {
+            return {static_cast<float>(axis[0]), static_cast<float>(axis[1]),
+                    static_cast<float>(axis[2])};
+        }
+
+        inline double WrapDegrees(double degrees)
+        {
+            const double wrapped = std::remainder(degrees, 360.0);
+            if (wrapped == 180.0)
+                return -180.0;
+            return wrapped == 0.0 ? 0.0 : wrapped;
+        }
     }
 
-    inline Matrix ApplyRotationPreservingScale(const Matrix& source,
-                                               const Matrix& rotation,
-                                               const std::array<float, 3>& translation)
+    inline std::array<float, 3> ExtractScale(const Matrix& m)
     {
-        Matrix out = rotation;
-        const auto scales = ExtractScale(source);
+        const auto length = [](const std::array<float, 3>& axis) {
+            return static_cast<float>(detail::Length({axis[0], axis[1], axis[2]}));
+        };
+        return {length(m.u), length(m.v), length(m.w)};
+    }
 
-        for (int i = 0; i < 3; ++i) {
-            out.u[i] *= scales[0];
-            out.v[i] *= scales[1];
-            out.w[i] *= scales[2];
+    inline bool HasFiniteBasis(const Matrix& m)
+    {
+        const auto finite = [](const auto& axis) {
+            return std::all_of(axis.begin(), axis.end(),
+                               [](float value) { return std::isfinite(value); });
+        };
+        return finite(m.u) && finite(m.v) && finite(m.w);
+    }
+
+    // Extract the proper orthonormal frame using X, then Y. Reflection and
+    // shear remain in the residual, not in this frame.
+    inline Matrix ExtractOrientation(const Matrix& m)
+    {
+        if (!HasFiniteBasis(m))
+            return {};
+        auto x = detail::UnitDirection(m.u);
+        const auto y = detail::UnitDirection(m.v);
+        const auto z = detail::UnitDirection(m.w);
+        constexpr double parallelTolerance = 1e-12;
+        if (detail::Length(x) == 0.0) {
+            const auto yzNormal = detail::Cross(y, z);
+            if (detail::Length(yzNormal) > parallelTolerance) {
+                x = detail::Normalize(yzNormal);
+            } else {
+                const auto& surviving = detail::Length(y) > 0.0 ? y : z;
+                if (detail::Length(surviving) == 0.0)
+                    return {};
+                // A zero X column has no direction. Choose a stable
+                // perpendicular from the surviving column.
+                detail::Direction seed = std::abs(surviving[0]) < 0.9
+                                             ? detail::Direction{1, 0, 0}
+                                             : detail::Direction{0, 1, 0};
+                const double projection = detail::Dot(seed, surviving);
+                for (int i = 0; i < 3; ++i)
+                    seed[i] -= projection * surviving[i];
+                x = detail::Normalize(seed);
+            }
         }
-        out.o = translation;
-        return out;
+
+        auto normal = detail::Cross(x, y);
+        if (detail::Length(normal) <= parallelTolerance) {
+            normal = detail::Cross(detail::Cross(x, z), x);
+            if (detail::Length(normal) <= parallelTolerance) {
+                const detail::Direction seed = std::abs(x[2]) < 0.9
+                                                   ? detail::Direction{0, 0, 1}
+                                                   : detail::Direction{0, 1, 0};
+                normal = detail::Cross(detail::Cross(x, seed), x);
+            }
+        }
+        normal = detail::Normalize(normal);
+        return {detail::ToFloat(x), detail::ToFloat(detail::Cross(normal, x)),
+                detail::ToFloat(normal), {}};
     }
 
     // Parse a matrix string which can be either the MVR 4x3 format
-    // "{a,b,c}{d,e,f}{g,h,i}{j,k,l}" or the GDTF 4x4 format
-    // "{a,b,c,d}{e,f,g,h}{i,j,k,l}{m,n,o,p}". Both are stored row-major
-    // in the files but mathematically defined as column-major. The last
-    // row of the 4x4 representation is usually "0 0 0 1" and is ignored.
+    // MVR stores the three basis columns and origin as four triples.
+    // GDTF stores four rows; the fourth column holds the translation.
     inline bool ParseMatrix(const std::string& text, Matrix& outMatrix)
     {
         std::string cleaned;
@@ -105,54 +192,41 @@ namespace MatrixUtils {
         return false;
     }
 
-    // Convert rotation part of matrix to Euler angles (degrees, yaw/pitch/roll)
-    inline std::array<float, 3> MatrixToEuler(const Matrix& m)
+    // Active, right-handed Rz(yaw) * Ry(pitch) * Rx(roll), stored as columns.
+    // Angles are in degrees and ordered yaw (Z), pitch (Y), roll (X).
+    inline Matrix EulerToMatrix(double yawDeg, double pitchDeg, double rollDeg)
     {
-        float r00 = m.u[0];
-        float r01 = m.u[1];
-        float r02 = m.u[2];
-        float r10 = m.v[0];
-        float r11 = m.v[1];
-        float r12 = m.v[2];
-        float r20 = m.w[0];
-        float r21 = m.w[1];
-        float r22 = m.w[2];
+        if (!std::isfinite(yawDeg) || !std::isfinite(pitchDeg) ||
+            !std::isfinite(rollDeg))
+            return {};
+        constexpr double toRad = M_PI / 180.0;
+        const double yaw = detail::WrapDegrees(yawDeg) * toRad;
+        const double pitch = detail::WrapDegrees(pitchDeg) * toRad;
+        const double roll = detail::WrapDegrees(rollDeg) * toRad;
+        const double cy = std::cos(yaw), sy = std::sin(yaw);
+        const double cp = std::cos(pitch), sp = std::sin(pitch);
+        const double cr = std::cos(roll), sr = std::sin(roll);
 
-        float pitch = std::atan2(-r20, std::sqrt(r00 * r00 + r10 * r10));
-        float yaw, roll;
-        if (std::abs(std::cos(pitch)) > 1e-6f) {
-            yaw = std::atan2(r10, r00);
-            roll = std::atan2(r21, r22);
-        }
-        else {
-            yaw = 0.0f;
-            roll = std::atan2(-r01, r11);
-        }
-
-        const float toDeg = 180.0f / static_cast<float>(M_PI);
-        return { yaw * toDeg, pitch * toDeg, roll * toDeg };
+        return {detail::ToFloat({cy * cp, sy * cp, -sp}),
+                detail::ToFloat({cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr}),
+                detail::ToFloat({cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr}),
+                {}};
     }
 
-    // Build a rotation matrix from Euler angles in degrees (yaw/pitch/roll)
-    inline Matrix EulerToMatrix(float yawDeg, float pitchDeg, float rollDeg)
+    inline std::array<double, 3> MatrixToEuler(const Matrix& m)
     {
-        const float toRad = static_cast<float>(M_PI) / 180.0f;
-        float yaw = yawDeg * toRad;
-        float pitch = pitchDeg * toRad;
-        float roll = rollDeg * toRad;
-
-        float cy = std::cos(yaw);
-        float sy = std::sin(yaw);
-        float cp = std::cos(pitch);
-        float sp = std::sin(pitch);
-        float cr = std::cos(roll);
-        float sr = std::sin(roll);
-
-        Matrix m;
-        m.u = std::array<float, 3>{ cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr };
-        m.v = std::array<float, 3>{ sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr };
-        m.w = std::array<float, 3>{ -sp,     cp * sr,                 cp * cr                 };
-        return m;
+        const Matrix r = ExtractOrientation(m);
+        const double horizontal = std::hypot(static_cast<double>(r.u[0]), r.u[1]);
+        const double pitch = std::atan2(-static_cast<double>(r.u[2]), horizontal);
+        // Keep yaw zero at either gimbal pole; retain the combined roll.
+        constexpr double singularTolerance = 1e-8;
+        const bool singular = horizontal <= singularTolerance;
+        const double yaw = singular ? 0.0 : std::atan2(static_cast<double>(r.u[1]), r.u[0]);
+        const double roll = singular ? std::atan2(-static_cast<double>(r.w[1]), r.v[1])
+                                     : std::atan2(static_cast<double>(r.v[2]), r.w[2]);
+        constexpr double toDeg = 180.0 / M_PI;
+        return {detail::WrapDegrees(yaw * toDeg), pitch == 0.0 ? 0.0 : pitch * toDeg,
+                detail::WrapDegrees(roll * toDeg)};
     }
 
     // Convert matrix to the MVR 4x3 string representation
@@ -183,6 +257,35 @@ namespace MatrixUtils {
             r.o[i] = a.u[i] * b.o[0] + a.v[i] * b.o[1] + a.w[i] * b.o[2] + a.o[i];
         }
         return r;
+    }
+
+    inline Matrix TransposeOrientation(const Matrix& r)
+    {
+        return {{r.u[0], r.v[0], r.w[0]}, {r.u[1], r.v[1], r.w[1]},
+                {r.u[2], r.v[2], r.w[2]}, {}};
+    }
+
+    // Left rotation of the full affine basis preserves scale, shear and reflection.
+    // Translation stays fixed; pivot operations update it separately.
+    inline Matrix RotateBasis(const Matrix& source, const Matrix& rotation)
+    {
+        if (!HasFiniteBasis(source) || !HasFiniteBasis(rotation))
+            return source;
+        const Matrix basis{source.u, source.v, source.w, {}};
+        Matrix result = Multiply(rotation, basis);
+        if (!HasFiniteBasis(result))
+            return source;
+        result.o = source.o;
+        return result;
+    }
+
+    // Replace orientation R by rotation Q while retaining the residual R^T * A.
+    inline Matrix ReplaceOrientation(const Matrix& source, const Matrix& rotation)
+    {
+        const Matrix current = ExtractOrientation(source);
+        if (current.u == rotation.u && current.v == rotation.v && current.w == rotation.w)
+            return source;
+        return RotateBasis(source, Multiply(rotation, TransposeOrientation(current)));
     }
 
 } // namespace MatrixUtils

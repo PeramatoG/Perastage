@@ -215,6 +215,20 @@ void CheckTransforms(wxWindow *parent) {
   const auto invalid = gui::ReadTableTransform<Column>(
       *table, 0, authored, Units::DistanceUnitSystem::Metric, static_cast<int>(Column::Roll));
   assert(!gui::TableTransformChanged(invalid, authored));
+
+  table->SetValue(wxVariant("36.1"), 0, static_cast<unsigned>(Column::Roll));
+  const auto rounded = gui::ReadTableTransform<Column>(
+      *table, 0, authored, Units::DistanceUnitSystem::Metric, static_cast<int>(Column::Roll));
+  assert(!gui::TableTransformChanged(rounded, authored));
+  table->SetValue(wxVariant("90"), 0, static_cast<unsigned>(Column::Roll));
+  const auto rotated = gui::ReadTableTransform<Column>(
+      *table, 0, authored, Units::DistanceUnitSystem::Metric, static_cast<int>(Column::Roll));
+  const auto angles = MatrixUtils::MatrixToEuler(rotated);
+  assert(rotated.o == authored.o);
+  assert(std::abs(angles[0] - 45.123) < 1e-5);
+  assert(std::abs(angles[1] - 10.125) < 1e-5);
+  assert(std::abs(angles[2] - 90.0) < 1e-5);
+  assert(gui::FormatTableAngle(-0.02) == gui::FormatTableAngle(0.0));
 }
 
 void CheckSchemaColumns(wxWindow *parent) {

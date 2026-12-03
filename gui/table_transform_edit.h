@@ -10,6 +10,10 @@
 #include <wx/dataview.h>
 
 namespace gui {
+inline wxString FormatTableAngle(double degrees) {
+  return wxString::Format("%.1f", std::abs(degrees) < 0.05 ? 0.0 : degrees);
+}
+
 template <class Column>
 Matrix ReadTableTransform(const wxDataViewListCtrl &table, unsigned row,
                           const Matrix &original, Units::DistanceUnitSystem units,
@@ -50,16 +54,15 @@ Matrix ReadTableTransform(const wxDataViewListCtrl &table, unsigned row,
       if (text.EndsWith(degree)) text.RemoveLast();
       double parsed;
       if (text.ToDouble(&parsed) && valid(parsed) &&
-          wxString::Format("%.1f", parsed) != wxString::Format("%.1f", euler[axis])) {
-        euler[axis] = static_cast<float>(parsed);
+          FormatTableAngle(parsed) != FormatTableAngle(euler[axis])) {
+        euler[axis] = parsed;
         rotationChanged = true;
       }
     }
   }
   if (rotationChanged)
-    return MatrixUtils::ApplyRotationPreservingScale(
-        original, MatrixUtils::EulerToMatrix(euler[0], euler[1], euler[2]),
-        {result.o[0], result.o[1], result.o[2]});
+    result = MatrixUtils::ReplaceOrientation(
+        result, MatrixUtils::EulerToMatrix(euler[0], euler[1], euler[2]));
   return result;
 }
 

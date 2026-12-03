@@ -145,7 +145,7 @@ rot y ++ 45 -l
 rot z ++ 30 --group --local
 ```
 
-Raummodifikatoren betreffen inkrementelle Vorgänge (`++` und `--`). Absolute Positionen setzen weiterhin Weltkoordinaten; absolute Rotationen behalten das bisherige Euler-Verhalten. Die Schaltfläche **Local Axes** bleibt gesetzt und betrifft nur Ansichtstransformationen. Verlauf und Skripte bleiben deterministisch und übernehmen diesen Zustand nicht.
+Raummodifikatoren gelten für inkrementelle Vorgänge (`++` und `--`). Absolute Positionen verwenden Weltkoordinaten. Absolute Drehungen bearbeiten Welt-Eulerwinkel in Grad mit der Reihenfolge Rz × Ry × Rx. X ist Rollen, Y ist Nicken und Z ist Gieren. Positive Winkel folgen der Rechte-Hand-Regel. Eine Drehung um +90° um Z richtet +X nach +Y aus. Bestehende Projekte behalten ihre räumliche Ausrichtung. Angezeigte Winkel können sich ändern und Skripte mit früheren Drehwerten müssen möglicherweise angepasst werden. Die Schaltfläche **Local Axes** bleibt gesetzt und wirkt nur im Ansichtsfenster. Befehlsverlauf und Skripte funktionieren unabhängig von dieser Einstellung.
 
 <!-- PERASTAGE_CONSOLE_HELP_END -->
 

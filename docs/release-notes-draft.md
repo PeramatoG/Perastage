@@ -1,5 +1,10 @@
 # Perastage 1.8.0
 
+- Scene rotation values now follow a consistent right-hand rule in tables,
+  exports, properties and commands. Existing projects keep their physical
+  orientation and MVR/GDTF interoperability. Displayed angles can change, and
+  scripts using earlier rotation values may need updating.
+
 - When a normal project save fails, Perastage attempts to preserve the current
   scene and layouts in a separate recovery project and reports its location.
   Fixed project saves blocked by recoverable GroupObject layer mismatches and
