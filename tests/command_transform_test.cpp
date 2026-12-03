@@ -342,8 +342,8 @@ int main() {
       groupedScene.fixtures[groupedFixture.uuid].transform.o;
   const float relativeX = beforeDefaultPivot[0] - defaultPivot[0];
   const float relativeY = beforeDefaultPivot[1] - defaultPivot[1];
-  assert(Near(afterDefaultPivot[0], defaultPivot[0] + relativeY));
-  assert(Near(afterDefaultPivot[1], defaultPivot[1] - relativeX));
+  assert(Near(afterDefaultPivot[0], defaultPivot[0] - relativeY));
+  assert(Near(afterDefaultPivot[1], defaultPivot[1] + relativeX));
 
   transform::Command groupedMultiRotation;
   groupedMultiRotation.kind = transform::Kind::Rotation;

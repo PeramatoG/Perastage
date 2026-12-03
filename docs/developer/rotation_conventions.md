@@ -17,8 +17,10 @@ requires no persistence migration. It leaves source precision, group
 ownership, symbols and geometry instances under the existing MVR contracts.
 [MVR 1.6 matrix definition](https://gdtf-development.com/help/developers/mvr_1_6/file-format-definition/index.html)
 
-GDTF Position matrices are four rows, with the origin in the fourth column.
-The GDTF geometry loader keeps its own hierarchy and unit conversions. The
+GDTF Position matrices are four rows, with the origin in metres in the fourth
+column. The 3D viewer converts scene millimeters to metres and applies GDTF
+geometry translations directly. Magnet converts GDTF translations to scene
+millimeters before composing them with the MVR instance transform. The
 direction and range of physical DMX Pan and Tilt channels, fixture model axes,
 mesh import and symbol offsets belong to their existing format-specific paths.
 [GDTF 1.2 file format](https://gdtf-development.com/help/developers/gdtf_1_2/file-format-definition/index.html) · [GDTF positioning and orientation](https://gdtf-development.com/help/users/gdtf_howto/position_orientation/index.html)
@@ -78,7 +80,9 @@ A legacy combined Roll/Pitch/Yaw of 30°/45°/60° now reads approximately
 24.60°/−47.66°/−58.33°. Reopen and inspect the original scene to update an
 external absolute preset. Independently review relative deltas in scripts.
 The Command API, OSC and MCP retain their argument types, property IDs, and
-endpoint names.
+endpoint names. The JSON schema versions still identify the same envelope,
+argument units, and axis mappings. The physical sign correction is an
+application behavior change within those contracts.
 
 The data tables, property queries and CSV use the canonical angles. Generic
 CSV export still uses formatted table values, including one decimal place on
