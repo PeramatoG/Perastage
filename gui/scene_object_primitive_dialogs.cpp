@@ -60,12 +60,18 @@ double DisplayDistanceToMillimeters(double displayValue,
   return UiUnitUtils::DistanceDisplayToMillimeters(displayValue, unitSystem);
 }
 
+double NormalizeDisplayZero(double value) {
+  return std::abs(value) < 0.005 ? 0.0 : value;
+}
+
 // A spin control may return the rounded or clamped display value on OK.
 double ReadNumber(const wxSpinCtrlDouble& control, double original) {
   const double current = control.GetValue();
   const double shown = std::clamp(original, control.GetMin(), control.GetMax());
-  return !std::isfinite(current) ||
-                 wxString::Format("%.2f", current) == wxString::Format("%.2f", shown)
+  const auto display = [](double value) {
+    return wxString::Format("%.2f", NormalizeDisplayZero(value));
+  };
+  return !std::isfinite(current) || display(current) == display(shown)
              ? original : current;
 }
 
@@ -127,7 +133,7 @@ wxSpinCtrlDouble *AddNumberRow(wxWindow *parent, wxFlexGridSizer *grid,
   ctrl->SetRange(minValue, maxValue);
   ctrl->SetIncrement(increment);
   ctrl->SetDigits(2);
-  ctrl->SetValue(value);
+  ctrl->SetValue(NormalizeDisplayZero(value));
   grid->Add(ctrl, 1, wxEXPAND);
   return ctrl;
 }
@@ -143,7 +149,8 @@ wxSpinCtrlDouble *AddSignedDistanceRow(wxWindow *parent, wxFlexGridSizer *grid,
                  MillimetersToDisplayDistance(1000000.0, unitSystem));
   ctrl->SetIncrement(0.1);
   ctrl->SetDigits(2);
-  ctrl->SetValue(MillimetersToDisplayDistance(millimeters, unitSystem));
+  ctrl->SetValue(NormalizeDisplayZero(
+      MillimetersToDisplayDistance(millimeters, unitSystem)));
   grid->Add(ctrl, 1, wxEXPAND);
   return ctrl;
 }
