@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 00:07+0100\n"
+"POT-Creation-Date: 2026-12-04 00:11+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1075,8 +1075,8 @@ msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
 #: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:539
-#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:1007
-#: gui/mainwindow_menu.cpp:1030
+#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:1012
+#: gui/mainwindow_menu.cpp:1035
 msgid "Select GDTF file"
 msgstr "选择 GDTF 文件"
 
@@ -1091,7 +1091,7 @@ msgid "DMX Mode"
 msgstr "DMX 模式"
 
 #: gui/dictionaryeditdialog.cpp:1556 gui/dictionaryeditdialog.cpp:2307
-#: gui/mainwindow_menu.cpp:1063 gui/mainwindow_menu.cpp:1082
+#: gui/mainwindow_menu.cpp:1068 gui/mainwindow_menu.cpp:1087
 #: gui/mainwindow_truss_replace.cpp:116
 msgid "Select Truss file"
 msgstr "选择桁架文件"
@@ -1710,7 +1710,7 @@ msgstr "无效的数值"
 #: gui/mainwindow_io.cpp:564 gui/mainwindow_io.cpp:699
 #: gui/mainwindow_io.cpp:709 gui/mainwindow_io.cpp:759
 #: gui/mainwindow_io.cpp:845 gui/mainwindow_io.cpp:886
-#: gui/mainwindow_io.cpp:904 gui/mainwindow_menu.cpp:1109
+#: gui/mainwindow_io.cpp:904 gui/mainwindow_menu.cpp:1114
 #: gui/project_save_ui.cpp:55 gui/ridertextdialog.cpp:218
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
@@ -4594,15 +4594,15 @@ msgstr "所有位置"
 msgid "Select hang position(s) to distribute hoist weights."
 msgstr "选择悬挂位置以分配提升重量。"
 
-#: gui/mainwindow_menu.cpp:628
+#: gui/mainwindow_menu.cpp:633
 msgid "exiting"
 msgstr "退出"
 
-#: gui/mainwindow_menu.cpp:628
+#: gui/mainwindow_menu.cpp:633
 msgid "Exit"
 msgstr "退出"
 
-#: gui/mainwindow_menu.cpp:725
+#: gui/mainwindow_menu.cpp:730
 #, c-format
 msgid ""
 "Could not create the logs folder.\n"
@@ -4613,12 +4613,12 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:727 gui/mainwindow_menu.cpp:745
-#: gui/mainwindow_menu.cpp:761 gui/mainwindow_menu.cpp:770
+#: gui/mainwindow_menu.cpp:732 gui/mainwindow_menu.cpp:750
+#: gui/mainwindow_menu.cpp:766 gui/mainwindow_menu.cpp:775
 msgid "Perastage Diagnostics"
 msgstr "后期诊断"
 
-#: gui/mainwindow_menu.cpp:743
+#: gui/mainwindow_menu.cpp:748
 #, c-format
 msgid ""
 "Could not open the logs folder.\n"
@@ -4629,7 +4629,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:759
+#: gui/mainwindow_menu.cpp:764
 #, c-format
 msgid ""
 "Could not export the diagnostic report.\n"
@@ -4640,7 +4640,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:768
+#: gui/mainwindow_menu.cpp:773
 #, c-format
 msgid ""
 "Diagnostic report exported successfully.\n"
@@ -4651,11 +4651,11 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:789 gui/update/update_notification_dialog.cpp:30
+#: gui/mainwindow_menu.cpp:794 gui/update/update_notification_dialog.cpp:30
 msgid "Perastage Updates"
 msgstr "后期更新"
 
-#: gui/mainwindow_menu.cpp:791
+#: gui/mainwindow_menu.cpp:796
 msgid ""
 "Could not check for updates.\n"
 "\n"
@@ -4663,11 +4663,11 @@ msgstr ""
 "无法检查更新。\n"
 "\n"
 
-#: gui/mainwindow_menu.cpp:794
+#: gui/mainwindow_menu.cpp:799
 msgid "Please verify your network connection and try again."
 msgstr "请验证您的网络连接并重试。"
 
-#: gui/mainwindow_menu.cpp:803
+#: gui/mainwindow_menu.cpp:808
 #, c-format
 msgid ""
 "Current version: %s\n"
@@ -4678,17 +4678,17 @@ msgstr ""
 "最新版本：%s\n"
 "\n"
 
-#: gui/mainwindow_menu.cpp:807
+#: gui/mainwindow_menu.cpp:812
 msgid "You are up to date."
 msgstr "你是最新的。"
 
-#: gui/mainwindow_menu.cpp:1107 gui/mainwindow_truss_replace.cpp:158
+#: gui/mainwindow_menu.cpp:1112 gui/mainwindow_truss_replace.cpp:158
 msgid ""
 "Unsupported or unreadable truss file. Supported formats are GDTF, GTruss, "
 "GLB, and 3DS."
 msgstr "桁架文件不受支持或不可读。支持的格式有 GDTF、GTruss、GLB 和 3DS。"
 
-#: gui/mainwindow_menu.cpp:1280 gui/mainwindow_menu.cpp:1302
+#: gui/mainwindow_menu.cpp:1285 gui/mainwindow_menu.cpp:1307
 msgid "Select Object file"
 msgstr "选择对象文件"
 
@@ -7279,21 +7279,21 @@ msgstr "导入 Rider 失败。"
 msgid "CSV exported successfully."
 msgstr "CSV 导出成功。"
 
-#: gui/tools/fixture_category_assignment_tool.cpp:99
+#: gui/tools/fixture_category_assignment_tool.cpp:100
 msgid "Select at least one fixture first."
 msgstr "首先选择至少一个灯具。"
 
-#: gui/tools/fixture_category_assignment_tool.cpp:100
-#: gui/tools/fixture_category_assignment_tool.cpp:169
-#: gui/tools/fixture_category_assignment_tool.cpp:181
+#: gui/tools/fixture_category_assignment_tool.cpp:101
+#: gui/tools/fixture_category_assignment_tool.cpp:162
+#: gui/tools/fixture_category_assignment_tool.cpp:182
 msgid "Auto-assign fixture categories"
 msgstr "自动分配灯具类别"
 
-#: gui/tools/fixture_category_assignment_tool.cpp:168
+#: gui/tools/fixture_category_assignment_tool.cpp:161
 msgid "Selected fixtures are already up to date."
 msgstr "选定的待下载灯具类型"
 
-#: gui/tools/fixture_category_assignment_tool.cpp:179
+#: gui/tools/fixture_category_assignment_tool.cpp:180
 #, c-format
 msgid "Auto-assigned categories to %zu fixture(s). Unknown: %zu."
 msgstr "Auto-assigned categories to %zu fixture(s). Unknown: %zu."

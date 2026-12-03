@@ -1,3 +1,4 @@
+#include "scene_navigator_actions.h"
 #include "tools/fixture_category_assignment_tool.h"
 #include "filesystem_path_utils.h"
 
@@ -103,17 +104,20 @@ void RunFixtureCategoryAssignment(MainWindow &window) {
   }
 
   auto &scene = cfg.GetScene();
-  bool changed = false;
-  bool undoPushed = false;
-  std::set<std::pair<std::string, std::string>> updatedTypeCategories;
-  std::size_t updatedCount = 0;
+  struct CategoryEdit {
+    std::string category;
+    std::string reason;
+  };
+  using namespace perastage::scene_identity;
+  std::vector<ObjectReference> targets;
+  std::vector<CategoryEdit> edits;
   std::size_t unknownCount = 0;
   for (const std::string &uuid : selectedUuids) {
     auto it = scene.fixtures.find(uuid);
     if (it == scene.fixtures.end())
       continue;
 
-    Fixture &fixture = it->second;
+    const Fixture &fixture = it->second;
     const std::string preferredName =
         fixture.typeName.empty() ? fixture.instanceName : fixture.typeName;
     auto inferred = GdtfFixtureCategory::InferFromName(preferredName);
@@ -149,35 +153,32 @@ void RunFixtureCategoryAssignment(MainWindow &window) {
       continue;
     }
 
-    if (!undoPushed) {
-      cfg.PushUndoState("auto assign fixture categories");
-      undoPushed = true;
-    }
-    fixture.category = inferredCategory;
-    fixture.categorySource = GdtfFixtureCategory::kAutoFallbackSource;
-    fixture.categorySourceReason = inferred.reason;
-    if (!fixture.typeName.empty() &&
-        inferredCategory != GdtfFixtureCategory::kUnknown) {
-      updatedTypeCategories.insert({fixture.typeName, inferredCategory});
-    }
-    ++updatedCount;
-    changed = true;
+    targets.push_back({ObjectKind::Fixture, uuid});
+    edits.push_back({std::move(inferredCategory), std::move(inferred.reason)});
   }
 
-  if (!changed) {
+  if (edits.empty()) {
     wxMessageBox(_("Selected fixtures are already up to date."),
                  _("Auto-assign fixture categories"), wxOK | wxICON_INFORMATION,
                  &window);
     return;
   }
 
-  (void)updatedTypeCategories;
+  if (!gui::organization::CheckTargetsEditable(window, cfg, targets, false))
+    return;
+  cfg.PushUndoState("auto assign fixture categories");
+  for (std::size_t i = 0; i < targets.size(); ++i) {
+    auto &fixture = scene.fixtures.at(targets[i].uuid);
+    fixture.category = std::move(edits[i].category);
+    fixture.categorySource = GdtfFixtureCategory::kAutoFallbackSource;
+    fixture.categorySourceReason = std::move(edits[i].reason);
+  }
 
   window.RefreshAfterToolSceneUpdate();
 
   wxMessageBox(wxString::Format(
                    _("Auto-assigned categories to %zu fixture(s). Unknown: %zu."),
-                   updatedCount, unknownCount),
+                   edits.size(), unknownCount),
                _("Auto-assign fixture categories"), wxOK | wxICON_INFORMATION,
                &window);
 }
