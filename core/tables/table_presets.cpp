@@ -58,7 +58,7 @@ constexpr auto objectGeometry = std::array{
     transform[4], transform[5]};
 constexpr auto objectOrganization = std::array{"object.name"sv, "layer.name"sv,
                                                  "class.reference"sv, "group.reference"sv};
-constexpr auto layersEssential = std::array{"layer.visible"sv, "layer.name"sv};
+constexpr auto layersEssential = std::array{"layer.visible"sv, "layer.editable"sv, "layer.name"sv};
 
 constexpr FactoryPreset fixtures[] = {
     {"essential", TableLabel("Essential"), fixtureEssential},

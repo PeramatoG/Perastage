@@ -1,0 +1,87 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
+#pragma once
+
+#include "outline_icon.h"
+
+#include <wx/dataview.h>
+#include <wx/dc.h>
+#include <utility>
+
+namespace gui {
+
+inline wxColour MutedAccessColour(const wxColour &foreground, const wxColour &background) {
+  const auto blend = [](auto fg, auto bg) { return (fg * 7 + bg * 3) / 10; };
+  return wxColour(blend(foreground.Red(), background.Red()),
+                  blend(foreground.Green(), background.Green()),
+                  blend(foreground.Blue(), background.Blue()));
+}
+
+class AccessToggleRenderer final : public wxDataViewCustomRenderer {
+public:
+  AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel)
+      : wxDataViewCustomRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER),
+        editability_(editability), onLabel_(std::move(onLabel)), offLabel_(std::move(offLabel)) {}
+
+  bool SetValue(const wxVariant &value) override {
+    if (value.GetType() != "bool")
+      return false;
+    enabled_ = value.GetBool();
+    return true;
+  }
+
+  bool GetValue(wxVariant &value) const override {
+    value = wxVariant(enabled_);
+    return true;
+  }
+
+  wxSize GetSize() const override {
+    auto *column = GetOwner();
+    auto *view = column ? column->GetOwner() : nullptr;
+    return view ? view->FromDIP(wxSize(20, 20)) : wxSize(20, 20);
+  }
+
+  bool Render(wxRect rect, wxDC *dc, int state) override {
+    auto *view = GetOwner()->GetOwner();
+    const bool selected = (state & wxDATAVIEW_CELL_SELECTED) != 0;
+    const auto foreground = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT)
+                                     : view->GetForegroundColour();
+    const auto background = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
+                                     : view->GetBackgroundColour();
+    const auto color = enabled_ ? foreground : MutedAccessColour(foreground, background);
+    const char *icon = editability_ ? (enabled_ ? "lock-open" : "lock")
+                                    : (enabled_ ? "eye" : "eye-off");
+    const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
+                            .GetBitmapFor(view);
+    if (!bitmap.IsOk())
+      return false;
+    const auto size = bitmap.GetLogicalSize();
+    wxDCClipper clip(*dc, rect);
+    dc->DrawBitmap(bitmap, rect.x + (rect.width - size.x) / 2,
+                   rect.y + (rect.height - size.y) / 2, true);
+    return true;
+  }
+
+  bool ActivateCell(const wxRect &, wxDataViewModel *model, const wxDataViewItem &item,
+                    unsigned int column, const wxMouseEvent *) override {
+    if (!item.IsOk() || !model->IsEnabled(item, column))
+      return false;
+    wxVariant current;
+    model->GetValue(current, item, column);
+    return current.GetType() == "bool" &&
+           model->ChangeValue(wxVariant(!current.GetBool()), item, column);
+  }
+
+#if wxUSE_ACCESSIBILITY
+  wxString GetAccessibleDescription() const override {
+    return enabled_ ? onLabel_ : offLabel_;
+  }
+#endif
+
+private:
+  bool editability_;
+  wxString onLabel_;
+  wxString offLabel_;
+  bool enabled_ = true;
+};
+
+} // namespace gui

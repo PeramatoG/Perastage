@@ -2649,8 +2649,9 @@ magnet_snap::SnapSettings Viewer3DPanel::BuildActiveMagnetSettings(
   settings.fixtureTargetCache = &m_fixtureMagnetTargets;
     const auto &config = ConfigManager::Get();
     settings.renderRevision = config.GetRenderRevision();
-    settings.canAttachTo = [&access = config.GetSceneAccessIndex()](
-        MvrNodeType type, const std::string &uuid) { return access.CanAttachTo(type, uuid); };
+    if (config.HasSceneAccessFilters())
+        settings.canAttachTo = [&access = config.GetSceneAccessIndex()](
+            MvrNodeType type, const std::string &uuid) { return access.CanAttachTo(type, uuid); };
     settings.thresholdMm = source.type == magnet_snap::ObjectType::Fixture
                                ? magnet_snap::kDefaultSnapDistanceMm * 2.0f
                                : magnet_snap::kDefaultSnapDistanceMm;
@@ -2738,24 +2739,34 @@ bool Viewer3DPanel::ApplySelectionDragDelta(
         dxMm != 0.0f || dyMm != 0.0f || dzMm != 0.0f;
     if (!hasTranslation && !realign)
         return false;
-    if (hasTranslation && !m_selectionDragSession.IsUndoPushed()) {
-        cfg.PushUndoState("move selection");
-        m_selectionDragSession.MarkUndoPushed();
-    }
-
-    const auto previousSnap = RestorePendingMagnetSnapPreview();
     auto policy = selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
     if (m_continuousPlacementSession.IsBatchActive())
         policy = scene_grouping::InteractiveTransformPolicy{false, false, false,
                                                              false};
-    const auto revision = cfg.GetRenderRevision();
-    if (m_activeTransformTargets.empty() || m_activeTransformRevision != revision) {
+    const auto resolveTargets = [&] {
         const auto &dragSelection = m_selectionDragSession.Selection();
         const scene_grouping::ObjectSelection selection{
             .fixtures = dragSelection.fixtures, .trusses = dragSelection.trusses,
             .supports = dragSelection.supports, .sceneObjects = dragSelection.sceneObjects};
-        m_activeTransformTargets = scene_grouping::BuildInteractiveTransformTargets(
-            cfg.GetScene(), selection, policy);
+        return scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(), selection, policy);
+    };
+    if (cfg.HasSceneAccessFilters()) {
+        const auto &access = cfg.GetSceneAccessIndex();
+      const bool cached = m_activeTransformRevision == cfg.GetRenderRevision() &&
+                          !m_activeTransformTargets.empty();
+        if (access.HasRestrictions() &&
+            (cached ? access.ValidateTransform(m_activeTransformTargets, true)
+                    : access.ValidateTransform(resolveTargets(), true)))
+        return false;
+    }
+    if (hasTranslation && !m_selectionDragSession.IsUndoPushed()) {
+        cfg.PushUndoState("move selection");
+        m_selectionDragSession.MarkUndoPushed();
+    }
+    const auto previousSnap = RestorePendingMagnetSnapPreview();
+    const auto revision = cfg.GetRenderRevision();
+    if (m_activeTransformTargets.empty() || m_activeTransformRevision != revision) {
+        m_activeTransformTargets = resolveTargets();
         m_activeTransformRevision = revision;
     }
     if (hasTranslation) {

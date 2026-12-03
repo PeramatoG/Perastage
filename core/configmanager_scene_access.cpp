@@ -17,6 +17,10 @@ access::DecodedMetadata ReadFlags(const ConfigManager &config) {
 }
 } // namespace
 
+bool ConfigManager::HasSceneAccessFilters() const {
+  return layerVisibilityState.HasHiddenLayers() || HasKey(access::kProjectAccessKey);
+}
+
 access::Flags ConfigManager::GetSceneAccessFlags() const {
   return ReadFlags(*this).flags;
 }

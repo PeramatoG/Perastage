@@ -175,6 +175,7 @@ private:
 class LayerVisibilityState {
 public:
   std::unordered_set<std::string> GetHiddenLayers() const;
+  bool HasHiddenLayers() const { return !hiddenLayers.empty(); }
   void SetHiddenLayers(const std::unordered_set<std::string> &layers);
   bool IsLayerVisible(const std::string &layer) const;
 

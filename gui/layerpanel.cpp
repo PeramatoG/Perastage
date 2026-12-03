@@ -19,6 +19,8 @@
 #include "dataview_item_identity.h"
 #include "layer_identity.h"
 #include "layerpanel.h"
+#include "access_toggle_renderer.h"
+#include "colorstore.h"
 #include "scene_table_columns.h"
 #include "table_native_presentation.h"
 #include "table_presentation_controls.h"
@@ -44,6 +46,7 @@ LayerPanel* LayerPanel::s_instance = nullptr;
 
 namespace {
 using LayerColumn = LayerTableColumns::Column;
+namespace access = perastage::scene_access;
 
 // Converts a layer column to its stable model index.
 constexpr int ColumnIndex(LayerColumn column) {
@@ -89,8 +92,13 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     : wxPanel(parent, wxID_ANY), configManager(config ? config : &GetDefaultGuiConfigServices().LegacyConfigManager())
 {
     list = new wxDataViewListCtrl(this, wxID_ANY);
+    store = new ColorfulDataViewListStore();
+    list->AssociateModel(store);
+    store->DecRef();
     constexpr auto schema = perastage::tables::Id::Layers;
     gui::scene_tables::AppendColumns(*list, schema, gui::scene_tables::Labels(schema), configurable);
+    if (!configurable)
+        ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Editable))->SetHidden(true);
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
     if (configurable)
         gui::scene_tables::AddTablePresentationControls(
@@ -131,6 +139,7 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     }
 
     list->Bind(wxEVT_DATAVIEW_ITEM_VALUE_CHANGED, &LayerPanel::OnCheck, this);
+    list->Bind(wxEVT_MOTION, &LayerPanel::OnAccessHover, this);
     list->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, &LayerPanel::OnSelect, this);
     list->Bind(wxEVT_DATAVIEW_ITEM_CONTEXT_MENU, &LayerPanel::OnContext, this);
     list->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &LayerPanel::OnRenameLayer, this);
@@ -156,10 +165,10 @@ void LayerPanel::ReloadLayers() {
     return;
   wxEventBlocker selectionBlocker(list, wxEVT_DATAVIEW_SELECTION_CHANGED);
   identityIndex.Clear();
-  list->DeleteAllItems();
+  store->DeleteAllItems();
 
   auto &scene = (*configManager).GetScene();
-  auto hidden = (*configManager).GetHiddenLayers();
+  const auto flags = configManager->GetSceneAccessFlags();
   std::string current = (*configManager).GetCurrentLayer();
   int idx = 0;
   int sel = -1;
@@ -167,7 +176,8 @@ void LayerPanel::ReloadLayers() {
   const auto defaultUuid = layerdomain::DefaultLayerUuid();
 
   auto addRow = [&](const layerdomain::LayerEntry &entry) {
-    const bool vis = hidden.find(entry.uuid) == hidden.end();
+    const access::OrganizationReference scope{access::OrganizationKind::Layer, entry.uuid};
+    const bool vis = !flags.hidden.contains(scope);
     wxVector<wxVariant> cols;
     cols.push_back(wxVariant(vis));
     cols.push_back(wxVariant(wxtext::FromUtf8(entry.name)));
@@ -184,8 +194,9 @@ void LayerPanel::ReloadLayers() {
     dc.SelectObject(wxNullBitmap);
     wxDataViewIconText icon("", bmp);
     cols.push_back(wxVariant(icon));
+    cols.push_back(wxVariant(!flags.locked.contains(scope)));
     const auto key = nextRowKey++;
-    list->AppendItem(cols, key);
+    store->AppendItem(cols, key);
     identityIndex.Add(key, entry.uuid);
     identityIndex.SetModelRow(key, idx);
     if (entry.uuid == current)
@@ -206,7 +217,7 @@ void LayerPanel::ReloadLayers() {
     if (!uuid.empty())
       layerdomain::SetCurrentLayer(*configManager, uuid);
   }
-  UpdateActions();
+  RefreshAccessFlags();
 }
 
 // Returns the stable layer UUID bound to a visible row.
@@ -217,19 +228,68 @@ std::string LayerPanel::LayerUuidForRow(int row) const {
 }
 
 void LayerPanel::RefreshAccessFlags() {
-    const auto hidden = configManager->GetHiddenLayers();
+    const auto flags = configManager->GetSceneAccessFlags();
+    const auto muted = gui::MutedAccessColour(list->GetForegroundColour(),
+                                             list->GetBackgroundColour());
     wxEventBlocker blocker(list, wxEVT_DATAVIEW_ITEM_VALUE_CHANGED);
     for (unsigned row = 0; row < list->GetItemCount(); ++row) {
         const auto uuid = LayerUuidForRow(static_cast<int>(row));
-        if (!uuid.empty())
-            list->SetValue(wxVariant(!hidden.contains(uuid)), row,
-                           ColumnIndex(LayerColumn::Visible));
+        if (uuid.empty())
+            continue;
+        const access::OrganizationReference scope{access::OrganizationKind::Layer, uuid};
+        const bool visible = !flags.hidden.contains(scope);
+        const bool editable = !flags.locked.contains(scope);
+        const auto update = [&](LayerColumn field, bool value) {
+            const auto column = ColumnIndex(field);
+            if (list->GetToggleValue(row, column) != value)
+                list->SetValue(wxVariant(value), row, column);
+        };
+        update(LayerColumn::Visible, visible);
+        update(LayerColumn::Editable, editable);
+        const auto name = ColumnIndex(LayerColumn::Layer);
+        wxDataViewItemAttr attr;
+        store->GetAttrByRow(row, name, attr);
+        if ((!visible || !editable) && (!attr.HasColour() || attr.GetColour() != muted))
+            store->SetCellTextColour(row, name, muted);
+        else if (visible && editable && attr.HasColour())
+            store->ClearCellTextColour(row, name);
     }
+    UpdateActions();
 }
 
-// Applies visibility checkbox changes to the hidden-layer set.
+bool LayerPanel::IsLayerLocked(const std::string &uuid) const {
+    return configManager->GetSceneAccessFlags().locked.contains(
+        {access::OrganizationKind::Layer, uuid});
+}
+
+void LayerPanel::SetLayerEditable(const std::string &uuid, bool editable) {
+    const auto result = configManager->SetSceneAccess(
+        access::OrganizationReference{access::OrganizationKind::Layer, uuid},
+        editable ? access::Action::Unlock : access::Action::Lock);
+    if (result != access::ChangeResult::Changed)
+        RefreshAccessFlags();
+}
+
+void LayerPanel::SetLayerVisible(const std::string &uuid, bool visible) {
+    if (!actions.menu) {
+        const auto result = layerdomain::SetLayerVisibility(*configManager, uuid, visible);
+        if (result.status == layerdomain::LayerStatus::Success)
+            RefreshVisibleViewers();
+        RefreshAccessFlags();
+        return;
+    }
+    const auto result = configManager->SetSceneAccess(
+        access::OrganizationReference{access::OrganizationKind::Layer, uuid},
+        visible ? access::Action::Show : access::Action::Hide);
+    if (result != access::ChangeResult::Changed)
+        RefreshAccessFlags();
+}
+
+// Applies visibility or editability changes using the stable row identity.
 void LayerPanel::OnCheck(wxDataViewEvent &evt) {
-    if (ColumnUtils::ModelIndex(evt) != ColumnIndex(LayerColumn::Visible))
+    const auto modelColumn = ColumnUtils::ModelIndex(evt);
+    if (modelColumn != ColumnIndex(LayerColumn::Visible) &&
+        modelColumn != ColumnIndex(LayerColumn::Editable))
         return;
     int idx = static_cast<int>(list->ItemToRow(evt.GetItem()));
   if (idx == wxNOT_FOUND || idx < 0 ||
@@ -238,20 +298,29 @@ void LayerPanel::OnCheck(wxDataViewEvent &evt) {
   const std::string uuid = LayerUuidForRow(idx);
     if (uuid.empty())
         return;
-    wxVariant v;
-  list->GetValue(v, idx, ColumnIndex(LayerColumn::Visible));
-    if (!actions.menu) {
-        const auto result = layerdomain::SetLayerVisibility(*configManager, uuid, v.GetBool());
-        if (result.status == layerdomain::LayerStatus::Success)
-            RefreshVisibleViewers();
-        return;
+    const bool enabled = list->GetToggleValue(idx, modelColumn);
+    if (modelColumn == ColumnIndex(LayerColumn::Editable))
+        SetLayerEditable(uuid, enabled);
+    else
+        SetLayerVisible(uuid, enabled);
+}
+
+void LayerPanel::OnAccessHover(wxMouseEvent &event) {
+    wxDataViewItem item;
+    wxDataViewColumn *column = nullptr;
+    list->HitTest(event.GetPosition(), item, column);
+    wxString hint;
+    if (item.IsOk() && column) {
+        const auto field = static_cast<int>(column->GetModelColumn());
+        const auto row = list->ItemToRow(item);
+        if (row >= 0 && field == ColumnIndex(LayerColumn::Visible))
+            hint = list->GetToggleValue(row, field) ? _("Hide layer") : _("Show layer");
+        else if (row >= 0 && field == ColumnIndex(LayerColumn::Editable))
+            hint = list->GetToggleValue(row, field) ? _("Lock layer") : _("Unlock layer");
     }
-    namespace access = perastage::scene_access;
-    const auto result = configManager->SetSceneAccess(
-        access::OrganizationReference{access::OrganizationKind::Layer, uuid},
-        v.GetBool() ? access::Action::Show : access::Action::Hide);
-    if (result != access::ChangeResult::Changed)
-        RefreshAccessFlags();
+    if (list->GetToolTipText() != hint)
+        list->SetToolTip(hint);
+    event.Skip();
 }
 
 // Updates the current layer when the selected row changes.
@@ -270,7 +339,7 @@ void LayerPanel::UpdateActions() {
         return;
     const auto uuid = LayerUuidForRow(list->GetSelectedRow());
     const bool exists = !uuid.empty() && configManager->GetScene().layers.contains(uuid);
-    const bool editable = exists && uuid != layerdomain::DefaultLayerUuid();
+    const bool editable = exists && uuid != layerdomain::DefaultLayerUuid() && !IsLayerLocked(uuid);
     actions.rename->Enable(editable);
     actions.remove->Enable(editable);
     actions.menu->Enable(exists);
@@ -294,6 +363,19 @@ void LayerPanel::ShowActions(int row, bool fromButton) {
     constexpr int colorId = wxID_HIGHEST + 2;
     menu.Append(summaryId, _("View Members..."));
     menu.Append(colorId, _("Layer Color"));
+    const bool locked = IsLayerLocked(uuid);
+    menu.Enable(colorId, !locked);
+    const bool visible = list->GetToggleValue(row, ColumnIndex(LayerColumn::Visible));
+    const auto visibleId = menu.Append(wxID_ANY, visible ? _("Hide layer") : _("Show layer"))->GetId();
+    menu.Bind(wxEVT_MENU, [this, uuid, generation](wxCommandEvent &) {
+        if (identityIndex.Generation() == generation)
+            SetLayerVisible(uuid, !configManager->IsLayerVisible(uuid));
+    }, visibleId);
+    const auto editableId = menu.Append(wxID_ANY, locked ? _("Unlock layer") : _("Lock layer"))->GetId();
+    menu.Bind(wxEVT_MENU, [this, uuid, generation](wxCommandEvent &) {
+        if (identityIndex.Generation() == generation)
+            SetLayerEditable(uuid, IsLayerLocked(uuid));
+    }, editableId);
     menu.Bind(wxEVT_MENU, [this, uuid, generation](wxCommandEvent &) {
         if (identityIndex.Generation() == generation)
             gui::organization::ShowLayerMembers(*this, configManager->GetScene(), uuid);
@@ -325,7 +407,7 @@ void LayerPanel::EditLayerColor(int idx) {
         return;
   const std::string uuid = LayerUuidForRow(static_cast<int>(idx));
     const auto generation = identityIndex.Generation();
-    if (uuid.empty())
+    if (uuid.empty() || IsLayerLocked(uuid))
         return;
     const auto layerIt = (*configManager).GetScene().layers.find(uuid);
     if (layerIt == (*configManager).GetScene().layers.end())
@@ -335,7 +417,7 @@ void LayerPanel::EditLayerColor(int idx) {
     if (!layerIt->second.color.empty())
         data.SetColour(wxColour(wxtext::FromUtf8(layerIt->second.color)));
     wxColourDialog dlg(this, &data);
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || IsLayerLocked(uuid))
         return;
     wxColour col = dlg.GetColourData().GetColour();
   std::string hex = wxtext::ToUtf8(
@@ -396,6 +478,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
         wxMessageBox(_("Layer no longer exists."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
         return;
     }
+    if (IsLayerLocked(uuid))
+        return;
     const std::string name = layerIt->second.name;
     if (uuid == layerdomain::DefaultLayerUuid())
     {
@@ -428,6 +512,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
         wxMessageBox(_("Layer no longer exists."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
         return;
     }
+    if (IsLayerLocked(uuid))
+        return;
     auto result = layerdomain::DeleteLayer(*configManager, uuid);
     if (result.status != layerdomain::LayerStatus::Success) {
         wxMessageBox(wxtext::FromUtf8(result.message.empty() ? layerdomain::StatusMessage(result.status) : result.message),
@@ -462,7 +548,7 @@ void LayerPanel::RenameLayer(int row) {
     const std::string uuid = LayerUuidForRow(row);
     auto &scene = (*configManager).GetScene();
     auto layerIt = scene.layers.find(uuid);
-    if (uuid.empty() || layerIt == scene.layers.end())
+    if (uuid.empty() || layerIt == scene.layers.end() || IsLayerLocked(uuid))
         return;
     const auto generation = identityIndex.Generation();
     const std::string oldName = layerIt->second.name;
@@ -473,7 +559,7 @@ void LayerPanel::RenameLayer(int row) {
     }
 
     wxTextEntryDialog dlg(this, _("Enter new layer name:"), _("Rename Layer"), wxtext::FromUtf8(oldName));
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || IsLayerLocked(uuid))
         return;
     auto result = layerdomain::RenameLayer(*configManager, uuid, wxtext::ToUtf8(dlg.GetValue()));
     if (result.status == layerdomain::LayerStatus::NoChange)

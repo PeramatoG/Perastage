@@ -17,7 +17,8 @@
   name and identifies legacy weights that need a destination.
 - **No Layer** stays at the top of the Layers list. Show or hide all layers
   from the Layers menu in one undoable action. Use Show entire scene to also
-  restore fixture types hidden in Summary.
+  restore fixture types hidden in Summary. The Layers table has separate eye
+  and padlock controls for visibility and editability.
 
 - Customize column visibility, order and width in the Data Views tables and
   main Layers pane. Use the quick selector or Preferences to switch factory

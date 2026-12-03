@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.62\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 08:35+0100\n"
+"POT-Creation-Date: 2026-12-03 09:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -93,7 +93,7 @@ msgstr ""
 
 #: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:101
 #: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
-#: core/tables/table_schema.cpp:210 core/tables/table_schema.cpp:218
+#: core/tables/table_schema.cpp:212 core/tables/table_schema.cpp:220
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
 #: gui/hang_position_dialog.cpp:244
 #: gui/inspection/inspector_workspace_panel.cpp:482
@@ -113,7 +113,7 @@ msgstr ""
 
 #: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
 #: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
-#: core/tables/table_schema.cpp:201 gui/fixturetablepanel.cpp:718
+#: core/tables/table_schema.cpp:203 gui/fixturetablepanel.cpp:718
 #: gui/sceneobjecttablepanel.cpp:407 gui/supporttablepanel.cpp:753
 #: gui/trusstablepanel.cpp:498
 msgid "Layer"
@@ -266,12 +266,17 @@ msgstr ""
 msgid "Capacity"
 msgstr ""
 
-#: core/tables/table_schema.cpp:199 gui/summarypanel.cpp:274
-#: gui/summarypanel.cpp:334 tests/localization_catalog_integration_test.cpp:192
+#: core/tables/table_schema.cpp:199 gui/scene_table_columns.cpp:58
+#: gui/summarypanel.cpp:274 gui/summarypanel.cpp:334
+#: tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr ""
 
-#: core/tables/table_schema.cpp:203 gui/fixture_label_editor.cpp:66
+#: core/tables/table_schema.cpp:201 gui/scene_table_columns.cpp:58
+msgid "Editable"
+msgstr ""
+
+#: core/tables/table_schema.cpp:205 gui/fixture_label_editor.cpp:66
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
@@ -280,45 +285,45 @@ msgstr ""
 msgid "Color"
 msgstr ""
 
-#: core/tables/table_schema.cpp:212 core/tables/table_schema.cpp:220
+#: core/tables/table_schema.cpp:214 core/tables/table_schema.cpp:222
 #: gui/scene_navigator_actions.cpp:53
 msgid "Members"
 msgstr ""
 
-#: core/tables/table_schema.cpp:214 core/tables/table_schema.cpp:222
+#: core/tables/table_schema.cpp:216 core/tables/table_schema.cpp:224
 #: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:70
 msgid "UUID"
 msgstr ""
 
-#: core/tables/table_schema.cpp:231 gui/dictionaryeditdialog.cpp:599
+#: core/tables/table_schema.cpp:233 gui/dictionaryeditdialog.cpp:599
 #: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:190
 #: gui/summarypanel.cpp:161
 msgid "Fixtures"
 msgstr ""
 
-#: core/tables/table_schema.cpp:232 gui/dictionaryeditdialog.cpp:600
+#: core/tables/table_schema.cpp:234 gui/dictionaryeditdialog.cpp:600
 #: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:194
 msgid "Trusses"
 msgstr ""
 
-#: core/tables/table_schema.cpp:233 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:204 tests/viewport_regression_smoke.cpp:224
+#: core/tables/table_schema.cpp:235 gui/riggingpanel.cpp:196
+#: gui/summarypanel.cpp:204 tests/viewport_regression_smoke.cpp:278
 msgid "Supports"
 msgstr ""
 
-#: core/tables/table_schema.cpp:234 gui/summarypanel.cpp:217
+#: core/tables/table_schema.cpp:236 gui/summarypanel.cpp:217
 msgid "Objects"
 msgstr ""
 
-#: core/tables/table_schema.cpp:235 gui/scene_navigator_panel.cpp:33
+#: core/tables/table_schema.cpp:237 gui/scene_navigator_panel.cpp:33
 msgid "Layers"
 msgstr ""
 
-#: core/tables/table_schema.cpp:236 gui/scene_navigator_panel.cpp:34
+#: core/tables/table_schema.cpp:238 gui/scene_navigator_panel.cpp:34
 msgid "Classes"
 msgstr ""
 
-#: core/tables/table_schema.cpp:237 gui/scene_navigator_definitions.cpp:207
+#: core/tables/table_schema.cpp:239 gui/scene_navigator_definitions.cpp:207
 #: gui/scene_navigator_definitions.cpp:232 gui/scene_navigator_panel.cpp:37
 msgid "Hang Positions"
 msgstr ""
@@ -698,12 +703,12 @@ msgstr ""
 msgid "Could not duplicate the dictionary."
 msgstr ""
 
-#: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:110
+#: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:118
 #: gui/scene_navigator_definitions.cpp:54
 msgid "Add"
 msgstr ""
 
-#: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:111
+#: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:119
 #: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:54
 #: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
@@ -2807,54 +2812,70 @@ msgstr ""
 msgid "Embedded in inspected MVR"
 msgstr ""
 
-#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:371 gui/layerpanel.cpp:378
+#: gui/layerpanel.cpp:111 gui/layerpanel.cpp:453 gui/layerpanel.cpp:460
 msgid "Add Layer"
 msgstr ""
 
-#: gui/layerpanel.cpp:103 gui/layerpanel.cpp:396 gui/layerpanel.cpp:402
-#: gui/layerpanel.cpp:422 gui/layerpanel.cpp:428 gui/layerpanel.cpp:434
+#: gui/layerpanel.cpp:111 gui/layerpanel.cpp:478 gui/layerpanel.cpp:486
+#: gui/layerpanel.cpp:506 gui/layerpanel.cpp:512 gui/layerpanel.cpp:520
 msgid "Delete Layer"
 msgstr ""
 
-#: gui/layerpanel.cpp:295 gui/scene_navigator_definitions.cpp:158
+#: gui/layerpanel.cpp:317 gui/layerpanel.cpp:369
+msgid "Hide layer"
+msgstr ""
+
+#: gui/layerpanel.cpp:317 gui/layerpanel.cpp:369
+msgid "Show layer"
+msgstr ""
+
+#: gui/layerpanel.cpp:319 gui/layerpanel.cpp:374
+msgid "Lock layer"
+msgstr ""
+
+#: gui/layerpanel.cpp:319 gui/layerpanel.cpp:374
+msgid "Unlock layer"
+msgstr ""
+
+#: gui/layerpanel.cpp:364 gui/scene_navigator_definitions.cpp:158
 #: gui/scene_navigator_groups.cpp:270
 msgid "View Members..."
 msgstr ""
 
-#: gui/layerpanel.cpp:296 gui/layerpanel.cpp:347
+#: gui/layerpanel.cpp:365 gui/layerpanel.cpp:429
 msgid "Layer Color"
 msgstr ""
 
-#: gui/layerpanel.cpp:309
+#: gui/layerpanel.cpp:391
 msgid "Show all layers"
 msgstr ""
 
-#: gui/layerpanel.cpp:310
+#: gui/layerpanel.cpp:392
 msgid "Hide all layers"
 msgstr ""
 
-#: gui/layerpanel.cpp:371 gui/layerpanel.cpp:475
+#: gui/layerpanel.cpp:453 gui/layerpanel.cpp:561
 #: tests/localization_catalog_integration_test.cpp:210
 msgid "Enter new layer name:"
 msgstr ""
 
-#: gui/layerpanel.cpp:396 gui/layerpanel.cpp:428
+#: gui/layerpanel.cpp:478 gui/layerpanel.cpp:512
 msgid "Layer no longer exists."
 msgstr ""
 
-#: gui/layerpanel.cpp:402
+#: gui/layerpanel.cpp:486
 msgid "Cannot delete default layer."
 msgstr ""
 
-#: gui/layerpanel.cpp:421
+#: gui/layerpanel.cpp:505
 msgid "Layer is not empty. Delete all elements?"
 msgstr ""
 
-#: gui/layerpanel.cpp:470
+#: gui/layerpanel.cpp:556
 msgid "Cannot rename default layer."
 msgstr ""
 
-#: gui/layerpanel.cpp:470 gui/layerpanel.cpp:475 gui/layerpanel.cpp:483
+#: gui/layerpanel.cpp:556 gui/layerpanel.cpp:561 gui/layerpanel.cpp:569
 msgid "Rename Layer"
 msgstr ""
 
@@ -6698,6 +6719,14 @@ msgstr ""
 msgid "Edit Cylinder"
 msgstr ""
 
+#: gui/scene_table_columns.cpp:59
+msgid "Locked"
+msgstr ""
+
+#: gui/scene_table_columns.cpp:59
+msgid "Hidden"
+msgstr ""
+
 #: gui/sceneobjecttablepanel.cpp:435
 msgid "Select Object Model"
 msgstr ""
@@ -6747,7 +6776,7 @@ msgstr ""
 msgid "Loading Perastage..."
 msgstr ""
 
-#: gui/summarypanel.cpp:213 tests/viewport_regression_smoke.cpp:246
+#: gui/summarypanel.cpp:213 tests/viewport_regression_smoke.cpp:300
 msgid "Unspecified support function"
 msgstr ""
 
@@ -7185,11 +7214,11 @@ msgstr ""
 msgid "Hoist ID"
 msgstr ""
 
-#: viewer2d/viewer2dpanel.cpp:3272
+#: viewer2d/viewer2dpanel.cpp:3284
 msgid "Gap measure: "
 msgstr ""
 
-#: viewer2d/viewer2dpanel.cpp:3273
+#: viewer2d/viewer2dpanel.cpp:3285
 msgid "Measure: "
 msgstr ""
 

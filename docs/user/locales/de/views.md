@@ -38,6 +38,8 @@ Unter Ebenen bleibt **Keine Ebene** ganz oben. Im Aktionsmenü lassen sich **All
 
 **Gesamte Szene anzeigen** in einer beliebigen Navigator-Registerkarte setzt auch den Gerätetypfilter der Übersicht zurück. **Gesamte Szene ausblenden** blendet alle Ebenen aus.
 
+Das Auge unter **Sichtbar** blendet eine Ebene ein oder aus. Das Schloss unter **Bearbeitbar** sperrt oder entsperrt die Ebene. Bei einer ausgeblendeten oder gesperrten Ebene ist der Name abgedunkelt. Beide Aktionen sind auch im Kontextmenü der Ebene verfügbar.
+
 ## Navigieren und prüfen
 
 Ziehen Sie in 3D zum Orbitieren, mit Umschalt oder mittlerer Maustaste zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Rechtsklick und **Render style** ändern die Darstellung, einschließlich Farben nach Typ, Ebene oder Universum.

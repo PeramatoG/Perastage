@@ -13,12 +13,14 @@
 #include <wx/stdpaths.h>
 #include <wx/aui/aui.h>
 #include "configmanager.h"
+#include "access_toggle_renderer.h"
 #include "columnutils.h"
 #include "columnselectiondialog.h"
 #include "../gui/consolepanel.h"
 #include "fixture_label_editor.h"
 #include "fixturetablepanel.h"
 #include "layer_service.h"
+#include "layerpanel.h"
 #include "mainwindow.h"
 #include "mainwindow/ids/mainwindow_command_ids.h"
 #include "summarypanel.h"
@@ -160,6 +162,58 @@ void ActivateTextCell(wxDataViewListCtrl &table, Column field, const wxString &v
   wxDataViewEvent event(wxEVT_DATAVIEW_ITEM_ACTIVATED, &table, column, items[0]);
   table.GetEventHandler()->ProcessEvent(event);
   Require(*accepted, "Scene property editor did not present its input dialog");
+}
+
+void CheckLayerAccessColumns(ConfigManager &cfg) {
+  namespace access = perastage::scene_access;
+  using Field = LayerTableColumns::Column;
+  const auto layer = layerdomain::CreateLayer(cfg, "Layer state icon regression");
+  Require(layer.status == layerdomain::LayerStatus::Success, "Could not create Layer Access fixture");
+  auto *panel = LayerPanel::Instance();
+  Require(panel != nullptr, "Navigator Layers panel is missing");
+  panel->ReloadLayers();
+  wxDataViewListCtrl *table = nullptr;
+  for (auto *child : panel->GetChildren()) {
+    if ((table = wxDynamicCast(child, wxDataViewListCtrl)))
+      break;
+  }
+  Require(table != nullptr, "Layers table is missing");
+  const auto visible = static_cast<int>(Field::Visible);
+  const auto editable = static_cast<int>(Field::Editable);
+  const auto name = static_cast<int>(Field::Layer);
+  int row = 0;
+  while (row < static_cast<int>(table->GetItemCount()) &&
+         table->GetTextValue(row, name) != "Layer state icon regression")
+    ++row;
+  Require(row < static_cast<int>(table->GetItemCount()), "The new layer was not populated");
+  const auto item = table->RowToItem(row);
+  auto activate = [&](int model) {
+    auto *column = ColumnUtils::FindModelColumn(*table, model);
+    auto *renderer = column ? dynamic_cast<gui::AccessToggleRenderer *>(column->GetRenderer()) : nullptr;
+    Require(renderer && renderer->ActivateCell(wxRect(), table->GetModel(), item, model, nullptr),
+            "Layer icon could not be activated");
+  };
+  const access::OrganizationReference scope{access::OrganizationKind::Layer, layer.layerUuid};
+  activate(editable);
+  Require(cfg.GetSceneAccessFlags().locked.contains(scope) &&
+              cfg.IsLayerVisible(layer.layerUuid) && !table->GetToggleValue(row, editable),
+          "Locking the layer changed visibility or failed to protect it");
+  wxDataViewItemAttr attr;
+  Require(table->GetModel()->GetAttr(item, name, attr) && attr.HasColour(),
+          "Locked layer name is not muted");
+  activate(visible);
+  Require(!cfg.IsLayerVisible(layer.layerUuid) && cfg.GetSceneAccessFlags().locked.contains(scope),
+          "Hiding the layer changed editability");
+  activate(editable);
+  Require(!cfg.IsLayerVisible(layer.layerUuid) && !cfg.GetSceneAccessFlags().locked.contains(scope),
+          "Unlocking the layer changed visibility");
+  activate(visible);
+  attr = wxDataViewItemAttr();
+  Require(!table->GetModel()->GetAttr(item, name, attr) || !attr.HasColour(),
+          "Layer name stayed muted after showing and unlocking it");
+  Require(layerdomain::DeleteLayer(cfg, layer.layerUuid).status == layerdomain::LayerStatus::Success,
+          "Could not remove Layer Access fixture");
+  panel->ReloadLayers();
 }
 
 void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
@@ -733,6 +787,7 @@ public:
         CheckLayoutTextEditorFontSelection(*frame_);
         Require(Pixels().size() == 600*600*4, "Viewport capture failed after reload");
         table_presentation_probe::Check(*frame_, cfg);
+        CheckLayerAccessColumns(cfg);
         CheckFixtureOrderAndSummary(cfg);
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);

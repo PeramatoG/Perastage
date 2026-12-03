@@ -1734,8 +1734,9 @@ magnet_snap::SnapSettings Viewer2DPanel::BuildActiveMagnetSettings() const {
   settings.fixtureTargetCache = &m_fixtureMagnetTargets;
   const auto &config = ConfigManager::Get();
   settings.renderRevision = config.GetRenderRevision();
-  settings.canAttachTo = [&access = config.GetSceneAccessIndex()](
-      MvrNodeType type, const std::string &uuid) { return access.CanAttachTo(type, uuid); };
+  if (config.HasSceneAccessFilters())
+    settings.canAttachTo = [&access = config.GetSceneAccessIndex()](
+        MvrNodeType type, const std::string &uuid) { return access.CanAttachTo(type, uuid); };
   switch (m_view) {
   case Viewer2DView::Top:
   case Viewer2DView::Bottom:
@@ -1800,25 +1801,36 @@ bool Viewer2DPanel::ApplySelectionDelta(
   const bool hasTranslation = dxMm != 0.0f || dyMm != 0.0f || dzMm != 0.0f;
   if (!hasTranslation && !realign)
     return false;
-  if (hasTranslation && !m_interaction.selectionUndoPushed) {
-    cfg.PushUndoState("move selection");
-    m_interaction.MarkUndoPushed();
-  }
   auto policy =
       selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
   if (m_placementSession.IsBatchPlacement())
     policy =
         scene_grouping::InteractiveTransformPolicy{false, false, false, false};
-  const auto revision = cfg.GetRenderRevision();
-  const auto previousSnap = RestorePendingMagnetSnapPreview();
-  if (m_activeTransformTargets.empty() || m_activeTransformRevision != revision) {
+  const auto resolveTargets = [&] {
     const scene_grouping::ObjectSelection selection{
         .fixtures = m_interaction.selection.fixtures,
         .trusses = m_interaction.selection.trusses,
         .supports = m_interaction.selection.supports,
         .sceneObjects = m_interaction.selection.sceneObjects};
-    m_activeTransformTargets = scene_grouping::BuildInteractiveTransformTargets(
-        cfg.GetScene(), selection, policy);
+    return scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(), selection, policy);
+  };
+  if (cfg.HasSceneAccessFilters()) {
+    const auto &access = cfg.GetSceneAccessIndex();
+    const bool cached = m_activeTransformRevision == cfg.GetRenderRevision() &&
+                        !m_activeTransformTargets.empty();
+    if (access.HasRestrictions() &&
+        (cached ? access.ValidateTransform(m_activeTransformTargets, true)
+                : access.ValidateTransform(resolveTargets(), true)))
+      return false;
+  }
+  if (hasTranslation && !m_interaction.selectionUndoPushed) {
+    cfg.PushUndoState("move selection");
+    m_interaction.MarkUndoPushed();
+  }
+  const auto revision = cfg.GetRenderRevision();
+  const auto previousSnap = RestorePendingMagnetSnapPreview();
+  if (m_activeTransformTargets.empty() || m_activeTransformRevision != revision) {
+    m_activeTransformTargets = resolveTargets();
     m_activeTransformRevision = revision;
   }
   std::array<float, 3> deltaMm{dxMm, dyMm, dzMm};

@@ -2,6 +2,7 @@
 #include "scene_table_columns.h"
 
 #include "colorfulrenderers.h"
+#include "access_toggle_renderer.h"
 #include "columnutils.h"
 #include "localized_unit_labels.h"
 
@@ -46,13 +47,19 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
   wxDataViewRenderer *renderer = nullptr;
   switch (column.role) {
   case Role::Text:
-    if (!schema.exportable)
+    if (!schema.exportable && !layerTable)
       renderer = new wxDataViewTextRenderer();
     else
       renderer = new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT, alignment);
     break;
   case Role::Toggle:
-    renderer = new wxDataViewToggleRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, alignment);
+    if (layerTable) {
+      const bool editable = column.id == std::string_view("layer.editable");
+      renderer = new AccessToggleRenderer(editable, editable ? _("Editable") : _("Visible"),
+                                          editable ? _("Locked") : _("Hidden"));
+    } else {
+      renderer = new wxDataViewToggleRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, alignment);
+    }
     break;
   case Role::IconText:
     if (layerTable) {

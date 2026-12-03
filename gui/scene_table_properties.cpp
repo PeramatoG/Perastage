@@ -162,6 +162,16 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
     edits.push_back(std::move(edit));
   }
 
+  const auto &access = config.GetSceneAccessIndex();
+  if (access.HasLocks()) {
+    std::vector<scene_identity::ObjectReference> targets;
+    targets.reserve(edits.size());
+    for (const auto &edit : edits)
+      targets.push_back(edit.target);
+    if (access.Validate(targets, true, false))
+      return reject();
+  }
+
   scene_grouping::ObjectSelection selected{
       .fixtures = config.GetSelectedFixtures(), .trusses = config.GetSelectedTrusses(),
       .supports = config.GetSelectedSupports(), .sceneObjects = config.GetSelectedSceneObjects(),

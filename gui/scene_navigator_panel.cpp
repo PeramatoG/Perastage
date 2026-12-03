@@ -58,6 +58,8 @@ SceneNavigatorPanel::SceneNavigatorPanel(MainWindow &owner, ConfigManager &confi
   listener_ = config_.SubscribeChanges([this](ConfigManager::Change change) {
     if (change == ConfigManager::Change::Scene) {
       definitionsDirty_ = groupsDirty_ = true;
+      if (epoch_ == config_.GetSceneEpoch())
+        layers_->RefreshAccessFlags();
       QueueRefresh();
     } else if (change == ConfigManager::Change::SceneAccess) {
       layers_->RefreshAccessFlags();

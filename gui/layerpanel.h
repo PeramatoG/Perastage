@@ -27,6 +27,7 @@
 #include "scene_navigator_actions.h"
 
 class ConfigManager;
+class ColorfulDataViewListStore;
 
 class LayerPanel : public wxPanel
 {
@@ -44,6 +45,7 @@ public:
 
 private:
     void OnCheck(wxDataViewEvent& evt);
+    void OnAccessHover(wxMouseEvent &event);
     void OnSelect(wxDataViewEvent& evt);
     void OnContext(wxDataViewEvent& evt);
     void OnAddLayer(wxCommandEvent& evt);
@@ -53,8 +55,12 @@ private:
     void EditLayerColor(int row);
     void ShowActions(int row, bool fromButton = false);
     void UpdateActions();
+    void SetLayerVisible(const std::string &uuid, bool visible);
+    void SetLayerEditable(const std::string &uuid, bool editable);
+    bool IsLayerLocked(const std::string &uuid) const;
     std::string LayerUuidForRow(int row) const;
     wxDataViewListCtrl* list = nullptr;
+    ColorfulDataViewListStore* store = nullptr;
     gui::organization::ActionBar actions;
     gui::StableDataViewIdentityIndex identityIndex;
     wxUIntPtr nextRowKey = 1;

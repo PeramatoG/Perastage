@@ -29,6 +29,17 @@ int main() {
 
   const auto &fixtures = GetSchema(Id::Fixtures);
   const auto &layers = GetSchema(Id::Layers);
+  assert(FindColumn(layers, "layer.visible")->modelIndex == 0);
+  assert(FindColumn(layers, "layer.color")->modelIndex == 2);
+  assert(FindColumn(layers, "layer.editable")->modelIndex == 3);
+  const ColumnLayout legacyLayers{{"layer.color", true, 66},
+                                   {"layer.name", true, 125},
+                                   {"layer.visible", false, {}}};
+  const auto upgraded = NormalizeLayout(layers, legacyLayers);
+  const auto newColumn = std::ranges::find(upgraded, "layer.editable", &ColumnSetting::id);
+  assert(newColumn != upgraded.end() && newColumn->visible);
+  assert(upgraded[0].id == "layer.color" && upgraded[0].width == 66);
+  assert(upgraded[2].id == "layer.visible" && !upgraded[2].visible);
   for (Id id : {Id::Classes, Id::Positions}) {
     const auto &schema = GetSchema(id);
     TablePresentation definitions;

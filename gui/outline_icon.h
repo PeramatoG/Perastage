@@ -12,16 +12,19 @@
 
 namespace gui {
 inline wxBitmapBundle LoadOutlineIcon(const std::string &name,
-                                     const wxArtID &fallback = wxART_MISSING_IMAGE) {
+                                     const wxArtID &fallback = wxART_MISSING_IMAGE,
+                                     const wxColour &tint = wxNullColour) {
   static wxString previousColor;
-  static std::map<std::string, wxBitmapBundle> icons;
+  static std::map<std::pair<std::string, wxString>, wxBitmapBundle> icons;
   const auto color = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT)
                          .GetAsString(wxC2S_HTML_SYNTAX);
   if (previousColor != color) {
     icons.clear();
     previousColor = color;
   }
-  if (const auto it = icons.find(name); it != icons.end()) return it->second;
+  const auto tintColor = tint.IsOk() ? tint.GetAsString(wxC2S_HTML_SYNTAX) : color;
+  const auto key = std::pair{name, tintColor};
+  if (const auto it = icons.find(key); it != icons.end()) return it->second;
 
   const auto path = ProjectUtils::ResolveResourcePath(
       std::filesystem::path("icons") / "outline" / (name + ".svg"));
@@ -29,9 +32,9 @@ inline wxBitmapBundle LoadOutlineIcon(const std::string &name,
   if (std::ifstream file(path, std::ios::binary); file) {
     const std::string bytes((std::istreambuf_iterator<char>(file)), {});
     auto svg = wxString::FromUTF8(bytes);
-    svg.Replace("currentColor", color);
+    svg.Replace("currentColor", tintColor);
     const auto bundle = wxBitmapBundle::FromSVG(svg.utf8_str().data(), size);
-    if (bundle.IsOk()) return icons.emplace(name, bundle).first->second;
+    if (bundle.IsOk()) return icons.emplace(key, bundle).first->second;
   }
   return wxArtProvider::GetBitmapBundle(fallback, wxART_TOOLBAR, size);
 }

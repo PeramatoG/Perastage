@@ -68,6 +68,7 @@ public:
   bool IsVisibleForGesture(MvrNodeType type, const std::string &uuid) const;
   bool CanAttachTo(MvrNodeType type, const std::string &uuid) const;
   bool HasLocks() const { return hasLocks_; }
+  bool HasRestrictions() const { return hasRestrictions_; }
   std::optional<Rejection> ValidateTransform(
       std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const;
 

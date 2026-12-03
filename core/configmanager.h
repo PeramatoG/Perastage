@@ -95,6 +95,7 @@ public:
     std::size_t GetSceneEpoch() const { return sceneEpoch; }
     size_t GetRenderRevision() const { return projectSession.GetRenderRevision(); }
     std::size_t GetSceneAccessRevision() const { return accessRevision; }
+    bool HasSceneAccessFilters() const;
     perastage::scene_access::Flags GetSceneAccessFlags() const;
     const perastage::scene_access::Index &GetSceneAccessIndex() const;
     perastage::scene_access::ChangeResult SetSceneAccess(
