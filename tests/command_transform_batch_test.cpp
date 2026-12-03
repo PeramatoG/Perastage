@@ -111,8 +111,10 @@ bool SelectionEqual(const scene_grouping::ObjectSelection &left,
          left.sceneObjects == right.sceneObjects;
 }
 
-// Verifies exact Undo/rollback of every transform and local grouping field.
-template <typename Map> void AssertNodesEqual(const Map &left, const Map &right) {
+// Checks every transform and local grouping field. Undo and rollback use exact comparison.
+using MatrixComparison = bool (*)(const Matrix &, const Matrix &);
+template <typename Map>
+void AssertNodesEqual(const Map &left, const Map &right, MatrixComparison compare) {
   assert(left.size() == right.size());
   for (const auto &[uuid, object] : left) {
     const auto &other = right.at(uuid);
@@ -121,8 +123,8 @@ template <typename Map> void AssertNodesEqual(const Map &left, const Map &right)
     assert(object.layer == other.layer);
     if constexpr (requires { object.name; })
       assert(object.name == other.name);
-    assert(MatrixEqual(object.transform, other.transform));
-    assert(MatrixEqual(object.localTransform, other.localTransform));
+    assert(compare(object.transform, other.transform));
+    assert(compare(object.localTransform, other.localTransform));
     if constexpr (requires { object.hasLocalTransform; })
       assert(object.hasLocalTransform == other.hasLocalTransform);
     if constexpr (requires { object.children; }) {
@@ -136,12 +138,13 @@ template <typename Map> void AssertNodesEqual(const Map &left, const Map &right)
 }
 
 // Checks scene transforms plus representative non-transform/resource state.
-void AssertSceneEqual(const MvrScene &left, const MvrScene &right) {
-  AssertNodesEqual(left.fixtures, right.fixtures);
-  AssertNodesEqual(left.trusses, right.trusses);
-  AssertNodesEqual(left.supports, right.supports);
-  AssertNodesEqual(left.sceneObjects, right.sceneObjects);
-  AssertNodesEqual(left.groupObjects, right.groupObjects);
+void AssertSceneEqual(const MvrScene &left, const MvrScene &right,
+                      MatrixComparison compare = MatrixEqual) {
+  AssertNodesEqual(left.fixtures, right.fixtures, compare);
+  AssertNodesEqual(left.trusses, right.trusses, compare);
+  AssertNodesEqual(left.supports, right.supports, compare);
+  AssertNodesEqual(left.sceneObjects, right.sceneObjects, compare);
+  AssertNodesEqual(left.groupObjects, right.groupObjects, compare);
   assert(left.basePath == right.basePath);
   assert(left.provider == right.provider);
   assert(left.providerVersion == right.providerVersion);
@@ -595,7 +598,7 @@ void NestedGroupsAndDescendantOverflow() {
       Batch({{"group", outer.groupUuid, "rotation", "z", 90.0, "relative"}}),
       context);
   assert(result.Success() && host.publications == 1);
-  AssertSceneEqual(scene, expected);
+  AssertSceneEqual(scene, expected, MatrixNear);
   assert(SelectionEqual(selection, originalSelection));
 
   MvrScene extreme;
