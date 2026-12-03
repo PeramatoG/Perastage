@@ -11,6 +11,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <vector>
 #include <unordered_map>
 
@@ -143,8 +144,11 @@ std::vector<LayerEntry> EnumerateLayers(const MvrScene &scene) {
   std::vector<LayerEntry> out;
   for (const auto &[uuid, layer] : snapshot.layers)
     out.push_back({uuid, PresentationName(snapshot, uuid), layer.color});
-  std::sort(out.begin(), out.end(), [](const auto &a, const auto &b) {
-    return a.name < b.name;
+  const auto defaultUuid = DefaultLayerUuid();
+  std::sort(out.begin(), out.end(), [&](const auto &a, const auto &b) {
+    if ((a.uuid == defaultUuid) != (b.uuid == defaultUuid))
+      return a.uuid == defaultUuid;
+    return std::tie(a.name, a.uuid) < std::tie(b.name, b.uuid);
   });
   return out;
 }

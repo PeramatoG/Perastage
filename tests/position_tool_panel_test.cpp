@@ -5,6 +5,7 @@
  */
 #include "positiontoolpanel.h"
 #include "configmanager.h"
+#include "layer_identity.h"
 #include "matrixutils.h"
 #include "scene_node_operations.h"
 
@@ -205,6 +206,17 @@ int main(int argc, char **argv) {
   assert(publications == 5 && z->GetValue() == "9.001");
   assert(config.Undo() == "Position Tool"); Flush();
   assert(z->GetValue() == "9.000");
+  namespace access = perastage::scene_access;
+  const access::OrganizationReference activeLayer{access::OrganizationKind::Layer,
+                                                  layerdomain::DefaultLayerUuid()};
+  z->SetValue("12");
+  assert(config.SetSceneAccess(activeLayer, access::Action::Lock) == access::ChangeResult::Changed);
+  Enter(*z); Flush();
+  assert(publications == 5 && z->GetValue() == "9.000");
+  assert(config.GetSelectedGroupObjects() == std::vector<std::string>{group.groupUuid});
+  assert(config.SetSceneAccess(activeLayer, access::Action::Unlock) == access::ChangeResult::Changed);
+  z->SetValue("12"); Enter(*z); Flush();
+  assert(publications == 6 && z->GetValue() == "12.000");
   config.SetSelectedFixtures({}); Flush();
   assert(!x->IsEnabled() && x->GetValue().empty() && !stepper->IsEnabled());
   frame->Destroy(); Flush();

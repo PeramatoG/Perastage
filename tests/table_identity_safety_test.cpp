@@ -1,11 +1,13 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "columnutils.h"
+#include "access_toggle_renderer.h"
 #include "dataview_item_identity.h"
 #include "dataview_row_drag.h"
 #include "table_export_columns.h"
 #include "scene_table_columns.h"
 #include "table_transform_edit.h"
 #include "table_native_presentation.h"
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 
@@ -250,7 +252,7 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
   const auto labels = Labels(id);
   AppendColumns(*table, id, labels);
   const auto backingCols = table->GetStore()->m_cols;
-  wxVector<wxVariant> row;
+  wxVector<wxVariant> row(schema.columns.size());
   for (const auto &column : schema.columns) {
     wxVariant value;
     switch (column.role) {
@@ -258,7 +260,7 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
     case Role::Toggle: value = false; break;
     case Role::Text: value = labels[column.modelIndex]; break;
     }
-    row.push_back(value);
+    row[column.modelIndex] = value;
   }
   for (std::size_t i = 0; i < rowCount; ++i)
     table->AppendItem(row, i + 1);
@@ -276,12 +278,16 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
 
   const auto defaults = NormalizeLayout(schema, {});
   auto working = defaults;
-  std::rotate(working.begin(), std::next(working.begin()), working.end());
+  if (schema.row == Row::Layer) {
+    const auto name = std::ranges::find(working, "layer.name", &ColumnSetting::id);
+    std::rotate(working.begin(), name, std::next(name));
+    std::ranges::find(working, "layer.color", &ColumnSetting::id)->visible = false;
+  } else {
+    std::rotate(working.begin(), std::next(working.begin()), working.end());
+  }
   working.front().width = 180;
   if (schema.exportable)
     working.back().visible = false;
-  else
-    working[1].visible = schema.row != Row::Layer;
   int transitions = 0;
   auto apply = [&](const ColumnLayout &old, const ColumnLayout &next) {
     return ApplyNativePresentation(*table, schema, old, next, false,
@@ -322,6 +328,20 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
   assert(table->GetItemCount() == rowCount);
   assert(table->GetItemData(first) == 1 && table->GetItemData(last) == rowCount);
   assert(table->IsSelected(first) && table->IsSelected(last));
+  if (schema.row == Row::Layer) {
+    const auto *editable = FindColumn(schema, "layer.editable");
+    const auto *visible = FindColumn(schema, "layer.visible");
+    auto *column = ColumnUtils::FindModelColumn(*table, editable->modelIndex);
+    assert(table->GetColumnPosition(column) != static_cast<unsigned>(editable->modelIndex));
+    table->Bind(gui::EVT_ACCESS_TOGGLE, [table, first, modelIndex = editable->modelIndex](wxDataViewEvent &event) {
+      assert(event.GetItem() == first && ColumnUtils::ModelIndex(event) == modelIndex);
+      table->SetToggleValue(true, 0, modelIndex);
+    });
+    auto *renderer = dynamic_cast<gui::AccessToggleRenderer *>(column->GetRenderer());
+    assert(renderer && renderer->ActivateCell({}, model, first, editable->modelIndex, nullptr));
+    assert(table->GetToggleValue(0, editable->modelIndex));
+    assert(!table->GetToggleValue(0, visible->modelIndex));
+  }
   table->Destroy();
 }
 

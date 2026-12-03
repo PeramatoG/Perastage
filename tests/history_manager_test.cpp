@@ -97,6 +97,28 @@ void TestInterleavedHistory() {
 
 // Verifies scene history restoration for standard and continuous placement flows.
 int main() {
+  {
+    HistoryManager accessHistory;
+    MvrScene scene;
+    SelectionState selection;
+    LayerVisibilityState layers;
+    layers.SetHiddenLayers({"old-layer"});
+    SceneAccessPreferences metadata{"old flags", "old types", true};
+    accessHistory.PushUndoState(scene, selection, "show entire scene", {}, &layers,
+                                {}, nullptr, nullptr, {}, metadata);
+    layers.SetHiddenLayers({});
+    metadata = {{}, "new types", false};
+    assert(accessHistory.Undo(scene, selection, nullptr, &layers, nullptr, nullptr,
+                              nullptr, nullptr, &metadata) == "show entire scene");
+    assert(layers.GetHiddenLayers().contains("old-layer"));
+    assert(metadata.flags == "old flags" && metadata.hiddenFixtureTypes == "old types");
+    assert(metadata.restoreFixtureTypeVisibility);
+    assert(accessHistory.Redo(scene, selection, nullptr, &layers, nullptr, nullptr,
+                              nullptr, nullptr, &metadata) == "show entire scene");
+    assert(layers.GetHiddenLayers().empty());
+    assert(!metadata.flags && metadata.hiddenFixtureTypes == "new types");
+    assert(metadata.restoreFixtureTypeVisibility);
+  }
   TestLayoutHistory();
   TestInterleavedHistory();
   HistoryManager history;

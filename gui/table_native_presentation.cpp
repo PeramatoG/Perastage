@@ -170,8 +170,8 @@ void FitLayerColumns(wxDataViewListCtrl &table, const ColumnLayout &layout) {
       column->SetMinWidth(table.FromDIP(field.width));
       continue;
     }
-    const int width = std::max(table.FromDIP(36), dc.GetTextExtent(column->GetTitle()).x +
-        table.FromDIP(field.role == Role::Toggle ? 28 : 16));
+    const int width = std::max(table.FromDIP(36),
+        dc.GetTextExtent(column->GetTitle()).x + table.FromDIP(16));
     column->SetMinWidth(width);
     if (column->GetWidth() != width)
       column->SetWidth(width);

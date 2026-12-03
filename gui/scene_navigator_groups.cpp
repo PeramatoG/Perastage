@@ -274,7 +274,8 @@ void GroupTab::ShowActions(bool fromButton) {
   add(AssignClass, _("Assign Group Class..."), group, _("A group class does not apply to its children"));
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
-  });
+  }, static_cast<int>(wxID_HIGHEST) + Add + 1, static_cast<int>(wxID_HIGHEST) + AssignClass + 1);
+  AddSceneVisibilityActions(menu, config_);
   PopupMenu(&menu, fromButton ? actions_.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 

@@ -22,16 +22,22 @@ Result ExecuteBatch(const Request &request, ExecutionContext &context,
   if (!detail::ValidateBatch(request, context.scene, rows, result))
     return result;
 
+  std::vector<scene_grouping::SceneTransformTarget> targets;
+  targets.reserve(rows.size());
+  for (const auto &row : rows)
+    targets.push_back(row.target);
+  if (auto denied = context.mutationHost.CheckTransform(targets)) {
+    result.outcome = Outcome::ValidationError;
+    result.diagnostics.push_back(std::move(*denied));
+    return result;
+  }
   MutationTransaction transaction(context);
   try {
     MvrScene preview = context.scene;
-    std::vector<scene_grouping::SceneTransformTarget> targets;
-    targets.reserve(rows.size());
     for (const auto &row : rows) {
       if (std::fabs(row.component.values.front()) >
           std::numeric_limits<float>::max())
         throw std::overflow_error("Batch value exceeds finite matrix precision.");
-      targets.push_back(row.target);
       const auto affected =
           detail::CollectAffectedTargets(preview, {row.target});
       detail::ApplyComponent(preview, {row.target}, row.kind, row.component);

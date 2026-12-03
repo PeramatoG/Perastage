@@ -17,6 +17,7 @@
  */
 #include "layer_identity.h"
 #include "configmanager.h"
+#include "organization/scene_access_persistence.h"
 #include "rigging_extra_weight_settings.h"
 #include "layoutviewpresets.h"
 #include "preference_draft.h"
@@ -449,8 +450,11 @@ std::unordered_set<std::string> ConfigManager::GetHiddenLayers() const {
 
 void ConfigManager::SetHiddenLayers(
     const std::unordered_set<std::string> &layers) {
-  layerVisibilityState.SetHiddenLayers(
-      layerdomain::ResolveLayerStateReferences(GetScene(), layers));
+  auto resolved = layerdomain::ResolveLayerStateReferences(GetScene(), layers);
+  if (resolved != layerVisibilityState.GetHiddenLayers()) {
+    layerVisibilityState.SetHiddenLayers(resolved);
+    ++accessRevision;
+  }
 }
 
 bool ConfigManager::IsLayerVisible(const std::string &layer) const {
@@ -1103,6 +1107,7 @@ void ConfigManager::Reset() {
   selectionState.Clear();
   layerdomain::EnsureDefaultLayer(projectSession.GetScene());
   layerVisibilityState.SetCurrentLayer(layerdomain::DefaultLayerUuid());
+  layerVisibilityState.SetHiddenLayers({});
   ClearHistory();
   projectSession.ResetDirty();
   NotifyChange(Change::Scene);
@@ -1122,14 +1127,19 @@ bool ConfigManager::SaveUserConfig() const {
 }
 
 void ConfigManager::PushUndoState(const std::string &description) {
+  PushUndoHistory(description, CaptureSceneAccessPreferences());
+  projectSession.Touch();
+}
+
+void ConfigManager::PushUndoHistory(const std::string &description,
+                                   const SceneAccessPreferences &access) {
   historyManager.PushUndoState(projectSession.GetScene(), selectionState,
                                description, GetValue(kLayoutsConfigKey),
                                &layerVisibilityState,
                                GetValue(project_identity::kFixtureLabelOverridesConfigKey),
                                &GetProjectFixtureSymbols(),
                                &layouts::LayoutImageResourceRegistry::Get(),
-                               GetValue(RiggingExtraWeightSettings::ConfigKey()));
-  projectSession.Touch();
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()), access);
 }
 
 // Commits an explicitly captured pre-mutation state to project history.
@@ -1142,7 +1152,7 @@ void ConfigManager::PushUndoSnapshot(
                                &layerVisibilityState, fixtureLabelOverrides,
                                &GetProjectFixtureSymbols(),
                                &layouts::LayoutImageResourceRegistry::Get(),
-                               GetValue(RiggingExtraWeightSettings::ConfigKey()));
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
   projectSession.Touch();
 }
 
@@ -1159,7 +1169,7 @@ void ConfigManager::CommitLayoutMutation(
         &layerVisibilityState,
         GetValue(project_identity::kFixtureLabelOverridesConfigKey),
         &GetProjectFixtureSymbols(), &departingResources,
-        GetValue(RiggingExtraWeightSettings::ConfigKey()));
+        GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
   }
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) {
@@ -1178,7 +1188,7 @@ bool ConfigManager::CommitFixtureLabelMutation(
       GetScene(), selectionState, description, GetValue(kLayoutsConfigKey),
       &layerVisibilityState, previous, &GetProjectFixtureSymbols(),
       &layouts::LayoutImageResourceRegistry::Get(),
-      GetValue(RiggingExtraWeightSettings::ConfigKey()));
+      GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) projectSession.TouchPresentation();
   return true;
@@ -1197,11 +1207,13 @@ std::string ConfigManager::Undo() {
   std::optional<std::string> fixtureLabelOverrides =
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
+  auto sceneAccess = CaptureSceneAccessPreferences();
   std::string action =
       historyManager.Undo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights);
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess);
+  RestoreSceneAccessPreferences(sceneAccess);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,
              *fixtureLabelOverrides);
@@ -1230,11 +1242,13 @@ std::string ConfigManager::Redo() {
   std::optional<std::string> fixtureLabelOverrides =
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
+  auto sceneAccess = CaptureSceneAccessPreferences();
   std::string action =
       historyManager.Redo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights);
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess);
+  RestoreSceneAccessPreferences(sceneAccess);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,
              *fixtureLabelOverrides);
@@ -1252,6 +1266,41 @@ std::string ConfigManager::Redo() {
   NotifyChange(Change::Scene);
   NotifyChange(Change::Selection);
   return action;
+}
+
+SceneAccessPreferences ConfigManager::CaptureSceneAccessPreferences() const {
+  return {GetValue(perastage::scene_access::kProjectAccessKey),
+          GetValue(kHiddenFixtureTypesConfigKey)};
+}
+
+void ConfigManager::PublishSceneAccess(const std::optional<std::string> &metadata,
+                                      const std::unordered_set<std::string> &layers,
+                                      const std::unordered_set<std::string> &fixtureTypes,
+                                      bool changeFixtureTypes) {
+  auto preparedPreferences = preferencesStore;
+  auto preparedLayers = layerVisibilityState;
+  if (metadata)
+    preparedPreferences.SetValue(perastage::scene_access::kProjectAccessKey, *metadata);
+  if (changeFixtureTypes)
+    preparedPreferences.SetValue(kHiddenFixtureTypesConfigKey, SerializeStringSet(fixtureTypes));
+  preparedLayers.SetHiddenLayers(layers);
+  auto before = CaptureSceneAccessPreferences();
+  before.restoreFixtureTypeVisibility = changeFixtureTypes;
+  PushUndoHistory("change scene access", before);
+  preferencesStore = std::move(preparedPreferences);
+  layerVisibilityState = std::move(preparedLayers);
+  ++accessRevision;
+  projectSession.TouchPresentation();
+}
+
+void ConfigManager::RestoreSceneAccessPreferences(const SceneAccessPreferences &state) {
+  const auto restore = [this](const char *key, const std::optional<std::string> &value) {
+    if (value) preferencesStore.SetValue(key, *value);
+    else preferencesStore.RemoveKey(key);
+  };
+  restore(perastage::scene_access::kProjectAccessKey, state.flags);
+  if (state.restoreFixtureTypeVisibility)
+    restore(kHiddenFixtureTypesConfigKey, state.hiddenFixtureTypes);
 }
 
 void ConfigManager::ClearHistory() { historyManager.ClearHistory(); }

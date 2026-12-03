@@ -7,6 +7,7 @@
 #include "truss_screen_snap.h"
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -54,6 +55,7 @@ struct SnapSettings {
   truss_attachment_paths::Resolver *pathResolver = nullptr;
   FixtureTargetCache *fixtureTargetCache = nullptr;
   std::size_t renderRevision = 0;
+  std::function<bool(MvrNodeType, const std::string &)> canAttachTo;
   std::optional<truss_screen_snap::ProjectionSnapshot> trussProjection;
   double trussScreenApertureLogicalPx =
       truss_screen_snap::kDefaultTrussScreenSnapApertureLogicalPx;

@@ -18,8 +18,8 @@ constexpr Column Bind(Field field, const char *id, const char *label, int width,
                       Source source = Source::Property, const char *property = nullptr,
                       bool localize = true) {
   constexpr bool isLayer = std::is_same_v<Field, LayerTableColumns::Column>;
-  const auto alignment = isLayer && role == Role::IconText ? Alignment::Center
-                                                          : Alignment::Left;
+  const auto alignment = isLayer && role != Role::Text ? Alignment::Center
+                                                       : Alignment::Left;
   return {id, property ? property : id, label, static_cast<int>(field), width,
           sort, suffix, role, edit, source, localize, true, alignment, !isLayer};
 }
@@ -197,7 +197,9 @@ static_assert(Complete<SceneObjectField>(kSceneObject));
 using LayerField = LayerTableColumns::Column;
 constexpr Column kLayer[] = {
     Bind(LayerField::Visible, "layer.visible", TableLabel("Visible"),
-         80, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+    Bind(LayerField::Editable, "layer.editable", TableLabel("Editable"),
+         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     WithVisibility(Bind(LayerField::Layer, "layer.name", TableLabel("Layer"), 120),
                    true, true),
     Bind(LayerField::Color, "layer.color", TableLabel("Color"),

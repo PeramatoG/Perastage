@@ -865,6 +865,9 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
   float bestDistance = std::numeric_limits<float>::max();
   CandidateRank bestCandidateRank;
   std::optional<SnapResult> best;
+  const auto canAttach = [&](MvrNodeType type, const std::string &uuid) {
+    return !settings.canAttachTo || settings.canAttachTo(type, uuid);
+  };
 
   if (source.type == ObjectType::Truss ||
       source.type == ObjectType::TrussGroup) {
@@ -899,7 +902,8 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
     };
     for (const auto &[uuid, group] : scene.groupObjects) {
       (void)group;
-      if (source.type == ObjectType::TrussGroup && uuid == source.uuid)
+      if (!canAttach(MvrNodeType::GroupObject, uuid) ||
+          (source.type == ObjectType::TrussGroup && uuid == source.uuid))
         continue;
       if (source.type == ObjectType::Truss &&
           GroupContainsTruss(scene, uuid, source.uuid))
@@ -909,6 +913,7 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
     }
     for (const auto &[uuid, truss] : scene.trusses) {
       if (uuid == source.uuid || !truss.parentGroupUuid.empty() ||
+          !canAttach(MvrNodeType::Truss, uuid) ||
           (source.type == ObjectType::TrussGroup &&
            GroupContainsTruss(scene, source.uuid, uuid)))
         continue;
@@ -922,6 +927,8 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
     auto &resolver =
         settings.pathResolver ? *settings.pathResolver : DefaultPathResolver();
     for (const auto &[uuid, truss] : scene.trusses) {
+      if (!canAttach(MvrNodeType::Truss, uuid))
+        continue;
       const Bounds targetBounds = MakeTrussBounds(truss);
       performance::Scope resolve(performance::Work::PlacementMagnetResolve,
                                  performance::PlacementEnabled());
@@ -965,6 +972,10 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
   auto considerSceneTarget = [&](ObjectType targetType, const std::string &uuid,
                                  const Bounds &bounds) {
     if (targetType == source.type && uuid == source.uuid)
+      return;
+    const auto kind = targetType == ObjectType::Truss ? MvrNodeType::Truss
+                                                     : MvrNodeType::SceneObject;
+    if (!canAttach(kind, uuid))
       return;
     for (const auto &sourceFace : sourceFaces) {
       for (const auto &targetFace : BuildFaces(bounds, false))

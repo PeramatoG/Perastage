@@ -1,5 +1,8 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_navigator_panel.h"
+#include "summarypanel.h"
+#include "viewer2dpanel.h"
+#include "viewer3dpanel.h"
 
 #include "configmanager.h"
 #include "guiconfigservices.h"
@@ -55,7 +58,17 @@ SceneNavigatorPanel::SceneNavigatorPanel(MainWindow &owner, ConfigManager &confi
   listener_ = config_.SubscribeChanges([this](ConfigManager::Change change) {
     if (change == ConfigManager::Change::Scene) {
       definitionsDirty_ = groupsDirty_ = true;
+      if (epoch_ == config_.GetSceneEpoch())
+        layers_->RefreshAccessFlags();
       QueueRefresh();
+    } else if (change == ConfigManager::Change::SceneAccess) {
+      layers_->RefreshAccessFlags();
+      if (auto *summary = SummaryPanel::Instance())
+        summary->RefreshFixtureVisibilityStyles();
+      if (auto *viewer = Viewer2DPanel::Instance(); viewer && viewer->IsShownOnScreen())
+        viewer->Refresh(false);
+      if (auto *viewer = Viewer3DPanel::Instance(); viewer && viewer->IsShownOnScreen())
+        viewer->Refresh(false);
     } else if (change == ConfigManager::Change::Selection &&
                notebook_->GetCurrentPage() != layers_) {
       QueueRefresh();

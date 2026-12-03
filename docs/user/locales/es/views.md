@@ -32,6 +32,12 @@ ambiguos, los totales afectados no están disponibles y las cargas automáticas
 se conservan. Usa **Resolver peso adicional…** para asignar un peso antiguo a
 una posición. Las cargas manuales se conservan.
 
+En Capas, **Sin capa** se mantiene en primer lugar. En su menú de acciones puedes **Mostrar todas las capas** u **Ocultar todas las capas**, incluida Sin capa. Ambas acciones se pueden deshacer.
+
+Usa **Mostrar toda la escena** en cualquier pestaña del Navegador para quitar también el filtro por tipo de fixture del Resumen. **Ocultar toda la escena** oculta todas las capas.
+
+Usa el ojo de **Visible** para mostrar u ocultar una capa. Usa el candado de **Editable** para bloquearla o desbloquearla. Si está oculta o bloqueada, su nombre se atenúa. También puedes usar ambos controles desde el menú contextual de la capa.
+
 ## Navegar y revisar
 
 En 3D, arrastra para orbitar, usa Shift y arrastre o el botón central para desplazar, y la rueda para acercar o alejar. Haz clic derecho y elige **Render style** para cambiar la presentación, incluido el color por tipo, capa o universo.

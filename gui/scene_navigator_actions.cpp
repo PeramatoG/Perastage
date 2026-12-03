@@ -1,6 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_navigator_actions.h"
 
+#include "configmanager.h"
 #include "hang_position_dialog.h"
 #include "layer_identity.h"
 #include "outline_icon.h"
@@ -10,10 +11,28 @@
 #include <set>
 #include <wx/dialog.h>
 #include <wx/listctrl.h>
+#include <wx/menu.h>
 #include <wx/sizer.h>
 #include <wx/stattext.h>
 
 namespace gui::organization {
+void AddSceneVisibilityActions(wxMenu &menu, ConfigManager &config) {
+  namespace access = perastage::scene_access;
+  menu.AppendSeparator();
+  const auto epoch = config.GetSceneEpoch();
+  const auto add = [&](access::Action action, const wxString &label,
+                       const wxString &help) {
+    const auto id = menu.Append(wxID_ANY, label, help)->GetId();
+    menu.Bind(wxEVT_MENU, [&config, epoch, action](wxCommandEvent &) {
+      if (config.GetSceneEpoch() == epoch)
+        config.SetSceneAccess(access::EntireScene{}, action);
+    }, id);
+  };
+  add(access::Action::Show, _("Show entire scene"),
+      _("Clear Navigator visibility filters and the Summary fixture type filter"));
+  add(access::Action::Hide, _("Hide entire scene"), _("Hide every layer"));
+}
+
 namespace {
 using perastage::query::ObjectDescriptor;
 using perastage::scene_identity::ObjectKind;

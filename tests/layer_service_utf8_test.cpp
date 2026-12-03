@@ -1,4 +1,5 @@
 #include "layer_service.h"
+#include "layer_identity.h"
 #include "utf8_utils.h"
 
 #include <cassert>
@@ -54,7 +55,11 @@ int main() {
   assert(scene.layers.at("1e4e210c-6fe9-579c-a6f5-e4ba379b368e").name ==
          "rig Iluminación");
 
+  const auto earlyUuid = "d1f4d932-8023-4a90-b2ab-c34f0c1cbb62";
+  scene.layers.emplace(earlyUuid, Layer{earlyUuid, "A Layer", {}, {}});
   const auto entries = layerdomain::EnumerateLayers(scene);
+  assert(entries.front().uuid == layerdomain::DefaultLayerUuid());
+  assert(entries.at(1).uuid == earlyUuid);
   bool foundSupportLayer = false;
   for (const auto &entry : entries) {
     if (entry.name == "rig Iluminación (Recovered 2)")

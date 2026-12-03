@@ -101,7 +101,7 @@ enum class Column : int {
 } // namespace SceneObjectTableColumns
 
 namespace LayerTableColumns {
-enum class Column : int { Visible = 0, Layer, Color, Count };
+enum class Column : int { Visible = 0, Layer, Color, Editable, Count };
 } // namespace LayerTableColumns
 
 namespace OrganizationTableColumns {

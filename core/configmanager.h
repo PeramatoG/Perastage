@@ -17,6 +17,8 @@
  */
 #pragma once
 
+#include <array>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -24,6 +26,7 @@
 #include <vector>
 #include <functional>
 #include "configservices.h"
+#include "organization/scene_access.h"
 
 // Singleton to manage configuration and MVR scene data globally
 class ConfigManager
@@ -39,7 +42,7 @@ public:
     static ConfigManager& Get();
 
     // TransformPreview updates live coordinates without requesting scene reconciliation.
-    enum class Change { Scene, Selection, Preferences, TransformPreview, LayoutDocument };
+    enum class Change { Scene, Selection, Preferences, TransformPreview, LayoutDocument, SceneAccess };
     using ChangeListener = std::function<void(Change)>;
     std::size_t SubscribeChanges(ChangeListener listener) {
         const auto id = ++nextListenerId;
@@ -91,6 +94,13 @@ public:
     const MvrScene& GetScene() const;
     std::size_t GetSceneEpoch() const { return sceneEpoch; }
     size_t GetRenderRevision() const { return projectSession.GetRenderRevision(); }
+    std::size_t GetSceneAccessRevision() const { return accessRevision; }
+    bool HasSceneAccessFilters() const;
+    perastage::scene_access::Flags GetSceneAccessFlags() const;
+    const perastage::scene_access::Index &GetSceneAccessIndex() const;
+    perastage::scene_access::ChangeResult SetSceneAccess(
+        const perastage::scene_access::ScopeSelection &selection,
+        perastage::scene_access::Action action);
     symbols::ProjectFixtureSymbolStore &GetProjectFixtureSymbols();
     const symbols::ProjectFixtureSymbolStore &GetProjectFixtureSymbols() const;
 
@@ -205,6 +215,16 @@ private:
     std::string lastProjectSaveError;
 
     bool suppressRevision = false;
+    SceneAccessPreferences CaptureSceneAccessPreferences() const;
+    void RestoreSceneAccessPreferences(const SceneAccessPreferences &state);
+    void PushUndoHistory(const std::string &description, const SceneAccessPreferences &access);
+    void PublishSceneAccess(const std::optional<std::string> &metadata,
+                            const std::unordered_set<std::string> &layers,
+                            const std::unordered_set<std::string> &fixtureTypes,
+                            bool changeFixtureTypes);
+    std::size_t accessRevision = 0;
+    mutable std::array<std::size_t, 3> accessIndexVersion{};
+    mutable std::unique_ptr<perastage::scene_access::Index> accessIndex;
     std::size_t sceneEpoch = 0;
     std::size_t nextListenerId = 0;
     std::size_t selectionRevision = 0;

@@ -538,6 +538,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_paths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_service.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/configmanager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/configmanager_scene_access.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixture_line_distribution.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/configservices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/credentialstore.cpp
@@ -741,9 +742,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 add_library(perastage_scene_organization STATIC
     organization/scene_organization.cpp
+    organization/scene_access.cpp
+    organization/scene_access_persistence.cpp
     organization/continuous_placement_scene.cpp)
 target_include_directories(perastage_scene_organization PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models)
+    ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models
+    PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
 target_compile_features(perastage_scene_organization PUBLIC cxx_std_20)
 target_link_libraries(perastage_scene_organization PUBLIC perastage_mvr_core_support
     PRIVATE tinyxml2::tinyxml2 perastage_uuid)

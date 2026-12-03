@@ -17,7 +17,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 7> sizes{23, 19, 20, 11, 3, 3, 3};
+  constexpr std::array<std::size_t, 7> sizes{23, 19, 20, 11, 4, 3, 3};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -104,6 +104,8 @@ void CheckReadAndEdit() {
   assert(std::get<std::string>(ReadProperty(scene, layer1, "layer.name").value) == "Duplicate");
   assert(ReadProperty(scene, layer1, "layer.color").status == PropertyStatus::Missing);
   assert(FindProperty("layer.visible")->readSource == ReadSource::Provider);
+  assert(FindProperty("layer.editable")->readSource == ReadSource::Provider);
+  assert(ReadProperty(scene, layer1, "layer.editable").status == PropertyStatus::Unsupported);
   assert(FindProperty("hoist.motor")->readSource == ReadSource::Provider);
   assert(ReadProperty(scene, support, "hoist.motor").status == PropertyStatus::Unsupported);
   scene.trusses["truss"].positionName = "Retained legacy position";

@@ -54,6 +54,7 @@ constexpr PropertyDescriptor kProperties[] = {
     {"layer.name", "Layer", VT::Text, D::None, C::Organization, P::Mvr, A::Specialized, L},
     {"layer.color", "Color", VT::Color, D::None, C::Appearance, P::Project, A::Specialized, L, true},
     Provided({"layer.visible", "Visible", VT::Boolean, D::None, C::Appearance, P::Session, A::Session, L}),
+    Provided({"layer.editable", "Editable", VT::Boolean, D::None, C::Appearance, P::Session, A::Session, L}),
     Provided({"dmx.universe", "Universe", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true}),
     Provided({"dmx.channel", "Channel", VT::Integer, D::None, C::Patch, P::Computed, A::Specialized, F, true}),
     {"dmx.mode", "Mode", VT::Text, D::None, C::Patch, P::Mvr, A::Specialized, F | S},
