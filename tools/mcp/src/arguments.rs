@@ -136,7 +136,7 @@ pub struct PositionArgs {
 pub struct RotationArgs {
     /// Axis to transform.
     pub axis: Axis,
-    /// Rotation value in degrees.
+    /// Right-handed degrees. X is Roll, Y is Pitch, Z is Yaw.
     pub degrees: f64,
     /// Whether the value is a delta instead of an absolute angle.
     pub relative: bool,
@@ -170,7 +170,7 @@ pub struct TransformComponent {
     pub kind: TransformComponentKind,
     /// Explicit component axis.
     pub axis: Axis,
-    /// Position in millimetres or rotation in degrees. Must be finite.
+    /// Position in millimetres or right-handed rotation in degrees (X Roll, Y Pitch, Z Yaw). Must be finite.
     pub value: f64,
     /// Absolute component or relative delta.
     pub mode: TransformMode,

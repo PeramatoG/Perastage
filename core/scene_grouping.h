@@ -132,7 +132,7 @@ void TranslateTargets(MvrScene &scene,
 // Rotates effective selection targets around a millimeter pivot.
 void RotateSelectionAroundPivot(MvrScene &scene,
                                 const ObjectSelection &selection, int axis,
-                                float angleDeg,
+                                double angleDeg,
                                 const std::array<float, 3> &pivotMm,
                                 transform_space::TransformSpace space =
                                     transform_space::TransformSpace::World,

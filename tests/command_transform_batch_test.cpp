@@ -584,9 +584,12 @@ void NestedGroupsAndDescendantOverflow() {
   const scene_grouping::SceneTransformTarget target{
       MvrNodeType::GroupObject, outer.groupUuid};
   const Matrix original = scene_grouping::GetTargetWorldTransform(expected, target);
-  const Matrix rotated = transform_space::ApplyIncrementalRotation(
-      original, MatrixUtils::EulerToMatrix(90.0f, 0.0f, 0.0f),
-      transform_space::TransformSpace::World);
+  // Positive world yaw rotates each column in the XY plane independently.
+  const auto yaw90 = [](const std::array<float, 3> &axis) {
+    return std::array<float, 3>{-axis[1], axis[0], axis[2]};
+  };
+  const Matrix rotated{yaw90(original.u), yaw90(original.v),
+                       yaw90(original.w), original.o};
   scene_grouping::SetTargetWorldTransform(expected, target, rotated);
   const auto result = transform::ExecuteBatch(
       Batch({{"group", outer.groupUuid, "rotation", "z", 90.0, "relative"}}),

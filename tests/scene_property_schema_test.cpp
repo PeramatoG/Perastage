@@ -91,6 +91,11 @@ void CheckReadAndEdit() {
   const ObjectReference truss{ObjectKind::Truss, "truss"};
   const ObjectReference support{ObjectKind::Support, "support"};
   const ObjectReference object{ObjectKind::SceneObject, "object"};
+  scene.trusses.at("truss").transform = {
+      {0.0f, -2.0f, 0.0f}, {3.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 4.0f}, {}};
+  const auto yaw = ReadProperty(scene, truss, "transform.rotation.yaw");
+  assert(yaw.status == PropertyStatus::Value);
+  assert(std::get<double>(yaw.value) == -90.0);
   const auto layer = [&](const auto &row) {
     return std::get<ReferenceValue>(ReadProperty(scene, row, "layer.reference").value);
   };

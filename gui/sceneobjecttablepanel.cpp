@@ -322,9 +322,9 @@ void SceneObjectTablePanel::ReloadData() {
         const auto &[posX, posY, posZ] = cells.position;
 
         auto euler = MatrixUtils::MatrixToEuler(obj.transform);
-        wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
-        wxString pitch = wxString::Format("%.1f", euler[1]) + DegreeSymbol();
-        wxString yaw = wxString::Format("%.1f", euler[0]) + DegreeSymbol();
+        wxString roll = gui::FormatTableAngle(euler[2]) + DegreeSymbol();
+        wxString pitch = gui::FormatTableAngle(euler[1]) + DegreeSymbol();
+        wxString yaw = gui::FormatTableAngle(euler[0]) + DegreeSymbol();
 
         row.push_back(name);
         row.push_back(layer);

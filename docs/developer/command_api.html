@@ -134,9 +134,9 @@ as millimeters for position and degrees for rotation. Kinds are <code>fixture</c
 <code>truss</code>, <code>support</code>, <code>scene_object</code>, and <code>group</code>; components are <code>position</code> or
 <code>rotation</code>, axes are <code>x</code>, <code>y</code>, or <code>z</code>, modes are <code>absolute</code> or <code>relative</code>, and
 spaces are <code>world</code> or <code>local</code>. Each index is one component, and repeated targets
-retain request order. Absolute components retain the existing world-coordinate
-position and Euler rotation semantics; the space parameter affects relative
-components exactly as it does for existing selection transforms.</p>
+retain request order. Absolute position uses world coordinates and absolute
+rotation edits the canonical world Euler angles. The space argument affects
+relative components, as it does for selection transforms.</p>
 <p>The complete batch is validated and applied to a preview scene before one
 <code>MutationTransaction</code> publishes its changes. Missing or mismatched identities,
 malformed lists, invalid tokens, non-finite values, or failed execution reject
@@ -155,10 +155,13 @@ plus <code>_relative</code>, <code>_space</code>, and <code>_group</code> argume
 present.</p>
 <p>Selection transform execution uses only the scene and current <code>ObjectSelection</code> supplied through
 <code>ExecutionContext</code>, plus an explicitly supplied <code>InteractiveTransformPolicy</code>.
-Relative transforms use the existing transform-space helpers. Absolute
-rotation retains the established Console Euler-axis mapping and preserves
-origin and scale. Group rotation uses either its explicit pivot or the center
-of the current effective targets&#39; world origins.</p>
+Positive rotation follows the right-hand rule. X is Roll, Y is Pitch and Z
+is Yaw. Absolute rotation uses Rz(Yaw) * Ry(Pitch) * Rx(Roll). Relative
+rotation acts around the requested world or local axis. Group rotation uses
+its explicit pivot or the center of the current effective targets&#39; world
+origins. Existing matrices retain their physical orientations. Scripts using
+angles from the former Euler convention may require updated values.
+<a href="rotation_conventions.html">Scene rotation conventions</a></p>
 <p>Every semantic transform runs through one <code>MutationTransaction</code>. A changed
 multi-axis selection command publishes one pre-mutation snapshot with the compatible
 <code>cli pos</code> or <code>cli rot</code> Undo label. A tolerance-equivalent no-op succeeds with
@@ -215,7 +218,7 @@ is <code>i</code> or <code>f</code> and each <code>B</code> is <code>T</code>, <
 or <code>z</code>), millimetre value, relative boolean, space (<code>world</code> or <code>local</code>), and
 group boolean. Integer booleans accept only <code>0</code> and <code>1</code>;</li>
 <li><code>/perastage/transform/rotation</code> with the same tag pattern and order, with the
-value interpreted in degrees.</li>
+value interpreted as right-handed degrees with X Roll, Y Pitch and Z Yaw.</li>
 </ul>
 <p>Each transform message carries exactly one axis and one value. Consequently,
 OSC exposure of the semantic transform operations is partial: ranges,

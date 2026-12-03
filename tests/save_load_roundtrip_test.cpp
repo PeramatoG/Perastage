@@ -424,9 +424,11 @@ int main() {
   groupedTransformRoot.uuid = "60000000-0000-4000-8000-000000000001";
   groupedTransformRoot.name = "Grouped transform persistence";
   groupedTransformRoot.layer = layer.name;
-  groupedTransformRoot.transform =
-      MatrixUtils::EulerToMatrix(23.0f, 11.0f, 37.0f);
-  groupedTransformRoot.transform.o = {1200.0f, -700.0f, 3400.0f};
+  // Existing projects contain authored matrices, independent of Euler conventions.
+  assert(MatrixUtils::ParseMatrix(
+      "{0.3535533906,-0.5732233047,0.7391989197}{0.6123724357,0.7391989197,0.2803300859}"
+      "{-0.7071067812,0.3535533906,0.6123724357}{1200,-700,3400}",
+      groupedTransformRoot.transform));
   groupedTransformRoot.localTransform = groupedTransformRoot.transform;
   groupedTransformRoot.children = {{MvrNodeType::Truss, t.uuid},
                                    {MvrNodeType::SceneObject, o.uuid}};

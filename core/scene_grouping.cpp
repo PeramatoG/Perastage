@@ -584,8 +584,7 @@ void SynchronizeGroupChildrenWorldTransforms(MvrScene &scene,
 // matrix.
 Matrix RotateTransformAroundPivot(const Matrix &source, const Matrix &rotation,
                                   const std::array<float, 3> &pivotMm) {
-  Matrix rotated = transform_space::ApplyIncrementalRotation(
-      source, rotation, transform_space::TransformSpace::World);
+  Matrix rotated = MatrixUtils::RotateBasis(source, rotation);
   const std::array<float, 3> relative = {source.o[0] - pivotMm[0],
                                          source.o[1] - pivotMm[1],
                                          source.o[2] - pivotMm[2]};
@@ -1054,10 +1053,12 @@ void TranslateTargets(MvrScene &scene,
 // Rotates selected effective targets around a shared millimeter pivot.
 void RotateSelectionAroundPivot(MvrScene &scene,
                                 const ObjectSelection &selection, int axis,
-                                float angleDeg,
+                                double angleDeg,
                                 const std::array<float, 3> &pivotMm,
                                 transform_space::TransformSpace space,
                                 const InteractiveTransformPolicy &policy) {
+  if (!std::isfinite(angleDeg) || std::remainder(angleDeg, 360.0) == 0.0)
+    return;
   Matrix rotation = MatrixUtils::Identity();
   if (axis == 0)
     rotation = MatrixUtils::EulerToMatrix(0.0f, 0.0f, angleDeg);
@@ -1073,7 +1074,8 @@ void RotateSelectionAroundPivot(MvrScene &scene,
     const Matrix reference = transform_space::ExtractOrientation(
         GetTargetWorldTransform(scene, targets.front()));
     effectiveRotation = MatrixUtils::Multiply(
-        MatrixUtils::Multiply(reference, rotation), InverseMatrix(reference));
+        MatrixUtils::Multiply(reference, rotation),
+        MatrixUtils::TransposeOrientation(reference));
   }
   for (const auto &target : targets) {
     const Matrix transform = GetTargetWorldTransform(scene, target);

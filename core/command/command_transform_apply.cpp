@@ -33,35 +33,37 @@ void ApplyPosition(
   }
 }
 
-// Applies one rotation component with the legacy Console Euler-axis mapping.
+// Applies one rotation component with the Roll X, Pitch Y, Yaw Z axis mapping.
 void ApplyRotation(
     MvrScene &scene,
     const std::vector<scene_grouping::SceneTransformTarget> &targets,
     const Component &component) {
   const double start = component.values.front();
   const double end = component.values.back();
-  const int eulerAxis = component.axis == 0 ? 2 : component.axis == 1 ? 1 : 0;
+  const int eulerAxis = 2 - component.axis;
   for (size_t index = 0; index < targets.size(); ++index) {
-    const float angle = static_cast<float>(
+    const double angle =
         component.values.size() == 2 && targets.size() > 1
             ? std::lerp(start, end, static_cast<double>(index) / (targets.size() - 1))
-            : start);
+            : start;
     const Matrix matrix =
         scene_grouping::GetTargetWorldTransform(scene, targets[index]);
     Matrix rotated;
     if (component.relative) {
-      Matrix delta =
-          component.axis == 0   ? MatrixUtils::EulerToMatrix(0.0f, 0.0f, angle)
-          : component.axis == 1 ? MatrixUtils::EulerToMatrix(0.0f, angle, 0.0f)
-                                : MatrixUtils::EulerToMatrix(angle, 0.0f, 0.0f);
-      rotated = transform_space::ApplyIncrementalRotation(matrix, delta,
-                                                          component.space);
+      if (std::remainder(angle, 360.0) == 0.0)
+        continue;
+      std::array<double, 3> delta{};
+      delta[eulerAxis] = angle;
+      rotated = transform_space::ApplyIncrementalRotation(
+          matrix, MatrixUtils::EulerToMatrix(delta[0], delta[1], delta[2]),
+          component.space);
     } else {
       auto euler = MatrixUtils::MatrixToEuler(matrix);
+      if (std::remainder(angle - euler[eulerAxis], 360.0) == 0.0)
+        continue;
       euler[eulerAxis] = angle;
-      rotated = MatrixUtils::ApplyRotationPreservingScale(
-          matrix, MatrixUtils::EulerToMatrix(euler[0], euler[1], euler[2]),
-          matrix.o);
+      rotated = MatrixUtils::ReplaceOrientation(
+          matrix, MatrixUtils::EulerToMatrix(euler[0], euler[1], euler[2]));
     }
     scene_grouping::SetTargetWorldTransform(scene, targets[index], rotated);
   }

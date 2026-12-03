@@ -232,7 +232,7 @@ void CheckTransformWireForms() {
   assert(!std::get<bool>(result.request->arguments[3].value));
   assert(std::fabs(integer.scene.fixtures.at("fixture-a").transform.o[0]) <
          0.01f);
-  assert(std::fabs(integer.scene.fixtures.at("fixture-a").transform.o[1]) >
+  assert(integer.scene.fixtures.at("fixture-a").transform.o[1] >
          399.0f);
 }
 
@@ -254,10 +254,9 @@ void CheckGroupedRotation() {
   assert(result.Success() && result.mutation.sceneChanged);
   assert(harness.host.publications == 1);
   assert(std::get<bool>(result.request->arguments[3].value));
-  assert(std::fabs(harness.scene.fixtures.at("fixture-a").transform.o[1]) >
-         99.0f);
-  assert(std::fabs(harness.scene.fixtures.at("fixture-b").transform.o[1]) >
-         99.0f);
+  assert(harness.scene.fixtures.at("fixture-a").transform.o[1] < -99.0f);
+  assert(harness.scene.fixtures.at("fixture-b").transform.o[1] > 99.0f);
+  assert(harness.scene.fixtures.at("fixture-b").transform.u[1] > 0.999f);
 }
 
 // Verifies invalid mapped arguments cannot mutate or publish Undo state.

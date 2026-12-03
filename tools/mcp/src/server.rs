@@ -554,7 +554,7 @@ impl PerastageMcp {
     }
 
     #[tool(
-        description = "Apply ordered position (millimetres) and rotation (degrees) components to exact typed UUID targets as one atomic scene mutation. Repeated targets retain request order. Children are never promoted to a group; explicit groups synchronize their descendants. The current selection is preserved. Every target requires components with an explicit kind, axis, value, mode, and space. Local space affects relative operations. Invalid batches apply nothing; successful changes create one Undo entry, and semantic no-ops create none.",
+        description = "Apply ordered position (millimetres) and rotation (right-handed degrees) components to exact typed UUID targets as one atomic scene mutation. Repeated targets retain request order. Children are never promoted to a group; explicit groups synchronize their descendants. The current selection is preserved. Every target requires components with an explicit kind, axis, value, mode, and space. Local space affects relative operations. Invalid batches apply nothing; successful changes create one Undo entry, and semantic no-ops create none.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
@@ -571,7 +571,7 @@ impl PerastageMcp {
     }
 
     #[tool(
-        description = "Apply one explicit rotation component to the current live selection.",
+        description = "Apply one right-handed rotation component in degrees to the current live selection (X Roll, Y Pitch, Z Yaw).",
         annotations(
             read_only_hint = false,
             destructive_hint = true,

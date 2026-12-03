@@ -43,7 +43,7 @@
 #include "hang_position_dialog.h"
 #include "layerpanel.h"
 #include "mainwindow.h"
-#include "matrixutils.h"
+#include "table_transform_edit.h"
 #include "patchmanager.h"
 #include "fixture_patch_edit_plan.h"
 #include "projectutils.h"
@@ -380,9 +380,9 @@ void FixtureTablePanel::ReloadData() {
         ? wxString{} : gui::organization::PositionLabel(positions, positionKey);
 
     auto euler = MatrixUtils::MatrixToEuler(fixture->transform);
-    wxString roll = wxString::Format("%.1f", euler[2]) + DegreeSymbol();
-    wxString pitch = wxString::Format("%.1f", euler[1]) + DegreeSymbol();
-    wxString yaw = wxString::Format("%.1f", euler[0]) + DegreeSymbol();
+    wxString roll = gui::FormatTableAngle(euler[2]) + DegreeSymbol();
+    wxString pitch = gui::FormatTableAngle(euler[1]) + DegreeSymbol();
+    wxString yaw = gui::FormatTableAngle(euler[0]) + DegreeSymbol();
 
     row.push_back(fixtureID);
     row.push_back(name);
