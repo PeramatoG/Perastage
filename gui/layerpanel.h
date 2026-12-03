@@ -37,6 +37,7 @@ public:
             gui::InitialPopulationPolicy::Immediate,
         bool configurable = false);
     void ReloadLayers();
+    void RefreshAccessFlags();
 
     static LayerPanel* Instance();
     static void SetInstance(LayerPanel* p);

@@ -7,6 +7,22 @@
 GuiProjectMutationHost::GuiProjectMutationHost(ConfigManager &config, std::function<void()> afterSnapshot)
     : config_(config), afterSnapshot_(std::move(afterSnapshot)), selectionOrderBefore_(config.GetOrderedSelection()) {}
 
+std::optional<perastage::command::Diagnostic> GuiProjectMutationHost::CheckTransform(
+    std::span<const scene_grouping::SceneTransformTarget> targets) const {
+  using namespace perastage::command;
+  const auto &access = config_.GetSceneAccessIndex();
+  if (!access.HasLocks())
+    return std::nullopt;
+  const auto denied = access.ValidateTransform(targets, false);
+  if (!denied)
+    return std::nullopt;
+  std::string message = "Scene access prevents transforming the requested targets.";
+  if (denied->scope)
+    message += " Locked scope: " + denied->scope->uuid + ".";
+  return Diagnostic{DiagnosticSeverity::Error, DiagnosticPhase::Validation,
+                    "scene.transform.access_denied", std::move(message)};
+}
+
 // Publishes the exact pre-command scene and selection as one Undo entry.
 perastage::command::MutationPublication GuiProjectMutationHost::CommitMutation(
     const MvrScene &sceneBefore,

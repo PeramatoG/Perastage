@@ -44,6 +44,16 @@ Request Batch(const std::vector<Row> &rows) {
 
 class RecordingHost final : public ProjectMutationHost {
 public:
+  std::optional<Diagnostic> CheckTransform(
+      std::span<const scene_grouping::SceneTransformTarget> targets) const override {
+    for (const auto &target : targets) {
+      if (target.uuid == deniedUuid)
+        return Diagnostic{DiagnosticSeverity::Error, DiagnosticPhase::Validation,
+                          "scene.transform.access_denied", "Locked target."};
+    }
+    return std::nullopt;
+  }
+
   // Captures complete Undo state or injects a publication exception.
   MutationPublication CommitMutation(
       const MvrScene &sceneBefore,
@@ -67,6 +77,7 @@ public:
   int publications = 0;
   bool fail = false;
   bool failUnknown = false;
+  std::string deniedUuid;
 };
 
 // Builds a fixture world transform with explicit identity basis.
@@ -228,6 +239,13 @@ void MixedKindsAndUndo() {
       {"truss", "truss", "position", "z", 700.0},
       {"support", "support", "position", "x", 800.0},
       {"scene_object", "object", "rotation", "y", 45.0}});
+  host.deniedUuid = "second";
+  const auto denied = transform::ExecuteBatch(request, context);
+  assert(denied.outcome == Outcome::ValidationError && host.attempts == 0);
+  assert(denied.diagnostics.front().code == "scene.transform.access_denied");
+  AssertSceneEqual(scene, original);
+  assert(SelectionEqual(selection, originalSelection));
+  host.deniedUuid.clear();
   const Result result = transform::ExecuteBatch(request, context);
   assert(result.Success() && result.mutation.sceneChanged);
   assert(result.mutation.undoEntryRecorded && result.mutation.projectDirty);

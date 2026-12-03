@@ -15,6 +15,8 @@
   Data Views offer Class and Group columns in the Organization preset.
   Rigging keeps separate totals for distinct hang positions with the same
   name and identifies legacy weights that need a destination.
+- **No Layer** stays at the top of the Layers list. Show or hide all layers
+  from the Layers menu in one undoable action.
 
 - Customize column visibility, order and width in the Data Views tables and
   main Layers pane. Use the quick selector or Preferences to switch factory

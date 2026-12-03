@@ -10,6 +10,9 @@ class GuiProjectMutationHost final
 public:
   explicit GuiProjectMutationHost(ConfigManager &config, std::function<void()> afterSnapshot = {});
 
+  std::optional<perastage::command::Diagnostic> CheckTransform(
+      std::span<const scene_grouping::SceneTransformTarget> targets) const override;
+
   perastage::command::MutationPublication
   CommitMutation(const MvrScene &sceneBefore,
                  const scene_grouping::ObjectSelection &selectionBefore,

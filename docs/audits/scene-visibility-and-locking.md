@@ -1,0 +1,32 @@
+# Scene visibility and locking audit
+
+This working branch starts from Perastage 1.7.62, commit `e72209bf`. The current checkpoint connects Layers visibility in the main Navigator to the project access transaction and preflights transforms in active-project commands and the Position Tool. Other scope controls and application-wide edit protection are pending. The neutral policy and codec can be tested independently before enabling locks in the UI.
+
+## Implemented contracts
+
+- The Layers model pins the canonical default UUID. Remaining rows sort by their existing displayed-name comparison, with a UUID tie-break. The native Layers columns omit the sortable flag. The default active-layer fallback explicitly resolves the default row.
+- The Layers menu sets all real layer scopes in one transaction. The existing `view_hidden_layers` remains the only persisted layer-hide input. A project reset clears the layer visibility state. The main Navigator updates checkbox values in place and requests a viewport repaint. Contextual layer panels retain their existing scope.
+- `scene_access::Index` computes direct restrictions once and propagates group restrictions in topological order. It retains one reason per dimension and aggregates descendant restrictions for operations that affect a group subtree. Missing parent links, inconsistent child lists and cycles prevent a protected mutation plan from validating. Source-only children attached to modeled groups make destructive subtree plans unsafe. The index borrows no scene object pointers.
+- `scene_access` uses the organization keys already used by the property schema. The separate Position index resolves valid membership. Layer hides stay in the legacy field. The versioned `scene_access` codec handles other hide flags and locks and rejects malformed or unsupported records as a unit. Opaque unsupported settings are retained in project preferences, and the legacy layer visibility controls remain usable.
+- ConfigManager uses its existing history owner and a presentation dirty revision for access-only commits. Explicit layer changes notify through the dedicated SceneAccess event. The history snapshot preserves layer visibility and the raw flags. The operation that clears fixture-type visibility records and restores that filter without changing unrelated Undo semantics. Initial cache stamps combine scene epoch, render revision and access revision. Selection-only publication does not invalidate the index.
+
+## Call-site coverage
+
+| System | Current ownership and observed behavior | Work remaining |
+| --- | --- | --- |
+| Navigator and layer service | `LayerPanel` uses stable rows, the Layers schema disables native sort, and the main layer visibility checkbox and bulk controls use ConfigManager. Definition tabs and the Groups tree use typed identities and existing domain edit services. | Add other scope toggles, mixed/effective state, stable schema columns, global controls and native checks. |
+| 3D geometry | `VisibilitySystem` derives candidate lists from scene version, hidden layers and hidden fixture types. `BoundsCacheSystem` uses layer filters in its own bounds decisions. | Consume the shared effective visibility projection with an access dependency. Confirm independent bounds/resource behavior. |
+| 2D and document capture | The 2D state adapter captures legacy layer/type settings. Layout label selection has a dedicated visibility path. | Thread an explicit interactive access input through 2D, leave authored Layout filters independent and verify live/PDF/SVG parity. |
+| Picking, labels and snapping | `SelectionSystem`, support selection, label renderer, hoist symbol renderer and viewport snap entry points consume layer/type settings through separate callers. | Apply the same effective access lookup to all interactive consumers. Verify hidden targets and group-promoted gestures. |
+| Property and transform edits | The Position Tool and active-project immediate and ordered transform commands reject protected targets before opening a mutation transaction. `ApplyPropertyEdits`, specialized table edit services and viewer drag helpers remain independent mutation owners. | Add neutral preflight to the remaining mutation paths and validate long-lived gestures again before commit. |
+| Structural edits and resources | Scene Navigator domain services own membership changes. Layers, fixture replacement and clipboard have their own validation and publication boundaries. | Validate source, destination, implicit targets and retained descendants before undo, resource or scene changes. |
+| Command and live adapters | Command mutation transactions are shared by command adapters. Active project GUI, external protocol adapters and live import/merge must provide access state independently of standalone documents. | Audit each adapter for scoped project policy. Verify atomic rejection without new protocol fields. |
+| Rigging and exports | The checkpoint changes no rigging calculation or canonical MVR output. | Verify that derived writes respect locks while read-only totals and canonical export remain complete. |
+
+The neutral preflight is the intended integration point for future Properties editing. A caller supplies typed targets and whether the edit affects descendants or requires interactive visibility. The edit owner remains responsible for resolving destination and propagated targets before it prepares a mutation.
+
+## Verification
+
+`SceneAccess`, `LayerServiceUtf8` and `HistoryManager` cover the neutral projection, inherited restrictions, batch operations, metadata, canonical row order and history. The benchmark in `SceneAccess` measures index construction and one indexed lookup per fixture for 100, 1,000 and 10,000 fixtures, each with a matching nested group. The Linux Debug samples were approximately 1.4 ms, 15.5 ms and 179 ms to build and 0.13 ms, 0.31 ms and 4.2 ms for the queries. These are diagnostic samples without a CI timing threshold. They exclude rendering, history snapshots and GUI notifications. The local Debug compilation uses wxGTK 3.2.8. The repository vcpkg baseline pins wxWidgets 3.3.3 port revision 1. Native Windows and macOS checks remain outstanding for this checkpoint.
+
+`ProjectSceneAccess` uses production ConfigManager to verify one access notification, selection pruning and restoration, the unchanged render revision, PSTG save/reopen, independent layer hides and locks, and Undo for the combined Show entire scene operation.

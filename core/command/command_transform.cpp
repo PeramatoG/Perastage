@@ -167,6 +167,11 @@ Result Execute(const Command &command, ExecutionContext &context,
     return result;
   }
 
+  if (auto denied = context.mutationHost.CheckTransform(targets)) {
+    result.outcome = Outcome::ValidationError;
+    result.diagnostics.push_back(std::move(*denied));
+    return result;
+  }
   MutationTransaction transaction(context);
   try {
     MvrScene preview = context.scene;

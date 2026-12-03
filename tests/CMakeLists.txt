@@ -2195,6 +2195,12 @@ target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE
     perastage_mvr_import_application_read perastage_inspection_validation
     perastage_layer_validation)
 target_sources(project_preserved_fields_roundtrip_test PRIVATE project_integrity_recovery_cases.cpp)
+target_sources(project_preserved_fields_roundtrip_test PRIVATE
+    project_scene_access_cases.cpp ../core/configmanager_scene_access.cpp)
+target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE perastage_scene_organization)
+add_test(NAME ProjectSceneAccess COMMAND project_preserved_fields_roundtrip_test --scene-access)
+set_library_env(ProjectSceneAccess)
+set_perastage_test_labels(ProjectSceneAccess LAYER standard-strict DOMAINS mvr project)
 add_test(NAME ProjectIntegrityRecovery COMMAND project_preserved_fields_roundtrip_test --integrity-recovery)
 set_library_env(ProjectIntegrityRecovery)
 set_perastage_test_labels(ProjectIntegrityRecovery LAYER standard-strict DOMAINS mvr project)
@@ -2502,6 +2508,7 @@ set_library_env(MvrSceneObjectSymbolIdentity)
 
 add_executable(mvr_truss_roundtrip_structure_test mvr_truss_roundtrip_structure_test.cpp
                ../gui/project_mutation_host.cpp
+               ../core/configmanager_scene_access.cpp
                build_info_stub.cpp
                ../core/configservices.cpp
                ../core/library/library_bootstrap.cpp
@@ -2518,7 +2525,7 @@ add_executable(mvr_truss_roundtrip_structure_test mvr_truss_roundtrip_structure_
 target_include_directories(mvr_truss_roundtrip_structure_test PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
 target_link_libraries(mvr_truss_roundtrip_structure_test PRIVATE
-                      perastage_command_transform
+                      perastage_command_transform perastage_scene_organization
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME MvrTrussRoundtripStructure COMMAND mvr_truss_roundtrip_structure_test)
 set_perastage_test_labels(MvrTrussRoundtripStructure LAYER standard-strict DOMAINS mvr gdtf)
@@ -2532,7 +2539,8 @@ add_executable(position_tool_panel_test position_tool_panel_test.cpp
 target_include_directories(position_tool_panel_test PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
 target_link_libraries(position_tool_panel_test PRIVATE
-                      perastage_command_transform ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
+                      perastage_command_transform perastage_scene_organization
+                      ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 find_program(POSITION_TOOL_XVFB_RUN xvfb-run)
 if(UNIX AND NOT APPLE AND POSITION_TOOL_XVFB_RUN)
   add_test(NAME PositionToolPanel COMMAND "${POSITION_TOOL_XVFB_RUN}" -a "$<TARGET_FILE:position_tool_panel_test>")
@@ -5208,3 +5216,11 @@ target_link_libraries(scene_organization_test PRIVATE
     perastage_scene_organization perastage_uuid)
 add_test(NAME SceneOrganization COMMAND scene_organization_test)
 set_perastage_test_labels(SceneOrganization LAYER standard-strict DOMAINS unit mvr gui)
+
+add_executable(scene_access_test scene_access_test.cpp)
+target_link_libraries(scene_access_test PRIVATE perastage_scene_organization)
+add_test(NAME SceneAccess COMMAND scene_access_test)
+set_perastage_test_labels(SceneAccess LAYER standard-strict DOMAINS unit mvr)
+add_bash_policy_test(SceneAccessBoundary
+    ${CMAKE_CURRENT_SOURCE_DIR}/check_scene_access_boundary.sh
+    LABELS "standard-strict;architecture;project")

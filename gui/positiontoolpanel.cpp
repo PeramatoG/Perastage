@@ -202,6 +202,9 @@ void PositionToolPanel::Commit(int axis) {
       context, selection_movement_settings::LoadInteractiveTransformPolicy(config_),
       axis, text, editUnits_[axis]);
   if (!result.Success()) {
+    if (!result.diagnostics.empty() &&
+        result.diagnostics.front().code == "scene.transform.access_denied")
+      Cancel(axis);
     status_->SetLabel(_("Position could not be updated."));
     return;
   }

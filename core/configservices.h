@@ -99,6 +99,12 @@ private:
 
 class LayerVisibilityState;
 
+struct SceneAccessPreferences {
+  std::optional<std::string> flags;
+  std::optional<std::string> hiddenFixtureTypes;
+  bool restoreFixtureTypeVisibility = false;
+};
+
 class HistoryManager {
 public:
   struct Snapshot {
@@ -117,6 +123,7 @@ public:
     std::optional<layouts::LayoutImageResourceRegistry> layoutImageResources;
     std::vector<scene_grouping::SceneTransformTarget> selectionOrder;
     std::optional<std::string> riggingExtraWeights;
+    SceneAccessPreferences sceneAccess;
   };
 
   void PushUndoState(const MvrScene &scene, const SelectionState &selection,
@@ -128,7 +135,8 @@ public:
                          std::nullopt,
                      const symbols::ProjectFixtureSymbolStore *fixtureSymbols = nullptr,
                      const layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr,
-                     const std::optional<std::string> &riggingExtraWeights = std::nullopt);
+                     const std::optional<std::string> &riggingExtraWeights = std::nullopt,
+                     const SceneAccessPreferences &sceneAccess = {});
   bool CanUndo() const;
   bool CanRedo() const;
   // Optional metadata pointers are in/out: supply the departing state.
@@ -138,14 +146,16 @@ public:
                    std::optional<std::string> *fixtureLabelOverrides = nullptr,
                    symbols::ProjectFixtureSymbolStore *fixtureSymbols = nullptr,
                    layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr,
-                   std::optional<std::string> *riggingExtraWeights = nullptr);
+                   std::optional<std::string> *riggingExtraWeights = nullptr,
+                   SceneAccessPreferences *sceneAccess = nullptr);
   std::string Redo(MvrScene &scene, SelectionState &selection,
                    std::optional<std::string> *layoutsCollection = nullptr,
                    LayerVisibilityState *layerState = nullptr,
                    std::optional<std::string> *fixtureLabelOverrides = nullptr,
                    symbols::ProjectFixtureSymbolStore *fixtureSymbols = nullptr,
                    layouts::LayoutImageResourceRegistry *layoutImageResources = nullptr,
-                   std::optional<std::string> *riggingExtraWeights = nullptr);
+                   std::optional<std::string> *riggingExtraWeights = nullptr,
+                   SceneAccessPreferences *sceneAccess = nullptr);
   void ClearHistory();
 
 private:
@@ -156,7 +166,7 @@ private:
       std::optional<std::string> *fixtureLabelOverrides,
       symbols::ProjectFixtureSymbolStore *fixtureSymbols,
       layouts::LayoutImageResourceRegistry *layoutImageResources,
-      std::optional<std::string> *riggingExtraWeights);
+      std::optional<std::string> *riggingExtraWeights, SceneAccessPreferences *sceneAccess);
   std::vector<Snapshot> undoStack;
   std::vector<Snapshot> redoStack;
   size_t maxHistory = 20;

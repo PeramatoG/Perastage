@@ -163,6 +163,8 @@ void LayerPanel::ReloadLayers() {
   std::string current = (*configManager).GetCurrentLayer();
   int idx = 0;
   int sel = -1;
+  int defaultRow = -1;
+  const auto defaultUuid = layerdomain::DefaultLayerUuid();
 
   auto addRow = [&](const layerdomain::LayerEntry &entry) {
     const bool vis = hidden.find(entry.uuid) == hidden.end();
@@ -188,14 +190,16 @@ void LayerPanel::ReloadLayers() {
     identityIndex.SetModelRow(key, idx);
     if (entry.uuid == current)
       sel = idx;
+    if (entry.uuid == defaultUuid)
+      defaultRow = idx;
     ++idx;
   };
 
   for (const auto &entry : layerdomain::EnumerateLayers(scene))
     addRow(entry);
 
-  if (sel < 0 && list->GetItemCount() > 0)
-    sel = 0;
+  if (sel < 0)
+    sel = defaultRow;
   if (sel >= 0) {
     list->SelectRow(sel);
     const std::string uuid = LayerUuidForRow(sel);
@@ -212,6 +216,17 @@ std::string LayerPanel::LayerUuidForRow(int row) const {
   return identityIndex.UuidForKey(gui::StableItemKey(*list, list->RowToItem(row)));
 }
 
+void LayerPanel::RefreshAccessFlags() {
+    const auto hidden = configManager->GetHiddenLayers();
+    wxEventBlocker blocker(list, wxEVT_DATAVIEW_ITEM_VALUE_CHANGED);
+    for (unsigned row = 0; row < list->GetItemCount(); ++row) {
+        const auto uuid = LayerUuidForRow(static_cast<int>(row));
+        if (!uuid.empty())
+            list->SetValue(wxVariant(!hidden.contains(uuid)), row,
+                           ColumnIndex(LayerColumn::Visible));
+    }
+}
+
 // Applies visibility checkbox changes to the hidden-layer set.
 void LayerPanel::OnCheck(wxDataViewEvent &evt) {
     if (ColumnUtils::ModelIndex(evt) != ColumnIndex(LayerColumn::Visible))
@@ -225,10 +240,18 @@ void LayerPanel::OnCheck(wxDataViewEvent &evt) {
         return;
     wxVariant v;
   list->GetValue(v, idx, ColumnIndex(LayerColumn::Visible));
-    bool checked = v.GetBool();
-    auto result = layerdomain::SetLayerVisibility(*configManager, uuid, checked);
-    if (result.status == layerdomain::LayerStatus::Success)
-        RefreshVisibleViewers();
+    if (!actions.menu) {
+        const auto result = layerdomain::SetLayerVisibility(*configManager, uuid, v.GetBool());
+        if (result.status == layerdomain::LayerStatus::Success)
+            RefreshVisibleViewers();
+        return;
+    }
+    namespace access = perastage::scene_access;
+    const auto result = configManager->SetSceneAccess(
+        access::OrganizationReference{access::OrganizationKind::Layer, uuid},
+        v.GetBool() ? access::Action::Show : access::Action::Hide);
+    if (result != access::ChangeResult::Changed)
+        RefreshAccessFlags();
 }
 
 // Updates the current layer when the selected row changes.
@@ -279,6 +302,20 @@ void LayerPanel::ShowActions(int row, bool fromButton) {
         if (identityIndex.Generation() == generation)
             EditLayerColor(row);
     }, colorId);
+    if (fromButton) {
+        constexpr int showAllId = wxID_HIGHEST + 3;
+        constexpr int hideAllId = wxID_HIGHEST + 4;
+        menu.AppendSeparator();
+        menu.Append(showAllId, _("Show all layers"));
+        menu.Append(hideAllId, _("Hide all layers"));
+        const auto epoch = configManager->GetSceneEpoch();
+        menu.Bind(wxEVT_MENU, [this, epoch, showAllId](wxCommandEvent &event) {
+            namespace access = perastage::scene_access;
+            if (configManager->GetSceneEpoch() == epoch)
+                configManager->SetSceneAccess(access::OrganizationKind::Layer,
+                    event.GetId() == showAllId ? access::Action::Show : access::Action::Hide);
+        }, showAllId, hideAllId);
+    }
     PopupMenu(&menu, fromButton ? actions.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 

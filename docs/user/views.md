@@ -31,6 +31,8 @@ is ambiguous, affected totals are unavailable and automatic loads are left
 unchanged. Use **Resolve Extra Weight…** in Rigging to assign a legacy extra
 weight to one position. Existing manual loads are preserved.
 
+In Layers, **No Layer** stays first. Use the Layers action menu to **Show all layers** or **Hide all layers**, including No Layer. Both actions can be undone.
+
 ## Navigate and review
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.

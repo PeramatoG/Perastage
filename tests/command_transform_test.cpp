@@ -12,6 +12,14 @@ namespace {
 
 class RecordingHost final : public ProjectMutationHost {
 public:
+  std::optional<Diagnostic> CheckTransform(
+      std::span<const scene_grouping::SceneTransformTarget> targets) const override {
+    if (deny && !targets.empty())
+      return Diagnostic{DiagnosticSeverity::Error, DiagnosticPhase::Validation,
+                        "scene.transform.access_denied", "Locked target."};
+    return std::nullopt;
+  }
+
   // Records publication details or simulates a host publication failure.
   MutationPublication
   CommitMutation(const MvrScene &sceneBefore,
@@ -31,6 +39,7 @@ public:
   std::string label;
   int publications = 0;
   bool fail = false;
+  bool deny = false;
 };
 
 // Builds an identity transform at the supplied world origin.
@@ -112,6 +121,13 @@ int main() {
   transform::Command absolute;
   absolute.components = {Component(0, 1000.0), Component(1, 2000.0),
                          Component(2, 3000.0)};
+  host.deny = true;
+  const auto denied = transform::Execute(absolute, context, policy);
+  assert(denied.outcome == Outcome::ValidationError && host.publications == 0);
+  assert(denied.diagnostics.front().code == "scene.transform.access_denied");
+  assert(MatrixNear(scene.fixtures.at(fixture.uuid).transform, fixture.transform));
+  assert(selection.fixtures == std::vector<std::string>{fixture.uuid});
+  host.deny = false;
   const int beforeMultiComponent = host.publications;
   Result result = transform::Execute(absolute, context, policy);
   assert(result.Success() && result.mutation.sceneChanged);
