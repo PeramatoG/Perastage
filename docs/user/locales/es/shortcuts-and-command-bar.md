@@ -154,7 +154,7 @@ rot y ++ 45 -l
 rot z ++ 30 --group --local
 ```
 
-Los modificadores de espacio afectan a las operaciones incrementales (`++` y `--`). Las posiciones absolutas usan coordenadas globales. Las rotaciones absolutas editan los ángulos de Euler globales en grados: X es alabeo, Y es cabeceo y Z es guiñada, con la composición Rz × Ry × Rx. Los ángulos positivos siguen la regla de la mano derecha: +90° alrededor de Z gira +X hacia +Y. Los proyectos existentes conservan su orientación física. Los ángulos mostrados pueden cambiar y quizá debas actualizar los scripts que usan los valores anteriores. El botón **Local Axes** conserva su estado y afecta solo a las transformaciones del visor; el historial y los scripts de la barra de comandos no heredan ese estado.
+Los modificadores de espacio afectan a las operaciones incrementales (`++` y `--`). Las posiciones absolutas usan coordenadas globales. Las rotaciones absolutas editan los ángulos de Euler globales en grados con la composición Rz × Ry × Rx. X es alabeo, Y es cabeceo y Z es guiñada. Los ángulos positivos siguen la regla de la mano derecha. Un giro de +90° alrededor de Z lleva +X hacia +Y. Los proyectos existentes conservan su orientación física. Los ángulos mostrados pueden cambiar y quizá debas actualizar los scripts que usan los valores anteriores. El botón **Local Axes** conserva su estado y afecta solo a las transformaciones del visor. El historial y los scripts de la barra de comandos funcionan con independencia de ese ajuste.
 
 <!-- PERASTAGE_CONSOLE_HELP_END -->
 

@@ -145,7 +145,7 @@ rot y ++ 45 -l
 rot z ++ 30 --group --local
 ```
 
-Les modificateurs d’espace s’appliquent aux opérations incrémentales (`++` et `--`). Les positions absolues utilisent les coordonnées monde. Les rotations absolues modifient les angles d’Euler monde en degrés : X est le roulis, Y le tangage et Z le lacet, selon la composition Rz × Ry × Rx. Les angles positifs suivent la règle de la main droite : +90° autour de Z fait tourner +X vers +Y. Les projets existants conservent leur orientation physique. Les angles affichés peuvent changer et les scripts utilisant les anciennes valeurs peuvent nécessiter une mise à jour. Le bouton **Local Axes** mémorise son état et ne s’applique qu’aux vues ; l’historique des commandes et les scripts n’héritent pas de cet état.
+Les modificateurs d’espace s’appliquent aux opérations incrémentales (`++` et `--`). Les positions absolues utilisent les coordonnées monde. Les rotations absolues modifient les angles d’Euler monde en degrés selon la composition Rz × Ry × Rx. X est le roulis, Y le tangage et Z le lacet. Les angles positifs suivent la règle de la main droite. Une rotation de +90° autour de Z oriente +X vers +Y. Les projets existants conservent leur orientation physique. Les angles affichés peuvent changer et les scripts utilisant les anciennes valeurs peuvent nécessiter une mise à jour. Le bouton **Local Axes** mémorise son état et ne s’applique qu’aux vues. L’historique des commandes et les scripts fonctionnent indépendamment de ce réglage.
 
 <!-- PERASTAGE_CONSOLE_HELP_END -->
 

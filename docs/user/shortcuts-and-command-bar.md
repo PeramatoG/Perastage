@@ -157,7 +157,7 @@ rot y ++ 45 -l
 rot z ++ 30 --group --local
 ```
 
-Transform-space modifiers affect incremental operations (`++` and `--`). Absolute positions use world coordinates. Absolute rotations edit the world Euler angles in degrees: X is Roll, Y is Pitch and Z is Yaw, with composition Rz × Ry × Rx. Positive angles follow the right-hand rule, so +90° around Z turns +X towards +Y. Existing projects retain their physical orientation. Displayed angles can change and scripts using earlier rotation values may need updating. The **Local Axes** toolbar button is persistent and affects viewport transforms only; command-bar history and scripts stay deterministic and do not inherit that toolbar state.
+Transform-space modifiers affect incremental operations (`++` and `--`). Absolute positions use world coordinates. Absolute rotations edit the world Euler angles in degrees using Rz × Ry × Rx. X is Roll, Y is Pitch and Z is Yaw. Positive angles follow the right-hand rule, so +90° around Z turns +X towards +Y. Existing projects retain their physical orientation. Displayed angles can change and scripts using earlier rotation values may need updating. The **Local Axes** toolbar button is persistent and affects viewport transforms only. Command-bar history and scripts run independently of that toolbar state.
 
 <!-- PERASTAGE_CONSOLE_HELP_END -->
 
