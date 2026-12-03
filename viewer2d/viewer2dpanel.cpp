@@ -1732,7 +1732,10 @@ magnet_snap::SnapSettings Viewer2DPanel::BuildActiveMagnetSettings() const {
   settings.candidateResolver = &m_trussCandidateResolver;
   settings.pathResolver = &m_trussAttachmentPathResolver;
   settings.fixtureTargetCache = &m_fixtureMagnetTargets;
-  settings.renderRevision = ConfigManager::Get().GetRenderRevision();
+  const auto &config = ConfigManager::Get();
+  settings.renderRevision = config.GetRenderRevision();
+  settings.canAttachTo = [&access = config.GetSceneAccessIndex()](
+      MvrNodeType type, const std::string &uuid) { return access.CanAttachTo(type, uuid); };
   switch (m_view) {
   case Viewer2DView::Top:
   case Viewer2DView::Bottom:

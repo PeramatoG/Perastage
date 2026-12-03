@@ -66,6 +66,7 @@ public:
   Index(const MvrScene &scene, const Flags &flags);
   const ObjectAccess *Find(const ObjectReference &target) const;
   bool IsVisibleForGesture(MvrNodeType type, const std::string &uuid) const;
+  bool CanAttachTo(MvrNodeType type, const std::string &uuid) const;
   bool HasLocks() const { return hasLocks_; }
   std::optional<Rejection> ValidateTransform(
       std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const;
@@ -82,6 +83,7 @@ private:
   };
   std::unordered_map<ObjectReference, Entry, ReferenceHash> objects_;
   bool hasLocks_ = false;
+  bool hasRestrictions_ = false;
 };
 
 } // namespace perastage::scene_access

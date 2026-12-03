@@ -120,7 +120,8 @@ ChangeResult SetEntireScene(const MvrScene &scene, Flags &flags,
   return ChangeResult::Unchanged;
 }
 
-Index::Index(const MvrScene &scene, const Flags &flags) : hasLocks_(!flags.locked.empty()) {
+Index::Index(const MvrScene &scene, const Flags &flags)
+    : hasLocks_(!flags.locked.empty()), hasRestrictions_(hasLocks_ || !flags.hidden.empty()) {
   struct Node {
     ObjectReference reference;
     std::string parent;
@@ -234,6 +235,13 @@ bool Index::IsVisibleForGesture(MvrNodeType type, const std::string &uuid) const
   const auto found = objects_.find({KindFor(type), uuid});
   return found != objects_.end() && !found->second.access.hiddenBy &&
          !found->second.descendants.hiddenBy;
+}
+
+bool Index::CanAttachTo(MvrNodeType type, const std::string &uuid) const {
+  if (!hasRestrictions_)
+    return true;
+  const ObjectReference target{KindFor(type), uuid};
+  return !Validate(std::span(&target, 1), true, true);
 }
 
 std::optional<Rejection> Index::ValidateTransform(

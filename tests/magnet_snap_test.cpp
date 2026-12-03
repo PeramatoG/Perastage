@@ -728,6 +728,12 @@ int main() {
         performance::Work::PlacementMagnetResolveMiss)].count;
   };
   const auto startMisses = misses();
+  auto filteredSettings = cachedFixtureSettings;
+  filteredSettings.canAttachTo = [](MvrNodeType kind, const std::string &uuid) {
+    return kind != MvrNodeType::Truss || uuid != "elevated-truss";
+  };
+  CHECK_OR_RETURN(!magnet_snap::FindSnap(elevatedFixtureScene, source, filteredSettings));
+  CHECK_OR_RETURN(misses() == startMisses);
   const auto verifyEquivalent = [&] {
     const auto expected = magnet_snap::FindSnap(elevatedFixtureScene, source,
                                                 topViewSettings);
