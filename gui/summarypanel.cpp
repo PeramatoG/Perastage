@@ -276,7 +276,7 @@ void SummaryPanel::EnsureColumnsForMode(SummaryMode requestedMode) {
         table->AppendColumn(new wxDataViewColumn(
             _("Visible"), new gui::AccessToggleRenderer(false, _("Visible"), _("Hidden")),
             FixtureColumnIndex(FixtureSummaryColumn::Visible), table->FromDIP(70),
-            wxALIGN_CENTER, wxDATAVIEW_COL_RESIZABLE), "bool");
+            wxALIGN_CENTER, wxDATAVIEW_COL_RESIZABLE));
         table->AppendTextColumn(_("Count"), wxDATAVIEW_CELL_INERT, 60, wxALIGN_LEFT,
                                 wxDATAVIEW_COL_RESIZABLE);
         table->AppendTextColumn(_("Type"), wxDATAVIEW_CELL_INERT, 150, wxALIGN_LEFT,
