@@ -70,6 +70,16 @@ bool PromptAndApply(ConfigManager &cfg, wxWindow *parent,
       cfg.GetRenderRevision() != revision)
     return false;
 
+  std::vector<perastage::scene_identity::ObjectReference> targets;
+  targets.reserve(supportsInPositions.size());
+  for (const auto &uuid : supportsInPositions)
+    targets.push_back({perastage::scene_identity::ObjectKind::Support, uuid});
+  if (cfg.GetSceneAccessIndex().Validate(targets, false, false)) {
+    wxMessageBox(_("Automatic loads were left unchanged because the calculation includes protected hoists."),
+                 _("Recalculate hoist loads"), wxOK | wxICON_INFORMATION, parent);
+    return false;
+  }
+
   std::vector<std::string> supportUuids(supportsInPositions.begin(),
                                         supportsInPositions.end());
   std::sort(supportUuids.begin(), supportUuids.end());

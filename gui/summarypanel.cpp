@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "access_toggle_renderer.h"
 #include "columnutils.h"
 #include "summarypanel.h"
 #include "fixture_visual_color.h"
@@ -23,6 +24,7 @@
 #include "fixturetablepanel.h"
 #include "gdtfdictionary.h"
 #include "guiconfigservices.h"
+#include "scene_navigator_actions.h"
 #include "table_column_indices.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
@@ -271,8 +273,10 @@ void SummaryPanel::EnsureColumnsForMode(SummaryMode requestedMode) {
         return;
 
     if (requestedMode == SummaryMode::Fixture) {
-        table->AppendToggleColumn(_("Visible"), wxDATAVIEW_CELL_ACTIVATABLE, 70,
-                                  wxALIGN_LEFT, wxDATAVIEW_COL_RESIZABLE);
+        table->AppendColumn(new wxDataViewColumn(
+            _("Visible"), new gui::AccessToggleRenderer(false, _("Visible"), _("Hidden")),
+            FixtureColumnIndex(FixtureSummaryColumn::Visible), table->FromDIP(70),
+            wxALIGN_CENTER, wxDATAVIEW_COL_RESIZABLE));
         table->AppendTextColumn(_("Count"), wxDATAVIEW_CELL_INERT, 60, wxALIGN_LEFT,
                                 wxDATAVIEW_COL_RESIZABLE);
         table->AppendTextColumn(_("Type"), wxDATAVIEW_CELL_INERT, 150, wxALIGN_LEFT,
@@ -299,8 +303,7 @@ void SummaryPanel::BindTableEvents() {
         ApplyInitialColumnWidths();
         evt.Skip();
     });
-    table->Bind(wxEVT_DATAVIEW_ITEM_VALUE_CHANGED,
-                &SummaryPanel::OnItemValueChanged, this);
+    table->Bind(gui::EVT_ACCESS_TOGGLE, &SummaryPanel::OnVisibilityToggle, this);
   table->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &SummaryPanel::OnItemActivated,
               this);
     table->Bind(wxEVT_MOTION, &SummaryPanel::OnMouseMove, this);
@@ -402,7 +405,6 @@ void SummaryPanel::RefreshFixtureVisibilityStyles() {
 
     const auto hiddenFixtureTypes =
         (*visibilityConfigManager).GetHiddenFixtureTypes();
-    wxEventBlocker updates(table, wxEVT_DATAVIEW_ITEM_VALUE_CHANGED);
     for (unsigned int row = 0; row < table->GetItemCount(); ++row) {
         store->ClearRowTextColour(row);
         const auto typeName = table->GetTextValue(
@@ -414,7 +416,8 @@ void SummaryPanel::RefreshFixtureVisibilityStyles() {
         if (current.GetBool() != visible)
             table->SetValue(wxVariant(visible), row, column);
         if (!visible)
-            store->SetRowTextColour(row, *wxRED);
+            store->SetRowTextColour(row, gui::MutedAccessColour(
+                table->GetForegroundColour(), table->GetBackgroundColour()));
     }
     table->Refresh();
 }
@@ -434,30 +437,21 @@ void SummaryPanel::RefreshVisibleViewers() const {
     }
 }
 
-void SummaryPanel::OnItemValueChanged(wxDataViewEvent& event) {
+void SummaryPanel::OnVisibilityToggle(wxDataViewEvent &event) {
     if (!table || mode != SummaryMode::Fixture ||
-      ColumnUtils::ModelIndex(event) != FixtureColumnIndex(FixtureSummaryColumn::Visible))
+        ColumnUtils::ModelIndex(event) != FixtureColumnIndex(FixtureSummaryColumn::Visible))
         return;
     const int row = table->ItemToRow(event.GetItem());
     if (row == wxNOT_FOUND)
         return;
 
-    wxVariant value = event.GetValue();
-    if (!value.IsType("bool"))
-    table->GetValue(value, row,
-                    FixtureColumnIndex(FixtureSummaryColumn::Visible));
-    const bool visible = value.GetBool();
-  const std::string typeName =
-      table->GetTextValue(row, FixtureColumnIndex(FixtureSummaryColumn::Type))
-          .ToStdString();
-
-  auto hiddenFixtureTypes = (*visibilityConfigManager).GetHiddenFixtureTypes();
-    if (visible)
-        hiddenFixtureTypes.erase(typeName);
-    else
+    const auto typeName = table->GetTextValue(
+        row, FixtureColumnIndex(FixtureSummaryColumn::Type)).ToStdString();
+    auto hiddenFixtureTypes = visibilityConfigManager->GetHiddenFixtureTypes();
+    if (!hiddenFixtureTypes.erase(typeName))
         hiddenFixtureTypes.insert(typeName);
-    (*visibilityConfigManager).SetHiddenFixtureTypes(hiddenFixtureTypes);
-    CallAfter([this]() {
+    visibilityConfigManager->SetHiddenFixtureTypes(hiddenFixtureTypes);
+    CallAfter([this] {
         if (table)
             table->UnselectAll();
         RefreshFixtureVisibilityStyles();
@@ -476,8 +470,10 @@ void SummaryPanel::OnItemActivated(wxDataViewEvent& event) {
     const std::string typeName =
       table->GetTextValue(row, FixtureColumnIndex(FixtureSummaryColumn::Type))
             .ToStdString();
-    auto& colorCfg = (*colorConfigManager);
-    auto& fixtures = colorCfg.GetScene().fixtures;
+    auto &colorCfg = *colorConfigManager;
+    const auto epoch = colorCfg.GetSceneEpoch();
+    const auto revision = colorCfg.GetRenderRevision();
+    auto &fixtures = colorCfg.GetScene().fixtures;
 
     wxColourData data;
     for (const auto& [uuid, fixture] : fixtures) {
@@ -489,19 +485,25 @@ void SummaryPanel::OnItemActivated(wxDataViewEvent& event) {
     }
 
     wxColourDialog dlg(this, &data);
-    if (dlg.ShowModal() != wxID_OK)
+    if (dlg.ShowModal() != wxID_OK || colorCfg.GetSceneEpoch() != epoch ||
+        colorCfg.GetRenderRevision() != revision)
         return;
 
     const wxColour color = dlg.GetColourData().GetColour();
   const std::string hex = wxString::Format("#%02X%02X%02X", color.Red(),
                                            color.Green(), color.Blue())
                               .ToStdString();
+    using namespace perastage::scene_identity;
+    std::vector<ObjectReference> targets;
+    for (const auto &[uuid, fixture] : fixtures)
+        if (fixture.typeName == typeName && fixture.visualColorHex != hex)
+            targets.push_back({ObjectKind::Fixture, uuid});
+    if (targets.empty() || !gui::organization::CheckTargetsEditable(*this, colorCfg, targets, false))
+        return;
     colorCfg.PushUndoState("change fixture type color in project from summary");
     std::set<std::string> updatedDictionaryKeys;
-    for (auto& [uuid, fixture] : fixtures) {
-        (void)uuid;
-        if (fixture.typeName != typeName)
-            continue;
+    for (const auto &target : targets) {
+        auto &fixture = fixtures.at(target.uuid);
         fixture.visualColorHex = hex;
         const std::string dictionaryKey =
             fixture.gdtfSpec + '\x1f' + fixture.gdtfMode;
@@ -520,8 +522,15 @@ void SummaryPanel::OnItemActivated(wxDataViewEvent& event) {
     dc.SetPen(*wxBLACK_PEN);
     dc.DrawRectangle(0, 0, 16, 16);
     dc.SelectObject(wxNullBitmap);
-  table->SetValue(wxVariant(wxDataViewIconText("", bmp)), row,
-                  FixtureColumnIndex(FixtureSummaryColumn::Color));
+    if (table && mode == SummaryMode::Fixture) {
+        for (unsigned index = 0; index < table->GetItemCount(); ++index) {
+            if (table->GetTextValue(index, FixtureColumnIndex(FixtureSummaryColumn::Type)).ToStdString() != typeName)
+                continue;
+            table->SetValue(wxVariant(wxDataViewIconText("", bmp)), index,
+                            FixtureColumnIndex(FixtureSummaryColumn::Color));
+            break;
+        }
+    }
     RefreshVisibleViewers();
 }
 

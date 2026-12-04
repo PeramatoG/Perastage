@@ -575,8 +575,10 @@ void LabelRenderSystem::DrawAllFixtureLabels(int width, int height,
   constexpr float kSupportInfoTopGapPx = 3.0f;
   constexpr float kSupportLineSpacingPx = 2.0f;
 
+  const auto visibility = m_controller.GetSceneVisibility();
   for (const auto &[uuid, support] : supports) {
-    if (!IsLayerVisibleCached(hiddenLayers, support.layerUuid))
+    if (!IsLayerVisibleCached(hiddenLayers, support.layerUuid) ||
+        (visibility && visibility->Contains(MvrNodeType::Support, uuid)))
       continue;
 
     const double wx = support.transform.o[0] * RENDER_SCALE;

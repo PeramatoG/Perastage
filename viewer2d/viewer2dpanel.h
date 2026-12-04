@@ -99,6 +99,7 @@ public:
   layouts::FixtureLabelPresentation labelPresentation;
   std::optional<std::vector<std::string>> layoutFixtureLabelSelection;
   std::optional<std::string> PickFixtureForLayoutLabels(const wxPoint &position);
+  void UseSceneVisibility(ConfigManager &project);
   void SetLayoutFixtureLabelSelection(std::vector<std::string> selection);
   void ApplyFixtureLabelPresentation(const layouts::FixtureLabelPresentation &, const ConfigManager &);
   void SetFixtureLabelPresentationContext(std::shared_ptr<const viewer2d::FixtureLabelPresentationContext> context) {
@@ -306,6 +307,7 @@ private:
   void NotifyHighlightedWorldPosition(
       const std::optional<std::array<float, 3>> &positionMeters);
   void ClearCursorWorldPosition();
+  bool CanMoveSelection(const viewer2d::interaction::SelectionBuckets &selection) const;
   bool ApplySelectionDelta(const std::array<float, 3> &deltaMeters, bool realign = false);
   std::optional<magnet_snap::SnapSource> BuildActiveMagnetSource() const;
   magnet_snap::SnapSettings BuildActiveMagnetSettings() const;
@@ -412,6 +414,7 @@ private:
   wxTimer m_hoverHitTestTimer;
   wxPoint m_pendingHoverScreenPos;
   wxPoint m_lastFastHoverScreenPos;
+  perastage::scene_access::VisibilitySnapshot m_lastHoverVisibility;
   bool m_fastHoverHasPos = false;
   bool m_logFirstPickAfterSceneUpdate = false;
   bool m_lastUpdateSceneReloadRequested = false;

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "properties/scene_properties.h"
+#include "organization/scene_access_visibility.h"
 
 #include <optional>
 #include <span>
@@ -67,10 +68,15 @@ public:
   const ObjectAccess *Find(const ObjectReference &target) const;
   bool IsVisibleForGesture(MvrNodeType type, const std::string &uuid) const;
   bool CanAttachTo(MvrNodeType type, const std::string &uuid) const;
+  const HiddenObjects &Hidden() const { return hidden_; }
   bool HasLocks() const { return hasLocks_; }
   bool HasRestrictions() const { return hasRestrictions_; }
   std::optional<Rejection> ValidateTransform(
       std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const;
+
+  std::optional<Rejection> ValidateNodes(
+      std::span<const scene_grouping::SceneTransformTarget> targets,
+      bool includeDescendants, bool viewportGesture) const;
 
   // A group operation can modify descendants even if the group itself is editable.
   std::optional<Rejection> Validate(std::span<const ObjectReference> targets,
@@ -83,6 +89,7 @@ private:
     ObjectAccess descendants;
   };
   std::unordered_map<ObjectReference, Entry, ReferenceHash> objects_;
+  HiddenObjects hidden_;
   bool hasLocks_ = false;
   bool hasRestrictions_ = false;
 };

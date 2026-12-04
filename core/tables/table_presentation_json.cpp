@@ -73,6 +73,20 @@ ColumnLayout ReadColumns(const Schema &schema, const Json *array, bool customSna
   return NormalizeLayout(schema, columns);
 }
 
+bool IsEarlierDefinitionDefault(const Schema &schema, const ColumnLayout &layout) {
+  if ((schema.row != Row::Class && schema.row != Row::Position) ||
+      layout.size() != schema.columns.size())
+    return false;
+  // Earlier factory layouts placed the access columns after the authored fields.
+  for (std::size_t modelIndex = 0; modelIndex < layout.size(); ++modelIndex) {
+    const auto *column = FindModelColumn(schema, static_cast<int>(modelIndex));
+    const auto &setting = layout[modelIndex];
+    if (!column || setting.id != column->id || setting.visible != column->visible || setting.width)
+      return false;
+  }
+  return true;
+}
+
 Json WriteColumns(const ColumnLayout &columns) {
   auto result = Json::array();
   for (const auto &column : columns) {
@@ -127,8 +141,10 @@ PresentationSettings ReadPresentationSettings(std::string_view raw) {
       if (const auto *working = Member(*entry, "working"); working && working->is_array()) {
         if (!activateKnown)
           table.activePreset = kCustomWorking;
-        table.working = ReadColumns(schema, working, table.activePreset != kDefaultPreset &&
-                                                      table.activePreset != kAllPreset);
+        auto layout = ReadColumns(schema, working, table.activePreset != kDefaultPreset &&
+                                                    table.activePreset != kAllPreset);
+        if (table.activePreset != kDefaultPreset || !IsEarlierDefinitionDefault(schema, layout))
+          table.working = std::move(layout);
       }
     }
   } catch (const std::invalid_argument &) {

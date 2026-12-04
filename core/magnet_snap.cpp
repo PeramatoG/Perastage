@@ -799,10 +799,13 @@ BuildAnchorReferences(const MvrScene &scene, const SnapSource &source,
 // Resolves the same continuous fixture paths used by fixture snapping.
 std::vector<AttachmentPathReference> BuildFixtureAttachmentPathReferences(
     const MvrScene &scene, truss_attachment_paths::Resolver *pathResolver,
-    FixtureTargetCache *cache, std::size_t renderRevision) {
+    FixtureTargetCache *cache, std::size_t renderRevision,
+    const std::function<bool(const std::string &)> &includesTruss) {
   auto &resolver = pathResolver ? *pathResolver : DefaultPathResolver();
   std::vector<AttachmentPathReference> references;
   for (const auto &[uuid, truss] : scene.trusses) {
+    if (includesTruss && !includesTruss(uuid))
+      continue;
     truss_attachment_paths::Resolution uncached;
     const auto &paths = cache ? cache->Resolve(scene, uuid, truss, resolver, renderRevision)
                               : (uncached = resolver.Resolve(scene, truss)).paths;
@@ -1008,9 +1011,29 @@ bool ApplySnapTransform(
 }
 
 // Creates or extends official MVR GroupObjects after a committed snap.
-bool ApplyCommittedSnapGrouping(MvrScene &scene, const SnapResult &result) {
+bool ApplyCommittedSnapGrouping(
+    MvrScene &scene, const SnapResult &result,
+    const std::function<bool(MvrNodeType, const std::string &)> &canAttach) {
   if (!result.needsGrouping)
     return false;
+  if (canAttach) {
+    const auto allowed = [&](ObjectType type, const std::string &uuid) {
+      switch (type) {
+      case ObjectType::Fixture: return canAttach(MvrNodeType::Fixture, uuid);
+      case ObjectType::Truss: return canAttach(MvrNodeType::Truss, uuid);
+      case ObjectType::TrussGroup: return canAttach(MvrNodeType::GroupObject, uuid);
+      case ObjectType::SceneObject: return canAttach(MvrNodeType::SceneObject, uuid);
+      }
+      return false;
+    };
+    if (!allowed(result.sourceType, result.sourceUuid) ||
+        !allowed(result.targetType, result.targetUuid))
+      return false;
+    if (const auto truss = scene.trusses.find(result.targetUuid);
+        truss != scene.trusses.end() && !truss->second.parentGroupUuid.empty() &&
+        !canAttach(MvrNodeType::GroupObject, truss->second.parentGroupUuid))
+      return false;
+  }
   if (result.kind == SnapKind::TrussToTruss) {
     if (result.targetType == ObjectType::TrussGroup &&
         result.sourceType == ObjectType::Truss) {

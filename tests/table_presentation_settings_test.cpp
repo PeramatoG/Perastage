@@ -45,10 +45,38 @@ int main() {
     TablePresentation definitions;
     assert(ApplyPreset(schema, definitions, "essential"));
     assert(std::ranges::count(definitions.working, true, &ColumnSetting::visible) == 2);
-    assert(!SetColumnVisible(schema, definitions, schema.columns[0].id, false));
+    const std::string prefix = id == Id::Classes ? "class" : "position";
+    assert(!SetColumnVisible(schema, definitions, prefix + ".name", false));
+    assert(ApplyPreset(schema, definitions, kDefaultPreset));
+    assert(definitions.working.at(0).id == prefix + ".visible");
+    assert(definitions.working.at(1).id == prefix + ".editable");
     assert(ApplyPreset(schema, definitions, kAllPreset));
-    assert(std::ranges::count(definitions.working, true, &ColumnSetting::visible) == 3);
+    assert(std::ranges::count(definitions.working, true, &ColumnSetting::visible) == 5);
+    assert(SetColumnVisible(schema, definitions, prefix + ".editable", false));
+    assert(std::ranges::count(definitions.working, true, &ColumnSetting::visible) == 4);
   }
+  auto priorDefinitions = ReadPresentationSettings(R"({
+    "version":1,"tables":{
+      "classes":{"activePreset":"default","working":[
+        {"id":"class.name","visible":true},
+        {"id":"class.member_count","visible":true},
+        {"id":"class.uuid","visible":false}
+      ]},
+      "positions":{"activePreset":"default","working":[
+        {"id":"position.name","visible":true,"width":170},
+        {"id":"position.member_count","visible":true},
+        {"id":"position.uuid","visible":false},
+        {"id":"position.visible","visible":true},
+        {"id":"position.editable","visible":true}
+      ]}
+    }
+  })");
+  const auto &upgradedClasses = priorDefinitions.For(GetSchema(Id::Classes));
+  assert(upgradedClasses.working.front().id == "class.visible");
+  assert(upgradedClasses.working[1].id == "class.editable");
+  const auto &customizedPositions = priorDefinitions.For(GetSchema(Id::Positions));
+  assert(customizedPositions.working.front() == (ColumnSetting{"position.name", true, 170}));
+
   PresentationSettings settings;
   auto &table = settings.For(fixtures);
   auto &layer = settings.For(layers);

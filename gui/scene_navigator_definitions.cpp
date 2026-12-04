@@ -1,6 +1,8 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_navigator_tabs.h"
 
+#include "scene_navigator_definition_store.h"
+#include "access_toggle_renderer.h"
 #include "colorstore.h"
 #include "configmanager.h"
 #include "mainwindow.h"
@@ -23,6 +25,8 @@ namespace gui::organization {
 using namespace domain;
 namespace {
 
+using Field = OrganizationTableColumns::Column;
+
 auto Identity(const Definition &row) {
   return std::pair{row.membership, row.reference.uuid};
 }
@@ -40,10 +44,9 @@ DefinitionTab::DefinitionTab(wxWindow *parent, MainWindow &owner, ConfigManager 
   search_->ShowCancelButton(true);
   layout->Add(search_, 0, wxEXPAND | wxALL, FromDIP(4));
   list_ = new wxDataViewListCtrl(this, wxID_ANY);
-  auto *store = new ColorfulDataViewListStore();
+  auto *store = new DefinitionStore();
   list_->AssociateModel(store);
   store->DecRef();
-  using Field = OrganizationTableColumns::Column;
   store->SetColumnSortMode(static_cast<unsigned>(Field::Members), DataViewSort::Mode::Integer);
   store->SetColumnSortMode(static_cast<unsigned>(Field::Name), DataViewSort::Mode::NaturalText);
   scene_tables::AppendColumns(*list_, tableId, scene_tables::Labels(tableId), true);
@@ -58,6 +61,21 @@ DefinitionTab::DefinitionTab(wxWindow *parent, MainWindow &owner, ConfigManager 
 
   search_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { Rebuild(); });
   search_->Bind(wxEVT_SEARCHCTRL_CANCEL_BTN, [this](wxCommandEvent &) { search_->Clear(); });
+
+  list_->Bind(gui::EVT_ACCESS_TOGGLE, [this](wxDataViewEvent &event) {
+    const auto *row = DefinitionForItem(event.GetItem());
+    auto *column = event.GetDataViewColumn();
+    if (rebuilding_ || !row || row->membership != Membership::Definition ||
+        !column || !DefinitionStore::IsAccessColumn(column->GetModelColumn()))
+      return;
+    namespace access = perastage::scene_access;
+    const auto scope = row->reference;
+    const auto flags = config_.GetSceneAccessFlags();
+    if (column->GetModelColumn() == static_cast<unsigned>(Field::Visible))
+      config_.SetSceneAccess(scope, flags.hidden.contains(scope) ? access::Action::Show : access::Action::Hide);
+    else
+      config_.SetSceneAccess(scope, flags.locked.contains(scope) ? access::Action::Unlock : access::Action::Lock);
+  });
   list_->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, [this](wxDataViewEvent &) {
     if (!rebuilding_) {
       if (const auto *row = Selected())
@@ -95,6 +113,7 @@ void DefinitionTab::Rebuild() {
   rebuilding_ = true;
   list_->DeleteAllItems();
   const auto filter = search_->GetValue().Lower();
+  const auto flags = config_.GetSceneAccessFlags();
   for (std::size_t index = 0; index < rows_.size(); ++index) {
     const auto &row = rows_[index];
     const auto label = DefinitionLabel(row);
@@ -106,20 +125,33 @@ void DefinitionTab::Rebuild() {
     cells.push_back(wxString::Format("%zu", row.members.size() + row.retainedMembers));
     cells.push_back(row.membership == Membership::Definition || row.membership == Membership::Missing
                         ? fullId : wxString{});
-    list_->AppendItem(cells, static_cast<wxUIntPtr>(index));
+    const bool real = row.membership == Membership::Definition;
+    cells.push_back(real && !flags.hidden.contains(row.reference));
+    cells.push_back(real && !flags.locked.contains(row.reference));
+    list_->AppendItem(cells, DefinitionStore::RowData(index, real));
     if (selection_ == Identity(row))
       list_->SelectRow(list_->GetItemCount() - 1);
   }
+  accessDirty_ = false;
   rebuilding_ = false;
   UpdateActions();
 }
 
-const Definition *DefinitionTab::Selected() const {
-  const auto item = list_->GetSelection();
+const Definition *DefinitionTab::DefinitionForItem(const wxDataViewItem &item) const {
   if (!item.IsOk())
     return nullptr;
-  const auto index = list_->GetItemData(item);
+  const auto index = DefinitionStore::DefinitionIndex(list_->GetItemData(item));
   return index < rows_.size() ? &rows_[index] : nullptr;
+}
+
+const Definition *DefinitionTab::Selected() const {
+  return DefinitionForItem(list_->GetSelection());
+}
+
+void DefinitionTab::RefreshAccessFlags() {
+  accessDirty_ = true;
+  if (IsShownOnScreen())
+    UpdateActions();
 }
 
 void DefinitionTab::UpdateActions() {
@@ -128,14 +160,34 @@ void DefinitionTab::UpdateActions() {
       Rebuild();
     return;
   }
+  const auto flags = config_.GetSceneAccessFlags();
+  if (accessDirty_ && IsShownOnScreen()) {
+    accessDirty_ = false;
+    wxWindowUpdateLocker lock(list_);
+    for (unsigned index = 0; index < list_->GetItemCount(); ++index) {
+      const auto *row = DefinitionForItem(list_->RowToItem(index));
+      if (!row || row->membership != Membership::Definition)
+        continue;
+      const auto update = [&](Field column, bool value) {
+        const auto modelColumn = static_cast<unsigned>(column);
+        if (list_->GetToggleValue(index, modelColumn) != value)
+          list_->SetToggleValue(value, index, modelColumn);
+      };
+      update(Field::Visible, !flags.hidden.contains(row->reference));
+      update(Field::Editable, !flags.locked.contains(row->reference));
+    }
+  }
   const auto *selected = Selected();
   const bool definition = selected && selected->membership == Membership::Definition;
-  actions_.rename->Enable(definition);
-  actions_.remove->Enable(definition && selected->members.empty() && !selected->retainedMembers);
+  const bool editable = definition && !flags.locked.contains(selected->reference);
+  actions_.rename->Enable(editable);
+  actions_.remove->Enable(editable && selected->members.empty() && !selected->retainedMembers);
   wxString details;
   if (const auto *row = Selected()) {
     if (row->membership == Membership::Definition || row->membership == Membership::Missing)
       details = wxString::FromUTF8(row->reference.uuid);
+    if (!definition)
+      details = _("Visibility and editability require a real definition.");
     if (row->retainedMembers) {
       if (!details.empty())
         details += ", ";
@@ -167,7 +219,8 @@ void DefinitionTab::ShowActions(bool fromButton) {
   menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
     Run(static_cast<Action>(event.GetId() - wxID_HIGHEST - 1));
   }, static_cast<int>(wxID_HIGHEST) + Summary + 1, static_cast<int>(wxID_HIGHEST) + Assign + 1);
-  AddSceneVisibilityActions(menu, config_);
+  AddSceneAccessActions(menu, config_, kind_,
+                        definition ? std::optional(selected->reference) : std::nullopt);
   PopupMenu(&menu, fromButton ? actions_.menu->GetRect().GetBottomLeft() : wxDefaultPosition);
 }
 
@@ -197,6 +250,8 @@ void DefinitionTab::Run(Action action) {
   }
   if (action != Add && selected->membership != Membership::Definition)
     return;
+  if (action != Add && !CheckScopeEditable(*this, config_, ref))
+    return;
   if (action == Delete) {
     if (kind_ == OrganizationKind::Position) {
       const auto extra = RiggingExtraWeightSettings::ResolveEntries(config_.GetScene(),
@@ -210,7 +265,8 @@ void DefinitionTab::Run(Action action) {
     }
     if (wxMessageBox(_("Delete the selected definition?"), _("Scene Navigator"),
                      wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES ||
-        config_.GetSceneEpoch() != epoch || config_.GetRenderRevision() != revision)
+        config_.GetSceneEpoch() != epoch || config_.GetRenderRevision() != revision ||
+        !CheckScopeEditable(*this, config_, ref))
       return;
     Edit(this, config_, _("Delete definition"),
         [&](MvrScene &scene, const BeforeChange &before) { return EraseUnused(scene, ref, before); });
@@ -220,12 +276,32 @@ void DefinitionTab::Run(Action action) {
   wxTextEntryDialog dialog(this, _("Name"), action == Add ? _("Add definition") : _("Rename definition"),
                            selected && action == Rename ? wxString::FromUTF8(selected->name.value_or("")) : wxString{});
   if (dialog.ShowModal() != wxID_OK || config_.GetSceneEpoch() != epoch ||
-      config_.GetRenderRevision() != revision)
+      config_.GetRenderRevision() != revision ||
+      (action == Rename && !CheckScopeEditable(*this, config_, ref)))
     return;
   const auto name = std::string(dialog.GetValue().Trim().Trim(false).ToUTF8());
   auto extras = RiggingExtraWeightSettings::ParseEntries(config_.GetValue(RiggingExtraWeightSettings::ConfigKey()));
   std::optional<std::string> updatedExtras;
   if (kind_ == OrganizationKind::Position && action == Rename) {
+    const auto &scene = config_.GetScene();
+    const auto current = scene.positions.find(ref.uuid);
+    if (current == scene.positions.end() || current->second == name)
+      return;
+    const PositionIndex positions(scene);
+    using perastage::scene_identity::ObjectKind;
+    std::vector<ObjectReference> affected;
+    const auto collect = [&](const auto &objects, ObjectKind kind) {
+      for (const auto &[uuid, object] : objects)
+        if (object.position == ref.uuid ||
+            (positions.HasLabelOnly(object.position, object.positionName) &&
+             object.positionName == current->second))
+          affected.push_back({kind, uuid});
+    };
+    collect(scene.fixtures, ObjectKind::Fixture);
+    collect(scene.trusses, ObjectKind::Truss);
+    collect(scene.supports, ObjectKind::Support);
+    if (!CheckTargetsEditable(*this, config_, affected, false))
+      return;
     const auto resolved = RiggingExtraWeightSettings::ResolveEntries(config_.GetScene(), extras);
     if (resolved.blocked.contains({PositionState::Resolved, ref.uuid})) {
       wxMessageBox(_("Resolve the ambiguous extra weight in Rigging before renaming this hang position."),

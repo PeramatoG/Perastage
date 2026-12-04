@@ -157,6 +157,13 @@ EditResult Edit(wxWindow *parent, ConfigManager &config, const wxString &descrip
 EditResult Assign(wxWindow *parent, ConfigManager &config,
                   const OrganizationReference &reference,
                   std::span<const ObjectReference> targets) {
+  const auto &access = config.GetSceneAccessIndex();
+  if (config.GetSceneAccessFlags().locked.contains(reference) ||
+      access.Validate(targets, reference.kind == OrganizationKind::Class, false)) {
+    wxMessageBox(_("The selection contains protected scene elements."),
+                 _("Scene Navigator"), wxOK | wxICON_INFORMATION, parent);
+    return {Status::InvalidTarget};
+  }
   const bool hangPosition = reference.kind == OrganizationKind::Position;
   auto affected = hangPosition ? PositionKeysFor(config.GetScene(), targets)
                               : HoistLoadRecalculationPrompt::PositionKeys{};

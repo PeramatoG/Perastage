@@ -510,6 +510,8 @@ bool VisibilitySystem::EnsureBoundsComputed(
 // Builds layer- and type-filtered visibility candidates from sorted scene lists.
 bool VisibilitySystem::TryBuildLayerVisibleCandidates(
     const std::unordered_set<std::string> &hiddenLayers,
+    const std::unordered_set<std::string> &hiddenTypes,
+    const perastage::scene_access::VisibilitySnapshot &visibility,
     IVisibilityContext::VisibleSet &out) const {
   const auto &sceneObjects = SceneDataManager::Instance().GetSceneObjects();
   const auto &trusses = SceneDataManager::Instance().GetTrusses();
@@ -527,7 +529,8 @@ bool VisibilitySystem::TryBuildLayerVisibleCandidates(
       continue;
     const auto &uuid = entry->first;
     const auto &obj = entry->second;
-    if (!IsLayerVisibleCached(hiddenLayers, obj.layerUuid))
+    if (!IsLayerVisibleCached(hiddenLayers, obj.layerUuid) ||
+        (visibility && visibility->Contains(MvrNodeType::SceneObject, uuid)))
       continue;
     if (sceneObjects.find(uuid) != sceneObjects.end())
       out.objectUuids.push_back(uuid);
@@ -539,7 +542,8 @@ bool VisibilitySystem::TryBuildLayerVisibleCandidates(
       continue;
     const auto &uuid = entry->first;
     const auto &truss = entry->second;
-    if (!IsLayerVisibleCached(hiddenLayers, truss.layerUuid))
+    if (!IsLayerVisibleCached(hiddenLayers, truss.layerUuid) ||
+        (visibility && visibility->Contains(MvrNodeType::Truss, uuid)))
       continue;
     if (trusses.find(uuid) != trusses.end())
       out.trussUuids.push_back(uuid);
@@ -552,7 +556,8 @@ bool VisibilitySystem::TryBuildLayerVisibleCandidates(
     const auto &uuid = entry->first;
     const auto &fixture = entry->second;
     if (!IsLayerVisibleCached(hiddenLayers, fixture.layerUuid) ||
-        !ConfigManager::Get().IsFixtureTypeVisible(fixture.typeName))
+        (visibility && visibility->Contains(MvrNodeType::Fixture, uuid)) ||
+        hiddenTypes.contains(fixture.typeName))
       continue;
     if (fixtures.find(uuid) != fixtures.end())
       out.fixtureUuids.push_back(uuid);
@@ -616,7 +621,9 @@ const IVisibilityContext::VisibleSet &VisibilitySystem::GetVisibleSet(
     const std::unordered_set<std::string> &hiddenLayers,
     bool useFrustumCulling, float minPixels) const {
   const auto hiddenFixtureTypes = ConfigManager::Get().GetHiddenFixtureTypes();
+  const auto visibility = m_controller.GetSceneVisibility();
   const bool layerCandidatesCacheValid =
+      candidateVisibility_ == visibility &&
       (m_controller.GetLayerVisibleCandidatesSceneVersion() ==
        m_controller.GetSceneVersion()) &&
       (m_controller.GetLayerVisibleCandidatesHiddenLayers() == hiddenLayers) &&
@@ -625,8 +632,10 @@ const IVisibilityContext::VisibleSet &VisibilitySystem::GetVisibleSet(
 
   if (!layerCandidatesCacheValid) {
     IVisibilityContext::VisibleSet builtCandidates;
-    if (TryBuildLayerVisibleCandidates(hiddenLayers, builtCandidates)) {
+    if (TryBuildLayerVisibleCandidates(hiddenLayers, hiddenFixtureTypes,
+                                       visibility, builtCandidates)) {
       m_controller.GetCachedLayerVisibleCandidates() = std::move(builtCandidates);
+      candidateVisibility_ = visibility;
       m_controller.GetLayerVisibleCandidatesSceneVersion() =
           m_controller.GetSceneVersion();
       m_controller.GetLayerVisibleCandidatesHiddenLayers() = hiddenLayers;

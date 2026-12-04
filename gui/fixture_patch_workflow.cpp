@@ -4,6 +4,8 @@
 #include "configmanager.h"
 #include "consolepanel.h"
 
+#include <wx/intl.h>
+
 namespace fixture_patch_workflow {
 bool AutoPatch(ConfigManager &config) {
   auto candidate = config.GetScene();
@@ -13,6 +15,19 @@ bool AutoPatch(ConfigManager &config) {
   if (!result) {
     if (ConsolePanel::Instance())
       ConsolePanel::Instance()->AppendMessage(wxString::FromUTF8(result.detail));
+    return false;
+  }
+  using namespace perastage::scene_identity;
+  std::vector<ObjectReference> changed;
+  const auto &original = config.GetScene().fixtures;
+  for (const auto &[uuid, fixture] : candidate.fixtures)
+    if (fixture.address != original.at(uuid).address)
+      changed.push_back({ObjectKind::Fixture, uuid});
+  if (changed.empty())
+    return false;
+  if (config.GetSceneAccessIndex().Validate(changed, false, false)) {
+    if (ConsolePanel::Instance())
+      ConsolePanel::Instance()->AppendMessage(_("The selection contains protected scene elements."));
     return false;
   }
   config.PushUndoState("auto patch");

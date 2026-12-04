@@ -15,6 +15,7 @@ class ConfigManager;
 class IGuiPreferencesService;
 class MainWindow;
 class wxDataViewListCtrl;
+class wxDataViewItem;
 class wxSearchCtrl;
 class wxStaticText;
 
@@ -26,6 +27,7 @@ public:
                 IGuiPreferencesService &preferences, domain::OrganizationKind kind);
   void SetRows(std::vector<domain::Definition> rows, bool reset);
   void UpdateActions();
+  void RefreshAccessFlags();
 
 private:
   enum Action { Add, Rename, Delete, Summary, SelectMembers, Assign };
@@ -33,6 +35,7 @@ private:
   void ShowActions(bool fromButton = false);
   void Run(Action action);
   const domain::Definition *Selected() const;
+  const domain::Definition *DefinitionForItem(const wxDataViewItem &item) const;
 
   MainWindow &owner_;
   ConfigManager &config_;
@@ -45,6 +48,7 @@ private:
   std::optional<std::pair<domain::Membership, std::string>> selection_;
   bool rebuilding_ = false;
   bool needsRebuild_ = false;
+  bool accessDirty_ = true;
 };
 
 class GroupTab final : public wxPanel {
@@ -57,6 +61,7 @@ public:
 private:
   enum Action { Group, Rename, Add, Remove, Ungroup, Summary, SelectGroup, DirectMembers, AllMembers, AssignClass };
   void Rebuild();
+  void ToggleAccess(bool editability);
   void ShowActions(bool fromButton = false);
   void Run(Action action);
   std::optional<domain::ObjectReference> Selected() const;
@@ -68,6 +73,8 @@ private:
   wxSearchCtrl *search_;
   wxTreeCtrl *tree_;
   wxStaticText *details_;
+  wxBitmapButton *visibility_;
+  wxBitmapButton *editability_;
   ActionBar actions_;
   std::unordered_map<std::string, perastage::query::ObjectDescriptor> objects_;
   std::unordered_map<std::string, perastage::query::GroupDescriptor> groups_;

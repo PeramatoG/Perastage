@@ -19,10 +19,12 @@
 #include "../gui/consolepanel.h"
 #include "fixture_label_editor.h"
 #include "fixturetablepanel.h"
+#include "layer_identity.h"
 #include "layer_service.h"
 #include "layerpanel.h"
 #include "mainwindow.h"
 #include "mainwindow/ids/mainwindow_command_ids.h"
+#include "scene_navigator_tabs.h"
 #include "summarypanel.h"
 #include "sceneobjecttablepanel.h"
 #include "supporttablepanel.h"
@@ -39,6 +41,7 @@
 #include "support/fixture_label_composition_parity_probe.h"
 #include <cmath>
 #include <cstdlib>
+#include <wx/bmpbuttn.h>
 #include <wx/dcscreen.h>
 #include <wx/dcmemory.h>
 #include <wx/notebook.h>
@@ -216,6 +219,63 @@ void CheckLayerAccessColumns(ConfigManager &cfg) {
   panel->ReloadLayers();
 }
 
+void CheckGroupAccessIcons(ConfigManager &cfg) {
+  namespace access = perastage::scene_access;
+  auto *notebook = wxDynamicCast(LayerPanel::Instance()->GetParent(), wxNotebook);
+  Require(notebook != nullptr, "Scene Navigator notebook is missing");
+  gui::organization::GroupTab *groups = nullptr;
+  for (std::size_t page = 0; page < notebook->GetPageCount(); ++page) {
+    groups = dynamic_cast<gui::organization::GroupTab *>(notebook->GetPage(page));
+    if (groups)
+      break;
+  }
+  Require(groups != nullptr, "Navigator Groups tab is missing");
+  GroupObject group;
+  group.uuid = "89888888-8888-4888-8888-888888888888";
+  group.name = "Group access icon regression";
+  group.layerUuid = layerdomain::DefaultLayerUuid();
+  cfg.GetScene().groupObjects.emplace(group.uuid, group);
+  cfg.MarkDirty();
+  groups->Reload();
+
+  wxTreeCtrl *tree = nullptr;
+  std::vector<wxBitmapButton *> buttons;
+  for (auto *child : groups->GetChildren()) {
+    if (auto *candidate = wxDynamicCast(child, wxTreeCtrl))
+      tree = candidate;
+    if (auto *button = wxDynamicCast(child, wxBitmapButton))
+      buttons.push_back(button);
+  }
+  Require(tree && buttons.size() >= 2 && buttons[0]->GetBitmapLabel().IsOk() &&
+              buttons[1]->GetBitmapLabel().IsOk(), "Group access icons are missing");
+  wxTreeItemIdValue cookie;
+  auto item = tree->GetFirstChild(tree->GetRootItem(), cookie);
+  while (item.IsOk() && !tree->GetItemText(item).StartsWith(wxString::FromUTF8(group.name)))
+    item = tree->GetNextChild(tree->GetRootItem(), cookie);
+  Require(item.IsOk(), "Group access test item was not populated");
+  tree->SelectItem(item);
+  groups->UpdateActions();
+  const access::OrganizationReference target{access::OrganizationKind::Group, group.uuid};
+  const auto click = [&](wxBitmapButton &button) {
+    Require(button.IsEnabled(), "Group access icon is disabled for a real group");
+    wxCommandEvent event(wxEVT_BUTTON, button.GetId());
+    button.GetEventHandler()->ProcessEvent(event);
+  };
+  click(*buttons[0]);
+  Require(cfg.GetSceneAccessFlags().hidden.contains(target) &&
+              !cfg.GetSceneAccessFlags().locked.contains(target), "Eye icon changed the wrong flag");
+  click(*buttons[1]);
+  Require(cfg.GetSceneAccessFlags().hidden.contains(target) &&
+              cfg.GetSceneAccessFlags().locked.contains(target), "Lock icon changed the wrong flag");
+  click(*buttons[0]);
+  click(*buttons[1]);
+  Require(!cfg.GetSceneAccessFlags().hidden.contains(target) &&
+              !cfg.GetSceneAccessFlags().locked.contains(target), "Group access flags were not restored");
+  cfg.GetScene().groupObjects.erase(group.uuid);
+  cfg.MarkDirty();
+  groups->Reload();
+}
+
 void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
   using FixtureColumn = FixtureTableColumns::Column;
   auto *panel = FixtureTablePanel::Instance();
@@ -255,6 +315,20 @@ void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
   Require(summaryTable && summaryTable->GetItemCount() > 0 &&
               scene.fixtures.contains(fixtureUuid) && !scene.fixtures.contains(fixture.uuid),
           "Reloading inactive Supports replaced the active fixture Summary");
+  const auto type = scene.fixtures.at(fixtureUuid).typeName;
+  const auto hiddenBefore = cfg.GetHiddenFixtureTypes();
+  auto *visible = summaryTable->GetColumn(0);
+  auto *toggle = dynamic_cast<gui::AccessToggleRenderer *>(visible->GetRenderer());
+  Require(toggle != nullptr, "Summary does not use the shared visibility icon");
+  const auto item = summaryTable->RowToItem(0);
+  Require(toggle->ActivateCell({}, summaryTable->GetModel(), item, visible->GetModelColumn(), nullptr),
+          "Summary visibility icon activation was not handled");
+  Require(cfg.GetHiddenFixtureTypes().contains(type) != hiddenBefore.contains(type),
+          "Summary visibility icon did not toggle the fixture type");
+  Require(toggle->ActivateCell({}, summaryTable->GetModel(), item, visible->GetModelColumn(), nullptr),
+          "Summary visibility icon could not be toggled again");
+  Require(cfg.GetHiddenFixtureTypes() == hiddenBefore,
+          "Summary visibility icon did not restore the fixture type filter");
 }
 
 void CheckSupportTableAndSummary(ConfigManager &cfg) {
@@ -788,6 +862,7 @@ public:
         Require(Pixels().size() == 600*600*4, "Viewport capture failed after reload");
         table_presentation_probe::Check(*frame_, cfg);
         CheckLayerAccessColumns(cfg);
+        CheckGroupAccessIcons(cfg);
         CheckFixtureOrderAndSummary(cfg);
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);

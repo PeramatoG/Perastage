@@ -80,6 +80,14 @@ public:
     return m_fixtureLabelPresentation.get();
   }
 
+  using SceneVisibilityProvider = std::function<perastage::scene_access::VisibilitySnapshot()>;
+  void SetSceneVisibilityProvider(SceneVisibilityProvider provider) {
+    sceneVisibilityProvider_ = std::move(provider);
+  }
+  perastage::scene_access::VisibilitySnapshot GetSceneVisibility() const override {
+    return sceneVisibilityProvider_ ? sceneVisibilityProvider_() : nullptr;
+  }
+
   using ItemType = Viewer3DItemType;
   using VisibleSet = Viewer3DVisibleSet;
   using ViewFrustumSnapshot = Viewer3DViewFrustumSnapshot;
@@ -200,6 +208,7 @@ public:
   std::optional<bool> GetSymbolCaptureRenderProfileOverride() const;
 
 private:
+  SceneVisibilityProvider sceneVisibilityProvider_;
   std::shared_ptr<const viewer2d::FixtureLabelPresentationContext> m_fixtureLabelPresentation;
   struct Impl;
   std::unique_ptr<Impl> m_impl;
@@ -301,9 +310,7 @@ private:
   void DrawMesh(const Mesh &mesh, float scale = RENDER_SCALE,
                 const float *modelMatrix = nullptr);
 
-  bool TryBuildLayerVisibleCandidates(
-      const std::unordered_set<std::string> &hiddenLayers,
-      VisibleSet &out) const;
+
   bool TryBuildVisibleSet(const ViewFrustumSnapshot &frustum,
                           bool useFrustumCulling, float minPixels,
                           const VisibleSet &layerVisibleCandidates,

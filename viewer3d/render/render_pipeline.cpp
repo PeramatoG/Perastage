@@ -74,6 +74,7 @@ void RenderPipeline::PrepareFrame(const RenderFrameContext &context) {
   assert(!m_visibleSet &&
          "RenderPipeline invariant violated: visible set must be null before preparation");
   m_context = context;
+  m_context.sceneVisibility = m_controller.GetSceneVisibility();
   m_framePrepared = true;
   m_visibleSet = &m_controller.PrepareRenderFrame(m_context, m_frustum);
 }

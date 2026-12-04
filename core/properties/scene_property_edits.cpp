@@ -5,6 +5,7 @@
 #include "scene_node_operations.h"
 #include "utf8_utils.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -53,6 +54,7 @@ struct PendingTarget {
 
 PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
                                      std::span<const PropertyEdit> edits,
+                                     PropertyEditAccess access,
                                      const std::function<void()> &beforeChange) {
   using Key = std::pair<scene_identity::ObjectKind, std::string_view>;
   std::map<Key, std::size_t> targetIndices;
@@ -100,8 +102,21 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
 
   PropertyEditResult result;
   for (const auto &candidate : changes) {
-    if (candidate.name || candidate.world)
-      result.affected.push_back(*candidate.reference);
+    if (!candidate.name && !candidate.world)
+      continue;
+    if (const auto *project =
+            std::get_if<std::reference_wrapper<const scene_access::Index>>(&access)) {
+      if (auto rejection = project->get().Validate(
+              std::span(candidate.reference, 1), false, false)) {
+        const auto first = std::ranges::find_if(edits, [&](const auto &edit) {
+          return edit.target == *candidate.reference;
+        });
+        return {.status = PropertyStatus::AccessDenied,
+                .rejectedEdit = static_cast<std::size_t>(first - edits.begin()),
+                .accessRejection = std::move(rejection)};
+      }
+    }
+    result.affected.push_back(*candidate.reference);
     result.nameChanged |= candidate.name.has_value();
     result.worldTransformChanged |= candidate.world.has_value();
   }

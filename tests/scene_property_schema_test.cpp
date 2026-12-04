@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "mvrscene.h"
+#include "layer_identity.h"
 #include "properties/scene_property_edits.h"
 #include "tables/table_schema.h"
 
@@ -17,7 +18,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 7> sizes{23, 19, 20, 11, 4, 3, 3};
+  constexpr std::array<std::size_t, 7> sizes{23, 19, 20, 11, 4, 5, 5};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -133,19 +134,19 @@ void CheckReadAndEdit() {
   const std::array failing{PropertyEdit{fixture, "object.name", std::string("Changed")},
                           PropertyEdit{object, "transform.position.z",
                                        std::numeric_limits<double>::infinity()}};
-  assert(ApplyPropertyEdits(scene, failing, undo).rejectedEdit == 1);
+  assert(ApplyPropertyEdits(scene, failing, StandalonePropertyDocument{}, undo).rejectedEdit == 1);
   assert(scene.fixtures.at("fixture").instanceName.empty() && undoCount == 0);
   const ObjectReference removed{ObjectKind::Fixture, "removed"};
   const std::array stale{failing.front(), PropertyEdit{removed, "object.name", std::string("Stale")}};
-  assert(ApplyPropertyEdits(scene, stale, undo).status == PropertyStatus::EntityNotFound);
+  assert(ApplyPropertyEdits(scene, stale, StandalonePropertyDocument{}, undo).status == PropertyStatus::EntityNotFound);
   const std::array duplicate{failing.front(), failing.front()};
-  assert(ApplyPropertyEdits(scene, duplicate, undo).status == PropertyStatus::Invalid);
+  assert(ApplyPropertyEdits(scene, duplicate, StandalonePropertyDocument{}, undo).status == PropertyStatus::Invalid);
   assert(scene.fixtures.at("fixture").instanceName.empty() && undoCount == 0);
   const std::array valid{PropertyEdit{fixture, "transform.position.x", 601.125},
       PropertyEdit{truss, "object.name", std::string("Truss")},
       PropertyEdit{support, "object.name", std::string("Support")},
       PropertyEdit{object, "transform.position.z", 42.0}};
-  const auto result = ApplyPropertyEdits(scene, valid, undo);
+  const auto result = ApplyPropertyEdits(scene, valid, StandalonePropertyDocument{}, undo);
   assert(undoCount == 1 && result.affected.size() == 4);
   assert(result.nameChanged && result.worldTransformChanged);
   assert(scene.fixtures.at("fixture").transform.u[0] == 2);
@@ -153,7 +154,41 @@ void CheckReadAndEdit() {
   assert(scene.fixtures.at("fixture").localTransform.o == (std::array{501.125f, 13.f, 13.f}));
   assert(scene.fixtures.at("fixture").parentGroupUuid == "parent");
   assert(scene.groupObjects.at("parent").transform.o == (std::array{100.f, 5.f, 6.f}));
-  assert(ApplyPropertyEdits(scene, valid, undo).affected.empty() && undoCount == 1);
+  assert(ApplyPropertyEdits(scene, valid, StandalonePropertyDocument{}, undo).affected.empty() && undoCount == 1);
+}
+
+void CheckProtectedPropertyBatch() {
+  MvrScene scene;
+  const auto layer = layerdomain::EnsureDefaultLayer(scene).uuid;
+  scene.classes["locked-class"] = {};
+  scene.fixtures["unlocked"] = {.uuid = "unlocked", .layerUuid = layer};
+  scene.fixtures["locked"] = {
+      .uuid = "locked", .classing = "locked-class", .layerUuid = layer};
+  const scene_access::OrganizationReference scope{OrganizationKind::Class, "locked-class"};
+  scene_access::Flags flags;
+  flags.locked.insert(scope);
+  const scene_access::Index protectedProject(scene, flags);
+  const std::array batch{
+      PropertyEdit{{ObjectKind::Fixture, "unlocked"}, "object.name", std::string("First")},
+      PropertyEdit{{ObjectKind::Fixture, "locked"}, "transform.position.x", 123.45}};
+  int undoCount = 0;
+  const auto snapshot = [&] { ++undoCount; };
+  const auto rejection = ApplyPropertyEdits(scene, batch, std::cref(protectedProject), snapshot);
+  assert(rejection.status == PropertyStatus::AccessDenied);
+  assert(rejection.rejectedEdit == 1 && rejection.accessRejection->scope == scope);
+  assert(rejection.accessRejection->reason == scene_access::Denial::Locked);
+  assert(rejection.affected.empty() && undoCount == 0);
+  assert(scene.fixtures.at("unlocked").instanceName.empty());
+  assert(scene.fixtures.at("locked").transform.o[0] == 0.0f);
+
+  flags.hidden = std::move(flags.locked);
+  flags.locked.clear();
+  const scene_access::Index hiddenProject(scene, flags);
+  const auto accepted = ApplyPropertyEdits(scene, batch, std::cref(hiddenProject), snapshot);
+  assert(accepted.status == PropertyStatus::Value);
+  assert(undoCount == 1 && accepted.affected.size() == 2);
+  assert(scene.fixtures.at("unlocked").instanceName == "First");
+  assert(scene.fixtures.at("locked").transform.o[0] == 123.45f);
 }
 
 void CheckProjectionScale() {
@@ -184,4 +219,5 @@ int main() {
   CheckSchemas();
   CheckReadAndEdit();
   CheckProjectionScale();
+  CheckProtectedPropertyBatch();
 }

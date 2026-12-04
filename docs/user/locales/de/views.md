@@ -40,6 +40,12 @@ Unter Ebenen bleibt **Keine Ebene** ganz oben. Im Aktionsmenü lassen sich **All
 
 Das Auge unter **Sichtbar** blendet eine Ebene ein oder aus. Das Schloss unter **Bearbeitbar** sperrt oder entsperrt die Ebene. Bei einer ausgeblendeten oder gesperrten Ebene ist der Name abgedunkelt. Beide Aktionen sind auch im Kontextmenü der Ebene verfügbar.
 
+Ebenen, Klassen und Positionen bieten getrennte Steuerelemente für **Sichtbar** und **Bearbeitbar** bei vorhandenen Definitionen. Das Menü enthält auch Aktionen für alle Einträge des jeweiligen Reiters oder die gesamte Szene. Das Einblenden der gesamten Szene setzt den Gerätetypfilter der Übersicht zurück. Das Entsperren lässt die Sichtbarkeit unverändert. Die interaktiven Ansichtsfilter sind von den Layoutfiltern unabhängig.
+
+Sichtbar und Bearbeitbar sind standardmäßig die ersten beiden Spalten in Ebenen, Klassen und Positionen. Das Augensymbol in der **Geräteübersicht** steuert die Sichtbarkeit nach Gerätetyp. Sichtbare gesperrte Objekte bleiben auswählbar. Ihre Verschiebegriffe sind ausgeblendet und die Koordinaten im Positionswerkzeug sind schreibgeschützt.
+
+Unter Gruppen ändern Auge und Schloss neben den Details die Einstellungen der ausgewählten Gruppe. Geerbte Einschränkungen stehen in den Details. Zeilen wie **Ohne Klasse** und **Nicht zugewiesen** haben leere Zugriffszellen.
+
 ## Navigieren und prüfen
 
 Ziehen Sie in 3D zum Orbitieren, mit Umschalt oder mittlerer Maustaste zum Verschieben und nutzen Sie das Mausrad zum Zoomen. Rechtsklick und **Render style** ändern die Darstellung, einschließlich Farben nach Typ, Ebene oder Universum.

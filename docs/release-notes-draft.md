@@ -24,6 +24,12 @@
   from the Layers menu in one undoable action. Use Show entire scene to also
   restore fixture types hidden in Summary. The Layers table has separate eye
   and padlock controls for visibility and editability.
+- Scene Navigator adds visibility and editability controls for Classes, Groups
+  and Positions, with actions for each tab and the entire scene. Interactive
+  2D and 3D views use inherited visibility for scene candidates and picking.
+  Locked objects remain selectable without showing movement handles. The
+  Fixture Summary uses the same visibility icons as the Scene Navigator.
+  Use the eye and padlock in Groups to change the selected group’s access.
 
 - Customize column visibility, order and width in the Data Views tables and
   main Layers pane. Use the quick selector or Preferences to switch factory

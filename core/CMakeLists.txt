@@ -751,4 +751,5 @@ target_include_directories(perastage_scene_organization PUBLIC
 target_compile_features(perastage_scene_organization PUBLIC cxx_std_20)
 target_link_libraries(perastage_scene_organization PUBLIC perastage_mvr_core_support
     PRIVATE tinyxml2::tinyxml2 perastage_uuid)
+target_link_libraries(perastage_scene_properties PUBLIC perastage_scene_organization)
 target_link_libraries(${PROJECT_NAME} PRIVATE perastage_scene_organization)

@@ -209,6 +209,10 @@ static_assert(Complete<LayerField>(kLayer));
 
 using OrganizationField = OrganizationTableColumns::Column;
 constexpr Column kClasses[] = {
+    Bind(OrganizationField::Visible, "class.visible", TableLabel("Visible"),
+         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+    Bind(OrganizationField::Editable, "class.editable", TableLabel("Editable"),
+         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     WithVisibility(Bind(OrganizationField::Name, "class.name", TableLabel("Name"),
                         130, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), true, true),
     Bind(OrganizationField::Members, "class.member_count", TableLabel("Members"),
@@ -217,6 +221,10 @@ constexpr Column kClasses[] = {
                         180, Sort::Default, Suffix::None, Role::Text, Edit::ReadOnly), false),
 };
 constexpr Column kPositions[] = {
+    Bind(OrganizationField::Visible, "position.visible", TableLabel("Visible"),
+         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+    Bind(OrganizationField::Editable, "position.editable", TableLabel("Editable"),
+         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     WithVisibility(Bind(OrganizationField::Name, "position.name", TableLabel("Name"),
                         130, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), true, true),
     Bind(OrganizationField::Members, "position.member_count", TableLabel("Members"),
@@ -226,8 +234,8 @@ constexpr Column kPositions[] = {
 };
 static_assert(Complete<OrganizationField>(kClasses));
 static_assert(Complete<OrganizationField>(kPositions));
-constexpr std::array<std::string_view, 2> kClassesEssential{kClasses[0].id, kClasses[1].id};
-constexpr std::array<std::string_view, 2> kPositionsEssential{kPositions[0].id, kPositions[1].id};
+constexpr std::array<std::string_view, 2> kClassesEssential{"class.name", "class.member_count"};
+constexpr std::array<std::string_view, 2> kPositionsEssential{"position.name", "position.member_count"};
 
 constexpr Schema kTables[] = {
     {Id::Fixtures, "fixtures", TableLabel("Fixtures"), Row::Fixture, kFixture, true},

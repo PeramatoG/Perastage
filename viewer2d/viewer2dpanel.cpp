@@ -1201,6 +1201,11 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
   }
 
   performance::Scope overlays(performance::Work::View2DOverlays, profile);
+  if (auto visibility = m_controller.GetSceneVisibility(); visibility != m_lastHoverVisibility) {
+    m_lastHoverVisibility = std::move(visibility);
+    m_fastHoverHasPos = false;
+    InvalidatePickCache();
+  }
   if (m_enableSelection && m_mouseInside &&
       m_interaction.mode == DragMode::None) {
     if (!m_fastHoverHasPos || m_lastFastHoverScreenPos != m_lastMousePos) {
@@ -1275,11 +1280,14 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
     };
     std::vector<viewer_common::MagnetAnchorScreenReference> screenReferences;
     if (magnetSource->type == magnet_snap::ObjectType::Fixture) {
+      const auto hidden = m_controller.GetSceneVisibility();
       std::vector<viewer_common::FixtureAttachmentScreenPath> screenPaths;
       for (const auto &path : magnet_snap::BuildFixtureAttachmentPathReferences(
                ConfigManager::Get().GetScene(),
                &m_trussAttachmentPathResolver, &m_fixtureMagnetTargets,
-               ConfigManager::Get().GetRenderRevision())) {
+               ConfigManager::Get().GetRenderRevision(), [&](const std::string &uuid) {
+                 return !hidden || !hidden->Contains(MvrNodeType::Truss, uuid);
+               })) {
         viewer_common::FixtureAttachmentScreenPath screenPath;
         for (const auto &point : path.worldPointsMm) {
           const auto position = Viewer2DMeasureWorldToScreen(
@@ -1595,10 +1603,26 @@ Viewer2DPanel::ComputeSelectionDragCenterMeters() const {
   return center;
 }
 
+bool Viewer2DPanel::CanMoveSelection(
+    const viewer2d::interaction::SelectionBuckets &selection) const {
+  const auto &cfg = ConfigManager::Get();
+  if (!cfg.HasSceneAccessFilters())
+    return true;
+  if (!m_activeTransformTargets.empty() && m_activeTransformRevision == cfg.GetRenderRevision())
+    return cfg.CanTransformSceneTargets(m_activeTransformTargets, true);
+  const auto policy = m_placementSession.IsBatchPlacement()
+      ? scene_grouping::InteractiveTransformPolicy{false, false, false, false}
+      : selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
+  return cfg.CanTransformSceneTargets(scene_grouping::BuildInteractiveTransformTargets(
+      cfg.GetScene(), {selection.fixtures, selection.trusses, selection.supports,
+                       selection.sceneObjects, {}}, policy), true);
+}
+
 // Draws a position gizmo at the active 2D selection drag center.
 void Viewer2DPanel::DrawSelectionDragGizmo(int width, int height) {
   if (m_interaction.mode != DragMode::Selection ||
-      m_interaction.activeUuids.empty() || width <= 0 || height <= 0)
+      m_interaction.activeUuids.empty() || width <= 0 || height <= 0 ||
+      !CanMoveSelection(m_interaction.selection))
     return;
 
   const auto centerWorld = ComputeSelectionDragCenterMeters();
@@ -1785,7 +1809,10 @@ void Viewer2DPanel::CommitActiveMagnetSnap() {
   if (!m_pendingMagnetSnap || !m_pendingMagnetSnap->needsGrouping)
     return;
   ConfigManager &cfg = ConfigManager::Get();
-  magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_pendingMagnetSnap);
+  const auto canAttach = [&](MvrNodeType type, const std::string &uuid) {
+    return !cfg.HasSceneAccessFilters() || cfg.GetSceneAccessIndex().CanAttachTo(type, uuid);
+  };
+  magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_pendingMagnetSnap, canAttach);
 }
 
 bool Viewer2DPanel::ApplySelectionDelta(
@@ -1814,15 +1841,8 @@ bool Viewer2DPanel::ApplySelectionDelta(
         .sceneObjects = m_interaction.selection.sceneObjects};
     return scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(), selection, policy);
   };
-  if (cfg.HasSceneAccessFilters()) {
-    const auto &access = cfg.GetSceneAccessIndex();
-    const bool cached = m_activeTransformRevision == cfg.GetRenderRevision() &&
-                        !m_activeTransformTargets.empty();
-    if (access.HasRestrictions() &&
-        (cached ? access.ValidateTransform(m_activeTransformTargets, true)
-                : access.ValidateTransform(resolveTargets(), true)))
-      return false;
-  }
+  if (!CanMoveSelection(m_interaction.selection))
+    return false;
   if (hasTranslation && !m_interaction.selectionUndoPushed) {
     cfg.PushUndoState("move selection");
     m_interaction.MarkUndoPushed();
@@ -1986,6 +2006,8 @@ void Viewer2DPanel::CancelClipboardPlacement() {
 
 // Commits the current element and creates the next pointer-driven copy.
 void Viewer2DPanel::ConfirmContinuousPlacement() {
+  if (!CanMoveSelection(m_interaction.selection))
+    return;
   if (m_placementSession.IsBatchPlacement()) {
     const auto callback = m_clipboardBatchConfirm;
     EndContinuousPlacementState();
@@ -2195,7 +2217,7 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
     auto supports = Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
-        cfg.GetHiddenLayers());
+        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility());
     auto sceneObjects = m_controller.GetSceneObjectsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
     if (additive) {
@@ -2295,7 +2317,7 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
              SupportTablePanel::Instance()->IsActivePage()) {
     auto selection = Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
-        cfg.GetHiddenLayers());
+        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility());
     if (additive)
       selection = MergeSelectionAdditive(cfg.GetSelectedSupports(), selection);
     if (selection != cfg.GetSelectedSupports()) {
@@ -2507,11 +2529,17 @@ void Viewer2DPanel::InvalidatePickCache() {
   m_runtimeState.InvalidatePickCache();
 }
 
+void Viewer2DPanel::UseSceneVisibility(ConfigManager &project) {
+  m_controller.SetSceneVisibilityProvider([&project] { return project.GetSceneVisibility(); });
+}
+
 // Builds a hash for hidden-layer state and invalidates stale pick cache
 // entries.
 size_t Viewer2DPanel::BuildHiddenLayersHash() {
   const size_t hash =
-      HashStringContainer(ConfigManager::Get().GetHiddenLayers());
+      HashStringContainer(ConfigManager::Get().GetHiddenLayers()) ^
+      HashStringContainer(ConfigManager::Get().GetHiddenFixtureTypes()) ^
+      std::hash<const void *>{}(m_controller.GetSceneVisibility().get());
   m_runtimeState.ObserveHiddenLayersFingerprint(hash);
   return hash;
 }
@@ -2640,7 +2668,7 @@ bool Viewer2DPanel::TryResolvePickLabelWithCache(
     found = Viewer2DSupportSelection::FindSupportAtScreenPoint(
         framebufferPos.x, framebufferPos.y, viewportHeight,
         ConfigManager::Get().GetScene(), ConfigManager::Get().GetHiddenLayers(),
-        pickedUuid, pos, label);
+        pickedUuid, pos, label, m_controller.GetSceneVisibility());
     break;
   case PickQueryKind::SceneObjectLabel:
     found = m_controller.GetSceneObjectLabelAt(
@@ -3053,8 +3081,8 @@ void Viewer2DPanel::OnMouseDown(wxMouseEvent &event) {
                                                                        kind) &&
         drag.valid) {
       ApplyHoverUuid(uuid, true);
-      m_interaction.BeginSelectionDrag(drag.target, drag.activeUuids,
-                                       drag.selection);
+      if (CanMoveSelection(drag.selection))
+        m_interaction.BeginSelectionDrag(drag.target, drag.activeUuids, drag.selection);
     }
   }
 }

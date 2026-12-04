@@ -45,6 +45,12 @@ bool ApplyFixturePatch(ConfigManager &config, const std::string &uuid,
   if (candidate.fixtureId == found->second.fixtureId &&
       candidate.address == found->second.address &&
       candidate.dmxAddresses == found->second.dmxAddresses) return false;
+  const perastage::scene_identity::ObjectReference target{
+      perastage::scene_identity::ObjectKind::Fixture, uuid};
+  if (config.GetSceneAccessIndex().Validate(std::span(&target, 1), false, false)) {
+    error = std::string(_("The selection contains protected scene elements.").ToUTF8());
+    return false;
+  }
   const scene_grouping::ObjectSelection selection{
       config.GetSelectedFixtures(), config.GetSelectedTrusses(),
       config.GetSelectedSupports(), config.GetSelectedSceneObjects(),
@@ -60,8 +66,11 @@ bool EditFixturePatch(wxWindow *parent, const std::string &uuid) {
   auto &config = GetDefaultGuiConfigServices().LegacyConfigManager();
   const auto found = config.GetScene().fixtures.find(uuid);
   if (found == config.GetScene().fixtures.end()) return false;
+  const auto epoch = config.GetSceneEpoch();
+  const auto revision = config.GetRenderRevision();
   FixturePatchDialog dialog(parent, found->second);
-  if (dialog.ShowModal() != wxID_OK) return false;
+  if (dialog.ShowModal() != wxID_OK || config.GetSceneEpoch() != epoch ||
+      config.GetRenderRevision() != revision) return false;
   const int universe = dialog.GetUniverse(), channel = dialog.GetChannel();
   const std::string address = universe == 0 ? std::string{}
       : std::to_string(universe) + "." + std::to_string(channel);

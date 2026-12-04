@@ -81,6 +81,16 @@ Result ExecutionFailure(Result result, const std::string &code,
   return result;
 }
 
+bool AllowsTargets(ExecutionContext &context, Result &result,
+                   std::span<const scene_grouping::SceneTransformTarget> targets) {
+  if (auto denial = context.mutationHost.CheckTransform(targets)) {
+    result.outcome = Outcome::ValidationError;
+    result.diagnostics.push_back(std::move(*denial));
+    return false;
+  }
+  return true;
+}
+
 } // namespace
 
 // Projects a grouping command onto the stable generic request contract.
@@ -132,6 +142,9 @@ Result ExecuteGroup(const GroupCommand &command, ExecutionContext &context) {
          "Grouping requires at least two distinct typed objects."});
     return result;
   }
+  const auto targets = scene_grouping::BuildTransformTargets(context.scene, command.objects);
+  if (!AllowsTargets(context, result, targets))
+    return result;
   MutationTransaction transaction(context);
   const scene_grouping::ObjectSelection selectionBefore = context.selection;
   try {
@@ -180,6 +193,9 @@ Result ExecuteUngroup(const GroupCommand &command, ExecutionContext &context) {
          "Ungrouping requires existing explicitly typed objects."});
     return result;
   }
+  const auto targets = scene_grouping::BuildTransformTargets(context.scene, command.objects);
+  if (!AllowsTargets(context, result, targets))
+    return result;
   MutationTransaction transaction(context);
   const scene_grouping::ObjectSelection selectionBefore = context.selection;
   try {
@@ -249,6 +265,15 @@ Result ExecuteFixtureToSupport(const FixtureToSupportCommand &command,
         "scene.convert.unsupported_fixture_field", conflict.error, conflict.conflictField});
     return result;
   }
+  std::vector<scene_grouping::SceneTransformTarget> targets;
+  for (const auto &uuid : command.fixtureUuids)
+    targets.push_back({MvrNodeType::Fixture, uuid});
+  for (const auto &[uuid, support] : context.scene.supports) {
+    if (unique.contains(support.motorFixtureUuid))
+      targets.push_back({MvrNodeType::Support, uuid});
+  }
+  if (!AllowsTargets(context, result, targets))
+    return result;
   MutationTransaction transaction(context);
   const scene_grouping::ObjectSelection selectionBefore = context.selection;
   try {
@@ -336,6 +361,11 @@ Result ExecuteSceneObjectsToTrusses(const SceneObjectsToTrussesCommand &command,
          "source_scene_object_uuid"});
     return result;
   }
+  std::vector<scene_grouping::SceneTransformTarget> targets;
+  for (const auto &uuid : scope.sceneObjectUuids)
+    targets.push_back({MvrNodeType::SceneObject, uuid});
+  if (!AllowsTargets(context, result, targets))
+    return result;
   MutationTransaction transaction(context);
   const scene_grouping::ObjectSelection selectionBefore = context.selection;
   try {

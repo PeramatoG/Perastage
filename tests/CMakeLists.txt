@@ -1931,6 +1931,7 @@ add_executable(mvr_fixture_addresses_test mvr_fixture_addresses_test.cpp
                mvr_truss_address_cases.cpp
                ../core/gdtf/editor/project_fixture_gdtf_apply_adapter.cpp
                ../gui/fixture_patch_workflow.cpp
+               ../core/configmanager_scene_access.cpp
                ../core/scene_clipboard.cpp
                ../core/autopatcher.cpp ../core/patchmanager.cpp
                ../mvr/mvrscenemerger.cpp
@@ -1956,7 +1957,7 @@ target_include_directories(mvr_fixture_addresses_test PRIVATE
 target_link_libraries(mvr_fixture_addresses_test PRIVATE
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2
                       perastage_mvr_read perastage_mvr_import_application_read
-                      perastage_inspection_validation)
+                      perastage_inspection_validation perastage_scene_organization)
 add_test(NAME MvrFixtureAddresses COMMAND mvr_fixture_addresses_test)
 set_library_env(MvrFixtureAddresses)
 

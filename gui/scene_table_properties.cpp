@@ -1,4 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "layer_identity.h"
+#include "scene_navigator_actions.h"
 #include "scene_table_properties.h"
 
 #include "command/command_mutation_transaction.h"
@@ -15,6 +17,28 @@
 #include <wx/msgdlg.h>
 
 namespace gui::scene_tables {
+
+EditAccess::EditAccess(wxWindow &owner, const ConfigManager &config,
+                       perastage::scene_identity::ObjectKind kind,
+                       const std::vector<std::string> &uuids)
+    : owner_(owner), config_(config), epoch_(config.GetSceneEpoch()),
+      revision_(config.GetRenderRevision()) {
+  targets_.reserve(uuids.size());
+  for (const auto &uuid : uuids)
+    targets_.push_back({kind, uuid});
+}
+
+bool EditAccess::Validate() const {
+  return epoch_ == config_.GetSceneEpoch() && revision_ == config_.GetRenderRevision() &&
+         organization::CheckTargetsEditable(owner_, config_, targets_, false);
+}
+
+bool EditAccess::ValidateLayer(const wxString &name) const {
+  return organization::CheckScopeEditable(owner_, config_,
+      {perastage::scene_access::OrganizationKind::Layer,
+       layerdomain::ResolveLayerReference(config_.GetScene(), std::string(name.ToUTF8()))});
+}
+
 namespace {
 using namespace perastage;
 using query::PropertyStatus;
@@ -162,16 +186,6 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
     edits.push_back(std::move(edit));
   }
 
-  const auto &access = config.GetSceneAccessIndex();
-  if (access.HasLocks()) {
-    std::vector<scene_identity::ObjectReference> targets;
-    targets.reserve(edits.size());
-    for (const auto &edit : edits)
-      targets.push_back(edit.target);
-    if (access.Validate(targets, true, false))
-      return reject();
-  }
-
   scene_grouping::ObjectSelection selected{
       .fixtures = config.GetSelectedFixtures(), .trusses = config.GetSelectedTrusses(),
       .supports = config.GetSelectedSupports(), .sceneObjects = config.GetSelectedSceneObjects(),
@@ -179,7 +193,8 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
   GuiProjectMutationHost host(config);
   command::ExecutionContext context{scene, selected, host};
   std::unique_ptr<command::MutationTransaction> transaction;
-  auto result = query::ApplyPropertyEdits(scene, edits, [&] {
+  auto result = query::ApplyPropertyEdits(scene, edits,
+      std::cref(config.GetSceneAccessIndex()), [&] {
     transaction = std::make_unique<command::MutationTransaction>(context);
   });
   if (result.status != PropertyStatus::Value)

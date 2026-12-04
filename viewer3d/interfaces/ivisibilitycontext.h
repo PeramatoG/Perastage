@@ -1,5 +1,6 @@
 #pragma once
 
+#include "organization/scene_access_visibility.h"
 #include "resource_sync_system.h"
 #include "scenedatamanager.h"
 #include "viewer3d_types.h"
@@ -18,6 +19,7 @@ public:
   using BoundingBox = Viewer3DBoundingBox;
 
   virtual ~IVisibilityContext() = default;
+  virtual perastage::scene_access::VisibilitySnapshot GetSceneVisibility() const { return {}; }
 
   virtual ResourceSyncState &GetResourceSyncState() = 0;
   virtual std::unordered_map<std::string, BoundingBox> &GetModelBounds() = 0;

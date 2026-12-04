@@ -34,6 +34,7 @@
 #include "layerpanel.h"
 #include "matrixutils.h"
 #include "scene_grouping.h"
+#include "scene_navigator_actions.h"
 #include "scene_node_operations.h"
 #include "primitive_model_resources.h"
 #include "projectutils.h"
@@ -391,6 +392,12 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
             selectedUuids.push_back(uuid);
     }
 
+  const gui::scene_tables::EditAccess editAccess(
+      *this, guiConfigServices->LegacyConfigManager(),
+      perastage::scene_identity::ObjectKind::SceneObject, selectedUuids);
+  if (!editAccess.Validate())
+    return;
+
 
     int row = table->ItemToRow(item);
     if (row == wxNOT_FOUND)
@@ -405,9 +412,11 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         for (const auto& n : layers)
             choices.push_back(wxString::FromUTF8(n));
         wxSingleChoiceDialog sdlg(this, _("Select layer"), _("Layer"), choices);
-        if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+        if (sdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
             return;
         wxString sel = sdlg.GetStringSelection();
+    if (!editAccess.ValidateLayer(sel))
+      return;
     wxString val =
         sel == wxString::FromUTF8(DEFAULT_LAYER_NAME) ? wxString() : sel;
     for (const auto &itSel : selections) {
@@ -436,7 +445,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
         "3D files (*.glb;*.gltf;*.3ds;*.obj)|*.glb;*.gltf;*.3ds;*.obj|All "
         "files|*.*",
                           wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-        if (fdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+        if (fdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
             return;
 
         wxString selectedPath = fdlg.GetPath();
@@ -482,7 +491,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
         return;
 
     wxString value = dlg.GetValue().Trim(true).Trim(false);
@@ -1020,9 +1029,7 @@ void SceneObjectTablePanel::DeleteSelected(bool pushUndoState) {
         return;
 
     ConfigManager& cfg = guiConfigServices->LegacyConfigManager();
-    if (pushUndoState)
-        cfg.PushUndoState("delete scene object");
-    cfg.SetSelectedSceneObjects({});
+
 
     std::vector<int> rows;
     rows.reserve(selections.size());
@@ -1045,6 +1052,11 @@ void SceneObjectTablePanel::DeleteSelected(bool pushUndoState) {
     std::vector<scene_grouping::SceneTransformTarget> removalTargets;
     for (const auto& uuid : uuidsToDelete)
         removalTargets.push_back({MvrNodeType::SceneObject, uuid});
+    if (removalTargets.empty() || !gui::organization::CheckRemovalEditable(*this, cfg, removalTargets))
+      return;
+    if (pushUndoState)
+        cfg.PushUndoState("delete scene object");
+    cfg.SetSelectedSceneObjects({});
     scene_node_operations::RemoveNodes(scene, removalTargets);
     {
       wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);

@@ -105,5 +105,5 @@ enum class Column : int { Visible = 0, Layer, Color, Editable, Count };
 } // namespace LayerTableColumns
 
 namespace OrganizationTableColumns {
-enum class Column : int { Name = 0, Members, Uuid, Count };
+enum class Column : int { Name = 0, Members, Uuid, Visible, Editable, Count };
 }

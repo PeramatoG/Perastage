@@ -630,6 +630,12 @@ int main() {
   const std::string hang = scene.trusses["source"].positionName;
   CHECK_OR_RETURN(magnet_snap::ApplySnapTransform(scene, *snap));
   CHECK_OR_RETURN(scene.trusses["source"].positionName == hang);
+  const auto groupCount = scene.groupObjects.size();
+  CHECK_OR_RETURN(!magnet_snap::ApplyCommittedSnapGrouping(
+      scene, *snap, [&](MvrNodeType, const std::string &uuid) {
+        return uuid != snap->targetUuid;
+      }));
+  CHECK_OR_RETURN(scene.groupObjects.size() == groupCount);
   CHECK_OR_RETURN(magnet_snap::ApplyCommittedSnapGrouping(scene, *snap));
   CHECK_OR_RETURN(scene.groupObjects.size() == 1);
   const std::string groupUuid = scene.trusses["target"].parentGroupUuid;

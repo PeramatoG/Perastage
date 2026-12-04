@@ -50,6 +50,7 @@
 #include "riggingpanel.h"
 #include "selection_origin_token.h"
 #include "scene_view_refresh.h"
+#include "scene_navigator_actions.h"
 #include "scene_node_operations.h"
 #include "stringutils.h"
 #include "summarypanel.h"
@@ -106,6 +107,10 @@ public:
   // Exposes the active scene for fixture table edit operations.
   MvrScene &GetScene() override {
     return GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
+  }
+
+  perastage::query::PropertyEditAccess GetPropertyEditAccess() const override {
+    return std::cref(GetDefaultGuiConfigServices().LegacyConfigManager().GetSceneAccessIndex());
   }
 
   // Reads the configured distance unit system for formatting and parsing.
@@ -495,6 +500,34 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     if (!uuid.empty())
       selectedUuids.push_back(uuid);
   }
+  std::vector<std::string> editUuids = selectedUuids;
+  const auto &fixtures = guiConfigServices->LegacyConfigManager().GetScene().fixtures;
+  using EditColumn = FixtureTableColumns::Column;
+  if (FixtureTableColumns::IsTypeLevelPropagated(*namedColumn) || *namedColumn == EditColumn::ModelFile) {
+    for (const auto &[uuid, fixture] : fixtures) {
+      if (std::ranges::any_of(selectedUuids, [&](const auto &selected) {
+            const auto source = fixtures.find(selected);
+            return source != fixtures.end() && source->second.typeName == fixture.typeName &&
+                   (!FixtureTableColumns::IsVisualColor(*namedColumn) ||
+                    source->second.gdtfMode == fixture.gdtfMode);
+          }))
+        editUuids.push_back(uuid);
+    }
+  }
+  if (*namedColumn == EditColumn::Mode) {
+    const auto row = table->ItemToRow(item);
+    if (row < gdtfPaths.size()) {
+      for (std::size_t other = 0; other < gdtfPaths.size() && other < rowUuids.size(); ++other)
+        if (gdtfPaths[other] == gdtfPaths[row])
+          editUuids.push_back(rowUuids[other]);
+    }
+  }
+
+  const gui::scene_tables::EditAccess editAccess(
+      *this, guiConfigServices->LegacyConfigManager(),
+      perastage::scene_identity::ObjectKind::Fixture, editUuids);
+  if (!editAccess.Validate())
+    return;
 
 
   // Model file column opens file dialog
@@ -505,8 +538,17 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("fixtures"));
     wxFileDialog fdlg(this, _("Select GDTF file"), fixDir, wxEmptyString, "*.gdtf",
                       wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-    if (fdlg.ShowModal() == wxID_OK && identityIndex.Generation() == generation) {
+    if (fdlg.ShowModal() == wxID_OK && identityIndex.Generation() == generation && editAccess.Validate()) {
       wxString path = fdlg.GetPath();
+      std::vector<std::string> pathUuids;
+      for (std::size_t other = 0; other < gdtfPaths.size() && other < rowUuids.size(); ++other)
+        if (gdtfPaths[other] == path)
+          pathUuids.push_back(rowUuids[other]);
+      const gui::scene_tables::EditAccess pathAccess(
+          *this, guiConfigServices->LegacyConfigManager(),
+          perastage::scene_identity::ObjectKind::Fixture, pathUuids);
+      if (!pathAccess.Validate())
+        return;
       float w = 0.0f, p = 0.0f;
       std::string pathUtf8(path.ToUTF8());
       GetGdtfProperties(pathUtf8, w, p);
@@ -672,7 +714,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
       choices.push_back(wxString::FromUTF8(m));
 
     wxSingleChoiceDialog dlg(this, _("Select DMX mode"), _("DMX Mode"), choices);
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
 
     wxString sel = dlg.GetStringSelection();
@@ -716,9 +758,11 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     for (const auto &n : layers)
       choices.push_back(wxString::FromUTF8(n));
     wxSingleChoiceDialog dlg(this, _("Select layer"), _("Layer"), choices);
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
     wxString sel = dlg.GetStringSelection();
+    if (!editAccess.ValidateLayer(sel))
+      return;
     wxString val =
         sel == wxString::FromUTF8(DEFAULT_LAYER_NAME) ? wxString() : sel;
     for (const auto &itSel : selections) {
@@ -747,7 +791,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         vCh, r,
         FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel));
     AddressDialog dlg(this, vUni.GetLong(), vCh.GetLong());
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
 
     int newUni = dlg.GetUniverse();
@@ -827,7 +871,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
       if (sel != wxNOT_FOUND)
         dlg.SetSelection(sel);
     }
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
     const wxString value = dlg.GetStringSelection();
     std::unordered_set<std::string> selectedTypes;
@@ -907,7 +951,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     wxColour initial(current.GetString());
     data.SetColour(initial);
     wxColourDialog cdlg(this, &data);
-    if (cdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation)
+    if (cdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
     wxColour selCol = cdlg.GetColourData().GetColour();
     wxString value = selCol.GetAsString(wxC2S_HTML_SYNTAX);
@@ -952,7 +996,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   const auto selectionRevision = config.GetSelectionRevision();
   wxTextEntryDialog dlg(this, _("Edit value:"), columnLabels[col],
                         current.GetString());
-  if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation ||
+  if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate() ||
       config.GetSelectionRevision() != selectionRevision)
     return;
 
@@ -1275,9 +1319,7 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
     return;
 
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
-  if (pushUndoState)
-    cfg.PushUndoState("delete fixture");
-  cfg.SetSelectedFixtures({});
+
 
 
   std::vector<int> rows;
@@ -1296,6 +1338,11 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
     if (r >= 0 && static_cast<size_t>(r) < rowUuids.size())
       removalTargets.push_back({MvrNodeType::Fixture, rowUuids[r]});
   }
+  if (removalTargets.empty() || !gui::organization::CheckRemovalEditable(*this, cfg, removalTargets))
+    return;
+  if (pushUndoState)
+    cfg.PushUndoState("delete fixture");
+  cfg.SetSelectedFixtures({});
   scene_node_operations::RemoveNodes(scene, removalTargets);
   {
     wxEventBlocker selectionBlocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);

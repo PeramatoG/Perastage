@@ -161,6 +161,17 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
   if (it == scene.sceneObjects.end())
     return false;
 
+  const perastage::scene_identity::ObjectReference targetRef{
+      perastage::scene_identity::ObjectKind::SceneObject, uuid};
+  const auto epoch = cfg.GetSceneEpoch();
+  auto revision = cfg.GetRenderRevision();
+  const auto isEditable = [&] {
+    return cfg.GetSceneEpoch() == epoch && cfg.GetRenderRevision() == revision &&
+           !cfg.GetSceneAccessIndex().Validate(std::span(&targetRef, 1), false, false);
+  };
+  if (!isEditable())
+    return false;
+
   SceneObject &object = it->second;
 
   if (IsScreenObject(object)) {
@@ -168,7 +179,7 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
     request.widthMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.u)));
     request.heightMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.w)));
     const ScreenEditRequest before = request;
-    if (!ShowScreenEditDialog(parent, request))
+    if (!ShowScreenEditDialog(parent, request) || !isEditable())
       return false;
 
     Matrix requestedTransform = object.transform;
@@ -193,7 +204,7 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
     PipeEditRequest request;
     request.lengthMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.u)));
     const double originalLength = request.lengthMeters;
-    if (!ShowPipeEditDialog(parent, request) || request.lengthMeters == originalLength)
+    if (!ShowPipeEditDialog(parent, request) || !isEditable() || request.lengthMeters == originalLength)
       return false;
 
     Matrix requestedTransform = object.transform;
@@ -219,6 +230,8 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
   const auto apply = [&](const std::string &name,
                          const std::optional<Matrix> &geometry,
                          const std::string &token) {
+    if (!isEditable())
+      return;
     const Matrix before = object.transform;
     const Matrix after = BuildPlacementTransform(before, appliedPlacement, placement);
     const bool placementChanged = before.u != after.u || before.v != after.v ||
@@ -248,6 +261,7 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
         object.modelFile = token;
       }
     }
+    revision = cfg.GetRenderRevision();
     changed = true;
   };
 

@@ -254,6 +254,7 @@ private:
     std::optional<std::array<float, 3>> ProjectMouseToSelectionDragViewPlane(
         const wxPoint& mousePos, const RenderSize& renderSize,
         const std::array<float, 3>& planePointMeters) const;
+    bool CanMoveDragSelection() const;
     bool ApplySelectionDragDelta(const std::array<float, 3>& deltaMeters, bool realign = false);
     std::optional<magnet_snap::SnapSource> BuildActiveMagnetSource() const;
     magnet_snap::SnapSettings BuildActiveMagnetSettings(

@@ -767,6 +767,7 @@ Viewer3DPanel::Viewer3DPanel(wxWindow* parent)
                  wxFULL_REPAINT_ON_RESIZE | wxWANTS_CHARS),
     m_glContext(new wxGLContext(this))
 {
+    m_controller.SetSceneVisibilityProvider([] { return ConfigManager::Get().GetSceneVisibility(); });
     m_magnetEnabled = ConfigManager::Get().GetValue(
                           magnet_snap::kMagnetEnabledConfigKey) == "1";
     m_leftDragSelectionMovementEnabled =
@@ -1163,11 +1164,14 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
         };
         std::vector<viewer_common::MagnetAnchorScreenReference> screenReferences;
         if (magnetSource->type == magnet_snap::ObjectType::Fixture) {
+            const auto hidden = m_controller.GetSceneVisibility();
             std::vector<viewer_common::FixtureAttachmentScreenPath> screenPaths;
             for (const auto &path : magnet_snap::BuildFixtureAttachmentPathReferences(
                      ConfigManager::Get().GetScene(),
                      &m_trussAttachmentPathResolver, &m_fixtureMagnetTargets,
-                     ConfigManager::Get().GetRenderRevision())) {
+                     ConfigManager::Get().GetRenderRevision(), [&](const std::string &uuid) {
+                       return !hidden || !hidden->Contains(MvrNodeType::Truss, uuid);
+                     })) {
                 viewer_common::FixtureAttachmentScreenPath screenPath;
                 for (const auto &point : path.worldPointsMm) {
                     const auto position = ProjectWorldToFramebuffer(toMeters(point));
@@ -2379,17 +2383,17 @@ bool Viewer3DPanel::PrepareSelectionDrag(const wxPoint &mousePos) {
     const auto dragTargets = scene_grouping::BuildInteractiveTransformTargets(
         cfg.GetScene(), dragSelection,
         selection_movement_settings::LoadInteractiveTransformPolicy(cfg));
+    if (!cfg.CanTransformSceneTargets(dragTargets, true))
+        return false;
     std::array<float, 3> anchorMeters{0.0f, 0.0f, 0.0f};
-    if (!dragTargets.empty()) {
-        for (const auto& dragTarget : dragTargets) {
-            const Matrix transform = scene_grouping::GetTargetWorldTransform(cfg.GetScene(), dragTarget);
-            anchorMeters[0] += transform.o[0] / 1000.0f;
-            anchorMeters[1] += transform.o[1] / 1000.0f;
-            anchorMeters[2] += transform.o[2] / 1000.0f;
-        }
-        for (float& component : anchorMeters)
-            component /= static_cast<float>(dragTargets.size());
+    for (const auto &dragTarget : dragTargets) {
+        const Matrix transform = scene_grouping::GetTargetWorldTransform(cfg.GetScene(), dragTarget);
+        anchorMeters[0] += transform.o[0] / 1000.0f;
+        anchorMeters[1] += transform.o[1] / 1000.0f;
+        anchorMeters[2] += transform.o[2] / 1000.0f;
     }
+    for (float &component : anchorMeters)
+        component /= static_cast<float>(dragTargets.size());
     m_selectionDragSession.BeginWithActiveUuids(
         dragSelection, activeUuids, target, anchorMeters);
     m_hasHover = true;
@@ -2715,7 +2719,23 @@ void Viewer3DPanel::CommitActiveMagnetSnap() {
     if (!m_selectionDragSession.PendingSnap() || !m_selectionDragSession.PendingSnap()->needsGrouping)
         return;
     ConfigManager& cfg = ConfigManager::Get();
-    magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_selectionDragSession.PendingSnap());
+    const auto canAttach = [&](MvrNodeType type, const std::string &uuid) {
+      return !cfg.HasSceneAccessFilters() || cfg.GetSceneAccessIndex().CanAttachTo(type, uuid);
+    };
+    magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_selectionDragSession.PendingSnap(), canAttach);
+}
+
+bool Viewer3DPanel::CanMoveDragSelection() const {
+    const auto &cfg = ConfigManager::Get();
+    if (!cfg.HasSceneAccessFilters())
+        return true;
+    if (!m_activeTransformTargets.empty() && m_activeTransformRevision == cfg.GetRenderRevision())
+        return cfg.CanTransformSceneTargets(m_activeTransformTargets, true);
+    const auto policy = m_continuousPlacementSession.IsBatchActive()
+        ? scene_grouping::InteractiveTransformPolicy{false, false, false, false}
+        : selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
+    return cfg.CanTransformSceneTargets(scene_grouping::BuildInteractiveTransformTargets(
+        cfg.GetScene(), m_selectionDragSession.Selection(), policy), true);
 }
 
 // Applies a world-space delta to every object in the active selection drag.
@@ -2750,15 +2770,8 @@ bool Viewer3DPanel::ApplySelectionDragDelta(
             .supports = dragSelection.supports, .sceneObjects = dragSelection.sceneObjects};
         return scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(), selection, policy);
     };
-    if (cfg.HasSceneAccessFilters()) {
-        const auto &access = cfg.GetSceneAccessIndex();
-      const bool cached = m_activeTransformRevision == cfg.GetRenderRevision() &&
-                          !m_activeTransformTargets.empty();
-        if (access.HasRestrictions() &&
-            (cached ? access.ValidateTransform(m_activeTransformTargets, true)
-                    : access.ValidateTransform(resolveTargets(), true)))
+    if (!CanMoveDragSelection())
         return false;
-    }
     if (hasTranslation && !m_selectionDragSession.IsUndoPushed()) {
         cfg.PushUndoState("move selection");
         m_selectionDragSession.MarkUndoPushed();
@@ -2950,6 +2963,8 @@ void Viewer3DPanel::CancelClipboardPlacement() {
 // Commits the current element and creates the next pointer-driven copy.
 void Viewer3DPanel::ConfirmContinuousPlacement()
 {
+    if (!CanMoveDragSelection())
+        return;
     if (m_continuousPlacementSession.IsBatchActive()) {
         const auto callback = m_clipboardBatchConfirm;
         EndContinuousPlacementState(true);
@@ -3138,7 +3153,7 @@ void Viewer3DPanel::RefreshContinuousPlacementViews() {
 // Draws the axis gizmo for an armed or active selection drag.
 void Viewer3DPanel::DrawSelectionDragGizmo(const RenderSize &renderSize) {
     if (!m_selectionDragActivation.IsArmed() || m_selectionDragSession.Uuids().empty() ||
-        !renderSize.IsValid()) {
+        !renderSize.IsValid() || !CanMoveDragSelection()) {
         return;
     }
 

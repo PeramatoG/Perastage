@@ -1,5 +1,6 @@
 #pragma once
 
+#include "organization/scene_access_visibility.h"
 #include "viewer3d_types.h"
 
 #include <array>
@@ -42,6 +43,8 @@ private:
   bool m_loggedFramebufferFailure = false;
   bool m_loggedInvalidReadCoordinates = false;
   size_t m_lastSceneVersion = static_cast<size_t>(-1);
+  perastage::scene_access::VisibilitySnapshot m_lastSceneVisibility;
+  std::unordered_set<std::string> m_lastHiddenTypes;
   std::unordered_set<std::string> m_lastHiddenLayers;
   std::array<int, 4> m_lastViewport = {0, 0, 0, 0};
   std::array<double, 16> m_lastModel = {};

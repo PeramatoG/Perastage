@@ -1,4 +1,5 @@
 #include "id_pick_pass.h"
+#include "configmanager.h"
 
 #include "picking_coordinate_utils.h"
 #include "render/opengl_state_guard.h"
@@ -134,7 +135,10 @@ void IdPickPass::RebuildIfNeeded(
   const bool cameraChanged = currentViewport != m_lastViewport ||
                              !MatricesEqual(currentModel, m_lastModel) ||
                              !MatricesEqual(currentProjection, m_lastProjection);
-  const bool layersChanged = hiddenLayers != m_lastHiddenLayers;
+  const auto sceneVisibility = m_controller.GetSceneVisibility();
+  const auto hiddenTypes = ConfigManager::Get().GetHiddenFixtureTypes();
+  const bool layersChanged = hiddenLayers != m_lastHiddenLayers ||
+      m_lastSceneVisibility != sceneVisibility || m_lastHiddenTypes != hiddenTypes;
   const bool sceneChanged = m_lastSceneVersion != m_controller.GetSceneVersion();
   if (!m_dirty && !cameraChanged && !layersChanged && !sceneChanged)
     return;
@@ -200,6 +204,8 @@ void IdPickPass::RebuildIfNeeded(
   m_lastModel = currentModel;
   m_lastProjection = currentProjection;
   m_lastHiddenLayers = hiddenLayers;
+  m_lastSceneVisibility = sceneVisibility;
+  m_lastHiddenTypes = hiddenTypes;
   m_lastSceneVersion = m_controller.GetSceneVersion();
   m_dirty = false;
 }

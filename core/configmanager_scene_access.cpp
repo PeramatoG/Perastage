@@ -17,6 +17,17 @@ access::DecodedMetadata ReadFlags(const ConfigManager &config) {
 }
 } // namespace
 
+bool ConfigManager::CanTransformSceneTargets(
+    std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const {
+  if (targets.empty())
+    return false;
+  if (!HasSceneAccessFilters())
+    return true;
+  const auto &index = GetSceneAccessIndex();
+  const bool restricted = viewportGesture ? index.HasRestrictions() : index.HasLocks();
+  return !restricted || !index.ValidateTransform(targets, viewportGesture);
+}
+
 bool ConfigManager::HasSceneAccessFilters() const {
   return layerVisibilityState.HasHiddenLayers() || HasKey(access::kProjectAccessKey);
 }
@@ -30,8 +41,20 @@ const access::Index &ConfigManager::GetSceneAccessIndex() const {
   if (!accessIndex || version != accessIndexVersion) {
     accessIndex = std::make_unique<access::Index>(GetScene(), GetSceneAccessFlags());
     accessIndexVersion = version;
+    const auto &hidden = accessIndex->Hidden();
+    if (hidden.Empty())
+      sceneVisibility.reset();
+    else if (!sceneVisibility || *sceneVisibility != hidden)
+      sceneVisibility = std::make_shared<const access::HiddenObjects>(hidden);
   }
   return *accessIndex;
+}
+
+access::VisibilitySnapshot ConfigManager::GetSceneVisibility() const {
+  if (!HasSceneAccessFilters())
+    return {};
+  GetSceneAccessIndex();
+  return sceneVisibility;
 }
 
 access::ChangeResult ConfigManager::SetSceneAccess(const access::ScopeSelection &selection,
@@ -87,7 +110,13 @@ access::ChangeResult ConfigManager::SetSceneAccess(const access::ScopeSelection 
       case MvrNodeType::GroupObject: filtered.groupObjects.push_back(target.uuid); break;
       }
     }
-    SetSceneSelection(filtered);
+    selectionState.SetSelectedFixtures(filtered.fixtures);
+    selectionState.SetSelectedTrusses(filtered.trusses);
+    selectionState.SetSelectedSupports(filtered.supports);
+    selectionState.SetSelectedSceneObjects(filtered.sceneObjects);
+    selectionState.SetSelectedGroupObjects(filtered.groupObjects);
+    selectionState.RestoreOrderedSelection(selected);
+    NotifyChange(Change::Selection);
   }
   NotifyChange(Change::SceneAccess);
   return result;

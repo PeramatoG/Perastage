@@ -29,7 +29,7 @@ struct ReferenceValue {
   std::string name;
 };
 enum class PropertyStatus {
-  Value, Missing, NotApplicable, Unsupported, Invalid, EntityNotFound, KindMismatch, UnknownProperty
+  Value, Missing, NotApplicable, Unsupported, Invalid, EntityNotFound, KindMismatch, UnknownProperty, AccessDenied
 };
 using PropertyValue = std::variant<std::monostate, bool, std::int64_t, double,
                                    std::string, ReferenceValue>;

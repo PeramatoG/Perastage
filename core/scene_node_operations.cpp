@@ -67,6 +67,22 @@ void CollectGroupSubtree(const MvrScene &scene, const std::string &groupUuid,
   out.push_back({MvrNodeType::GroupObject, groupUuid});
 }
 
+std::vector<scene_grouping::SceneTransformTarget> ExpandRemoval(
+    const MvrScene &scene, std::span<const scene_grouping::SceneTransformTarget> targets) {
+  std::vector<scene_grouping::SceneTransformTarget> expanded;
+  std::set<std::pair<MvrNodeType, std::string>> requested;
+  std::set<std::string> visitedGroups;
+  for (const auto &target : targets) {
+    if (!requested.insert({target.type, target.uuid}).second)
+      continue;
+    if (target.type == MvrNodeType::GroupObject)
+      CollectGroupSubtree(scene, target.uuid, expanded, visitedGroups);
+    else
+      expanded.push_back(target);
+  }
+  return expanded;
+}
+
 // Returns the direct parent GroupObject UUID for a typed node.
 std::string ParentGroupUuid(const MvrScene &scene, MvrNodeType type,
                             const std::string &uuid) {
@@ -182,23 +198,31 @@ ConversionResult ConvertFixtureToSupport(MvrScene &scene,
   return result;
 }
 
+std::vector<scene_grouping::SceneTransformTarget> RemovalAffectedTargets(
+    const MvrScene &scene, std::span<const scene_grouping::SceneTransformTarget> targets) {
+  auto affected = ExpandRemoval(scene, targets);
+  std::set<std::pair<MvrNodeType, std::string>> removed;
+  for (const auto &target : affected)
+    removed.emplace(target.type, target.uuid);
+  for (const auto &[uuid, group] : scene.groupObjects) {
+    if (std::ranges::any_of(group.children, [&](const auto &child) {
+          return removed.contains({child.type, child.uuid});
+        }))
+      affected.push_back({MvrNodeType::GroupObject, uuid});
+  }
+  for (const auto &[uuid, support] : scene.supports) {
+    if (removed.contains({MvrNodeType::Fixture, support.motorFixtureUuid}))
+      affected.push_back({MvrNodeType::Support, uuid});
+  }
+  return affected;
+}
+
 // Removes typed nodes and recursively prunes empty ancestor groups.
 RemovalResult RemoveNodes(
     MvrScene &scene,
     const std::vector<scene_grouping::SceneTransformTarget> &targets) {
   RemovalResult result;
-  std::vector<scene_grouping::SceneTransformTarget> expanded;
-  std::set<std::pair<MvrNodeType, std::string>> requested;
-  std::set<std::string> visitedGroups;
-  for (const auto &target : targets) {
-    if (!requested.insert({target.type, target.uuid}).second)
-      continue;
-    if (target.type == MvrNodeType::GroupObject)
-      CollectGroupSubtree(scene, target.uuid, expanded, visitedGroups);
-    else
-      expanded.push_back(target);
-  }
-
+  const auto expanded = ExpandRemoval(scene, targets);
   std::set<std::pair<MvrNodeType, std::string>> removed;
   std::set<std::string> affectedGroups;
   for (const auto &target : expanded) {

@@ -47,6 +47,10 @@ void AddPrimitiveObjects(MvrScene &scene, const std::string &layerName,
 
 } // namespace
 
+std::string ResolvePrimitiveLayer(const MvrScene &scene) {
+  return layerdomain::ResolveLayerReference(scene, kSceneObjectsLayerName);
+}
+
 void AddSphereObjects(ConfigManager &cfg, const SphereRequest &request) {
   auto &scene = cfg.GetScene();
   const long long baseId = NextBaseId();

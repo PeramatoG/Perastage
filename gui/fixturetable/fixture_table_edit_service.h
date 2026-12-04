@@ -1,6 +1,7 @@
 #pragma once
 
 #include "organization/position_identity.h"
+#include "properties/scene_property_edits.h"
 
 #include "mvrscene.h"
 #include "scene_object_identity.h"
@@ -20,6 +21,7 @@ public:
   virtual ~ISceneAdapter() = default;
   virtual void PushUndoState(const std::string &description) = 0;
   virtual MvrScene &GetScene() = 0;
+  virtual perastage::query::PropertyEditAccess GetPropertyEditAccess() const = 0;
   virtual Units::DistanceUnitSystem GetDistanceUnitSystem() const = 0;
   virtual Units::WeightUnitSystem GetWeightUnitSystem() const = 0;
 };

@@ -1,3 +1,4 @@
+#include "organization/scene_access_visibility.h"
 #include "layer_identity.h"
 #include "hoist_symbol_renderer.h"
 
@@ -412,7 +413,8 @@ void Render(IRenderContext &renderContext, const RenderFrameContext &context) {
   const MvrScene &scene = ConfigManager::Get().GetScene();
   const auto &supports = scene.supports;
   for (const auto &[uuid, support] : supports) {
-    if (!IsLayerVisible(context.hiddenLayers, support.layerUuid))
+    if (!IsLayerVisible(context.hiddenLayers, support.layerUuid) ||
+        (context.sceneVisibility && context.sceneVisibility->Contains(MvrNodeType::Support, uuid)))
       continue;
 
     const RgbColor color = ResolveHoistLayerColor(scene, support);

@@ -1,4 +1,5 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "scene_navigator_definition_store.h"
 #include "columnutils.h"
 #include "access_toggle_renderer.h"
 #include "dataview_item_identity.h"
@@ -13,6 +14,8 @@
 
 #include <cassert>
 #include <wx/app.h>
+#include <wx/dcmemory.h>
+#include <wx/image.h>
 #include <wx/frame.h>
 
 namespace {
@@ -291,6 +294,14 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
   }
 
   const auto defaults = NormalizeLayout(schema, {});
+  if (schema.row == Row::Layer || schema.row == Row::Class || schema.row == Row::Position) {
+    assert(defaults.at(0).id.ends_with(".visible") && defaults.at(0).visible);
+    assert(defaults.at(1).id.ends_with(".editable") && defaults.at(1).visible);
+    assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[0].id)->modelIndex) ==
+           table->GetColumn(0));
+    assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[1].id)->modelIndex) ==
+           table->GetColumn(1));
+  }
   auto working = defaults;
   if (schema.row == Row::Layer) {
     const auto name = std::ranges::find(working, "layer.name", &ColumnSetting::id);
@@ -334,17 +345,12 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
       assert(name && !name->IsHidden() && name->GetMinWidth() == table->FromDIP(kMinWidth));
     }
   }
-  assert(!apply(working, working));
-  assert(apply(working, defaults));
-  assert(transitions == 2 && table->GetModel() == model);
-  assert(table->GetStore()->m_cols == backingCols);
-  assert(table->GetStore()->m_data == items);
-  assert(table->GetItemCount() == rowCount);
-  assert(table->GetItemData(first) == 1 && table->GetItemData(last) == rowCount);
-  assert(table->IsSelected(first) && table->IsSelected(last));
-  if (schema.row == Row::Layer) {
-    const auto *editable = FindColumn(schema, "layer.editable");
-    const auto *visible = FindColumn(schema, "layer.visible");
+  if (schema.row == Row::Layer || schema.row == Row::Class || schema.row == Row::Position) {
+    const std::string prefix = schema.row == Row::Layer ? "layer" :
+                               schema.row == Row::Class ? "class" : "position";
+    const auto *editable = FindColumn(schema, prefix + ".editable");
+    const auto *visible = FindColumn(schema, prefix + ".visible");
+    assert(editable && visible);
     auto *column = ColumnUtils::FindModelColumn(*table, editable->modelIndex);
     assert(table->GetColumnPosition(column) != static_cast<unsigned>(editable->modelIndex));
     table->Bind(gui::EVT_ACCESS_TOGGLE, [table, first, modelIndex = editable->modelIndex](wxDataViewEvent &event) {
@@ -355,6 +361,61 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
     assert(renderer && renderer->ActivateCell({}, model, first, editable->modelIndex, nullptr));
     assert(table->GetToggleValue(0, editable->modelIndex));
     assert(!table->GetToggleValue(0, visible->modelIndex));
+  }
+  assert(!apply(working, working));
+  assert(apply(working, defaults));
+  assert(transitions == 2 && table->GetModel() == model);
+  assert(table->GetStore()->m_cols == backingCols);
+  assert(table->GetStore()->m_data == items);
+  assert(table->GetItemCount() == rowCount);
+  assert(table->GetItemData(first) == 1 && table->GetItemData(last) == rowCount);
+  assert(table->IsSelected(first) && table->IsSelected(last));
+  table->Destroy();
+}
+
+void CheckDefinitionAccessRendering(wxWindow *parent, perastage::tables::Id id) {
+  using namespace perastage::tables;
+  using gui::organization::DefinitionStore;
+  auto *table = new wxDataViewListCtrl(parent, wxID_ANY);
+  table->SetBackgroundColour(*wxWHITE);
+  table->SetForegroundColour(*wxBLACK);
+  auto *store = new DefinitionStore;
+  table->AssociateModel(store);
+  store->DecRef();
+  gui::scene_tables::AppendColumns(*table, id, gui::scene_tables::Labels(id));
+  table->AppendItem({wxVariant("Real"), wxVariant("0"), wxVariant("uuid"),
+                     wxVariant(true), wxVariant(true)}, DefinitionStore::RowData(0, true));
+  table->AppendItem({wxVariant("Synthetic"), wxVariant("0"), wxVariant(""),
+                     wxVariant(false), wxVariant(false)}, DefinitionStore::RowData(1, false));
+  const auto real = table->RowToItem(0);
+  const auto synthetic = table->RowToItem(1);
+  using Field = OrganizationTableColumns::Column;
+  for (const auto field : {Field::Visible, Field::Editable}) {
+    const auto modelColumn = static_cast<unsigned>(field);
+    auto *column = ColumnUtils::FindModelColumn(*table, modelColumn);
+    assert(column && !column->IsHidden());
+    auto *renderer = dynamic_cast<gui::AccessToggleRenderer *>(column->GetRenderer());
+    assert(renderer && !renderer->PrepareForItem(store, synthetic, modelColumn));
+    assert(!renderer->ActivateCell({}, store, synthetic, modelColumn, nullptr));
+    const auto paint = [&] {
+      assert(renderer->PrepareForItem(store, real, modelColumn));
+      const wxSize size(24, 24);
+      wxBitmap bitmap(size);
+      wxMemoryDC dc(bitmap);
+      dc.SetBackground(*wxWHITE_BRUSH);
+      dc.Clear();
+      assert(renderer->Render(wxRect(size), &dc, 0));
+      dc.SelectObject(wxNullBitmap);
+      const auto image = bitmap.ConvertToImage();
+      assert(image.IsOk());
+      const auto *pixels = image.GetData();
+      const auto length = 3 * size.x * size.y;
+      assert(std::any_of(pixels, pixels + length, [](unsigned char channel) { return channel < 224; }));
+      return std::vector<unsigned char>(pixels, pixels + length);
+    };
+    const auto enabled = paint();
+    table->SetToggleValue(false, 0, modelColumn);
+    assert(paint() != enabled);
   }
   table->Destroy();
 }
@@ -370,6 +431,8 @@ int main(int argc, char **argv) {
   CheckTransforms(frame);
   CheckSchemaColumns(frame);
   using perastage::tables::Id;
+  CheckDefinitionAccessRendering(frame, Id::Classes);
+  CheckDefinitionAccessRendering(frame, Id::Positions);
   for (const auto &schema : perastage::tables::Registry())
     CheckNativePresentation(frame, schema.id, 100);
   CheckNativePresentation(frame, Id::Fixtures, 1000);

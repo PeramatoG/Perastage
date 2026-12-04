@@ -1,3 +1,4 @@
+#include "scene_navigator_actions.h"
 #include "mainwindow.h"
 
 #include <algorithm>
@@ -175,8 +176,16 @@ void MainWindow::OnReplaceSelectedFixtures(wxCommandEvent &WXUNUSED(event)) {
                  _("Replace Fixtures"), wxOK | wxICON_INFORMATION, this);
     return;
   }
+  using namespace perastage::scene_identity;
+  std::vector<ObjectReference> targets;
+  targets.reserve(selectedUuids.size());
+  for (const auto &uuid : selectedUuids)
+    targets.push_back({ObjectKind::Fixture, uuid});
+  if (!gui::organization::CheckTargetsEditable(*this, cfg, targets, false))
+    return;
 
   const auto epoch = cfg.GetSceneEpoch();
+  const auto revision = cfg.GetRenderRevision();
   const auto selectionRevision = cfg.GetSelectionRevision();
   wxArrayString sourceChoices;
   sourceChoices.push_back(_("Fixture from scene"));
@@ -295,7 +304,8 @@ void MainWindow::OnReplaceSelectedFixtures(wxCommandEvent &WXUNUSED(event)) {
   }
   const auto selectedMode = ChooseFixtureMode(this, description.dmxModeNames, replacement.mode);
   if (!selectedMode || cfg.GetSceneEpoch() != epoch ||
-      cfg.GetSelectionRevision() != selectionRevision)
+      cfg.GetRenderRevision() != revision || cfg.GetSelectionRevision() != selectionRevision ||
+      !gui::organization::CheckTargetsEditable(*this, cfg, targets, false))
     return;
   const auto channelDocument = gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml);
   const auto *mode = channelDocument.FindMode(*selectedMode);

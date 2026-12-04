@@ -224,6 +224,35 @@ Index::Index(const MvrScene &scene, const Flags &flags)
       Aggregate(entry.descendants, member.descendants);
     }
   }
+  if (!flags.hidden.empty()) {
+    for (const auto &[target, entry] : objects_) {
+      if (!entry.access.hiddenBy)
+        continue;
+      switch (target.kind) {
+      case ObjectKind::Fixture: hidden_.fixtures_.insert(target.uuid); break;
+      case ObjectKind::Truss: hidden_.trusses_.insert(target.uuid); break;
+      case ObjectKind::Support: hidden_.supports_.insert(target.uuid); break;
+      case ObjectKind::SceneObject: hidden_.objects_.insert(target.uuid); break;
+      case ObjectKind::Group: hidden_.groups_.insert(target.uuid); break;
+      }
+    }
+  }
+}
+
+bool HiddenObjects::Contains(MvrNodeType type, const std::string &uuid) const {
+  switch (type) {
+  case MvrNodeType::Fixture: return fixtures_.contains(uuid);
+  case MvrNodeType::Truss: return trusses_.contains(uuid);
+  case MvrNodeType::Support: return supports_.contains(uuid);
+  case MvrNodeType::SceneObject: return objects_.contains(uuid);
+  case MvrNodeType::GroupObject: return groups_.contains(uuid);
+  }
+  return false;
+}
+
+bool HiddenObjects::Empty() const {
+  return fixtures_.empty() && trusses_.empty() && supports_.empty() &&
+         objects_.empty() && groups_.empty();
 }
 
 const ObjectAccess *Index::Find(const ObjectReference &target) const {
@@ -246,9 +275,15 @@ bool Index::CanAttachTo(MvrNodeType type, const std::string &uuid) const {
 
 std::optional<Rejection> Index::ValidateTransform(
     std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const {
+  return ValidateNodes(targets, true, viewportGesture);
+}
+
+std::optional<Rejection> Index::ValidateNodes(
+    std::span<const scene_grouping::SceneTransformTarget> targets,
+    bool includeDescendants, bool viewportGesture) const {
   for (const auto &target : targets) {
     const ObjectReference reference{KindFor(target.type), target.uuid};
-    if (auto rejection = Validate(std::span(&reference, 1), true, viewportGesture))
+    if (auto rejection = Validate(std::span(&reference, 1), includeDescendants, viewportGesture))
       return rejection;
   }
   return std::nullopt;
