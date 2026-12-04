@@ -268,7 +268,8 @@ private:
   void OnNotebookPageChanged(wxBookCtrlEvent &event); // Update summary panel
   void OnGlobalCharHook(wxKeyEvent &event);
   void RefreshSummary();                              // Refresh summary counts
-  void RefreshAfterSceneChange(bool refreshViewport = true, bool notify = true);
+  void RefreshAfterSceneChange(bool refreshViewport = true, bool notify = true,
+                               bool persistAutoColors = true);
   void RefreshAfterUnitSystemChange();
   void LockViewportInteraction();
   void UnlockViewportInteraction();

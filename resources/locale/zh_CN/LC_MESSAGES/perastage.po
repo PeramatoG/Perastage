@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 18:23+0100\n"
+"POT-Creation-Date: 2026-12-04 18:25+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -3729,7 +3729,7 @@ msgstr "正在更新 3D 视口..."
 msgid "Updating 2D viewport..."
 msgstr "正在更新 2D 视口..."
 
-#: gui/mainwindow.cpp:983 gui/mainwindow.cpp:1664
+#: gui/mainwindow.cpp:983 gui/mainwindow.cpp:1665
 msgid "Refreshing panels..."
 msgstr "正在刷新面板..."
 
@@ -3749,7 +3749,7 @@ msgstr "正在完成项目加载..."
 msgid "Recovery project opened. Use Save As to create a normal project."
 msgstr "已打开恢复项目。请使用“另存为”创建普通项目。"
 
-#: gui/mainwindow.cpp:1622
+#: gui/mainwindow.cpp:1623
 msgid "Loading tables..."
 msgstr "正在加载表格..."
 
@@ -4695,7 +4695,7 @@ msgid ""
 "GLB, and 3DS."
 msgstr "桁架文件不受支持或不可读。支持的格式有 GDTF、GTruss、GLB 和 3DS。"
 
-#: gui/mainwindow_menu.cpp:1289 gui/mainwindow_menu.cpp:1311
+#: gui/mainwindow_menu.cpp:1290 gui/mainwindow_menu.cpp:1311
 msgid "Select Object file"
 msgstr "选择对象文件"
 

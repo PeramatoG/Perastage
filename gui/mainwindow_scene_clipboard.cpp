@@ -299,11 +299,6 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
   config.InvalidateScenePreviewRenderData();
   config.SetSceneSelection({fixtures, trusses, supports, objects});
   placement->previewSelectionRevision = config.GetSelectionRevision();
-  RefreshAfterSceneChange();
-  if (fixturePanel) fixturePanel->SelectByUuid(fixtures, false);
-  if (trussPanel) trussPanel->SelectByUuid(trusses, false);
-  if (supportPanel) supportPanel->SelectByUuid(supports, false);
-  if (sceneObjPanel) sceneObjPanel->SelectByUuid(objects, false);
   if (result.nodes.size() == 1) {
     const ContinuousPlacementType type =
         PlacementTypeForNode(result.nodes.front().type);
@@ -366,7 +361,7 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
     };
     auto cancel = [this, placement]() {
       placement->Cancel(guiConfigServices->LegacyConfigManager());
-      RefreshAfterSceneChange();
+      RefreshAfterSceneChange(true, true, false);
     };
     const bool use3D = viewportPanel && viewportPanel->IsShownOnScreen() &&
                        target3D.value_or(viewportPanel->HasFocus());
@@ -381,6 +376,13 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
       else
         confirm();
     }
+  }
+  if (IsScenePlacementActive()) {
+    RefreshAfterSceneChange(true, true, false);
+    if (fixturePanel) fixturePanel->SelectByUuid(fixtures, false);
+    if (trussPanel) trussPanel->SelectByUuid(trusses, false);
+    if (supportPanel) supportPanel->SelectByUuid(supports, false);
+    if (sceneObjPanel) sceneObjPanel->SelectByUuid(objects, false);
   }
   if (consolePanel)
     consolePanel->AppendMessage("Pasted scene elements");

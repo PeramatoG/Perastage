@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 18:23+0100\n"
+"POT-Creation-Date: 2026-12-04 18:25+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -3814,7 +3814,7 @@ msgstr "Actualizando visor 3D..."
 msgid "Updating 2D viewport..."
 msgstr "Actualizando visor 2D..."
 
-#: gui/mainwindow.cpp:983 gui/mainwindow.cpp:1664
+#: gui/mainwindow.cpp:983 gui/mainwindow.cpp:1665
 msgid "Refreshing panels..."
 msgstr "Actualizando paneles..."
 
@@ -3836,7 +3836,7 @@ msgstr ""
 "Proyecto de recuperación abierto. Usa Guardar como para crear un proyecto "
 "normal."
 
-#: gui/mainwindow.cpp:1622
+#: gui/mainwindow.cpp:1623
 msgid "Loading tables..."
 msgstr "Cargando tablas..."
 
@@ -4810,7 +4810,7 @@ msgstr ""
 "Archivo de truss no compatible o ilegible. Los formatos admitidos son GDTF, "
 "GTruss, GLB y 3DS."
 
-#: gui/mainwindow_menu.cpp:1289 gui/mainwindow_menu.cpp:1311
+#: gui/mainwindow_menu.cpp:1290 gui/mainwindow_menu.cpp:1311
 msgid "Select Object file"
 msgstr "Seleccionar archivo de objeto"
 

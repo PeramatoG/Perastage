@@ -144,9 +144,10 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
   cfg.CancelScenePreview();
-  if (!continuousPlacement ||
-      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
-       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
+  const bool preview = continuousPlacement &&
+      ((viewport2DPanel && viewport2DPanel->IsShownOnScreen()) ||
+       (viewportPanel && viewportPanel->IsShownOnScreen()));
+  if (!preview)
     cfg.PushUndoState("add fixture");
   auto &sceneRef = cfg.GetScene();
   std::string base = sceneRef.basePath;
@@ -196,8 +197,7 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
   const std::string continuousFixtureUuid =
       continuousPlacement ? firstAddedFixtureUuid : std::string();
 
-  RefreshAfterSceneChange(true);
-  if (continuousPlacement) {
+  if (preview) {
     if (viewport2DPanel && viewport2DPanel->IsShownOnScreen())
       viewport2DPanel->BeginContinuousPlacement(
           ContinuousPlacementType::Fixture, continuousFixtureUuid);
@@ -205,6 +205,7 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
       viewportPanel->BeginContinuousPlacement(
           ContinuousPlacementType::Fixture, continuousFixtureUuid);
   }
+  RefreshAfterSceneChange(true, true, !preview);
   RefreshSummary();
   diagnostics::DiagnosticLogger::Info(
       "GDTF fixture insertion completed for " +

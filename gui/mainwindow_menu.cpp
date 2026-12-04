@@ -1263,16 +1263,17 @@ NormalizeImportedObjectModelPathToGlb(const std::string &selectedPath,
 void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   auto &scene = cfg.GetScene();
+  const auto epoch = cfg.GetSceneEpoch();
 
   std::string path;
   std::string defaultName;
-  const SceneObject *templateObject = nullptr;
+  std::string templateUuid;
 
   if (!scene.sceneObjects.empty()) {
-    std::map<std::string, const SceneObject *> nameToObject;
+    std::map<std::string, std::string> nameToObject;
     for (const auto &[uuid, o] : scene.sceneObjects)
       if (!o.name.empty() && !o.GetPrimaryModel().empty())
-        nameToObject.try_emplace(o.name, &o);
+        nameToObject.try_emplace(o.name, uuid);
     std::vector<std::string> names;
     names.reserve(nameToObject.size());
     for (const auto &[n, _] : nameToObject)
@@ -1300,10 +1301,9 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
         return;
       defaultName = names[sel];
       auto objectIt = nameToObject.find(defaultName);
-      if (objectIt == nameToObject.end() || objectIt->second == nullptr)
+      if (objectIt == nameToObject.end())
         return;
-      templateObject = objectIt->second;
-      path = templateObject->GetPrimaryModel();
+      templateUuid = objectIt->second;
     }
   } else {
     wxString objDir = wxString::FromUTF8(
@@ -1324,7 +1324,7 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   const AddSceneObjectRequest addRequest = addDialog.GetRequest();
   const bool continuousPlacement = addRequest.continuousPlacement;
   const long qty = continuousPlacement ? 1 : addRequest.quantity;
-  if (qty <= 0)
+  if (qty <= 0 || cfg.GetSceneEpoch() != epoch)
     return;
 
   namespace fs = std::filesystem;
@@ -1332,6 +1332,14 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
   cfg.CancelScenePreview();
+  const auto templateEntry = scene.sceneObjects.find(templateUuid);
+  if (!templateUuid.empty()) {
+    if (templateEntry == scene.sceneObjects.end())
+      return;
+    path = templateEntry->second.GetPrimaryModel();
+  }
+  const SceneObject *templateObject = templateEntry == scene.sceneObjects.end()
+                                          ? nullptr : &templateEntry->second;
   if (!continuousPlacement ||
       ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
        (!viewportPanel || !viewportPanel->IsShownOnScreen())))
