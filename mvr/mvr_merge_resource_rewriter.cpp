@@ -181,7 +181,7 @@ CopyAndRewriteResource(const MvrScene &target, const MvrScene &imported,
   fs::create_directories(targetPath.parent_path(), ec);
   if (ec)
     return std::nullopt;
-  fs::copy_file(sourcePath, targetPath, fs::copy_options::overwrite_existing,
+  fs::copy_file(sourcePath, targetPath, fs::copy_options::none,
                 ec);
   if (ec)
     return std::nullopt;

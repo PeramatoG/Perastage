@@ -52,6 +52,7 @@
 #include "../viewer_common/viewport_mouse_navigation.h"
 #include "canvas2d.h"
 #include "clipboard_placement_confirmation.h"
+#include "project_fixture_identity.h"
 #include "configmanager.h"
 #include "organization/continuous_placement_scene.h"
 #include "diagnostics/DiagnosticReport.h"
@@ -606,6 +607,9 @@ wxBEGIN_EVENT_TABLE(Viewer2DPanel, wxGLCanvas) EVT_PAINT(
 
 // Releases timers, interaction state, and GL resources owned by the 2D panel.
 Viewer2DPanel::~Viewer2DPanel() {
+  if (m_selectionPreviewEpoch == ConfigManager::Get().GetSceneEpoch())
+    m_selectionPreview.Restore(ConfigManager::Get().GetScene());
+  ConfigManager::Get().ReleaseScenePreview(this);
   m_performance.Report();
   if (m_glContext && IsShownOnScreen() &&
       gl_lifecycle::TrySetCurrent(*this, m_glContext, "Viewer2DPanel",
@@ -1610,7 +1614,7 @@ bool Viewer2DPanel::CanMoveSelection(
     return true;
   if (!m_activeTransformTargets.empty() && m_activeTransformRevision == cfg.GetRenderRevision())
     return cfg.CanTransformSceneTargets(m_activeTransformTargets, true);
-  const auto policy = m_placementSession.IsBatchPlacement()
+  const auto policy = m_placementSession.IsActive()
       ? scene_grouping::InteractiveTransformPolicy{false, false, false, false}
       : selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
   return cfg.CanTransformSceneTargets(scene_grouping::BuildInteractiveTransformTargets(
@@ -1726,7 +1730,8 @@ Viewer2DPanel::BuildActiveMagnetSource() const {
           selection_movement_settings::LoadInteractiveTransformPolicy(cfg));
       targets = &resolved;
     }
-    if (targets->size() == 1 && targets->front().type == MvrNodeType::GroupObject)
+    if (!m_placementSession.IsActive() && targets->size() == 1 &&
+          targets->front().type == MvrNodeType::GroupObject)
       return magnet_snap::SnapSource{magnet_snap::ObjectType::TrussGroup,
                                      targets->front().uuid};
     if (m_interaction.selection.trusses.size() == 1 &&
@@ -1798,20 +1803,29 @@ Viewer2DPanel::RestorePendingMagnetSnapPreview() {
     component = -component;
   magnet_snap::ApplySnapTransform(
       ConfigManager::Get().GetScene(), inverse,
-      selection_movement_settings::LoadInteractiveTransformPolicy(
+      m_placementSession.IsActive() ? scene_grouping::InteractiveTransformPolicy{false, false, false, false}
+        : selection_movement_settings::LoadInteractiveTransformPolicy(
           ConfigManager::Get()));
   m_pendingMagnetSnap.reset();
   return previous;
 }
 
+bool Viewer2DPanel::CanCommitActiveMagnetSnap() const {
+  const auto &cfg = ConfigManager::Get();
+  return !m_pendingMagnetSnap || magnet_snap::CanCommitSnap(
+      cfg.GetScene(), *m_pendingMagnetSnap, [&](MvrNodeType type, const std::string &uuid) {
+        return !cfg.HasSceneAccessFilters() || cfg.GetSceneAccessIndex().CanAttachTo(type, uuid);
+      });
+}
+
 // Commits deferred Magnet grouping after a successful snap.
 void Viewer2DPanel::CommitActiveMagnetSnap() {
-  if (!m_pendingMagnetSnap || !m_pendingMagnetSnap->needsGrouping)
-    return;
   ConfigManager &cfg = ConfigManager::Get();
   const auto canAttach = [&](MvrNodeType type, const std::string &uuid) {
     return !cfg.HasSceneAccessFilters() || cfg.GetSceneAccessIndex().CanAttachTo(type, uuid);
   };
+  if (!m_pendingMagnetSnap || !m_pendingMagnetSnap->needsGrouping)
+    return;
   magnet_snap::ApplyCommittedSnapGrouping(cfg.GetScene(), *m_pendingMagnetSnap, canAttach);
 }
 
@@ -1830,7 +1844,7 @@ bool Viewer2DPanel::ApplySelectionDelta(
     return false;
   auto policy =
       selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
-  if (m_placementSession.IsBatchPlacement())
+  if (m_placementSession.IsActive())
     policy =
         scene_grouping::InteractiveTransformPolicy{false, false, false, false};
   const auto resolveTargets = [&] {
@@ -1843,9 +1857,18 @@ bool Viewer2DPanel::ApplySelectionDelta(
   };
   if (!CanMoveSelection(m_interaction.selection))
     return false;
-  if (hasTranslation && !m_interaction.selectionUndoPushed) {
-    cfg.PushUndoState("move selection");
-    m_interaction.MarkUndoPushed();
+  const bool placement = m_placementSession.IsActive();
+  if (!placement) {
+    if (m_selectionPreview.Empty()) {
+      cfg.OwnScenePreview(this, [this] { CancelSelectionPreview(); });
+      m_selectionPreviewEpoch = cfg.GetSceneEpoch();
+      m_selectionPreviewRevision = cfg.GetRenderRevision();
+    } else if (m_selectionPreviewEpoch != cfg.GetSceneEpoch() ||
+               m_selectionPreviewRevision != cfg.GetRenderRevision() ||
+               !m_selectionPreview.StillOwned(cfg.GetScene())) {
+      CancelSelectionPreview();
+      return false;
+    }
   }
   const auto revision = cfg.GetRenderRevision();
   const auto previousSnap = RestorePendingMagnetSnapPreview();
@@ -1863,19 +1886,32 @@ bool Viewer2DPanel::ApplySelectionDelta(
     deltaMm = transform_space::TransformDirection(
         transform_space::ExtractOrientation(referenceTransform), deltaMm);
   }
+  if (!placement)
+    m_selectionPreview.Capture(cfg.GetScene(), m_activeTransformTargets);
   if (hasTranslation) {
     scene_grouping::TranslateTargets(cfg.GetScene(), m_activeTransformTargets,
                                      deltaMm);
   }
   if (!m_placementSession.IsBatchPlacement()) {
     if (auto snap = FindActiveMagnetSnap()) {
+      if (!placement) {
+        const auto target = magnet_snap::ResolveSnapTransformTarget(cfg.GetScene(), *snap, policy);
+        m_selectionPreview.Capture(cfg.GetScene(), std::span(&target, 1));
+      }
       magnet_snap::ApplySnapTransform(cfg.GetScene(), *snap, policy);
       m_pendingMagnetSnap = snap;
-    } else if (previousSnap &&
-               magnet_snap::DetachSnapSourceFromGroup(cfg.GetScene(), *previousSnap)) {
-      m_activeTransformRevision.reset();
+    } else if (previousSnap) {
+      const auto target = magnet_snap::SnapDetachTarget(*previousSnap);
+      if (target && cfg.CanTransformSceneTargets(std::span(&*target, 1), true)) {
+        if (!placement)
+          m_selectionPreview.CaptureParent(cfg.GetScene(), *target);
+        if (magnet_snap::DetachSnapSourceFromGroup(cfg.GetScene(), *previousSnap))
+          m_activeTransformRevision.reset();
+      }
     }
   }
+  if (!placement)
+    m_selectionPreview.Record(cfg.GetScene());
   const bool changed =
       hasTranslation || previousSnap.has_value() || m_pendingMagnetSnap.has_value();
   if (!changed)
@@ -1886,9 +1922,42 @@ bool Viewer2DPanel::ApplySelectionDelta(
   return true;
 }
 
-void Viewer2DPanel::FinalizeSelectionDrag() {
+void Viewer2DPanel::CancelSelectionPreview() {
+  auto &cfg = ConfigManager::Get();
+  cfg.ReleaseScenePreview(this);
+  if (m_mouseCapture.IsOwned())
+    m_mouseCapture.Release("selection-preview");
+  if (m_selectionPreview.Changed() && m_selectionPreviewEpoch == cfg.GetSceneEpoch()) {
+    m_selectionPreview.Restore(cfg.GetScene());
+    cfg.InvalidateScenePreviewRenderData();
+  }
+  m_selectionPreview.Clear();
+  m_pendingMagnetSnap.reset();
+  m_interaction.Cancel(false);
   FinishInteractiveTransformPresentation();
+  RequestRepaint();
+}
+
+void Viewer2DPanel::FinalizeSelectionDrag() {
+
   ConfigManager &cfg = ConfigManager::Get();
+  if (m_selectionPreviewEpoch != cfg.GetSceneEpoch() ||
+      m_selectionPreviewRevision != cfg.GetRenderRevision() ||
+      !m_selectionPreview.StillOwned(cfg.GetScene()) ||
+      !CanMoveSelection(m_interaction.selection) || !CanCommitActiveMagnetSnap()) {
+    CancelSelectionPreview();
+    return;
+  }
+  cfg.ReleaseScenePreview(this);
+  if (m_selectionPreview.Changed() || m_pendingMagnetSnap) {
+    auto before = cfg.GetScene();
+    m_selectionPreview.Restore(before);
+    cfg.PushUndoSnapshot(before, cfg.CaptureSceneSelection(),
+        cfg.GetValue(project_identity::kFixtureLabelOverridesConfigKey), "move selection");
+    CommitActiveMagnetSnap();
+  }
+  m_selectionPreview.Clear();
+  FinishInteractiveTransformPresentation();
   if (!m_interaction.selection.fixtures.empty() &&
       FixtureTablePanel::Instance()) {
     auto selection = cfg.GetSelectedFixtures();
@@ -1924,10 +1993,12 @@ void Viewer2DPanel::FinalizeSelectionDrag() {
 // Starts moving a newly created scene element with the pointer until it is
 // placed.
 void Viewer2DPanel::BeginContinuousPlacement(ContinuousPlacementType type,
-                                             const std::string &elementUuid) {
+                                             const std::string &elementUuid, std::shared_ptr<void> provisionalResource) {
   ConfigManager &cfg = ConfigManager::Get();
   if (!continuous_placement::Contains(cfg.GetScene(), type, elementUuid))
     return;
+  m_placementResource = std::move(provisionalResource);
+  cfg.InvalidateScenePreviewRenderData();
 
   FinishInteractiveTransformPresentation();
   m_placementSession.BeginNative(type, elementUuid);
@@ -1948,8 +2019,13 @@ void Viewer2DPanel::BeginContinuousPlacement(ContinuousPlacementType type,
     selection.sceneObjects = {elementUuid};
   m_transformPresentation.BeginPlacement(selection.fixtures);
   m_interaction.BeginSelectionDrag(target, {elementUuid}, std::move(selection));
-  m_interaction.MarkUndoPushed();
   m_pendingMagnetSnap.reset();
+  m_placementEpoch = cfg.GetSceneEpoch();
+  cfg.OwnScenePreview(this, [this] { CancelContinuousPlacement(); },
+      scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(),
+          {m_interaction.selection.fixtures, m_interaction.selection.trusses,
+           m_interaction.selection.supports, m_interaction.selection.sceneObjects, {}},
+          {false, false, false, false}));
   SetFocus();
   RequestRepaint();
 }
@@ -1957,7 +2033,7 @@ void Viewer2DPanel::BeginContinuousPlacement(ContinuousPlacementType type,
 // Starts single-item placement whose repeated clones come from clipboard data.
 void Viewer2DPanel::BeginClipboardContinuousPlacement(
     ContinuousPlacementType type, const std::string &elementUuid,
-    std::function<std::string(const std::string &)> confirmCallback,
+    std::function<std::string(const std::string &, const std::function<void()> &)> confirmCallback,
     std::function<void(const std::string &)> cancelCallback) {
   BeginContinuousPlacement(type, elementUuid);
   if (!m_placementSession.IsActive())
@@ -1986,8 +2062,14 @@ void Viewer2DPanel::BeginClipboardBatchPlacement(
     activeUuids.insert(activeUuids.end(), bucket->begin(), bucket->end());
   m_interaction.BeginSelectionDrag(DragTarget::None, std::move(activeUuids),
                                    std::move(interactionSelection));
-  m_interaction.MarkUndoPushed();
   m_pendingMagnetSnap.reset();
+  auto &cfg = ConfigManager::Get();
+  m_placementEpoch = cfg.GetSceneEpoch();
+  cfg.OwnScenePreview(this, [this] { CancelContinuousPlacement(); },
+      scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(),
+          {m_interaction.selection.fixtures, m_interaction.selection.trusses,
+           m_interaction.selection.supports, m_interaction.selection.sceneObjects, {}},
+          {false, false, false, false}));
   m_placementViewRevision.Invalidate();
   SetFocus();
   RequestRepaint();
@@ -2006,8 +2088,13 @@ void Viewer2DPanel::CancelClipboardPlacement() {
 
 // Commits the current element and creates the next pointer-driven copy.
 void Viewer2DPanel::ConfirmContinuousPlacement() {
-  if (!CanMoveSelection(m_interaction.selection))
+  auto &cfg = ConfigManager::Get();
+  if (cfg.GetSceneEpoch() != m_placementEpoch || !CanMoveSelection(m_interaction.selection) ||
+      !CanCommitActiveMagnetSnap()) {
+    CancelContinuousPlacement();
     return;
+  }
+  cfg.ReleaseScenePreview(this);
   if (m_placementSession.IsBatchPlacement()) {
     const auto callback = m_clipboardBatchConfirm;
     EndContinuousPlacementState();
@@ -2024,6 +2111,7 @@ void Viewer2DPanel::ConfirmContinuousPlacement() {
         [this]() { CommitActiveMagnetSnap(); }, confirm);
     if (nextUuid.empty()) {
       EndContinuousPlacementState();
+      RefreshContinuousPlacementViews();
       return;
     }
     BeginContinuousPlacement(m_placementSession.Type(), nextUuid);
@@ -2036,7 +2124,6 @@ void Viewer2DPanel::ConfirmContinuousPlacement() {
     RefreshContinuousPlacementViews();
     return;
   }
-  ConfigManager &cfg = ConfigManager::Get();
   if (!continuous_placement::Contains(cfg.GetScene(), m_placementSession.Type(),
                                       m_placementSession.ProvisionalUuid())) {
     CancelContinuousPlacement();
@@ -2050,8 +2137,15 @@ void Viewer2DPanel::ConfirmContinuousPlacement() {
     nextRawPosition = continuous_placement::RawAnchorFromPreview(
         nextRawPosition, m_pendingMagnetSnap->translationDeltaMm);
   }
-  cfg.PushUndoState(std::string("place ") + continuous_placement::ElementName(
-                                                m_placementSession.Type()));
+  auto before = cfg.GetScene();
+  if (m_placementResource)
+    std::erase(before.runtimeResourceLeases, m_placementResource);
+  continuous_placement::EraseElement(before, m_placementSession.Type(), m_placementSession.ProvisionalUuid());
+  auto selection = cfg.CaptureSceneSelection();
+  selection.Prune(before);
+  cfg.PushUndoSnapshot(before, selection, cfg.GetValue(project_identity::kFixtureLabelOverridesConfigKey),
+      std::string("place ") + continuous_placement::ElementName(m_placementSession.Type()));
+  m_placementResource.reset();
   m_placementSession.RecordConfirmedUuid();
   const std::string nextUuid = continuous_placement::CloneElement(
       cfg.GetScene(), m_placementSession.Type(), m_placementSession.ProvisionalUuid());
@@ -2074,6 +2168,13 @@ void Viewer2DPanel::ConfirmContinuousPlacement() {
 
 // Removes the uncommitted element and ends continuous placement.
 void Viewer2DPanel::CancelContinuousPlacement() {
+  auto &cfg = ConfigManager::Get();
+  cfg.ReleaseScenePreview(this);
+  if (cfg.GetSceneEpoch() != m_placementEpoch) {
+    EndContinuousPlacementState();
+    return;
+  }
+
   if (m_placementSession.IsBatchPlacement()) {
     const auto callback = m_clipboardBatchCancel;
     EndContinuousPlacementState();
@@ -2091,30 +2192,17 @@ void Viewer2DPanel::CancelContinuousPlacement() {
     RefreshContinuousPlacementViews();
     return;
   }
-  RestorePendingMagnetSnapPreview();
-  ConfigManager &cfg = ConfigManager::Get();
   continuous_placement::EraseElement(cfg.GetScene(), m_placementSession.Type(),
                                      m_placementSession.ProvisionalUuid());
-  if (m_placementSession.PlacedUuids().empty()) {
-    if (cfg.CanUndo())
-      cfg.Undo();
-  } else {
-    const MvrScene finalScene = cfg.GetScene();
-    for (size_t i = 0;
-         i <= m_placementSession.PlacedUuids().size() && cfg.CanUndo(); ++i) {
-      cfg.Undo();
-    }
-    cfg.PushUndoState(
-        std::string("continuous ") +
-        continuous_placement::ElementName(m_placementSession.Type()) +
-        " placement");
-    cfg.GetScene() = finalScene;
-  }
+  if (m_placementResource)
+    std::erase(cfg.GetScene().runtimeResourceLeases, m_placementResource);
+  cfg.InvalidateScenePreviewRenderData();
+  cfg.RestoreSceneSelection(cfg.CaptureSceneSelection());
   EndContinuousPlacementState();
   RefreshContinuousPlacementViews();
 }
 
-// Undoes one confirmed element while keeping the placement session active.
+// Cancels the preview before undoing the last confirmed placement.
 bool Viewer2DPanel::UndoContinuousPlacement() {
   if (!m_placementSession.IsActive())
     return false;
@@ -2124,43 +2212,21 @@ bool Viewer2DPanel::UndoContinuousPlacement() {
     return true;
   }
 
-  ConfigManager &cfg = ConfigManager::Get();
-  RestorePendingMagnetSnapPreview();
-  if (m_placementSession.PlacedUuids().empty()) {
-    if (cfg.CanUndo())
-      cfg.Undo();
-    EndContinuousPlacementState();
+  const bool confirmed = !m_placementSession.PlacedUuids().empty();
+  CancelContinuousPlacement();
+  if (confirmed) {
+    ConfigManager::Get().Undo();
     RefreshContinuousPlacementViews();
-    return true;
   }
-  if (m_placementSession.PlacedUuids().size() == 1) {
-    if (cfg.CanUndo())
-      cfg.Undo();
-    if (cfg.CanUndo())
-      cfg.Undo();
-    EndContinuousPlacementState();
-    RefreshContinuousPlacementViews();
-    return true;
-  }
-
-  const std::string restoredUuid = m_placementSession.TakeLastConfirmedUuid();
-  if (cfg.CanUndo())
-    cfg.Undo();
-  if (!continuous_placement::Contains(cfg.GetScene(), m_placementSession.Type(),
-                                      restoredUuid)) {
-    EndContinuousPlacementState();
-    RefreshContinuousPlacementViews();
-    return true;
-  }
-  const auto placedUuids = m_placementSession.PlacedUuids();
-  BeginContinuousPlacement(m_placementSession.Type(), restoredUuid);
-  m_placementSession.RestorePlacedUuids(placedUuids);
-  RefreshContinuousPlacementViews();
   return true;
 }
 
 // Clears placement-only interaction state without changing the scene.
 void Viewer2DPanel::EndContinuousPlacementState() {
+  ConfigManager::Get().ReleaseScenePreview(this);
+  if (m_mouseCapture.IsOwned())
+    m_mouseCapture.Release("placement-preview");
+  m_placementResource.reset();
   m_transformPresentation.EndPlacement();
   FinishInteractiveTransformPresentation();
   m_placementSession.Reset();
@@ -3190,7 +3256,6 @@ void Viewer2DPanel::OnMouseUp(wxMouseEvent &event) {
       UpdateSelectionDragPointer(event.GetPosition());
     if (m_interaction.mode == DragMode::Selection &&
         m_interaction.selectionMoved) {
-      CommitActiveMagnetSnap();
       FinalizeSelectionDrag();
     }
     m_pendingMagnetSnap.reset();
@@ -3557,6 +3622,10 @@ void Viewer2DPanel::OnKeyDown(wxKeyEvent &event) {
   if (m_linePointSelectionSession.IsActive() &&
       event.GetKeyCode() == WXK_ESCAPE) {
     CancelLinePointSelection();
+    return;
+  }
+  if (event.GetKeyCode() == WXK_ESCAPE && !m_selectionPreview.Empty()) {
+    CancelSelectionPreview();
     return;
   }
   if (m_placementSession.IsActive() && event.GetKeyCode() == WXK_ESCAPE) {

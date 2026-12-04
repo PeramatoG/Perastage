@@ -744,6 +744,7 @@ add_library(perastage_scene_organization STATIC
     organization/scene_organization.cpp
     organization/scene_access.cpp
     organization/scene_access_persistence.cpp
+    organization/scene_motion_preview.cpp
     organization/continuous_placement_scene.cpp)
 target_include_directories(perastage_scene_organization PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models

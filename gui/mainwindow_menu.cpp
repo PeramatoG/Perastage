@@ -1129,7 +1129,11 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
   if (!gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
-  cfg.PushUndoState("add truss");
+  cfg.CancelScenePreview();
+  if (!continuousPlacement ||
+      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
+       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
+    cfg.PushUndoState("add truss");
   const std::string base = scene.basePath;
   baseTruss.symbolFile = gui::MakeSceneRelativeResourcePathOrOriginal(
       base, baseTruss.symbolFile, "Add truss symbol path");
@@ -1327,13 +1331,17 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   if (!gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
-  cfg.PushUndoState("add scene object");
+  cfg.CancelScenePreview();
+  if (!continuousPlacement ||
+      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
+       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
+    cfg.PushUndoState("add scene object");
   std::string base = scene.basePath;
   const bool useTemplateGeometry =
       templateObject != nullptr && !templateObject->geometries.empty();
+  runtime_storage::SceneResourceLeasePtr convertedObjLease;
   if (!useTemplateGeometry) {
     std::string conversionError;
-    runtime_storage::SceneResourceLeasePtr convertedObjLease;
     path = NormalizeImportedObjectModelPathToGlb(path, base, conversionError,
                                                 &convertedObjLease);
     if (convertedObjLease)
@@ -1387,10 +1395,10 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   if (continuousPlacement && !addedObjectUuids.empty()) {
     if (viewport2DPanel && viewport2DPanel->IsShownOnScreen()) {
       viewport2DPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::SceneObject, addedObjectUuids.front());
+          ContinuousPlacementType::SceneObject, addedObjectUuids.front(), convertedObjLease);
     } else if (viewportPanel && viewportPanel->IsShownOnScreen()) {
       viewportPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::SceneObject, addedObjectUuids.front());
+          ContinuousPlacementType::SceneObject, addedObjectUuids.front(), convertedObjLease);
     }
   }
   RefreshSummary();

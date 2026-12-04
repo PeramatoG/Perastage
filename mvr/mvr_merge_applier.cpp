@@ -226,9 +226,9 @@ void RemapImportedReferences(MvrScene &scene,
 } // namespace
 
 // Applies an analyzed imported scene merge into the target scene.
-MvrSceneMergeResult ApplyImportedSceneMerge(MvrScene &target,
-                                            const MvrScene &imported,
-                                            const MvrMergeAnalysis &analysis) {
+static MvrSceneMergeResult ApplyMerge(MvrScene &target, const MvrScene &imported,
+                                      const MvrMergeAnalysis &analysis,
+                                      bool publishResources) {
   MvrSceneMergeResult result;
   result.uuidCollisionsResolved = analysis.uuidCollisionsResolved;
   result.nonObjectLookupConflictsResolved =
@@ -256,11 +256,13 @@ MvrSceneMergeResult ApplyImportedSceneMerge(MvrScene &target,
   }
   result.fixtureUuidRemap = analysis.fixtureUuidRemap;
 
-  EnsureMergeResourceBasePath(target, imported);
+  if (publishResources)
+    EnsureMergeResourceBasePath(target, imported);
   layerdomain::MigrateLayerMembership(target);
   MvrScene importedCopy = imported;
   layerdomain::MigrateLayerMembership(importedCopy);
-  RewriteImportedSceneResourceReferences(target, importedCopy);
+  if (publishResources)
+    RewriteImportedSceneResourceReferences(target, importedCopy);
 
 
   ApplyFixtureTypeDecisions(importedCopy, analysis);
@@ -329,6 +331,16 @@ MvrSceneMergeResult ApplyImportedSceneMerge(MvrScene &target,
     target.providerVersion = imported.providerVersion;
   layerdomain::MigrateLayerMembership(target);
   return result;
+}
+
+MvrSceneMergeResult ProjectImportedSceneMerge(MvrScene &target, const MvrScene &imported,
+                                              const MvrMergeAnalysis &analysis) {
+  return ApplyMerge(target, imported, analysis, false);
+}
+
+MvrSceneMergeResult ApplyImportedSceneMerge(MvrScene &target, const MvrScene &imported,
+                                            const MvrMergeAnalysis &analysis) {
+  return ApplyMerge(target, imported, analysis, true);
 }
 
 } // namespace mvr

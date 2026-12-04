@@ -26,4 +26,8 @@ MvrSceneMergeResult ApplyImportedSceneMerge(MvrScene &target,
                                             const MvrScene &imported,
                                             const MvrMergeAnalysis &analysis);
 
+// Computes the final scene topology without publishing imported resources.
+MvrSceneMergeResult ProjectImportedSceneMerge(MvrScene &target, const MvrScene &imported,
+                                              const MvrMergeAnalysis &analysis);
+
 } // namespace mvr

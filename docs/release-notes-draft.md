@@ -30,6 +30,9 @@
   Locked objects remain selectable without showing movement handles. The
   Fixture Summary uses the same visibility icons as the Scene Navigator.
   Use the eye and padlock in Groups to change the selected group’s access.
+- Applying a scene lock during a drag cancels the unconfirmed movement. Saving
+  or exporting MVR excludes unconfirmed placements. MVR merges check the final
+  collision decisions and protected destinations before publishing changes.
 
 - Customize column visibility, order and width in the Data Views tables and
   main Layers pane. Use the quick selector or Preferences to switch factory

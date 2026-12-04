@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:28+0100\n"
+"POT-Creation-Date: 2026-12-04 18:23+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -1489,9 +1489,10 @@ msgid "Placement"
 msgstr "Placement"
 
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
-#: gui/hang_position_dialog.cpp:163 gui/positiontoolpanel.cpp:164
-#: gui/scene_navigator_actions.cpp:87 gui/scene_navigator_actions.cpp:106
-#: gui/viewport_scene_editing.cpp:51
+#: gui/hang_position_dialog.cpp:163
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
+#: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
+#: gui/scene_navigator_actions.cpp:106 gui/viewport_scene_editing.cpp:51
 msgid "The selection contains protected scene elements."
 msgstr "La sélection contient des éléments protégés."
 
@@ -1746,8 +1747,8 @@ msgstr "Valeur numérique invalide"
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:457
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:607
 #: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:459
 #: gui/mainwindow_io.cpp:481 gui/mainwindow_io.cpp:505
 #: gui/mainwindow_io.cpp:564 gui/mainwindow_io.cpp:699
@@ -3707,25 +3708,32 @@ msgstr "MVR importé : %s"
 msgid "Import MVR file"
 msgstr "Importer un fichier MVR"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:493
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:442
 msgid "MVR merge: importing selected file..."
 msgstr "Fusion MVR : import du fichier sélectionné…"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:508
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:456
 msgid "MVR merge failed."
 msgstr "Échec de la fusion MVR."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:457
 msgid "Failed to import MVR file for merge."
 msgstr "Impossible d’importer le fichier MVR pour la fusion."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:530
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:542
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:560
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:477
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:488
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:501
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:510
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:519
 msgid "MVR merge cancelled."
 msgstr "Fusion MVR annulée."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:561
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:512
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:522
+msgid "MVR Merge Cancelled"
+msgstr "Fusion MVR annulée"
+
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:520
 msgid ""
 "The MVR merge was cancelled because fixture type definition conflicts were "
 "not resolved."
@@ -3733,49 +3741,45 @@ msgstr ""
 "La fusion MVR a été annulée car les conflits de définition des types de "
 "projecteurs n’ont pas été résolus."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:563
-msgid "MVR Merge Cancelled"
-msgstr "Fusion MVR annulée"
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:596
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:551
 #, c-format
 msgid "MVR merged: %s"
 msgstr "MVR fusionné : %s"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:648
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:603
 msgid "loading a project"
 msgstr "charger un projet"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:648
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:603
 #: gui/mainwindow_io.cpp:243
 msgid "Open Project"
 msgstr "Ouvrir un projet"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:607
 #: gui/mainwindow_io.cpp:254
 msgid "Failed to load project."
 msgstr "Impossible de charger le projet."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:655
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:610
 msgid "Project load failed."
 msgstr "Échec du chargement du projet."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:666
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:621
 #, c-format
 msgid "Project loaded: %s"
 msgstr "Projet chargé : %s"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:689
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:644
 msgid "Unsupported startup file format."
 msgstr "Format de fichier de démarrage non pris en charge."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:695
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:650
 #, c-format
 msgid "Unsupported startup file. Use %s or .mvr files."
 msgstr ""
 "Fichier de démarrage non pris en charge. Utilisez des fichiers %s ou .mvr."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:697
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
 msgid "Unsupported file"
 msgstr "Fichier non pris en charge"
 
@@ -4181,7 +4185,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:373
+#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:372
 #, c-format
 msgid "Perastage files (*%s)|*%s"
 msgstr "Fichiers Perastage (*%s)|*%s"
@@ -4194,7 +4198,7 @@ msgstr ""
 "Projet enregistré avec des réparations de la scène. Rouvrez le projet "
 "enregistré pour utiliser la scène réparée."
 
-#: gui/mainwindow_io.cpp:392
+#: gui/mainwindow_io.cpp:391
 msgid "Save Project"
 msgstr "Enregistrer le projet"
 
@@ -4241,7 +4245,7 @@ msgstr "Échec de l’import de texte."
 msgid "Text import completed."
 msgstr "Import de texte terminé."
 
-#: gui/mainwindow_io.cpp:614
+#: gui/mainwindow_io.cpp:613
 msgid "Export MVR file"
 msgstr "Exporter un fichier MVR"
 
@@ -4474,7 +4478,7 @@ msgstr "Copier"
 msgid "Copy selected scene elements"
 msgstr "Copier les éléments de scène sélectionnés"
 
-#: gui/mainwindow_menu.cpp:212 gui/mainwindow_scene_clipboard.cpp:225
+#: gui/mainwindow_menu.cpp:212 gui/mainwindow_scene_clipboard.cpp:270
 msgid "Paste"
 msgstr "Coller"
 
@@ -4809,7 +4813,7 @@ msgstr ""
 "Fichier de structure illisible ou non pris en charge. Formats acceptés : "
 "GDTF, GTruss, GLB et 3DS."
 
-#: gui/mainwindow_menu.cpp:1285 gui/mainwindow_menu.cpp:1307
+#: gui/mainwindow_menu.cpp:1289 gui/mainwindow_menu.cpp:1311
 msgid "Select Object file"
 msgstr "Sélectionner un fichier d’objet"
 
@@ -5156,7 +5160,7 @@ msgstr "Impression de la mise en page…"
 msgid "Print Table"
 msgstr "Imprimer la table"
 
-#: gui/mainwindow_scene_clipboard.cpp:224
+#: gui/mainwindow_scene_clipboard.cpp:269
 msgid "The paste destination includes protected scene elements."
 msgstr "La destination du collage contient des éléments protégés."
 
@@ -7789,11 +7793,11 @@ msgstr "Poids (kg)"
 msgid "Hoist ID"
 msgstr "ID du palan"
 
-#: viewer2d/viewer2dpanel.cpp:3312
+#: viewer2d/viewer2dpanel.cpp:3377
 msgid "Gap measure: "
 msgstr "Mesure d’écart : "
 
-#: viewer2d/viewer2dpanel.cpp:3313
+#: viewer2d/viewer2dpanel.cpp:3378
 msgid "Measure: "
 msgstr "Mesure : "
 
@@ -7861,29 +7865,29 @@ msgstr "Règle Z"
 msgid "Edit Fixture Labels..."
 msgstr "Modifier les étiquettes des projecteurs..."
 
-#: viewer3d/viewer3dpanel.cpp:1315
+#: viewer3d/viewer3dpanel.cpp:1319
 msgid "Cannot export while the 3D viewer is hidden."
 msgstr "Impossible d’exporter lorsque la vue 3D est masquée."
 
-#: viewer3d/viewer3dpanel.cpp:1315 viewer3d/viewer3dpanel.cpp:1320
-#: viewer3d/viewer3dpanel.cpp:1331 viewer3d/viewer3dpanel.cpp:1374
-#: viewer3d/viewer3dpanel.cpp:1423
+#: viewer3d/viewer3dpanel.cpp:1319 viewer3d/viewer3dpanel.cpp:1324
+#: viewer3d/viewer3dpanel.cpp:1335 viewer3d/viewer3dpanel.cpp:1378
+#: viewer3d/viewer3dpanel.cpp:1427
 msgid "Export image"
 msgstr "Exporter l’image"
 
-#: viewer3d/viewer3dpanel.cpp:1331
+#: viewer3d/viewer3dpanel.cpp:1335
 msgid "OpenGL is not initialized yet."
 msgstr "OpenGL n’est pas encore initialisé."
 
-#: viewer3d/viewer3dpanel.cpp:1373
+#: viewer3d/viewer3dpanel.cpp:1377
 msgid "Failed to create an offscreen framebuffer for export."
 msgstr "Impossible de créer un framebuffer hors écran pour l’export."
 
-#: viewer3d/viewer3dpanel.cpp:1423
+#: viewer3d/viewer3dpanel.cpp:1427
 msgid "Failed to save PNG image."
 msgstr "Impossible d’enregistrer l’image PNG."
 
-#: viewer3d/viewer3dpanel.cpp:1677
+#: viewer3d/viewer3dpanel.cpp:1681
 #, c-format
 msgid "Measure: %s"
 msgstr "Mesure : %s"

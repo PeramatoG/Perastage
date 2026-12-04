@@ -36,6 +36,7 @@ void Accumulate(ObjectAccess &access, const ObjectAccess &other) {
   if (!access.hiddenBy) access.hiddenBy = other.hiddenBy;
   if (!access.lockedBy) access.lockedBy = other.lockedBy;
   access.unresolvedOwnership |= other.unresolvedOwnership;
+  access.provisional |= other.provisional;
 }
 
 void Aggregate(ObjectAccess &access, const ObjectAccess &other) {
@@ -48,6 +49,7 @@ void Aggregate(ObjectAccess &access, const ObjectAccess &other) {
   merge(access.hiddenBy, other.hiddenBy);
   merge(access.lockedBy, other.lockedBy);
   access.unresolvedOwnership |= other.unresolvedOwnership;
+  access.provisional |= other.provisional;
   access.retainedDescendants |= other.retainedDescendants;
 }
 
@@ -120,8 +122,13 @@ ChangeResult SetEntireScene(const MvrScene &scene, Flags &flags,
   return ChangeResult::Unchanged;
 }
 
-Index::Index(const MvrScene &scene, const Flags &flags)
-    : hasLocks_(!flags.locked.empty()), hasRestrictions_(hasLocks_ || !flags.hidden.empty()) {
+Index::Index(const MvrScene &scene, const Flags &flags,
+             std::span<const scene_grouping::SceneTransformTarget> provisional)
+    : hasLocks_(!flags.locked.empty() || !provisional.empty()),
+      hasRestrictions_(hasLocks_ || !flags.hidden.empty()) {
+  std::unordered_set<ObjectReference, ReferenceHash> drafts;
+  for (const auto &node : provisional)
+    drafts.insert({KindFor(node.type), node.uuid});
   struct Node {
     ObjectReference reference;
     std::string parent;
@@ -138,6 +145,7 @@ Index::Index(const MvrScene &scene, const Flags &flags)
       const auto &layer = object.layerUuid.empty() && object.layer.empty()
                               ? defaultLayer : object.layerUuid;
       auto &access = objects_[target].access;
+      access.provisional = drafts.contains(target);
       access.unresolvedOwnership = !scene.layers.contains(layer) || object.uuid != uuid;
       ApplyScope(access, flags, {OrganizationKind::Layer, layer});
       if (!object.classing.empty() && scene.classes.contains(object.classing))
@@ -303,6 +311,8 @@ std::optional<Rejection> Index::Validate(std::span<const ObjectReference> target
     }
     if (access.unresolvedOwnership)
       return Rejection{Denial::UnresolvedOwnership, target, {}};
+    if (!viewportGesture && access.provisional)
+      return Rejection{Denial::Provisional, target, {}};
     if (access.lockedBy)
       return Rejection{Denial::Locked, target, access.lockedBy};
     if (viewportGesture && access.hiddenBy)

@@ -25,6 +25,8 @@ public:
     return std::nullopt;
   }
 
+  virtual void PrepareSceneMutation() {}
+
   virtual MutationPublication
   CommitMutation(const MvrScene &sceneBefore,
                  const scene_grouping::ObjectSelection &selectionBefore,

@@ -40,9 +40,10 @@ struct ObjectAccess {
   std::optional<OrganizationReference> lockedBy;
   bool unresolvedOwnership = false;
   bool retainedDescendants = false;
+  bool provisional = false;
 };
 
-enum class Denial { MissingTarget, UnresolvedOwnership, Locked, Hidden, RetainedDescendant };
+enum class Denial { MissingTarget, UnresolvedOwnership, Locked, Hidden, RetainedDescendant, Provisional };
 struct Rejection {
   Denial reason;
   std::optional<ObjectReference> target;
@@ -64,7 +65,8 @@ ChangeResult SetEntireScene(const MvrScene &scene, Flags &flags,
 
 class Index {
 public:
-  Index(const MvrScene &scene, const Flags &flags);
+  Index(const MvrScene &scene, const Flags &flags,
+        std::span<const scene_grouping::SceneTransformTarget> provisional = {});
   const ObjectAccess *Find(const ObjectReference &target) const;
   bool IsVisibleForGesture(MvrNodeType type, const std::string &uuid) const;
   bool CanAttachTo(MvrNodeType type, const std::string &uuid) const;

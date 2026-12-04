@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:28+0100\n"
+"POT-Creation-Date: 2026-12-04 18:23+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1455,9 +1455,10 @@ msgid "Placement"
 msgstr "放置："
 
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
-#: gui/hang_position_dialog.cpp:163 gui/positiontoolpanel.cpp:164
-#: gui/scene_navigator_actions.cpp:87 gui/scene_navigator_actions.cpp:106
-#: gui/viewport_scene_editing.cpp:51
+#: gui/hang_position_dialog.cpp:163
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
+#: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
+#: gui/scene_navigator_actions.cpp:106 gui/viewport_scene_editing.cpp:51
 msgid "The selection contains protected scene elements."
 msgstr "所选内容包含受保护的场景元素。"
 
@@ -1706,8 +1707,8 @@ msgstr "无效的数值"
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:457
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:607
 #: gui/mainwindow_io.cpp:254 gui/mainwindow_io.cpp:459
 #: gui/mainwindow_io.cpp:481 gui/mainwindow_io.cpp:505
 #: gui/mainwindow_io.cpp:564 gui/mainwindow_io.cpp:699
@@ -3614,72 +3615,75 @@ msgstr "已导入 MVR：%s"
 msgid "Import MVR file"
 msgstr "导入 MVR 文件"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:493
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:442
 msgid "MVR merge: importing selected file..."
 msgstr "MVR 合并：导入所选文件..."
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:508
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:456
 msgid "MVR merge failed."
 msgstr "MVR 合并失败。"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:509
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:457
 msgid "Failed to import MVR file for merge."
 msgstr "导入 Rider 失败。"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:530
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:542
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:560
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:477
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:488
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:501
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:510
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:519
 msgid "MVR merge cancelled."
 msgstr "MVR 合并已取消。"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:561
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:512
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:522
+msgid "MVR Merge Cancelled"
+msgstr "MVR 合并已取消"
+
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:520
 msgid ""
 "The MVR merge was cancelled because fixture type definition conflicts were "
 "not resolved."
 msgstr "由于未解决夹具类型定义冲突，因此 MVR 合并被取消。"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:563
-msgid "MVR Merge Cancelled"
-msgstr "MVR 合并已取消"
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:596
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:551
 #, c-format
 msgid "MVR merged: %s"
 msgstr "已合并 MVR：%s"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:648
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:603
 msgid "loading a project"
 msgstr "加载项目"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:648
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:603
 #: gui/mainwindow_io.cpp:243
 msgid "Open Project"
 msgstr "打开项目"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:607
 #: gui/mainwindow_io.cpp:254
 msgid "Failed to load project."
 msgstr "无法加载目录列表"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:655
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:610
 msgid "Project load failed."
 msgstr "下载失败"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:666
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:621
 #, c-format
 msgid "Project loaded: %s"
 msgstr "已加载项目：%s"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:689
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:644
 msgid "Unsupported startup file format."
 msgstr "不支持的启动文件格式。"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:695
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:650
 #, c-format
 msgid "Unsupported startup file. Use %s or .mvr files."
 msgstr "不支持的启动文件。请使用 %s 或 .mvr 文件。"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:697
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:652
 msgid "Unsupported file"
 msgstr "不支持的文件"
 
@@ -4071,7 +4075,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:373
+#: gui/mainwindow_io.cpp:234 gui/mainwindow_io.cpp:372
 #, c-format
 msgid "Perastage files (*%s)|*%s"
 msgstr "Perastage 文件 (*%s)|*%s"
@@ -4082,7 +4086,7 @@ msgid ""
 "repaired scene."
 msgstr "项目已保存，并修复了场景。请重新打开已保存的项目以使用修复后的场景。"
 
-#: gui/mainwindow_io.cpp:392
+#: gui/mainwindow_io.cpp:391
 msgid "Save Project"
 msgstr "保存项目"
 
@@ -4129,7 +4133,7 @@ msgstr "导入 Rider 失败。"
 msgid "Text import completed."
 msgstr "文本导入完成。"
 
-#: gui/mainwindow_io.cpp:614
+#: gui/mainwindow_io.cpp:613
 msgid "Export MVR file"
 msgstr "导出 MVR 文件"
 
@@ -4361,7 +4365,7 @@ msgstr "复制"
 msgid "Copy selected scene elements"
 msgstr "复制选定的场景元素"
 
-#: gui/mainwindow_menu.cpp:212 gui/mainwindow_scene_clipboard.cpp:225
+#: gui/mainwindow_menu.cpp:212 gui/mainwindow_scene_clipboard.cpp:270
 msgid "Paste"
 msgstr "粘贴"
 
@@ -4691,7 +4695,7 @@ msgid ""
 "GLB, and 3DS."
 msgstr "桁架文件不受支持或不可读。支持的格式有 GDTF、GTruss、GLB 和 3DS。"
 
-#: gui/mainwindow_menu.cpp:1285 gui/mainwindow_menu.cpp:1307
+#: gui/mainwindow_menu.cpp:1289 gui/mainwindow_menu.cpp:1311
 msgid "Select Object file"
 msgstr "选择对象文件"
 
@@ -5038,7 +5042,7 @@ msgstr "正在打印布局..."
 msgid "Print Table"
 msgstr "打印表格"
 
-#: gui/mainwindow_scene_clipboard.cpp:224
+#: gui/mainwindow_scene_clipboard.cpp:269
 msgid "The paste destination includes protected scene elements."
 msgstr "粘贴目标包含受保护的场景元素。"
 
@@ -7541,11 +7545,11 @@ msgstr "重量 (kg)"
 msgid "Hoist ID"
 msgstr "电动葫芦 ID"
 
-#: viewer2d/viewer2dpanel.cpp:3312
+#: viewer2d/viewer2dpanel.cpp:3377
 msgid "Gap measure: "
 msgstr "测量工具"
 
-#: viewer2d/viewer2dpanel.cpp:3313
+#: viewer2d/viewer2dpanel.cpp:3378
 msgid "Measure: "
 msgstr "测量工具"
 
@@ -7613,29 +7617,29 @@ msgstr "Z尺"
 msgid "Edit Fixture Labels..."
 msgstr "编辑灯具标签..."
 
-#: viewer3d/viewer3dpanel.cpp:1315
+#: viewer3d/viewer3dpanel.cpp:1319
 msgid "Cannot export while the 3D viewer is hidden."
 msgstr "3D 查看器隐藏时无法导出。"
 
-#: viewer3d/viewer3dpanel.cpp:1315 viewer3d/viewer3dpanel.cpp:1320
-#: viewer3d/viewer3dpanel.cpp:1331 viewer3d/viewer3dpanel.cpp:1374
-#: viewer3d/viewer3dpanel.cpp:1423
+#: viewer3d/viewer3dpanel.cpp:1319 viewer3d/viewer3dpanel.cpp:1324
+#: viewer3d/viewer3dpanel.cpp:1335 viewer3d/viewer3dpanel.cpp:1378
+#: viewer3d/viewer3dpanel.cpp:1427
 msgid "Export image"
 msgstr "导出"
 
-#: viewer3d/viewer3dpanel.cpp:1331
+#: viewer3d/viewer3dpanel.cpp:1335
 msgid "OpenGL is not initialized yet."
 msgstr "OpenGL 尚未初始化。"
 
-#: viewer3d/viewer3dpanel.cpp:1373
+#: viewer3d/viewer3dpanel.cpp:1377
 msgid "Failed to create an offscreen framebuffer for export."
 msgstr "无法创建用于导出的离屏帧缓冲区。"
 
-#: viewer3d/viewer3dpanel.cpp:1423
+#: viewer3d/viewer3dpanel.cpp:1427
 msgid "Failed to save PNG image."
 msgstr "保存 PNG 图像失败。"
 
-#: viewer3d/viewer3dpanel.cpp:1677
+#: viewer3d/viewer3dpanel.cpp:1681
 #, c-format
 msgid "Measure: %s"
 msgstr "测量：%s"

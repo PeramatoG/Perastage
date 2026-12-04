@@ -143,7 +143,11 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
   if (!gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
-  cfg.PushUndoState("add fixture");
+  cfg.CancelScenePreview();
+  if (!continuousPlacement ||
+      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
+       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
+    cfg.PushUndoState("add fixture");
   auto &sceneRef = cfg.GetScene();
   std::string base = sceneRef.basePath;
   std::string spec = gdtfPath;

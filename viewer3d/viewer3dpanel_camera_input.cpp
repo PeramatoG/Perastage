@@ -74,6 +74,10 @@ void Viewer3DPanel::OnKeyDown(wxKeyEvent &event) {
   std::optional<viewer3d::interaction::CameraDirection> direction;
   switch (event.GetKeyCode()) {
   case WXK_ESCAPE:
+    if (!m_selectionPreview.Empty()) {
+      CancelSelectionPreview();
+      return;
+    }
     if (m_linePointSelectionSession.IsActive()) {
       CancelLinePointSelection();
       return;

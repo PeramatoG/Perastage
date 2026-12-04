@@ -2,6 +2,8 @@
 #include "mainwindow.h"
 
 #include "configmanager.h"
+#include "organization/continuous_placement_scene.h"
+#include "preference_draft.h"
 #include "consolepanel.h"
 #include "editable_focus_utils.h"
 #include "fixturetablepanel.h"
@@ -20,13 +22,6 @@
 #include <wx/msgdlg.h>
 
 namespace {
-
-struct PasteBeforeState {
-  MvrScene scene;
-  SelectionState selection;
-  ConfigManager::DirtyState dirty;
-  std::optional<std::string> labelOverrides;
-};
 
 bool PasteDestinationsEditable(const ConfigManager &config,
                                const scene_clipboard::Payload &payload) {
@@ -82,9 +77,7 @@ ReadFixtureLabelOverrides(const ConfigManager &config) {
   return overrides;
 }
 
-// Writes fixture label overrides without interpreting their renderer-owned schema.
-void WriteFixtureLabelOverrides(
-    ConfigManager &config,
+std::optional<std::string> EncodeFixtureLabelOverrides(
     const std::unordered_map<std::string, std::string> &overrides) {
   nlohmann::json serialized = nlohmann::json::object();
   for (const auto &[uuid, rawValue] : overrides) {
@@ -92,21 +85,28 @@ void WriteFixtureLabelOverrides(
     if (!value.is_discarded())
       serialized[uuid] = value;
   }
-  if (serialized.empty())
-    config.RemoveKey(project_identity::kFixtureLabelOverridesConfigKey);
-  else
-    config.SetValue(project_identity::kFixtureLabelOverridesConfigKey,
-                    serialized.dump());
+  return serialized.empty() ? std::nullopt : std::optional(serialized.dump());
 }
 
-// Copies the central application selection into the domain selection type.
+void WriteFixtureLabelOverrides(
+    ConfigManager &config,
+    const std::unordered_map<std::string, std::string> &overrides) {
+  if (const auto encoded = EncodeFixtureLabelOverrides(overrides))
+    config.SetValue(project_identity::kFixtureLabelOverridesConfigKey, *encoded);
+  else
+    config.RemoveKey(project_identity::kFixtureLabelOverridesConfigKey);
+}
+
+void WritePreviewLabels(ConfigManager &config,
+                        const std::unordered_map<std::string, std::string> &overrides) {
+  ScopedPreferenceDraft draft(&config, [](std::string_view key) {
+    return key == project_identity::kFixtureLabelOverridesConfigKey;
+  });
+  WriteFixtureLabelOverrides(config, overrides);
+}
+
 SelectionState BuildSelection(const ConfigManager &config) {
-  SelectionState selection;
-  selection.SetSelectedFixtures(config.GetSelectedFixtures());
-  selection.SetSelectedTrusses(config.GetSelectedTrusses());
-  selection.SetSelectedSupports(config.GetSelectedSupports());
-  selection.SetSelectedSceneObjects(config.GetSelectedSceneObjects());
-  return selection;
+  return config.CaptureSceneSelection();
 }
 
 // Reports whether native text or cell clipboard handling owns the current focus.
@@ -125,6 +125,51 @@ ContinuousPlacementType PlacementTypeForNode(MvrNodeType type) {
   }
   return ContinuousPlacementType::None;
 }
+
+struct PastePlacement {
+  std::size_t epoch;
+  SelectionState selection;
+  std::size_t previewSelectionRevision = 0;
+  std::vector<scene_grouping::SceneTransformTarget> nodes;
+
+  bool Current(const ConfigManager &config) const { return epoch == config.GetSceneEpoch(); }
+
+  bool Remove(MvrScene &scene, std::unordered_map<std::string, std::string> &labels) const {
+    bool labelsChanged = false;
+    for (const auto &node : nodes) {
+      continuous_placement::EraseElement(scene, PlacementTypeForNode(node.type), node.uuid);
+      if (node.type == MvrNodeType::Fixture)
+        labelsChanged |= labels.erase(node.uuid) != 0;
+    }
+    return labelsChanged;
+  }
+
+  SelectionState PriorSelection(const ConfigManager &config) const {
+    return config.GetSelectionRevision() == previewSelectionRevision
+        ? selection : config.CaptureSceneSelection();
+  }
+
+  void RecordUndo(ConfigManager &config, const std::string &description) const {
+    auto authored = config.GetScene();
+    auto labels = ReadFixtureLabelOverrides(config);
+    const auto removedLabels = Remove(authored, labels);
+    auto prior = PriorSelection(config);
+    prior.Prune(authored);
+    config.PushUndoSnapshot(authored, prior, removedLabels ? EncodeFixtureLabelOverrides(labels)
+        : config.GetValue(project_identity::kFixtureLabelOverridesConfigKey), description);
+  }
+
+  void Cancel(ConfigManager &config) const {
+    if (!Current(config))
+      return;
+    auto prior = PriorSelection(config);
+    auto labels = ReadFixtureLabelOverrides(config);
+    if (Remove(config.GetScene(), labels))
+      WritePreviewLabels(config, labels);
+    config.InvalidateScenePreviewRenderData();
+    config.RestoreSceneSelection(std::move(prior));
+  }
+};
 
 // Selects one confirmed clipboard node in its owning central selection bucket.
 void SelectConfirmedNode(ConfigManager &config, MvrNodeType type,
@@ -225,11 +270,13 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
                  _("Paste"), wxOK | wxICON_INFORMATION, this);
     return;
   }
+  config.CancelScenePreview();
   auto overrides = ReadFixtureLabelOverrides(config);
-  auto before = std::make_shared<PasteBeforeState>(PasteBeforeState{
-      config.GetScene(), BuildSelection(config), config.CaptureDirtyState(),
-      config.GetValue(project_identity::kFixtureLabelOverridesConfigKey)});
-  const auto result = sceneClipboard.Paste(config.GetScene(), sceneClipboardEpoch, &overrides);
+  auto placement = std::make_shared<PastePlacement>(PastePlacement{
+      config.GetSceneEpoch(), BuildSelection(config)});
+  const auto clipboard = sceneClipboard;
+  const auto clipboardEpoch = sceneClipboardEpoch;
+  const auto result = clipboard.Paste(config.GetScene(), clipboardEpoch, &overrides);
   if (!result.changed)
     return;
 
@@ -246,12 +293,12 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
     case MvrNodeType::GroupObject: break;
     }
   }
-  WriteFixtureLabelOverrides(config, overrides);
-  config.RestoreDirtyState(before->dirty);
-  config.SetSelectedFixtures(fixtures);
-  config.SetSelectedTrusses(trusses);
-  config.SetSelectedSupports(supports);
-  config.SetSelectedSceneObjects(objects);
+  for (const auto &node : result.nodes)
+    placement->nodes.push_back({node.type, node.uuid});
+  WritePreviewLabels(config, overrides);
+  config.InvalidateScenePreviewRenderData();
+  config.SetSceneSelection({fixtures, trusses, supports, objects});
+  placement->previewSelectionRevision = config.GetSelectionRevision();
   RefreshAfterSceneChange();
   if (fixturePanel) fixturePanel->SelectByUuid(fixtures, false);
   if (trussPanel) trussPanel->SelectByUuid(trusses, false);
@@ -262,44 +309,30 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
         PlacementTypeForNode(result.nodes.front().type);
     const std::string provisionalUuid = result.nodes.front().uuid;
     const MvrNodeType nodeType = result.nodes.front().type;
-    auto confirm = [this, before, nodeType](const std::string &confirmedUuid)
-        -> std::string {
-      ConfigManager &activeConfig = guiConfigServices->LegacyConfigManager();
-      activeConfig.PushUndoSnapshot(before->scene, before->selection,
-                                    before->labelOverrides,
-                                    "paste scene element");
-      SelectConfirmedNode(activeConfig, nodeType, confirmedUuid);
-      PasteBeforeState nextBefore{
-          activeConfig.GetScene(), BuildSelection(activeConfig),
-          activeConfig.CaptureDirtyState(),
-          activeConfig.GetValue(
-              project_identity::kFixtureLabelOverridesConfigKey)};
-      auto activeOverrides = ReadFixtureLabelOverrides(activeConfig);
-      const auto next = sceneClipboard.Paste(activeConfig.GetScene(),
-                                             sceneClipboardEpoch,
-                                             &activeOverrides);
+    auto confirm = [this, placement, clipboard, clipboardEpoch, nodeType](
+                       const std::string &uuid, const std::function<void()> &finalize) -> std::string {
+      auto &active = guiConfigServices->LegacyConfigManager();
+      if (!placement->Current(active))
+        return {};
+      placement->RecordUndo(active, "paste scene element");
+      finalize();
+      SelectConfirmedNode(active, nodeType, uuid);
+      placement->selection = active.CaptureSceneSelection();
+      placement->previewSelectionRevision = active.GetSelectionRevision();
+      placement->nodes.clear();
+      if (!PasteDestinationsEditable(active, clipboard.GetPayload()))
+        return {};
+      auto labels = ReadFixtureLabelOverrides(active);
+      const auto next = clipboard.Paste(active.GetScene(), clipboardEpoch, &labels);
       if (!next.changed || next.nodes.size() != 1)
         return {};
-      WriteFixtureLabelOverrides(activeConfig, activeOverrides);
-      activeConfig.RestoreDirtyState(nextBefore.dirty);
-      *before = std::move(nextBefore);
+      placement->nodes.push_back({next.nodes.front().type, next.nodes.front().uuid});
+      WritePreviewLabels(active, labels);
+      active.InvalidateScenePreviewRenderData();
       return next.nodes.front().uuid;
     };
-    auto cancel = [this, before](const std::string &) {
-      ConfigManager &activeConfig = guiConfigServices->LegacyConfigManager();
-      activeConfig.GetScene() = before->scene;
-      activeConfig.SetSelectedFixtures(before->selection.GetSelectedFixtures());
-      activeConfig.SetSelectedTrusses(before->selection.GetSelectedTrusses());
-      activeConfig.SetSelectedSupports(before->selection.GetSelectedSupports());
-      activeConfig.SetSelectedSceneObjects(
-          before->selection.GetSelectedSceneObjects());
-      if (before->labelOverrides)
-        activeConfig.SetValue(project_identity::kFixtureLabelOverridesConfigKey,
-                              *before->labelOverrides);
-      else
-        activeConfig.RemoveKey(
-            project_identity::kFixtureLabelOverridesConfigKey);
-      activeConfig.RestoreDirtyState(before->dirty);
+    auto cancel = [this, placement](const std::string &) {
+      placement->Cancel(guiConfigServices->LegacyConfigManager());
     };
     const bool use2D = viewport2DPanel && viewport2DPanel->IsShownOnScreen() &&
                        !target3D.value_or(false) &&
@@ -317,54 +350,22 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
       else if (viewport2DPanel)
         viewport2DPanel->BeginClipboardContinuousPlacement(
             type, provisionalUuid, std::move(confirm), std::move(cancel));
+      else {
+        placement->RecordUndo(config, "paste scene element");
+        RefreshAfterSceneChange();
+      }
     }
   } else {
     scene_grouping::ObjectSelection batch{fixtures, trusses, supports, objects};
-    auto restoreBefore = [this, before]() {
-      ConfigManager &active = guiConfigServices->LegacyConfigManager();
-      active.GetScene() = before->scene;
-      active.SetSelectedFixtures(before->selection.GetSelectedFixtures());
-      active.SetSelectedTrusses(before->selection.GetSelectedTrusses());
-      active.SetSelectedSupports(before->selection.GetSelectedSupports());
-      active.SetSelectedSceneObjects(
-          before->selection.GetSelectedSceneObjects());
-      if (before->labelOverrides)
-        active.SetValue(project_identity::kFixtureLabelOverridesConfigKey,
-                        *before->labelOverrides);
-      else
-        active.RemoveKey(project_identity::kFixtureLabelOverridesConfigKey);
-      active.RestoreDirtyState(before->dirty);
+    auto confirm = [this, placement]() {
+      auto &active = guiConfigServices->LegacyConfigManager();
+      if (placement->Current(active)) {
+        placement->RecordUndo(active, "paste scene elements");
+        RefreshAfterSceneChange();
+      }
     };
-    auto confirm = [this, before]() {
-      ConfigManager &active = guiConfigServices->LegacyConfigManager();
-      const MvrScene finalScene = active.GetScene();
-      const SelectionState finalSelection = BuildSelection(active);
-      const auto finalOverrides = active.GetValue(
-          project_identity::kFixtureLabelOverridesConfigKey);
-      active.GetScene() = before->scene;
-      active.SetSelectedFixtures(before->selection.GetSelectedFixtures());
-      active.SetSelectedTrusses(before->selection.GetSelectedTrusses());
-      active.SetSelectedSupports(before->selection.GetSelectedSupports());
-      active.SetSelectedSceneObjects(before->selection.GetSelectedSceneObjects());
-      if (before->labelOverrides)
-        active.SetValue(project_identity::kFixtureLabelOverridesConfigKey,
-                        *before->labelOverrides);
-      else
-        active.RemoveKey(project_identity::kFixtureLabelOverridesConfigKey);
-      active.RestoreDirtyState(before->dirty);
-      active.PushUndoState("paste scene elements");
-      active.GetScene() = finalScene;
-      active.SetSelectedFixtures(finalSelection.GetSelectedFixtures());
-      active.SetSelectedTrusses(finalSelection.GetSelectedTrusses());
-      active.SetSelectedSupports(finalSelection.GetSelectedSupports());
-      active.SetSelectedSceneObjects(finalSelection.GetSelectedSceneObjects());
-      if (finalOverrides)
-        active.SetValue(project_identity::kFixtureLabelOverridesConfigKey,
-                        *finalOverrides);
-      RefreshAfterSceneChange();
-    };
-    auto cancel = [this, restoreBefore]() {
-      restoreBefore();
+    auto cancel = [this, placement]() {
+      placement->Cancel(guiConfigServices->LegacyConfigManager());
       RefreshAfterSceneChange();
     };
     const bool use3D = viewportPanel && viewportPanel->IsShownOnScreen() &&
@@ -377,6 +378,8 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
       if (viewport2DPanel)
       viewport2DPanel->BeginClipboardBatchPlacement(
           batch, std::move(confirm), std::move(cancel));
+      else
+        confirm();
     }
   }
   if (consolePanel)

@@ -1064,6 +1064,7 @@ add_test(NAME PreviewResourceDispatch COMMAND preview_resource_test)
 
 add_executable(mvr_merge_analyzer_applier_test
                mvr_merge_analyzer_applier_test.cpp
+               ../gui/mainwindow/controllers/mvr_merge_access.cpp
                ../mvr/mvr_merge_analyzer.cpp
                ../mvr/mvr_merge_applier.cpp
                ../mvr/mvr_merge_resource_rewriter.cpp
@@ -1073,7 +1074,8 @@ add_executable(mvr_merge_analyzer_applier_test
                ../core/logger.cpp
                ../core/runtime_storage.cpp
                ../models/mvrscene.cpp)
-target_link_libraries(mvr_merge_analyzer_applier_test PRIVATE perastage_mvr_read)
+target_include_directories(mvr_merge_analyzer_applier_test PRIVATE ../gui/mainwindow/controllers)
+target_link_libraries(mvr_merge_analyzer_applier_test PRIVATE perastage_mvr_read perastage_scene_organization)
 add_test(NAME MvrMergeAnalyzerApplier COMMAND mvr_merge_analyzer_applier_test)
 
 add_executable(matrixutils_test matrixutils_test.cpp)
@@ -2527,6 +2529,7 @@ target_include_directories(mvr_truss_roundtrip_structure_test PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
 target_link_libraries(mvr_truss_roundtrip_structure_test PRIVATE
                       perastage_command_transform perastage_scene_organization
+                      perastage_live_request_executor perastage_osc_command_adapter
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME MvrTrussRoundtripStructure COMMAND mvr_truss_roundtrip_structure_test)
 set_perastage_test_labels(MvrTrussRoundtripStructure LAYER standard-strict DOMAINS mvr gdtf)

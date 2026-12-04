@@ -23,6 +23,11 @@ std::optional<perastage::command::Diagnostic> GuiProjectMutationHost::CheckTrans
                     "scene.transform.access_denied", std::move(message)};
 }
 
+void GuiProjectMutationHost::PrepareSceneMutation() {
+  config_.CancelScenePreview();
+  selectionOrderBefore_ = config_.GetOrderedSelection();
+}
+
 // Publishes the exact pre-command scene and selection as one Undo entry.
 perastage::command::MutationPublication GuiProjectMutationHost::CommitMutation(
     const MvrScene &sceneBefore,

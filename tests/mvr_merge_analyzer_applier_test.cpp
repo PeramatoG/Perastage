@@ -1,5 +1,7 @@
 #include "mvr_merge_analyzer.h"
 #include "mvr_merge_applier.h"
+#include "mvr_merge_access.h"
+#include "layer_identity.h"
 #include "mvrscenemerger.h"
 
 #include <cassert>
@@ -582,6 +584,78 @@ static void VerifyFailureDuringApplyLeavesTargetUnchanged() {
   assert(target.provider == before.provider);
 }
 
+static void VerifyProjectMergeAccess() {
+  namespace access = perastage::scene_access;
+  namespace fs = std::filesystem;
+  const auto root = fs::temp_directory_path() / "perastage-project-merge-access";
+  const auto oldId = "83333333-3333-4333-8333-333333333331";
+  const auto newId = "83333333-3333-4333-8333-333333333332";
+  const auto oldLayer = "83333333-3333-4333-8333-333333333333";
+  const auto otherLayer = "83333333-3333-4333-8333-333333333334";
+  const auto protectedScope = access::OrganizationReference{access::OrganizationKind::Layer, oldLayer};
+  fs::remove_all(root);
+  MvrScene current;
+  current.basePath = (root / "current").string();
+  current.layers.emplace(oldLayer, MakeLayer(oldLayer, "Protected", {}));
+  auto existing = MakeFixture(oldId, {});
+  existing.instanceName = "Original";
+  existing.layerUuid = oldLayer;
+  current.fixtures.emplace(oldId, existing);
+  MvrScene incoming;
+  incoming.basePath = (root / "incoming").string();
+  WriteGdtfFile(root / "incoming" / "new.gdtf", "fixture resource");
+  auto imported = MakeFixture(oldId, {});
+  imported.instanceName = "Replacement";
+  imported.layerUuid = oldLayer;
+  imported.gdtfSpec = "new.gdtf";
+  incoming.fixtures.emplace(oldId, imported);
+  access::Flags flags;
+  flags.locked.insert(protectedScope);
+  mvr::MvrMergeOptions options;
+  options.uuidCollisionBehavior = mvr::MvrMergeUuidCollisionBehavior::ReplaceExisting;
+  const auto apply = [&] {
+    const auto plan = mvr::AnalyzeImportedSceneMerge(current, incoming, options);
+    return mvr::ApplyProjectMerge(current, incoming, plan, flags, access::Index(current, flags));
+  };
+  auto result = apply();
+  assert(result.denied && result.denied->scope == protectedScope);
+  assert(current.fixtures.at(oldId).instanceName == "Original" && !fs::exists(root / "current"));
+  incoming.fixtures.clear();
+  imported.uuid = newId;
+  incoming.fixtures.emplace(newId, imported);
+  result = apply();
+  assert(result.denied && !current.fixtures.contains(newId) && !fs::exists(root / "current"));
+  incoming.fixtures.at(newId).layerUuid = otherLayer;
+  incoming.layers.emplace(otherLayer, MakeLayer(otherLayer, "Free", {}));
+  result = apply();
+  assert(!result.denied && result.merge.fixturesAdded == 1);
+  assert(current.fixtures.at(oldId).instanceName == "Original");
+  assert(fs::is_regular_file(fs::path(current.basePath) / current.fixtures.at(newId).gdtfSpec));
+  incoming.fixtures.clear();
+  current.fixtures.at(oldId).typeName = "Same type";
+  current.fixtures.at(oldId).gdtfMode = "Mode A";
+  imported.uuid = "83333333-3333-4333-8333-333333333335";
+  imported.layerUuid = otherLayer;
+  imported.typeName = "Same type";
+  imported.gdtfMode = "Mode B";
+  incoming.fixtures.emplace(imported.uuid, imported);
+  options.fixtureTypeDecisions["same type"] = mvr::MvrMergeFixtureTypeDecision::UseCurrentDefinition;
+  result = apply();
+  // UseCurrentDefinition rewrites incoming instances only.
+  assert(!result.denied && result.merge.fixturesAdded == 1);
+  assert(current.fixtures.at(oldId).gdtfMode == "Mode A");
+  assert(current.fixtures.at(imported.uuid).gdtfMode == "Mode A");
+  flags.locked.clear();
+  incoming.fixtures.clear();
+  imported.layerUuid = oldLayer;
+  imported.typeName.clear();
+  imported.uuid = oldId;
+  incoming.fixtures.emplace(oldId, imported);
+  result = apply();
+  assert(!result.denied && current.fixtures.at(oldId).instanceName == "Replacement");
+  fs::remove_all(root);
+}
+
 // Verifies merge analysis resolves collisions before applying imported data.
 int main() {
   VerifyFixtureUuidCollisionUsesStableReplacement();
@@ -598,5 +672,6 @@ int main() {
   VerifyDuplicatePatchAddressWarningDoesNotBlockMerge();
   VerifyCancelBeforeApplyLeavesTargetUnchanged();
   VerifyFailureDuringApplyLeavesTargetUnchanged();
+  VerifyProjectMergeAccess();
   return 0;
 }

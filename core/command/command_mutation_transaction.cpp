@@ -6,7 +6,10 @@ namespace perastage::command {
 
 // Captures the scene and selection before provisional command mutation.
 MutationTransaction::MutationTransaction(ExecutionContext &context)
-    : context_(context), sceneBefore_(context.scene),
+    : context_(context), sceneBefore_([&]() -> const MvrScene & {
+        context.mutationHost.PrepareSceneMutation();
+        return context.scene;
+      }()),
       selectionBefore_(context.selection) {}
 
 // Restores all provisional state when the transaction was not finalized.

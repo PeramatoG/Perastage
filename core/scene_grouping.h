@@ -78,6 +78,8 @@ OperationResult AddSelectionToGroup(MvrScene &scene,
 OperationResult RemoveSelectionFromGroup(MvrScene &scene,
                                          const ObjectSelection &selection);
 
+bool DetachChildFromGroup(MvrScene &scene, const SceneTransformTarget &target);
+
 // Removes selected scene entities from their direct parent groups.
 OperationResult UngroupSelection(MvrScene &scene,
                                  const ObjectSelection &selection);
