@@ -1,6 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_navigator_tabs.h"
 
+#include "access_toggle_renderer.h"
 #include "configmanager.h"
 #include "mainwindow.h"
 #include "query/scene_query.h"
@@ -48,7 +49,16 @@ GroupTab::GroupTab(wxWindow *parent, MainWindow &owner, ConfigManager &config)
                          wxTR_HIDE_ROOT | wxTR_HAS_BUTTONS | wxTR_FULL_ROW_HIGHLIGHT);
   layout->Add(tree_, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(4));
   details_ = new wxStaticText(this, wxID_ANY, {}, wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
-  layout->Add(details_, 0, wxEXPAND | wxALL, FromDIP(4));
+  details_->SetMinSize(FromDIP(wxSize(1, -1)));
+  auto *access = new wxBoxSizer(wxHORIZONTAL);
+  visibility_ = CreateOutlineAction(this, wxID_ANY, _("Visible"), AccessIconName(false, true));
+  editability_ = CreateOutlineAction(this, wxID_ANY, _("Editable"), AccessIconName(true, true));
+  access->Add(visibility_, 0, wxRIGHT, FromDIP(4));
+  access->Add(editability_, 0, wxRIGHT, FromDIP(4));
+  access->Add(details_, 1, wxALIGN_CENTER_VERTICAL);
+  layout->Add(access, 0, wxEXPAND | wxALL, FromDIP(4));
+  visibility_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ToggleAccess(false); });
+  editability_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { ToggleAccess(true); });
   actions_ = AddActionBar(*this, *layout, _("Group Scene Selection"), _("Ungroup"),
       [this] { Run(Group); }, [this] { Run(Rename); }, [this] { Run(Ungroup); },
       [this] { ShowActions(true); });
@@ -234,9 +244,44 @@ std::vector<ObjectReference> GroupTab::Members(const std::string &uuid, bool rec
   return result;
 }
 
+void GroupTab::ToggleAccess(bool editability) {
+  const auto selected = Selected();
+  if (!selected || selected->kind != ObjectKind::Group)
+    return;
+  namespace access = perastage::scene_access;
+  const access::OrganizationReference target{access::OrganizationKind::Group, selected->uuid};
+  const auto flags = config_.GetSceneAccessFlags();
+  const auto action = editability
+      ? (flags.locked.contains(target) ? access::Action::Unlock : access::Action::Lock)
+      : (flags.hidden.contains(target) ? access::Action::Show : access::Action::Hide);
+  config_.SetSceneAccess(target, action);
+}
+
 void GroupTab::UpdateActions() {
   const auto selected = Selected();
   const bool group = selected && selected->kind == ObjectKind::Group;
+  bool visible = true;
+  bool editable = true;
+  if (group) {
+    const OrganizationReference scope{OrganizationKind::Group, selected->uuid};
+    const auto flags = config_.GetSceneAccessFlags();
+    visible = !flags.hidden.contains(scope);
+    editable = !flags.locked.contains(scope);
+  }
+  const auto updateAccessButton = [&](wxBitmapButton &button, bool editability,
+                                      bool active, const wxString &description) {
+    const auto tint = active ? GetForegroundColour()
+                             : MutedAccessColour(GetForegroundColour(), GetBackgroundColour());
+    button.SetBitmap(LoadOutlineIcon(AccessIconName(editability, active),
+                                     active ? wxART_TICK_MARK : wxART_CROSS_MARK, tint));
+    button.SetName(description);
+    button.SetToolTip(description);
+    button.Enable(group);
+  };
+  updateAccessButton(*visibility_, false, visible, group
+      ? (visible ? _("Hide selected definition") : _("Show selected definition")) : _("Visible"));
+  updateAccessButton(*editability_, true, editable, group
+      ? (editable ? _("Lock selected definition") : _("Unlock selected definition")) : _("Editable"));
   const auto count = config_.GetSelectedFixtures().size() + config_.GetSelectedTrusses().size() +
       config_.GetSelectedSupports().size() + config_.GetSelectedSceneObjects().size() +
       config_.GetSelectedGroupObjects().size();

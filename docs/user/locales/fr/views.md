@@ -40,9 +40,11 @@ Utilisez **Afficher toute la scène** dans n’importe quel onglet du Navigateur
 
 Utilisez l’œil de la colonne **Visible** pour afficher ou masquer un calque. Utilisez le cadenas de la colonne **Modifiable** pour le verrouiller ou le déverrouiller. Le nom est grisé lorsque le calque est masqué ou verrouillé. Ces commandes sont aussi dans le menu contextuel du calque.
 
-Les onglets Calques, Classes et Positions proposent les commandes **Visible** et **Modifiable** pour les définitions réelles. Dans Groupes, le menu **Actions** permet d’afficher, de masquer, de verrouiller ou de déverrouiller le groupe sélectionné. Les détails sous l’arbre indiquent la source des restrictions héritées. Le menu permet aussi d’agir sur tout l’onglet ou toute la scène. Afficher toute la scène efface le filtre des types de projecteurs du résumé. Déverrouiller la scène conserve sa visibilité. Les filtres des vues interactives sont indépendants de ceux des mises en page.
+Les onglets Calques, Classes et Positions proposent les commandes **Visible** et **Modifiable** pour les définitions réelles. Le menu permet aussi d’agir sur tout l’onglet ou toute la scène. Afficher toute la scène efface le filtre des types de projecteurs du résumé. Déverrouiller la scène conserve sa visibilité. Les filtres des vues interactives sont indépendants de ceux des mises en page.
 
 Visible et Modifiable sont les deux premières colonnes par défaut dans Calques, Classes et Positions. L’œil dans **Résumé – Projecteurs** contrôle la visibilité par type. Les objets visibles verrouillés restent sélectionnables et consultables. Leur outil de déplacement est masqué et leurs coordonnées sont en lecture seule dans Position Tool.
+
+Dans Groupes, l’œil et le cadenas près des détails modifient les réglages propres au groupe sélectionné. Les détails indiquent les restrictions héritées. Les lignes comme **Sans classe** et **Non attribué** laissent les cellules d’accès vides.
 
 ## Naviguer et vérifier
 

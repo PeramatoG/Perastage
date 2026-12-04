@@ -1,6 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_navigator_tabs.h"
 
+#include "scene_navigator_definition_store.h"
 #include "access_toggle_renderer.h"
 #include "colorstore.h"
 #include "configmanager.h"
@@ -25,18 +26,6 @@ using namespace domain;
 namespace {
 
 using Field = OrganizationTableColumns::Column;
-
-bool IsAccessColumn(unsigned column) {
-  return column == static_cast<unsigned>(Field::Visible) ||
-         column == static_cast<unsigned>(Field::Editable);
-}
-
-class DefinitionStore final : public ColorfulDataViewListStore {
-public:
-  bool HasValue(const wxDataViewItem &item, unsigned column) const override {
-    return !IsAccessColumn(column) || (GetItemData(item) & 1u) != 0;
-  }
-};
 
 auto Identity(const Definition &row) {
   return std::pair{row.membership, row.reference.uuid};
@@ -77,7 +66,7 @@ DefinitionTab::DefinitionTab(wxWindow *parent, MainWindow &owner, ConfigManager 
     const auto *row = DefinitionForItem(event.GetItem());
     auto *column = event.GetDataViewColumn();
     if (rebuilding_ || !row || row->membership != Membership::Definition ||
-        !column || !IsAccessColumn(column->GetModelColumn()))
+        !column || !DefinitionStore::IsAccessColumn(column->GetModelColumn()))
       return;
     namespace access = perastage::scene_access;
     const auto scope = row->reference;
@@ -139,7 +128,7 @@ void DefinitionTab::Rebuild() {
     const bool real = row.membership == Membership::Definition;
     cells.push_back(real && !flags.hidden.contains(row.reference));
     cells.push_back(real && !flags.locked.contains(row.reference));
-    list_->AppendItem(cells, static_cast<wxUIntPtr>(2 * index + real));
+    list_->AppendItem(cells, DefinitionStore::RowData(index, real));
     if (selection_ == Identity(row))
       list_->SelectRow(list_->GetItemCount() - 1);
   }
@@ -151,7 +140,7 @@ void DefinitionTab::Rebuild() {
 const Definition *DefinitionTab::DefinitionForItem(const wxDataViewItem &item) const {
   if (!item.IsOk())
     return nullptr;
-  const auto index = list_->GetItemData(item) / 2;
+  const auto index = DefinitionStore::DefinitionIndex(list_->GetItemData(item));
   return index < rows_.size() ? &rows_[index] : nullptr;
 }
 

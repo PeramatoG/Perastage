@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.64\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 08:19+0100\n"
+"POT-Creation-Date: 2026-12-04 08:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -97,8 +97,8 @@ msgstr ""
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
 #: gui/hang_position_dialog.cpp:251
 #: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/scene_navigator_actions.cpp:143 gui/scene_navigator_definitions.cpp:287
-#: gui/scene_navigator_groups.cpp:328
+#: gui/scene_navigator_actions.cpp:143 gui/scene_navigator_definitions.cpp:276
+#: gui/scene_navigator_groups.cpp:373
 msgid "Name"
 msgstr ""
 
@@ -267,14 +267,16 @@ msgid "Capacity"
 msgstr ""
 
 #: core/tables/table_schema.cpp:199 core/tables/table_schema.cpp:212
-#: core/tables/table_schema.cpp:224 gui/scene_table_columns.cpp:58
+#: core/tables/table_schema.cpp:224 gui/scene_navigator_groups.cpp:54
+#: gui/scene_navigator_groups.cpp:282 gui/scene_table_columns.cpp:58
 #: gui/summarypanel.cpp:277 gui/summarypanel.cpp:337
 #: tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr ""
 
 #: core/tables/table_schema.cpp:201 core/tables/table_schema.cpp:214
-#: core/tables/table_schema.cpp:226 gui/scene_table_columns.cpp:58
+#: core/tables/table_schema.cpp:226 gui/scene_navigator_groups.cpp:55
+#: gui/scene_navigator_groups.cpp:284 gui/scene_table_columns.cpp:58
 msgid "Editable"
 msgstr ""
 
@@ -309,7 +311,7 @@ msgid "Trusses"
 msgstr ""
 
 #: core/tables/table_schema.cpp:243 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:293
+#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:352
 msgid "Supports"
 msgstr ""
 
@@ -325,8 +327,8 @@ msgstr ""
 msgid "Classes"
 msgstr ""
 
-#: core/tables/table_schema.cpp:247 gui/scene_navigator_definitions.cpp:273
-#: gui/scene_navigator_definitions.cpp:319 gui/scene_navigator_panel.cpp:37
+#: core/tables/table_schema.cpp:247 gui/scene_navigator_definitions.cpp:262
+#: gui/scene_navigator_definitions.cpp:308 gui/scene_navigator_panel.cpp:37
 msgid "Hang Positions"
 msgstr ""
 
@@ -706,12 +708,12 @@ msgid "Could not duplicate the dictionary."
 msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:119
-#: gui/scene_navigator_definitions.cpp:68
+#: gui/scene_navigator_definitions.cpp:57
 msgid "Add"
 msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:120
-#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:68
+#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:57
 #: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr ""
@@ -1821,7 +1823,7 @@ msgstr ""
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
 #: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:117
-#: gui/scene_navigator_groups.cpp:30
+#: gui/scene_navigator_groups.cpp:31
 msgid "Fixture"
 msgstr ""
 
@@ -2274,7 +2276,7 @@ msgid "Ambiguous position: %s"
 msgstr ""
 
 #: gui/hang_position_dialog.cpp:74 gui/scene_navigator_actions.cpp:149
-#: gui/scene_navigator_groups.cpp:134
+#: gui/scene_navigator_groups.cpp:144
 #, c-format
 msgid "Unnamed [%s]"
 msgstr ""
@@ -2283,7 +2285,7 @@ msgstr ""
 #: gui/mainwindow_layout.cpp:382 gui/mainwindow_layout.cpp:637
 #: gui/mainwindow_menu_builders.cpp:85 gui/scene_navigator_actions.cpp:87
 #: gui/scene_navigator_actions.cpp:96 gui/scene_navigator_actions.cpp:106
-#: gui/scene_navigator_definitions.cpp:277
+#: gui/scene_navigator_definitions.cpp:266
 msgid "Scene Navigator"
 msgstr ""
 
@@ -2856,8 +2858,8 @@ msgstr ""
 msgid "Unlock layer"
 msgstr ""
 
-#: gui/layerpanel.cpp:369 gui/scene_navigator_definitions.cpp:221
-#: gui/scene_navigator_groups.cpp:274
+#: gui/layerpanel.cpp:369 gui/scene_navigator_definitions.cpp:210
+#: gui/scene_navigator_groups.cpp:319
 msgid "View Members..."
 msgstr ""
 
@@ -6430,7 +6432,7 @@ msgstr ""
 msgid "Resolve Extra Weight…"
 msgstr ""
 
-#: gui/riggingpanel.cpp:513 gui/scene_navigator_groups.cpp:136
+#: gui/riggingpanel.cpp:513 gui/scene_navigator_groups.cpp:146
 #: gui/table_presentation_editor.cpp:217
 #, c-format
 msgid "%s (%s)"
@@ -6461,19 +6463,19 @@ msgstr ""
 msgid "The destination already has an extra weight record."
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:42
+#: gui/scene_navigator_actions.cpp:42 gui/scene_navigator_groups.cpp:282
 msgid "Show selected definition"
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:42
+#: gui/scene_navigator_actions.cpp:42 gui/scene_navigator_groups.cpp:282
 msgid "Hide selected definition"
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:44
+#: gui/scene_navigator_actions.cpp:44 gui/scene_navigator_groups.cpp:284
 msgid "Unlock selected definition"
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:44
+#: gui/scene_navigator_actions.cpp:44 gui/scene_navigator_groups.cpp:284
 msgid "Lock selected definition"
 msgstr ""
 
@@ -6561,15 +6563,15 @@ msgstr ""
 msgid "The selected definition is locked."
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:118 gui/scene_navigator_groups.cpp:31
+#: gui/scene_navigator_actions.cpp:118 gui/scene_navigator_groups.cpp:32
 msgid "Truss"
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:119 gui/scene_navigator_groups.cpp:32
+#: gui/scene_navigator_actions.cpp:119 gui/scene_navigator_groups.cpp:33
 msgid "Support"
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:120 gui/scene_navigator_groups.cpp:33
+#: gui/scene_navigator_actions.cpp:120 gui/scene_navigator_groups.cpp:34
 msgid "Object"
 msgstr ""
 
@@ -6582,7 +6584,7 @@ msgstr ""
 msgid "Members: %zu"
 msgstr ""
 
-#: gui/scene_navigator_actions.cpp:139 gui/scene_navigator_definitions.cpp:205
+#: gui/scene_navigator_actions.cpp:139 gui/scene_navigator_definitions.cpp:194
 #, c-format
 msgid "Retained MVR references: %zu"
 msgstr ""
@@ -6596,151 +6598,151 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:54 gui/scene_navigator_groups.cpp:44
+#: gui/scene_navigator_definitions.cpp:43 gui/scene_navigator_groups.cpp:45
 msgid "Search"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:201
+#: gui/scene_navigator_definitions.cpp:190
 msgid "Visibility and editability require a real definition."
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:208
+#: gui/scene_navigator_definitions.cpp:197
 msgid "Select a definition to manage its members"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:223
+#: gui/scene_navigator_definitions.cpp:212
 msgid "Select Members"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:223
+#: gui/scene_navigator_definitions.cpp:212
 msgid "Replace the scene selection with editable members"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:224
+#: gui/scene_navigator_definitions.cpp:213
 msgid "Assign Scene Selection"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:224
+#: gui/scene_navigator_definitions.cpp:213
 msgid "Select eligible objects in the scene and a destination here"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:272
+#: gui/scene_navigator_definitions.cpp:261
 msgid "Remove or resolve this hang position's extra weight before deleting it."
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:277
+#: gui/scene_navigator_definitions.cpp:266
 msgid "Delete the selected definition?"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:282
+#: gui/scene_navigator_definitions.cpp:271
 msgid "Delete definition"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:287
-#: gui/scene_navigator_definitions.cpp:325
+#: gui/scene_navigator_definitions.cpp:276
+#: gui/scene_navigator_definitions.cpp:314
 msgid "Add definition"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:287
-#: gui/scene_navigator_definitions.cpp:325
+#: gui/scene_navigator_definitions.cpp:276
+#: gui/scene_navigator_definitions.cpp:314
 msgid "Rename definition"
 msgstr ""
 
-#: gui/scene_navigator_definitions.cpp:318
+#: gui/scene_navigator_definitions.cpp:307
 msgid ""
 "Resolve the ambiguous extra weight in Rigging before renaming this hang "
 "position."
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:34 gui/scene_navigator_groups.cpp:143
+#: gui/scene_navigator_groups.cpp:35 gui/scene_navigator_groups.cpp:153
 #: gui/scene_navigator_panel.cpp:35
 msgid "Groups"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:348
+#: gui/scene_navigator_groups.cpp:62 gui/scene_navigator_groups.cpp:393
 msgid "Group Scene Selection"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:52 gui/scene_navigator_groups.cpp:342
-#: gui/scene_navigator_groups.cpp:351 gui/viewport_context_menu.cpp:141
+#: gui/scene_navigator_groups.cpp:62 gui/scene_navigator_groups.cpp:387
+#: gui/scene_navigator_groups.cpp:396 gui/viewport_context_menu.cpp:141
 msgid "Ungroup"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:249
+#: gui/scene_navigator_groups.cpp:294
 msgid "Select a group or member"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:251
+#: gui/scene_navigator_groups.cpp:296
 #, c-format
 msgid "Hidden by %s"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:253
+#: gui/scene_navigator_groups.cpp:298
 #, c-format
 msgid "Locked by %s"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:271 gui/scene_navigator_groups.cpp:349
+#: gui/scene_navigator_groups.cpp:316 gui/scene_navigator_groups.cpp:394
 msgid "Add Scene Selection to Group"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:271
+#: gui/scene_navigator_groups.cpp:316
 msgid "Select a destination group and scene objects on its layer"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:272 gui/scene_navigator_groups.cpp:350
+#: gui/scene_navigator_groups.cpp:317 gui/scene_navigator_groups.cpp:395
 msgid "Remove Scene Selection from Groups"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:272
+#: gui/scene_navigator_groups.cpp:317
 msgid "Keep the selected objects and their world positions"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:274
+#: gui/scene_navigator_groups.cpp:319
 msgid "Select a group"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:275
+#: gui/scene_navigator_groups.cpp:320
 msgid "Select Group"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:275
+#: gui/scene_navigator_groups.cpp:320
 msgid "Select Object"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:275
+#: gui/scene_navigator_groups.cpp:320
 msgid "Replace the scene selection"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:276
+#: gui/scene_navigator_groups.cpp:321
 msgid "Select Direct Members"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:276
+#: gui/scene_navigator_groups.cpp:321
 msgid "Select the immediate children"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:277
+#: gui/scene_navigator_groups.cpp:322
 msgid "Select All Descendant Objects"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:277
+#: gui/scene_navigator_groups.cpp:322
 msgid "Select objects throughout the group hierarchy"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:278
+#: gui/scene_navigator_groups.cpp:323
 msgid "Assign Group Class..."
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:278
+#: gui/scene_navigator_groups.cpp:323
 msgid "A group class affects inherited visibility and edit protection"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:328 gui/scene_navigator_groups.cpp:332
+#: gui/scene_navigator_groups.cpp:373 gui/scene_navigator_groups.cpp:377
 msgid "Rename Group"
 msgstr ""
 
-#: gui/scene_navigator_groups.cpp:342
+#: gui/scene_navigator_groups.cpp:387
 msgid "Ungroup and keep all contents?"
 msgstr ""
 
@@ -6889,7 +6891,7 @@ msgstr ""
 msgid "Loading Perastage..."
 msgstr ""
 
-#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:315
+#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:374
 msgid "Unspecified support function"
 msgstr ""
 

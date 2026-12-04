@@ -18,6 +18,11 @@ inline wxColour MutedAccessColour(const wxColour &foreground, const wxColour &ba
                   blend(foreground.Blue(), background.Blue()));
 }
 
+inline const char *AccessIconName(bool editability, bool enabled) {
+  return editability ? (enabled ? "lock-open" : "lock")
+                     : (enabled ? "eye" : "eye-off");
+}
+
 class AccessToggleRenderer final : public wxDataViewCustomRenderer {
 public:
   AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel)
@@ -50,8 +55,7 @@ public:
     const auto background = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
                                      : view->GetBackgroundColour();
     const auto color = enabled_ ? foreground : MutedAccessColour(foreground, background);
-    const char *icon = editability_ ? (enabled_ ? "lock-open" : "lock")
-                                    : (enabled_ ? "eye" : "eye-off");
+    const char *icon = AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
                             .GetBitmapFor(view);
     if (!bitmap.IsOk())

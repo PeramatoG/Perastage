@@ -61,6 +61,7 @@ public:
 private:
   enum Action { Group, Rename, Add, Remove, Ungroup, Summary, SelectGroup, DirectMembers, AllMembers, AssignClass };
   void Rebuild();
+  void ToggleAccess(bool editability);
   void ShowActions(bool fromButton = false);
   void Run(Action action);
   std::optional<domain::ObjectReference> Selected() const;
@@ -72,6 +73,8 @@ private:
   wxSearchCtrl *search_;
   wxTreeCtrl *tree_;
   wxStaticText *details_;
+  wxBitmapButton *visibility_;
+  wxBitmapButton *editability_;
   ActionBar actions_;
   std::unordered_map<std::string, perastage::query::ObjectDescriptor> objects_;
   std::unordered_map<std::string, perastage::query::GroupDescriptor> groups_;

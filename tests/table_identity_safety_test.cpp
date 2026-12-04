@@ -1,4 +1,5 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "scene_navigator_definition_store.h"
 #include "columnutils.h"
 #include "access_toggle_renderer.h"
 #include "dataview_item_identity.h"
@@ -13,6 +14,8 @@
 
 #include <cassert>
 #include <wx/app.h>
+#include <wx/dcmemory.h>
+#include <wx/image.h>
 #include <wx/frame.h>
 
 namespace {
@@ -370,6 +373,53 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
   table->Destroy();
 }
 
+void CheckDefinitionAccessRendering(wxWindow *parent, perastage::tables::Id id) {
+  using namespace perastage::tables;
+  using gui::organization::DefinitionStore;
+  auto *table = new wxDataViewListCtrl(parent, wxID_ANY);
+  table->SetBackgroundColour(*wxWHITE);
+  table->SetForegroundColour(*wxBLACK);
+  auto *store = new DefinitionStore;
+  table->AssociateModel(store);
+  store->DecRef();
+  gui::scene_tables::AppendColumns(*table, id, gui::scene_tables::Labels(id));
+  table->AppendItem({wxVariant("Real"), wxVariant("0"), wxVariant("uuid"),
+                     wxVariant(true), wxVariant(true)}, DefinitionStore::RowData(0, true));
+  table->AppendItem({wxVariant("Synthetic"), wxVariant("0"), wxVariant(""),
+                     wxVariant(false), wxVariant(false)}, DefinitionStore::RowData(1, false));
+  const auto real = table->RowToItem(0);
+  const auto synthetic = table->RowToItem(1);
+  using Field = OrganizationTableColumns::Column;
+  for (const auto field : {Field::Visible, Field::Editable}) {
+    const auto modelColumn = static_cast<unsigned>(field);
+    auto *column = ColumnUtils::FindModelColumn(*table, modelColumn);
+    assert(column && !column->IsHidden());
+    auto *renderer = dynamic_cast<gui::AccessToggleRenderer *>(column->GetRenderer());
+    assert(renderer && !renderer->PrepareForItem(store, synthetic, modelColumn));
+    assert(!renderer->ActivateCell({}, store, synthetic, modelColumn, nullptr));
+    const auto paint = [&] {
+      assert(renderer->PrepareForItem(store, real, modelColumn));
+      const wxSize size(24, 24);
+      wxBitmap bitmap(size);
+      wxMemoryDC dc(bitmap);
+      dc.SetBackground(*wxWHITE_BRUSH);
+      dc.Clear();
+      assert(renderer->Render(wxRect(size), &dc, 0));
+      dc.SelectObject(wxNullBitmap);
+      const auto image = bitmap.ConvertToImage();
+      assert(image.IsOk());
+      const auto *pixels = image.GetData();
+      const auto length = 3 * size.x * size.y;
+      assert(std::any_of(pixels, pixels + length, [](unsigned char channel) { return channel < 224; }));
+      return std::vector<unsigned char>(pixels, pixels + length);
+    };
+    const auto enabled = paint();
+    table->SetToggleValue(false, 0, modelColumn);
+    assert(paint() != enabled);
+  }
+  table->Destroy();
+}
+
 int main(int argc, char **argv) {
   if (!wxEntryStart(argc, argv) || !wxTheApp->CallOnInit())
     return 77;
@@ -381,6 +431,8 @@ int main(int argc, char **argv) {
   CheckTransforms(frame);
   CheckSchemaColumns(frame);
   using perastage::tables::Id;
+  CheckDefinitionAccessRendering(frame, Id::Classes);
+  CheckDefinitionAccessRendering(frame, Id::Positions);
   for (const auto &schema : perastage::tables::Registry())
     CheckNativePresentation(frame, schema.id, 100);
   CheckNativePresentation(frame, Id::Fixtures, 1000);
