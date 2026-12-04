@@ -1,4 +1,5 @@
 // Native smoke against the built application objects; see run_viewport_regression_smoke.py.
+#include "access_toggle_renderer.h"
 #include <GL/glew.h>
 #include <nanovg.h>
 #define NANOVG_GL2
@@ -255,6 +256,20 @@ void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
   Require(summaryTable && summaryTable->GetItemCount() > 0 &&
               scene.fixtures.contains(fixtureUuid) && !scene.fixtures.contains(fixture.uuid),
           "Reloading inactive Supports replaced the active fixture Summary");
+  const auto type = scene.fixtures.at(fixtureUuid).typeName;
+  const auto hiddenBefore = cfg.GetHiddenFixtureTypes();
+  auto *visible = summaryTable->GetColumn(0);
+  auto *toggle = dynamic_cast<gui::AccessToggleRenderer *>(visible->GetRenderer());
+  Require(toggle != nullptr, "Summary does not use the shared visibility icon");
+  const auto item = summaryTable->RowToItem(0);
+  Require(toggle->ActivateCell({}, summaryTable->GetModel(), item, visible->GetModelColumn(), nullptr),
+          "Summary visibility icon activation was not handled");
+  Require(cfg.GetHiddenFixtureTypes().contains(type) != hiddenBefore.contains(type),
+          "Summary visibility icon did not toggle the fixture type");
+  Require(toggle->ActivateCell({}, summaryTable->GetModel(), item, visible->GetModelColumn(), nullptr),
+          "Summary visibility icon could not be toggled again");
+  Require(cfg.GetHiddenFixtureTypes() == hiddenBefore,
+          "Summary visibility icon did not restore the fixture type filter");
 }
 
 void CheckSupportTableAndSummary(ConfigManager &cfg) {

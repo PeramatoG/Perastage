@@ -294,6 +294,25 @@ void DefinitionTab::Run(Action action) {
   auto extras = RiggingExtraWeightSettings::ParseEntries(config_.GetValue(RiggingExtraWeightSettings::ConfigKey()));
   std::optional<std::string> updatedExtras;
   if (kind_ == OrganizationKind::Position && action == Rename) {
+    const auto &scene = config_.GetScene();
+    const auto current = scene.positions.find(ref.uuid);
+    if (current == scene.positions.end() || current->second == name)
+      return;
+    const PositionIndex positions(scene);
+    using perastage::scene_identity::ObjectKind;
+    std::vector<ObjectReference> affected;
+    const auto collect = [&](const auto &objects, ObjectKind kind) {
+      for (const auto &[uuid, object] : objects)
+        if (object.position == ref.uuid ||
+            (positions.HasLabelOnly(object.position, object.positionName) &&
+             object.positionName == current->second))
+          affected.push_back({kind, uuid});
+    };
+    collect(scene.fixtures, ObjectKind::Fixture);
+    collect(scene.trusses, ObjectKind::Truss);
+    collect(scene.supports, ObjectKind::Support);
+    if (!CheckTargetsEditable(*this, config_, affected, false))
+      return;
     const auto resolved = RiggingExtraWeightSettings::ResolveEntries(config_.GetScene(), extras);
     if (resolved.blocked.contains({PositionState::Resolved, ref.uuid})) {
       wxMessageBox(_("Resolve the ambiguous extra weight in Rigging before renaming this hang position."),

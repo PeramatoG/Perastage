@@ -42,6 +42,8 @@ Utilisez l’œil de la colonne **Visible** pour afficher ou masquer un calque. 
 
 Les onglets Calques, Classes et Positions proposent les commandes **Visible** et **Modifiable** pour les définitions réelles. Dans Groupes, le menu **Actions** permet d’afficher, de masquer, de verrouiller ou de déverrouiller le groupe sélectionné. Les détails sous l’arbre indiquent la source des restrictions héritées. Le menu permet aussi d’agir sur tout l’onglet ou toute la scène. Afficher toute la scène efface le filtre des types de projecteurs du résumé. Déverrouiller la scène conserve sa visibilité. Les filtres des vues interactives sont indépendants de ceux des mises en page.
 
+Visible et Modifiable sont les deux premières colonnes par défaut dans Calques, Classes et Positions. L’œil dans **Résumé – Projecteurs** contrôle la visibilité par type. Les objets visibles verrouillés restent sélectionnables et consultables. Leur outil de déplacement est masqué et leurs coordonnées sont en lecture seule dans Position Tool.
+
 ## Naviguer et vérifier
 
 En 3D, glissez pour orbiter, Maj-glissez ou glissez avec le bouton central pour déplacer la caméra, et utilisez la molette pour zoomer. Le clic droit puis **Render style** change la présentation, notamment les couleurs par type, calque ou univers.

@@ -143,7 +143,8 @@ void PositionToolPanel::RefreshValues() {
     displayedUnits_ = DistanceUnits(config_);
   const auto units = displayedUnits_;
   const bool empty = snapshot.targets.empty();
-  if (empty) modified_.fill(false);
+  const bool editable = config_.CanTransformSceneTargets(snapshot.targets, false);
+  if (!editable) modified_.fill(false);
   status_->SetLabel(empty ? _("No selection")
                     : snapshot.targets.size() > 1 ? _("Multiple objects selected")
                     : snapshot.targets.front().type == MvrNodeType::GroupObject
@@ -152,14 +153,16 @@ void PositionToolPanel::RefreshValues() {
   for (int axis = 0; axis < 3; ++axis) {
     auto *field = fields_[axis];
     field->Enable(!empty);
-    steppers_[axis]->Enable(!empty);
+    field->SetEditable(editable);
+    steppers_[axis]->Enable(editable);
     if (!modified_[axis]) {
       const wxString value = snapshot.commonMm[axis]
           ? wxString::FromUTF8(position_selection::FormatCoordinate(
                 *snapshot.commonMm[axis], units)) : wxString{};
       if (field->GetValue() != value) field->ChangeValue(value);
       field->SetToolTip(empty ? _("Select an object to edit its world position.")
-                             : _("Absolute world coordinate. An empty field means mixed values."));
+                        : !editable ? _("The selection contains protected scene elements.")
+                        : _("Absolute world coordinate. An empty field means mixed values."));
     }
   }
   Layout();

@@ -1603,10 +1603,26 @@ Viewer2DPanel::ComputeSelectionDragCenterMeters() const {
   return center;
 }
 
+bool Viewer2DPanel::CanMoveSelection(
+    const viewer2d::interaction::SelectionBuckets &selection) const {
+  const auto &cfg = ConfigManager::Get();
+  if (!cfg.HasSceneAccessFilters())
+    return true;
+  if (!m_activeTransformTargets.empty() && m_activeTransformRevision == cfg.GetRenderRevision())
+    return cfg.CanTransformSceneTargets(m_activeTransformTargets, true);
+  const auto policy = m_placementSession.IsBatchPlacement()
+      ? scene_grouping::InteractiveTransformPolicy{false, false, false, false}
+      : selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
+  return cfg.CanTransformSceneTargets(scene_grouping::BuildInteractiveTransformTargets(
+      cfg.GetScene(), {selection.fixtures, selection.trusses, selection.supports,
+                       selection.sceneObjects, {}}, policy), true);
+}
+
 // Draws a position gizmo at the active 2D selection drag center.
 void Viewer2DPanel::DrawSelectionDragGizmo(int width, int height) {
   if (m_interaction.mode != DragMode::Selection ||
-      m_interaction.activeUuids.empty() || width <= 0 || height <= 0)
+      m_interaction.activeUuids.empty() || width <= 0 || height <= 0 ||
+      !CanMoveSelection(m_interaction.selection))
     return;
 
   const auto centerWorld = ComputeSelectionDragCenterMeters();
@@ -1825,15 +1841,8 @@ bool Viewer2DPanel::ApplySelectionDelta(
         .sceneObjects = m_interaction.selection.sceneObjects};
     return scene_grouping::BuildInteractiveTransformTargets(cfg.GetScene(), selection, policy);
   };
-  if (cfg.HasSceneAccessFilters()) {
-    const auto &access = cfg.GetSceneAccessIndex();
-    const bool cached = m_activeTransformRevision == cfg.GetRenderRevision() &&
-                        !m_activeTransformTargets.empty();
-    if (access.HasRestrictions() &&
-        (cached ? access.ValidateTransform(m_activeTransformTargets, true)
-                : access.ValidateTransform(resolveTargets(), true)))
-      return false;
-  }
+  if (!CanMoveSelection(m_interaction.selection))
+    return false;
   if (hasTranslation && !m_interaction.selectionUndoPushed) {
     cfg.PushUndoState("move selection");
     m_interaction.MarkUndoPushed();
@@ -1997,6 +2006,8 @@ void Viewer2DPanel::CancelClipboardPlacement() {
 
 // Commits the current element and creates the next pointer-driven copy.
 void Viewer2DPanel::ConfirmContinuousPlacement() {
+  if (!CanMoveSelection(m_interaction.selection))
+    return;
   if (m_placementSession.IsBatchPlacement()) {
     const auto callback = m_clipboardBatchConfirm;
     EndContinuousPlacementState();
@@ -3070,8 +3081,8 @@ void Viewer2DPanel::OnMouseDown(wxMouseEvent &event) {
                                                                        kind) &&
         drag.valid) {
       ApplyHoverUuid(uuid, true);
-      m_interaction.BeginSelectionDrag(drag.target, drag.activeUuids,
-                                       drag.selection);
+      if (CanMoveSelection(drag.selection))
+        m_interaction.BeginSelectionDrag(drag.target, drag.activeUuids, drag.selection);
     }
   }
 }

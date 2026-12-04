@@ -19,6 +19,7 @@
 
 #include <array>
 #include <memory>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -95,6 +96,8 @@ public:
     std::size_t GetSceneEpoch() const { return sceneEpoch; }
     size_t GetRenderRevision() const { return projectSession.GetRenderRevision(); }
     std::size_t GetSceneAccessRevision() const { return accessRevision; }
+    bool CanTransformSceneTargets(
+        std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const;
     bool HasSceneAccessFilters() const;
     perastage::scene_access::Flags GetSceneAccessFlags() const;
     const perastage::scene_access::Index &GetSceneAccessIndex() const;

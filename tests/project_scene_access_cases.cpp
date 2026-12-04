@@ -33,6 +33,9 @@ int RunProjectSceneAccessCases() {
   cfg.MarkDirty();
   cfg.MarkSaved();
   cfg.SetSelectedFixtures({fixtureUuid});
+  const scene_grouping::SceneTransformTarget dragTarget{MvrNodeType::Fixture, fixtureUuid};
+  const auto drag = std::span(&dragTarget, 1);
+  assert(cfg.CanTransformSceneTargets(drag, true));
 
   const auto initialRevision = cfg.GetRenderRevision();
   std::size_t notices = 0;
@@ -43,6 +46,8 @@ int RunProjectSceneAccessCases() {
   assert(cfg.SetSceneAccess(target, access::Action::Hide) == access::ChangeResult::Changed);
   assert(cfg.IsDirty() && cfg.GetRenderRevision() == initialRevision && notices == 1);
   assert(cfg.GetSelectedFixtures().empty());
+  assert(!cfg.CanTransformSceneTargets(drag, true));
+  assert(cfg.CanTransformSceneTargets(drag, false));
   auto hidden = cfg.GetSceneVisibility();
   assert(hidden && hidden->Contains(MvrNodeType::Fixture, fixtureUuid));
   assert(cfg.GetSceneVisibility() == hidden);
@@ -55,6 +60,15 @@ int RunProjectSceneAccessCases() {
   assert(cfg.SetSceneAccess(target, access::Action::Lock) == access::ChangeResult::Changed);
   assert(cfg.GetSceneAccessFlags().locked.contains(target));
   assert(cfg.GetSceneVisibility() == hidden);
+  assert(cfg.SetSceneAccess(target, access::Action::Show) == access::ChangeResult::Changed);
+  cfg.SetSelectedFixtures({fixtureUuid});
+  assert(!cfg.CanTransformSceneTargets(drag, true));
+  assert(!cfg.CanTransformSceneTargets(drag, false));
+  assert(cfg.GetSelectedFixtures() == std::vector<std::string>{fixtureUuid});
+  assert(cfg.SetSceneAccess(target, access::Action::Unlock) == access::ChangeResult::Changed);
+  assert(cfg.CanTransformSceneTargets(drag, true));
+  assert(!cfg.Undo().empty() && !cfg.CanTransformSceneTargets(drag, true));
+  assert(!cfg.Undo().empty() && cfg.GetHiddenLayers().contains(layer));
 
   assert(cfg.SaveProject(PathUtils::PathToUtf8(path)));
   assert(tests::zip::ReadEntry(path, "scene.mvr", nullptr));

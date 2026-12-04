@@ -17,6 +17,17 @@ access::DecodedMetadata ReadFlags(const ConfigManager &config) {
 }
 } // namespace
 
+bool ConfigManager::CanTransformSceneTargets(
+    std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const {
+  if (targets.empty())
+    return false;
+  if (!HasSceneAccessFilters())
+    return true;
+  const auto &index = GetSceneAccessIndex();
+  const bool restricted = viewportGesture ? index.HasRestrictions() : index.HasLocks();
+  return !restricted || !index.ValidateTransform(targets, viewportGesture);
+}
+
 bool ConfigManager::HasSceneAccessFilters() const {
   return layerVisibilityState.HasHiddenLayers() || HasKey(access::kProjectAccessKey);
 }

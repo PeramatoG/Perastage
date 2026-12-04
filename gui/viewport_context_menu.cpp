@@ -256,7 +256,8 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
   }
   const auto editableCount = effective.fixtures.size() + effective.trusses.size() +
       effective.supports.size() + effective.sceneObjects.size();
-  c.positionTool = true;
+  c.positionTool = config.CanTransformSceneTargets(scene_grouping::BuildInteractiveTransformTargets(
+      scene, effective, selection_movement_settings::LoadInteractiveTransformPolicy(config)), true);
   c.duplicate = editableCount > 0;
   c.group = editableCount >= 2;
   c.remove = editableCount > 0;

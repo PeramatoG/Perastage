@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 00:11+0100\n"
+"POT-Creation-Date: 2026-12-04 08:19+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -93,7 +93,7 @@ msgstr "Scheinwerfer-ID"
 
 #: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:101
 #: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
-#: core/tables/table_schema.cpp:212 core/tables/table_schema.cpp:224
+#: core/tables/table_schema.cpp:216 core/tables/table_schema.cpp:228
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
 #: gui/hang_position_dialog.cpp:251
 #: gui/inspection/inspector_workspace_panel.cpp:482
@@ -106,8 +106,8 @@ msgstr "Name"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
-#: gui/scene_navigator_actions.cpp:144 gui/summarypanel.cpp:278
-#: gui/summarypanel.cpp:287 mvr/mvrimporter.cpp:316
+#: gui/scene_navigator_actions.cpp:144 gui/summarypanel.cpp:282
+#: gui/summarypanel.cpp:291 mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "Typ"
 
@@ -266,15 +266,15 @@ msgstr "Kettenlänge"
 msgid "Capacity"
 msgstr "Tragfähigkeit"
 
-#: core/tables/table_schema.cpp:199 core/tables/table_schema.cpp:218
-#: core/tables/table_schema.cpp:230 gui/scene_table_columns.cpp:58
-#: gui/summarypanel.cpp:274 gui/summarypanel.cpp:334
+#: core/tables/table_schema.cpp:199 core/tables/table_schema.cpp:212
+#: core/tables/table_schema.cpp:224 gui/scene_table_columns.cpp:58
+#: gui/summarypanel.cpp:277 gui/summarypanel.cpp:337
 #: tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr "Sichtbar"
 
-#: core/tables/table_schema.cpp:201 core/tables/table_schema.cpp:220
-#: core/tables/table_schema.cpp:232 gui/scene_table_columns.cpp:58
+#: core/tables/table_schema.cpp:201 core/tables/table_schema.cpp:214
+#: core/tables/table_schema.cpp:226 gui/scene_table_columns.cpp:58
 msgid "Editable"
 msgstr "Bearbeitbar"
 
@@ -282,38 +282,38 @@ msgstr "Bearbeitbar"
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
-#: gui/summarypanel.cpp:282 gui/summarypanel.cpp:336
+#: gui/summarypanel.cpp:286 gui/summarypanel.cpp:339
 #: viewer2d/viewer2drenderpanel.cpp:217
 msgid "Color"
 msgstr "Farbe"
 
-#: core/tables/table_schema.cpp:214 core/tables/table_schema.cpp:226
+#: core/tables/table_schema.cpp:218 core/tables/table_schema.cpp:230
 #: gui/scene_navigator_actions.cpp:128
 msgid "Members"
 msgstr "Mitglieder"
 
-#: core/tables/table_schema.cpp:216 core/tables/table_schema.cpp:228
+#: core/tables/table_schema.cpp:220 core/tables/table_schema.cpp:232
 #: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:145
 msgid "UUID"
 msgstr "UUID"
 
 #: core/tables/table_schema.cpp:241 gui/dictionaryeditdialog.cpp:599
 #: gui/mainwindow_menu_builders.cpp:81 gui/riggingpanel.cpp:190
-#: gui/summarypanel.cpp:161
+#: gui/summarypanel.cpp:163
 msgid "Fixtures"
 msgstr "Scheinwerfer"
 
 #: core/tables/table_schema.cpp:242 gui/dictionaryeditdialog.cpp:600
-#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:194
+#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:196
 msgid "Trusses"
 msgstr "Traversen"
 
 #: core/tables/table_schema.cpp:243 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:204 tests/viewport_regression_smoke.cpp:278
+#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:293
 msgid "Supports"
 msgstr "Aufhängungen"
 
-#: core/tables/table_schema.cpp:244 gui/summarypanel.cpp:217
+#: core/tables/table_schema.cpp:244 gui/summarypanel.cpp:219
 msgid "Objects"
 msgstr "Objekte"
 
@@ -326,7 +326,7 @@ msgid "Classes"
 msgstr "Klassen"
 
 #: core/tables/table_schema.cpp:247 gui/scene_navigator_definitions.cpp:273
-#: gui/scene_navigator_definitions.cpp:300 gui/scene_navigator_panel.cpp:37
+#: gui/scene_navigator_definitions.cpp:319 gui/scene_navigator_panel.cpp:37
 msgid "Hang Positions"
 msgstr "Hängepositionen"
 
@@ -1486,8 +1486,9 @@ msgid "Placement"
 msgstr "Platzierung"
 
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
-#: gui/hang_position_dialog.cpp:163 gui/scene_navigator_actions.cpp:87
-#: gui/scene_navigator_actions.cpp:106 gui/viewport_scene_editing.cpp:51
+#: gui/hang_position_dialog.cpp:163 gui/positiontoolpanel.cpp:164
+#: gui/scene_navigator_actions.cpp:87 gui/scene_navigator_actions.cpp:106
+#: gui/viewport_scene_editing.cpp:51
 msgid "The selection contains protected scene elements."
 msgstr "Die Auswahl enthält geschützte Szenenelemente."
 
@@ -2549,7 +2550,9 @@ msgstr "Lasten der Kettenzüge neu berechnen"
 msgid ""
 "Automatic loads were left unchanged because the calculation includes "
 "protected hoists."
-msgstr "Die automatischen Lasten bleiben erhalten, da die Berechnung geschützte Hebezeuge umfasst."
+msgstr ""
+"Die automatischen Lasten bleiben erhalten, da die Berechnung geschützte "
+"Hebezeuge umfasst."
 
 #: gui/hoist_load_recalculation_prompt.cpp:120
 msgid "Hoist load warning"
@@ -2797,7 +2800,7 @@ msgstr "Quelle: keine"
 
 #: gui/inspection/inspector_workspace_panel.cpp:527
 #: gui/mainwindow_layout.cpp:428 gui/mainwindow_menu_builders.cpp:87
-#: gui/summarypanel.cpp:118
+#: gui/summarypanel.cpp:120
 msgid "Summary"
 msgstr "Übersicht"
 
@@ -4937,7 +4940,7 @@ msgid "Layout Mode View"
 msgstr "Layoutmodus-Ansicht"
 
 #: gui/mainwindow_menu_builders.cpp:79 gui/mainwindow_position_tool.cpp:20
-#: gui/positiontoolpanel.cpp:227 gui/viewport_context_menu.cpp:139
+#: gui/positiontoolpanel.cpp:230 gui/viewport_context_menu.cpp:139
 msgid "Position Tool"
 msgstr "Positionswerkzeug"
 
@@ -5972,7 +5975,7 @@ msgid "Show patch diagnostics (%d)"
 msgstr "Patch-Diagnosen anzeigen (%d)"
 
 #
-#: gui/positiontoolpanel.cpp:42 gui/positiontoolpanel.cpp:147
+#: gui/positiontoolpanel.cpp:42 gui/positiontoolpanel.cpp:148
 msgid "No selection"
 msgstr "Keine Auswahl"
 
@@ -5988,36 +5991,36 @@ msgstr "Y:"
 msgid "Z:"
 msgstr "Z:"
 
-#: gui/positiontoolpanel.cpp:148
+#: gui/positiontoolpanel.cpp:149
 msgid "Multiple objects selected"
 msgstr "Mehrere Objekte ausgewählt"
 
-#: gui/positiontoolpanel.cpp:150
+#: gui/positiontoolpanel.cpp:151
 msgid "Group selected"
 msgstr "Gruppe ausgewählt"
 
-#: gui/positiontoolpanel.cpp:150
+#: gui/positiontoolpanel.cpp:151
 msgid "Object selected"
 msgstr "Objekt ausgewählt"
 
-#: gui/positiontoolpanel.cpp:161
+#: gui/positiontoolpanel.cpp:163
 msgid "Select an object to edit its world position."
 msgstr "Wählen Sie ein Objekt aus, um seine Weltposition zu bearbeiten."
 
-#: gui/positiontoolpanel.cpp:162
+#: gui/positiontoolpanel.cpp:165
 msgid "Absolute world coordinate. An empty field means mixed values."
 msgstr ""
 "Absolute Weltkoordinate. Ein leeres Feld bedeutet unterschiedliche Werte."
 
-#: gui/positiontoolpanel.cpp:194 gui/positiontoolpanel.cpp:195
+#: gui/positiontoolpanel.cpp:197 gui/positiontoolpanel.cpp:198
 msgid "Enter a valid distance."
 msgstr "Geben Sie eine gültige Entfernung ein."
 
-#: gui/positiontoolpanel.cpp:208
+#: gui/positiontoolpanel.cpp:211
 msgid "Position could not be updated."
 msgstr "Die Position konnte nicht aktualisiert werden."
 
-#: gui/positiontoolpanel.cpp:226
+#: gui/positiontoolpanel.cpp:229
 msgid "Select a group to position."
 msgstr "Wählen Sie eine Gruppe zum Positionieren aus."
 
@@ -7080,16 +7083,16 @@ msgid "Delete definition"
 msgstr "Definition löschen"
 
 #: gui/scene_navigator_definitions.cpp:287
-#: gui/scene_navigator_definitions.cpp:306
+#: gui/scene_navigator_definitions.cpp:325
 msgid "Add definition"
 msgstr "Definition hinzufügen"
 
 #: gui/scene_navigator_definitions.cpp:287
-#: gui/scene_navigator_definitions.cpp:306
+#: gui/scene_navigator_definitions.cpp:325
 msgid "Rename definition"
 msgstr "Definition umbenennen"
 
-#: gui/scene_navigator_definitions.cpp:299
+#: gui/scene_navigator_definitions.cpp:318
 msgid ""
 "Resolve the ambiguous extra weight in Rigging before renaming this hang "
 "position."
@@ -7179,7 +7182,9 @@ msgstr "Gruppenklasse zuweisen..."
 
 #: gui/scene_navigator_groups.cpp:278
 msgid "A group class affects inherited visibility and edit protection"
-msgstr "Die Gruppenklasse beeinflusst die vererbte Sichtbarkeit und den Bearbeitungsschutz"
+msgstr ""
+"Die Gruppenklasse beeinflusst die vererbte Sichtbarkeit und den "
+"Bearbeitungsschutz"
 
 #: gui/scene_navigator_groups.cpp:328 gui/scene_navigator_groups.cpp:332
 msgid "Rename Group"
@@ -7281,7 +7286,7 @@ msgstr "Zylinder bearbeiten"
 msgid "Locked"
 msgstr "Gesperrt"
 
-#: gui/scene_table_columns.cpp:59
+#: gui/scene_table_columns.cpp:59 gui/summarypanel.cpp:277
 msgid "Hidden"
 msgstr "Ausgeblendet"
 
@@ -7334,12 +7339,12 @@ msgstr "Scheinwerfersymbole werden vorbereitet: %s - %s - %zu ausstehend"
 msgid "Loading Perastage..."
 msgstr "Perastage wird geladen…"
 
-#: gui/summarypanel.cpp:213 tests/viewport_regression_smoke.cpp:300
+#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:315
 msgid "Unspecified support function"
 msgstr "Funktion der Aufhängung nicht angegeben"
 
-#: gui/summarypanel.cpp:276 gui/summarypanel.cpp:285 gui/summarypanel.cpp:335
-#: gui/summarypanel.cpp:365 tests/localization_catalog_integration_test.cpp:194
+#: gui/summarypanel.cpp:280 gui/summarypanel.cpp:289 gui/summarypanel.cpp:338
+#: gui/summarypanel.cpp:368 tests/localization_catalog_integration_test.cpp:194
 msgid "Count"
 msgstr "Anzahl"
 
@@ -7697,7 +7702,7 @@ msgstr "Nach Position auswählen"
 msgid "Render style"
 msgstr "Darstellungsstil"
 
-#: gui/viewport_context_menu.cpp:272
+#: gui/viewport_context_menu.cpp:273
 msgid "Export image..."
 msgstr "Bild exportieren…"
 
@@ -7783,11 +7788,11 @@ msgstr "Gewicht (kg)"
 msgid "Hoist ID"
 msgstr "Kettenzug-ID"
 
-#: viewer2d/viewer2dpanel.cpp:3301
+#: viewer2d/viewer2dpanel.cpp:3312
 msgid "Gap measure: "
 msgstr "Abstandsmessung: "
 
-#: viewer2d/viewer2dpanel.cpp:3302
+#: viewer2d/viewer2dpanel.cpp:3313
 msgid "Measure: "
 msgstr "Messung: "
 

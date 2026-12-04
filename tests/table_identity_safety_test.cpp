@@ -291,6 +291,14 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
   }
 
   const auto defaults = NormalizeLayout(schema, {});
+  if (schema.row == Row::Layer || schema.row == Row::Class || schema.row == Row::Position) {
+    assert(defaults.at(0).id.ends_with(".visible") && defaults.at(0).visible);
+    assert(defaults.at(1).id.ends_with(".editable") && defaults.at(1).visible);
+    assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[0].id)->modelIndex) ==
+           table->GetColumn(0));
+    assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[1].id)->modelIndex) ==
+           table->GetColumn(1));
+  }
   auto working = defaults;
   if (schema.row == Row::Layer) {
     const auto name = std::ranges::find(working, "layer.name", &ColumnSetting::id);

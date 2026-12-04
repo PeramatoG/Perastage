@@ -40,6 +40,8 @@ Usa el ojo de **Visible** para mostrar u ocultar una capa. Usa el candado de **E
 
 Capas, Clases y Posiciones muestran controles separados de **Visible** y **Editable** en las definiciones reales. En Grupos, abre **Acciones** para mostrar, ocultar, bloquear o desbloquear el grupo seleccionado. El detalle bajo el árbol indica el origen de las restricciones heredadas. Desde **Acciones** también puedes actuar sobre todas las definiciones de la pestaña o toda la escena. Mostrar toda la escena borra el filtro de tipos de luminaria del Resumen. Desbloquear la escena conserva la visibilidad. Los filtros de los visores interactivos son independientes de la visibilidad configurada en un Layout.
 
+Visible y Editable son las dos primeras columnas por defecto en Capas, Clases y Posiciones. El ojo de **Resumen – Luminarias** controla la visibilidad por tipo. Los objetos visibles bloqueados se pueden seleccionar e inspeccionar. Sus controles de movimiento quedan ocultos y Position Tool muestra sus coordenadas en modo de solo lectura.
+
 ## Navegar y revisar
 
 En 3D, arrastra para orbitar, usa Shift y arrastre o el botón central para desplazar, y la rueda para acercar o alejar. Haz clic derecho y elige **Render style** para cambiar la presentación, incluido el color por tipo, capa o universo.

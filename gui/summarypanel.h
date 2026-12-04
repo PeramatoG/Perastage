@@ -74,7 +74,7 @@ private:
     void ApplyInitialColumnWidths();
     void RecreateTableControl();
     void RefreshVisibleViewers() const;
-    void OnItemValueChanged(wxDataViewEvent& event);
+    void OnVisibilityToggle(wxDataViewEvent& event);
     void OnItemActivated(wxDataViewEvent& event);
     void OnMouseMove(wxMouseEvent& event);
     void OnMouseLeave(wxMouseEvent& event);

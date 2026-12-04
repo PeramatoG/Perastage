@@ -39,6 +39,8 @@ Use the eye in **Visible** to show or hide a layer. Use the padlock in **Editabl
 
 Layers, Classes and Positions show separate **Visible** and **Editable** controls on real definitions. In Groups, use **Actions** to show, hide, lock or unlock the selected group. The details below the tree identify the scope responsible for inherited restrictions. The Actions menu on each tab also applies changes to the whole dimension or the entire scene. Showing the scene clears the Summary fixture-type filter. Unlocking the scene leaves visibility unchanged. Interactive viewport filters are separate from visibility authored in a Layout.
 
+Visible and Editable are the first two columns by default in Layers, Classes and Positions. The eye in **Summary – Fixtures** controls fixture-type visibility. Visible locked objects can still be selected and inspected. They have no movement gizmo, and Position Tool shows their coordinates as read-only.
+
 ## Navigate and review
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.

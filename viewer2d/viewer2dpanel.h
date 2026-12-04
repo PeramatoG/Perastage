@@ -307,6 +307,7 @@ private:
   void NotifyHighlightedWorldPosition(
       const std::optional<std::array<float, 3>> &positionMeters);
   void ClearCursorWorldPosition();
+  bool CanMoveSelection(const viewer2d::interaction::SelectionBuckets &selection) const;
   bool ApplySelectionDelta(const std::array<float, 3> &deltaMeters, bool realign = false);
   std::optional<magnet_snap::SnapSource> BuildActiveMagnetSource() const;
   magnet_snap::SnapSettings BuildActiveMagnetSettings() const;
