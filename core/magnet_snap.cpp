@@ -995,6 +995,12 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
   return best;
 }
 
+scene_grouping::SceneTransformTarget ResolveSnapTransformTarget(
+    const MvrScene &scene, const SnapResult &result,
+    const scene_grouping::InteractiveTransformPolicy &policy) {
+  return SnapTransformTarget(scene, result, policy);
+}
+
 // Applies a translation-only snap result through scene_grouping transform
 // helpers.
 bool ApplySnapTransform(
@@ -1010,30 +1016,42 @@ bool ApplySnapTransform(
   return true;
 }
 
+bool CanCommitSnap(const MvrScene &scene, const SnapResult &result,
+                   const std::function<bool(MvrNodeType, const std::string &)> &canAttach) {
+  if (!result.snapped)
+    return false;
+  if (!canAttach)
+    return true;
+  const auto source = TargetFor(result.sourceType, result.sourceUuid);
+  const auto target = TargetFor(result.targetType, result.targetUuid);
+  if (!canAttach(source.type, source.uuid) || !canAttach(target.type, target.uuid))
+    return false;
+  const auto canGroup = [&](const auto &objects, const std::string &uuid) {
+    const auto it = objects.find(uuid);
+    if (it == objects.end())
+      return false;
+    const auto &parent = it->second.parentGroupUuid;
+    return !result.needsGrouping || parent.empty() || canAttach(MvrNodeType::GroupObject, parent);
+  };
+  const auto checkNode = [&](const auto &node) {
+    switch (node.type) {
+    case MvrNodeType::Fixture: return canGroup(scene.fixtures, node.uuid);
+    case MvrNodeType::Truss: return canGroup(scene.trusses, node.uuid);
+    case MvrNodeType::SceneObject: return canGroup(scene.sceneObjects, node.uuid);
+    case MvrNodeType::GroupObject: return canGroup(scene.groupObjects, node.uuid);
+    case MvrNodeType::Support: return false;
+    }
+    return false;
+  };
+  return checkNode(source) && checkNode(target);
+}
+
 // Creates or extends official MVR GroupObjects after a committed snap.
 bool ApplyCommittedSnapGrouping(
     MvrScene &scene, const SnapResult &result,
     const std::function<bool(MvrNodeType, const std::string &)> &canAttach) {
-  if (!result.needsGrouping)
+  if (!result.needsGrouping || !CanCommitSnap(scene, result, canAttach))
     return false;
-  if (canAttach) {
-    const auto allowed = [&](ObjectType type, const std::string &uuid) {
-      switch (type) {
-      case ObjectType::Fixture: return canAttach(MvrNodeType::Fixture, uuid);
-      case ObjectType::Truss: return canAttach(MvrNodeType::Truss, uuid);
-      case ObjectType::TrussGroup: return canAttach(MvrNodeType::GroupObject, uuid);
-      case ObjectType::SceneObject: return canAttach(MvrNodeType::SceneObject, uuid);
-      }
-      return false;
-    };
-    if (!allowed(result.sourceType, result.sourceUuid) ||
-        !allowed(result.targetType, result.targetUuid))
-      return false;
-    if (const auto truss = scene.trusses.find(result.targetUuid);
-        truss != scene.trusses.end() && !truss->second.parentGroupUuid.empty() &&
-        !canAttach(MvrNodeType::GroupObject, truss->second.parentGroupUuid))
-      return false;
-  }
   if (result.kind == SnapKind::TrussToTruss) {
     if (result.targetType == ObjectType::TrussGroup &&
         result.sourceType == ObjectType::Truss) {
@@ -1087,16 +1105,16 @@ bool ApplyCommittedSnapGrouping(
   return false;
 }
 
+std::optional<scene_grouping::SceneTransformTarget> SnapDetachTarget(const SnapResult &result) {
+  if (result.sourceType == ObjectType::Fixture || result.sourceType == ObjectType::Truss)
+    return TargetFor(result.sourceType, result.sourceUuid);
+  return std::nullopt;
+}
+
 // Removes the snapped source from its direct GroupObject when it is detached.
 bool DetachSnapSourceFromGroup(MvrScene &scene, const SnapResult &result) {
-  scene_grouping::ObjectSelection selection;
-  if (result.sourceType == ObjectType::Truss)
-    selection.trusses = {result.sourceUuid};
-  else if (result.sourceType == ObjectType::Fixture)
-    selection.fixtures = {result.sourceUuid};
-  else
-    return false;
-  return scene_grouping::RemoveSelectionFromGroup(scene, selection).changed;
+  const auto target = SnapDetachTarget(result);
+  return target && scene_grouping::DetachChildFromGroup(scene, *target);
 }
 
 } // namespace magnet_snap

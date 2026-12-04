@@ -317,7 +317,6 @@ void MainWindow::ProcessDeferredStartupOpenPath() {
 
 // Save the current project to its existing path or route to Save As when no path exists.
 void MainWindow::OnSave(wxCommandEvent &event) {
-  CancelActiveSceneClipboardPlacement();
   diagnostics::DiagnosticLogger::Info("Project save requested.");
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   if (currentProjectPath.empty() || cfg.IsOpenedRecoveryProject()) {
@@ -326,6 +325,7 @@ void MainWindow::OnSave(wxCommandEvent &event) {
   }
 
   const auto result = project_save_ui::Run(*this, [&] {
+    cfg.CancelScenePreview();
     // Sync table edits inside the scope; exceptions also restore enabled windows.
     SyncSceneData();
     SaveUserConfigWithViewport2DState();
@@ -366,7 +366,6 @@ void MainWindow::OnSave(wxCommandEvent &event) {
 
 // Prompt for a destination path and save the current project under that file name.
 void MainWindow::OnSaveAs(wxCommandEvent &event) {
-  CancelActiveSceneClipboardPlacement();
   diagnostics::DiagnosticLogger::Info("Project save-as requested.");
   const wxString projectExtension =
       wxString::FromUTF8(ProjectUtils::PROJECT_EXTENSION);
@@ -399,6 +398,7 @@ void MainWindow::OnSaveAs(wxCommandEvent &event) {
 
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   const auto result = project_save_ui::Run(*this, [&] {
+    cfg.CancelScenePreview();
     // Sync table edits inside the scope; exceptions also restore enabled windows.
     SyncSceneData();
     SaveUserConfigWithViewport2DState();
@@ -600,7 +600,6 @@ void MainWindow::OnImportMVR(wxCommandEvent &event) {
 
 // Exports the current scene to an MVR file without mutating the live scene.
 void MainWindow::OnExportMVR(wxCommandEvent &event) {
-  CancelActiveSceneClipboardPlacement();
   diagnostics::DiagnosticLogger::Info("MVR export requested.");
   wxString miscDir =
       wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("misc"));
@@ -625,6 +624,7 @@ void MainWindow::OnExportMVR(wxCommandEvent &event) {
       "MVR export selected: " +
       diagnostics::DiagnosticLogger::FileNameOnly(path.ToStdString()));
   // Apply the same explicit GUI-to-domain preparation used by project save.
+  guiConfigServices->LegacyConfigManager().CancelScenePreview();
   SyncSceneData();
   const MvrExportOptions exportOptions = dialogOptions.GetOptions();
   wxBusyInfo *busy = new wxBusyInfo(_("Saving project..."), this);

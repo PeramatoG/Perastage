@@ -23,6 +23,7 @@
  */
 
 #pragma once
+#include "organization/scene_motion_preview.h"
 #include "../viewer_common/context_menu_model.h"
 
 #include "PhysicalViewport.h"
@@ -229,10 +230,10 @@ public:
     return m_axisConstrainedMovementEnabled;
   }
   void BeginContinuousPlacement(ContinuousPlacementType type,
-                                const std::string &elementUuid);
+                                const std::string &elementUuid, std::shared_ptr<void> provisionalResource = {});
   void BeginClipboardContinuousPlacement(
       ContinuousPlacementType type, const std::string &elementUuid,
-      std::function<std::string(const std::string &)> confirmCallback,
+      std::function<std::string(const std::string &, const std::function<void()> &)> confirmCallback,
       std::function<void(const std::string &)> cancelCallback);
   void BeginClipboardBatchPlacement(
       const scene_grouping::ObjectSelection &selection,
@@ -313,8 +314,10 @@ private:
   magnet_snap::SnapSettings BuildActiveMagnetSettings() const;
   std::optional<magnet_snap::SnapResult> FindActiveMagnetSnap() const;
   std::optional<magnet_snap::SnapResult> RestorePendingMagnetSnapPreview();
+  bool CanCommitActiveMagnetSnap() const;
   void CommitActiveMagnetSnap();
   void FinalizeSelectionDrag();
+  void CancelSelectionPreview();
   bool AlignContinuousElementToPointer(const wxPoint &screenPos);
   void CancelLinePointSelection();
   std::optional<std::array<float, 3>>
@@ -381,6 +384,11 @@ private:
   std::optional<magnet_snap::SnapResult> m_pendingMagnetSnap;
   std::vector<scene_grouping::SceneTransformTarget> m_activeTransformTargets;
   std::optional<std::size_t> m_activeTransformRevision;
+    scene_motion::Preview m_selectionPreview;
+    std::size_t m_selectionPreviewEpoch = 0;
+  std::size_t m_placementEpoch = 0;
+  std::shared_ptr<void> m_placementResource;
+    std::size_t m_selectionPreviewRevision = 0;
   interactive_frame::PreviewPresentation m_transformPresentation;
   performance::PlacementPerformance m_placementPerformance;
   bool m_paintInProgress = false;
@@ -389,7 +397,7 @@ private:
       m_linePointSelectionSession;
   LinePointSelectionCallback m_linePointSelectionCallback;
   continuous_placement::ViewRevisionState m_placementViewRevision;
-  std::function<std::string(const std::string &)> m_clipboardSingleConfirm;
+  std::function<std::string(const std::string &, const std::function<void()> &)> m_clipboardSingleConfirm;
   std::function<void(const std::string &)> m_clipboardSingleCancel;
   std::function<void()> m_clipboardBatchConfirm;
   std::function<void()> m_clipboardBatchCancel;

@@ -29,7 +29,8 @@ bool ConfigManager::CanTransformSceneTargets(
 }
 
 bool ConfigManager::HasSceneAccessFilters() const {
-  return layerVisibilityState.HasHiddenLayers() || HasKey(access::kProjectAccessKey);
+  return !provisionalSceneNodes.empty() || layerVisibilityState.HasHiddenLayers() ||
+         HasKey(access::kProjectAccessKey);
 }
 
 access::Flags ConfigManager::GetSceneAccessFlags() const {
@@ -39,7 +40,7 @@ access::Flags ConfigManager::GetSceneAccessFlags() const {
 const access::Index &ConfigManager::GetSceneAccessIndex() const {
   const std::array version{GetSceneEpoch(), GetRenderRevision(), GetSceneAccessRevision()};
   if (!accessIndex || version != accessIndexVersion) {
-    accessIndex = std::make_unique<access::Index>(GetScene(), GetSceneAccessFlags());
+    accessIndex = std::make_unique<access::Index>(GetScene(), GetSceneAccessFlags(), provisionalSceneNodes);
     accessIndexVersion = version;
     const auto &hidden = accessIndex->Hidden();
     if (hidden.Empty())
@@ -88,6 +89,7 @@ access::ChangeResult ConfigManager::SetSceneAccess(const access::ScopeSelection 
   }
   const auto metadata = layerVisibilityOnly ? GetValue(access::kProjectAccessKey)
       : std::optional(access::EncodeProjectFlags(decoded.flags));
+  CancelScenePreview();
   auto selected = selectionState.GetOrderedSelection();
   const auto selectedCount = selected.size();
   if (action == access::Action::Hide && !selected.empty()) {

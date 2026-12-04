@@ -13,6 +13,8 @@ public:
   std::optional<perastage::command::Diagnostic> CheckTransform(
       std::span<const scene_grouping::SceneTransformTarget> targets) const override;
 
+  void PrepareSceneMutation() override;
+
   perastage::command::MutationPublication
   CommitMutation(const MvrScene &sceneBefore,
                  const scene_grouping::ObjectSelection &selectionBefore,

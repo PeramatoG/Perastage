@@ -26,6 +26,7 @@
 #include <optional>
 #include <vector>
 #include <functional>
+#include <utility>
 #include "configservices.h"
 #include "organization/scene_access.h"
 
@@ -96,6 +97,36 @@ public:
     std::size_t GetSceneEpoch() const { return sceneEpoch; }
     size_t GetRenderRevision() const { return projectSession.GetRenderRevision(); }
     std::size_t GetSceneAccessRevision() const { return accessRevision; }
+    void OwnScenePreview(const void *owner, std::function<void()> cancel,
+                         std::vector<scene_grouping::SceneTransformTarget> provisional = {}) {
+        CancelScenePreview();
+        previewOwner = owner;
+        cancelScenePreview = std::move(cancel);
+        if (!provisional.empty()) accessIndex.reset();
+        provisionalSceneNodes = std::move(provisional);
+    }
+    void ReleaseScenePreview(const void *owner) {
+        if (previewOwner == owner) {
+            previewOwner = nullptr;
+            cancelScenePreview = {};
+            if (!provisionalSceneNodes.empty()) accessIndex.reset();
+            provisionalSceneNodes.clear();
+        }
+    }
+    bool HasScenePreview() const { return previewOwner != nullptr; }
+    void CancelScenePreview() {
+        auto cancel = std::move(cancelScenePreview);
+        ReleaseScenePreview(previewOwner);
+        if (cancel) cancel();
+    }
+    void InvalidateScenePreviewRenderData() { projectSession.InvalidateRenderState(); }
+    SelectionState CaptureSceneSelection() const { return selectionState; }
+    void RestoreSceneSelection(SelectionState state) {
+        state.Prune(GetScene());
+        selectionState = std::move(state);
+        ++selectionRevision;
+        NotifyChange(Change::Selection);
+    }
     bool CanTransformSceneTargets(
         std::span<const scene_grouping::SceneTransformTarget> targets, bool viewportGesture) const;
     bool HasSceneAccessFilters() const;
@@ -209,6 +240,9 @@ private:
     UserPreferencesStore preferencesStore;
     ProjectArchiveResourceProvider projectArchiveResourceProvider;
     ProjectSession projectSession;
+    std::vector<scene_grouping::SceneTransformTarget> provisionalSceneNodes;
+    const void *previewOwner = nullptr;
+    std::function<void()> cancelScenePreview;
     SelectionState selectionState;
     HistoryManager historyManager;
     LayerVisibilityState layerVisibilityState;

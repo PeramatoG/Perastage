@@ -830,6 +830,19 @@ OperationResult AddSelectionToGroup(MvrScene &scene,
   return result;
 }
 
+bool DetachChildFromGroup(MvrScene &scene, const SceneTransformTarget &target) {
+  const auto parent = scene.groupObjects.find(ParentGroupUuidForTarget(scene, target));
+  if (parent == scene.groupObjects.end())
+    return false;
+  const auto erased = std::erase_if(parent->second.children, [&](const auto &child) {
+    return child.type == target.type && child.uuid == target.uuid;
+  });
+  if (!erased)
+    return false;
+  ReparentChildPreservingWorld(scene, {target.type, target.uuid}, {});
+  return true;
+}
+
 // Removes selected scene entities from their direct GroupObject parents while
 // preserving world placement.
 OperationResult RemoveSelectionFromGroup(MvrScene &scene,

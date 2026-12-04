@@ -1,6 +1,6 @@
 #pragma once
 
-#include "interactive_transform_policy.h"
+#include "scene_grouping.h"
 #include "mvrscene.h"
 #include "truss_attachment_candidates.h"
 #include "truss_attachment_paths.h"
@@ -122,16 +122,25 @@ std::optional<SnapResult> FindSnap(const MvrScene &scene,
                                    const SnapSource &source,
                                    const SnapSettings &settings = {});
 
+scene_grouping::SceneTransformTarget ResolveSnapTransformTarget(
+    const MvrScene &scene, const SnapResult &result,
+    const scene_grouping::InteractiveTransformPolicy &policy);
+
 // Applies a translation-only snap result through scene_grouping transform
 // helpers.
 bool ApplySnapTransform(
     MvrScene &scene, const SnapResult &result,
     const scene_grouping::InteractiveTransformPolicy &policy = {});
 
+bool CanCommitSnap(const MvrScene &scene, const SnapResult &result,
+                   const std::function<bool(MvrNodeType, const std::string &)> &canAttach);
+
 // Creates or extends official MVR GroupObjects after a committed snap.
 bool ApplyCommittedSnapGrouping(
     MvrScene &scene, const SnapResult &result,
     const std::function<bool(MvrNodeType, const std::string &)> &canAttach = {});
+
+std::optional<scene_grouping::SceneTransformTarget> SnapDetachTarget(const SnapResult &result);
 
 // Removes the snapped source from its direct GroupObject when it is detached.
 bool DetachSnapSourceFromGroup(MvrScene &scene, const SnapResult &result);

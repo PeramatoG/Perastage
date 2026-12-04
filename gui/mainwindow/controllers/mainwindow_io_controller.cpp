@@ -33,7 +33,7 @@
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
 #include "mvrimporter.h"
-#include "mvrscenemerger.h"
+#include "mvr_merge_access.h"
 #include "projectutils.h"
 #include "sceneobjecttablepanel.h"
 #include "splashscreen.h"
@@ -427,62 +427,11 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
     return false;
 
   ConfigManager &cfg = owner->guiConfigServices->LegacyConfigManager();
+  cfg.CancelScenePreview();
+  const auto epoch = cfg.GetSceneEpoch();
+  const auto renderRevision = cfg.GetRenderRevision();
+  const auto accessRevision = cfg.GetSceneAccessRevision();
   const MvrScene preservedScene = cfg.GetScene();
-  const ConfigManager::DirtyState preservedDirtyState =
-      cfg.CaptureDirtyState();
-  const std::vector<std::string> preservedSelectedFixtures =
-      cfg.GetSelectedFixtures();
-  const std::vector<std::string> preservedSelectedTrusses =
-      cfg.GetSelectedTrusses();
-  const std::vector<std::string> preservedSelectedSupports =
-      cfg.GetSelectedSupports();
-  const std::vector<std::string> preservedSelectedSceneObjects =
-      cfg.GetSelectedSceneObjects();
-  const std::optional<std::string> preservedLayoutsConfig =
-      cfg.GetValue(kLayoutsConfigKey);
-  const std::optional<std::string> preservedViewer3DRenderStyle =
-      cfg.GetValue(kViewer3DRenderStyleConfigKey);
-  const auto preservedModelDetail = model_detail::CapturePreferences(cfg);
-  const std::unordered_set<std::string> preservedHiddenLayers =
-      cfg.GetHiddenLayers();
-  const std::string preservedCurrentLayer = cfg.GetCurrentLayer();
-
-  // Restores merge-preserved project configuration and layer UI state.
-  auto restorePreservedConfig = [&cfg, &preservedLayoutsConfig,
-                                 &preservedViewer3DRenderStyle, &preservedModelDetail,
-                                 &preservedHiddenLayers,
-                                 &preservedCurrentLayer]() {
-    if (preservedLayoutsConfig.has_value())
-      cfg.SetValue(kLayoutsConfigKey, *preservedLayoutsConfig);
-    else
-      cfg.RemoveKey(kLayoutsConfigKey);
-    if (preservedViewer3DRenderStyle.has_value())
-      cfg.SetValue(kViewer3DRenderStyleConfigKey,
-                   *preservedViewer3DRenderStyle);
-    else
-      cfg.RemoveKey(kViewer3DRenderStyleConfigKey);
-    preservedModelDetail.Restore(cfg);
-    cfg.SetHiddenLayers(preservedHiddenLayers);
-    cfg.SetCurrentLayer(preservedCurrentLayer);
-    layouts::LayoutManager::Get().LoadFromConfig(cfg);
-  };
-
-  // Restores the live project exactly as it was before merge analysis began.
-  auto restoreMergeRollbackState = [&cfg, &preservedScene,
-                                    &preservedDirtyState,
-                                    &preservedSelectedFixtures,
-                                    &preservedSelectedTrusses,
-                                    &preservedSelectedSupports,
-                                    &preservedSelectedSceneObjects,
-                                    &restorePreservedConfig]() {
-    cfg.GetScene() = preservedScene;
-    cfg.SetSelectedFixtures(preservedSelectedFixtures);
-    cfg.SetSelectedTrusses(preservedSelectedTrusses);
-    cfg.SetSelectedSupports(preservedSelectedSupports);
-    cfg.SetSelectedSceneObjects(preservedSelectedSceneObjects);
-    restorePreservedConfig();
-    cfg.RestoreDirtyState(preservedDirtyState);
-  };
 
   diagnostics::DiagnosticLogger::Info(
       "MVR merge started: " +
@@ -502,7 +451,6 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
   owner->UnlockViewportInteraction();
 
   if (!imported) {
-    restoreMergeRollbackState();
     owner->mvrImportPipelineActive = false;
     if (owner->GetStatusBar())
       owner->SetStatusText(_("MVR merge failed."), 0);
@@ -524,7 +472,6 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
     const auto collisionBehavior = ShowMvrMergeUuidCollisionDialog(
         owner, preflightAnalysis.uuidCollisionsDetected);
     if (!collisionBehavior.has_value()) {
-      restoreMergeRollbackState();
       owner->mvrImportPipelineActive = false;
       if (owner->GetStatusBar())
         owner->SetStatusText(_("MVR merge cancelled."), 0);
@@ -536,7 +483,6 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
     const auto decision = ShowMvrFixtureTypeConflictDialog(owner, conflict);
     if (!decision.has_value() ||
         *decision == mvr::MvrMergeFixtureTypeDecision::CancelMerge) {
-      restoreMergeRollbackState();
       owner->mvrImportPipelineActive = false;
       if (owner->GetStatusBar())
         owner->SetStatusText(_("MVR merge cancelled."), 0);
@@ -548,13 +494,26 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
   const mvr::MvrMergeAnalysis applyAnalysis =
       mvr::AnalyzeImportedSceneMerge(preservedScene, importResult.scene,
                                      mergeOptions);
-  cfg.PushUndoState("merge MVR");
-  cfg.GetScene() = preservedScene;
-  const mvr::MvrSceneMergeResult mergeResult =
-      mvr::ApplyImportedSceneMergeAtomically(
-          cfg.GetScene(), importResult.scene, applyAnalysis);
+  if (cfg.GetSceneEpoch() != epoch || cfg.GetRenderRevision() != renderRevision ||
+      cfg.GetSceneAccessRevision() != accessRevision || cfg.HasScenePreview()) {
+    owner->mvrImportPipelineActive = false;
+    if (owner->GetStatusBar())
+      owner->SetStatusText(_("MVR merge cancelled."), 0);
+    return false;
+  }
+  auto candidate = preservedScene;
+  const auto prepared = mvr::ApplyProjectMerge(candidate, importResult.scene, applyAnalysis,
+                                               cfg.GetSceneAccessFlags(), cfg.GetSceneAccessIndex());
+  if (prepared.denied) {
+    owner->mvrImportPipelineActive = false;
+    if (owner->GetStatusBar())
+      owner->SetStatusText(_("MVR merge cancelled."), 0);
+    wxMessageBox(_("The selection contains protected scene elements."),
+                 _("MVR Merge Cancelled"), wxOK | wxICON_WARNING, owner);
+    return false;
+  }
+  const auto &mergeResult = prepared.merge;
   if (mergeResult.fixtureTypeConflictsBlocked > 0) {
-    restoreMergeRollbackState();
     owner->mvrImportPipelineActive = false;
     if (owner->GetStatusBar())
       owner->SetStatusText(_("MVR merge cancelled."), 0);
@@ -563,12 +522,8 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
                  _("MVR Merge Cancelled"), wxOK | wxICON_WARNING, owner);
     return false;
   }
-  cfg.SetSelectedFixtures(preservedSelectedFixtures);
-  cfg.SetSelectedTrusses(preservedSelectedTrusses);
-  cfg.SetSelectedSupports(preservedSelectedSupports);
-  cfg.SetSelectedSceneObjects(preservedSelectedSceneObjects);
-  restorePreservedConfig();
-  cfg.MarkDirty();
+  cfg.PushUndoState("merge MVR");
+  cfg.GetScene() = std::move(candidate);
   viewer2d::ReconcileFixtureLabelOverridesWithScene(cfg);
   RefreshPanelsAfterMvrSceneChange(false);
   owner->mvrImportPipelineActive = false;

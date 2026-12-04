@@ -5,13 +5,13 @@
 
 namespace scene_clipboard {
 
-// Finalizes transient placement state before committing one clipboard clone.
+using CommitPlacement = std::function<std::string(const std::string &, const std::function<void()> &)>;
+
+// The commit captures history before finalizing Magnet and creating the next clone.
 inline std::string ConfirmSinglePlacement(
     const std::string &uuid, const std::function<void()> &finalizePlacement,
-    const std::function<std::string(const std::string &)> &commit) {
-  if (finalizePlacement)
-    finalizePlacement();
-  return commit ? commit(uuid) : std::string{};
+    const CommitPlacement &commit) {
+  return commit ? commit(uuid, finalizePlacement) : std::string{};
 }
 
 } // namespace scene_clipboard

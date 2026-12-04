@@ -21,6 +21,9 @@
 #include <wx/zipstrm.h>
 
 #include "configmanager.h"
+#include "json.hpp"
+#include "live/live_request_executor.h"
+#include "osc/osc_command_adapter.h"
 #include "matrixutils.h"
 #include "mvrexporter.h"
 #include "mvrimporter.h"
@@ -680,6 +683,43 @@ int main() {
   assert(secondAuxiliaryName == importedAuxiliaryArchiveName);
   assert(secondEntries.find(secondAuxiliaryName) != secondEntries.end());
   assert(CountArchiveEntries(secondMvrPath, secondAuxiliaryName) == 1);
+
+  // Run the live and OSC adapters with the production project mutation host.
+  {
+    namespace access = perastage::scene_access;
+    const access::OrganizationReference owner{access::OrganizationKind::Group, group.uuid};
+    assert(cfg.SetSceneAccess(owner, access::Action::Lock) == access::ChangeResult::Changed);
+    cfg.SetSelectedTrusses({truss.uuid});
+    cfg.ClearHistory();
+    cfg.MarkSaved();
+    auto selected = position_selection::SelectionFrom(cfg);
+    GuiProjectMutationHost host(cfg);
+    perastage::command::ExecutionContext context{importedScene, selected, host};
+    const auto oldTransform = importedScene.trusses.at(truss.uuid).transform;
+    const auto oldRenderRevision = cfg.GetRenderRevision();
+    const auto oldSelectionRevision = cfg.GetSelectionRevision();
+    const nlohmann::json request = {
+        {"schema_version", 1}, {"request_id", "locked-truss"}, {"operation", "execute"},
+        {"value", "scene.transform.batch"},
+        {"arguments", {{"target_kinds", {"truss"}}, {"target_uuids", {truss.uuid}},
+                       {"component_kinds", {"position"}}, {"axes", {"x"}},
+                       {"values", {7.125}}, {"modes", {"absolute"}}, {"spaces", {"world"}}}}};
+    const perastage::osc::Message message{
+        "/perastage/transform/position", {std::string("x"), 7.125f, false, std::string("world"), false}};
+    const auto live = perastage::live::ExecuteRequest(request.dump(), context, {});
+    const auto osc = perastage::osc::ExecuteMessage(message, context, {});
+    assert(!live.mutation.sceneChanged && !osc.mutation.sceneChanged);
+    assert(MatrixEqual(importedScene.trusses.at(truss.uuid).transform, oldTransform));
+    assert(!cfg.CanUndo() && !cfg.IsDirty());
+    assert(cfg.GetRenderRevision() == oldRenderRevision && cfg.GetSelectionRevision() == oldSelectionRevision);
+    assert(cfg.SetSceneAccess(owner, access::Action::Unlock) == access::ChangeResult::Changed);
+    cfg.SetSelectedTrusses({truss.uuid});
+    selected = position_selection::SelectionFrom(cfg);
+    assert(perastage::live::ExecuteRequest(request.dump(), context, {}).mutation.sceneChanged);
+    assert(!cfg.Undo().empty());
+    assert(perastage::osc::ExecuteMessage(message, context, {}).mutation.sceneChanged);
+    assert(!cfg.Undo().empty());
+  }
 
   // Position edits use the real GUI mutation publisher and canonical archives.
   cfg.ClearHistory();

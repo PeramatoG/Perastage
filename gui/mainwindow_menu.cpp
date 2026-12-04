@@ -1129,7 +1129,11 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
   if (!gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
-  cfg.PushUndoState("add truss");
+  cfg.CancelScenePreview();
+  if (!continuousPlacement ||
+      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
+       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
+    cfg.PushUndoState("add truss");
   const std::string base = scene.basePath;
   baseTruss.symbolFile = gui::MakeSceneRelativeResourcePathOrOriginal(
       base, baseTruss.symbolFile, "Add truss symbol path");
@@ -1259,16 +1263,17 @@ NormalizeImportedObjectModelPathToGlb(const std::string &selectedPath,
 void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   auto &scene = cfg.GetScene();
+  const auto epoch = cfg.GetSceneEpoch();
 
   std::string path;
   std::string defaultName;
-  const SceneObject *templateObject = nullptr;
+  std::string templateUuid;
 
   if (!scene.sceneObjects.empty()) {
-    std::map<std::string, const SceneObject *> nameToObject;
+    std::map<std::string, std::string> nameToObject;
     for (const auto &[uuid, o] : scene.sceneObjects)
       if (!o.name.empty() && !o.GetPrimaryModel().empty())
-        nameToObject.try_emplace(o.name, &o);
+        nameToObject.try_emplace(o.name, uuid);
     std::vector<std::string> names;
     names.reserve(nameToObject.size());
     for (const auto &[n, _] : nameToObject)
@@ -1296,10 +1301,9 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
         return;
       defaultName = names[sel];
       auto objectIt = nameToObject.find(defaultName);
-      if (objectIt == nameToObject.end() || objectIt->second == nullptr)
+      if (objectIt == nameToObject.end())
         return;
-      templateObject = objectIt->second;
-      path = templateObject->GetPrimaryModel();
+      templateUuid = objectIt->second;
     }
   } else {
     wxString objDir = wxString::FromUTF8(
@@ -1320,20 +1324,32 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   const AddSceneObjectRequest addRequest = addDialog.GetRequest();
   const bool continuousPlacement = addRequest.continuousPlacement;
   const long qty = continuousPlacement ? 1 : addRequest.quantity;
-  if (qty <= 0)
+  if (qty <= 0 || cfg.GetSceneEpoch() != epoch)
     return;
 
   namespace fs = std::filesystem;
   if (!gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
-  cfg.PushUndoState("add scene object");
+  cfg.CancelScenePreview();
+  const auto templateEntry = scene.sceneObjects.find(templateUuid);
+  if (!templateUuid.empty()) {
+    if (templateEntry == scene.sceneObjects.end())
+      return;
+    path = templateEntry->second.GetPrimaryModel();
+  }
+  const SceneObject *templateObject = templateEntry == scene.sceneObjects.end()
+                                          ? nullptr : &templateEntry->second;
+  if (!continuousPlacement ||
+      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
+       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
+    cfg.PushUndoState("add scene object");
   std::string base = scene.basePath;
   const bool useTemplateGeometry =
       templateObject != nullptr && !templateObject->geometries.empty();
+  runtime_storage::SceneResourceLeasePtr convertedObjLease;
   if (!useTemplateGeometry) {
     std::string conversionError;
-    runtime_storage::SceneResourceLeasePtr convertedObjLease;
     path = NormalizeImportedObjectModelPathToGlb(path, base, conversionError,
                                                 &convertedObjLease);
     if (convertedObjLease)
@@ -1387,10 +1403,10 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   if (continuousPlacement && !addedObjectUuids.empty()) {
     if (viewport2DPanel && viewport2DPanel->IsShownOnScreen()) {
       viewport2DPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::SceneObject, addedObjectUuids.front());
+          ContinuousPlacementType::SceneObject, addedObjectUuids.front(), convertedObjLease);
     } else if (viewportPanel && viewportPanel->IsShownOnScreen()) {
       viewportPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::SceneObject, addedObjectUuids.front());
+          ContinuousPlacementType::SceneObject, addedObjectUuids.front(), convertedObjLease);
     }
   }
   RefreshSummary();

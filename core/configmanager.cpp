@@ -645,6 +645,7 @@ void ConfigManager::SetProjectArchiveResourceProvider(
 
 // Saves the current project state as a packaged archive with config, scene content, and used resources.
 bool ConfigManager::SaveProject(const std::string &path) {
+  CancelScenePreview();
   lastProjectSaveError.clear();
   lastProjectSaveFailure = {};
   lastProjectSaveOutcome = {};
@@ -916,6 +917,7 @@ const std::string &ConfigManager::GetLastProjectSaveError() const {
 // Loads a project package and restores project configuration and scene data.
 bool ConfigManager::LoadProject(const std::string &path,
                                 LoadProjectProgressCallback progressCallback) {
+  CancelScenePreview();
   const MvrScene previousScene = GetScene();
   const UserPreferencesStore previousPreferences = preferencesStore;
   const auto previousSymbols = GetProjectFixtureSymbols();
@@ -1076,6 +1078,7 @@ void ConfigManager::SetStartupMetrics(
 
 // Resets configuration and scene state for a fresh project.
 void ConfigManager::Reset() {
+  CancelScenePreview();
   ++sceneEpoch;
   openedRecoveryProject = false;
   lastProjectSaveOutcome = {};
@@ -1133,6 +1136,7 @@ void ConfigManager::PushUndoState(const std::string &description) {
 
 void ConfigManager::PushUndoHistory(const std::string &description,
                                    const SceneAccessPreferences &access) {
+  CancelScenePreview();
   historyManager.PushUndoState(projectSession.GetScene(), selectionState,
                                description, GetValue(kLayoutsConfigKey),
                                &layerVisibilityState,
@@ -1161,6 +1165,7 @@ void ConfigManager::CommitLayoutMutation(
     const std::string &metadata,
     const layouts::LayoutImageResourceRegistry &departingResources,
     const std::string &description, bool recordHistory, bool presentationOnly) {
+  CancelScenePreview();
   auto preparedPreferences = preferencesStore;
   preparedPreferences.SetValue(kLayoutsConfigKey, metadata);
   if (recordHistory) {
@@ -1179,6 +1184,7 @@ void ConfigManager::CommitLayoutMutation(
 
 bool ConfigManager::CommitFixtureLabelMutation(
     const std::optional<std::string> &metadata, const std::string &description) {
+  CancelScenePreview();
   const auto previous = GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   if (previous == metadata) return false;
   auto preparedPreferences = preferencesStore;
@@ -1199,6 +1205,7 @@ bool ConfigManager::CanUndo() const { return historyManager.CanUndo(); }
 bool ConfigManager::CanRedo() const { return historyManager.CanRedo(); }
 
 std::string ConfigManager::Undo() {
+  CancelScenePreview();
   if (!historyManager.CanUndo())
     return {};
   projectSession.InvalidateRenderState();
@@ -1234,6 +1241,7 @@ std::string ConfigManager::Undo() {
 }
 
 std::string ConfigManager::Redo() {
+  CancelScenePreview();
   if (!historyManager.CanRedo())
     return {};
   projectSession.InvalidateRenderState();
