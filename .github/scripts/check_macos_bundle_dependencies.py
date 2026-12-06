@@ -14,8 +14,11 @@ def output(*arguments: str) -> str:
 
 
 def is_macho(path: Path) -> bool:
-    """Identify Mach-O files without decoding arbitrary file descriptions."""
-    return b"Mach-O" in subprocess.check_output(("file", "-b", str(path)))
+    """Identify Mach-O files even when file descriptions contain non-UTF-8 bytes."""
+    description = subprocess.check_output(
+        ("file", "-b", str(path)), encoding="utf-8", errors="surrogateescape"
+    )
+    return "Mach-O" in description
 
 
 def expand_path(value: str, loader: Path, executable: Path) -> Path | None:
