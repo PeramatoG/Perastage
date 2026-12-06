@@ -13,6 +13,11 @@ def output(*arguments: str) -> str:
     return subprocess.check_output(arguments, text=True)
 
 
+def is_macho(path: Path) -> bool:
+    """Identify Mach-O files without decoding arbitrary file descriptions."""
+    return b"Mach-O" in subprocess.check_output(("file", "-b", str(path)))
+
+
 def expand_path(value: str, loader: Path, executable: Path) -> Path | None:
     """Expand dyld-relative paths in the context of a console/app executable."""
     for prefix, base in (("@loader_path/", loader.parent),
@@ -63,7 +68,7 @@ def check(bundle: Path) -> None:
         if not executable.is_file():
             raise RuntimeError(f"Missing bundled executable: {executable}")
     for path in (bundle / "Contents").rglob("*"):
-        if not path.is_file() or "Mach-O" not in output("file", "-b", str(path)):
+        if not path.is_file() or not is_macho(path):
             continue
         dependencies = [line.strip().split(" (compatibility version", 1)[0]
                         for line in output("otool", "-L", str(path)).splitlines()[1:]]
