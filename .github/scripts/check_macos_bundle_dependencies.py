@@ -10,6 +10,11 @@ import subprocess
 
 def output(*arguments: str) -> str:
     """Run native inspection tools without suppressing failures."""
+    # File descriptions may contain arbitrary non-UTF-8 bytes.
+    if arguments[0] == "file":
+        return subprocess.check_output(
+            arguments, encoding="utf-8", errors="surrogateescape"
+        )
     return subprocess.check_output(arguments, text=True)
 
 
