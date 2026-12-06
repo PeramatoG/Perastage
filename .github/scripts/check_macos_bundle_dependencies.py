@@ -10,15 +10,12 @@ import subprocess
 
 def output(*arguments: str) -> str:
     """Run native inspection tools without suppressing failures."""
+    # File descriptions may contain arbitrary non-UTF-8 bytes.
+    if arguments[0] == "file":
+        return subprocess.check_output(
+            arguments, encoding="utf-8", errors="surrogateescape"
+        )
     return subprocess.check_output(arguments, text=True)
-
-
-def is_macho(path: Path) -> bool:
-    """Identify Mach-O files even when file descriptions contain non-UTF-8 bytes."""
-    description = subprocess.check_output(
-        ("file", "-b", str(path)), encoding="utf-8", errors="surrogateescape"
-    )
-    return "Mach-O" in description
 
 
 def expand_path(value: str, loader: Path, executable: Path) -> Path | None:
@@ -71,7 +68,7 @@ def check(bundle: Path) -> None:
         if not executable.is_file():
             raise RuntimeError(f"Missing bundled executable: {executable}")
     for path in (bundle / "Contents").rglob("*"):
-        if not path.is_file() or not is_macho(path):
+        if not path.is_file() or "Mach-O" not in output("file", "-b", str(path)):
             continue
         dependencies = [line.strip().split(" (compatibility version", 1)[0]
                         for line in output("otool", "-L", str(path)).splitlines()[1:]]
