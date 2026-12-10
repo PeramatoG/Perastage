@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "properties/support_display_order.h"
 #include "layer_identity.h"
 #include "supporttablepanel.h"
 #include "dataview_deferred_selection_guard.h"
@@ -511,14 +512,8 @@ void SupportTablePanel::ReloadData() {
   for (auto &[uuid, support] : supports)
     sorted.emplace_back(uuid, &support);
 
-  std::sort(sorted.begin(), sorted.end(), [](const auto &A, const auto &B) {
-    const Support *a = A.second;
-    const Support *b = B.second;
-    if (a->layer != b->layer)
-      return StringUtils::NaturalLess(a->layer, b->layer);
-    if (a->positionName != b->positionName)
-      return StringUtils::NaturalLess(a->positionName, b->positionName);
-    return StringUtils::NaturalLess(a->name, b->name);
+  std::ranges::sort(sorted, [](const auto &a, const auto &b) {
+    return perastage::query::SupportDisplayOrder(a, b);
   });
 
   int supportId = 1;

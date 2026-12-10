@@ -467,6 +467,7 @@ void MainWindow::SetupLayout() {
                           .Hide());
 
   CreatePositionTool();
+  CreateObjectProperties();
   gui::InitializeNativeGuiBackgrounds(*this);
 
   // Apply all changes to layout
@@ -598,6 +599,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
   if (!layoutMode)
     ClearLayoutLoadingIndicator();
 
+  SaveObjectPropertiesPane();
   const bool wasLayoutMode = layoutModeActive;
   if (layoutMode && !wasLayoutMode) {
     ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
@@ -633,7 +635,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
   if (perspective && !perspective->empty()) {
     const std::string adjustedPerspective =
         ApplyBottomPaneProportionsToPerspective(*perspective);
-    auiManager->LoadPerspective(adjustedPerspective, false);
+    auiManager->LoadPerspective(WithoutObjectPropertiesPane(adjustedPerspective), false);
     auiManager->GetPane("LayerPanel").Caption(_("Scene Navigator"));
     if (startupSplashInitializationPending && startupMetrics_)
       ++startupMetrics_->auiPerspectiveLoads;
@@ -680,6 +682,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
   }
   SyncDmxPatchWorkspace();
   RestoreLayoutPropertiesVisibility(layoutMode);
+  SetObjectPropertiesWorkspace(preset.name == "2d_layout_view" || preset.name == "3d_layout_view");
   InitializePositionToolSidebar(preset.name == "2d_layout_view" ||
                                 preset.name == "3d_layout_view");
   EnforceMainToolbarVisibility();

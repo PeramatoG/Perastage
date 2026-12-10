@@ -34,6 +34,13 @@
   or exporting MVR excludes unconfirmed placements. MVR merges check the final
   collision decisions and protected destinations before publishing changes.
 
+- Open **View → Object Properties** in 2D or 3D to inspect the current scene
+  selection. Edit names, positions, individual rotations, Class and Hang
+  Position assignments, and open the existing fixture patch editor. The panel
+  identifies mixed values and protected objects and remembers its layout locally.
+- Direct coordinate and patch edits preserve authored transforms when an active
+  drag is cancelled.
+
 - Customize column visibility, order and width in the Data Views tables and
   main Layers pane. Use the quick selector or Preferences to switch factory
   layouts and save up to five named profiles per table. Table presentation

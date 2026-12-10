@@ -1,0 +1,285 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
+#include "scene_properties_provider.h"
+
+#include "filesystem_path_utils.h"
+#include "gdtfloader.h"
+#include "layer_identity.h"
+#include "mvrscene.h"
+#include "organization/definition_identity.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <wx/intl.h>
+#include <wx/numformatter.h>
+
+namespace gui::sceneproperties {
+namespace {
+using namespace perastage;
+using namespace query;
+using object_properties::Availability;
+using scene_identity::ObjectKind;
+
+wxString KindLabel(ObjectKind kind, bool focus = false) {
+  switch (kind) {
+  case ObjectKind::Fixture: return _("Fixture");
+  case ObjectKind::Truss: return _("Truss");
+  case ObjectKind::Support: return _("Support");
+  case ObjectKind::SceneObject: return focus ? _("Focus Point") : _("Object");
+  case ObjectKind::Group: return _("Group object");
+  }
+  return {};
+}
+
+wxString ScopeName(const MvrScene &scene, const OrganizationReference &scope) {
+  std::string name;
+  wxString kind;
+  switch (scope.kind) {
+  case OrganizationKind::Layer:
+    kind = _("Layer");
+    if (const auto *layer = layerdomain::FindLayer(scene, scope.uuid)) name = layer->name;
+    break;
+  case OrganizationKind::Class:
+    kind = _("Class");
+    if (auto it = scene.classes.find(scope.uuid); it != scene.classes.end()) name = it->second.name.value_or("");
+    break;
+  case OrganizationKind::Position:
+    kind = _("Hang Position");
+    if (auto it = scene.positions.find(scope.uuid); it != scene.positions.end()) name = it->second;
+    break;
+  case OrganizationKind::Group:
+    kind = _("Group object");
+    if (auto it = scene.groupObjects.find(scope.uuid); it != scene.groupObjects.end()) name = it->second.name;
+    break;
+  }
+  return wxString::Format("%s / %s [%s]", kind, wxString::FromUTF8(name), wxString::FromUTF8(scope.uuid));
+}
+
+wxString Protection(const MvrScene &scene, const scene_access::Rejection &rejection) {
+  if (rejection.scope) return wxString::Format(_("Locked by %s"), ScopeName(scene, *rejection.scope));
+  switch (rejection.reason) {
+  case scene_access::Denial::Provisional: return _("Placement has not been confirmed.");
+  case scene_access::Denial::UnresolvedOwnership: return _("Unresolved scene ownership");
+  case scene_access::Denial::RetainedDescendant: return _("Contains retained MVR elements");
+  default: return _("The selection contains protected scene elements.");
+  }
+}
+
+wxString AvailabilityLabel(Availability availability) {
+  switch (availability) {
+  case Availability::Value: return {};
+  case Availability::Mixed: return _("Mixed values");
+  case Availability::Unassigned: return _("Unassigned");
+  case Availability::Missing: return _("Missing value or reference");
+  case Availability::Legacy: return _("Legacy label");
+  case Availability::Ambiguous: return _("Ambiguous reference");
+  case Availability::Invalid: return _("Invalid value");
+  case Availability::Unavailable: return _("Provider data unavailable");
+  }
+  return {};
+}
+
+wxString WithUnit(const wxString &title, Dimension dimension, DisplayUnits units) {
+  wxString suffix;
+  switch (dimension) {
+  case Dimension::Distance: suffix = wxString::FromUTF8(Units::DistanceUnitSuffix(units.distance)); break;
+  case Dimension::Mass: suffix = wxString::FromUTF8(Units::WeightUnitSuffix(units.weight)); break;
+  case Dimension::Angle: suffix = wxString::FromUTF8("\xC2\xB0"); break;
+  default: return title;
+  }
+  return wxString::Format("%s (%s)", title, suffix);
+}
+
+double DisplayNumber(double canonical, Dimension dimension, DisplayUnits units) {
+  if (dimension == Dimension::Distance) return Units::DistanceMillimetersToDisplay(canonical, units.distance);
+  if (dimension == Dimension::Mass) return Units::WeightKilogramsToDisplay(canonical, units.weight);
+  return canonical;
+}
+int Precision(Dimension dimension) { return dimension == Dimension::Angle ? 2 : 3; }
+
+properties::ReferenceChoice Choices(const MvrScene &scene, const scene_access::Flags &flags,
+                                    OrganizationKind kind) {
+  std::vector<std::pair<std::string, std::string>> definitions;
+  organization::DefinitionIdentityLabels labels;
+  const auto add = [&](const std::string &uuid, const std::string &name) {
+    definitions.emplace_back(name, uuid);
+    labels.Add(uuid, name);
+  };
+  if (kind == OrganizationKind::Class) {
+    for (const auto &[uuid, item] : scene.classes) add(uuid, item.name.value_or(""));
+  } else {
+    for (const auto &[uuid, name] : scene.positions) add(uuid, name);
+  }
+  std::ranges::sort(definitions);
+  properties::ReferenceChoice options;
+  options.options.push_back({_("Unassigned"), std::string{}});
+  for (const auto &[name, uuid] : definitions) {
+    const bool locked = flags.locked.contains({kind, uuid});
+    auto label = name.empty() ? _("Unnamed") : wxString::FromUTF8(name);
+    if (name.empty() || labels.NameIsDuplicate(name))
+      label += " [" + wxString::FromUTF8(labels.Disambiguator(uuid)) + "]";
+    if (locked) label = wxString::Format(_("%s (locked)"), label);
+    options.options.push_back({label, locked ? std::nullopt : std::optional(uuid)});
+  }
+  return options;
+}
+
+wxString OriginInfo(Origin origin) {
+  wxString result;
+  const auto append = [&](Origin source, const wxString &name) {
+    if ((static_cast<unsigned>(source) & static_cast<unsigned>(origin)) == 0) return;
+    if (!result.empty()) result += ", ";
+    result += name;
+  };
+  append(Origin::Mvr, "MVR");
+  append(Origin::Gdtf, "GDTF");
+  append(Origin::Project, _("Project metadata"));
+  append(Origin::Computed, _("Computed"));
+  return result;
+}
+
+std::size_t Section(Category category) {
+  switch (category) {
+  case Category::Identity: return 0;
+  case Category::Organization: return 1;
+  case Category::Transform: return 2;
+  case Category::Patch:
+  case Category::Resource: return 3;
+  case Category::Physical: return 4;
+  case Category::Appearance: return 5;
+  }
+  return 0;
+}
+} // namespace
+
+properties::Sheet Build(const MvrScene &scene, const Projection &projection,
+                        const scene_access::Flags &flags, DisplayUnits units) {
+  properties::Sheet sheet;
+  if (projection.selection.empty()) {
+    sheet.title = _("No objects selected");
+    return sheet;
+  }
+  std::array<properties::Section, 7> sections{{
+      {_("General"), {}, "general"}, {_("Organization"), {}, "organization"},
+      {_("Transform (World)"), {}, "transform"}, {_("DMX and GDTF"), {}, "resource", true},
+      {_("Physical and Rigging"), {}, "physical", true}, {_("Appearance"), {}, "appearance", true},
+      {_("Advanced MVR"), {}, "advanced", true}}};
+  const auto &first = projection.selection.front();
+  const bool single = projection.selection.size() == 1;
+  const bool focus = single && first.kind == ObjectKind::SceneObject &&
+      scene.sceneObjects.at(first.uuid).kind == SceneObjectKind::FocusPoint;
+  if (single) {
+    const auto name = query::ReadProperty(scene, first, "object.name");
+    sheet.title = KindLabel(first.kind, focus);
+    if (const auto *text = std::get_if<std::string>(&name.value); text && !text->empty())
+      sheet.title += " / " + wxString::FromUTF8(*text);
+    sections[6].rows.push_back({-2, _("UUID"), wxString::FromUTF8(first.uuid), false,
+                                false, {}, "object.uuid"});
+  } else {
+    sheet.title = wxString::Format(_("%zu objects selected"), projection.selection.size());
+    std::array<std::size_t, 5> counts{};
+    for (const auto &ref : projection.selection) ++counts[static_cast<std::size_t>(ref.kind)];
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+      if (!counts[i]) continue;
+      if (!sheet.summary.empty()) sheet.summary += ", ";
+      sheet.summary += wxString::Format("%s %zu", KindLabel(static_cast<ObjectKind>(i)), counts[i]);
+    }
+  }
+  const wxString reason = projection.rejection ? Protection(scene, *projection.rejection) : wxString{};
+  if (!reason.empty()) {
+    if (!sheet.summary.empty()) sheet.summary += " / ";
+    if (!single) sheet.summary += wxString::Format(_("%zu protected"), projection.protectedCount) + " / ";
+    sheet.summary += reason;
+  }
+  if (projection.hiddenCount) {
+    if (!sheet.summary.empty()) sheet.summary += " / ";
+    sheet.summary += wxString::Format(_("%zu hidden"), projection.hiddenCount);
+    if (projection.hiddenBy)
+      sheet.summary += " / " + wxString::Format(_("Hidden by %s"), ScopeName(scene, *projection.hiddenBy));
+  }
+  const auto registry = query::Properties();
+  for (const auto &field : projection.fields) {
+    const auto &descriptor = *field.descriptor;
+    const auto label = [&] {
+      if (descriptor.id == "rigging.load_source") return _("Load source");
+      if (descriptor.id == "rigging.capacity_source") return _("Capacity source");
+      if (descriptor.id == "dmx.addresses") return _("Addresses (Break / Address)");
+      if (descriptor.id == "object.unit_number") return _("Unit Number");
+      return wxGetTranslation(wxString::FromUTF8(descriptor.label));
+    }();
+    properties::Row row{static_cast<int>(field.descriptor - registry.data()),
+        WithUnit(label, descriptor.dimension, units), wxString{}, field.editable,
+        false, {.decimals = Precision(descriptor.dimension)}, std::string(descriptor.id)};
+    if (!row.editable) row.reason = (reason.empty() ? _("Read only") : reason) + "\n";
+    row.reason += OriginInfo(descriptor.origin);
+    if (row.editable && !descriptor.referenceKind)
+      row.reason += "\n" + _("Press Enter to apply or Esc to cancel.");
+    const auto status = AvailabilityLabel(field.availability);
+    row.hint = status;
+    if (!field.detail.empty()) row.hint += " / " + wxString::FromUTF8(field.detail);
+    if (const auto *number = std::get_if<double>(&field.value)) {
+      row.value = DisplayNumber(*number, descriptor.dimension, units);
+    } else if (const auto *integer = std::get_if<std::int64_t>(&field.value)) {
+      row.value = *integer;
+    } else if (const auto *string = std::get_if<std::string>(&field.value)) {
+      row.value = wxString::FromUTF8(*string);
+      if (string->empty()) row.hint = _("Empty text");
+    } else if (const auto *reference = std::get_if<ReferenceValue>(&field.value)) {
+      row.value = wxString::FromUTF8(reference->name + " [" + reference->reference.uuid + "]");
+    } else if (!row.editable) {
+      row.value = row.hint;
+    }
+    if (field.editable && descriptor.referenceKind) {
+      auto choices = Choices(scene, flags, *descriptor.referenceKind);
+      choices.placeholder = status.empty() ? _("Select assignment") : row.hint;
+      if (const auto *ref = std::get_if<ReferenceValue>(&field.value)) choices.selected = ref->reference.uuid;
+      if (field.availability == Availability::Unassigned) choices.selected = std::string{};
+      row.value = std::move(choices);
+    }
+    sections[descriptor.id == "object.unit_number" ? 6 : Section(descriptor.category)].rows.push_back(std::move(row));
+  }
+  if (single && first.kind == ObjectKind::Fixture)
+    sections[3].rows.push_back({kPatchAction, _("Edit DMX Patch"), properties::Action{},
+                                !projection.protectedCount, false, {}, "edit.patch", {}, reason});
+  for (auto &section : sections)
+    if (!section.rows.empty()) sheet.sections.push_back(std::move(section));
+  return sheet;
+}
+
+std::optional<perastage::query::PropertyValue> ParseEdit(
+    const perastage::object_properties::Field &field, const wxString &text, DisplayUnits units) {
+  if (!field.editable) return {};
+  if (field.descriptor->type == ValueType::Text) return PropertyValue{std::string(text.ToUTF8())};
+  if (field.descriptor->type != ValueType::Number || text.empty()) return {};
+  const auto dimension = field.descriptor->dimension;
+  double display;
+  if (!wxNumberFormatter::FromString(text, &display)) {
+    if (dimension != Dimension::Distance) return {};
+    const auto parsed = Units::ParseDistanceToMillimeters(std::string(text.ToUTF8()), units.distance);
+    if (!parsed) return {};
+    display = Units::DistanceMillimetersToDisplay(*parsed, units.distance);
+  }
+  if (!std::isfinite(display)) return {};
+  if (const auto *canonical = std::get_if<double>(&field.value)) {
+    double rounded;
+    const auto formatted = wxNumberFormatter::ToString(DisplayNumber(*canonical, dimension, units),
+                                                        Precision(dimension), wxNumberFormatter::Style_None);
+    if (wxNumberFormatter::FromString(formatted, &rounded) && display == rounded) return PropertyValue{*canonical};
+  }
+  return PropertyValue{dimension == Dimension::Distance ? Units::DistanceDisplayToMillimeters(display, units.distance) : display};
+}
+
+perastage::object_properties::Footprint CachedFootprints(const MvrScene &scene) {
+  return [base = scene.basePath, cache = std::map<std::pair<std::string, std::string>, int>{}]
+      (const Fixture &fixture) mutable -> std::optional<int> {
+    if (fixture.gdtfSpec.empty() || fixture.gdtfMode.empty()) return {};
+    auto [entry, added] = cache.try_emplace({fixture.gdtfSpec, fixture.gdtfMode}, -1);
+    if (added) {
+      const auto path = PathUtils::PathFromUtf8(base) / PathUtils::PathFromUtf8(fixture.gdtfSpec);
+      entry->second = FindCachedGdtfModeChannelCount(PathUtils::PathToUtf8(path), fixture.gdtfMode);
+    }
+    return entry->second < 0 ? std::nullopt : std::optional(entry->second);
+  };
+}
+} // namespace gui::sceneproperties

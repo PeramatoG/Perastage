@@ -2,6 +2,7 @@
 #include "configmanager.h"
 #include "filesystem_path_utils.h"
 #include "layer_identity.h"
+#include "object_properties_preferences.h"
 #include "organization/scene_access_persistence.h"
 #include "organization/scene_motion_preview.h"
 #include "support/gdtf_test_fixture_builder.h"
@@ -33,6 +34,12 @@ int RunProjectSceneAccessCases() {
   cfg.GetScene().fixtures.emplace(fixtureUuid, fixture);
   cfg.MarkDirty();
   cfg.MarkSaved();
+  const auto savedRender = cfg.GetRenderRevision();
+  const std::string objectPane = "name=ObjectProperties;floatx=99;";
+  cfg.SetValue(object_properties_preferences::kVisible, "1");
+  cfg.SetValue(object_properties_preferences::kPaneLayout, objectPane);
+  cfg.SetValue(object_properties_preferences::kCollapsed, "transform 1");
+  assert(cfg.GetRenderRevision() == savedRender && !cfg.IsDirty());
   cfg.SetSelectedFixtures({fixtureUuid});
   const scene_grouping::SceneTransformTarget dragTarget{MvrNodeType::Fixture, fixtureUuid};
   const auto drag = std::span(&dragTarget, 1);
@@ -73,9 +80,16 @@ int RunProjectSceneAccessCases() {
 
   assert(cfg.SaveProject(PathUtils::PathToUtf8(path)));
   assert(tests::zip::ReadEntry(path, "scene.mvr", nullptr));
+  std::string configBytes;
+  assert(tests::zip::ReadEntry(path, "config.json", &configBytes));
+  assert(configBytes.find("ui_object_properties_") == std::string::npos);
   cfg.Reset();
   assert(cfg.GetHiddenLayers().empty() && cfg.GetSceneAccessFlags().locked.empty());
+  assert(cfg.GetValue(object_properties_preferences::kPaneLayout) == objectPane);
   assert(cfg.LoadProject(PathUtils::PathToUtf8(path)));
+  assert(cfg.GetValue(object_properties_preferences::kVisible) == "1");
+  assert(cfg.GetValue(object_properties_preferences::kPaneLayout) == objectPane);
+  assert(cfg.GetValue(object_properties_preferences::kCollapsed) == "transform 1");
   assert(cfg.GetScene().fixtures.contains(fixtureUuid));
   assert(cfg.GetSceneAccessFlags().locked.contains(target));
   assert(cfg.GetHiddenLayers().contains(layer));

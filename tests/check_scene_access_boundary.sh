@@ -3,7 +3,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if rg -n '^#include[[:space:]]*[<"](wx/|GL/|configmanager\.h|mainwindow\.h)' \
-    "$root"/core/organization/scene_access*.{h,cpp}; then
+    "$root"/core/organization/scene_access*.{h,cpp} "$root"/core/properties/object_properties.{h,cpp}; then
   echo "Scene access evaluation and metadata must stay GUI-independent." >&2
   exit 1
 fi

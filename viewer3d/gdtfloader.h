@@ -71,6 +71,8 @@ bool LoadGdtfGeometryTree(const std::string& gdtfPath,
 // Returns the DMX footprint (highest occupied offset) of the given mode in a
 // GDTF file for DMX break 1 style addressing. Returns -1 when the mode cannot
 // be found or the file cannot be parsed.
+// Returns a footprint only when the current resource is already cached.
+int FindCachedGdtfModeChannelCount(const std::string &gdtfPath, const std::string &modeName);
 int GetGdtfModeChannelCount(const std::string& gdtfPath,
                             const std::string& modeName);
 

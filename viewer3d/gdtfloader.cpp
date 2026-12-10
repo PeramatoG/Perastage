@@ -1780,6 +1780,32 @@ bool LoadGdtf(const std::string& gdtfPath,
     }
 }
 
+int FindCachedGdtfModeChannelCount(const std::string &gdtfPath, const std::string &modeName)
+{
+    if (gdtfPath.empty() || modeName.empty())
+        return -1;
+    std::error_code ec;
+    const auto path = fs::absolute(PathUtils::PathFromUtf8(gdtfPath), ec);
+    if (ec)
+        return -1;
+    const auto timestamp = fs::last_write_time(path, ec);
+    if (ec)
+        return -1;
+    const auto size = fs::file_size(path, ec);
+    if (ec)
+        return -1;
+    std::lock_guard<std::recursive_mutex> lock(g_gdtfCacheMutex);
+    const auto hash = g_gdtfHashCache.find(BuildGdtfHashCacheKey(path, timestamp, size));
+    if (hash == g_gdtfHashCache.end())
+        return -1;
+    const auto &cache = GdtfCache();
+    const auto entry = cache.find(BuildGdtfStableCacheKey(path, hash->second.contentHash));
+    if (entry == cache.end())
+        return -1;
+    const auto count = entry->second.modeChannelCounts.find(modeName);
+    return count == entry->second.modeChannelCounts.end() ? -1 : count->second;
+}
+
 int GetGdtfModeChannelCount(const std::string& gdtfPath,
                             const std::string& modeName)
 {

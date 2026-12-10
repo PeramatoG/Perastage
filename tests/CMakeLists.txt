@@ -5213,6 +5213,11 @@ target_link_libraries(scene_property_schema_test PRIVATE
                       perastage_scene_properties perastage_table_schema)
 add_test(NAME ScenePropertySchema COMMAND scene_property_schema_test)
 
+add_executable(scene_object_properties_test scene_object_properties_test.cpp)
+target_link_libraries(scene_object_properties_test PRIVATE perastage_scene_properties)
+add_test(NAME SceneObjectProperties COMMAND scene_object_properties_test)
+set_perastage_test_labels(SceneObjectProperties LAYER standard-strict DOMAINS unit mvr gui)
+
 add_executable(table_presentation_settings_test table_presentation_settings_test.cpp)
 target_link_libraries(table_presentation_settings_test PRIVATE perastage_table_presentation)
 add_test(NAME TablePresentationSettings COMMAND table_presentation_settings_test)

@@ -9,6 +9,7 @@
 #include <wx/app.h>
 #include <wx/bmpbuttn.h>
 #include <wx/clrpicker.h>
+#include <wx/choice.h>
 #include <wx/frame.h>
 #include <wx/spinbutt.h>
 #include <wx/textctrl.h>
@@ -246,10 +247,78 @@ void TestPropertyControls() {
   frame->Destroy();
   flush();
 }
+void TestKeyedSceneControls() {
+  using namespace gui::properties;
+  auto *frame = new wxFrame(nullptr, wxID_ANY, "Scene properties");
+  int commits = 0;
+  int generation = 1;
+  wxString name = "Original";
+  std::optional<std::string> target;
+  std::int64_t identifier = 9007199254740993LL;
+  auto *panel = new Panel(frame, [&] {
+    return Sheet{static_cast<std::size_t>(generation), "Scene", {{"General", {
+      {1, "Name", name, true, false, {}, "object.name"},
+      {2, "Fixture ID", identifier, false, false, {}, "fixture.id"},
+      {3, "Class", ReferenceChoice{{{"Same", "class-a"}, {"Same", "class-b"},
+                        {"Locked", std::nullopt}}, target, "Mixed values"},
+                        true, false, {}, "class.reference"},
+      {4, "Disabled action", Action{}, false, false, {}, "disabled"},
+    }, "general"}}};
+  }, [&](int id, const Value &value) {
+    ++commits;
+    if (id == 1) name = std::get<wxString>(value);
+    if (id == 3) target = std::get<ReferenceSelection>(value).id;
+    return true;
+  }, [](const std::string &, bool) {});
+  frame->SetClientSize(300, 360);
+  frame->Show();
+  const auto flush = [] { wxTheApp->ProcessPendingEvents(); wxYield(); };
+  panel->RequestRefresh();
+  flush();
+  auto *input = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
+  auto *id = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("fixture.id", panel));
+  auto *choice = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("class.reference", panel));
+  assert(input && choice && id && !id->IsEditable());
+  assert(id->GetValue() == "9007199254740993" && choice->GetSelection() == 0);
+  auto *action = wxWindow::FindWindowByLabel("Disabled action", panel);
+  assert(action && !action->IsEnabled());
+  input->ChangeValue("Draft");
+  ++identifier;
+  panel->RequestRefresh();
+  flush();
+  assert(wxWindow::FindWindowByName("object.name", panel) == input && input->GetValue() == "Draft");
+  assert(id->GetValue() == "9007199254740994");
+  wxCommandEvent select(wxEVT_CHOICE, choice->GetId());
+  select.SetInt(3);
+  choice->ProcessWindowEvent(select);
+  assert(commits == 0);
+  select.SetInt(2);
+  choice->ProcessWindowEvent(select);
+  flush();
+  assert(commits == 1 && target == "class-b");
+  wxKeyEvent escape(wxEVT_CHAR_HOOK);
+  escape.m_keyCode = WXK_ESCAPE;
+  input->ProcessWindowEvent(escape);
+  assert(input->GetValue() == "Original");
+  input->ChangeValue("Changed");
+  wxCommandEvent enter(wxEVT_TEXT_ENTER, input->GetId());
+  input->ProcessWindowEvent(enter);
+  flush();
+  assert(commits == 2 && name == "Changed");
+  ++generation;
+  name = "Next object";
+  panel->RequestRefresh();
+  flush();
+  auto *next = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
+  assert(next && next->GetValue() == "Next object" && commits == 2);
+  frame->Destroy();
+  flush();
+}
 } // namespace
 
 void TestLayoutProperties() {
   TestModelAndTypography();
   TestDistanceUnits();
   TestPropertyControls();
+  TestKeyedSceneControls();
 }

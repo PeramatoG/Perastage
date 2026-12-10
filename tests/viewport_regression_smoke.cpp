@@ -276,6 +276,53 @@ void CheckGroupAccessIcons(ConfigManager &cfg) {
   groups->Reload();
 }
 
+void CheckSceneObjectProperties(MainWindow &window, ConfigManager &config) {
+  auto *manager = wxAuiManager::GetManager(&window);
+  Require(manager != nullptr, "Scene properties need a managed frame");
+  const auto menu = [&window](int id) {
+    wxCommandEvent event(wxEVT_MENU, id);
+    window.GetEventHandler()->ProcessEvent(event);
+    wxTheApp->ProcessPendingEvents();
+  };
+  const auto text = [manager] {
+    return dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName(
+        "object.name", manager->GetPane("ObjectProperties").window));
+  };
+  const auto enter = [](wxTextCtrl &input, const wxString &name) {
+    input.ChangeValue(name);
+    wxCommandEvent submit(wxEVT_TEXT_ENTER, input.GetId());
+    input.ProcessWindowEvent(submit);
+  };
+  menu(ID_View_Layout_2D);
+  auto &properties = manager->GetPane("ObjectProperties");
+  Require(properties.IsOk() && properties.IsFloatable() && !properties.IsShown(),
+          "Scene properties must be available and hidden by default");
+  config.SetSceneSelection({.fixtures = {fixtureUuid}});
+  const std::string original = config.GetScene().fixtures.at(fixtureUuid).instanceName;
+  menu(ID_View_ToggleObjectProperties);
+  Require(properties.IsShown() && text() && text()->GetValue() == wxString::FromUTF8(original),
+          "Scene properties did not read the selected fixture");
+  enter(*text(), "Properties smoke fixture");
+  wxTheApp->ProcessPendingEvents();
+  Require(config.GetScene().fixtures.at(fixtureUuid).instanceName == "Properties smoke fixture",
+          "Scene properties did not commit the fixture name");
+  config.SetSceneSelection({});
+  enter(*text(), "Stale editor");
+  wxTheApp->ProcessPendingEvents();
+  Require(config.GetScene().fixtures.at(fixtureUuid).instanceName == "Properties smoke fixture",
+          "A stale scene property control changed the previous selection");
+  menu(ID_Edit_Undo);
+  Require(config.GetScene().fixtures.at(fixtureUuid).instanceName == original,
+          "Scene properties did not restore the authored name on Undo");
+  menu(ID_View_Layout_Mode);
+  Require(!properties.IsShown() && manager->GetPane("LayoutProperties").IsShown(),
+          "Scene and Layout properties shared workspace visibility");
+  menu(ID_View_Layout_Default);
+  Require(properties.IsShown(), "Scene properties visibility did not survive a workspace switch");
+  menu(ID_View_ToggleObjectProperties);
+  Require(!properties.IsShown(), "Scene properties could not be hidden");
+}
+
 void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
   using FixtureColumn = FixtureTableColumns::Column;
   auto *panel = FixtureTablePanel::Instance();
@@ -866,6 +913,7 @@ public:
         CheckFixtureOrderAndSummary(cfg);
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);
+        CheckSceneObjectProperties(*frame_, cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

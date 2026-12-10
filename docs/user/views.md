@@ -43,6 +43,27 @@ Visible and Editable are the first two columns by default in Layers, Classes and
 
 In Groups, use the eye and padlock beside the selected group’s details. They change the group’s own flags. The details identify any inherited restrictions. Summary rows such as **Unclassified** and **Unassigned** leave the access cells empty.
 
+## Object Properties
+
+Open **View → Object Properties** in the 2D or 3D workspace. Select objects
+from a viewport, a Data View or Scene Navigator. The pane starts hidden. You
+can dock it, float it or close it. Perastage remembers its visibility,
+placement and collapsed sections as personal settings. Layout Mode keeps its
+own Properties pane.
+
+Edit names and world positions for fixtures, trusses, supports and objects.
+Enter applies a typed value and Esc discards a draft. For a single object you
+can also edit Roll, Pitch or Yaw. Choose a Class or Hang Position from its list
+when available. Duplicate names include an identifier so you can choose the
+correct definition. A fixture's **DMX and GDTF** section opens the existing
+patch editor directly.
+
+Multiple selections show common fields and identify mixed values. Entering a
+new shared value edits the whole selection in one Undo step. Group rows are
+available for inspection. Locked objects remain readable, and a selection that
+includes a protected object cannot be edited as a batch. Read-only fields and
+unavailable resource values indicate what the current project can provide.
+
 ## Navigate and review
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.

@@ -42,7 +42,7 @@ void AddText(Sheet &sheet, const layouts::LayoutTextDefinition &text) {
   const auto editable = data.editable;
   sheet.sections.push_back({_("Content"), {
       {Info, _("Text"), wxString::FromUTF8(data.content), false, true},
-      {Advanced, _("Edit Text..."), Action{"pencil"}},
+      {Advanced, _("Edit Text..."), Action{"pencil"}, true},
   }});
   auto &type = sheet.sections.emplace_back(Section{_("Typography"), {}}).rows;
   const auto add = [&](Property id, const wxString &label, std::optional<Value> value,
@@ -95,7 +95,7 @@ void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
                 (bounds.minY + bounds.maxY) / 2);
     }
   }
-  rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}});
+  rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}, true});
 }
 
 wxColour ToWxColor(const layouts::LayoutColor &rgb) {
@@ -198,8 +198,8 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
   sheet.sections.push_back({_("Stacking order"), {
       {StackPosition, _("Z-order"), position, stack.size() > 1, false,
        {.decimals = 0, .characters = 4, .minimum = 1, .maximum = double(stack.size())}},
-      {BringFront, _("Bring to Front"), Action{"bring-to-front"}},
-      {SendBack, _("Send to Back"), Action{"send-to-back"}},
+      {BringFront, _("Bring to Front"), Action{"bring-to-front"}, true},
+      {SendBack, _("Send to Back"), Action{"send-to-back"}, true},
   }});
   layouts::VisitElement(*page, ref, [&](const auto &item) {
     using T = std::decay_t<decltype(item)>;
@@ -211,15 +211,15 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
       sheet.sections.push_back({_("Legend"), {
           {ChannelColumn, _("Show channel column"), item.showChannelColumn, true},
           {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},
-          {Advanced, _("Edit Legend and Symbols..."), Action{"pencil"}},
+          {Advanced, _("Edit Legend and Symbols..."), Action{"pencil"}, true},
       }});
     } else if constexpr (std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
       sheet.sections.push_back({_("Event Table"), {
           {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},
-          {Advanced, _("Edit Event Table..."), Action{"pencil"}},
+          {Advanced, _("Edit Event Table..."), Action{"pencil"}, true},
       }});
     } else {
-      sheet.sections.push_back({_("Image"), {{Advanced, _("Edit Image..."), Action{"pencil"}}}});
+      sheet.sections.push_back({_("Image"), {{Advanced, _("Edit Image..."), Action{"pencil"}, true}}});
     }
   });
   return sheet;

@@ -18,6 +18,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 #include <vector>
 
 struct LayoutViewPreset {
@@ -33,8 +34,7 @@ public:
 };
 
 // Preserve older project perspectives while keeping the new pane user-owned.
-inline std::string WithoutLayoutPropertiesPane(std::string perspective) {
-  constexpr auto pane = "|name=LayoutProperties;";
+inline std::string WithoutPropertiesPane(std::string perspective, const char *pane) {
   const auto start = perspective.find(pane);
   if (start == std::string::npos) return perspective;
   auto end = start + 1;
@@ -44,4 +44,11 @@ inline std::string WithoutLayoutPropertiesPane(std::string perspective) {
   }
   perspective.erase(start, end - start);
   return perspective;
+}
+
+inline std::string WithoutLayoutPropertiesPane(std::string perspective) {
+  return WithoutPropertiesPane(std::move(perspective), "|name=LayoutProperties;");
+}
+inline std::string WithoutObjectPropertiesPane(std::string perspective) {
+  return WithoutPropertiesPane(std::move(perspective), "|name=ObjectProperties;");
 }

@@ -423,6 +423,7 @@ EVT_MENU(ID_Edit_ReplaceFixtures, MainWindow::OnReplaceSelectedFixtures)
 EVT_MENU(ID_Edit_ReplaceTrusses, MainWindow::OnReplaceSelectedTrusses)
 EVT_MENU(ID_View_ToggleConsole, MainWindow::OnToggleConsole)
 EVT_MENU(ID_View_TogglePositionTool, MainWindow::OnTogglePositionTool)
+EVT_MENU(ID_View_ToggleObjectProperties, MainWindow::OnToggleObjectProperties)
 EVT_MENU(ID_View_ToggleDmxPatch, MainWindow::OnToggleDmxPatch)
 EVT_MENU(ID_View_ToggleFixtures, MainWindow::OnToggleFixtures)
 EVT_MENU(ID_View_ToggleViewport, MainWindow::OnToggleViewport)
@@ -571,6 +572,7 @@ MainWindow::MainWindow(const wxString &title, IGuiConfigServices *services,
 
 MainWindow::~MainWindow() {
   guiConfigServices->LegacyConfigManager().UnsubscribeChanges(layoutPropertiesSubscription);
+  guiConfigServices->LegacyConfigManager().UnsubscribeChanges(objectPropertiesSubscription_);
   fixtureSymbolPreparationService.reset();
   guiConfigServices->LegacyConfigManager().SetProjectArchiveResourceProvider(
       {});
@@ -709,6 +711,8 @@ bool MainWindow::ConfirmSaveIfDirty(const wxString &actionLabel,
 void MainWindow::OnPaneClose(wxAuiManagerEvent &event) {
   if (event.GetPane() && event.GetPane()->name == "LayoutProperties")
     SaveLayoutPropertiesVisibility(false);
+  if (event.GetPane() && event.GetPane()->name == "ObjectProperties")
+    SaveObjectPropertiesVisibility(false);
   event.Skip();
   CallAfter(&MainWindow::UpdateViewMenuChecks);
 }
@@ -1188,6 +1192,7 @@ void MainWindow::SaveCameraSettings() {
 }
 
 void MainWindow::SaveUserConfigWithViewport2DState() {
+  SaveObjectPropertiesPane();
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   std::optional<viewer2d::Viewer2DState> layoutState;
   if (layoutModeActive && viewport2DPanel)
@@ -1321,6 +1326,8 @@ void MainWindow::UpdateViewMenuChecks() {
 
   auto &positionPane = auiManager->GetPane("PositionTool");
   GetMenuBar()->Check(ID_View_TogglePositionTool, positionPane.IsShown());
+  GetMenuBar()->Enable(ID_View_ToggleObjectProperties, objectPropertiesSceneWorkspace_);
+  GetMenuBar()->Check(ID_View_ToggleObjectProperties, auiManager->GetPane("ObjectProperties").IsShown());
   GetMenuBar()->Enable(ID_View_ToggleLayoutProperties, layoutModeActive);
   GetMenuBar()->Check(ID_View_ToggleLayoutProperties,
                       auiManager->GetPane("LayoutProperties").IsShown());
