@@ -12,6 +12,7 @@
 
 #include "filesystem_path_utils.h"
 #include "mvr_matrix_precision.h"
+#include "primitive_model_resources.h"
 #include "uuidutils.h"
 
 #include <tinyxml2.h>
@@ -215,7 +216,11 @@ std::vector<MvrExportDiagnostic> CheckStandardPreservation(const MvrScene &scene
     auto checkGeometry = [&](const std::string &file, bool requiresSymbol) {
       auto path = PathUtils::ResolveSceneResourcePath(file, PathUtils::PathFromUtf8(scene.basePath));
       std::error_code error;
-      const bool available = std::filesystem::is_regular_file(path, error);
+      // Internal primitives are materialized as GLB resources by the exporter.
+      std::string primitive;
+      const bool generated = file.starts_with("primitive:") &&
+          ResolvePrimitiveTokenFromModelRef(file, primitive);
+      const bool available = generated || std::filesystem::is_regular_file(path, error);
       if ((requiresSymbol && !SourceOwnsGeometry(scene, uuid)) || !available) {
         auto diagnostic = Block("FocusPoint", uuid, "Geometries",
                                 "Focus geometry cannot be preserved: " + file);

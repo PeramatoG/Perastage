@@ -34,7 +34,8 @@
   or exporting MVR excludes unconfirmed placements. MVR merges check the final
   collision decisions and protected destinations before publishing changes.
 
-- Use the **Focus Points** and **Video** tabs to place standard MVR focus points,
+- Select and drag editable focus points directly in both viewports from the **Focus Points** tab. Newly placed markers are included in project saves and MVR exports.
+- Use the **Focus Points** and **Video** icon toolbars to place standard MVR focus points,
   screens and projectors. Assign focus points to fixtures and edit source
   metadata for supported video devices. Complex imported devices appear as
   retained read-only records.

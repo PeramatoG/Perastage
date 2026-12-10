@@ -471,11 +471,15 @@ void CacheProjectionSnapshot(const ProjectionSnapshot &projection,
   cache.visibleSet = nullptr;
 }
 
+using viewport_interaction_scope::AcceptsSceneObject;
+using viewport_interaction_scope::SceneObjectScope;
+
 bool IsUuidValidForTarget(const std::string &uuid,
                           SelectionSystem::HoverPickTarget target,
                           const std::unordered_set<std::string> &hiddenLayers,
                           const ISelectionContext &controller,
-                          const ISelectionContext::BoundingBox **outBounds) {
+                          const ISelectionContext::BoundingBox **outBounds,
+                          SceneObjectScope scope) {
   switch (target) {
   case SelectionSystem::HoverPickTarget::Fixture: {
     const auto &fixtures = SceneDataManager::Instance().GetFixtures();
@@ -510,6 +514,7 @@ bool IsUuidValidForTarget(const std::string &uuid,
     const auto &objects = SceneDataManager::Instance().GetSceneObjects();
     auto objectIt = objects.find(uuid);
     if (objectIt == objects.end() ||
+        !AcceptsSceneObject(scope, objectIt->second.kind) ||
         !IsLayerVisibleCached(hiddenLayers, objectIt->second.layerUuid)) {
       return false;
     }
@@ -573,7 +578,7 @@ void SelectionSystem::SetSelectedUuids(const std::vector<std::string> &uuids) {
 bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
                                      int height, HoverPickTarget target,
                                      std::string &outUuid,
-                                     bool confirmDepth) {
+                                     bool confirmDepth, SceneObjectScope scope) {
   const auto queryStart = std::chrono::steady_clock::now();
   ConfigManager &cfg = ConfigManager::Get();
   if (m_controller.IsCameraMoving() && IsFastInteractionModeEnabled(cfg))
@@ -591,7 +596,7 @@ bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
                                             hiddenLayers, pickedUuid);
     if (pickResult == ISelectionContext::PickReadResult::Hit &&
         IsUuidValidForTarget(pickedUuid, target, hiddenLayers, m_controller,
-                             nullptr)) {
+                             nullptr, scope)) {
       metrics.usedIdPath = true;
       outUuid = pickedUuid;
       metrics.total = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -670,7 +675,7 @@ bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
   const auto candidateLoopStart = std::chrono::steady_clock::now();
   for (const auto &uuid : candidateUuids) {
     const ISelectionContext::BoundingBox *bbPtr = nullptr;
-    if (!IsUuidValidForTarget(uuid, target, hiddenLayers, m_controller, &bbPtr))
+    if (!IsUuidValidForTarget(uuid, target, hiddenLayers, m_controller, &bbPtr, scope))
       continue;
 
     const bool depthContainsPoint =
@@ -1130,7 +1135,7 @@ bool SelectionSystem::GetSceneObjectLabelAt(int mouseX, int mouseY, int width,
                                             int height, wxString &outLabel,
                                             wxPoint &outPos,
                                             std::string *outUuid,
-                                            bool confirmDepth) {
+                                            bool confirmDepth, SceneObjectScope scope) {
   const auto queryStart = std::chrono::steady_clock::now();
   ConfigManager &cfg = ConfigManager::Get();
   if (m_controller.IsCameraMoving() && IsFastInteractionModeEnabled(cfg))
@@ -1148,7 +1153,7 @@ bool SelectionSystem::GetSceneObjectLabelAt(int mouseX, int mouseY, int width,
     if (pickResult == ISelectionContext::PickReadResult::Hit) {
       const auto &sceneObjects = SceneDataManager::Instance().GetSceneObjects();
       auto objectIt = sceneObjects.find(pickedUuid);
-      if (objectIt != sceneObjects.end()) {
+      if (objectIt != sceneObjects.end() && AcceptsSceneObject(scope, objectIt->second.kind)) {
         const auto bbIt = m_controller.GetObjectBoundsMap().find(pickedUuid);
         if (bbIt != m_controller.GetObjectBoundsMap().end()) {
           const ProjectionSnapshot projection = CaptureProjectionSnapshot();
@@ -1243,7 +1248,7 @@ bool SelectionSystem::GetSceneObjectLabelAt(int mouseX, int mouseY, int width,
   const auto candidateLoopStart = std::chrono::steady_clock::now();
   for (const auto &uuid : visibleSet.objectUuids) {
     auto objectIt = objs.find(uuid);
-    if (objectIt == objs.end())
+    if (objectIt == objs.end() || !AcceptsSceneObject(scope, objectIt->second.kind))
       continue;
     const auto &o = objectIt->second;
     if (!IsLayerVisibleCached(hiddenLayers, o.layerUuid))
@@ -1388,7 +1393,7 @@ std::vector<std::string> SelectionSystem::GetTrussesInScreenRect(
 }
 
 std::vector<std::string> SelectionSystem::GetSceneObjectsInScreenRect(
-    int x1, int y1, int x2, int y2, int width, int height) const {
+    int x1, int y1, int x2, int y2, int width, int height, SceneObjectScope scope) const {
   ConfigManager &cfg = ConfigManager::Get();
   const ProjectionSnapshot projection = CaptureProjectionSnapshot();
 
@@ -1411,9 +1416,9 @@ std::vector<std::string> SelectionSystem::GetSceneObjectsInScreenRect(
   const ISelectionContext::VisibleSet &visibleSet =
       m_controller.GetVisibleSet(frustum, hiddenLayers, true, 0.0f);
   for (const auto &uuid : visibleSet.objectUuids) {
-    const ISelectionContext::BoundingBox *bbPtr =
-        m_controller.FindObjectBounds(uuid);
-    if (!bbPtr)
+    const ISelectionContext::BoundingBox *bbPtr = nullptr;
+    if (!IsUuidValidForTarget(uuid, HoverPickTarget::SceneObject, hiddenLayers,
+                              m_controller, &bbPtr, scope))
       continue;
     ScreenRect rect;
     if (!ProjectBoundingBox(*bbPtr, projection, height, rect))

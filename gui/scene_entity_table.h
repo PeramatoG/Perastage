@@ -6,6 +6,7 @@
 
 #include "stable_dataview_identity_index.h"
 #include "tables/table_schema.h"
+#include "viewport_interaction_scope.h"
 
 class IGuiConfigServices;
 
@@ -14,7 +15,10 @@ class SceneEntityTable final : public wxPanel {
 public:
   SceneEntityTable(wxWindow &parent, IGuiConfigServices &services, perastage::tables::Id id);
   ~SceneEntityTable() override;
+  static SceneEntityTable *Active();
+  static viewport_interaction_scope::SceneObjectScope ActiveSceneObjectScope();
   bool IsActivePage() const;
+  void Inspect(const std::string &uuid);
   void RefreshOnActivate() { QueueRefresh(false); }
 
 private:

@@ -51,6 +51,7 @@
 #include "trusstablepanel.h"
 #include "supporttablepanel.h"
 #include "sceneobjecttablepanel.h"
+#include "scene_entity_table.h"
 #include "scene_object_primitive_editing.h"
 #include "../gui/selection_origin_token.h"
 #include "project_fixture_identity.h"
@@ -531,7 +532,8 @@ Viewer3DPanel::HoverTargetTable ResolveActiveHoverTargetTable()
         return Viewer3DPanel::HoverTargetTable::Fixtures;
     if (TrussTablePanel::Instance() && TrussTablePanel::Instance()->IsActivePage())
         return Viewer3DPanel::HoverTargetTable::Trusses;
-    if (SceneObjectTablePanel::Instance() && SceneObjectTablePanel::Instance()->IsActivePage())
+    if (gui::SceneEntityTable::ActiveSceneObjectScope() !=
+        viewport_interaction_scope::SceneObjectScope::All)
         return Viewer3DPanel::HoverTargetTable::SceneObjects;
     return Viewer3DPanel::HoverTargetTable::None;
 }
@@ -564,7 +566,8 @@ bool QueryHoverUuid(Viewer3DController& controller,
                     Viewer3DPanel::HoverTargetTable target,
                     int mouseX, int mouseY, int width, int height,
                     std::string& outUuid,
-                    bool confirmDepth = false)
+                    bool confirmDepth = false,
+                    bool crossTable = false)
 {
     if (target == Viewer3DPanel::HoverTargetTable::None)
         return false;
@@ -577,9 +580,11 @@ bool QueryHoverUuid(Viewer3DController& controller,
     viewer3d::diagnostics::Logf(
         "Hover picking start target=%d mouse=(%d,%d) size=(%d,%d)",
         static_cast<int>(target), mouseX, mouseY, width, height);
+    const auto scope = crossTable ? viewport_interaction_scope::SceneObjectScope::All
+                                  : gui::SceneEntityTable::ActiveSceneObjectScope();
     const bool found = controller.GetHoverUuidAt(mouseX, mouseY, width, height,
                                                  ToHoverPickTarget(target),
-                                                 outUuid, confirmDepth);
+                                                 outUuid, confirmDepth, scope);
     viewer3d::diagnostics::Logf("Hover picking end found=%d uuid=%s",
                                 found ? 1 : 0, outUuid.c_str());
     if (!found)
@@ -599,7 +604,7 @@ bool QueryHoverUuid(Viewer3DController& controller,
         Viewer3DPanel::HoverTargetTable::SceneObjects};
     for (const auto target : targets) {
         if (QueryHoverUuid(controller, target, mouseX, mouseY, width, height,
-                           outUuid, confirmDepth)) {
+                           outUuid, confirmDepth, true)) {
             outTarget = target;
             return true;
         }
@@ -651,7 +656,8 @@ bool QueryDragLabelUuid(Viewer3DController& controller,
                                           labelPos, &outUuid);
     case Viewer3DPanel::HoverTargetTable::SceneObjects:
         return controller.GetSceneObjectLabelAt(mouseX, mouseY, width, height,
-                                                label, labelPos, &outUuid);
+                                                label, labelPos, &outUuid, false,
+                                                gui::SceneEntityTable::ActiveSceneObjectScope());
     case Viewer3DPanel::HoverTargetTable::None:
     default:
         return false;
@@ -1061,7 +1067,8 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
                                        tooltipPos, nullptr);
                 } else if (activeTable == HoverTargetTable::SceneObjects) {
           m_controller.GetSceneObjectLabelAt(pickPos.x, pickPos.y, w, h,
-                                             tooltipLabel, tooltipPos, nullptr);
+                                             tooltipLabel, tooltipPos, nullptr, false,
+                                             gui::SceneEntityTable::ActiveSceneObjectScope());
                 }
                 newLabel = tooltipLabel;
                 newPos = tooltipPos;
@@ -2224,13 +2231,13 @@ void Viewer3DPanel::ApplyRectangleSelection(const wxPoint& start,
         m_controller.GetTrussesInScreenRect(pickStart.x, pickStart.y, pickEnd.x,
                                    pickEnd.y, w, h));
         ApplyObjectSelectionToUi(selection, this);
-  } else if (SceneObjectTablePanel::Instance() &&
-             SceneObjectTablePanel::Instance()->IsActivePage()) {
+  } else if (ResolveActiveHoverTargetTable() == HoverTargetTable::SceneObjects) {
         HoverTableHighlights selection = BuildCurrentSelectionHighlights(cfg);
         selection.sceneObjects = viewer3d::interaction::AddSelectionUuids(
         selection.sceneObjects,
         m_controller.GetSceneObjectsInScreenRect(pickStart.x, pickStart.y,
-                                                 pickEnd.x, pickEnd.y, w, h));
+                                                 pickEnd.x, pickEnd.y, w, h,
+                                                 gui::SceneEntityTable::ActiveSceneObjectScope()));
         ApplyObjectSelectionToUi(selection, this);
     }
 }
@@ -3450,9 +3457,7 @@ void Viewer3DPanel::OnMouseDClick(wxMouseEvent &event) {
     if (cameraWasMoving)
         m_controller.SetCameraMoving(false);
 
-    const bool sceneObjectsActive =
-        SceneObjectTablePanel::Instance() &&
-        SceneObjectTablePanel::Instance()->IsActivePage();
+    const bool sceneObjectsActive = ResolveActiveHoverTargetTable() == HoverTargetTable::SceneObjects;
 
   const bool foundSceneObject =
       sceneObjectsActive &&
@@ -3472,6 +3477,10 @@ void Viewer3DPanel::OnMouseDClick(wxMouseEvent &event) {
 
     ConfigManager &cfg = ConfigManager::Get();
     if (foundSceneObject) {
+        if (auto *entities = gui::SceneEntityTable::Active()) {
+            entities->Inspect(uuid);
+            return;
+        }
     const bool edited =
         scene_object_primitives::EditPrimitiveObjectByUuid(this, cfg, uuid);
         if (!edited)

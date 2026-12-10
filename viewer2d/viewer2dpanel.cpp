@@ -70,6 +70,7 @@
 #include "scene_grouping.h"
 #include "scene_object_primitive_editing.h"
 #include "sceneobjecttablepanel.h"
+#include "scene_entity_table.h"
 #include "screen_line_projection.h"
 #include "selection_movement_settings.h"
 #include "trusstablepanel.h"
@@ -2397,10 +2398,10 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
       SupportTablePanel::Instance()->ClearSelection();
     else
       SupportTablePanel::Instance()->SelectByUuid(selection, false);
-  } else if (SceneObjectTablePanel::Instance() &&
-             SceneObjectTablePanel::Instance()->IsActivePage()) {
+  } else if (ResolveActiveTableScope() == InteractionScope::SceneObject) {
     auto selection = m_controller.GetSceneObjectsInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
+        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h,
+        gui::SceneEntityTable::ActiveSceneObjectScope());
     if (additive)
       selection =
           MergeSelectionAdditive(cfg.GetSelectedSceneObjects(), selection);
@@ -2411,10 +2412,8 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
     m_controller.SetSelectedUuids(
         BuildViewerSelectionForTableSelection(cfg, selection, additive),
         additive ? BuildDirectSelection(cfg) : selection);
-    if (selection.empty())
-      SceneObjectTablePanel::Instance()->ClearSelection();
-    else
-      SceneObjectTablePanel::Instance()->SelectByUuid(selection, false);
+    if (auto *objects = SceneObjectTablePanel::Instance(); objects && objects->IsActivePage())
+      objects->SelectByUuid(selection, false);
   }
 }
 
@@ -2605,7 +2604,8 @@ size_t Viewer2DPanel::BuildHiddenLayersHash() {
   const size_t hash =
       HashStringContainer(ConfigManager::Get().GetHiddenLayers()) ^
       HashStringContainer(ConfigManager::Get().GetHiddenFixtureTypes()) ^
-      std::hash<const void *>{}(m_controller.GetSceneVisibility().get());
+      std::hash<const void *>{}(m_controller.GetSceneVisibility().get()) ^
+      static_cast<size_t>(gui::SceneEntityTable::ActiveSceneObjectScope());
   m_runtimeState.ObserveHiddenLayersFingerprint(hash);
   return hash;
 }
@@ -2739,7 +2739,8 @@ bool Viewer2DPanel::TryResolvePickLabelWithCache(
   case PickQueryKind::SceneObjectLabel:
     found = m_controller.GetSceneObjectLabelAt(
         framebufferPos.x, framebufferPos.y, viewportWidth, viewportHeight,
-        label, pos, &pickedUuid, clickSelection);
+        label, pos, &pickedUuid, clickSelection,
+        gui::SceneEntityTable::ActiveSceneObjectScope());
     break;
   case PickQueryKind::None:
   case PickQueryKind::PickUuid:
@@ -2773,8 +2774,8 @@ Viewer2DPanel::InteractionScope Viewer2DPanel::ResolveActiveTableScope() const {
   if (SupportTablePanel::Instance() &&
       SupportTablePanel::Instance()->IsActivePage())
     return InteractionScope::Support;
-  if (SceneObjectTablePanel::Instance() &&
-      SceneObjectTablePanel::Instance()->IsActivePage())
+  if (gui::SceneEntityTable::ActiveSceneObjectScope() !=
+      viewport_interaction_scope::SceneObjectScope::All)
     return InteractionScope::SceneObject;
   return InteractionScope::None;
 }
@@ -3169,12 +3170,15 @@ void Viewer2DPanel::OnMouseDClick(wxMouseEvent &event) {
   const wxPoint pickPos = ToFramebufferPoint(this, event.GetPosition());
   ConfigManager &cfg = ConfigManager::Get();
 
-  const bool sceneObjectsActive =
-      SceneObjectTablePanel::Instance() &&
-      SceneObjectTablePanel::Instance()->IsActivePage();
+  const auto objectScope = gui::SceneEntityTable::ActiveSceneObjectScope();
+  const bool sceneObjectsActive = objectScope != viewport_interaction_scope::SceneObjectScope::All;
   if (sceneObjectsActive &&
       m_controller.GetSceneObjectLabelAt(pickPos.x, pickPos.y, w, h, label, pos,
-                                         &uuid)) {
+                                         &uuid, false, objectScope)) {
+    if (auto *entities = gui::SceneEntityTable::Active()) {
+      entities->Inspect(uuid);
+      return;
+    }
     const bool edited =
         scene_object_primitives::EditPrimitiveObjectByUuid(this, cfg, uuid);
     if (!edited)

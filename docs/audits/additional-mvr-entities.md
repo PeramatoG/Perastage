@@ -70,6 +70,13 @@ reopened project. An explicit Xvfb run also exercised placement cancellation
 for all three subtypes in both the 2D and 3D workspaces. Three-platform CI
 results are recorded in the pull request.
 
+The follow-up smoke test exercises click, drag and rectangle selection from
+the Focus Points tab in both viewports. The native save regression creates
+all three standard object types, reopens the PSTG and checks the exported
+MVR 1.6 structure and embedded model bytes. A new focus marker uses a
+generated GLB referenced by `Geometry3D`. The point requires no GDTF
+definition, and an unavailable authored model still blocks publication.
+
 ## Native inspection
 
 Open a project with two same-named points, multiple fixtures, a screen with a

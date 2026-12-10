@@ -2,6 +2,7 @@
 /* This file is part of Perastage. */
 #include "configmanager.h"
 #include "inspection/xml_schema_validation.h"
+#include "layer_identity.h"
 #include "matrixutils.h"
 #include "mvrexporter.h"
 #include "mvrimporter.h"
@@ -18,6 +19,7 @@
 #include <tinyxml2.h>
 #include <wx/init.h>
 
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
@@ -233,6 +235,91 @@ static void CheckFocusEdits(MvrScene scene) {
   assert(fixture.focus.empty());
 }
 
+static void CheckCreatedEntitiesRoundTrip(const fs::path &dir, ConfigManager &config,
+                                       MvrExporter &exporter) {
+  config.Reset();
+  auto &scene = config.GetScene();
+  auto &layer = scene.layers[layerId];
+  layer.uuid = layerId;
+  layer.name = "Rig";
+  SceneObject point;
+  point.kind = SceneObjectKind::FocusPoint;
+  point.uuid = focusId;
+  point.name = "Placed focus point";
+  layerdomain::AssignLayer(scene, point, layerId);
+  point.localTransform = MatrixUtils::Identity();
+  point.localTransform.o = {1250, -2350, 100};
+  point.hasLocalTransform = true;
+  point.transform = point.localTransform;
+  Matrix scale = MatrixUtils::Identity();
+  scale.u[0] = scale.v[1] = scale.w[2] = 0.1f;
+  point.geometries.emplace_back("primitive:sphere", scale);
+  scene.sceneObjects.emplace(point.uuid, point);
+  const auto screenId = "60000000-0000-4000-8000-000000000001";
+  const auto projectorId = "60000000-0000-4000-8000-000000000002";
+  for (const auto kind : {SceneObjectKind::VideoScreen, SceneObjectKind::Projector}) {
+    const bool screen = kind == SceneObjectKind::VideoScreen;
+    SceneObject device;
+    device.kind = kind;
+    device.uuid = screen ? screenId : projectorId;
+    device.name = MvrSceneObjectType(kind);
+    layerdomain::AssignLayer(scene, device, layerId);
+    device.video.emplace().fixtureIdNumeric = 0;
+    device.geometries.emplace_back("primitive:cube", MatrixUtils::Identity());
+    scene.sceneObjects.emplace(device.uuid, device);
+  }
+
+  const auto project = dir / "created-focus.pstg";
+  assert(config.SaveProject(project.string()));
+  config.Reset();
+  assert(config.LoadProject(project.string()));
+  const auto &reopened = config.GetScene().sceneObjects.at(focusId);
+  assert(reopened.kind == SceneObjectKind::FocusPoint);
+  assert(reopened.transform.o == point.transform.o);
+  assert(config.GetScene().sceneObjects.at(screenId).kind == SceneObjectKind::VideoScreen);
+  assert(config.GetScene().sceneObjects.at(projectorId).kind == SceneObjectKind::Projector);
+
+  const auto archive = dir / "created-focus.mvr";
+  assert(exporter.ExportCanonicalSnapshotToFile(config.GetScene(), archive.string()));
+  std::string xml;
+  assert(tests::zip::ReadEntry(archive, "GeneralSceneDescription.xml", &xml));
+  CheckSchema(xml);
+  tinyxml2::XMLDocument document;
+  assert(document.Parse(xml.c_str()) == tinyxml2::XML_SUCCESS);
+  const auto *layers = document.RootElement()->FirstChildElement("Scene")->FirstChildElement("Layers");
+  const auto *rig = layers->FirstChildElement("Layer");
+  while (rig && !rig->Attribute("uuid", layerId)) rig = rig->NextSiblingElement("Layer");
+  assert(rig);
+  const auto *children = rig->FirstChildElement("ChildList");
+  assert(children);
+  const auto *screen = children->FirstChildElement("VideoScreen");
+  const auto *projector = children->FirstChildElement("Projector");
+  const auto *focus = children->FirstChildElement("FocusPoint");
+  assert(screen && screen->Attribute("uuid", screenId));
+  assert(projector && projector->Attribute("uuid", projectorId));
+  assert(projector->FirstChildElement("Projections"));
+  assert(focus && focus->Attribute("uuid", focusId));
+  assert(!focus->FirstChildElement("GDTFSpec"));
+  for (const auto *node : {focus, screen, projector}) {
+    const auto *geometries = node->FirstChildElement("Geometries");
+    assert(geometries);
+    const auto *geometry = geometries->FirstChildElement("Geometry3D");
+    assert(geometry && geometry->Attribute("fileName"));
+    const std::string file = geometry->Attribute("fileName");
+    assert(file.ends_with(".glb"));
+    std::string glb;
+    assert(tests::zip::ReadEntry(archive, file, &glb) && glb.starts_with("glTF"));
+  }
+
+  auto missing = config.GetScene();
+  missing.sceneObjects.at(focusId).geometries.front().modelFile = "missing-focus-shape.glb";
+  assert(std::ranges::any_of(mvr::CheckStandardPreservation(missing), [](const auto &diagnostic) {
+    return diagnostic.code == MvrExportDiagnosticCode::ResourceMissing &&
+           diagnostic.objectIdentity == focusId &&
+           diagnostic.resourceName == "missing-focus-shape.glb";
+  }));
+}
+
 int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
@@ -374,6 +461,7 @@ int main(int argc, char **argv) {
   CheckExport(dir / "legacy.mvr", 2, 0);
   CheckFocusEdits(reimported);
   CheckVideoRoundTrip(dir, config, exporter);
+  CheckCreatedEntitiesRoundTrip(dir, config, exporter);
   WriteSource(dir, sourceXml);
   std::cout << "Focus and video preservation, editing, PSTG and merge checks passed\n";
 }

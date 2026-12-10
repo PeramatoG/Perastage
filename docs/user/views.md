@@ -47,7 +47,10 @@ In Groups, use the eye and padlock beside the selected group’s details. They c
 
 Open **Focus Points** or **Video** in **Data Views**. Use **Add**, **Add
 screen**, or **Add projector** and place the object in the active viewport.
-The new objects use standard MVR geometry. A new screen has a 2 × 1.125 m
+The square action buttons show their names on hover. In **Focus Points**,
+click a marker in either viewport to select it. Drag the marker to move it
+with **Drag Move** enabled and the point unlocked. The markers save as
+geometry in the project and travel with exported MVR files. A new screen has a 2 × 1.125 m
 face and a 50 mm depth. Use **Object Properties** to edit the name, world
 transform, class or layer. Existing ordinary scene objects stay in **Objects**.
 

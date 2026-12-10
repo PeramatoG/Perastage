@@ -9,9 +9,11 @@
 #include "mainwindow.h"
 #include "organization/fixture_focus.h"
 #include "organization/scene_organization.h"
+#include "outline_icon.h"
 #include "project_mutation_host.h"
 #include "properties/object_properties.h"
 #include "scene_table_columns.h"
+#include "sceneobjecttablepanel.h"
 #include "scene_node_operations.h"
 #include "table_presentation_controls.h"
 #include "video_device_dialog.h"
@@ -74,26 +76,26 @@ SceneEntityTable::SceneEntityTable(wxWindow &parent, IGuiConfigServices &service
   SetName(wxString::FromUTF8(tables::GetSchema(id).key));
   auto *sizer = new wxBoxSizer(wxVERTICAL);
   auto *actions = new wxWrapSizer(wxHORIZONTAL);
-  const auto add = [&](const wxString &label, auto invoke) {
-    auto *button = new wxButton(this, wxID_ANY, label);
+  const auto add = [&](const wxString &label, const char *icon, auto invoke) {
+    auto *button = CreateOutlineAction(this, wxID_ANY, label, icon);
     button->Bind(wxEVT_BUTTON, [invoke](wxCommandEvent &) { invoke(); });
     actions->Add(button, 0, wxRIGHT, FromDIP(4));
   };
   if (id == tables::Id::FocusPoints) {
-    add(_("Add"), [] {
+    add(_("Add"), "file-plus", [] {
       if (auto *window = MainWindow::Instance()) window->AddStandardSceneObject(SceneObjectKind::FocusPoint);
     });
-    add(_("Select linked fixtures"), [this] { SelectLinkedFixtures(); });
+    add(_("Select linked fixtures"), "spotlight", [this] { SelectLinkedFixtures(); });
   } else {
-    add(_("Add screen"), [] {
+    add(_("Add screen"), "monitor", [] {
       if (auto *window = MainWindow::Instance()) window->AddStandardSceneObject(SceneObjectKind::VideoScreen);
     });
-    add(_("Add projector"), [] {
+    add(_("Add projector"), "projector", [] {
       if (auto *window = MainWindow::Instance()) window->AddStandardSceneObject(SceneObjectKind::Projector);
     });
   }
-  add(_("Inspect"), [this] { Inspect(); });
-  add(_("Delete"), [this] { DeleteSelection(); });
+  add(_("Inspect"), "eye", [this] { Inspect(); });
+  add(_("Delete"), "trash-2", [this] { DeleteSelection(); });
   sizer->Add(actions, 0, wxEXPAND | wxALL, FromDIP(4));
   const auto labels = scene_tables::Labels(id);
   scene_tables::AppendColumns(*table_, id, labels, true);
@@ -112,6 +114,21 @@ SceneEntityTable::SceneEntityTable(wxWindow &parent, IGuiConfigServices &service
 
 SceneEntityTable::~SceneEntityTable() {
   services_.LegacyConfigManager().UnsubscribeChanges(subscription_);
+}
+
+SceneEntityTable *SceneEntityTable::Active() {
+  const auto *objects = SceneObjectTablePanel::Instance();
+  auto *book = objects ? dynamic_cast<wxNotebook *>(objects->GetParent()) : nullptr;
+  return book ? dynamic_cast<SceneEntityTable *>(book->GetCurrentPage()) : nullptr;
+}
+
+viewport_interaction_scope::SceneObjectScope SceneEntityTable::ActiveSceneObjectScope() {
+  using viewport_interaction_scope::SceneObjectScope;
+  if (const auto *entities = Active())
+    return entities->id_ == tables::Id::FocusPoints ? SceneObjectScope::FocusPoints
+                                                   : SceneObjectScope::Video;
+  const auto *objects = SceneObjectTablePanel::Instance();
+  return objects && objects->IsActivePage() ? SceneObjectScope::Objects : SceneObjectScope::All;
 }
 
 bool SceneEntityTable::IsActivePage() const {
@@ -227,9 +244,11 @@ void SceneEntityTable::SelectFromTable() {
 
 void SceneEntityTable::Inspect() {
   const auto selected = Selected(false);
-  if (selected.size() != 1) return;
+  if (selected.size() == 1) Inspect(selected.front());
+}
+
+void SceneEntityTable::Inspect(const std::string &uuid) {
   auto &config = services_.LegacyConfigManager();
-  const auto &uuid = selected.front();
   if (const auto *retained = RetainedVideo(config.GetScene(), uuid)) {
     wxDialog dialog(this, wxID_ANY, _("Retained video device"));
     auto *layout = new wxBoxSizer(wxVERTICAL);
@@ -244,6 +263,7 @@ void SceneEntityTable::Inspect() {
   } else if (id_ == tables::Id::VideoDevices) {
     gui::InspectOrEditVideoDevice(*this, config, uuid);
   } else if (auto *window = MainWindow::Instance()) {
+    window->RefreshAfterToolSelectionUpdate({.sceneObjects = {uuid}});
     window->ShowSceneObjectProperties();
   }
 }
