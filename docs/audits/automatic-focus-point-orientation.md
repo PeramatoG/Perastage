@@ -79,3 +79,35 @@ third-party programs.
 Manual and static DMX orientation can later feed the same geometry output
 contract. Their input selection, physical-value mapping and precedence are
 outside this change.
+
+## Native verification procedure
+
+The Linux viewport smoke compares actual 2D capture pixels with aiming
+enabled and disabled, checks that focus guides stay out of captures, and
+compares 2D and 3D evaluated poses after reopening a PSTG. It also checks
+that moving the target updates the angle while retaining the installation
+matrix. Run it against a complete Linux Debug Ninja build with
+`CMAKE_EXPORT_COMPILE_COMMANDS=ON`.
+
+```sh
+xvfb-run -a python3 tests/run_viewport_regression_smoke.py build/linux-debug \
+  --source tests/focus_pose_viewport_smoke.cpp
+```
+
+For manual checks on a native desktop, including exported drawings:
+
+
+1. Place an articulated GDTF fixture and a Focus Point away from its default
+   beam. Assign the Focus Point in Object Properties. A moving head with
+   physical Pan and Tilt should aim in **All compatible fixtures** mode.
+2. Compare the 3D view and a 2D view that uses projected geometry. Move the
+   target through the fixture's reachable area and across a movement limit.
+   Verify the changes in **Focus orientation** and undo the target move.
+3. Hide the target and confirm that the model continues to aim. Lock the
+   fixture and verify that it follows the moving target while the authored
+   installation stays protected. Change the line mode independently.
+4. Save and reopen the PSTG. Export and reimport an MVR copy and confirm that
+   the fixture's authored matrix and target UUID agree with the source.
+5. Compare a Layout viewport showing projected geometry with its PDF or SVG
+   output. Repeat with an authored technical symbol and confirm that its
+   orientation stays fixed. Focus guides should be absent from the document.
