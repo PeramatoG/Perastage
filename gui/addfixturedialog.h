@@ -24,7 +24,8 @@ class AddFixtureDialog : public wxDialog {
 public:
     AddFixtureDialog(wxWindow* parent,
                      const wxString& defaultName,
-                     const std::vector<std::string>& modes);
+                     const std::vector<std::string>& modes,
+                     bool continuousPlacement = false);
     int GetUnitCount() const;
     std::string GetFixtureName() const;
     int GetFixtureId() const;

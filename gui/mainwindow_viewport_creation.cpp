@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "guiconfigservices.h"
 #include "summarypanel.h"
+#include "scene_file_drop.h"
 #include "startup_profile.h"
 #include "viewer2dpanel.h"
 #include "viewer2drenderpanel.h"
@@ -18,6 +19,7 @@ void MainWindow::Ensure3DViewport(bool commitAui) {
   viewport3DWorkspace = CreateDmxViewportWorkspace();
   viewportPanel = new Viewer3DPanel(viewport3DWorkspace);
   viewport3DWorkspace->SetViewport(viewportPanel);
+  gui::InstallSceneFileDropTarget(*this, *viewportPanel);
   Viewer3DPanel::SetInstance(viewportPanel);
   if (startupSplashInitializationPending)
     viewportPanel->Bind(wxEVT_PAINT, &MainWindow::OnStartupScenePaint, this);
@@ -56,6 +58,7 @@ void MainWindow::Ensure2DViewport(bool commitAui) {
   viewport2DPanel = new Viewer2DPanel(viewport2DWorkspace);
   viewport2DPanel->UseSceneVisibility(GetDefaultGuiConfigServices().LegacyConfigManager());
   viewport2DWorkspace->SetViewport(viewport2DPanel);
+  gui::InstallSceneFileDropTarget(*this, *viewport2DPanel);
   std::weak_ptr<int> lifetimeToken = cursorStatusCallbackLifetimeToken;
   viewport2DPanel->SetCursorWorldPositionCallback(
       [this,

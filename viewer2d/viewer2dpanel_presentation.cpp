@@ -103,3 +103,13 @@ void Viewer2DPanel::SetExternalHoverUuid(const std::string &uuid) {
   m_controller.SetHighlightUuid(uuid);
   RequestRepaint();
 }
+
+// Starts the pointer preview at the client coordinates of the native drop.
+void Viewer2DPanel::InitializeDroppedPlacement(const wxPoint &position,
+                                               std::function<void()> ended) {
+  m_dropPlacementEnded = std::move(ended);
+  if (GetClientRect().Contains(position)) {
+    m_hasLastMousePos = true;
+    UpdateContinuousPlacementPointer(position);
+  }
+}

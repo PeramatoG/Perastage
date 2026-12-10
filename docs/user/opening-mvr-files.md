@@ -11,6 +11,16 @@ Opening an `.mvr` directly through startup or a supported operating-system file 
 
 Review the imported scene in [2D/3D](views.md) and the Fixtures, Trusses, Supports and Objects tables. Use the [Inspector](inspector.md) to examine a package without importing it.
 
+## Drag and drop into a scene viewport
+
+Drag files from your system file manager into the **2D Viewport** or **3D Viewport**.
+
+- **GDTF** opens **Add Fixture** with continuous placement enabled. Confirm the settings, then click in the receiving viewport to place each fixture. Press Escape or right-click to finish and remove the unplaced preview. Clear **Place continuously in the viewer** to use a fixed quantity. The project keeps its own copy of the definition.
+- **MVR** opens the normal choice to open as a new project or merge into the current project. Imported objects keep their original coordinates.
+- **PSTG** opens the project, with the usual save prompt when the current project has changes.
+
+Drop one project file at a time, or drop several GDTFs together. After each GDTF workflow, choose whether to continue with the next file or cancel the rest. Fixtures already placed stay in the scene. Finish any active placement before starting another drop.
+
 ## Merge conflicts
 
 When UUIDs collide, choose whether to create new UUIDs for incoming objects (the default, keeping both scenes), replace matching project objects, or skip incoming colliding objects.

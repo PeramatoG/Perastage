@@ -226,9 +226,6 @@ void MainWindow::OnLoad(wxCommandEvent &event) {
   if (!GuardStartupProjectLoadAction("opening another project"))
     return;
 
-  if (!ConfirmSaveIfDirty("loading a project", "Open Project"))
-    return;
-
   const wxString projectExtension =
       wxString::FromUTF8(ProjectUtils::PROJECT_EXTENSION);
   wxString filter = wxString::Format(_("Perastage files (*%s)|*%s"),
@@ -250,9 +247,16 @@ void MainWindow::OnLoad(wxCommandEvent &event) {
   diagnostics::DiagnosticLogger::Info(
       "Project open selected: " +
       diagnostics::DiagnosticLogger::FileNameOnly(Utf8StringFromPath(selectedPath)));
-  if (!LoadProjectFromPath(Utf8StringFromPath(selectedPath)))
-    wxMessageBox(_("Failed to load project."), _("Error"), wxOK | wxICON_ERROR,
-                 this);
+  (void)OpenProjectAtRuntime(Utf8StringFromPath(selectedPath));
+}
+
+bool MainWindow::OpenProjectAtRuntime(const std::string &path) {
+  if (!CanProcessExternalOpenPath() || IsStartupInitializationPending() ||
+      startupDeferredOpenInProgress ||
+      !GuardStartupProjectLoadAction(_("opening another project")) ||
+      !ConfirmSaveIfDirty(_("loading a project"), _("Open Project")))
+    return false;
+  return ioController->OpenProjectFile(path);
 }
 
 // Reports whether external-open requests can be processed immediately by the IO controller.

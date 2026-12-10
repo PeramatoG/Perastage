@@ -1,5 +1,6 @@
 #include "gdtf_fixture_insertion_preparation.h"
 
+#include "filesystem_path_utils.h"
 #include <exception>
 #include <sstream>
 #include <system_error>
@@ -109,7 +110,7 @@ std::string DisplayNameFromDescription(const GdtfDescriptionSnapshot &descriptio
     return description.shortName;
   if (!description.longName.empty())
     return description.longName;
-  return sourcePath.stem().generic_string();
+  return PathUtils::PathToUtf8(sourcePath.stem());
 }
 
 } // namespace
@@ -123,7 +124,7 @@ GdtfFixtureInsertionPreparation PrepareGdtfFixtureInsertion(
     AddDiagnostic(result, FixtureInsertionDiagnosticSeverity::Info,
                   "validating", "preparation-started",
                   "Preparing GDTF fixture for insertion.",
-                  sourcePath.filename().generic_string());
+                  PathUtils::PathToUtf8(sourcePath.filename()));
     if (sourcePath.empty()) {
       AddDiagnostic(result, FixtureInsertionDiagnosticSeverity::Error,
                     "validating", "empty-source-path",
@@ -157,7 +158,7 @@ GdtfFixtureInsertionPreparation PrepareGdtfFixtureInsertion(
     AddDiagnostic(result, FixtureInsertionDiagnosticSeverity::Info,
                   "archive-read", "archive-read-started",
                   "Reading GDTF archive.",
-                  sourcePath.filename().generic_string());
+                  PathUtils::PathToUtf8(sourcePath.filename()));
     const ArchiveReadResult archive = ReadGdtfArchive(sourcePath);
     for (const ArchiveDiagnostic &diagnostic : archive.diagnostics) {
       const bool warning = diagnostic.code ==

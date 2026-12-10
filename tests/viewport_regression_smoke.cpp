@@ -40,6 +40,7 @@
 #include "support/layout_label_selection_probe.h"
 #include "support/layout_text_editor_font_probe.h"
 #include "support/table_presentation_probe.h"
+#include "support/scene_file_drop_probe.h"
 #include "support/fixture_label_composition_parity_probe.h"
 #include <cmath>
 #include <cstdlib>
@@ -1062,6 +1063,7 @@ public:
         CheckStandardEntityPlacementCancellation(*frame_, cfg);
         CheckFocusPointViewport(*frame_, cfg, true);
         CheckFocusPointViewport(*frame_, cfg, false);
+        scene_file_drop_probe::Check(*frame_, cfg, scratch);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

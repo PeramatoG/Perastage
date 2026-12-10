@@ -9,6 +9,11 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 enable_testing()
 
+add_executable(scene_file_drop_plan_test scene_file_drop_plan_test.cpp)
+target_include_directories(scene_file_drop_plan_test PRIVATE ../gui)
+add_test(NAME SceneFileDropPlan COMMAND scene_file_drop_plan_test)
+set_tests_properties(SceneFileDropPlan PROPERTIES LABELS "standard-strict;unit;gui")
+
 add_executable(perastage_cli_runner_test perastage_cli_runner_test.cpp)
 target_link_libraries(perastage_cli_runner_test PRIVATE perastage_cli_support)
 target_include_directories(perastage_cli_runner_test PRIVATE ../third_party)

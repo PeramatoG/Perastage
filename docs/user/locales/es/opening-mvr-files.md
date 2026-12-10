@@ -11,6 +11,16 @@ Abrir un `.mvr` directamente al iniciar o mediante una asociación de archivos c
 
 Revisa la escena importada en [2D/3D](views.md) y en las tablas Fixtures, Trusses, Supports y Objects. Utiliza [Inspector](inspector.md) para examinar un paquete sin importarlo.
 
+## Arrastrar y soltar en un visor de escena
+
+Arrastra archivos desde el gestor de archivos al **visor 2D** o al **visor 3D**.
+
+- **GDTF** abre **Añadir aparato** con la colocación continua activada. Confirma los ajustes y haz clic en el visor que recibió el archivo para colocar cada aparato. Pulsa Esc o haz clic derecho para terminar y retirar la vista previa sin colocar. Desactiva la colocación continua para usar una cantidad fija. El proyecto guarda su propia copia de la definición.
+- **MVR** permite abrir como proyecto nuevo o fusionar con el proyecto actual. Los objetos importados mantienen sus coordenadas.
+- **PSTG** abre el proyecto y pide guardar cuando hay cambios pendientes.
+
+Suelta un solo archivo de proyecto o varios GDTF. Después de cada GDTF puedes continuar con el siguiente o cancelar el resto. Los aparatos ya colocados se mantienen. Termina cualquier colocación activa antes de volver a soltar archivos.
+
 ## Conflictos al fusionar
 
 Si coinciden UUIDs, puedes generar UUIDs nuevos para los objetos entrantes (opción predeterminada, que conserva ambas escenas), sustituir los objetos coincidentes del proyecto u omitir los objetos entrantes en conflicto.

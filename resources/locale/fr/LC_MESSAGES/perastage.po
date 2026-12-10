@@ -8431,3 +8431,44 @@ msgstr "Mesure : %s"
 #~ msgstr ""
 #~ "Échec de chargement du catalogue. %s. Les sources de secours disponibles "
 #~ "sont conservées."
+
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:555
+msgid "importing an MVR file"
+msgstr "d’importer un fichier MVR"
+
+#: gui/mainwindow_fixture_add_flow.cpp:114
+msgid "The GDTF file could not be copied into the project."
+msgstr "Impossible de copier le fichier GDTF dans le projet."
+
+#: gui/mainwindow_io.cpp:256
+msgid "opening another project"
+msgstr "d’ouvrir un autre projet"
+
+#: gui/scene_file_drop.cpp:34
+msgid "Drop GDTF, MVR or PSTG files."
+msgstr "Déposez des fichiers GDTF, MVR ou PSTG."
+
+#: gui/scene_file_drop.cpp:37
+msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
+msgstr "Déposez un projet MVR ou PSTG, ou un ou plusieurs fichiers GDTF."
+
+#: gui/scene_file_drop.cpp:86 gui/scene_file_drop.cpp:108
+msgid "File drop"
+msgstr "Dépôt de fichiers"
+
+#: gui/scene_file_drop.cpp:101
+#, c-format
+msgid "The dropped file could not be read: %s"
+msgstr "Impossible de lire le fichier déposé : %s"
+
+#: gui/scene_file_drop.cpp:107
+msgid "Import the next GDTF file?"
+msgstr "Importer le fichier GDTF suivant ?"
+
+#: gui/scene_file_drop.cpp:121
+msgid "The dropped file could not be imported."
+msgstr "Impossible d’importer le fichier déposé."
+
+#: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
+msgid "Drop files to import"
+msgstr "Déposez les fichiers à importer"

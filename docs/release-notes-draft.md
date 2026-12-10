@@ -1,5 +1,7 @@
 # Perastage 1.8.0
 
+- Drop GDTF, MVR or PSTG files from your file manager into either scene viewport. Place fixtures in the receiving viewport, or open and merge projects through their usual dialogs.
+
 - Scene rotation values now follow a consistent right-hand rule in tables,
   exports, properties and commands. Existing projects keep their physical
   orientation and MVR/GDTF interoperability. Displayed angles can change, and

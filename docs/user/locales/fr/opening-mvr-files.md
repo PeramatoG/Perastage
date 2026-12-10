@@ -11,6 +11,16 @@ Ouvrir directement un `.mvr` au démarrage ou par une association de fichiers pr
 
 Vérifiez la scène importée en [2D/3D](views.md) et dans les tables Fixtures, Trusses, Supports et Objects. Utilisez l’[Inspecteur](inspector.md) pour examiner une archive sans l’importer.
 
+## Glisser-déposer dans une vue de scène
+
+Glissez les fichiers du gestionnaire de fichiers vers la **vue 2D** ou la **vue 3D**.
+
+- **GDTF** ouvre **Ajouter un projecteur** avec le placement continu activé. Confirmez les paramètres puis cliquez dans la vue qui a reçu le fichier pour placer chaque projecteur. Appuyez sur Échap ou faites un clic droit pour terminer et retirer l’aperçu en cours. Désactivez le placement continu pour saisir une quantité fixe. Le projet conserve une copie de la définition.
+- **MVR** propose d’ouvrir un nouveau projet ou de fusionner le fichier avec le projet actuel. Les objets importés conservent leurs coordonnées.
+- **PSTG** ouvre le projet et propose d’enregistrer les changements en cours.
+
+Déposez un seul fichier de projet ou plusieurs GDTF. Après chaque GDTF, choisissez de passer au suivant ou d’annuler le reste. Les projecteurs déjà placés restent dans la scène. Terminez tout placement en cours avant un autre dépôt.
+
 ## Conflits de fusion
 
 En cas de collision d’UUID, choisissez de créer de nouveaux UUID pour les objets entrants (choix par défaut, conservant les deux scènes), de remplacer les objets correspondants du projet ou d’ignorer les objets entrants en conflit.

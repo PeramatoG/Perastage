@@ -65,12 +65,15 @@ struct LayoutViewPreset;
 enum class SceneObjectKind;
 
 class MainWindowIoController;
+struct FixtureInsertionContext;
+enum class FixtureInsertionResult;
 class IGuiConfigServices;
 class MainWindowLayoutController;
 class MainWindowPrintController;
 class MainWindowViewController;
 namespace gui {
 class FixtureSymbolPreparationService;
+class SceneFileDrop;
 }
 enum class Viewer2DView;
 namespace scene_grouping {
@@ -91,6 +94,7 @@ public:
   void LoadStartupProjectFromPath(const std::string &path);
   void EnqueueExternalOpenPath(const std::string &path);
   void CancelStartupProjectLoadForExternalOpenPath(const std::string &path);
+  bool OpenProjectAtRuntime(const std::string &path);
   bool OpenPathFromCommandLine(const std::string &path);
   bool ImportMvrWithUserChoice(const std::string &path);
   void ResetProject(bool applyLayoutDefaultsForNewProject = false); // Clear current project
@@ -315,8 +319,9 @@ private:
   void InvalidateSceneClipboard();
   void CancelActiveSceneClipboardPlacement();
   void OnAddFixture(wxCommandEvent &event);     // Add fixture from GDTF
-  void AddFixtureFromGdtfPath(const std::string &gdtfPath,
-                              const std::string &suggestedName = "");
+  FixtureInsertionResult AddFixtureFromGdtfPath(
+      const std::string &gdtfPath, const std::string &suggestedName = "",
+      const FixtureInsertionContext *context = nullptr);
   void OnAddTruss(wxCommandEvent &event);       // Add truss from library
   void OnAddSceneObject(wxCommandEvent &event); // Add generic scene object
   void OnAddPrimitiveSphere(wxCommandEvent &event); // Add primitive sphere
@@ -402,6 +407,8 @@ private:
   std::uint64_t sceneClipboardEpoch = 1;
 
   friend class MainWindowIoController;
+  friend class gui::SceneFileDrop;
+  std::weak_ptr<gui::SceneFileDrop> activeFileDrop;
   friend class MainWindowLayoutController;
   friend class MainWindowPrintController;
   friend class MainWindowViewController;
