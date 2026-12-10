@@ -21,6 +21,7 @@
 #include "preferences/language_preferences_page.h"
 #include "preferences/rider_import_preferences_page.h"
 #include "model_detail_policy.h"
+#include "focus/focus_preferences.h"
 #include "localization/app_language.h"
 #include "localization/localization_manager.h"
 #include <wx/translation.h>
@@ -35,6 +36,7 @@
 #include <wx/frame.h>
 #include <wx/modalhook.h>
 #include <wx/msgdlg.h>
+#include <wx/radiobox.h>
 #include <wx/radiobut.h>
 #include <wx/textctrl.h>
 #include <wx/treebook.h>
@@ -306,8 +308,12 @@ int main(int argc, char **argv) {
   assert(wxEntryStart(argc, argv));
   assert(wxTheApp->CallOnInit());
   auto *frame = new wxFrame(nullptr, wxID_ANY, "Preferences regression");
-  int appliedEvents = 0, unitEvents = 0;
-  frame->Bind(EVT_UI_PREFERENCES_APPLIED, [&](wxCommandEvent &) { ++appliedEvents; });
+  namespace focus = perastage::focus;
+  int appliedEvents = 0, unitEvents = 0, focusGeometryEvents = 0;
+  frame->Bind(EVT_UI_PREFERENCES_APPLIED, [&](wxCommandEvent &event) {
+    ++appliedEvents;
+    if (event.GetExtraLong()) ++focusGeometryEvents;
+  });
   frame->Bind(EVT_UI_UNITS_CHANGED, [&](wxCommandEvent &) { ++unitEvents; });
   Notices notices;
   notices.Register();
@@ -343,11 +349,12 @@ int main(int argc, char **argv) {
     dialog.Show();
     wxTheApp->Yield();
     auto *book = FindControls<wxTreebook>(&dialog).at(0);
-    assert(book->GetPageCount() == 15);
+    assert(book->GetPageCount() == 16);
     assert(book->GetPageText(0) == "General");
     assert(book->GetPageText(5) == "Import");
     assert(book->GetPageText(7) == "Viewer");
-    assert(book->GetPageText(10) == "Formats");
+    assert(book->GetPageText(10) == "Focus Points");
+    assert(book->GetPageText(11) == "Formats");
     assert(preferencesTestCredentialLoads == 1);
     auto cacheFields = FindControls<wxTextCtrl>(Page(book, "Cache"));
     assert(cacheFields.size() == 1 && !cacheFields[0]->IsEditable());
@@ -403,6 +410,13 @@ int main(int argc, char **argv) {
     assert(selectionChecks[0]->GetValue() && !selectionChecks[1]->GetValue());
     assert(selectionChecks[2]->GetValue() && selectionChecks[3]->GetValue());
     assert(!selectionChecks[4]->GetValue());
+    auto *focusPage = Page(book, "Focus Points");
+    auto focusRadios = FindControls<wxRadioBox>(focusPage);
+    auto *wholeModel = FindControls<wxCheckBox>(focusPage).at(0);
+    assert(focusRadios.size() == 2);
+    assert(focusRadios[0]->GetSelection() == static_cast<int>(focus::Mode::Conventional));
+    assert(focusRadios[1]->GetSelection() == static_cast<int>(focus::Lines::Selected));
+    assert(!wholeModel->GetValue());
     auto viewerChecks = FindControls<wxCheckBox>(Page(book, "3D Viewer"));
     assert(viewerChecks.size() == 3);
     for (auto *check : viewerChecks)
@@ -430,6 +444,9 @@ int main(int argc, char **argv) {
     Select(detailChoice, 0, true);
     assert(viewerChecks[2]->GetValue() && !viewerChecks[2]->IsEnabled());
     renderRadios[4]->SetValue(true);
+    focusRadios[0]->SetSelection(static_cast<int>(focus::Mode::All));
+    focusRadios[1]->SetSelection(static_cast<int>(focus::Lines::Always));
+    wholeModel->SetValue(true);
     for (std::size_t i = 0; i < book->GetPageCount(); ++i)
       book->SetSelection(i);
     assert(detailChoice->GetSelection() == 0 && riderChecks[0]->GetValue());
@@ -457,6 +474,10 @@ int main(int argc, char **argv) {
     assert(dialog.IsShown());
     assert(preferences.saves == 1 && appliedEvents == 1 && unitEvents == 1);
     assert(preferencesTestCredentialApplies == 1);
+    assert(focusGeometryEvents == 1);
+    assert(preferences.GetValue(focus::kMode) == "all");
+    assert(preferences.GetValue(focus::kWholeModel) == "1");
+    assert(preferences.GetValue(focus::kLines) == "always");
     assert(notices.restartNotices == expectedRestartNotices);
     assert(preferences.GetValue("rider_autopatch") == "1");
     assert(preferences.GetValue("rider_layer_mode") == "position");
@@ -480,13 +501,16 @@ int main(int argc, char **argv) {
     assert((model_detail::ReadPreferences(preferences) ==
             model_detail::Preferences{model_detail::Level::Low, true}));
     assert(preferences.GetValue(model_detail::kMovingProxyConfigKey) == "1");
+    focusRadios[1]->SetSelection(static_cast<int>(focus::Lines::Never));
     SendButton(dialog, wxID_APPLY);
     assert(appliedEvents == 2 && unitEvents == 1 && notices.restartNotices == expectedRestartNotices);
+    assert(focusGeometryEvents == 1 && preferences.GetValue(focus::kLines) == "never");
     const auto appliedValues = preferences.values;
     const auto appliedFloats = preferences.floats;
     Select(detailChoice, 2, true);
     assert(viewerChecks[2]->GetValue() && viewerChecks[2]->IsEnabled());
     riderFields[0]->ChangeValue("100");
+    focusRadios[0]->SetSelection(static_cast<int>(focus::Mode::Disabled));
     Select(languageChoice, localizedBuild ? 1 : 0);
     dialog.Hide();
     wxTheApp->CallAfter([&] { SendButton(dialog, wxID_CANCEL); });

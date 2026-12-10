@@ -4579,6 +4579,7 @@ add_executable(preferences_dialog_test
                ../gui/preferences/rider_import_preferences_page.cpp
                ../gui/preferences/viewer3d_preferences_page.cpp
                ../gui/preferences/selection_movement_preferences_page.cpp
+               ../gui/preferences/focus_points_preferences_page.cpp
                ../gui/preferences/gdtf_preferences_page.cpp
                ../gui/preferences/mvr_preferences_page.cpp
                ../gui/preferences/viewer3d_rendering_preferences_panel.cpp
