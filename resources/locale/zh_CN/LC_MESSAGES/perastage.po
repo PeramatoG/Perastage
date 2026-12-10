@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 09:00+0100\n"
+"POT-Creation-Date: 2026-12-10 10:30+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -1681,7 +1681,7 @@ msgid ""
 msgstr ""
 "请输入非负的灯具 ID 和正整数域号，通道范围为 1–512；输入 0/0 可取消配接。"
 
-#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:243
+#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:254
 #: gui/viewport_scene_editing.cpp:84
 msgid "Edit DMX Patch"
 msgstr "编辑 DMX 配接"
@@ -4835,8 +4835,8 @@ msgstr "布局模式视图"
 msgid "Position Tool"
 msgstr "位置工具"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:154
-#: gui/mainwindow_scene_properties.cpp:183
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:168
+#: gui/mainwindow_scene_properties.cpp:197
 msgid "Object Properties"
 msgstr "对象属性"
 
@@ -6382,12 +6382,12 @@ msgid ""
 "details."
 msgstr "保存项目时发生意外错误，操作已中断。请查看诊断日志了解详情。"
 
-#: gui/properties_panel.cpp:70 gui/properties_panel.cpp:417
-#: gui/scene_properties_provider.cpp:217
+#: gui/properties_panel.cpp:77 gui/properties_panel.cpp:534
+#: gui/scene_properties_provider.cpp:226
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "按 Enter 应用，或按 Esc 取消。"
 
-#: gui/properties_panel.cpp:230
+#: gui/properties_panel.cpp:273
 msgid "The property could not be changed."
 msgstr "无法更改此属性。"
 
@@ -6621,7 +6621,8 @@ msgstr "无法解码筛选后的文本。"
 msgid "Support weight includes zero or missing values in this position."
 msgstr "此位置的支撑件重量有零值或缺失值。"
 
-#: gui/riggingpanel.cpp:187 tests/localization_catalog_integration_test.cpp:196
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:216
+#: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "位置"
 
@@ -7171,15 +7172,35 @@ msgstr "地址（分段 / 地址）"
 msgid "Unit Number"
 msgstr "设备编号"
 
-#: gui/scene_properties_provider.cpp:214
+#: gui/scene_properties_provider.cpp:219
+msgid "Rotation"
+msgstr "旋转"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Yaw"
+msgstr "偏航"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Pitch"
+msgstr "俯仰"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Roll"
+msgstr "横滚"
+
+#: gui/scene_properties_provider.cpp:223
 msgid "Read only"
 msgstr "只读"
 
-#: gui/scene_properties_provider.cpp:227
+#: gui/scene_properties_provider.cpp:228
+msgid "Use the arrows to step the committed value."
+msgstr "使用箭头逐步调整已应用的值。"
+
+#: gui/scene_properties_provider.cpp:238
 msgid "Empty text"
 msgstr "空文本"
 
-#: gui/scene_properties_provider.cpp:235
+#: gui/scene_properties_provider.cpp:246
 msgid "Select assignment"
 msgstr "选择分配项"
 

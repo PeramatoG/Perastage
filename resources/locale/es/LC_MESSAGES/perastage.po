@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 09:00+0100\n"
+"POT-Creation-Date: 2026-12-10 10:30+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -1723,7 +1723,7 @@ msgstr ""
 "Introduce un ID de aparato no negativo y un universo positivo con canal 1–"
 "512, o 0/0 para quitar el patch."
 
-#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:243
+#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:254
 #: gui/viewport_scene_editing.cpp:84
 msgid "Edit DMX Patch"
 msgstr "Editar patch DMX"
@@ -4950,8 +4950,8 @@ msgstr "Vista del modo layout"
 msgid "Position Tool"
 msgstr "Herramienta de posición"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:154
-#: gui/mainwindow_scene_properties.cpp:183
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:168
+#: gui/mainwindow_scene_properties.cpp:197
 msgid "Object Properties"
 msgstr "Propiedades de objetos"
 
@@ -6583,12 +6583,12 @@ msgstr ""
 "Un error inesperado ha interrumpido el guardado del proyecto. Consulte el "
 "registro de diagnóstico para obtener más información."
 
-#: gui/properties_panel.cpp:70 gui/properties_panel.cpp:417
-#: gui/scene_properties_provider.cpp:217
+#: gui/properties_panel.cpp:77 gui/properties_panel.cpp:534
+#: gui/scene_properties_provider.cpp:226
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Pulsa Intro para aplicar o Esc para cancelar."
 
-#: gui/properties_panel.cpp:230
+#: gui/properties_panel.cpp:273
 msgid "The property could not be changed."
 msgstr "No se pudo cambiar la propiedad."
 
@@ -6845,7 +6845,8 @@ msgid "Support weight includes zero or missing values in this position."
 msgstr ""
 "El peso de los soportes incluye valores nulos o sin indicar en esta posición."
 
-#: gui/riggingpanel.cpp:187 tests/localization_catalog_integration_test.cpp:196
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:216
+#: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "Posición"
 
@@ -7401,15 +7402,35 @@ msgstr "Direcciones (break / dirección)"
 msgid "Unit Number"
 msgstr "Número de unidad"
 
-#: gui/scene_properties_provider.cpp:214
+#: gui/scene_properties_provider.cpp:219
+msgid "Rotation"
+msgstr "Rotación"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Yaw"
+msgstr "Yaw"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Pitch"
+msgstr "Pitch"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Roll"
+msgstr "Roll"
+
+#: gui/scene_properties_provider.cpp:223
 msgid "Read only"
 msgstr "Solo lectura"
 
-#: gui/scene_properties_provider.cpp:227
+#: gui/scene_properties_provider.cpp:228
+msgid "Use the arrows to step the committed value."
+msgstr "Usa las flechas para ajustar el valor aplicado."
+
+#: gui/scene_properties_provider.cpp:238
 msgid "Empty text"
 msgstr "Texto vacío"
 
-#: gui/scene_properties_provider.cpp:235
+#: gui/scene_properties_provider.cpp:246
 msgid "Select assignment"
 msgstr "Elegir asignación"
 

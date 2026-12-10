@@ -32,7 +32,7 @@ wxString KeyedText(const Row &row) {
   return std::get<wxString>(row.value);
 }
 
-void SetKeyedControl(wxWindow &control, const Row &row) {
+void SetKeyedControl(wxWindow &control, const Row &row, wxSpinButton *stepper = nullptr) {
   if (const auto *references = std::get_if<ReferenceChoice>(&row.value)) {
     auto &choice = static_cast<wxChoice &>(control);
     choice.Clear();
@@ -50,7 +50,14 @@ void SetKeyedControl(wxWindow &control, const Row &row) {
     input.SetHint(row.hint);
     input.SetEditable(row.editable);
   }
-  control.SetToolTip(row.reason);
+  if (stepper) {
+    stepper->Enable(row.editable);
+    stepper->SetToolTip(row.label + "\n" + row.reason);
+    const auto value = KeyedText(row);
+    control.SetToolTip(row.label + "\n" + (value.empty() ? row.hint : value) + "\n" + row.reason);
+  } else {
+    control.SetToolTip(row.reason);
+  }
 }
 
 void AddNumber(wxWindow *parent, wxSizer &line, const Row &row, double value,
@@ -138,6 +145,17 @@ Panel::Panel(wxWindow *parent, Read read, Commit commit, ToggleSection toggleSec
   outer->Add(status_, 0, wxEXPAND | wxALL, FromDIP(8));
   status_->Hide();
   SetSizer(outer);
+  if (toggleSection_) {
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &event) {
+      event.Skip();
+      if (sizePending_ || compactRows_.empty()) return;
+      sizePending_ = true;
+      CallAfter([this] {
+        sizePending_ = false;
+        ResizeCompactRows();
+      });
+    });
+  }
 }
 
 void Panel::RequestRefresh() {
@@ -169,13 +187,15 @@ void Panel::Rebuild() {
   }
   sheet_ = next;
   Freeze();
+  keyedControls_.clear();
+  compactRows_.clear();
+  ++bodyRevision_;
   if (body_) {
     GetSizer()->Detach(body_);
     body_->Destroy();
   }
-  keyedControls_.clear();
-  ++bodyRevision_;
   body_ = new wxPanel(this);
+  if (toggleSection_) body_->SetMinSize(wxSize(FromDIP(100), -1));
   auto *content = new wxBoxSizer(wxVERTICAL);
   title_ = new wxStaticText(body_, wxID_ANY, sheet_.title,
                                 wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
@@ -192,11 +212,33 @@ void Panel::Rebuild() {
       collapse = new wxCollapsiblePane(body_, wxID_ANY, section.label,
           wxDefaultPosition, wxDefaultSize, wxCP_NO_TLW_RESIZE);
       collapse->Collapse(section.collapsed);
+      collapse->SetMinSize(wxSize(FromDIP(100), -1));
     }
     auto *box = new wxStaticBoxSizer(wxVERTICAL, collapse ? collapse->GetPane() : body_,
                                      collapse ? wxString{} : section.label);
     wxWrapSizer *actions = nullptr;
+    wxGridSizer *compact = nullptr;
+    wxString compactGroup;
     for (const auto &row : section.rows) {
+      if (!row.compactGroup.empty()) {
+        if (!compact || compactGroup != row.compactGroup) {
+          compactGroup = row.compactGroup;
+          auto *parent = box->GetStaticBox();
+          box->Add(new wxStaticText(parent, wxID_ANY, compactGroup), 0,
+                   wxLEFT | wxRIGHT, FromDIP(6));
+          compact = new wxGridSizer(3, FromDIP(4), FromDIP(4));
+          compactRows_.push_back(compact);
+          box->Add(compact, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
+        }
+        auto *cell = new wxPanel(box->GetStaticBox());
+        auto *fields = new wxBoxSizer(wxVERTICAL);
+        AddKeyedRow(*cell, *fields, row);
+        cell->SetSizer(fields);
+        compact->Add(cell, 0, wxEXPAND);
+        actions = nullptr;
+        continue;
+      }
+      compact = nullptr;
       const auto *action = std::get_if<Action>(&row.value);
       if (action && !action->icon.empty()) {
         if (!actions) {
@@ -227,6 +269,7 @@ void Panel::Rebuild() {
   }
   body_->SetSizer(content);
   GetSizer()->Insert(0, body_, 0, wxEXPAND);
+  ResizeCompactRows();
   status_->SetLabel(rejected_ ? _("The property could not be changed.") : wxString{});
   status_->Show(rejected_);
   rejected_ = false;
@@ -236,6 +279,33 @@ void Panel::Rebuild() {
   if (!focusedName.empty())
     if (auto *control = wxWindow::FindWindowByName(focusedName, body_)) control->SetFocus();
   Thaw();
+}
+
+void Panel::ResizeCompactRows() {
+  // Allow for the collapsible section and its inner margins before choosing a column count.
+  const int available = GetClientSize().x - FromDIP(32);
+  bool changed = false;
+  for (auto *grid : compactRows_) {
+    int cellWidth = 0;
+    for (auto *item : grid->GetChildren()) cellWidth = std::max(cellWidth, item->CalcMin().x);
+    if (!cellWidth) continue;
+    const int columns = std::clamp((available + grid->GetHGap()) / (cellWidth + grid->GetHGap()),
+                                   1, static_cast<int>(grid->GetItemCount()));
+    if (grid->GetCols() != columns) {
+      grid->SetCols(columns);
+      grid->Layout();
+      if (auto *pane = grid->GetContainingWindow()) {
+        pane->InvalidateBestSize();
+        pane->Layout();
+      }
+      changed = true;
+    }
+  }
+  if (changed) {
+    body_->InvalidateBestSize();
+    Layout();
+    FitInside();
+  }
 }
 
 bool Panel::UpdateKeyedRows(const Sheet &next) {
@@ -252,6 +322,7 @@ bool Panel::UpdateKeyedRows(const Sheet &next) {
       const auto *oldChoice = std::get_if<ReferenceChoice>(&a.value);
       const auto *newChoice = std::get_if<ReferenceChoice>(&b.value);
       if (a.id != b.id || a.key != b.key || a.label != b.label ||
+          a.compactGroup != b.compactGroup || a.compactLabel != b.compactLabel ||
           (oldChoice != nullptr) != (newChoice != nullptr) ||
           (oldChoice && newChoice && oldChoice->options != newChoice->options) ||
           ((a.key.empty() || std::holds_alternative<Action>(a.value)) && a != b)) return false;
@@ -262,8 +333,8 @@ bool Panel::UpdateKeyedRows(const Sheet &next) {
       const auto &before = sheet_.sections[i].rows[j];
       const auto &after = next.sections[i].rows[j];
       if (before == after) continue;
-      const auto binding = std::ranges::find(keyedControls_, after.id, &std::pair<int, wxWindow *>::first);
-      if (binding != keyedControls_.end()) SetKeyedControl(*binding->second, after);
+      const auto binding = std::ranges::find(keyedControls_, after.id, &KeyedControl::id);
+      if (binding != keyedControls_.end()) SetKeyedControl(*binding->value, after, binding->stepper);
     }
   title_->SetLabel(next.title);
   summary_->SetLabel(next.summary);
@@ -282,6 +353,90 @@ void Panel::Submit(int id, const Value &value) {
   rejected_ = !commit_(id, value);
   committing_ = false;
   RequestRefresh();
+}
+
+void Panel::AddKeyedRow(wxWindow &parent, wxSizer &section, const Row &row) {
+  const auto findRow = [this, id = row.id, revision = bodyRevision_]() -> const Row * {
+    if (revision != bodyRevision_) return nullptr;
+    for (const auto &group : sheet_.sections)
+      for (const auto &item : group.rows)
+        if (item.id == id) return &item;
+    return nullptr;
+  };
+  const auto submit = [this, findRow, id = row.id](const Value &value) {
+    if (const auto *current = findRow(); current && current->editable) Submit(id, value);
+  };
+  const bool compact = !row.compactGroup.empty();
+  const auto add = [&](wxWindow *window) {
+    section.Add(window, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
+  };
+  if (std::holds_alternative<ReferenceChoice>(row.value)) {
+    auto *choice = new wxChoice(&parent, wxID_ANY);
+    choice->SetMinSize(FromDIP(wxSize(100, -1)));
+    choice->SetName(wxString::FromUTF8(row.key));
+    choice->Bind(wxEVT_CHOICE, [choice, findRow, submit](wxCommandEvent &event) {
+      const auto *current = findRow();
+      if (!current || !current->editable) return;
+      const auto &options = std::get<ReferenceChoice>(current->value).options;
+      const auto index = static_cast<std::size_t>(event.GetSelection() - 1);
+      if (index < options.size() && options[index].id) submit(ReferenceSelection{*options[index].id});
+      else SetKeyedControl(*choice, *current);
+    });
+    keyedControls_.push_back({row.id, choice});
+    SetKeyedControl(*choice, row);
+    add(new wxStaticText(&parent, wxID_ANY, row.label));
+    add(choice);
+    return;
+  }
+  auto *input = new wxTextCtrl(&parent, wxID_ANY, {}, wxDefaultPosition,
+                                wxDefaultSize, wxTE_PROCESS_ENTER);
+  input->SetName(wxString::FromUTF8(row.key));
+  input->Bind(wxEVT_TEXT_ENTER, [input, findRow, submit](wxCommandEvent &) {
+    const auto *current = findRow();
+    if (current && current->editable && input->GetValue() != KeyedText(*current)) submit(input->GetValue());
+  });
+  input->Bind(wxEVT_CHAR_HOOK, [input, findRow, compact, submit](wxKeyEvent &event) {
+    if (event.GetKeyCode() == WXK_ESCAPE) {
+      if (const auto *current = findRow()) input->ChangeValue(KeyedText(*current));
+    } else if (compact && event.GetKeyCode() == WXK_UP) {
+      submit(NumberStep{1});
+    } else if (compact && event.GetKeyCode() == WXK_DOWN) {
+      submit(NumberStep{-1});
+    } else event.Skip();
+  });
+  wxSpinButton *arrows = nullptr;
+  if (compact) {
+    auto *label = new wxStaticText(&parent, wxID_ANY, row.compactLabel);
+    label->SetToolTip(row.label);
+    section.Add(label, 0, wxALIGN_CENTER_HORIZONTAL);
+    auto *line = new wxBoxSizer(wxHORIZONTAL);
+    input->SetMinSize(FromDIP(wxSize(40, -1)));
+    line->Add(input, 1, wxEXPAND);
+    arrows = new wxSpinButton(&parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSP_VERTICAL);
+    arrows->SetName(wxString::FromUTF8(row.key + ".step"));
+    arrows->SetRange(-1, 1);
+    arrows->SetValue(0);
+#ifdef __WXGTK__
+    // GTK places its arrow targets side by side, as in the other numeric fields.
+    const int arrowWidth = FromDIP(48);
+#else
+    const int arrowWidth = -1;
+#endif
+    arrows->SetMinSize(wxSize(arrowWidth, input->GetBestSize().GetHeight()));
+    const auto spin = [submit](wxSpinEvent &event, int direction) {
+      event.Veto();
+      submit(NumberStep{direction});
+    };
+    arrows->Bind(wxEVT_SPIN_UP, [spin](wxSpinEvent &event) { spin(event, 1); });
+    arrows->Bind(wxEVT_SPIN_DOWN, [spin](wxSpinEvent &event) { spin(event, -1); });
+    line->Add(arrows, 0, wxEXPAND);
+    section.Add(line, 0, wxEXPAND);
+  } else {
+    add(new wxStaticText(&parent, wxID_ANY, row.label));
+    add(input);
+  }
+  keyedControls_.push_back({row.id, input, arrows});
+  SetKeyedControl(*input, row, arrows);
 }
 
 void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
@@ -308,45 +463,7 @@ void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {
     return;
   }
   if (!row.key.empty() && toggleSection_) {
-    add(new wxStaticText(parent, wxID_ANY, row.label));
-    const auto findRow = [this, id = row.id, revision = bodyRevision_]() -> const Row * {
-      if (revision != bodyRevision_) return nullptr;
-      for (const auto &group : sheet_.sections)
-        for (const auto &item : group.rows)
-          if (item.id == id) return &item;
-      return nullptr;
-    };
-    if (std::holds_alternative<ReferenceChoice>(row.value)) {
-      auto *choice = new wxChoice(parent, wxID_ANY);
-      choice->SetName(wxString::FromUTF8(row.key));
-      choice->Bind(wxEVT_CHOICE, [choice, findRow, submit](wxCommandEvent &event) {
-        const auto *current = findRow();
-        if (!current || !current->editable) return;
-        const auto &options = std::get<ReferenceChoice>(current->value).options;
-        const auto index = static_cast<std::size_t>(event.GetSelection() - 1);
-        if (index < options.size() && options[index].id) submit(ReferenceSelection{*options[index].id});
-        else SetKeyedControl(*choice, *current);
-      });
-      keyedControls_.emplace_back(row.id, choice);
-      SetKeyedControl(*choice, row);
-      add(choice);
-      return;
-    }
-    auto *input = new wxTextCtrl(parent, wxID_ANY, {}, wxDefaultPosition,
-                                wxDefaultSize, wxTE_PROCESS_ENTER);
-    input->SetName(wxString::FromUTF8(row.key));
-    input->Bind(wxEVT_TEXT_ENTER, [input, findRow, submit](wxCommandEvent &) {
-      const auto *current = findRow();
-      if (current && current->editable && input->GetValue() != KeyedText(*current)) submit(input->GetValue());
-    });
-    input->Bind(wxEVT_CHAR_HOOK, [input, findRow](wxKeyEvent &event) {
-      if (event.GetKeyCode() == WXK_ESCAPE) {
-        if (const auto *current = findRow()) input->ChangeValue(KeyedText(*current));
-      } else event.Skip();
-    });
-    keyedControls_.emplace_back(row.id, input);
-    SetKeyedControl(*input, row);
-    add(input);
+    AddKeyedRow(*parent, section, row);
     return;
   }
   if (const auto *value = std::get_if<bool>(&row.value)) {

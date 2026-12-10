@@ -11,6 +11,8 @@
 #include <wx/scrolwin.h>
 
 class wxStaticText;
+class wxGridSizer;
+class wxSpinButton;
 
 namespace gui::properties {
 struct Choice {
@@ -42,6 +44,10 @@ struct Action {
   std::string icon;
   bool operator==(const Action &) const = default;
 };
+struct NumberStep {
+  int direction;
+  bool operator==(const NumberStep &) const = default;
+};
 struct NumberFormat {
   int decimals = 3;
   int characters = 9;
@@ -50,7 +56,7 @@ struct NumberFormat {
   double maximum = 1e9;
   bool operator==(const NumberFormat &) const = default;
 };
-using Value = std::variant<wxString, double, bool, Choice, wxColour, Font, Action, std::int64_t, ReferenceChoice, ReferenceSelection>;
+using Value = std::variant<wxString, double, bool, Choice, wxColour, Font, Action, std::int64_t, ReferenceChoice, ReferenceSelection, NumberStep>;
 struct Row {
   int id;
   wxString label;
@@ -61,6 +67,8 @@ struct Row {
   std::string key;
   wxString hint;
   wxString reason;
+  wxString compactGroup;
+  wxString compactLabel;
   bool operator==(const Row &) const = default;
 };
 struct Section {
@@ -88,8 +96,10 @@ public:
 
 private:
   void Rebuild();
+  void ResizeCompactRows();
   bool UpdateKeyedRows(const Sheet &next);
   void AddRow(wxSizer &section, const Row &row, wxSizer *actions = nullptr);
+  void AddKeyedRow(wxWindow &parent, wxSizer &section, const Row &row);
   void Submit(int id, const Value &value);
 
   Read read_;
@@ -97,12 +107,19 @@ private:
   ToggleSection toggleSection_;
   wxStaticText *title_ = nullptr;
   wxStaticText *summary_ = nullptr;
-  std::vector<std::pair<int, wxWindow *>> keyedControls_;
+  struct KeyedControl {
+    int id;
+    wxWindow *value;
+    wxSpinButton *stepper = nullptr;
+  };
+  std::vector<KeyedControl> keyedControls_;
+  std::vector<wxGridSizer *> compactRows_;
   std::size_t bodyRevision_ = 0;
   Sheet sheet_;
   wxPanel *body_ = nullptr;
   wxStaticText *status_ = nullptr;
   bool pending_ = false;
+  bool sizePending_ = false;
   bool rejected_ = false;
   bool committing_ = false;
 };

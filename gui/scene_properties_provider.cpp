@@ -211,10 +211,21 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
     properties::Row row{static_cast<int>(field.descriptor - registry.data()),
         WithUnit(label, descriptor.dimension, units), wxString{}, field.editable,
         false, {.decimals = Precision(descriptor.dimension)}, std::string(descriptor.id)};
+    if (const auto axis = TranslationAxis(descriptor.id)) {
+      constexpr const char *labels[] = {"X", "Y", "Z"};
+      row.compactGroup = WithUnit(_("Position"), Dimension::Distance, units);
+      row.compactLabel = wxString::FromUTF8(labels[*axis]);
+    } else if (const auto rotation = RotationComponent(descriptor.id)) {
+      row.compactGroup = WithUnit(_("Rotation"), Dimension::Angle, units);
+      const wxString labels[] = {_("Yaw"), _("Pitch"), _("Roll")};
+      row.compactLabel = labels[*rotation];
+    }
     if (!row.editable) row.reason = (reason.empty() ? _("Read only") : reason) + "\n";
     row.reason += OriginInfo(descriptor.origin);
     if (row.editable && !descriptor.referenceKind)
       row.reason += "\n" + _("Press Enter to apply or Esc to cancel.");
+    if (row.editable && !row.compactGroup.empty())
+      row.reason += "\n" + _("Use the arrows to step the committed value.");
     const auto status = AvailabilityLabel(field.availability);
     row.hint = status;
     if (!field.detail.empty()) row.hint += " / " + wxString::FromUTF8(field.detail);
@@ -227,7 +238,7 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       if (string->empty()) row.hint = _("Empty text");
     } else if (const auto *reference = std::get_if<ReferenceValue>(&field.value)) {
       row.value = wxString::FromUTF8(reference->name + " [" + reference->reference.uuid + "]");
-    } else if (!row.editable) {
+    } else if (!row.editable && row.compactGroup.empty()) {
       row.value = row.hint;
     }
     if (field.editable && descriptor.referenceKind) {

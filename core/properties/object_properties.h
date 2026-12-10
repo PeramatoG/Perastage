@@ -1,7 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #pragma once
 
-#include "organization/scene_access.h"
+#include "properties/scene_property_edits.h"
 
 #include <functional>
 #include <vector>
@@ -29,4 +29,7 @@ struct Projection {
 
 Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selection,
                    const scene_access::Index &access, const Footprint &footprint = {});
+std::vector<query::PropertyEdit> StepTransform(
+    const MvrScene &scene, std::span<const ObjectReference> targets,
+    const query::PropertyDescriptor &descriptor, double delta);
 } // namespace perastage::object_properties

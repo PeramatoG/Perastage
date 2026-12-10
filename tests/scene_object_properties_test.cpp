@@ -106,6 +106,20 @@ void CheckProperties() {
   assert(history == 0 && f2.instanceName != "Name");
   assert(query::ApplyPropertyEdits(scene, std::span(batch).subspan(1), std::cref(restricted), snapshot).nameChanged);
 
+  const ObjectReference pair[] = {first, second};
+  const auto *x = query::FindProperty("transform.position.x");
+  const auto *yaw = query::FindProperty("transform.rotation.yaw");
+  const auto previous = f1.transform.o;
+  const auto step = StepTransform(scene, pair, *x, 3.048);
+  assert(step.size() == 2 && StepTransform(scene, pair, *yaw, 1.0).empty());
+  const auto historyBeforeStep = history;
+  assert(query::ApplyPropertyEdits(scene, step, std::cref(restricted), snapshot).status == query::PropertyStatus::AccessDenied);
+  assert(history == historyBeforeStep && f1.transform.o == previous && f2.transform.o[0] == 0.0f);
+  assert(query::ApplyPropertyEdits(scene, step, std::cref(access), snapshot).worldTransformChanged);
+  assert(history == historyBeforeStep + 1);
+  assert(f1.transform.o[0] == static_cast<float>(double(previous[0]) + 3.048) && f2.transform.o[0] == 3.048f);
+  assert(f1.transform.o[1] == previous[1] && f1.transform.o[2] == previous[2]);
+
   const ObjectReference physical[] = {first, trussRef, supportRef, focusRef, {ObjectKind::SceneObject, object.uuid}};
   for (const auto &target : physical) {
     const query::PropertyEdit rename{target, "object.name", std::string("Edited")};
@@ -129,7 +143,12 @@ void CheckProperties() {
     assert(query::ApplyPropertyEdits(scene, std::span(&rotation, 1), std::cref(access), snapshot).affected.empty());
     assert(history == before);
   }
-  assert(f1.transform.o[0] == 123.4567f && f1.parentGroupUuid == group.uuid);
+  assert(f1.transform.o[0] == static_cast<float>(double(previous[0]) + 3.048) && f1.parentGroupUuid == group.uuid);
+  const auto wrapped = StepTransform(scene, std::span(&first, 1), *yaw, 91.0);
+  assert(wrapped.size() == 1 && std::abs(std::get<double>(wrapped.front().value) + 179.0) < 1e-5);
+  const auto *pitch = query::FindProperty("transform.rotation.pitch");
+  const auto clamped = StepTransform(scene, std::span(&first, 1), *pitch, 100.0);
+  assert(clamped.size() == 1 && std::get<double>(clamped.front().value) == 90.0);
   assert(organization::Assign(scene, {query::OrganizationKind::Position, right}, std::span(&first, 1), snapshot).status == organization::Status::Changed);
   assert(f1.position == right);
   assert(organization::Assign(scene, {query::OrganizationKind::Class, ""}, std::span(&first, 1), snapshot).status == organization::Status::Changed);

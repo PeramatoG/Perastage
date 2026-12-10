@@ -215,4 +215,26 @@ Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selec
   }
   return result;
 }
+std::vector<query::PropertyEdit> StepTransform(
+    const MvrScene &scene, std::span<const ObjectReference> targets,
+    const query::PropertyDescriptor &descriptor, double delta) {
+  const auto axis = query::TranslationAxis(descriptor.id);
+  const auto rotation = query::RotationComponent(descriptor.id);
+  if (!std::isfinite(delta) || (!axis && (!rotation || targets.size() != 1))) return {};
+  std::vector<query::PropertyEdit> edits;
+  edits.reserve(targets.size());
+  for (const auto &target : targets) {
+    const auto value = query::ReadProperty(scene, target, descriptor);
+    const auto *number = std::get_if<double>(&value.value);
+    if (value.status != query::PropertyStatus::Value || !number) return {};
+    auto next = *number + delta;
+    if (rotation) {
+      if (*rotation == 1) next = std::clamp(next, -90.0, 90.0);
+      else next = std::remainder(next, 360.0);
+    }
+    edits.push_back({target, descriptor.id, next});
+  }
+  return edits;
+}
+
 } // namespace perastage::object_properties

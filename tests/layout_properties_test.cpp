@@ -12,6 +12,7 @@
 #include <wx/choice.h>
 #include <wx/frame.h>
 #include <wx/spinbutt.h>
+#include <wx/sizer.h>
 #include <wx/textctrl.h>
 
 namespace {
@@ -314,6 +315,84 @@ void TestKeyedSceneControls() {
   frame->Destroy();
   flush();
 }
+void TestCompactTransformControls() {
+  using namespace gui::properties;
+  auto *frame = new wxFrame(nullptr, wxID_ANY, "Compact transform");
+  int steps = 0;
+  bool editable = true;
+  double value = 2.0;
+  auto *panel = new Panel(frame, [&] {
+    return Sheet{1, "Scene", {{"Transform", {
+      {1, "Pos X (m)", value, editable, false, {}, "position.x", {}, {}, "Position (m)", "X"},
+      {2, "Pos Y (m)", wxString{}, editable, false, {}, "position.y", "Mixed", {}, "Position (m)", "Y"},
+      {3, "Pos Z (m)", 0.0, editable, false, {}, "position.z", {}, {}, "Position (m)", "Z"},
+      {4, "Roll (X)", 0.0, editable, false, {}, "rotation.roll", {}, {}, "Rotation", "Roll"},
+      {5, "Pitch (Y)", 0.0, editable, false, {}, "rotation.pitch", {}, {}, "Rotation", "Pitch"},
+      {6, "Yaw (Z)", 0.0, editable, false, {}, "rotation.yaw", {}, {}, "Rotation", "Yaw"},
+    }, "transform"}}};
+  }, [&](int id, const Value &edit) {
+    const auto *step = std::get_if<NumberStep>(&edit);
+    if (!step || (id != 1 && id != 2)) return false;
+    if (id == 1) value += step->direction * 0.001;
+    steps += step->direction;
+    return true;
+  }, [](const std::string &, bool) {});
+  auto *layout = new wxBoxSizer(wxVERTICAL);
+  layout->Add(panel, 1, wxEXPAND);
+  frame->SetSizer(layout);
+  frame->SetClientSize(frame->FromDIP(wxSize(310, 400)));
+  frame->Show();
+  const auto flush = [] { wxTheApp->ProcessPendingEvents(); wxYield(); };
+  panel->RequestRefresh();
+  flush();
+  const auto input = [&](const char *key) {
+    return dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName(key, panel));
+  };
+  const auto arrows = [&](const char *key) {
+    return dynamic_cast<wxSpinButton *>(wxWindow::FindWindowByName(key, panel));
+  };
+  auto *x = input("position.x");
+  auto *y = input("position.y");
+  auto *z = input("position.z");
+  auto *spinX = arrows("position.x.step");
+  auto *spinY = arrows("position.y.step");
+  assert(x && y && z && spinX && spinY && arrows("rotation.roll.step"));
+  assert(x->GetScreenPosition().y == y->GetScreenPosition().y &&
+         x->GetScreenPosition().y == z->GetScreenPosition().y);
+  assert(x->GetSize().y == spinX->GetSize().y && y->GetValue().empty());
+  auto *roll = input("rotation.roll");
+  auto *pitch = input("rotation.pitch");
+  auto *yaw = input("rotation.yaw");
+  assert(roll && pitch && yaw && roll->GetScreenPosition().y > x->GetScreenPosition().y);
+  assert(roll->GetScreenPosition().y == pitch->GetScreenPosition().y &&
+         roll->GetScreenPosition().y == yaw->GetScreenPosition().y);
+  frame->SetClientSize(frame->FromDIP(wxSize(150, 430)));
+  flush();
+  assert(x->GetScreenPosition().y < z->GetScreenPosition().y);
+  frame->SetClientSize(frame->FromDIP(wxSize(310, 400)));
+  flush();
+  assert(x->GetScreenPosition().y == z->GetScreenPosition().y);
+  wxSpinEvent up(wxEVT_SPIN_UP, spinX->GetId());
+  spinX->ProcessWindowEvent(up);
+  flush();
+  assert(steps == 1 && x->GetValue() == "2.001");
+  wxSpinEvent mixed(wxEVT_SPIN_UP, spinY->GetId());
+  spinY->ProcessWindowEvent(mixed);
+  assert(steps == 2 && y->GetValue().empty());
+  wxKeyEvent down(wxEVT_CHAR_HOOK);
+  down.m_keyCode = WXK_DOWN;
+  x->ProcessWindowEvent(down);
+  flush();
+  assert(steps == 1 && x->GetValue() == "2.000");
+  editable = false;
+  panel->RequestRefresh();
+  flush();
+  assert(arrows("position.x.step") == spinX && !spinX->IsEnabled() && !x->IsEditable());
+  spinX->ProcessWindowEvent(up);
+  assert(steps == 1);
+  frame->Destroy();
+  flush();
+}
 } // namespace
 
 void TestLayoutProperties() {
@@ -321,4 +400,5 @@ void TestLayoutProperties() {
   TestDistanceUnits();
   TestPropertyControls();
   TestKeyedSceneControls();
+  TestCompactTransformControls();
 }

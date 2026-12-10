@@ -38,6 +38,7 @@
   selection. Edit names, positions, individual rotations, Class and Hang
   Position assignments, and open the existing fixture patch editor. The panel
   identifies mixed values and protected objects and remembers its layout locally.
+  Position and rotation use compact rows with numeric step arrows.
 - Direct coordinate and patch edits preserve authored transforms when an active
   drag is cancelled.
 

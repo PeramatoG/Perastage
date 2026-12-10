@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 09:00+0100\n"
+"POT-Creation-Date: 2026-12-10 10:30+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -1718,7 +1718,7 @@ msgstr ""
 "Geben Sie eine nicht negative Geräte-ID und ein positives Universum mit "
 "Kanal 1–512 ein, oder 0/0 zum Aufheben der Patch-Zuweisung."
 
-#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:243
+#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:254
 #: gui/viewport_scene_editing.cpp:84
 msgid "Edit DMX Patch"
 msgstr "DMX-Patch bearbeiten"
@@ -4956,8 +4956,8 @@ msgstr "Layoutmodus-Ansicht"
 msgid "Position Tool"
 msgstr "Positionswerkzeug"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:154
-#: gui/mainwindow_scene_properties.cpp:183
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:168
+#: gui/mainwindow_scene_properties.cpp:197
 msgid "Object Properties"
 msgstr "Objekteigenschaften"
 
@@ -6590,12 +6590,12 @@ msgstr ""
 "Ein unerwarteter Fehler hat das Speichern des Projekts unterbrochen. Weitere "
 "Informationen finden Sie im Diagnoseprotokoll."
 
-#: gui/properties_panel.cpp:70 gui/properties_panel.cpp:417
-#: gui/scene_properties_provider.cpp:217
+#: gui/properties_panel.cpp:77 gui/properties_panel.cpp:534
+#: gui/scene_properties_provider.cpp:226
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Zum Anwenden Eingabe drücken, zum Abbrechen Esc."
 
-#: gui/properties_panel.cpp:230
+#: gui/properties_panel.cpp:273
 msgid "The property could not be changed."
 msgstr "Die Eigenschaft konnte nicht geändert werden."
 
@@ -6850,7 +6850,8 @@ msgstr ""
 "Das Gewicht der Aufhängungen enthält an dieser Position Nullwerte oder "
 "fehlende Angaben."
 
-#: gui/riggingpanel.cpp:187 tests/localization_catalog_integration_test.cpp:196
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:216
+#: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "Position"
 
@@ -7408,15 +7409,35 @@ msgstr "Adressen (Break / Adresse)"
 msgid "Unit Number"
 msgstr "Gerätenummer"
 
-#: gui/scene_properties_provider.cpp:214
+#: gui/scene_properties_provider.cpp:219
+msgid "Rotation"
+msgstr "Drehung"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Yaw"
+msgstr "Yaw"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Pitch"
+msgstr "Pitch"
+
+#: gui/scene_properties_provider.cpp:220
+msgid "Roll"
+msgstr "Roll"
+
+#: gui/scene_properties_provider.cpp:223
 msgid "Read only"
 msgstr "Schreibgeschützt"
 
-#: gui/scene_properties_provider.cpp:227
+#: gui/scene_properties_provider.cpp:228
+msgid "Use the arrows to step the committed value."
+msgstr "Mit den Pfeilen den übernommenen Wert schrittweise ändern."
+
+#: gui/scene_properties_provider.cpp:238
 msgid "Empty text"
 msgstr "Leerer Text"
 
-#: gui/scene_properties_provider.cpp:235
+#: gui/scene_properties_provider.cpp:246
 msgid "Select assignment"
 msgstr "Zuordnung auswählen"
 

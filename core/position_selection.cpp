@@ -100,7 +100,7 @@ perastage::command::Result StepAxis(
     return result;
   }
   const double increment = Units::DistanceDisplayToMillimeters(
-      units == Units::DistanceUnitSystem::Metric ? 0.001 : 0.01, units) * direction;
+      CoordinateStep(units), units) * direction;
   perastage::command::transform::Command command;
   command.components = {{axis, {increment}, true}};
   return perastage::command::transform::Execute(command, context, policy,

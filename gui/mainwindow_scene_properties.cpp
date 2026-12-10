@@ -7,6 +7,7 @@
 #include "hang_position_dialog.h"
 #include "object_properties_preferences.h"
 #include "organization/scene_organization.h"
+#include "position_selection.h"
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 #include "scene_properties_provider.h"
@@ -66,10 +67,7 @@ std::unordered_map<std::string, bool> ReadCollapse(ConfigManager &config) {
 }
 
 bool ApplyDirect(ConfigManager &config, std::span<const scene_identity::ObjectReference> targets,
-                 std::string_view property, const query::PropertyValue &value) {
-  std::vector<query::PropertyEdit> edits;
-  edits.reserve(targets.size());
-  for (const auto &target : targets) edits.push_back({target, property, value});
+                 std::span<const query::PropertyEdit> edits) {
   auto selected = organization::MakeSelection(targets);
   GuiProjectMutationHost host(config);
   command::ExecutionContext context{config.GetScene(), selected, host};
@@ -135,12 +133,28 @@ void MainWindow::CreateObjectProperties() {
       const auto result = gui::organization::Assign(this, config, {*descriptor->referenceKind, reference->id}, targets);
       return result.status == organization::Status::Changed || result.status == organization::Status::Unchanged;
     }
+    if (const auto *step = std::get_if<gui::properties::NumberStep>(&value)) {
+      if (step->direction != 1 && step->direction != -1) return false;
+      config.CancelScenePreview();
+      if (!isCurrent()) return false;
+      const auto units = state->stamp->units.distance;
+      const double increment = query::TranslationAxis(descriptor->id)
+          ? Units::DistanceDisplayToMillimeters(position_selection::CoordinateStep(units), units)
+          : 1.0;
+      const auto edits = object_properties::StepTransform(config.GetScene(), targets, *descriptor,
+                                                         step->direction * increment);
+      return !edits.empty() && ApplyDirect(config, targets, edits);
+    }
     const auto *text = std::get_if<wxString>(&value);
     if (!text) return false;
     const auto typed = gui::sceneproperties::ParseEdit(*field, *text, state->stamp->units);
     if (!typed) return false;
     config.CancelScenePreview();
-    return isCurrent() && ApplyDirect(config, targets, descriptor->id, *typed);
+    if (!isCurrent()) return false;
+    std::vector<query::PropertyEdit> edits;
+    edits.reserve(targets.size());
+    for (const auto &target : targets) edits.push_back({target, descriptor->id, *typed});
+    return ApplyDirect(config, targets, edits);
   };
   auto collapse = [state, &config](const std::string &key, bool collapsed) {
     state->collapsed[key] = collapsed;

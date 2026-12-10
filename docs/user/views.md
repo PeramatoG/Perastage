@@ -52,9 +52,12 @@ placement and collapsed sections as personal settings. Layout Mode keeps its
 own Properties pane.
 
 Edit names and world positions for fixtures, trusses, supports and objects.
-Enter applies a typed value and Esc discards a draft. For a single object you
-can also edit Roll, Pitch or Yaw. Choose a Class or Hang Position from its list
-when available. Duplicate names include an identifier so you can choose the
+The Transform section groups X, Y and Z together and shows Roll, Pitch and
+Yaw on a separate row. Enter applies a typed value and Esc discards a draft.
+Use the arrows beside a field to step by 0.001 m, 0.01 ft or 1°. Position
+arrows move each selected object by the same amount, preserving offsets.
+Rotation is editable for one object. Choose a Class or Hang Position from
+its drop-down list when available. Duplicate names include an identifier so you can choose the
 correct definition. A fixture's **DMX and GDTF** section opens the existing
 patch editor directly.
 
