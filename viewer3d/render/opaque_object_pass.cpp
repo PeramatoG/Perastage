@@ -121,7 +121,7 @@ const Mesh &FallbackSceneObjectCylinderMesh() {
 
 // Checks whether a scene object should use the pipe fallback primitive.
 bool IsPipeSceneObject(const SceneObject &object) {
-  if (!object.modelFile.empty() || !object.geometries.empty())
+  if (object.kind != SceneObjectKind::SceneObject || !object.modelFile.empty() || !object.geometries.empty())
     return false;
 
   std::string upperName = object.name;
@@ -133,6 +133,7 @@ bool IsPipeSceneObject(const SceneObject &object) {
 
 // Checks whether a scene object represents a screen surface.
 bool IsScreenSceneObject(const SceneObject &object) {
+  if (object.kind != SceneObjectKind::SceneObject) return object.kind == SceneObjectKind::VideoScreen;
   std::string lowerName = object.name;
   std::transform(
       lowerName.begin(), lowerName.end(), lowerName.begin(),

@@ -278,8 +278,9 @@ void SceneObjectTablePanel::ReloadData() {
     const auto &objs = cfg.GetScene().sceneObjects;
 
     // Copy objects into a sortable vector
-  std::vector<std::pair<std::string, SceneObject>> sortedObjs(objs.begin(),
-                                                              objs.end());
+    std::vector<std::pair<std::string, SceneObject>> sortedObjs;
+    for (const auto &entry : objs)
+      if (entry.second.kind == SceneObjectKind::SceneObject) sortedObjs.push_back(entry);
 
     // Sort by layer and then by name using natural sort for numeric suffixes
     std::sort(sortedObjs.begin(), sortedObjs.end(),

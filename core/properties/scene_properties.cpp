@@ -29,7 +29,26 @@ constexpr PropertyDescriptor Provided(PropertyDescriptor property) {
 }
 
 constexpr PropertyDescriptor kProperties[] = {
+    Provided({"object.uuid", "UUID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.edit_status", "Status", VT::Text, D::None, C::Identity, P::Computed, A::ReadOnly, O}),
     {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
+    {"fixture.focus.reference", "Focus Point", VT::Text, D::None,
+     C::Organization, P::Mvr, A::Specialized, F, true},
+    {"object.standard_type", "Type", VT::Text, D::None,
+     C::Identity, P::Mvr, A::ReadOnly, O},
+    Provided({"focus.link_count", "Linked fixtures", VT::Integer, D::None,
+              C::Organization, P::Computed, A::ReadOnly, O}),
+    Provided({"video.record_count", "Sources / Projections", VT::Integer, D::None,
+              C::Resource, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.function", "Function", VT::Text, D::None,
+              C::Resource, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.gdtf", "GDTF", VT::Text, D::None, C::Resource, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.mode", "Mode", VT::Text, D::None, C::Resource, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.addresses", "Addresses (Break / Address)", VT::Text, D::None, C::Patch, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.fixture_id", "Fixture ID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.fixture_id_numeric", "Numeric Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.unit_number", "Unit Number", VT::Integer, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
+    Provided({"video.network_count", "Network assignments", VT::Integer, D::None, C::Patch, P::Mvr, A::ReadOnly, O}),
     {"fixture.id", "Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::Specialized, F},
     Provided({"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
     Provided({"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S}),
@@ -158,7 +177,18 @@ template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
           ? PropertyResult{PropertyStatus::Value, std::int64_t(row.unitNumber)}
           : PropertyResult{PropertyStatus::Missing};
   }
+  if constexpr (std::is_same_v<Entity, SceneObject>) {
+    if (id == "object.standard_type")
+      return {PropertyStatus::Value, std::string(MvrSceneObjectType(row.kind))};
+  }
   if constexpr (std::is_same_v<Entity, Fixture>) {
+    if (id == "fixture.focus.reference") {
+      if (row.focus.empty()) return {PropertyStatus::Missing};
+      const auto point = scene.sceneObjects.find(row.focus);
+      if (point == scene.sceneObjects.end() || point->second.kind != SceneObjectKind::FocusPoint)
+        return {PropertyStatus::Missing, {}, row.focus};
+      return {PropertyStatus::Value, row.focus};
+    }
     if (id == "fixture.id")
       return {PropertyStatus::Value, static_cast<std::int64_t>(row.fixtureId)};
     if (id == "fixture.color_filter")

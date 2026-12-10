@@ -223,7 +223,8 @@ void CaptureSourceStructure(
     auto *geometries = node.FirstChildElement("Geometries");
     value.geometryAuthority =
         geometries &&
-        (kind == "Truss" || geometries->FirstChildElement("Symbol"));
+        (kind == "Truss" || kind == "VideoScreen" || kind == "Projector" ||
+         geometries->FirstChildElement("Symbol"));
     needed |= value.geometryAuthority || kind == "VideoScreen" ||
               kind == "Projector" || node.Attribute("multipatch");
     tinyxml2::XMLDocument shallow;

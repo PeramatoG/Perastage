@@ -8,12 +8,14 @@
 #include "hang_position_dialog.h"
 #include "object_properties_preferences.h"
 #include "organization/scene_organization.h"
+#include "organization/fixture_focus.h"
 #include "position_selection.h"
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 #include "scene_properties_provider.h"
 #include "scene_properties_value_edits.h"
 #include "viewport_scene_editing.h"
+#include "video_device_dialog.h"
 
 #include <algorithm>
 #include <limits>
@@ -118,6 +120,10 @@ void MainWindow::CreateObjectProperties() {
     if (!isCurrent()) return false;
     const auto &targets = state->projection.selection;
     if (targets.empty() || config.GetSceneAccessIndex().Validate(targets, false, false)) return false;
+    if (id == gui::sceneproperties::kEditVideoSources && targets.size() == 1) {
+      gui::InspectOrEditVideoDevice(*this, config, targets.front().uuid);
+      return true;
+    }
     const auto registry = query::Properties();
     if (id < 0 || static_cast<std::size_t>(id) >= registry.size()) return false;
     const auto *descriptor = &registry[static_cast<std::size_t>(id)];
@@ -166,6 +172,22 @@ void MainWindow::CreateObjectProperties() {
       }
     }
     if (const auto *reference = std::get_if<gui::properties::ReferenceSelection>(&value)) {
+      if (descriptor->id == "fixture.focus.reference") {
+        config.CancelScenePreview();
+        if (!isCurrent()) return false;
+        auto selection = organization::MakeSelection(targets);
+        GuiProjectMutationHost host(config);
+        command::ExecutionContext context{config.GetScene(), selection, host};
+        std::unique_ptr<command::MutationTransaction> transaction;
+        if (!organization::SetFixtureFocus(context.scene, config.GetSceneAccessIndex(), targets,
+              reference->id, [&] { transaction = std::make_unique<command::MutationTransaction>(context); }))
+          return false;
+        if (transaction) {
+          transaction->Commit({true, false}, "edit fixture focus");
+          RefreshAfterPublishedSceneUpdate(false);
+        }
+        return true;
+      }
       if (!descriptor->referenceKind || (descriptor->id != "class.reference" && descriptor->id != "position.reference")) return false;
       config.CancelScenePreview();
       if (!isCurrent()) return false;
@@ -244,6 +266,16 @@ void MainWindow::SaveObjectPropertiesVisibility(bool visible) {
   guiConfigServices->Preferences().SetValue(kVisible, visible ? "1" : "0");
   SaveObjectPropertiesPane();
   guiConfigServices->LegacyConfigManager().SaveUserConfig();
+}
+
+void MainWindow::ShowSceneObjectProperties() {
+  if (!objectPropertiesSceneWorkspace_ || !objectPropertiesPanel_) return;
+  if (!auiManager->GetPane(kPane).IsShown()) {
+    wxCommandEvent event;
+    OnToggleObjectProperties(event);
+  } else {
+    RefreshObjectProperties();
+  }
 }
 
 void MainWindow::OnToggleObjectProperties(wxCommandEvent &) {

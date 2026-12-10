@@ -37,9 +37,13 @@ std::vector<scene_grouping::SceneTransformTarget> RemovalAffectedTargets(
     const MvrScene &scene,
     std::span<const scene_grouping::SceneTransformTarget> targets);
 
+std::vector<std::string> SurvivingFocusDependents(
+    const MvrScene &scene, std::span<const scene_grouping::SceneTransformTarget> targets);
+
 // Removes typed nodes and recursively prunes empty ancestor groups.
 RemovalResult RemoveNodes(
     MvrScene &scene,
-    const std::vector<scene_grouping::SceneTransformTarget> &targets);
+    const std::vector<scene_grouping::SceneTransformTarget> &targets,
+    bool clearConfirmedFocusLinks = false);
 
 } // namespace scene_node_operations

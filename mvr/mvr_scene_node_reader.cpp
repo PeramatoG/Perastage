@@ -18,6 +18,7 @@
 #include "layer_identity.h"
 #include "mvr_fixture_addresses.h"
 #include "mvr_scene_node_reader.h"
+#include "mvr_video_device_reader.h"
 #include "mvr_matrix_precision.h"
 #include "mvr_identifier_preservation.h"
 #include "mvr_scene_node_reader_detail.h"
@@ -909,8 +910,11 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         SceneObject obj;
         if (std::string(node->Name()) == "FocusPoint")
           obj.kind = SceneObjectKind::FocusPoint;
-        obj.uuid =
-            resolveStableUuid("SceneObject", node, layerName, nodeTransform);
+        else if (std::string_view(node->Name()) == "VideoScreen")
+          obj.kind = SceneObjectKind::VideoScreen;
+        else if (std::string_view(node->Name()) == "Projector")
+          obj.kind = SceneObjectKind::Projector;
+        obj.uuid = resolveStableUuid("SceneObject", node, layerName, nodeTransform);
         obj.layer = layerName;
         obj.transform = nodeTransform;
         obj.localTransform = localTransform;
@@ -918,7 +922,7 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         obj.parentGroupUuid = parentGroupUuid;
         if (const char *nameAttr = node->Attribute("name"))
           obj.name = nameAttr;
-        if (obj.kind == SceneObjectKind::SceneObject) mvr_identifiers::Read(*node, obj);
+        if (obj.kind != SceneObjectKind::FocusPoint) mvr_identifiers::Read(*node, obj);
 
         std::string geometryType;
         std::unordered_map<std::string, std::string>
@@ -1331,6 +1335,22 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         MvrNeutralSceneNode neutral =
             scene_reader_detail::BuildNeutralSceneNode(
                 child, nodeName, layerUuid, layerName, parentGroupUuid);
+        const bool representableParent = directLayerChildren ||
+            (!parentGroupUuid.empty() && directParentUuid == parentGroupUuid);
+        if (representableParent && !neutral.uuid.empty()) {
+          if (auto video = ReadEditableVideoDevice(*child, neutral.uuid, scene,
+                                                   remapArchivePathIfNeeded)) {
+            const auto uuid = parseSceneObj(child, layerName, nodeTransform, local, parentGroupUuid);
+            scene.sceneObjects.at(uuid).video = std::move(video);
+            recordLayerOwnership(uuid);
+            if (!parentGroupUuid.empty())
+              scene.groupObjects.at(parentGroupUuid).children.push_back({MvrNodeType::SceneObject, uuid});
+            services.recordDirectChildUuid(directParentUuid, uuid);
+            services.recordNeutralSceneNode(std::move(neutral));
+            reportNodeProgress(nodeName.c_str());
+            continue;
+          }
+        }
         const std::string nodeUuid = neutral.uuid;
         recordLayerOwnership(nodeUuid);
         services.recordNeutralSceneNode(std::move(neutral));

@@ -68,6 +68,11 @@ bool InsertClone(MvrScene &scene, const Item &item, const std::string &uuid,
     if constexpr (std::is_same_v<T, Fixture>) {
       if (const auto focus = remap.find(clone.focus); focus != remap.end())
         clone.focus = focus->second;
+      else if (!clone.focus.empty()) {
+        const auto point = scene.sceneObjects.find(clone.focus);
+        if (point == scene.sceneObjects.end() || point->second.kind != SceneObjectKind::FocusPoint)
+          clone.focus.clear();
+      }
       if (!scene.fixtures.emplace(uuid, clone).second)
         return false;
       ResolveParent(scene, scene.fixtures.at(uuid), MvrNodeType::Fixture,

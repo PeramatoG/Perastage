@@ -232,6 +232,24 @@ std::vector<MvrExportDiagnostic> CheckProjection(
            !MatchesInteger(node, scene, uuid, "UnitNumber", *expectedUnit)))
         result.push_back(Block(uuid, "Serialized identifier values or UnitNumber presence changed."));
     }
+    if (kind == "VideoScreen" || kind == "Projector") {
+      const std::string uuid = node.Attribute("uuid") ? node.Attribute("uuid") : "";
+      const auto found = scene.sceneObjects.find(uuid);
+      if (found != scene.sceneObjects.end() && found->second.video) {
+        const auto &device = *found->second.video;
+        if (kind != MvrSceneObjectType(found->second.kind) ||
+            !node.FirstChildElement("FixtureID") ||
+            Text(node.FirstChildElement("FixtureID")) != found->second.fixtureIdText)
+          result.push_back(Block(uuid, "Serialized video device identifier changed."));
+        for (const auto &[name, value] : {std::pair{"FixtureIDNumeric", device.fixtureIdNumeric},
+            std::pair{"UnitNumber", device.unitNumber}, std::pair{"CustomId", device.customId},
+            std::pair{"CustomIdType", device.customIdType}}) {
+          if ((node.FirstChildElement(name) != nullptr) != value.has_value() ||
+              (value && ReadOptionalInteger(node, name) != value))
+            result.push_back(Block(uuid, "Serialized video device identifier presence or value changed."));
+        }
+      }
+    }
     for (auto *child = node.FirstChildElement(); child; child = child->NextSiblingElement()) self(self, *child);
   };
   if (const auto *sceneNode = root.FirstChildElement("Scene")) visit(visit, *sceneNode);

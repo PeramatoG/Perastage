@@ -8,6 +8,8 @@
 #include "mvrscenemerger.h"
 #include "mvr_standard_preservation.h"
 #include "scene_grouping.h"
+#include "organization/fixture_focus.h"
+#include "scene_node_operations.h"
 #include "scene_clipboard.h"
 #include "support/archive_entry_test_utils.h"
 #include "support/gdtf_test_fixture_builder.h"
@@ -58,13 +60,14 @@ static std::string FocusXml(const char *id) {
       "</Geometry3D></Geometries></FocusPoint>";
 }
 
-static void WriteSource(const fs::path &dir, const std::string &xml) {
+static void WriteSource(const fs::path &dir, const std::string &xml, bool media = false) {
   const auto gdtf = tests::archive::ReadBinaryFile((dir / "fixture.gdtf").string());
   std::string error;
-  assert(tests::archive::WriteStoredZipWithRawNames(dir / "source.mvr",
-      {{"GeneralSceneDescription.xml", xml},
-       {"target.glb", tests::gdtf::BuildMinimalValidGlb()},
-       {"fixture.gdtf", std::string(gdtf.begin(), gdtf.end())}}, error));
+  std::vector<std::pair<std::string, std::string>> files{
+      {"GeneralSceneDescription.xml", xml}, {"target.glb", tests::gdtf::BuildMinimalValidGlb()},
+      {"fixture.gdtf", std::string(gdtf.begin(), gdtf.end())}};
+  if (media) files.emplace_back("media/screen.mov", "Synthetic media bytes");
+  assert(tests::archive::WriteStoredZipWithRawNames(dir / "source.mvr", files, error));
 }
 
 static MvrScene Import(const fs::path &file) {
@@ -126,6 +129,108 @@ static void CheckExport(const fs::path &file, std::size_t focusCount = 2,
     assert(fixture->FirstChildElement("CustomId")->IntText() == 45);
   }
   assert(xml.find("provider=\"Foreign\"") != std::string::npos);
+}
+
+static void CheckVideoRoundTrip(const fs::path &dir, ConfigManager &config, MvrExporter &exporter) {
+  constexpr auto screen = "b0000000-0000-4000-8000-000000000001";
+  constexpr auto projector = "b0000000-0000-4000-8000-000000000002";
+  constexpr auto retained = "b0000000-0000-4000-8000-000000000003";
+  const std::string geo = "<Geometries><Geometry3D fileName='target.glb'/></Geometries>";
+  const auto tag = [](const char *name, const char *uuid) {
+    return "<" + std::string(name) + " uuid='" + uuid + "' name='Video'>";
+  };
+  const auto xml = Wrap(
+      tag("VideoScreen", screen) + geo +
+      "<Sources><Source type='File' linkedGeometry='Display'>media/screen.mov</Source>"
+      "<Source type='NDI' linkedGeometry='Display2'>Office source</Source></Sources>"
+      "<Function>Backdrop</Function><CastShadow>false</CastShadow>"
+      "<Addresses><Address break='0'>513</Address><Address break='1'>2048</Address></Addresses>"
+      "<FixtureID>Screen A</FixtureID><FixtureIDNumeric>0</FixtureIDNumeric></VideoScreen>" +
+      tag("Projector", projector) + geo +
+      "<Projections><Projection><Source type='CITP' linkedGeometry='Beam'>Input</Source>"
+      "<ScaleHandeling Enum='KeepSizeCenter'/></Projection></Projections><FixtureID>Projector</FixtureID></Projector>" +
+      tag("VideoScreen", retained) + geo + "<ChildList>" + FocusXml(secondFocusId) +
+      "</ChildList><FixtureID>Retained</FixtureID></VideoScreen>");
+  CheckSchema(xml);
+  WriteSource(dir, xml, true);
+  auto scene = Import(dir / "source.mvr");
+  assert(!scene.sceneObjects.contains(retained));
+  assert(scene.sceneObjects.at(screen).kind == SceneObjectKind::VideoScreen);
+  assert(scene.sceneObjects.at(projector).kind == SceneObjectKind::Projector);
+  auto &value = *scene.sceneObjects.at(screen).video;
+  assert(value.addresses && value.addresses->entries.size() == 2 && value.castShadow == false);
+  assert(value.sources->at(0).type == MvrVideoSourceType::File);
+  assert(scene.sceneObjects.at(projector).video->projections.front().scaling.front() ==
+         MvrProjectionScale::KeepSizeCenter);
+  value.sources->at(1).value = "Edited source";
+  scene.sceneObjects.at(screen).name = "Edited screen";
+  config.Reset();
+  config.GetScene() = scene;
+  const auto extraction = scene.basePath;
+  assert(config.SaveProject((dir / "video.pstg").string()));
+  scene.Clear();
+  config.Reset();
+  assert(!fs::exists(extraction));
+  assert(config.LoadProject((dir / "video.pstg").string()));
+  const auto output = dir / "video.mvr";
+  assert(exporter.ExportCanonicalSnapshotToFile(config.GetScene(), output.string()));
+  std::string exported;
+  assert(tests::zip::ReadEntry(output, "GeneralSceneDescription.xml", &exported));
+  CheckSchema(exported);
+  assert(exported.find("Edited source") != std::string::npos && exported.find("Office source") == std::string::npos);
+  assert(exported.find("<ChildList>") != std::string::npos && exported.find(retained) != std::string::npos);
+  const auto reopened = Import(output);
+  const auto &device = *reopened.sceneObjects.at(screen).video;
+  assert(device.addresses->entries[1].value == "2048");
+  const auto *source = device.sources ? &device.sources->front() : nullptr;
+  assert(source && source->type == MvrVideoSourceType::File);
+  std::string bytes;
+  assert(tests::zip::ReadEntry(output, source->value, &bytes) && bytes == "Synthetic media bytes");
+  const perastage::scene_identity::ObjectReference nested{
+      perastage::scene_identity::ObjectKind::SceneObject, secondFocusId};
+  const perastage::scene_access::Index access(reopened, {});
+  assert(access.Validate(std::span(&nested, 1), false, false));
+
+  auto failed = reopened;
+  failed.sceneObjects.at(screen).video->sources->front().value = "missing-file.mov";
+  assert(!exporter.ExportCanonicalSnapshotToFile(failed, output.string()));
+  std::string unchanged;
+  assert(tests::zip::ReadEntry(output, "GeneralSceneDescription.xml", &unchanged) && unchanged == exported);
+
+  auto merged = reopened;
+  const auto merge = mvr::MergeImportedSceneIntoCurrent(merged, reopened);
+  assert(merge.sceneObjectsAdded == reopened.sceneObjects.size());
+  assert(exporter.ExportCanonicalSnapshotToFile(merged, (dir / "video-merged.mvr").string()));
+  const auto independent = Import(dir / "video-merged.mvr");
+  assert(std::ranges::count_if(independent.sceneObjects, [](const auto &entry) {
+    return entry.second.kind == SceneObjectKind::VideoScreen;
+  }) == 2);
+}
+
+static void CheckFocusEdits(MvrScene scene) {
+  using namespace perastage;
+  std::vector<scene_identity::ObjectReference> fixtures;
+  for (const auto &[id, fixture] : scene.fixtures)
+    fixtures.push_back({scene_identity::ObjectKind::Fixture, id});
+  const auto first = fixtures.front();
+  scene.classes["locked"].name = "Locked";
+  scene.fixtures.at(first.uuid).classing = "locked";
+  scene_access::Flags flags;
+  flags.locked.insert({query::OrganizationKind::Class, "locked"});
+  const scene_access::Index locked(scene, flags), open(scene, {});
+  const auto &fixture = scene.fixtures.at(first.uuid);
+  const auto transform = fixture.transform;
+  int commits = 0;
+  auto before = [&] { ++commits; };
+  assert(!organization::SetFixtureFocus(scene, locked, fixtures, secondFocusId, before));
+  assert(organization::SetFixtureFocus(scene, open, fixtures, secondFocusId, before));
+  assert(fixture.transform.o == transform.o && fixture.transform.u == transform.u);
+  assert(fixture.focus == secondFocusId && commits == 1);
+  const std::vector<scene_grouping::SceneTransformTarget> removing{{MvrNodeType::SceneObject, secondFocusId}};
+  assert(scene_node_operations::SurvivingFocusDependents(scene, removing).size() == fixtures.size());
+  assert(!scene_node_operations::RemoveNodes(scene, removing).changed);
+  assert(scene_node_operations::RemoveNodes(scene, removing, true).changed);
+  assert(fixture.focus.empty());
 }
 
 int main(int argc, char **argv) {
@@ -267,6 +372,8 @@ int main(int argc, char **argv) {
   WriteSource(dir, legacy);
   assert(exporter.ExportCanonicalSnapshotToFile(Import(dir / "source.mvr"), (dir / "legacy.mvr").string()));
   CheckExport(dir / "legacy.mvr", 2, 0);
+  CheckFocusEdits(reimported);
+  CheckVideoRoundTrip(dir, config, exporter);
   WriteSource(dir, sourceXml);
-  std::cout << "Focus preservation, PSTG, merge and loss protection passed\n";
+  std::cout << "Focus and video preservation, editing, PSTG and merge checks passed\n";
 }

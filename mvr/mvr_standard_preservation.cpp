@@ -122,7 +122,9 @@ void Scan(tinyxml2::XMLElement &element, MvrScene &scene,
   if (name == "Addresses" && (!element.Parent()->ToElement() ||
       (std::string_view(element.Parent()->ToElement()->Name()) != "Fixture" &&
        std::string_view(element.Parent()->ToElement()->Name()) != "Support" &&
-       std::string_view(element.Parent()->ToElement()->Name()) != "Truss"))) {
+       std::string_view(element.Parent()->ToElement()->Name()) != "Truss" &&
+       std::string_view(element.Parent()->ToElement()->Name()) != "VideoScreen" &&
+       std::string_view(element.Parent()->ToElement()->Name()) != "Projector"))) {
     auto *address = element.FirstChildElement("Address");
     if (element.FirstChildElement("Network") ||
         (address && (address->NextSiblingElement("Address") ||

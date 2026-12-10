@@ -222,6 +222,18 @@ LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
     return {LayerStatus::NotFound, "Layer UUID was not found", uuid};
   if (uuid == DefaultLayerUuid())
     return {LayerStatus::ValidationFailure, "Default layer cannot be deleted", uuid};
+  for (const auto &source : scene.sourceStructures)
+    if (source && std::ranges::any_of(source->nodes, [&](const auto &node) {
+          return !node.modeled && node.valid && node.layerUuid == uuid;
+        }))
+      return {LayerStatus::ValidationFailure, "Layer contains retained source objects", uuid};
+  for (const auto &[id, fixture] : scene.fixtures)
+    if (fixture.layerUuid != uuid && !fixture.focus.empty()) {
+      const auto point = scene.sceneObjects.find(fixture.focus);
+      if (point != scene.sceneObjects.end() && point->second.layerUuid == uuid &&
+          point->second.kind == SceneObjectKind::FocusPoint)
+        return {LayerStatus::ValidationFailure, "Layer contains focus points linked from another layer", uuid};
+    }
   config.PushUndoState("delete layer");
   MigrateLayerMembership(scene);
   DeleteLayerContents(config, uuid);

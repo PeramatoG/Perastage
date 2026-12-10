@@ -132,6 +132,17 @@ std::vector<ObjectDescriptor> ListObjects(const MvrScene &scene) {
                                 value.GetPrimaryModel()};
     descriptor.fixtureIdText = value.fixtureIdText;
     descriptor.fixtureIdNumeric = value.fixtureIdNumeric;
+    descriptor.standardType = MvrSceneObjectType(value.kind);
+    if (value.video) {
+      descriptor.fixtureIdNumeric = value.video->fixtureIdNumeric;
+      descriptor.unitNumber = value.video->unitNumber;
+      descriptor.customId = value.video->customId;
+      descriptor.customIdType = value.video->customIdType;
+      descriptor.gdtfMode = value.video->gdtfMode;
+    } else if (value.kind == SceneObjectKind::FocusPoint) {
+      descriptor.fixtureIdText.reset();
+      descriptor.fixtureIdNumeric.reset();
+    }
     result.push_back(std::move(descriptor));
   }
   for (const auto &[uuid, value] : scene.groupObjects)

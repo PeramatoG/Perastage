@@ -47,6 +47,7 @@
 #include "scene_navigator_panel.h"
 #include "riggingpanel.h"
 #include "sceneobjecttablepanel.h"
+#include "scene_entity_table.h"
 #include "summarypanel.h"
 #include "trusstablepanel.h"
 #include "viewer2dpanel.h"
@@ -344,6 +345,8 @@ void MainWindow::SetupLayout() {
       notebook, guiConfigServices, gui::InitialPopulationPolicy::Deferred);
   SceneObjectTablePanel::SetInstance(sceneObjPanel);
   notebook->AddPage(sceneObjPanel, gui::scene_tables::Title(perastage::tables::Id::SceneObjects));
+  for (const auto id : {perastage::tables::Id::FocusPoints, perastage::tables::Id::VideoDevices})
+    notebook->AddPage(new gui::SceneEntityTable(*notebook, *guiConfigServices, id), gui::scene_tables::Title(id));
 
   // Add notebook on the left so the viewport can occupy
   // the remaining (and larger) central area

@@ -108,6 +108,13 @@ void PruneAffectedEmptyGroups(MvrScene &scene,
     const auto groupIt = scene.groupObjects.find(uuid);
     if (groupIt == scene.groupObjects.end() || !groupIt->second.children.empty())
       continue;
+    const auto ownsRetainedChild = [&](const auto &source) {
+      return source && std::ranges::any_of(source->nodes, [&](const auto &node) {
+        return !node.modeled && node.valid &&
+            (node.parentUuid == uuid || node.projectedParentUuid == uuid);
+      });
+    };
+    if (std::ranges::any_of(scene.sourceStructures, ownsRetainedChild)) continue;
     const std::string parentUuid = groupIt->second.parentGroupUuid;
     RemoveChildReferences(scene, MvrNodeType::GroupObject, uuid);
     scene.groupObjects.erase(groupIt);
@@ -198,6 +205,25 @@ ConversionResult ConvertFixtureToSupport(MvrScene &scene,
   return result;
 }
 
+std::vector<std::string> SurvivingFocusDependents(
+    const MvrScene &scene, std::span<const scene_grouping::SceneTransformTarget> targets) {
+  std::set<std::string> points, fixtures;
+  for (const auto &target : ExpandRemoval(scene, targets)) {
+    if (target.type == MvrNodeType::SceneObject) {
+      const auto point = scene.sceneObjects.find(target.uuid);
+      if (point != scene.sceneObjects.end() && point->second.kind == SceneObjectKind::FocusPoint)
+        points.insert(target.uuid);
+    } else if (target.type == MvrNodeType::Fixture) {
+      fixtures.insert(target.uuid);
+    }
+  }
+  std::vector<std::string> dependents;
+  if (!points.empty())
+    for (const auto &[id, fixture] : scene.fixtures)
+      if (points.contains(fixture.focus) && !fixtures.contains(id)) dependents.push_back(id);
+  return dependents;
+}
+
 std::vector<scene_grouping::SceneTransformTarget> RemovalAffectedTargets(
     const MvrScene &scene, std::span<const scene_grouping::SceneTransformTarget> targets) {
   auto affected = ExpandRemoval(scene, targets);
@@ -214,14 +240,22 @@ std::vector<scene_grouping::SceneTransformTarget> RemovalAffectedTargets(
     if (removed.contains({MvrNodeType::Fixture, support.motorFixtureUuid}))
       affected.push_back({MvrNodeType::Support, uuid});
   }
+  for (const auto &id : SurvivingFocusDependents(scene, targets))
+    affected.push_back({MvrNodeType::Fixture, id});
   return affected;
 }
 
 // Removes typed nodes and recursively prunes empty ancestor groups.
 RemovalResult RemoveNodes(
     MvrScene &scene,
-    const std::vector<scene_grouping::SceneTransformTarget> &targets) {
+    const std::vector<scene_grouping::SceneTransformTarget> &targets, bool clearConfirmedFocusLinks) {
   RemovalResult result;
+  const auto dependents = SurvivingFocusDependents(scene, targets);
+  if (!clearConfirmedFocusLinks && !dependents.empty()) {
+    result.diagnostics.push_back("focus points have surviving fixture references");
+    return result;
+  }
+  for (const auto &id : dependents) scene.fixtures.at(id).focus.clear();
   const auto expanded = ExpandRemoval(scene, targets);
   std::set<std::pair<MvrNodeType, std::string>> removed;
   std::set<std::string> affectedGroups;

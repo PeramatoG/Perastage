@@ -7,7 +7,7 @@
 #include <vector>
 
 namespace perastage::tables {
-enum class Id { Fixtures, Trusses, Supports, SceneObjects, Layers, Classes, Positions };
+enum class Id { Fixtures, Trusses, Supports, SceneObjects, Layers, Classes, Positions, FocusPoints, VideoDevices };
 enum class Row { Fixture, Truss, Support, SceneObject, Layer, Class, Position };
 enum class Sort { Default, Integer, Decimal, NaturalText };
 enum class Suffix { None, Distance, Mass };

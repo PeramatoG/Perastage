@@ -5,6 +5,7 @@
 
 #include "fixture_patch_service.h"
 #include "organization/position_identity.h"
+#include "organization/fixture_focus.h"
 
 #include <algorithm>
 #include <cmath>
@@ -88,9 +89,34 @@ ReadValue ReadProvider(const MvrScene &scene, const ObjectReference &target,
   case ObjectKind::Fixture: return ReadFixture(scene.fixtures.at(target.uuid), id, footprint);
   case ObjectKind::Truss: return ReadTruss(scene.trusses.at(target.uuid), id);
   case ObjectKind::Support: return ReadSupport(scene.supports.at(target.uuid), id);
-  case ObjectKind::SceneObject:
-    if (id == "resource.model") return Text(scene.sceneObjects.at(target.uuid).GetPrimaryModel());
+  case ObjectKind::SceneObject: {
+    const auto &object = scene.sceneObjects.at(target.uuid);
+    if (id == "resource.model") return Text(object.GetPrimaryModel());
+    if (object.video) {
+      const auto &video = *object.video;
+      if (id == "video.record_count")
+        return Present(std::int64_t(object.kind == SceneObjectKind::Projector
+            ? video.projections.size() : video.sources ? video.sources->size() : 0));
+      if (id == "video.function" && video.function) return Present(*video.function);
+      if (id == "video.gdtf" && video.gdtfSpec) return Present(*video.gdtfSpec);
+      if (id == "video.mode" && video.gdtfMode) return Present(*video.gdtfMode);
+      if (id == "video.fixture_id") return Present(object.fixtureIdText);
+      if (id == "video.fixture_id_numeric" && video.fixtureIdNumeric)
+        return Present(std::int64_t(*video.fixtureIdNumeric));
+      if (id == "video.unit_number" && video.unitNumber) return Present(std::int64_t(*video.unitNumber));
+      if (id == "video.network_count" && video.addresses)
+        return Present(std::int64_t(video.addresses->networks.size()));
+      if (id == "video.addresses" && video.addresses) {
+        std::string addresses;
+        for (const auto &entry : video.addresses->entries) {
+          if (!addresses.empty()) addresses += ", ";
+          addresses += entry.breakId.value_or("0") + " / " + entry.value;
+        }
+        return Present(std::move(addresses));
+      }
+    }
     break;
+  }
   case ObjectKind::Group: break;
   }
   return {};
@@ -132,10 +158,10 @@ std::string MissingReference(const MvrScene &scene, const ObjectReference &targe
   return {};
 }
 
-ReadValue Read(const MvrScene &scene, const organization::PositionIndex &positions,
+ReadValue Read(const MvrScene &scene, const organization::PositionIndex *positions,
                const ObjectReference &target, const PropertyDescriptor &property,
                const Footprint &footprint) {
-  if (property.id == "position.reference") return Position(scene, positions, target);
+  if (property.id == "position.reference") return positions ? Position(scene, *positions, target) : ReadValue{};
   const auto result = ReadProperty(scene, target, property);
   switch (result.status) {
   case PropertyStatus::Value: return Present(result.value);
@@ -161,17 +187,16 @@ bool Equal(const ReadValue &a, const ReadValue &b) {
 } // namespace
 
 Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selection,
-                   const scene_access::Index &access, const Footprint &footprint) {
+                   const scene_access::Index &access, const Footprint &footprint,
+                   const organization::FocusLinks *indexedFocusLinks) {
   Projection result;
   std::unordered_set<ObjectReference, scene_access::ReferenceHash> seen;
-  bool hasGroup = false, hasFocus = false;
+  bool hasGroup = false;
   for (const auto &ref : selection) {
     const auto *state = access.Find(ref);
     if (!state || !seen.insert(ref).second) continue;
     result.selection.push_back(ref);
     hasGroup |= ref.kind == scene_identity::ObjectKind::Group;
-    hasFocus |= ref.kind == scene_identity::ObjectKind::SceneObject &&
-        scene.sceneObjects.at(ref.uuid).kind == SceneObjectKind::FocusPoint;
     result.hiddenCount += state->hiddenBy.has_value();
     if (!result.hiddenBy) result.hiddenBy = state->hiddenBy;
     if (auto rejected = access.Validate(std::span(&ref, 1), false, false)) {
@@ -180,7 +205,10 @@ Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selec
     }
   }
   if (result.selection.empty()) return result;
-  const organization::PositionIndex positions(scene);
+  std::optional<organization::PositionIndex> positions;
+  if (std::ranges::all_of(result.selection, [](const auto &ref) {
+        return ref.kind == ObjectKind::Fixture || ref.kind == ObjectKind::Truss || ref.kind == ObjectKind::Support;
+      })) positions.emplace(scene);
   std::unordered_map<std::string_view, std::int64_t> supportIds;
   if (std::ranges::all_of(result.selection, [](const auto &ref) { return ref.kind == ObjectKind::Support; })) {
     std::vector<std::pair<std::string_view, const Support *>> sorted;
@@ -189,15 +217,34 @@ Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selec
     std::ranges::sort(sorted, [](const auto &a, const auto &b) { return query::SupportDisplayOrder(a, b); });
     for (std::size_t i = 0; i < sorted.size(); ++i) supportIds.emplace(sorted[i].first, i + 1);
   }
+  const auto applies = [&](const ObjectReference &ref, std::string_view id) {
+    if (ref.kind != ObjectKind::SceneObject) return true;
+    const auto kind = scene.sceneObjects.at(ref.uuid).kind;
+    if (id == "object.uuid" || id == "video.edit_status") return false;
+    if (id == "focus.link_count") return kind == SceneObjectKind::FocusPoint;
+    if (id == "video.function") return kind == SceneObjectKind::VideoScreen;
+    if (id.starts_with("video.")) return IsVideoDevice(kind);
+    if (id == "object.unit_number") return kind == SceneObjectKind::SceneObject;
+    return true;
+  };
+  std::optional<organization::FocusLinks> focusLinks;
   for (const auto &property : query::Properties()) {
-    if (hasFocus && (property.id == "resource.model" || property.id == "object.unit_number")) continue;
-    if (std::ranges::any_of(result.selection, [&](const auto &ref) { return !query::AppliesTo(property, ref.kind); })) continue;
+    if (std::ranges::any_of(result.selection, [&](const auto &ref) { return !query::AppliesTo(property, ref.kind) || !applies(ref, property.id); })) continue;
     const auto read = [&](const ObjectReference &ref) {
       if (property.id == "support.id") return Present(supportIds.at(ref.uuid));
-      return Read(scene, positions, ref, property, footprint);
+      if (property.id == "focus.link_count") {
+        if (!indexedFocusLinks) {
+          focusLinks = organization::IndexFixtureFocus(scene);
+          indexedFocusLinks = &*focusLinks;
+        }
+        const auto links = indexedFocusLinks->find(ref.uuid);
+        return Present(std::int64_t(links == indexedFocusLinks->end() ? 0 : links->second.size()));
+      }
+      return Read(scene, positions ? &*positions : nullptr, ref, property, footprint);
     };
     const auto first = read(result.selection.front());
-    const bool assignment = property.id == "class.reference" || property.id == "position.reference";
+    const bool assignment = property.id == "class.reference" || property.id == "position.reference" ||
+                            property.id == "fixture.focus.reference";
     const bool single = result.selection.size() == 1;
     const bool unprotected = !result.protectedCount && !hasGroup;
     const bool valueNeededForEdit = unprotected &&

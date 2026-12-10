@@ -278,6 +278,22 @@ void CheckGroupAccessIcons(ConfigManager &cfg) {
   groups->Reload();
 }
 
+void CheckStandardEntityPlacementCancellation(MainWindow &window, ConfigManager &config) {
+  const auto before = config.GetScene().sceneObjects.size();
+  for (const auto kind : {SceneObjectKind::FocusPoint, SceneObjectKind::VideoScreen,
+                         SceneObjectKind::Projector}) {
+    window.AddStandardSceneObject(kind);
+    Require(config.GetScene().sceneObjects.size() == before + 1,
+            "The supported standard scene object was not staged");
+    Require(std::ranges::any_of(config.GetScene().sceneObjects, [=](const auto &row) {
+      return row.second.kind == kind;
+    }), "The staged object has the wrong MVR subtype");
+    config.CancelScenePreview();
+    Require(config.GetScene().sceneObjects.size() == before,
+            "Cancelling standard scene-object placement left a provisional node");
+  }
+}
+
 void CheckSceneObjectProperties(MainWindow &window, ConfigManager &config) {
   auto *manager = wxAuiManager::GetManager(&window);
   Require(manager != nullptr, "Scene properties need a managed frame");
@@ -957,6 +973,7 @@ public:
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);
         CheckSceneObjectProperties(*frame_, cfg);
+        CheckStandardEntityPlacementCancellation(*frame_, cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

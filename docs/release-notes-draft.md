@@ -34,6 +34,11 @@
   or exporting MVR excludes unconfirmed placements. MVR merges check the final
   collision decisions and protected destinations before publishing changes.
 
+- Use the **Focus Points** and **Video** tabs to place standard MVR focus points,
+  screens and projectors. Assign focus points to fixtures and edit source
+  metadata for supported video devices. Complex imported devices appear as
+  retained read-only records.
+
 - Open **View → Object Properties** in 2D or 3D to inspect the current scene
   selection. Edit names, positions, individual rotations, Class and Hang
   Position assignments, and a fixture’s DMX address and mode inline. The panel

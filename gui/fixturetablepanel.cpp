@@ -455,6 +455,10 @@ void FixtureTablePanel::ReloadData() {
         {perastage::organization::OrganizationKind::Class, fixture->classing}));
     row.push_back(gui::organization::ReferenceLabel(guiConfigServices->LegacyConfigManager().GetScene(),
         {perastage::organization::OrganizationKind::Group, fixture->parentGroupUuid}));
+    const auto &objects = cfg.GetScene().sceneObjects;
+    const auto focus = objects.find(fixture->focus);
+    row.push_back(focus != objects.end() && focus->second.kind == SceneObjectKind::FocusPoint
+        ? wxString::FromUTF8(focus->second.name) : wxString::FromUTF8(fixture->focus));
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     rowUuids.push_back(uuid);
@@ -485,7 +489,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxDataViewItem item = event.GetItem();
   int col = ColumnUtils::ModelIndex(event);
   const auto namedColumn = FixtureTableColumns::FromIndex(col);
-  if (UuidForItem(item).empty() || !namedColumn ||
+  if (UuidForItem(item).empty() || !namedColumn || *namedColumn == FixtureTableColumns::Column::FocusPoint ||
       static_cast<size_t>(col) >= columnLabels.size())
     return;
 

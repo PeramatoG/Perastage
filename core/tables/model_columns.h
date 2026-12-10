@@ -28,6 +28,7 @@ enum class Column : int {
   MvrColor,
   Class,
   Group,
+  FocusPoint,
   Count
 };
 } // namespace FixtureTableColumns

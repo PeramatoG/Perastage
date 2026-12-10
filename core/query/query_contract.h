@@ -54,6 +54,7 @@ struct ObjectDescriptor {
   std::optional<int> customIdType;
   std::optional<std::string> rawAddress;
   std::optional<std::string> gdtfMode;
+  std::string standardType;
   bool operator==(const ObjectDescriptor &) const = default;
 };
 

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 13:54+0100\n"
+"POT-Creation-Date: 2026-12-10 14:47+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -38,7 +38,7 @@ msgstr "Catálogo de traducción no disponible"
 
 #: core/tables/table_presets.cpp:64 core/tables/table_presets.cpp:71
 #: core/tables/table_presets.cpp:77 core/tables/table_presets.cpp:83
-#: core/tables/table_presets.cpp:88 core/tables/table_presets.cpp:105
+#: core/tables/table_presets.cpp:94 core/tables/table_presets.cpp:112
 msgid "Essential"
 msgstr "Básico"
 
@@ -48,13 +48,15 @@ msgstr "Patch"
 
 #: core/tables/table_presets.cpp:66 core/tables/table_presets.cpp:72
 #: core/tables/table_presets.cpp:78 core/tables/table_presets.cpp:84
+#: core/tables/table_presets.cpp:90
 #: gui/inspection/gdtf_inspector_details_panel.cpp:190
 msgid "Geometry"
 msgstr "Geometría"
 
 #: core/tables/table_presets.cpp:67 core/tables/table_presets.cpp:73
 #: core/tables/table_presets.cpp:79 core/tables/table_presets.cpp:85
-#: gui/scene_properties_provider.cpp:173 gui/table_presentation_editor.cpp:35
+#: core/tables/table_presets.cpp:91 gui/scene_properties_provider.cpp:193
+#: gui/table_presentation_editor.cpp:35
 msgid "Organization"
 msgstr "Organización"
 
@@ -66,20 +68,22 @@ msgstr "Técnico"
 msgid "Technical / Rigging"
 msgstr "Técnico / Rigging"
 
-#: core/tables/table_presets.cpp:102
+#: core/tables/table_presets.cpp:109
 msgid "Default"
 msgstr "Predeterminado"
 
-#: core/tables/table_presets.cpp:103
+#: core/tables/table_presets.cpp:110
 msgid "All"
 msgstr "Todas"
 
-#: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:230
+#: core/tables/table_schema.cpp:35 core/tables/table_schema.cpp:251
+#: core/tables/table_schema.cpp:266 gui/hang_position_dialog.cpp:230
 #: gui/scene_properties_provider.cpp:45
 msgid "Class"
 msgstr "Clase"
 
-#: core/tables/table_schema.cpp:41
+#: core/tables/table_schema.cpp:41 core/tables/table_schema.cpp:252
+#: core/tables/table_schema.cpp:267
 msgid "Parent Group"
 msgstr "Grupo padre"
 
@@ -88,36 +92,40 @@ msgstr "Grupo padre"
 msgid "Fixture ID"
 msgstr "ID del aparato"
 
-#: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:101
-#: core/tables/table_schema.cpp:142 core/tables/table_schema.cpp:177
-#: core/tables/table_schema.cpp:216 core/tables/table_schema.cpp:228
+#: core/tables/table_schema.cpp:63 core/tables/table_schema.cpp:103
+#: core/tables/table_schema.cpp:144 core/tables/table_schema.cpp:179
+#: core/tables/table_schema.cpp:218 core/tables/table_schema.cpp:230
+#: core/tables/table_schema.cpp:248 core/tables/table_schema.cpp:263
 #: gui/dictionaryeditdialog.cpp:513 gui/dictionaryeditdialog.cpp:569
 #: gui/hang_position_dialog.cpp:251
 #: gui/inspection/inspector_workspace_panel.cpp:482
-#: gui/scene_navigator_actions.cpp:143 gui/scene_navigator_definitions.cpp:276
+#: gui/scene_navigator_actions.cpp:148 gui/scene_navigator_definitions.cpp:276
 #: gui/scene_navigator_groups.cpp:373
 msgid "Name"
 msgstr "Nombre"
 
-#: core/tables/table_schema.cpp:65 core/tables/table_schema.cpp:144
+#: core/tables/table_schema.cpp:65 core/tables/table_schema.cpp:146
+#: core/tables/table_schema.cpp:264
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
-#: gui/scene_navigator_actions.cpp:144 gui/summarypanel.cpp:282
-#: gui/summarypanel.cpp:291 mvr/mvrimporter.cpp:316
+#: gui/scene_navigator_actions.cpp:149 gui/summarypanel.cpp:308
+#: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:41
+#: mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "Tipo"
 
-#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
-#: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
-#: core/tables/table_schema.cpp:203 gui/fixturetablepanel.cpp:760
-#: gui/scene_properties_provider.cpp:41 gui/sceneobjecttablepanel.cpp:414
+#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:105
+#: core/tables/table_schema.cpp:151 core/tables/table_schema.cpp:181
+#: core/tables/table_schema.cpp:205 core/tables/table_schema.cpp:250
+#: core/tables/table_schema.cpp:265 gui/fixturetablepanel.cpp:764
+#: gui/scene_properties_provider.cpp:41 gui/sceneobjecttablepanel.cpp:415
 #: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
 msgid "Layer"
 msgstr "Capa"
 
-#: core/tables/table_schema.cpp:69 core/tables/table_schema.cpp:107
-#: core/tables/table_schema.cpp:152
+#: core/tables/table_schema.cpp:69 core/tables/table_schema.cpp:109
+#: core/tables/table_schema.cpp:154
 msgid "Hang Pos"
 msgstr "Posición de cuelgue"
 
@@ -129,8 +137,9 @@ msgstr "Universo"
 msgid "Channel"
 msgstr "Canal"
 
-#: core/tables/table_schema.cpp:74 gui/dictionaryeditdialog.cpp:517
-#: gui/gdtf/gdtf_modes_panel.cpp:201 gui/gdtf_catalog_details_panel.cpp:51
+#: core/tables/table_schema.cpp:74 core/tables/table_schema.cpp:278
+#: gui/dictionaryeditdialog.cpp:517 gui/gdtf/gdtf_modes_panel.cpp:201
+#: gui/gdtf_catalog_details_panel.cpp:51
 #: gui/rider_fixture_resolution_dialog.cpp:112
 msgid "Mode"
 msgstr "Modo"
@@ -143,33 +152,39 @@ msgstr "N.º de canales"
 msgid "Model file"
 msgstr "Archivo de modelo"
 
-#: core/tables/table_schema.cpp:78 core/tables/table_schema.cpp:110
-#: core/tables/table_schema.cpp:155 core/tables/table_schema.cpp:183
+#: core/tables/table_schema.cpp:78 core/tables/table_schema.cpp:112
+#: core/tables/table_schema.cpp:157 core/tables/table_schema.cpp:185
+#: core/tables/table_schema.cpp:253 core/tables/table_schema.cpp:268
 msgid "Pos X"
 msgstr "Pos X"
 
-#: core/tables/table_schema.cpp:80 core/tables/table_schema.cpp:112
-#: core/tables/table_schema.cpp:157 core/tables/table_schema.cpp:185
+#: core/tables/table_schema.cpp:80 core/tables/table_schema.cpp:114
+#: core/tables/table_schema.cpp:159 core/tables/table_schema.cpp:187
+#: core/tables/table_schema.cpp:254 core/tables/table_schema.cpp:269
 msgid "Pos Y"
 msgstr "Pos Y"
 
-#: core/tables/table_schema.cpp:82 core/tables/table_schema.cpp:114
-#: core/tables/table_schema.cpp:159 core/tables/table_schema.cpp:187
+#: core/tables/table_schema.cpp:82 core/tables/table_schema.cpp:116
+#: core/tables/table_schema.cpp:161 core/tables/table_schema.cpp:189
+#: core/tables/table_schema.cpp:255 core/tables/table_schema.cpp:270
 msgid "Pos Z"
 msgstr "Pos Z"
 
-#: core/tables/table_schema.cpp:84 core/tables/table_schema.cpp:161
-#: core/tables/table_schema.cpp:189
+#: core/tables/table_schema.cpp:84 core/tables/table_schema.cpp:163
+#: core/tables/table_schema.cpp:191 core/tables/table_schema.cpp:256
+#: core/tables/table_schema.cpp:271
 msgid "Roll (X)"
 msgstr "Roll (X)"
 
-#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:162
-#: core/tables/table_schema.cpp:190
+#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:164
+#: core/tables/table_schema.cpp:192 core/tables/table_schema.cpp:257
+#: core/tables/table_schema.cpp:272
 msgid "Pitch (Y)"
 msgstr "Pitch (Y)"
 
-#: core/tables/table_schema.cpp:86 core/tables/table_schema.cpp:163
-#: core/tables/table_schema.cpp:191
+#: core/tables/table_schema.cpp:86 core/tables/table_schema.cpp:165
+#: core/tables/table_schema.cpp:193 core/tables/table_schema.cpp:258
+#: core/tables/table_schema.cpp:273
 msgid "Yaw (Z)"
 msgstr "Yaw (Z)"
 
@@ -177,8 +192,8 @@ msgstr "Yaw (Z)"
 msgid "Power (W)"
 msgstr "Potencia (W)"
 
-#: core/tables/table_schema.cpp:88 core/tables/table_schema.cpp:131
-#: core/tables/table_schema.cpp:168
+#: core/tables/table_schema.cpp:88 core/tables/table_schema.cpp:133
+#: core/tables/table_schema.cpp:170
 #: gui/inspection/gdtf_inspector_details_panel.cpp:47
 #: tests/localization_catalog_integration_test.cpp:214
 #: tests/localization_catalog_integration_test.cpp:217
@@ -186,7 +201,7 @@ msgid "Weight"
 msgstr "Peso"
 
 #: core/tables/table_schema.cpp:89 gui/dictionaryeditdialog.cpp:519
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:868
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:872
 msgid "Category"
 msgstr "Categoría"
 
@@ -198,137 +213,176 @@ msgstr "Color del tipo"
 msgid "Color Filter"
 msgstr "Filtro de color"
 
-#: core/tables/table_schema.cpp:106 core/tables/table_schema.cpp:182
+#: core/tables/table_schema.cpp:96
+#: gui/mainwindow_standard_scene_entities.cpp:32 gui/scene_entity_table.cpp:36
+#: gui/scene_navigator_actions.cpp:158 gui/scene_properties_provider.cpp:30
+msgid "Focus Point"
+msgstr "Punto de enfoque"
+
+#: core/tables/table_schema.cpp:108 core/tables/table_schema.cpp:184
+#: core/tables/table_schema.cpp:259 core/tables/table_schema.cpp:274
 msgid "Model File"
 msgstr "Archivo de modelo"
 
-#: core/tables/table_schema.cpp:125 gui/gdtf_catalog_details_panel.cpp:23
+#: core/tables/table_schema.cpp:127 gui/gdtf_catalog_details_panel.cpp:23
 #: gui/gdtfsearchdialog.cpp:91
 #: gui/inspection/gdtf_inspector_details_panel.cpp:40
 msgid "Manufacturer"
 msgstr "Fabricante"
 
-#: core/tables/table_schema.cpp:127
+#: core/tables/table_schema.cpp:129
 msgid "Model"
 msgstr "Modelo"
 
-#: core/tables/table_schema.cpp:128 gui/scene_object_primitive_dialogs.cpp:333
+#: core/tables/table_schema.cpp:130 gui/scene_object_primitive_dialogs.cpp:333
 #: gui/scene_object_primitive_dialogs.cpp:632
 #: tests/localization_catalog_integration_test.cpp:220
 #: tests/localization_catalog_integration_test.cpp:223
 msgid "Length"
 msgstr "Longitud"
 
-#: core/tables/table_schema.cpp:129 gui/scene_object_primitive_dialogs.cpp:335
+#: core/tables/table_schema.cpp:131 gui/scene_object_primitive_dialogs.cpp:335
 #: gui/scene_object_primitive_dialogs.cpp:589
 msgid "Width"
 msgstr "Anchura"
 
-#: core/tables/table_schema.cpp:130 gui/scene_object_primitive_dialogs.cpp:334
+#: core/tables/table_schema.cpp:132 gui/scene_object_primitive_dialogs.cpp:334
 #: gui/scene_object_primitive_dialogs.cpp:465
 #: gui/scene_object_primitive_dialogs.cpp:590
 msgid "Height"
 msgstr "Altura"
 
-#: core/tables/table_schema.cpp:132 core/tables/table_schema.cpp:169
+#: core/tables/table_schema.cpp:134 core/tables/table_schema.cpp:171
 msgid "Load"
 msgstr "Carga"
 
-#: core/tables/table_schema.cpp:140
+#: core/tables/table_schema.cpp:142
 msgid "Support ID"
 msgstr "ID del soporte"
 
-#: core/tables/table_schema.cpp:145 gui/supporttablepanel.cpp:688
-#: gui/supporttablepanel.cpp:699
+#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:688
+#: gui/supporttablepanel.cpp:699 gui/video_device_dialog.cpp:112
 msgid "Function"
 msgstr "Función"
 
-#: core/tables/table_schema.cpp:146
+#: core/tables/table_schema.cpp:148
 msgid "Motor"
 msgstr "Motor"
 
-#: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:729
+#: core/tables/table_schema.cpp:149 gui/supporttablepanel.cpp:729
 #: gui/supporttablepanel.cpp:753
 msgid "Dummy Preset"
 msgstr "Preajuste simulado"
 
-#: core/tables/table_schema.cpp:164
+#: core/tables/table_schema.cpp:166
 #: tests/localization_catalog_integration_test.cpp:190
 msgid "Chain Length"
 msgstr "Longitud de cadena"
 
-#: core/tables/table_schema.cpp:166
+#: core/tables/table_schema.cpp:168
 #: tests/localization_catalog_integration_test.cpp:226
 #: tests/localization_catalog_integration_test.cpp:229
 msgid "Capacity"
 msgstr "Capacidad"
 
-#: core/tables/table_schema.cpp:199 core/tables/table_schema.cpp:212
-#: core/tables/table_schema.cpp:224 gui/scene_navigator_groups.cpp:54
+#: core/tables/table_schema.cpp:201 core/tables/table_schema.cpp:214
+#: core/tables/table_schema.cpp:226 gui/scene_navigator_groups.cpp:54
 #: gui/scene_navigator_groups.cpp:282 gui/scene_table_columns.cpp:58
-#: gui/summarypanel.cpp:277 gui/summarypanel.cpp:337
+#: gui/summarypanel.cpp:303 gui/summarypanel.cpp:363
 #: tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr "Visible"
 
-#: core/tables/table_schema.cpp:201 core/tables/table_schema.cpp:214
-#: core/tables/table_schema.cpp:226 gui/scene_navigator_groups.cpp:55
-#: gui/scene_navigator_groups.cpp:284 gui/scene_table_columns.cpp:58
+#: core/tables/table_schema.cpp:203 core/tables/table_schema.cpp:216
+#: core/tables/table_schema.cpp:228 gui/scene_entity_table.cpp:166
+#: gui/scene_navigator_groups.cpp:55 gui/scene_navigator_groups.cpp:284
+#: gui/scene_table_columns.cpp:58
 msgid "Editable"
 msgstr "Editable"
 
-#: core/tables/table_schema.cpp:205 gui/fixture_label_editor.cpp:66
+#: core/tables/table_schema.cpp:207 gui/fixture_label_editor.cpp:66
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:62 gui/layouttextdialog.cpp:177
-#: gui/summarypanel.cpp:286 gui/summarypanel.cpp:339
+#: gui/summarypanel.cpp:312 gui/summarypanel.cpp:365
 #: viewer2d/viewer2drenderpanel.cpp:217
 msgid "Color"
 msgstr "Color"
 
-#: core/tables/table_schema.cpp:218 core/tables/table_schema.cpp:230
-#: gui/scene_navigator_actions.cpp:128
+#: core/tables/table_schema.cpp:220 core/tables/table_schema.cpp:232
+#: gui/scene_navigator_actions.cpp:133
 msgid "Members"
 msgstr "Miembros"
 
-#: core/tables/table_schema.cpp:220 core/tables/table_schema.cpp:232
-#: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:145
-#: gui/scene_properties_provider.cpp:186
+#: core/tables/table_schema.cpp:222 core/tables/table_schema.cpp:234
+#: core/tables/table_schema.cpp:260 core/tables/table_schema.cpp:275
+#: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:150
+#: gui/scene_properties_provider.cpp:211
 msgid "UUID"
 msgstr "UUID"
 
-#: core/tables/table_schema.cpp:241 gui/dictionaryeditdialog.cpp:599
+#: core/tables/table_schema.cpp:249
+msgid "Linked fixtures"
+msgstr "Fixtures vinculados"
+
+#: core/tables/table_schema.cpp:276
+msgid "Sources / Projections"
+msgstr "Fuentes / Proyecciones"
+
+#: core/tables/table_schema.cpp:277 gui/preferencesdialog.cpp:102
+msgid "GDTF"
+msgstr "GDTF"
+
+#: core/tables/table_schema.cpp:279 gui/scene_properties_provider.cpp:243
+msgid "Addresses (Break / Address)"
+msgstr "Direcciones (break / dirección)"
+
+#: core/tables/table_schema.cpp:280 gui/gdtf_download_queue_table.cpp:52
+#: gui/rider_fixture_resolution_dialog.cpp:114
+msgid "Status"
+msgstr "Estado"
+
+#: core/tables/table_schema.cpp:286 gui/dictionaryeditdialog.cpp:599
 #: gui/mainwindow_menu_builders.cpp:82 gui/riggingpanel.cpp:190
-#: gui/summarypanel.cpp:163
+#: gui/summarypanel.cpp:189
 msgid "Fixtures"
 msgstr "Aparatos"
 
-#: core/tables/table_schema.cpp:242 gui/dictionaryeditdialog.cpp:600
-#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:196
+#: core/tables/table_schema.cpp:287 gui/dictionaryeditdialog.cpp:600
+#: gui/riggingpanel.cpp:193 gui/summarypanel.cpp:222
 msgid "Trusses"
 msgstr "Trusses"
 
-#: core/tables/table_schema.cpp:243 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:442
+#: core/tables/table_schema.cpp:288 gui/riggingpanel.cpp:196
+#: gui/summarypanel.cpp:232 tests/viewport_regression_smoke.cpp:442
 msgid "Supports"
 msgstr "Soportes"
 
-#: core/tables/table_schema.cpp:244 gui/summarypanel.cpp:219
+#: core/tables/table_schema.cpp:289 gui/summarypanel.cpp:245
 msgid "Objects"
 msgstr "Objetos"
 
-#: core/tables/table_schema.cpp:245 gui/scene_navigator_panel.cpp:33
+#: core/tables/table_schema.cpp:290 gui/scene_navigator_panel.cpp:33
 msgid "Layers"
 msgstr "Capas"
 
-#: core/tables/table_schema.cpp:246 gui/scene_navigator_panel.cpp:34
+#: core/tables/table_schema.cpp:291 gui/scene_navigator_panel.cpp:34
 msgid "Classes"
 msgstr "Clases"
 
-#: core/tables/table_schema.cpp:247 gui/scene_navigator_definitions.cpp:262
+#: core/tables/table_schema.cpp:292 gui/scene_navigator_definitions.cpp:262
 #: gui/scene_navigator_definitions.cpp:308 gui/scene_navigator_panel.cpp:37
 msgid "Hang Positions"
 msgstr "Posiciones de cuelgue"
+
+#: core/tables/table_schema.cpp:293 gui/scene_entity_table.cpp:280
+#: gui/scene_navigator_actions.cpp:84
+msgid "Focus Points"
+msgstr "Puntos de enfoque"
+
+#: core/tables/table_schema.cpp:294 gui/video_device_dialog.cpp:248
+msgid "Video"
+msgstr "Vídeo"
 
 #: gui/about_dialog.cpp:137
 msgid ""
@@ -760,13 +814,16 @@ msgid "Could not duplicate the dictionary."
 msgstr "No se pudo duplicar el diccionario."
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:119
-#: gui/scene_navigator_definitions.cpp:57
+#: gui/scene_entity_table.cpp:83 gui/scene_navigator_definitions.cpp:57
+#: gui/video_device_dialog.cpp:120
 msgid "Add"
 msgstr "Añadir"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:120
-#: gui/layoutviewerpanel.cpp:1284 gui/scene_navigator_definitions.cpp:57
-#: gui/table_presentation_editor.cpp:156 gui/viewport_context_menu.cpp:143
+#: gui/layoutviewerpanel.cpp:1284 gui/scene_entity_table.cpp:96
+#: gui/scene_entity_table.cpp:273 gui/scene_navigator_definitions.cpp:57
+#: gui/table_presentation_editor.cpp:156 gui/video_device_dialog.cpp:129
+#: gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -1097,19 +1154,19 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:539
+#: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:543
 #: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:1012
 #: gui/mainwindow_menu.cpp:1035
 msgid "Select GDTF file"
 msgstr "Seleccione el archivo GDTF"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:716
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:720
 msgid "Select DMX mode"
 msgstr "Seleccione el modo DMX"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:716
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:720
 msgid "DMX Mode"
 msgstr "Modo DMX"
 
@@ -1377,7 +1434,7 @@ msgstr ""
 "Diccionario de trusses restaurado a los valores predeterminados.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:868
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:872
 msgid "Select category"
 msgstr "Seleccionar categoría"
 
@@ -1493,9 +1550,9 @@ msgstr "Colocación"
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
 #: gui/hang_position_dialog.cpp:163
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
-#: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
-#: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:66
-#: gui/viewport_scene_editing.cpp:57
+#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:273
+#: gui/scene_navigator_actions.cpp:92 gui/scene_navigator_actions.cpp:111
+#: gui/scene_properties_provider.cpp:66 gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr "La selección contiene elementos protegidos."
 
@@ -1727,28 +1784,28 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "Editar patch DMX"
 
-#: gui/fixturetablepanel.cpp:760 gui/sceneobjecttablepanel.cpp:414
+#: gui/fixturetablepanel.cpp:764 gui/sceneobjecttablepanel.cpp:415
 #: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
 msgid "Select layer"
 msgstr "Seleccionar capa"
 
-#: gui/fixturetablepanel.cpp:997 gui/sceneobjecttablepanel.cpp:492
+#: gui/fixturetablepanel.cpp:1001 gui/sceneobjecttablepanel.cpp:493
 #: gui/supporttablepanel.cpp:834 gui/trusstablepanel.cpp:648
 msgid "Edit value:"
 msgstr "Editar valor:"
 
-#: gui/fixturetablepanel.cpp:1068 gui/fixturetablepanel.cpp:1073
-#: gui/scene_table_properties.cpp:147 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:560 gui/supporttablepanel.cpp:902
+#: gui/fixturetablepanel.cpp:1072 gui/fixturetablepanel.cpp:1077
+#: gui/scene_table_properties.cpp:147 gui/sceneobjecttablepanel.cpp:556
+#: gui/sceneobjecttablepanel.cpp:561 gui/supporttablepanel.cpp:902
 #: gui/supporttablepanel.cpp:907 gui/trusstablepanel.cpp:722
 #: gui/trusstablepanel.cpp:727
 msgid "Invalid numeric value"
 msgstr "Valor numérico no válido"
 
-#: gui/fixturetablepanel.cpp:1068 gui/fixturetablepanel.cpp:1073
-#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1086
-#: gui/fixturetablepanel.cpp:1094 gui/fixturetablepanel.cpp:1100
-#: gui/fixturetablepanel.cpp:1124 gui/fixturetablepanel.cpp:1131
+#: gui/fixturetablepanel.cpp:1072 gui/fixturetablepanel.cpp:1077
+#: gui/fixturetablepanel.cpp:1084 gui/fixturetablepanel.cpp:1090
+#: gui/fixturetablepanel.cpp:1098 gui/fixturetablepanel.cpp:1104
+#: gui/fixturetablepanel.cpp:1128 gui/fixturetablepanel.cpp:1135
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
@@ -1764,9 +1821,9 @@ msgstr "Valor numérico no válido"
 #: gui/ridertextdialog.cpp:224 gui/ridertextdialog.cpp:233
 #: gui/ridertextdialog.cpp:245 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:334 gui/ridertextdialog.cpp:346
-#: gui/scene_table_properties.cpp:148 gui/sceneobjecttablepanel.cpp:555
-#: gui/sceneobjecttablepanel.cpp:560 gui/sceneobjecttablepanel.cpp:566
-#: gui/sceneobjecttablepanel.cpp:573 gui/supporttablepanel.cpp:902
+#: gui/scene_table_properties.cpp:148 gui/sceneobjecttablepanel.cpp:556
+#: gui/sceneobjecttablepanel.cpp:561 gui/sceneobjecttablepanel.cpp:567
+#: gui/sceneobjecttablepanel.cpp:574 gui/supporttablepanel.cpp:902
 #: gui/supporttablepanel.cpp:907 gui/supporttablepanel.cpp:913
 #: gui/supporttablepanel.cpp:920 gui/trusstablepanel.cpp:722
 #: gui/trusstablepanel.cpp:727 gui/trusstablepanel.cpp:733
@@ -1774,16 +1831,16 @@ msgstr "Valor numérico no válido"
 msgid "Error"
 msgstr "Error"
 
-#: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1094
-#: gui/fixturetablepanel.cpp:1124 gui/fixturetablepanel.cpp:1131
+#: gui/fixturetablepanel.cpp:1084 gui/fixturetablepanel.cpp:1098
+#: gui/fixturetablepanel.cpp:1128 gui/fixturetablepanel.cpp:1135
 #: gui/scene_properties_provider.cpp:78 gui/scene_table_properties.cpp:147
-#: gui/sceneobjecttablepanel.cpp:566 gui/sceneobjecttablepanel.cpp:573
+#: gui/sceneobjecttablepanel.cpp:567 gui/sceneobjecttablepanel.cpp:574
 #: gui/supporttablepanel.cpp:913 gui/supporttablepanel.cpp:920
 #: gui/trusstablepanel.cpp:733 gui/trusstablepanel.cpp:740
 msgid "Invalid value"
 msgstr "Valor no válido"
 
-#: gui/fixturetablepanel.cpp:1086 gui/fixturetablepanel.cpp:1100
+#: gui/fixturetablepanel.cpp:1090 gui/fixturetablepanel.cpp:1104
 msgid "Channel out of range (1-512)"
 msgstr "Canal fuera de rango (1-512)"
 
@@ -1989,7 +2046,7 @@ msgid "Selected revision"
 msgstr "Revisión seleccionada"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
-#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:117
+#: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:122
 #: gui/scene_navigator_groups.cpp:31 gui/scene_properties_provider.cpp:27
 msgid "Fixture"
 msgstr "Aparato"
@@ -2004,7 +2061,7 @@ msgid "GDTF Version"
 msgstr "Versión GDTF"
 
 #: gui/gdtf_catalog_details_panel.cpp:24 gui/gdtfsearchdialog.cpp:97
-#: gui/ridertextdialog.cpp:98
+#: gui/ridertextdialog.cpp:98 gui/video_device_dialog.cpp:43
 msgid "Source"
 msgstr "Fuente"
 
@@ -2092,11 +2149,6 @@ msgstr "Tipo de aparato"
 #: gui/rider_fixture_resolution_dialog.cpp:110
 msgid "Selected GDTF"
 msgstr "GDTF seleccionado"
-
-#: gui/gdtf_download_queue_table.cpp:52
-#: gui/rider_fixture_resolution_dialog.cpp:114
-msgid "Status"
-msgstr "Estado"
 
 #: gui/gdtf_download_queue_table.cpp:53
 msgid "Progress"
@@ -2476,16 +2528,16 @@ msgstr "Posición antigua: %s"
 msgid "Ambiguous position: %s"
 msgstr "Posición ambigua: %s"
 
-#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_actions.cpp:149
+#: gui/hang_position_dialog.cpp:74 gui/scene_navigator_actions.cpp:154
 #: gui/scene_navigator_groups.cpp:144
 #, c-format
 msgid "Unnamed [%s]"
 msgstr "Sin nombre [%s]"
 
 #: gui/hang_position_dialog.cpp:152 gui/hang_position_dialog.cpp:164
-#: gui/mainwindow_layout.cpp:382 gui/mainwindow_layout.cpp:639
-#: gui/mainwindow_menu_builders.cpp:86 gui/scene_navigator_actions.cpp:87
-#: gui/scene_navigator_actions.cpp:96 gui/scene_navigator_actions.cpp:106
+#: gui/mainwindow_layout.cpp:385 gui/mainwindow_layout.cpp:642
+#: gui/mainwindow_menu_builders.cpp:86 gui/scene_navigator_actions.cpp:92
+#: gui/scene_navigator_actions.cpp:101 gui/scene_navigator_actions.cpp:111
 #: gui/scene_navigator_definitions.cpp:266
 msgid "Scene Navigator"
 msgstr "Navegador de escena"
@@ -2801,8 +2853,8 @@ msgid "Source: none"
 msgstr "Fuente: ninguna"
 
 #: gui/inspection/inspector_workspace_panel.cpp:527
-#: gui/mainwindow_layout.cpp:428 gui/mainwindow_menu_builders.cpp:88
-#: gui/summarypanel.cpp:120
+#: gui/mainwindow_layout.cpp:431 gui/mainwindow_menu_builders.cpp:88
+#: gui/summarypanel.cpp:121
 msgid "Summary"
 msgstr "Resumen"
 
@@ -2876,7 +2928,7 @@ msgstr ""
 #: gui/inspection/inspector_workspace_panel.cpp:1082
 #: gui/inspection/inspector_workspace_panel.cpp:1458
 #: gui/inspection/inspector_workspace_panel.cpp:1466
-#: gui/mainwindow_layout.cpp:458 gui/mainwindow_menu.cpp:237
+#: gui/mainwindow_layout.cpp:461 gui/mainwindow_menu.cpp:237
 #: gui/mainwindow_menu_builders.cpp:71
 msgid "MVR / GDTF Inspector"
 msgstr "Inspector de MVR / GDTF"
@@ -3327,7 +3379,7 @@ msgstr "Escala de dibujo 1:"
 msgid "Edit View..."
 msgstr "Editar vista..."
 
-#: gui/layout_properties_provider.cpp:112 gui/scene_properties_provider.cpp:175
+#: gui/layout_properties_provider.cpp:112 gui/scene_properties_provider.cpp:195
 #: gui/table_presentation_editor.cpp:40
 msgid "Appearance"
 msgstr "Apariencia"
@@ -4056,7 +4108,7 @@ msgid "Choose two points on the truss line, or press Esc to cancel."
 msgstr ""
 "Elija dos puntos en la línea de la armadura o presione Esc para cancelar."
 
-#: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:491
+#: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:494
 #: gui/mainwindow_startup_splash.cpp:123
 #: gui/services/fixture_symbol_preparation_service.cpp:647
 #: gui/viewer_load_status.cpp:26
@@ -4356,42 +4408,42 @@ msgstr "Seleccione tabla"
 msgid "Export CSV"
 msgstr "Exportar CSV"
 
-#: gui/mainwindow_layout.cpp:354
+#: gui/mainwindow_layout.cpp:357
 msgid "Data Views"
 msgstr "Vistas de datos"
 
-#: gui/mainwindow_layout.cpp:368 gui/mainwindow_menu_builders.cpp:78
+#: gui/mainwindow_layout.cpp:371 gui/mainwindow_menu_builders.cpp:78
 msgid "Console"
 msgstr "Consola"
 
-#: gui/mainwindow_layout.cpp:397 gui/mainwindow_menu_builders.cpp:87
+#: gui/mainwindow_layout.cpp:400 gui/mainwindow_menu_builders.cpp:87
 msgid "Layouts"
 msgstr "Layouts"
 
-#: gui/mainwindow_layout.cpp:411
+#: gui/mainwindow_layout.cpp:414
 msgid "Layout Viewer"
 msgstr "Visor de diseño"
 
-#: gui/mainwindow_layout.cpp:442 gui/mainwindow_menu_builders.cpp:89
+#: gui/mainwindow_layout.cpp:445 gui/mainwindow_menu_builders.cpp:89
 msgid "Rigging"
 msgstr "Rigging"
 
-#: gui/mainwindow_layout.cpp:492
+#: gui/mainwindow_layout.cpp:495
 msgid "X: -- m  Y: -- m  Z: -- m"
 msgstr "X: -- m Y: -- m Z: -- m"
 
-#: gui/mainwindow_layout.cpp:494
+#: gui/mainwindow_layout.cpp:497
 #, c-format
 msgid "Version %s"
 msgstr "Versión %s"
 
-#: gui/mainwindow_layout.cpp:1202
+#: gui/mainwindow_layout.cpp:1205
 msgid "Layout view update skipped: target view not found."
 msgstr ""
 "Se omitió la actualización de la vista de diseño: no se encontró la vista de "
 "destino."
 
-#: gui/mainwindow_layout.cpp:1231
+#: gui/mainwindow_layout.cpp:1234
 msgid "Layout view update failed."
 msgstr "Error al actualizar la vista de diseño."
 
@@ -4487,7 +4539,7 @@ msgstr "Pasta"
 msgid "Paste copied scene elements"
 msgstr "Pegar elementos de escena copiados"
 
-#: gui/mainwindow_menu.cpp:218
+#: gui/mainwindow_menu.cpp:218 gui/video_device_dialog.cpp:128
 msgid "Edit"
 msgstr "Editar"
 
@@ -4949,8 +5001,8 @@ msgstr "Vista del modo layout"
 msgid "Position Tool"
 msgstr "Herramienta de posición"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:207
-#: gui/mainwindow_scene_properties.cpp:236
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:229
+#: gui/mainwindow_scene_properties.cpp:258
 #: gui/scene_properties_value_edits.cpp:43
 #: gui/scene_properties_value_edits.cpp:85
 msgid "Object Properties"
@@ -5172,6 +5224,18 @@ msgstr "Imprimir tabla"
 #: gui/mainwindow_scene_clipboard.cpp:269
 msgid "The paste destination includes protected scene elements."
 msgstr "El destino de pegado incluye elementos protegidos."
+
+#: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:37
+#: gui/scene_entity_table.cpp:186 gui/scene_navigator_actions.cpp:159
+#: gui/scene_properties_provider.cpp:206 gui/summarypanel.cpp:173
+msgid "Video Screen"
+msgstr "Pantalla de vídeo"
+
+#: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:38
+#: gui/scene_entity_table.cpp:186 gui/scene_navigator_actions.cpp:160
+#: gui/scene_properties_provider.cpp:207 gui/summarypanel.cpp:173
+msgid "Projector"
+msgstr "Proyector"
 
 #: gui/mainwindow_truss_replace.cpp:47
 msgid "Truss from scene"
@@ -6451,7 +6515,7 @@ msgstr "Por universo"
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: gui/preferencesdialog.cpp:85 gui/scene_properties_provider.cpp:173
+#: gui/preferencesdialog.cpp:85 gui/scene_properties_provider.cpp:193
 msgid "General"
 msgstr "General"
 
@@ -6484,10 +6548,6 @@ msgstr "Visor"
 #: gui/preferencesdialog.cpp:101
 msgid "Formats"
 msgstr "Formatos"
-
-#: gui/preferencesdialog.cpp:102
-msgid "GDTF"
-msgstr "GDTF"
 
 #: gui/preferencesdialog.cpp:103
 msgid "MVR Import / Export"
@@ -6585,7 +6645,7 @@ msgstr ""
 "registro de diagnóstico para obtener más información."
 
 #: gui/properties_panel.cpp:101 gui/properties_panel.cpp:584
-#: gui/scene_properties_provider.cpp:250
+#: gui/scene_properties_provider.cpp:275
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Pulsa Intro para aplicar o Esc para cancelar."
 
@@ -6846,7 +6906,7 @@ msgid "Support weight includes zero or missing values in this position."
 msgstr ""
 "El peso de los soportes incluye valores nulos o sin indicar en esta posición."
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:227
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:252
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "Posición"
@@ -6919,6 +6979,53 @@ msgstr "¿Eliminar este registro de peso adicional?"
 #: gui/riggingpanel.cpp:549
 msgid "The destination already has an extra weight record."
 msgstr "El destino ya tiene un registro de peso adicional."
+
+#
+#: gui/scene_entity_table.cpp:86
+msgid "Select linked fixtures"
+msgstr "Seleccionar fixtures vinculados"
+
+#: gui/scene_entity_table.cpp:88
+msgid "Add screen"
+msgstr "Añadir pantalla"
+
+#: gui/scene_entity_table.cpp:91
+msgid "Add projector"
+msgstr "Añadir proyector"
+
+#: gui/scene_entity_table.cpp:95
+msgid "Inspect"
+msgstr "Inspeccionar"
+
+#: gui/scene_entity_table.cpp:166 gui/scene_table_columns.cpp:59
+msgid "Locked"
+msgstr "Bloqueada"
+
+#: gui/scene_entity_table.cpp:187 gui/summarypanel.cpp:180
+msgid "Retained (read only)"
+msgstr "Conservado (solo lectura)"
+
+#: gui/scene_entity_table.cpp:233
+msgid "Retained video device"
+msgstr "Dispositivo de vídeo conservado"
+
+#: gui/scene_entity_table.cpp:236
+msgid ""
+"Source hierarchy or auxiliary fields are retained. Geometry is unavailable "
+"in the viewport."
+msgstr ""
+"Se conservan la jerarquía original o los campos auxiliares. La geometría no "
+"está disponible en el visor."
+
+#: gui/scene_entity_table.cpp:278
+#, c-format
+msgid "Delete the focus selection and clear %zu fixture reference?"
+msgid_plural "Delete the focus selection and clear %zu fixture references?"
+msgstr[0] ""
+"¿Eliminar la selección de puntos de enfoque y borrar %zu vínculo de fixture?"
+msgstr[1] ""
+"¿Eliminar la selección de puntos de enfoque y borrar %zu vínculos de "
+"fixtures?"
 
 #: gui/scene_navigator_actions.cpp:42 gui/scene_navigator_groups.cpp:282
 msgid "Show selected definition"
@@ -7016,46 +7123,50 @@ msgstr "Bloquear toda la escena"
 msgid "Unlock entire scene"
 msgstr "Desbloquear toda la escena"
 
-#: gui/scene_navigator_actions.cpp:96
+#: gui/scene_navigator_actions.cpp:84
+msgid "Use Focus Points to delete a point linked to fixtures."
+msgstr "Usa Puntos de enfoque para eliminar un punto vinculado a fixtures."
+
+#: gui/scene_navigator_actions.cpp:101
 msgid "The selected definition is locked."
 msgstr "La definición seleccionada está bloqueada."
 
-#: gui/scene_navigator_actions.cpp:118 gui/scene_navigator_groups.cpp:32
+#: gui/scene_navigator_actions.cpp:123 gui/scene_navigator_groups.cpp:32
 #: gui/scene_properties_provider.cpp:28
 msgid "Truss"
 msgstr "Truss"
 
-#: gui/scene_navigator_actions.cpp:119 gui/scene_navigator_groups.cpp:33
+#: gui/scene_navigator_actions.cpp:124 gui/scene_navigator_groups.cpp:33
 #: gui/scene_properties_provider.cpp:29
 msgid "Support"
 msgstr "Soporte"
 
-#: gui/scene_navigator_actions.cpp:120 gui/scene_navigator_groups.cpp:34
+#: gui/scene_navigator_actions.cpp:125 gui/scene_navigator_groups.cpp:34
 #: gui/scene_properties_provider.cpp:30
 msgid "Object"
 msgstr "Objeto"
 
-#: gui/scene_navigator_actions.cpp:121 gui/scene_properties_provider.cpp:31
+#: gui/scene_navigator_actions.cpp:126 gui/scene_properties_provider.cpp:31
 #: gui/scene_properties_provider.cpp:53
 msgid "Group object"
 msgstr "Objeto de grupo"
 
-#: gui/scene_navigator_actions.cpp:135
+#: gui/scene_navigator_actions.cpp:140
 #, c-format
 msgid "Members: %zu"
 msgstr "Miembros: %zu"
 
-#: gui/scene_navigator_actions.cpp:139 gui/scene_navigator_definitions.cpp:194
+#: gui/scene_navigator_actions.cpp:144 gui/scene_navigator_definitions.cpp:194
 #, c-format
 msgid "Retained MVR references: %zu"
 msgstr "Referencias MVR conservadas: %zu"
 
-#: gui/scene_navigator_actions.cpp:178 gui/table_presentation_editor.cpp:154
+#: gui/scene_navigator_actions.cpp:187 gui/table_presentation_editor.cpp:154
 #: gui/table_presentation_editor.cpp:374
 msgid "Rename"
 msgstr "Rebautizar"
 
-#: gui/scene_navigator_actions.cpp:180
+#: gui/scene_navigator_actions.cpp:189
 msgid "Actions"
 msgstr "Acciones"
 
@@ -7137,7 +7248,7 @@ msgstr "Desagrupar"
 msgid "Select a group or member"
 msgstr "Selecciona un grupo o miembro"
 
-#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:208
+#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:233
 #, c-format
 msgid "Hidden by %s"
 msgstr "Oculto por %s"
@@ -7299,10 +7410,6 @@ msgstr "Editar cubo"
 msgid "Edit Cylinder"
 msgstr "Editar cilindro"
 
-#: gui/scene_properties_provider.cpp:30
-msgid "Focus Point"
-msgstr "Punto de enfoque"
-
 #: gui/scene_properties_provider.cpp:63
 msgid "Placement has not been confirmed."
 msgstr "La colocación está pendiente de confirmación."
@@ -7335,7 +7442,7 @@ msgstr "Referencia ambigua"
 msgid "Provider data unavailable"
 msgstr "Datos de origen no disponibles"
 
-#: gui/scene_properties_provider.cpp:123
+#: gui/scene_properties_provider.cpp:123 gui/scene_properties_provider.cpp:149
 msgid "Unnamed"
 msgstr "Sin nombre"
 
@@ -7344,108 +7451,112 @@ msgstr "Sin nombre"
 msgid "%s (locked)"
 msgstr "%s (bloqueado)"
 
-#: gui/scene_properties_provider.cpp:146
+#: gui/scene_properties_provider.cpp:147 gui/scene_properties_provider.cpp:150
+msgid "None"
+msgstr "Ninguno"
+
+#: gui/scene_properties_provider.cpp:166
 msgid "Project metadata"
 msgstr "Metadatos del proyecto"
 
-#: gui/scene_properties_provider.cpp:147
+#: gui/scene_properties_provider.cpp:167
 msgid "Computed"
 msgstr "Calculado"
 
-#: gui/scene_properties_provider.cpp:169
+#: gui/scene_properties_provider.cpp:189
 msgid "No objects selected"
 msgstr "No hay objetos seleccionados"
 
-#: gui/scene_properties_provider.cpp:174
+#: gui/scene_properties_provider.cpp:194
 msgid "Transform (World)"
 msgstr "Transformación global"
 
-#: gui/scene_properties_provider.cpp:174
+#: gui/scene_properties_provider.cpp:194
 msgid "DMX and GDTF"
 msgstr "DMX y GDTF"
 
-#: gui/scene_properties_provider.cpp:175
+#: gui/scene_properties_provider.cpp:195
 msgid "Physical and Rigging"
 msgstr "Datos físicos y rigging"
 
-#: gui/scene_properties_provider.cpp:176
+#: gui/scene_properties_provider.cpp:196
 msgid "Advanced MVR"
 msgstr "Detalles MVR"
 
-#: gui/scene_properties_provider.cpp:189
+#: gui/scene_properties_provider.cpp:214
 #, c-format
 msgid "%zu objects selected"
 msgstr "%zu objetos seleccionados"
 
-#: gui/scene_properties_provider.cpp:201
+#: gui/scene_properties_provider.cpp:226
 #, c-format
 msgid "%zu protected"
 msgstr "%zu protegidos"
 
-#: gui/scene_properties_provider.cpp:206
+#: gui/scene_properties_provider.cpp:231
 #, c-format
 msgid "%zu hidden"
 msgstr "%zu ocultos"
 
-#: gui/scene_properties_provider.cpp:216
+#: gui/scene_properties_provider.cpp:241
 msgid "Load source"
 msgstr "Origen de la carga"
 
-#: gui/scene_properties_provider.cpp:217
+#: gui/scene_properties_provider.cpp:242
 msgid "Capacity source"
 msgstr "Origen de la capacidad"
 
-#: gui/scene_properties_provider.cpp:218
-msgid "Addresses (Break / Address)"
-msgstr "Direcciones (break / dirección)"
-
-#: gui/scene_properties_provider.cpp:219
+#: gui/scene_properties_provider.cpp:244
 msgid "Unit Number"
 msgstr "Número de unidad"
 
-#: gui/scene_properties_provider.cpp:230
+#: gui/scene_properties_provider.cpp:255
 msgid "Rotation"
 msgstr "Rotación"
 
-#: gui/scene_properties_provider.cpp:231
+#: gui/scene_properties_provider.cpp:256
 msgid "Yaw"
 msgstr "Yaw"
 
-#: gui/scene_properties_provider.cpp:231
+#: gui/scene_properties_provider.cpp:256
 msgid "Pitch"
 msgstr "Pitch"
 
-#: gui/scene_properties_provider.cpp:231
+#: gui/scene_properties_provider.cpp:256
 msgid "Roll"
 msgstr "Roll"
 
-#: gui/scene_properties_provider.cpp:236
+#: gui/scene_properties_provider.cpp:261
 msgid "Identifiers"
 msgstr "Identificadores"
 
-#: gui/scene_properties_provider.cpp:241
+#: gui/scene_properties_provider.cpp:266
 msgid "DMX address"
 msgstr "Dirección DMX"
 
-#: gui/scene_properties_provider.cpp:247
+#: gui/scene_properties_provider.cpp:272
 msgid "Read only"
 msgstr "Solo lectura"
 
-#: gui/scene_properties_provider.cpp:252
+#: gui/scene_properties_provider.cpp:277
 msgid "Use the arrows to step the committed value."
 msgstr "Usa las flechas para ajustar el valor aplicado."
 
-#: gui/scene_properties_provider.cpp:266
+#: gui/scene_properties_provider.cpp:291
 msgid "Empty text"
 msgstr "Texto vacío"
 
-#: gui/scene_properties_provider.cpp:279
+#: gui/scene_properties_provider.cpp:315
 msgid "Select assignment"
 msgstr "Elegir asignación"
 
-#: gui/scene_properties_provider.cpp:290
+#: gui/scene_properties_provider.cpp:326
 msgid "Select mode"
 msgstr "Seleccionar modo"
+
+#: gui/scene_properties_provider.cpp:350
+msgid "Edit video sources"
+msgstr "Editar fuentes de vídeo"
 
 #: gui/scene_properties_value_edits.cpp:41
 #, c-format
@@ -7459,15 +7570,11 @@ msgid ""
 "Moving to another layer removes this object from its current group. Continue?"
 msgstr "Mover el objeto a otra capa lo quitará de su grupo actual. ¿Continuar?"
 
-#: gui/scene_table_columns.cpp:59
-msgid "Locked"
-msgstr "Bloqueada"
-
-#: gui/scene_table_columns.cpp:59 gui/summarypanel.cpp:277
+#: gui/scene_table_columns.cpp:59 gui/summarypanel.cpp:303
 msgid "Hidden"
 msgstr "Oculta"
 
-#: gui/sceneobjecttablepanel.cpp:444
+#: gui/sceneobjecttablepanel.cpp:445
 msgid "Select Object Model"
 msgstr "Seleccionar modelo de objetos"
 
@@ -7516,12 +7623,12 @@ msgstr "Preparando símbolos de aparatos: %s - %s - %zu pendientes"
 msgid "Loading Perastage..."
 msgstr "Cargando Perastage..."
 
-#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:464
+#: gui/summarypanel.cpp:241 tests/viewport_regression_smoke.cpp:464
 msgid "Unspecified support function"
 msgstr "Función del soporte sin especificar"
 
-#: gui/summarypanel.cpp:280 gui/summarypanel.cpp:289 gui/summarypanel.cpp:338
-#: gui/summarypanel.cpp:368 tests/localization_catalog_integration_test.cpp:194
+#: gui/summarypanel.cpp:306 gui/summarypanel.cpp:315 gui/summarypanel.cpp:364
+#: gui/summarypanel.cpp:394 tests/localization_catalog_integration_test.cpp:194
 msgid "Count"
 msgstr "Cantidad"
 
@@ -7786,6 +7893,57 @@ msgstr "Inicio"
 msgid "Offline Help files are missing. Use Online Documentation."
 msgstr ""
 "Faltan los archivos de ayuda sin conexión. Usa la documentación en línea."
+
+#: gui/video_device_dialog.cpp:29 gui/video_device_dialog.cpp:66
+msgid "Video source"
+msgstr "Fuente de vídeo"
+
+#: gui/video_device_dialog.cpp:36
+msgid "Browse..."
+msgstr "Examinar..."
+
+#: gui/video_device_dialog.cpp:42
+msgid "Linked geometry"
+msgstr "Geometría vinculada"
+
+#: gui/video_device_dialog.cpp:56
+msgid "Choose a media file"
+msgstr "Seleccionar un archivo multimedia"
+
+#: gui/video_device_dialog.cpp:66
+msgid "Enter the linked geometry and a source or choose a media file."
+msgstr ""
+"Introduce la geometría vinculada y una fuente o selecciona un archivo "
+"multimedia."
+
+#: gui/video_device_dialog.cpp:79
+msgid "Video device sources"
+msgstr "Fuentes del dispositivo de vídeo"
+
+#: gui/video_device_dialog.cpp:88
+msgid "Add projection"
+msgstr "Añadir proyección"
+
+#: gui/video_device_dialog.cpp:92
+msgid "Remove projection"
+msgstr "Eliminar proyección"
+
+#: gui/video_device_dialog.cpp:100
+msgid "No scaling override"
+msgstr "Sin ajuste de escala"
+
+#: gui/video_device_dialog.cpp:102
+msgid "Multiple scaling records (read only)"
+msgstr "Varios ajustes de escala (solo lectura)"
+
+#: gui/video_device_dialog.cpp:165
+#, c-format
+msgid "Projection %zu"
+msgstr "Proyección %zu"
+
+#: gui/video_device_dialog.cpp:248
+msgid "The media file could not be copied into the project."
+msgstr "No se pudo copiar el archivo multimedia al proyecto."
 
 #: gui/viewer2dprintdialog.cpp:59
 msgid "Elements detail"
