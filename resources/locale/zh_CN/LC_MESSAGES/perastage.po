@@ -8575,3 +8575,44 @@ msgstr "测量：%s"
 
 #~ msgid "Login failed. Verify credentials in Preferences."
 #~ msgstr "登录失败。请在首选项中检查凭据。"
+
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:555
+msgid "importing an MVR file"
+msgstr "导入 MVR 文件"
+
+#: gui/mainwindow_fixture_add_flow.cpp:114
+msgid "The GDTF file could not be copied into the project."
+msgstr "无法将 GDTF 文件复制到项目中。"
+
+#: gui/mainwindow_io.cpp:256
+msgid "opening another project"
+msgstr "打开另一个项目"
+
+#: gui/scene_file_drop.cpp:34
+msgid "Drop GDTF, MVR or PSTG files."
+msgstr "请拖放 GDTF、MVR 或 PSTG 文件。"
+
+#: gui/scene_file_drop.cpp:37
+msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
+msgstr "请拖放一个 MVR 或 PSTG 项目，或一个或多个 GDTF 文件。"
+
+#: gui/scene_file_drop.cpp:86 gui/scene_file_drop.cpp:108
+msgid "File drop"
+msgstr "文件拖放"
+
+#: gui/scene_file_drop.cpp:101
+#, c-format
+msgid "The dropped file could not be read: %s"
+msgstr "无法读取拖放的文件：%s"
+
+#: gui/scene_file_drop.cpp:107
+msgid "Import the next GDTF file?"
+msgstr "是否导入下一个 GDTF 文件？"
+
+#: gui/scene_file_drop.cpp:121
+msgid "The dropped file could not be imported."
+msgstr "无法导入拖放的文件。"
+
+#: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
+msgid "Drop files to import"
+msgstr "拖放文件以导入"

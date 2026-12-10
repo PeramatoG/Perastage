@@ -33,6 +33,8 @@
 #include "consolepanel.h"
 #include "continuous_placement_type.h"
 #include "fixture.h"
+#include "fixture_insertion_context.h"
+#include "runtime_storage.h"
 #include "fixturetablepanel.h"
 #include "gdtfdictionary.h"
 #include "gdtf_fixture_insertion_preparation.h"
@@ -45,8 +47,8 @@ namespace {
 
 // Returns a UTF-8 filename stem for fallback fixture naming.
 std::string Utf8StemFromPath(const std::string &path) {
-  const auto stem = std::filesystem::path(path).stem().u8string();
-  return std::string(stem.begin(), stem.end());
+  const auto stem = PathUtils::PathFromUtf8(path).stem();
+  return PathUtils::PathToUtf8(stem);
 }
 
 // Writes fixture insertion preparation diagnostics to the app log and console.
@@ -55,7 +57,7 @@ void LogPreparationDiagnostics(
     ConsolePanel *consolePanel) {
   const std::string filename =
       diagnostics::DiagnosticLogger::FileNameOnly(
-          preparation.sourcePath.generic_string());
+          PathUtils::PathToUtf8(preparation.sourcePath));
   for (const auto &diagnostic : preparation.diagnostics) {
     const std::string message =
         "GDTF insertion " + diagnostic.stage + " [" + diagnostic.code +
@@ -81,19 +83,40 @@ void LogPreparationDiagnostics(
 } // namespace
 
 // Adds fixtures from a validated GDTF path using fixed or continuous placement.
-void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
-                                        const std::string &suggestedName) {
+FixtureInsertionResult MainWindow::AddFixtureFromGdtfPath(
+    const std::string &gdtfPath, const std::string &suggestedName,
+    const FixtureInsertionContext *context) {
+  using Result = FixtureInsertionResult;
+  namespace fs = std::filesystem;
   if (gdtfPath.empty()) {
     wxMessageBox(_("No GDTF file selected."), _("Add fixture"), wxOK | wxICON_ERROR);
     if (consolePanel)
       consolePanel->AppendMessage(
           "[ERROR] Add fixture failed: empty GDTF path");
-    return;
+    return Result::Rejected;
   }
   const wxString gdtfPathWx = wxString::FromUTF8(gdtfPath);
 
-  const auto preparation =
-      gdtf::PrepareGdtfFixtureInsertion(PathUtils::PathFromUtf8(gdtfPath));
+  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  const auto epoch = cfg.GetSceneEpoch();
+  auto source = PathUtils::PathFromUtf8(gdtfPath);
+  std::optional<runtime_storage::TemporaryWorkspace> storage;
+  if (context) {
+    // Pin the bytes used by preparation and by project publication.
+    storage.emplace("dropped-gdtf");
+    std::error_code error;
+    if (storage->IsValid()) {
+      const auto copy = storage->Path() / source.filename();
+      fs::copy_file(source, copy, error);
+      if (!error) source = copy;
+    }
+    if (!storage->IsValid() || error) {
+      wxMessageBox(_("The GDTF file could not be copied into the project."), _("Add fixture"),
+                   wxOK | wxICON_ERROR, this);
+      return Result::Rejected;
+    }
+  }
+  const auto preparation = gdtf::PrepareGdtfFixtureInsertion(source);
   LogPreparationDiagnostics(preparation, consolePanel);
   if (!preparation.success) {
     const auto *error = gdtf::FirstError(preparation);
@@ -102,7 +125,7 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
     wxMessageBox(wxString(_("Could not add the selected GDTF fixture.\n")) +
                      wxString::FromUTF8(reason),
                  _("Add fixture"), wxOK | wxICON_ERROR);
-    return;
+    return Result::Rejected;
   }
 
   std::string defaultName =
@@ -120,9 +143,9 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
       "GDTF insertion dialog opened for " +
       diagnostics::DiagnosticLogger::FileNameOnly(gdtfPath) + " modes=" +
       std::to_string(modes.size()));
-  AddFixtureDialog dlg(this, wxString::FromUTF8(defaultName), modes);
+  AddFixtureDialog dlg(this, wxString::FromUTF8(defaultName), modes, context != nullptr);
   if (dlg.ShowModal() != wxID_OK)
-    return;
+    return Result::Rejected;
 
   float weight = preparation.weightKg.value_or(0.0f);
   float power = preparation.powerConsumptionW.value_or(0.0f);
@@ -132,37 +155,36 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
       defaultColor = dictEntry->visualColorHex;
   }
 
-  ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   const bool continuousPlacement = dlg.IsContinuousPlacementEnabled();
   int count = continuousPlacement ? 1 : dlg.GetUnitCount();
   std::string name = dlg.GetFixtureName();
   int startId = dlg.GetFixtureId();
   std::string mode = dlg.GetMode();
 
-  namespace fs = std::filesystem;
+  const auto isEligible = [context](const wxWindow *viewer) {
+    return viewer && viewer->IsShownOnScreen() && (!context || context->viewport.get() == viewer);
+  };
+  auto *target2D = isEligible(viewport2DPanel) ? viewport2DPanel : nullptr;
+  auto *target3D = isEligible(viewportPanel) ? viewportPanel : nullptr;
+  if (context && (cfg.GetSceneEpoch() != epoch || cfg.HasScenePreview() ||
+                  (!target2D && !target3D)))
+    return Result::Rejected;
   if (!gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
-    return;
+    return Result::Rejected;
   cfg.CancelScenePreview();
-  const bool preview = continuousPlacement &&
-      ((viewport2DPanel && viewport2DPanel->IsShownOnScreen()) ||
-       (viewportPanel && viewportPanel->IsShownOnScreen()));
-  if (!preview)
-    cfg.PushUndoState("add fixture");
+  const bool preview = continuousPlacement && (target2D || target3D);
   auto &sceneRef = cfg.GetScene();
-  std::string base = sceneRef.basePath;
-  std::string spec = gdtfPath;
-  if (!base.empty()) {
-    fs::path abs = fs::absolute(PathUtils::PathFromUtf8(gdtfPath));
-    fs::path b = fs::absolute(PathUtils::PathFromUtf8(base));
-    const std::string absUtf8 = PathUtils::PathToUtf8(abs);
-    const std::string baseUtf8 = PathUtils::PathToUtf8(b);
-    if (absUtf8.rfind(baseUtf8, 0) == 0)
-      spec = PathUtils::PathToUtf8(fs::relative(abs, b));
+  std::string spec = PathUtils::PathToUtf8(source);
+  if (!sceneRef.basePath.empty() && !storage) {
+    std::error_code error;
+    const auto relative = fs::relative(source, PathUtils::PathFromUtf8(sceneRef.basePath), error);
+    if (!error && !relative.empty() && *relative.begin() != "..")
+      spec = PathUtils::PathToUtf8(relative);
   }
 
-  std::string layerName = cfg.GetCurrentLayer();
-
+  const auto layerName = cfg.GetCurrentLayer();
+  runtime_storage::SceneResourceLeasePtr lease;
 
   int maxId = 0;
   for (const auto &[uuid, fix] : sceneRef.fixtures) {
@@ -178,8 +200,14 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
     f.uuid = perastage::organization::AllocateSceneUuid(sceneRef);
     if (f.uuid.empty())
       break;
-    if (firstAddedFixtureUuid.empty())
+    if (firstAddedFixtureUuid.empty()) {
+      if (!preview) cfg.PushUndoState("add fixture");
+      if (storage) {
+        lease = storage->TransferToSceneLease();
+        sceneRef.runtimeResourceLeases.push_back(lease);
+      }
       firstAddedFixtureUuid = f.uuid;
+    }
     f.instanceName = name;
     f.typeName = defaultName;
     f.fixtureId = startId + i;
@@ -194,21 +222,25 @@ void MainWindow::AddFixtureFromGdtfPath(const std::string &gdtfPath,
     sceneRef.fixtures[f.uuid] = f;
   }
 
-  const std::string continuousFixtureUuid =
-      continuousPlacement ? firstAddedFixtureUuid : std::string();
-
+  if (firstAddedFixtureUuid.empty())
+    return Result::Rejected;
   if (preview) {
-    if (viewport2DPanel && viewport2DPanel->IsShownOnScreen())
-      viewport2DPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::Fixture, continuousFixtureUuid);
-    else if (viewportPanel && viewportPanel->IsShownOnScreen())
-      viewportPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::Fixture, continuousFixtureUuid);
+    if (target2D)
+      target2D->BeginContinuousPlacement(ContinuousPlacementType::Fixture, firstAddedFixtureUuid, lease);
+    else
+      target3D->BeginContinuousPlacement(ContinuousPlacementType::Fixture, firstAddedFixtureUuid, lease);
   }
   RefreshAfterSceneChange(true, true, !preview);
+  if (preview && context) {
+    if (target2D)
+      target2D->InitializeDroppedPlacement(context->dropPosition, context->placementEnded);
+    else
+      target3D->InitializeDroppedPlacement(context->dropPosition, context->placementEnded);
+  }
   RefreshSummary();
   diagnostics::DiagnosticLogger::Info(
       "GDTF fixture insertion completed for " +
       diagnostics::DiagnosticLogger::FileNameOnly(gdtfPath) + " count=" +
       std::to_string(count) + " mode=" + mode);
+  return preview ? Result::PlacementStarted : Result::Inserted;
 }

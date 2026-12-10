@@ -3202,6 +3202,8 @@ void Viewer3DPanel::EndContinuousPlacementState(bool completed) {
     m_clipboardBatchConfirm = {};
     m_clipboardBatchCancel = {};
     ResetSelectionDragState();
+  if (auto ended = std::exchange(m_dropPlacementEnded, {}))
+    ended();
 }
 
 // Synchronizes tables and both viewers after a placement history change.

@@ -214,3 +214,13 @@ void Viewer3DPanel::UpdateContinuousPlacementPointer(const wxPoint &pos) {
     }
     m_lastMousePos = pos;
 }
+
+// Starts the pointer preview at the client coordinates of the native drop.
+void Viewer3DPanel::InitializeDroppedPlacement(const wxPoint &position,
+                                               std::function<void()> ended) {
+  m_dropPlacementEnded = std::move(ended);
+  if (GetClientRect().Contains(position)) {
+    m_hasLastMousePos = true;
+    UpdateContinuousPlacementPointer(position);
+  }
+}

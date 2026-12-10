@@ -386,16 +386,7 @@ void MainWindowIoController::OnImportMVR(wxCommandEvent &) {
 
   const wxString filePath = openFileDialog.GetPath();
   const std::string pathUtf8 = filePath.ToUTF8().data();
-  switch (ShowMvrImportChoiceDialog(ownerRef_)) {
-  case MvrImportChoice::OpenAsNewProject:
-    (void)ImportMvrWithOfficialPolicy(pathUtf8);
-    return;
-  case MvrImportChoice::MergeIntoCurrentProject:
-    (void)MergeMvrFromPath(pathUtf8);
-    return;
-  case MvrImportChoice::Cancel:
-    return;
-  }
+  (void)ImportMvrWithUserChoice(pathUtf8);
 }
 
 
@@ -557,21 +548,14 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
 
 // Applies the official MVR-open policy after dirty checks.
 bool MainWindowIoController::ImportMvrWithOfficialPolicy(
-    const std::string &pathUtf8) {
+    const std::string &pathUtf8, bool startup) {
   if (!ownerRef_)
     return false;
 
-  const bool shouldSkipDirtyConfirmation =
-      ownerRef_->IsStartupProjectLoadPending() ||
-      ownerRef_->IsStartupInitializationPending() ||
-      ownerRef_->currentProjectPath.empty();
-  if (!shouldSkipDirtyConfirmation &&
-      !ownerRef_->ConfirmSaveIfDirty(kMvrOpenAction, kMvrOpenTitle))
+  if (!startup && !ownerRef_->ConfirmSaveIfDirty(_("importing an MVR file"), _("Import MVR")))
     return false;
 
-  // Official policy for .mvr open/import actions:
-  // reset application scene state and then import the selected package.
-  // MvrImporter::ImportFromFile() performs the reset via ConfigManager.
+  // The importer only replaces the project after preparing a usable scene.
   return ImportMvrFromPath(pathUtf8);
 }
 
@@ -603,31 +587,17 @@ bool MainWindowIoController::OpenPathFromCommandLine(
         !owner->ConfirmSaveIfDirty(_("loading a project"), _("Open Project")))
       return false;
 
-    if (!owner->LoadProjectFromPath(pathUtf8)) {
-      wxMessageBox(_("Failed to load project."), _("Error"), wxOK | wxICON_ERROR,
-                   owner);
-      if (owner->GetStatusBar())
-        owner->SetStatusText(_("Project load failed."), 0);
-      if (owner->consolePanel) {
-        owner->consolePanel->AppendMessage("Failed to load " +
-                                           wxString::FromUTF8(pathUtf8));
-      }
-      return false;
-    }
-
-    if (owner->GetStatusBar()) {
-      wxFileName fileInfo(wxString::FromUTF8(pathUtf8));
-      owner->SetStatusText(
-          wxString::Format(_("Project loaded: %s"), fileInfo.GetFullName()), 0);
-    }
-    return true;
+    return OpenProjectFile(pathUtf8);
   }
 
   if (extension == "mvr") {
     diagnostics::DiagnosticLogger::Info(
         "Opening MVR from external request: " +
         diagnostics::DiagnosticLogger::FileNameOnly(pathUtf8));
-    const bool imported = ImportMvrWithOfficialPolicy(pathUtf8);
+    const bool startup = owner->IsStartupProjectLoadPending() ||
+                         owner->IsStartupInitializationPending() ||
+                         owner->startupDeferredOpenInProgress;
+    const bool imported = ImportMvrWithOfficialPolicy(pathUtf8, startup);
     wxFileName fileInfo(wxString::FromUTF8(pathUtf8));
     if (imported) {
       diagnostics::DiagnosticLogger::Info("MVR imported: " +
@@ -651,4 +621,28 @@ bool MainWindowIoController::OpenPathFromCommandLine(
                    wxString::FromUTF8(ProjectUtils::PROJECT_EXTENSION)),
                _("Unsupported file"), wxOK | wxICON_WARNING, owner);
   return false;
+}
+
+// Publishes a native project and reports the result through the existing UI.
+bool MainWindowIoController::OpenProjectFile(const std::string &pathUtf8) {
+  auto *owner = ownerRef_;
+  if (!owner) return false;
+  if (!owner->LoadProjectFromPath(pathUtf8)) {
+    wxMessageBox(_("Failed to load project."), _("Error"), wxOK | wxICON_ERROR,
+                 owner);
+    if (owner->GetStatusBar())
+      owner->SetStatusText(_("Project load failed."), 0);
+    if (owner->consolePanel) {
+      owner->consolePanel->AppendMessage("Failed to load " +
+                                         wxString::FromUTF8(pathUtf8));
+    }
+    return false;
+  }
+
+  if (owner->GetStatusBar()) {
+    wxFileName fileInfo(wxString::FromUTF8(pathUtf8));
+    owner->SetStatusText(
+        wxString::Format(_("Project loaded: %s"), fileInfo.GetFullName()), 0);
+  }
+  return true;
 }

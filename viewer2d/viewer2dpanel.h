@@ -229,6 +229,8 @@ public:
   bool IsAxisConstrainedMovementEnabled() const {
     return m_axisConstrainedMovementEnabled;
   }
+  void InitializeDroppedPlacement(const wxPoint &position,
+                                  std::function<void()> ended);
   void BeginContinuousPlacement(ContinuousPlacementType type,
                                 const std::string &elementUuid, std::shared_ptr<void> provisionalResource = {});
   void BeginClipboardContinuousPlacement(
@@ -388,6 +390,7 @@ private:
     std::size_t m_selectionPreviewEpoch = 0;
   std::size_t m_placementEpoch = 0;
   std::shared_ptr<void> m_placementResource;
+  std::function<void()> m_dropPlacementEnded;
     std::size_t m_selectionPreviewRevision = 0;
   interactive_frame::PreviewPresentation m_transformPresentation;
   performance::PlacementPerformance m_placementPerformance;

@@ -11,6 +11,16 @@ Eine beim Start oder über eine unterstützte Dateizuordnung direkt geöffnete `
 
 Prüfen Sie die importierte Szene in [2D/3D](views.md) und in den Tabellen Fixtures, Trusses, Supports und Objects. Mit dem [Inspektor](inspector.md) können Sie ein Paket ohne Import untersuchen.
 
+## Dateien in eine Szenenansicht ziehen
+
+Ziehen Sie Dateien aus dem Dateimanager in die **2D-Ansicht** oder **3D-Ansicht**.
+
+- **GDTF** öffnet **Scheinwerfer hinzufügen** mit aktiviertem fortlaufendem Platzieren. Bestätigen Sie die Einstellungen und klicken Sie in der empfangenden Ansicht, um jeden Scheinwerfer zu platzieren. Escape oder ein Rechtsklick beendet den Vorgang und entfernt die verbleibende Vorschau. Deaktivieren Sie die fortlaufende Platzierung für eine feste Anzahl. Das Projekt behält eine Kopie der Definition.
+- **MVR** bietet das Öffnen als neues Projekt oder das Zusammenführen mit dem aktuellen Projekt an. Importierte Objekte behalten ihre Koordinaten.
+- **PSTG** öffnet das Projekt und fragt bei Änderungen nach dem Speichern.
+
+Legen Sie eine einzelne Projektdatei oder mehrere GDTF-Dateien ab. Nach jeder GDTF-Datei können Sie mit der nächsten fortfahren oder die übrigen überspringen. Bereits platzierte Scheinwerfer bleiben erhalten. Beenden Sie eine laufende Platzierung, bevor Sie weitere Dateien ablegen.
+
 ## Konflikte bei der Zusammenführung
 
 Bei UUID-Konflikten können Sie neue UUIDs für eingehende Objekte erzeugen (Standard; beide Szenen bleiben erhalten), passende Projektobjekte ersetzen oder kollidierende eingehende Objekte überspringen.

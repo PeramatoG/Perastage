@@ -8871,3 +8871,44 @@ msgstr "Medida: %s"
 #~ msgid "Login failed. Verify credentials in Preferences."
 #~ msgstr ""
 #~ "Error de inicio de sesión. Verifique las credenciales en Preferencias."
+
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:555
+msgid "importing an MVR file"
+msgstr "importar un archivo MVR"
+
+#: gui/mainwindow_fixture_add_flow.cpp:114
+msgid "The GDTF file could not be copied into the project."
+msgstr "No se pudo copiar el archivo GDTF al proyecto."
+
+#: gui/mainwindow_io.cpp:256
+msgid "opening another project"
+msgstr "abrir otro proyecto"
+
+#: gui/scene_file_drop.cpp:34
+msgid "Drop GDTF, MVR or PSTG files."
+msgstr "Suelta archivos GDTF, MVR o PSTG."
+
+#: gui/scene_file_drop.cpp:37
+msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
+msgstr "Suelta un proyecto MVR o PSTG, o uno o más archivos GDTF."
+
+#: gui/scene_file_drop.cpp:86 gui/scene_file_drop.cpp:108
+msgid "File drop"
+msgstr "Arrastrar archivos"
+
+#: gui/scene_file_drop.cpp:101
+#, c-format
+msgid "The dropped file could not be read: %s"
+msgstr "No se pudo leer el archivo soltado: %s"
+
+#: gui/scene_file_drop.cpp:107
+msgid "Import the next GDTF file?"
+msgstr "¿Importar el siguiente archivo GDTF?"
+
+#: gui/scene_file_drop.cpp:121
+msgid "The dropped file could not be imported."
+msgstr "No se pudo importar el archivo soltado."
+
+#: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
+msgid "Drop files to import"
+msgstr "Suelta los archivos para importarlos"

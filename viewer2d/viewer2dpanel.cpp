@@ -2238,6 +2238,8 @@ void Viewer2DPanel::EndContinuousPlacementState() {
   m_interaction.ResetGesture();
   m_pendingMagnetSnap.reset();
   NotifyHighlightedWorldPosition(std::nullopt);
+  if (auto ended = std::exchange(m_dropPlacementEnded, {}))
+    ended();
 }
 
 // Synchronizes tables and both viewers after a placement history change.

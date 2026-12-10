@@ -20,7 +20,8 @@
 // Builds the fixture creation dialog and its placement controls.
 AddFixtureDialog::AddFixtureDialog(wxWindow* parent,
                                    const wxString& defaultName,
-                                   const std::vector<std::string>& modes)
+                                   const std::vector<std::string>& modes,
+                                   bool continuousPlacement)
     : wxDialog(parent, wxID_ANY, _("Add Fixture"), wxDefaultPosition, wxDefaultSize)
 {
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
@@ -40,6 +41,8 @@ AddFixtureDialog::AddFixtureDialog(wxWindow* parent,
         _("Left-click places each fixture; right-click or Escape cancels the fixture currently attached to the pointer."));
     continuousPlacementCtrl->Bind(
         wxEVT_CHECKBOX, &AddFixtureDialog::OnContinuousPlacementChanged, this);
+    continuousPlacementCtrl->SetValue(continuousPlacement);
+    unitsCtrl->Enable(!continuousPlacement);
     grid->Add(continuousPlacementCtrl, 1, wxEXPAND);
 
     grid->Add(new wxStaticText(this, wxID_ANY, _("Name:")), 0, wxALIGN_CENTER_VERTICAL);
@@ -74,7 +77,7 @@ int AddFixtureDialog::GetUnitCount() const {
 
 // Returns the instance name entered for new fixtures.
 std::string AddFixtureDialog::GetFixtureName() const {
-    return std::string(nameCtrl->GetValue().mb_str());
+    return nameCtrl->GetValue().utf8_string();
 }
 
 // Returns the starting fixture identifier.
@@ -87,7 +90,7 @@ int AddFixtureDialog::GetFixtureId() const {
 // Returns the selected GDTF mode.
 std::string AddFixtureDialog::GetMode() const {
     if (modeCtrl->GetCount() > 0)
-        return std::string(modeCtrl->GetStringSelection().mb_str());
+        return modeCtrl->GetStringSelection().utf8_string();
     return {};
 }
 

@@ -7766,3 +7766,44 @@ msgstr ""
 #, c-format
 msgid "Measure: %s"
 msgstr ""
+
+#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:555
+msgid "importing an MVR file"
+msgstr ""
+
+#: gui/mainwindow_fixture_add_flow.cpp:114
+msgid "The GDTF file could not be copied into the project."
+msgstr ""
+
+#: gui/mainwindow_io.cpp:256
+msgid "opening another project"
+msgstr ""
+
+#: gui/scene_file_drop.cpp:34
+msgid "Drop GDTF, MVR or PSTG files."
+msgstr ""
+
+#: gui/scene_file_drop.cpp:37
+msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
+msgstr ""
+
+#: gui/scene_file_drop.cpp:86 gui/scene_file_drop.cpp:108
+msgid "File drop"
+msgstr ""
+
+#: gui/scene_file_drop.cpp:101
+#, c-format
+msgid "The dropped file could not be read: %s"
+msgstr ""
+
+#: gui/scene_file_drop.cpp:107
+msgid "Import the next GDTF file?"
+msgstr ""
+
+#: gui/scene_file_drop.cpp:121
+msgid "The dropped file could not be imported."
+msgstr ""
+
+#: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
+msgid "Drop files to import"
+msgstr ""
