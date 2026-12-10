@@ -31,6 +31,7 @@
 #include "tableprinter.h"
 #include "tables/model_columns.h"
 #include "trusstablepanel.h"
+#include "units/units.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 #include "startup_profile.h"
@@ -45,6 +46,7 @@
 #include <wx/dcscreen.h>
 #include <wx/dcmemory.h>
 #include <wx/notebook.h>
+#include <wx/numformatter.h>
 #include <wx/textdlg.h>
 #include <filesystem>
 #include <iostream>
@@ -274,6 +276,94 @@ void CheckGroupAccessIcons(ConfigManager &cfg) {
   cfg.GetScene().groupObjects.erase(group.uuid);
   cfg.MarkDirty();
   groups->Reload();
+}
+
+void CheckSceneObjectProperties(MainWindow &window, ConfigManager &config) {
+  auto *manager = wxAuiManager::GetManager(&window);
+  Require(manager != nullptr, "Scene properties need a managed frame");
+  const auto menu = [&window](int id) {
+    wxCommandEvent event(wxEVT_MENU, id);
+    window.GetEventHandler()->ProcessEvent(event);
+    wxTheApp->ProcessPendingEvents();
+  };
+  const auto text = [manager] {
+    return dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName(
+        "object.name", manager->GetPane("ObjectProperties").window));
+  };
+  const auto enter = [](wxTextCtrl &input, const wxString &name) {
+    input.ChangeValue(name);
+    wxCommandEvent submit(wxEVT_TEXT_ENTER, input.GetId());
+    input.ProcessWindowEvent(submit);
+  };
+  menu(ID_View_Layout_2D);
+  auto &properties = manager->GetPane("ObjectProperties");
+  Require(properties.IsOk() && properties.IsFloatable() && !properties.IsShown(),
+          "Scene properties must be available and hidden by default");
+  config.SetSceneSelection({.fixtures = {fixtureUuid}});
+  const std::string original = config.GetScene().fixtures.at(fixtureUuid).instanceName;
+  menu(ID_View_ToggleObjectProperties);
+  Require(properties.IsShown() && text() && text()->GetValue() == wxString::FromUTF8(original),
+          "Scene properties did not read the selected fixture");
+  const auto propertyText = [&](const char *key) {
+    auto *input = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName(key, properties.window));
+    Require(input != nullptr, "Expected Object Properties text control is missing");
+    return input->GetValue();
+  };
+  const auto format = [](double value) {
+    return wxNumberFormatter::ToString(value, 3, wxNumberFormatter::Style_None);
+  };
+  using Units::DistanceUnitSystem;
+  using Units::WeightUnitSystem;
+  const auto originalDistanceUnits = config.GetValue("ui_distance_unit_system").value_or("metric");
+  const auto originalWeightUnits = config.GetValue("ui_weight_unit_system").value_or("metric");
+  auto &fixture = config.GetScene().fixtures.at(fixtureUuid);
+  const auto originalX = fixture.transform.o[0];
+  const auto originalWeight = fixture.weightKg;
+  fixture.transform.o[0] = 1000.0f;
+  fixture.weightKg = 10.0f;
+  const double positionX = fixture.transform.o[0];
+  const double weight = fixture.weightKg;
+  config.SetValue("ui_distance_unit_system", "imperial");
+  config.SetValue("ui_weight_unit_system", "imperial");
+  wxTheApp->ProcessPendingEvents();
+  Require(propertyText("transform.position.x") ==
+              format(Units::DistanceMillimetersToDisplay(positionX, DistanceUnitSystem::Imperial)) &&
+          propertyText("physical.weight") ==
+              format(Units::WeightKilogramsToDisplay(weight, WeightUnitSystem::Imperial)),
+          "Open Object Properties did not refresh its imperial distance and weight values");
+  config.SetValue("ui_distance_unit_system", "metric");
+  config.SetValue("ui_weight_unit_system", "metric");
+  wxTheApp->ProcessPendingEvents();
+  Require(propertyText("transform.position.x") ==
+              format(Units::DistanceMillimetersToDisplay(positionX, DistanceUnitSystem::Metric)) &&
+          propertyText("physical.weight") ==
+              format(Units::WeightKilogramsToDisplay(weight, WeightUnitSystem::Metric)) &&
+          fixture.transform.o[0] == positionX && fixture.weightKg == weight,
+          "Switching back to metric changed the authored scene or left stale values");
+  fixture.transform.o[0] = originalX;
+  fixture.weightKg = originalWeight;
+  config.SetValue("ui_distance_unit_system", originalDistanceUnits);
+  config.SetValue("ui_weight_unit_system", originalWeightUnits);
+  wxTheApp->ProcessPendingEvents();
+  enter(*text(), "Properties smoke fixture");
+  wxTheApp->ProcessPendingEvents();
+  Require(config.GetScene().fixtures.at(fixtureUuid).instanceName == "Properties smoke fixture",
+          "Scene properties did not commit the fixture name");
+  config.SetSceneSelection({});
+  enter(*text(), "Stale editor");
+  wxTheApp->ProcessPendingEvents();
+  Require(config.GetScene().fixtures.at(fixtureUuid).instanceName == "Properties smoke fixture",
+          "A stale scene property control changed the previous selection");
+  menu(ID_Edit_Undo);
+  Require(config.GetScene().fixtures.at(fixtureUuid).instanceName == original,
+          "Scene properties did not restore the authored name on Undo");
+  menu(ID_View_Layout_Mode);
+  Require(!properties.IsShown() && manager->GetPane("LayoutProperties").IsShown(),
+          "Scene and Layout properties shared workspace visibility");
+  menu(ID_View_Layout_Default);
+  Require(properties.IsShown(), "Scene properties visibility did not survive a workspace switch");
+  menu(ID_View_ToggleObjectProperties);
+  Require(!properties.IsShown(), "Scene properties could not be hidden");
 }
 
 void CheckFixtureOrderAndSummary(ConfigManager &cfg) {
@@ -866,6 +956,7 @@ public:
         CheckFixtureOrderAndSummary(cfg);
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);
+        CheckSceneObjectProperties(*frame_, cfg);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

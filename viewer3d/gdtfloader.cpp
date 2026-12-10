@@ -1780,6 +1780,53 @@ bool LoadGdtf(const std::string& gdtfPath,
     }
 }
 
+static const GdtfCacheEntry *FindPreparedGdtf(const std::string &gdtfPath)
+{
+    if (gdtfPath.empty())
+        return nullptr;
+    std::error_code ec;
+    const auto path = fs::absolute(PathUtils::PathFromUtf8(gdtfPath), ec);
+    if (ec)
+        return nullptr;
+    const auto timestamp = fs::last_write_time(path, ec);
+    if (ec)
+        return nullptr;
+    const auto size = fs::file_size(path, ec);
+    if (ec)
+        return nullptr;
+    const auto hash = g_gdtfHashCache.find(BuildGdtfHashCacheKey(path, timestamp, size));
+    if (hash == g_gdtfHashCache.end())
+        return nullptr;
+    const auto &cache = GdtfCache();
+    const auto entry = cache.find(BuildGdtfStableCacheKey(path, hash->second.contentHash));
+    return entry == cache.end() ? nullptr : &entry->second;
+}
+
+std::vector<std::string> ReadGdtfModeChoices(const std::string &path)
+{
+    {
+        std::lock_guard<std::recursive_mutex> lock(g_gdtfCacheMutex);
+        if (const auto *entry = FindPreparedGdtf(path))
+            return entry->modes;
+    }
+    if (path.empty())
+        return {};
+    const auto archive = gdtf::ReadGdtfArchive(PathUtils::PathFromUtf8(path));
+    if (!archive.Success())
+        return {};
+    const auto description = gdtf::ReadGdtfDescription(archive.descriptionXml);
+    return description.Success() ? description.dmxModeNames : std::vector<std::string>{};
+}
+
+int FindCachedGdtfModeChannelCount(const std::string &path, const std::string &mode)
+{
+    std::lock_guard<std::recursive_mutex> lock(g_gdtfCacheMutex);
+    const auto *entry = FindPreparedGdtf(path);
+    if (!entry || mode.empty()) return -1;
+    const auto count = entry->modeChannelCounts.find(mode);
+    return count == entry->modeChannelCounts.end() ? -1 : count->second;
+}
+
 int GetGdtfModeChannelCount(const std::string& gdtfPath,
                             const std::string& modeName)
 {

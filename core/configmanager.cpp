@@ -17,6 +17,7 @@
  */
 #include "layer_identity.h"
 #include "configmanager.h"
+#include "object_properties_preferences.h"
 #include "organization/scene_access_persistence.h"
 #include "rigging_extra_weight_settings.h"
 #include "layoutviewpresets.h"
@@ -74,6 +75,9 @@ std::vector<RestoredUserPreference> CaptureUserInteractionPreferences(
       {"ui_position_tool_sidebar_initialized", config.GetValue("ui_position_tool_sidebar_initialized")},
       {"ui_layout_mode_perspective", config.GetValue("ui_layout_mode_perspective")},
       {"ui_layout_properties_visible", config.GetValue("ui_layout_properties_visible")},
+      {object_properties_preferences::kVisible, config.GetValue(object_properties_preferences::kVisible)},
+      {object_properties_preferences::kPaneLayout, config.GetValue(object_properties_preferences::kPaneLayout)},
+      {object_properties_preferences::kCollapsed, config.GetValue(object_properties_preferences::kCollapsed)},
       {kSceneNavigatorTabKey, config.GetValue(kSceneNavigatorTabKey)},
       {"ui_alignment_inline_toolbar", config.GetValue("ui_alignment_inline_toolbar")},
       {magnet_snap::kMagnetEnabledConfigKey,
@@ -340,7 +344,8 @@ void ConfigManager::SetValue(const std::string &key, const std::string &value) {
   auto prev = preferencesStore.GetValue(key);
   preferencesStore.SetValue(key, value);
   auto next = preferencesStore.GetValue(key);
-  if (prev == next || key == perastage::tables::kPresentationPreferenceKey || key == kSceneNavigatorTabKey)
+  if (prev == next || key == perastage::tables::kPresentationPreferenceKey ||
+      key == kSceneNavigatorTabKey || object_properties_preferences::IsPersonal(key))
     return;
   NotifyChange(Change::Preferences);
   if (!suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
@@ -360,6 +365,7 @@ void ConfigManager::RemoveKey(const std::string &key) {
   const bool had = preferencesStore.HasKey(key);
   preferencesStore.RemoveKey(key);
   if (had && key != perastage::tables::kPresentationPreferenceKey && key != kSceneNavigatorTabKey &&
+      !object_properties_preferences::IsPersonal(key) &&
       !suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
     projectSession.Touch();
 }
@@ -751,11 +757,14 @@ bool ConfigManager::WriteProject(const std::string &path,
         UserPreferencesStore serializationSnapshot = preferencesStore;
         serializationSnapshot.RemoveKey("ui_layout_mode_perspective");
         serializationSnapshot.RemoveKey("ui_layout_properties_visible");
+        serializationSnapshot.RemoveKey(object_properties_preferences::kVisible);
+        serializationSnapshot.RemoveKey(object_properties_preferences::kPaneLayout);
+        serializationSnapshot.RemoveKey(object_properties_preferences::kCollapsed);
         serializationSnapshot.RemoveKey(kSceneNavigatorTabKey);
         serializationSnapshot.RemoveKey(perastage::tables::kPresentationPreferenceKey);
         if (auto perspective = serializationSnapshot.GetValue("layout_perspective"))
           serializationSnapshot.SetValue("layout_perspective",
-                                         WithoutLayoutPropertiesPane(std::move(*perspective)));
+                                         WithoutObjectPropertiesPane(WithoutLayoutPropertiesPane(std::move(*perspective))));
         serializationSnapshot.SetValue(fixture_power::kProjectKey, fixture_power::SerializeOverrides(GetScene()));
         if (!recoveryIntendedPath) {
           const auto normalization =
@@ -1085,6 +1094,9 @@ void ConfigManager::Reset() {
   RevisionGuard guard(*this);
   const auto layoutWorkspace = GetValue("ui_layout_mode_perspective");
   const auto layoutProperties = GetValue("ui_layout_properties_visible");
+  const auto objectPropertiesVisible = GetValue(object_properties_preferences::kVisible);
+  const auto objectPropertiesPaneLayout = GetValue(object_properties_preferences::kPaneLayout);
+  const auto objectPropertiesCollapsed = GetValue(object_properties_preferences::kCollapsed);
   const auto navigatorTab = GetValue(kSceneNavigatorTabKey);
   constexpr auto tableKey = perastage::tables::kPresentationPreferenceKey;
   const auto tablePresentation = GetValue(tableKey);
@@ -1093,6 +1105,9 @@ void ConfigManager::Reset() {
   if (navigatorTab) preferencesStore.SetValue(kSceneNavigatorTabKey, *navigatorTab);
   if (layoutWorkspace) preferencesStore.SetValue("ui_layout_mode_perspective", *layoutWorkspace);
   if (layoutProperties) preferencesStore.SetValue("ui_layout_properties_visible", *layoutProperties);
+  if (objectPropertiesVisible) preferencesStore.SetValue(object_properties_preferences::kVisible, *objectPropertiesVisible);
+  if (objectPropertiesPaneLayout) preferencesStore.SetValue(object_properties_preferences::kPaneLayout, *objectPropertiesPaneLayout);
+  if (objectPropertiesCollapsed) preferencesStore.SetValue(object_properties_preferences::kCollapsed, *objectPropertiesCollapsed);
   projectSession.GetScene().Clear();
   projectSession.GetFixtureSymbols().Clear();
   if (!HasKey("ui_distance_unit_system"))

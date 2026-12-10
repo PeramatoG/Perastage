@@ -43,6 +43,42 @@ Visible and Editable are the first two columns by default in Layers, Classes and
 
 In Groups, use the eye and padlock beside the selected group’s details. They change the group’s own flags. The details identify any inherited restrictions. Summary rows such as **Unclassified** and **Unassigned** leave the access cells empty.
 
+## Object Properties
+
+Open **View → Object Properties** in the 2D or 3D workspace. Select objects
+from a viewport, a Data View or Scene Navigator. The pane starts hidden. You
+can dock it, float it or close it. Perastage remembers its visibility,
+placement and collapsed sections as personal settings. Layout Mode keeps its
+own Properties pane.
+
+Edit names and world positions for fixtures, trusses, supports and objects.
+The Transform section groups X, Y and Z together and shows Roll, Pitch and
+Yaw on a separate row. Enter applies a typed value and Esc discards a draft.
+Use the arrows beside a field to step by 0.001 m, 0.01 ft or 1°. Position
+arrows move each selected object by the same amount, preserving offsets.
+Rotation is editable for one object. Choose a Class or Hang Position from
+its drop-down list when available. Duplicate names include an identifier so you can choose the
+correct definition. For one editable fixture, open **DMX and GDTF** to select a
+mode and edit the universe and channel in one row. The arrows adjust each
+address component independently. Enter 0 in either field to unpatch the primary
+address. Channel count follows the selected mode and is read-only. Use the
+arrows beside **Fixture ID** and **Unit Number** to step each identifier
+independently. The **Layer** list moves one selected object to a different
+layer while keeping its world position. Moving a grouped object asks before
+removing it from the group.
+
+Use **Physical and Rigging** to edit fixture power and weight. Weight follows
+the selected mass units. In **Appearance**, pick a type color or a fixture's
+individual MVR color filter. The panel asks before applying power or weight
+to other fixtures of the same type, or type color to fixtures of the same
+type and mode. Shaded text fields are read-only.
+
+Multiple selections show common fields and identify mixed values. Entering a
+new shared value edits the whole selection in one Undo step. Group rows are
+available for inspection. Locked objects remain readable, and a selection that
+includes a protected object cannot be edited as a batch. Read-only fields and
+unavailable resource values indicate what the current project can provide.
+
 ## Navigate and review
 
 In 3D, drag to orbit, Shift-drag or middle-drag to pan, and use the wheel to zoom. Right-click and choose **Render style** for a different presentation, including type, layer or universe coloring.

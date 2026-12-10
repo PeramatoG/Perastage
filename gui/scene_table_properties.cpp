@@ -170,6 +170,14 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
   }
   ordered.insert(ordered.end(), pending.begin(), pending.end());
 
+  if (config.HasScenePreview()) {
+    // Capture stable identities before cancelling a gesture can refresh the table.
+    std::vector<scene_identity::ObjectReference> targets;
+    for (const auto &uuid : ordered) targets.push_back({*kind, uuid});
+    if (config.GetSceneAccessIndex().Validate(targets, false, false)) return reject();
+    config.CancelScenePreview();
+  }
+
   std::vector<query::PropertyEdit> edits;
   edits.reserve(ordered.size());
   for (std::size_t i = 0; i < ordered.size(); ++i) {

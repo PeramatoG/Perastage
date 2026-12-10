@@ -216,7 +216,10 @@ int main() {
   const std::string coldBPath = WriteGdtf("gdtf_model_cache_cold_b_");
   const std::string defaultPath = WriteGdtf("gdtf_model_cache_default_");
 
+  const std::vector<std::string> modes{"ModeA", "ModeB", "ModeBoth"};
+  assert(ReadGdtfModeChoices(sameModePath) == modes);
   const auto both = LoadMode(sameModePath, "ModeBoth");
+  assert(ReadGdtfModeChoices(sameModePath) == modes);
   assert(both.size() == 2);
   const MeshSize modelA = GetMeshSize(both[0].mesh);
   const MeshSize modelB = GetMeshSize(both[1].mesh);

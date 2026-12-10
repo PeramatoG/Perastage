@@ -2530,7 +2530,7 @@ target_include_directories(mvr_truss_roundtrip_structure_test PRIVATE
 target_link_libraries(mvr_truss_roundtrip_structure_test PRIVATE
                       perastage_command_transform perastage_scene_organization
                       perastage_live_request_executor perastage_osc_command_adapter
-                      ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
+                      perastage_scene_properties ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME MvrTrussRoundtripStructure COMMAND mvr_truss_roundtrip_structure_test)
 set_perastage_test_labels(MvrTrussRoundtripStructure LAYER standard-strict DOMAINS mvr gdtf)
 set_library_env(MvrTrussRoundtripStructure)
@@ -5212,6 +5212,11 @@ add_executable(scene_property_schema_test scene_property_schema_test.cpp)
 target_link_libraries(scene_property_schema_test PRIVATE
                       perastage_scene_properties perastage_table_schema)
 add_test(NAME ScenePropertySchema COMMAND scene_property_schema_test)
+
+add_executable(scene_object_properties_test scene_object_properties_test.cpp)
+target_link_libraries(scene_object_properties_test PRIVATE perastage_scene_properties)
+add_test(NAME SceneObjectProperties COMMAND scene_object_properties_test)
+set_perastage_test_labels(SceneObjectProperties LAYER standard-strict DOMAINS unit mvr gui)
 
 add_executable(table_presentation_settings_test table_presentation_settings_test.cpp)
 target_link_libraries(table_presentation_settings_test PRIVATE perastage_table_presentation)

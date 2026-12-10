@@ -182,6 +182,12 @@ private:
   SceneNavigatorPanel *sceneNavigatorPanel = nullptr;
   LayoutPanel *layoutPanel = nullptr;
   LayoutViewerPanel *layoutViewerPanel = nullptr;
+  void CreateObjectProperties();
+  void RefreshObjectProperties();
+  void SetObjectPropertiesWorkspace(bool sceneWorkspace);
+  void SaveObjectPropertiesPane();
+  void SaveObjectPropertiesVisibility(bool visible);
+  void OnToggleObjectProperties(wxCommandEvent &);
   void CreateLayoutProperties();
   void RefreshLayoutProperties();
   void OnToggleLayoutProperties(wxCommandEvent &);
@@ -397,6 +403,9 @@ private:
   bool startupFixtureScanDeferredForLayout_ = false;
   gui::properties::Panel *layoutPropertiesPanel = nullptr;
   std::size_t layoutPropertiesSubscription = 0;
+  gui::properties::Panel *objectPropertiesPanel_ = nullptr;
+  std::size_t objectPropertiesSubscription_ = 0;
+  bool objectPropertiesSceneWorkspace_ = false;
   inline static MainWindow *s_instance = nullptr;
   wxDECLARE_EVENT_TABLE();
 };

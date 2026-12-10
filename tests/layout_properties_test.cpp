@@ -9,8 +9,10 @@
 #include <wx/app.h>
 #include <wx/bmpbuttn.h>
 #include <wx/clrpicker.h>
+#include <wx/choice.h>
 #include <wx/frame.h>
 #include <wx/spinbutt.h>
+#include <wx/sizer.h>
 #include <wx/textctrl.h>
 
 namespace {
@@ -246,10 +248,199 @@ void TestPropertyControls() {
   frame->Destroy();
   flush();
 }
+void TestKeyedSceneControls() {
+  using namespace gui::properties;
+  auto *frame = new wxFrame(nullptr, wxID_ANY, "Scene properties");
+  int commits = 0;
+  int generation = 1;
+  wxString name = "Original";
+  std::optional<std::string> target;
+  std::int64_t identifier = 9007199254740993LL;
+  wxColour swatchColor(34, 86, 190);
+  wxColour editableColor(20, 40, 60);
+  auto *panel = new Panel(frame, [&] {
+    return Sheet{static_cast<std::size_t>(generation), "Scene", {{"General", {
+      {1, "Name", name, true, false, {}, "object.name"},
+      {2, "Fixture ID", identifier, false, false, {}, "fixture.id"},
+      {3, "Class", ReferenceChoice{{{"Same", "class-a"}, {"Same", "class-b"},
+                        {"Locked", std::nullopt}}, target, "Mixed values"},
+                        true, false, {}, "class.reference"},
+      {4, "Disabled action", Action{}, false, false, {}, "disabled"},
+      {5, "Color", wxString("#2256BE"), false, false, {}, "color", {}, {}, {}, {}, true, swatchColor},
+      {6, "Position", ReferenceChoice{{{"Unassigned", std::string{}}, {"Rail", "rail"}},
+                                      std::string{}, "Unassigned"}, true, false, {}, "position.reference"},
+      {7, "Editable color", editableColor, true, false, {}, "editable.color"},
+    }, "general"}}};
+  }, [&](int id, const Value &value) {
+    ++commits;
+    if (id == 1) name = std::get<wxString>(value);
+    if (id == 3) target = std::get<ReferenceSelection>(value).id;
+    if (id == 7) editableColor = std::get<wxColour>(value);
+    return true;
+  }, [](const std::string &, bool) {});
+  frame->SetClientSize(300, 360);
+  frame->Show();
+  const auto flush = [] { wxTheApp->ProcessPendingEvents(); wxYield(); };
+  panel->RequestRefresh();
+  flush();
+  auto *input = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
+  auto *id = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("fixture.id", panel));
+  auto *choice = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("class.reference", panel));
+  assert(input && choice && id && !id->IsEditable());
+  assert(id->GetValue() == "9007199254740993" && choice->GetSelection() == 0);
+  assert(input->GetBackgroundColour() != id->GetBackgroundColour());
+  auto *position = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("position.reference", panel));
+  assert(position && position->GetCount() == 2 && position->GetStringSelection() == "Unassigned");
+  auto *swatch = wxWindow::FindWindowByName("color.swatch", panel);
+  assert(swatch && swatch->GetBackgroundColour() == swatchColor);
+  swatchColor = wxColour(14, 50, 25);
+  auto *action = wxWindow::FindWindowByLabel("Disabled action", panel);
+  assert(action && !action->IsEnabled());
+  input->ChangeValue("Draft");
+  ++identifier;
+  panel->RequestRefresh();
+  flush();
+  assert(wxWindow::FindWindowByName("object.name", panel) == input && input->GetValue() == "Draft");
+  assert(id->GetValue() == "9007199254740994");
+  assert(swatch->GetBackgroundColour() == swatchColor);
+  wxCommandEvent select(wxEVT_CHOICE, choice->GetId());
+  select.SetInt(3);
+  choice->ProcessWindowEvent(select);
+  assert(commits == 0);
+  select.SetInt(2);
+  choice->ProcessWindowEvent(select);
+  flush();
+  assert(commits == 1 && target == "class-b");
+  choice = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("class.reference", panel));
+  assert(choice && choice->GetCount() == 3 && choice->GetSelection() == 1);
+  input = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
+  assert(input);
+  wxKeyEvent escape(wxEVT_CHAR_HOOK);
+  escape.m_keyCode = WXK_ESCAPE;
+  input->ProcessWindowEvent(escape);
+  assert(input->GetValue() == "Original");
+  input->ChangeValue("Changed");
+  wxCommandEvent enter(wxEVT_TEXT_ENTER, input->GetId());
+  input->ProcessWindowEvent(enter);
+  flush();
+  assert(commits == 2 && name == "Changed");
+  ++generation;
+  name = "Next object";
+  panel->RequestRefresh();
+  flush();
+  auto *next = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
+  assert(next && next->GetValue() == "Next object" && commits == 2);
+  auto *picker = dynamic_cast<wxColourPickerCtrl *>(wxWindow::FindWindowByName("editable.color", panel));
+  assert(picker && picker->GetColour() == editableColor);
+  const wxColour nextColor(80, 90, 100);
+  wxColourPickerEvent recolor(picker, picker->GetId(), nextColor);
+  picker->ProcessWindowEvent(recolor);
+  flush();
+  assert(editableColor == nextColor && picker->GetColour() == nextColor);
+  frame->Destroy();
+  flush();
+}
+void TestCompactTransformControls() {
+  using namespace gui::properties;
+  auto *frame = new wxFrame(nullptr, wxID_ANY, "Compact transform");
+  int steps = 0;
+  bool editable = true;
+  double value = 2.0;
+  auto *panel = new Panel(frame, [&] {
+    return Sheet{1, "Scene", {{"Transform", {
+      {1, "Pos X (m)", value, editable, false, {}, "position.x", {}, {}, "Position (m)", "X"},
+      {2, "Pos Y (m)", wxString{}, editable, false, {}, "position.y", "Mixed", {}, "Position (m)", "Y"},
+      {3, "Pos Z (m)", 0.0, editable, false, {}, "position.z", {}, {}, "Position (m)", "Z"},
+      {4, "Roll (X)", 0.0, editable, false, {}, "rotation.roll", {}, {}, "Rotation", "Roll"},
+      {5, "Pitch (Y)", 0.0, editable, false, {}, "rotation.pitch", {}, {}, "Rotation", "Pitch"},
+      {6, "Yaw (Z)", 0.0, editable, false, {}, "rotation.yaw", {}, {}, "Rotation", "Yaw"},
+    }, "transform"}, {"DMX", {
+      {7, "Universe", std::int64_t{2}, true, false, {}, "dmx.universe", {}, {}, "DMX address", "Universe"},
+      {8, "Channel", std::int64_t{44}, true, false, {}, "dmx.channel", {}, {}, "DMX address", "Channel"},
+      {9, "Ch Count", std::int64_t{64}, false, false, {}, "dmx.footprint", {}, {}, "DMX address", "Ch Count", false},
+    }, "dmx"}}};
+  }, [&](int id, const Value &edit) {
+    const auto *step = std::get_if<NumberStep>(&edit);
+    if (!step || (id != 1 && id != 2)) return false;
+    if (id == 1) value += step->direction * 0.001;
+    steps += step->direction;
+    return true;
+  }, [](const std::string &, bool) {});
+  auto *layout = new wxBoxSizer(wxVERTICAL);
+  layout->Add(panel, 1, wxEXPAND);
+  frame->SetSizer(layout);
+  frame->SetClientSize(frame->FromDIP(wxSize(310, 400)));
+  frame->Show();
+  const auto flush = [] { wxTheApp->ProcessPendingEvents(); wxYield(); };
+  panel->RequestRefresh();
+  flush();
+  const auto input = [&](const char *key) {
+    return dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName(key, panel));
+  };
+  const auto arrows = [&](const char *key) {
+    return dynamic_cast<wxSpinButton *>(wxWindow::FindWindowByName(key, panel));
+  };
+  auto *x = input("position.x");
+  auto *y = input("position.y");
+  auto *z = input("position.z");
+  auto *spinX = arrows("position.x.step");
+  auto *spinY = arrows("position.y.step");
+  assert(x && y && z && spinX && spinY && arrows("rotation.roll.step"));
+  assert(x->GetScreenPosition().y == y->GetScreenPosition().y &&
+         x->GetScreenPosition().y == z->GetScreenPosition().y);
+  assert(x->GetSize().y == spinX->GetSize().y && y->GetValue().empty());
+  auto *roll = input("rotation.roll");
+  auto *pitch = input("rotation.pitch");
+  auto *yaw = input("rotation.yaw");
+  assert(roll && pitch && yaw && roll->GetScreenPosition().y > x->GetScreenPosition().y);
+  assert(roll->GetScreenPosition().y == pitch->GetScreenPosition().y &&
+         roll->GetScreenPosition().y == yaw->GetScreenPosition().y);
+  const auto *universe = input("dmx.universe");
+  const auto *channel = input("dmx.channel");
+  const auto *footprint = input("dmx.footprint");
+  assert(universe && channel && footprint && arrows("dmx.universe.step") &&
+         arrows("dmx.channel.step") && !arrows("dmx.footprint.step"));
+  assert(universe->GetScreenPosition().y == channel->GetScreenPosition().y &&
+         universe->GetScreenPosition().y == footprint->GetScreenPosition().y && !footprint->IsEditable());
+  const auto resizeAndWait = [&](wxSize size, bool sameRow) {
+    frame->SetClientSize(frame->FromDIP(size));
+    for (int attempt = 0; attempt < 100; ++attempt) {
+      flush();
+      if ((x->GetScreenPosition().y == z->GetScreenPosition().y) == sameRow) return true;
+      // GTK can deliver the final allocation after the first event-loop flush.
+      wxMilliSleep(10);
+    }
+    return false;
+  };
+  assert(resizeAndWait(wxSize(150, 430), false));
+  assert(resizeAndWait(wxSize(310, 400), true));
+  wxSpinEvent up(wxEVT_SPIN_UP, spinX->GetId());
+  spinX->ProcessWindowEvent(up);
+  flush();
+  assert(steps == 1 && x->GetValue() == "2.001");
+  wxSpinEvent mixed(wxEVT_SPIN_UP, spinY->GetId());
+  spinY->ProcessWindowEvent(mixed);
+  assert(steps == 2 && y->GetValue().empty());
+  wxKeyEvent down(wxEVT_CHAR_HOOK);
+  down.m_keyCode = WXK_DOWN;
+  x->ProcessWindowEvent(down);
+  flush();
+  assert(steps == 1 && x->GetValue() == "2.000");
+  editable = false;
+  panel->RequestRefresh();
+  flush();
+  assert(arrows("position.x.step") == spinX && !spinX->IsEnabled() && !x->IsEditable());
+  spinX->ProcessWindowEvent(up);
+  assert(steps == 1);
+  frame->Destroy();
+  flush();
+}
 } // namespace
 
 void TestLayoutProperties() {
   TestModelAndTypography();
   TestDistanceUnits();
   TestPropertyControls();
+  TestKeyedSceneControls();
+  TestCompactTransformControls();
 }
