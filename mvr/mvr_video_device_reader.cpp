@@ -2,6 +2,7 @@
 #include "mvr_video_device_reader.h"
 
 #include "archive_entry_path.h"
+#include "filesystem_path_utils.h"
 #include "mvr_fixture_addresses.h"
 #include "mvr_identifier_preservation.h"
 #include "mvr_source_structure_internal.h"
@@ -14,7 +15,20 @@ namespace mvr {
 namespace {
 using Element = tinyxml2::XMLElement;
 
+bool SafeDeclaredPath(const std::string &path) {
+  return !path.empty() && path.find('\\') == std::string::npos &&
+         !perastage::archive::IsUnsafeNormalizedEntryPath(path);
+}
+
+bool ExistingArchiveResource(const MvrScene &scene, const std::string &reference) {
+  if (reference.empty()) return false;
+  std::error_code error;
+  return std::filesystem::is_regular_file(PathUtils::ResolveSceneResourcePath(
+      reference, PathUtils::PathFromUtf8(scene.basePath)), error);
+}
+
 bool ReadSources(const Element &parent, std::vector<MvrVideoSource> &sources,
+                 const MvrScene &scene,
                  const std::function<std::string(const std::string &)> &remap) {
   for (auto *element = parent.FirstChildElement("Source"); element;
        element = element->NextSiblingElement("Source")) {
@@ -27,9 +41,9 @@ bool ReadSources(const Element &parent, std::vector<MvrVideoSource> &sources,
     if (match == std::end(types)) return false;
     std::string value = element->GetText() ? element->GetText() : "";
     if (*match == MvrVideoSourceType::File) {
-      if (perastage::archive::IsUnsafeNormalizedEntryPath(value) || value.empty() ||
-          value.find('\\') != std::string::npos) return false;
+      if (!SafeDeclaredPath(value)) return false;
       value = remap(value);
+      if (!ExistingArchiveResource(scene, value)) return false;
     }
     sources.push_back({*match, element->Attribute("linkedGeometry"), std::move(value)});
   }
@@ -48,14 +62,21 @@ std::optional<MvrVideoDevice> ReadEditableVideoDevice(Element &node,
   const std::string kind = node.Name();
   if (!source_structure::ValidateType(source_structure::Xml(node), kind, kind)) return {};
 
+  const auto *geometries = node.FirstChildElement("Geometries");
+  for (auto *geometry = geometries->FirstChildElement("Geometry3D"); geometry;
+       geometry = geometry->NextSiblingElement("Geometry3D")) {
+    const std::string file = geometry->Attribute("fileName");
+    if (!SafeDeclaredPath(file) || !ExistingArchiveResource(scene, remap(file))) return {};
+  }
+
   MvrVideoDevice result;
   if (auto *sources = node.FirstChildElement("Sources"))
-    if (!ReadSources(*sources, result.sources.emplace(), remap)) return {};
+    if (!ReadSources(*sources, result.sources.emplace(), scene, remap)) return {};
   if (auto *projections = node.FirstChildElement("Projections"))
     for (auto *entry = projections->FirstChildElement("Projection"); entry;
          entry = entry->NextSiblingElement("Projection")) {
       auto &projection = result.projections.emplace_back();
-      if (!ReadSources(*entry, projection.sources, remap)) return {};
+      if (!ReadSources(*entry, projection.sources, scene, remap)) return {};
       for (auto *scale = entry->FirstChildElement("ScaleHandeling"); scale;
            scale = scale->NextSiblingElement("ScaleHandeling")) {
         const auto *value = scale->Attribute("Enum");
@@ -74,7 +95,11 @@ std::optional<MvrVideoDevice> ReadEditableVideoDevice(Element &node,
                             std::pair{"GDTFMode", &result.gdtfMode}}) {
     if (auto *element = node.FirstChildElement(name)) {
       *field = element->GetText() ? element->GetText() : "";
-      if (field == &result.gdtfSpec && !(*field)->empty()) **field = remap(**field);
+      if (field == &result.gdtfSpec && !(*field)->empty()) {
+        if (!SafeDeclaredPath(**field)) return {};
+        **field = remap(**field);
+        if (!ExistingArchiveResource(scene, **field)) return {};
+      }
     }
   }
   if (auto *shadow = node.FirstChildElement("CastShadow")) {

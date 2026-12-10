@@ -161,8 +161,13 @@ inline std::string Source(const std::string &mode) {
 inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
                   const std::string &mode) {
   auto &scene = cfg.GetScene();
-  assert(scene.fixtures.size() == 1 && scene.sceneObjects.size() == 3 &&
+  const bool modeledVideo = mode == "affine-source";
+  assert(scene.fixtures.size() == 1 && scene.sceneObjects.size() == (modeledVideo ? 4 : 3) &&
          scene.trusses.size() == 2);
+  if (modeledVideo) {
+    const auto &screen = scene.sceneObjects.at("74000000-0000-4000-8000-000000000001");
+    assert(screen.kind == SceneObjectKind::VideoScreen && screen.video.has_value());
+  }
   const auto fixtureId = scene.fixtures.begin()->first;
   scene.fixtures.at(fixtureId).instanceName = "Edited fixture";
   scene.fixtures.at(fixtureId).transform.o[0] = 42.5f;
@@ -396,8 +401,15 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
          perastage::inspection::ValidationStatus::Valid);
   cfg.Reset();
   assert(cfg.LoadProject(target.string()));
+  const bool reopenedVideo = modeledVideo || mode == "source-media";
   assert(cfg.GetScene().fixtures.size() == 1 &&
-         cfg.GetScene().sceneObjects.size() == 3);
+         cfg.GetScene().sceneObjects.size() == (reopenedVideo ? 4 : 3));
+  if (reopenedVideo) {
+    const auto &screen = cfg.GetScene().sceneObjects.at("74000000-0000-4000-8000-000000000001");
+    assert(screen.kind == SceneObjectKind::VideoScreen && screen.video.has_value());
+    if (mode == "source-media")
+      assert(!screen.video->sources || screen.video->sources->empty());
+  }
   const auto &fixture = cfg.GetScene().fixtures.at(fixtureId);
   if (mode == "gdtf") {
     auto *bundle = cfg.GetProjectFixtureSymbols().FindForFixture(fixture);

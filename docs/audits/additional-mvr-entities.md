@@ -32,8 +32,11 @@ links remain intact when changing the source identifier or file.
 
 Only a validated, representable leaf under a layer or a modeled GroupObject
 can be promoted. Unsupported payload and topology continue through the
-source-structure and recovery services. A modeled descendant under a retained
-video subtree is protected from independent editing. The visible record is
+source-structure and recovery services. A referenced archive resource that
+is already missing at import keeps the device in that path. If an acquired
+File source later becomes unavailable, export fails without replacing a
+valid destination. A modeled descendant under a retained video subtree
+is protected from independent editing. The visible record is
 owned by either the modeled table row or source projection.
 
 ## Integration
@@ -61,8 +64,11 @@ export, media byte preservation, collision remapping, class integrity,
 hierarchy access, table identity and presets, and Layout preview/export
 inputs. The media regression also checks that a missing source file leaves
 the previous archive readable. The clipboard regression now checks both a
-valid shared focus target and a missing target. Native application and
-three-platform CI results are recorded in the pull request.
+valid shared focus target and a missing target. The local publication suite passed all 42 selected cases after the media
+recovery correction. The Linux native viewport smoke passed for a new and
+reopened project. An explicit Xvfb run also exercised placement cancellation
+for all three subtypes in both the 2D and 3D workspaces. Three-platform CI
+results are recorded in the pull request.
 
 ## Native inspection
 
