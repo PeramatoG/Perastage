@@ -3,6 +3,7 @@
 
 #include "command/command_mutation_transaction.h"
 #include "configmanager.h"
+#include "fixture_patch_service.h"
 #include "guiconfigservices.h"
 #include "hang_position_dialog.h"
 #include "object_properties_preferences.h"
@@ -14,6 +15,7 @@
 #include "viewport_scene_editing.h"
 
 #include <algorithm>
+#include <limits>
 #include <sstream>
 #include <unordered_map>
 
@@ -115,17 +117,45 @@ void MainWindow::CreateObjectProperties() {
     if (!isCurrent()) return false;
     const auto &targets = state->projection.selection;
     if (targets.empty() || config.GetSceneAccessIndex().Validate(targets, false, false)) return false;
-    if (id == gui::sceneproperties::kPatchAction) {
-      if (targets.size() != 1 || targets.front().kind != scene_identity::ObjectKind::Fixture) return false;
-      const auto target = targets.front().uuid;
-      return gui::viewport::EditFixturePatch(this, target, isCurrent) || isCurrent();
-    }
     const auto registry = query::Properties();
     if (id < 0 || static_cast<std::size_t>(id) >= registry.size()) return false;
     const auto *descriptor = &registry[static_cast<std::size_t>(id)];
     const auto field = std::ranges::find(state->projection.fields, descriptor,
                                          &object_properties::Field::descriptor);
-    if (field == state->projection.fields.end() || !field->editable) return false;
+    if (field == state->projection.fields.end()) return false;
+    if (targets.size() == 1 && targets.front().kind == scene_identity::ObjectKind::Fixture) {
+      const auto &uuid = targets.front().uuid;
+      if (descriptor->id == "dmx.mode") {
+        const auto *mode = std::get_if<gui::properties::ReferenceSelection>(&value);
+        if (!mode) return false;
+        config.CancelScenePreview();
+        if (!isCurrent()) return false;
+        const auto revision = config.GetRenderRevision();
+        if (!gui::viewport::ApplyFixtureMode(config, uuid, mode->id)) return false;
+        if (revision != config.GetRenderRevision()) RefreshAfterPublishedSceneUpdate(true);
+        return true;
+      }
+      if (descriptor->id == "dmx.universe" || descriptor->id == "dmx.channel") {
+        const auto *step = std::get_if<gui::properties::NumberStep>(&value);
+        const auto *text = std::get_if<wxString>(&value);
+        long proposed = step ? step->direction : 0;
+        if (!step && (!text || !text->ToLong(&proposed))) return false;
+        if (proposed < std::numeric_limits<int>::min() || proposed > std::numeric_limits<int>::max()) return false;
+        config.CancelScenePreview();
+        if (!isCurrent()) return false;
+        const auto &fixture = config.GetScene().fixtures.at(uuid);
+        const auto address = patch::EditPrimaryPatchComponent(fixture, descriptor->id == "dmx.universe",
+                                                             static_cast<int>(proposed), step != nullptr);
+        if (!address) return false;
+        std::string error;
+        if (gui::viewport::ApplyFixturePatch(config, uuid, fixture.fixtureId, *address, error)) {
+          RefreshAfterPublishedSceneUpdate(false);
+          return true;
+        }
+        return error.empty();
+      }
+    }
+    if (!field->editable) return false;
     if (const auto *reference = std::get_if<gui::properties::ReferenceSelection>(&value)) {
       if (!descriptor->referenceKind || (descriptor->id != "class.reference" && descriptor->id != "position.reference")) return false;
       config.CancelScenePreview();

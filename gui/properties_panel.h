@@ -69,6 +69,8 @@ struct Row {
   wxString reason;
   wxString compactGroup;
   wxString compactLabel;
+  bool stepper = true;
+  std::optional<wxColour> swatch;
   bool operator==(const Row &) const = default;
 };
 struct Section {
@@ -111,6 +113,7 @@ private:
     int id;
     wxWindow *value;
     wxSpinButton *stepper = nullptr;
+    wxWindow *swatch = nullptr;
   };
   std::vector<KeyedControl> keyedControls_;
   std::vector<wxGridSizer *> compactRows_;

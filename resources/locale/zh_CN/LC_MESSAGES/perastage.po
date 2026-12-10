@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 10:30+0100\n"
+"POT-Creation-Date: 2026-12-10 13:23+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -307,7 +307,7 @@ msgid "Trusses"
 msgstr "桁架"
 
 #: core/tables/table_schema.cpp:243 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:399
+#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:442
 msgid "Supports"
 msgstr "支撑件"
 
@@ -1461,7 +1461,7 @@ msgstr "放置："
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
 #: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
 #: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:65
-#: gui/viewport_scene_editing.cpp:51
+#: gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr "所选内容包含受保护的场景元素。"
 
@@ -1681,8 +1681,7 @@ msgid ""
 msgstr ""
 "请输入非负的灯具 ID 和正整数域号，通道范围为 1–512；输入 0/0 可取消配接。"
 
-#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:254
-#: gui/viewport_scene_editing.cpp:84
+#: gui/fixturepatchdialog.cpp:75 gui/viewport_scene_editing.cpp:116
 msgid "Edit DMX Patch"
 msgstr "编辑 DMX 配接"
 
@@ -2389,7 +2388,7 @@ msgstr "未分类"
 
 #: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
 #: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:73
-#: gui/scene_properties_provider.cpp:116
+#: gui/scene_properties_provider.cpp:116 gui/scene_properties_provider.cpp:120
 msgid "Unassigned"
 msgstr "未分配"
 
@@ -4835,8 +4834,8 @@ msgstr "布局模式视图"
 msgid "Position Tool"
 msgstr "位置工具"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:168
-#: gui/mainwindow_scene_properties.cpp:197
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:198
+#: gui/mainwindow_scene_properties.cpp:227
 msgid "Object Properties"
 msgstr "对象属性"
 
@@ -6382,12 +6381,12 @@ msgid ""
 "details."
 msgstr "保存项目时发生意外错误，操作已中断。请查看诊断日志了解详情。"
 
-#: gui/properties_panel.cpp:77 gui/properties_panel.cpp:534
-#: gui/scene_properties_provider.cpp:226
+#: gui/properties_panel.cpp:99 gui/properties_panel.cpp:571
+#: gui/scene_properties_provider.cpp:235
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "按 Enter 应用，或按 Esc 取消。"
 
-#: gui/properties_panel.cpp:273
+#: gui/properties_panel.cpp:295
 msgid "The property could not be changed."
 msgstr "无法更改此属性。"
 
@@ -6621,7 +6620,7 @@ msgstr "无法解码筛选后的文本。"
 msgid "Support weight includes zero or missing values in this position."
 msgstr "此位置的支撑件重量有零值或缺失值。"
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:216
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:217
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "位置"
@@ -7156,53 +7155,61 @@ msgstr "%zu 个受保护"
 msgid "%zu hidden"
 msgstr "%zu 个隐藏"
 
-#: gui/scene_properties_provider.cpp:205
+#: gui/scene_properties_provider.cpp:206
 msgid "Load source"
 msgstr "载荷来源"
 
-#: gui/scene_properties_provider.cpp:206
+#: gui/scene_properties_provider.cpp:207
 msgid "Capacity source"
 msgstr "承载能力来源"
 
-#: gui/scene_properties_provider.cpp:207
+#: gui/scene_properties_provider.cpp:208
 msgid "Addresses (Break / Address)"
 msgstr "地址（分段 / 地址）"
 
-#: gui/scene_properties_provider.cpp:208
+#: gui/scene_properties_provider.cpp:209
 msgid "Unit Number"
 msgstr "设备编号"
 
-#: gui/scene_properties_provider.cpp:219
+#: gui/scene_properties_provider.cpp:220
 msgid "Rotation"
 msgstr "旋转"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Yaw"
 msgstr "偏航"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Pitch"
 msgstr "俯仰"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Roll"
 msgstr "横滚"
 
-#: gui/scene_properties_provider.cpp:223
+#: gui/scene_properties_provider.cpp:226
+msgid "DMX address"
+msgstr "DMX 地址"
+
+#: gui/scene_properties_provider.cpp:232
 msgid "Read only"
 msgstr "只读"
 
-#: gui/scene_properties_provider.cpp:228
+#: gui/scene_properties_provider.cpp:237
 msgid "Use the arrows to step the committed value."
 msgstr "使用箭头逐步调整已应用的值。"
 
-#: gui/scene_properties_provider.cpp:238
+#: gui/scene_properties_provider.cpp:251
 msgid "Empty text"
 msgstr "空文本"
 
-#: gui/scene_properties_provider.cpp:246
+#: gui/scene_properties_provider.cpp:260
 msgid "Select assignment"
 msgstr "选择分配项"
+
+#: gui/scene_properties_provider.cpp:271
+msgid "Select mode"
+msgstr "选择模式"
 
 #: gui/scene_table_columns.cpp:59
 msgid "Locked"
@@ -7261,7 +7268,7 @@ msgstr "正在准备灯具符号：%s - %s - %zu 个待处理"
 msgid "Loading Perastage..."
 msgstr "正在加载表格..."
 
-#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:421
+#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:464
 msgid "Unspecified support function"
 msgstr "未指定支撑件用途"
 

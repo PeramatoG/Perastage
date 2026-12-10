@@ -117,7 +117,7 @@ properties::ReferenceChoice Choices(const MvrScene &scene, const scene_access::F
   for (const auto &[name, uuid] : definitions) {
     const bool locked = flags.locked.contains({kind, uuid});
     auto label = name.empty() ? _("Unnamed") : wxString::FromUTF8(name);
-    if (name.empty() || labels.NameIsDuplicate(name))
+    if (name.empty() || labels.NameIsDuplicate(name) || label == _("Unassigned"))
       label += " [" + wxString::FromUTF8(labels.Disambiguator(uuid)) + "]";
     if (locked) label = wxString::Format(_("%s (locked)"), label);
     options.options.push_back({label, locked ? std::nullopt : std::optional(uuid)});
@@ -199,6 +199,7 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       sheet.summary += " / " + wxString::Format(_("Hidden by %s"), ScopeName(scene, *projection.hiddenBy));
   }
   const auto registry = query::Properties();
+  std::optional<properties::Row> fixtureMode;
   for (const auto &field : projection.fields) {
     const auto &descriptor = *field.descriptor;
     const auto label = [&] {
@@ -220,11 +221,19 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       const wxString labels[] = {_("Yaw"), _("Pitch"), _("Roll")};
       row.compactLabel = labels[*rotation];
     }
+    const bool patchAddress = descriptor.id == "dmx.universe" || descriptor.id == "dmx.channel";
+    if (patchAddress || descriptor.id == "dmx.footprint") {
+      row.compactGroup = _("DMX address");
+      row.compactLabel = label;
+      row.stepper = patchAddress;
+      row.editable = single && patchAddress && !projection.protectedCount &&
+          (field.availability == Availability::Value || field.availability == Availability::Unassigned);
+    }
     if (!row.editable) row.reason = (reason.empty() ? _("Read only") : reason) + "\n";
     row.reason += OriginInfo(descriptor.origin);
     if (row.editable && !descriptor.referenceKind)
       row.reason += "\n" + _("Press Enter to apply or Esc to cancel.");
-    if (row.editable && !row.compactGroup.empty())
+    if (row.editable && row.stepper && !row.compactGroup.empty())
       row.reason += "\n" + _("Use the arrows to step the committed value.");
     const auto status = AvailabilityLabel(field.availability);
     row.hint = status;
@@ -235,9 +244,14 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       row.value = *integer;
     } else if (const auto *string = std::get_if<std::string>(&field.value)) {
       row.value = wxString::FromUTF8(*string);
+      if (descriptor.type == ValueType::Color && !string->empty()) {
+        const wxColour color(wxString::FromUTF8(string->starts_with('#') ? *string : "#" + *string));
+        if (color.IsOk()) row.swatch = color;
+      }
       if (string->empty()) row.hint = _("Empty text");
     } else if (const auto *reference = std::get_if<ReferenceValue>(&field.value)) {
-      row.value = wxString::FromUTF8(reference->name + " [" + reference->reference.uuid + "]");
+      row.value = wxString::FromUTF8(descriptor.id == "layer.reference" ? reference->name
+          : reference->name + " [" + reference->reference.uuid + "]");
     } else if (!row.editable && row.compactGroup.empty()) {
       row.value = row.hint;
     }
@@ -248,11 +262,30 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       if (field.availability == Availability::Unassigned) choices.selected = std::string{};
       row.value = std::move(choices);
     }
-    sections[descriptor.id == "object.unit_number" ? 6 : Section(descriptor.category)].rows.push_back(std::move(row));
+    if (descriptor.id == "dmx.mode" && single && first.kind == ObjectKind::Fixture && !projection.protectedCount) {
+      const auto &fixture = scene.fixtures.at(first.uuid);
+      if (!fixture.gdtfSpec.empty()) {
+        const auto path = PathUtils::ResolveSceneResourcePath(fixture.gdtfSpec, PathUtils::PathFromUtf8(scene.basePath));
+        const auto modes = ReadGdtfModeChoices(PathUtils::PathToUtf8(path));
+        properties::ReferenceChoice choice;
+        choice.placeholder = fixture.gdtfMode.empty() ? _("Select mode") : wxString::FromUTF8(fixture.gdtfMode);
+        if (!fixture.gdtfMode.empty()) choice.selected = fixture.gdtfMode;
+        for (const auto &mode : modes)
+          if (!mode.empty() && std::ranges::count(modes, mode) == 1)
+            choice.options.push_back({wxString::FromUTF8(mode), mode});
+        if (!choice.options.empty()) {
+          row.value = std::move(choice);
+          row.editable = true;
+          row.reason = OriginInfo(descriptor.origin);
+        }
+      }
+    }
+    if (descriptor.id == "dmx.mode" && single && first.kind == ObjectKind::Fixture)
+      fixtureMode = std::move(row);
+    else
+      sections[descriptor.id == "object.unit_number" ? 6 : Section(descriptor.category)].rows.push_back(std::move(row));
   }
-  if (single && first.kind == ObjectKind::Fixture)
-    sections[3].rows.push_back({kPatchAction, _("Edit DMX Patch"), properties::Action{},
-                                !projection.protectedCount, false, {}, "edit.patch", {}, reason});
+  if (fixtureMode) sections[3].rows.insert(sections[3].rows.begin(), std::move(*fixtureMode));
   for (auto &section : sections)
     if (!section.rows.empty()) sheet.sections.push_back(std::move(section));
   return sheet;
@@ -287,7 +320,7 @@ perastage::object_properties::Footprint CachedFootprints(const MvrScene &scene) 
     if (fixture.gdtfSpec.empty() || fixture.gdtfMode.empty()) return {};
     auto [entry, added] = cache.try_emplace({fixture.gdtfSpec, fixture.gdtfMode}, -1);
     if (added) {
-      const auto path = PathUtils::PathFromUtf8(base) / PathUtils::PathFromUtf8(fixture.gdtfSpec);
+      const auto path = PathUtils::ResolveSceneResourcePath(fixture.gdtfSpec, PathUtils::PathFromUtf8(base));
       entry->second = FindCachedGdtfModeChannelCount(PathUtils::PathToUtf8(path), fixture.gdtfMode);
     }
     return entry->second < 0 ? std::nullopt : std::optional(entry->second);

@@ -47,4 +47,17 @@ int main() {
   assert(DmxPrimaryProjection("1025") == "3.1");
   assert(DmxPrimaryProjection("  +0003.001 ") == "3.1");
   assert(DmxInteger("-7", true) == std::optional<std::string>("-7"));
+  assert(EditPrimaryPatchComponent(initial, true, 1, true) == "4.1");
+  assert(EditPrimaryPatchComponent(initial, false, 1, true) == "3.2");
+  assert(EditPrimaryPatchComponent(initial, false, 0, false) == "");
+  assert(!EditPrimaryPatchComponent(initial, false, 513, false));
+  assert(!EditPrimaryPatchComponent(initial, true, -1, false));
+  assert(EditPrimaryPatchComponent(Fixture{}, true, 1, true) == "1.1");
+  assert(EditPrimaryPatchComponent(Fixture{}, false, 10, false) == "1.10");
+  fixture = initial;
+  const auto next = EditPrimaryPatchComponent(fixture, false, 512, false);
+  assert(next && SetFixturePrimaryPatch(fixture, *next));
+  assert(EditPrimaryPatchComponent(fixture, false, 1, true) == "3.512");
+  assert(fixture.dmxAddresses->entries.front() == initial.dmxAddresses->entries.front());
+  assert(fixture.dmxAddresses->entries.back() == initial.dmxAddresses->entries.back());
 }

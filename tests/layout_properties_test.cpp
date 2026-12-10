@@ -256,6 +256,7 @@ void TestKeyedSceneControls() {
   wxString name = "Original";
   std::optional<std::string> target;
   std::int64_t identifier = 9007199254740993LL;
+  wxColour swatchColor(34, 86, 190);
   auto *panel = new Panel(frame, [&] {
     return Sheet{static_cast<std::size_t>(generation), "Scene", {{"General", {
       {1, "Name", name, true, false, {}, "object.name"},
@@ -264,6 +265,9 @@ void TestKeyedSceneControls() {
                         {"Locked", std::nullopt}}, target, "Mixed values"},
                         true, false, {}, "class.reference"},
       {4, "Disabled action", Action{}, false, false, {}, "disabled"},
+      {5, "Color", wxString("#2256BE"), false, false, {}, "color", {}, {}, {}, {}, true, swatchColor},
+      {6, "Position", ReferenceChoice{{{"Unassigned", std::string{}}, {"Rail", "rail"}},
+                                      std::string{}, "Unassigned"}, true, false, {}, "position.reference"},
     }, "general"}}};
   }, [&](int id, const Value &value) {
     ++commits;
@@ -281,6 +285,12 @@ void TestKeyedSceneControls() {
   auto *choice = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("class.reference", panel));
   assert(input && choice && id && !id->IsEditable());
   assert(id->GetValue() == "9007199254740993" && choice->GetSelection() == 0);
+  assert(input->GetBackgroundColour() != id->GetBackgroundColour());
+  auto *position = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("position.reference", panel));
+  assert(position && position->GetCount() == 2 && position->GetStringSelection() == "Unassigned");
+  auto *swatch = wxWindow::FindWindowByName("color.swatch", panel);
+  assert(swatch && swatch->GetBackgroundColour() == swatchColor);
+  swatchColor = wxColour(14, 50, 25);
   auto *action = wxWindow::FindWindowByLabel("Disabled action", panel);
   assert(action && !action->IsEnabled());
   input->ChangeValue("Draft");
@@ -289,6 +299,7 @@ void TestKeyedSceneControls() {
   flush();
   assert(wxWindow::FindWindowByName("object.name", panel) == input && input->GetValue() == "Draft");
   assert(id->GetValue() == "9007199254740994");
+  assert(swatch->GetBackgroundColour() == swatchColor);
   wxCommandEvent select(wxEVT_CHOICE, choice->GetId());
   select.SetInt(3);
   choice->ProcessWindowEvent(select);
@@ -297,6 +308,10 @@ void TestKeyedSceneControls() {
   choice->ProcessWindowEvent(select);
   flush();
   assert(commits == 1 && target == "class-b");
+  choice = dynamic_cast<wxChoice *>(wxWindow::FindWindowByName("class.reference", panel));
+  assert(choice && choice->GetCount() == 3 && choice->GetSelection() == 1);
+  input = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
+  assert(input);
   wxKeyEvent escape(wxEVT_CHAR_HOOK);
   escape.m_keyCode = WXK_ESCAPE;
   input->ProcessWindowEvent(escape);
@@ -329,7 +344,11 @@ void TestCompactTransformControls() {
       {4, "Roll (X)", 0.0, editable, false, {}, "rotation.roll", {}, {}, "Rotation", "Roll"},
       {5, "Pitch (Y)", 0.0, editable, false, {}, "rotation.pitch", {}, {}, "Rotation", "Pitch"},
       {6, "Yaw (Z)", 0.0, editable, false, {}, "rotation.yaw", {}, {}, "Rotation", "Yaw"},
-    }, "transform"}}};
+    }, "transform"}, {"DMX", {
+      {7, "Universe", std::int64_t{2}, true, false, {}, "dmx.universe", {}, {}, "DMX address", "Universe"},
+      {8, "Channel", std::int64_t{44}, true, false, {}, "dmx.channel", {}, {}, "DMX address", "Channel"},
+      {9, "Ch Count", std::int64_t{64}, false, false, {}, "dmx.footprint", {}, {}, "DMX address", "Ch Count", false},
+    }, "dmx"}}};
   }, [&](int id, const Value &edit) {
     const auto *step = std::get_if<NumberStep>(&edit);
     if (!step || (id != 1 && id != 2)) return false;
@@ -366,6 +385,13 @@ void TestCompactTransformControls() {
   assert(roll && pitch && yaw && roll->GetScreenPosition().y > x->GetScreenPosition().y);
   assert(roll->GetScreenPosition().y == pitch->GetScreenPosition().y &&
          roll->GetScreenPosition().y == yaw->GetScreenPosition().y);
+  const auto *universe = input("dmx.universe");
+  const auto *channel = input("dmx.channel");
+  const auto *footprint = input("dmx.footprint");
+  assert(universe && channel && footprint && arrows("dmx.universe.step") &&
+         arrows("dmx.channel.step") && !arrows("dmx.footprint.step"));
+  assert(universe->GetScreenPosition().y == channel->GetScreenPosition().y &&
+         universe->GetScreenPosition().y == footprint->GetScreenPosition().y && !footprint->IsEditable());
   frame->SetClientSize(frame->FromDIP(wxSize(150, 430)));
   flush();
   assert(x->GetScreenPosition().y < z->GetScreenPosition().y);

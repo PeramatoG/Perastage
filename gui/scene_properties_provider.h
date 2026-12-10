@@ -6,7 +6,6 @@
 
 namespace gui::sceneproperties {
 using perastage::object_properties::Projection;
-inline constexpr int kPatchAction = -1;
 struct DisplayUnits {
   Units::DistanceUnitSystem distance;
   Units::WeightUnitSystem weight;

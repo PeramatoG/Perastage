@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 10:30+0100\n"
+"POT-Creation-Date: 2026-12-10 13:23+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: German\n"
@@ -313,7 +313,7 @@ msgid "Trusses"
 msgstr "Traversen"
 
 #: core/tables/table_schema.cpp:243 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:399
+#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:442
 msgid "Supports"
 msgstr "Aufhängungen"
 
@@ -1494,7 +1494,7 @@ msgstr "Platzierung"
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
 #: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
 #: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:65
-#: gui/viewport_scene_editing.cpp:51
+#: gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr "Die Auswahl enthält geschützte Szenenelemente."
 
@@ -1718,8 +1718,7 @@ msgstr ""
 "Geben Sie eine nicht negative Geräte-ID und ein positives Universum mit "
 "Kanal 1–512 ein, oder 0/0 zum Aufheben der Patch-Zuweisung."
 
-#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:254
-#: gui/viewport_scene_editing.cpp:84
+#: gui/fixturepatchdialog.cpp:75 gui/viewport_scene_editing.cpp:116
 msgid "Edit DMX Patch"
 msgstr "DMX-Patch bearbeiten"
 
@@ -2463,7 +2462,7 @@ msgstr "Ohne Klasse"
 
 #: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
 #: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:73
-#: gui/scene_properties_provider.cpp:116
+#: gui/scene_properties_provider.cpp:116 gui/scene_properties_provider.cpp:120
 msgid "Unassigned"
 msgstr "Nicht zugewiesen"
 
@@ -4956,8 +4955,8 @@ msgstr "Layoutmodus-Ansicht"
 msgid "Position Tool"
 msgstr "Positionswerkzeug"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:168
-#: gui/mainwindow_scene_properties.cpp:197
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:198
+#: gui/mainwindow_scene_properties.cpp:227
 msgid "Object Properties"
 msgstr "Objekteigenschaften"
 
@@ -6590,12 +6589,12 @@ msgstr ""
 "Ein unerwarteter Fehler hat das Speichern des Projekts unterbrochen. Weitere "
 "Informationen finden Sie im Diagnoseprotokoll."
 
-#: gui/properties_panel.cpp:77 gui/properties_panel.cpp:534
-#: gui/scene_properties_provider.cpp:226
+#: gui/properties_panel.cpp:99 gui/properties_panel.cpp:571
+#: gui/scene_properties_provider.cpp:235
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Zum Anwenden Eingabe drücken, zum Abbrechen Esc."
 
-#: gui/properties_panel.cpp:273
+#: gui/properties_panel.cpp:295
 msgid "The property could not be changed."
 msgstr "Die Eigenschaft konnte nicht geändert werden."
 
@@ -6850,7 +6849,7 @@ msgstr ""
 "Das Gewicht der Aufhängungen enthält an dieser Position Nullwerte oder "
 "fehlende Angaben."
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:216
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:217
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "Position"
@@ -7393,53 +7392,61 @@ msgstr "%zu geschützt"
 msgid "%zu hidden"
 msgstr "%zu ausgeblendet"
 
-#: gui/scene_properties_provider.cpp:205
+#: gui/scene_properties_provider.cpp:206
 msgid "Load source"
 msgstr "Quelle der Last"
 
-#: gui/scene_properties_provider.cpp:206
+#: gui/scene_properties_provider.cpp:207
 msgid "Capacity source"
 msgstr "Quelle der Tragfähigkeit"
 
-#: gui/scene_properties_provider.cpp:207
+#: gui/scene_properties_provider.cpp:208
 msgid "Addresses (Break / Address)"
 msgstr "Adressen (Break / Adresse)"
 
-#: gui/scene_properties_provider.cpp:208
+#: gui/scene_properties_provider.cpp:209
 msgid "Unit Number"
 msgstr "Gerätenummer"
 
-#: gui/scene_properties_provider.cpp:219
+#: gui/scene_properties_provider.cpp:220
 msgid "Rotation"
 msgstr "Drehung"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Yaw"
 msgstr "Yaw"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Pitch"
 msgstr "Pitch"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Roll"
 msgstr "Roll"
 
-#: gui/scene_properties_provider.cpp:223
+#: gui/scene_properties_provider.cpp:226
+msgid "DMX address"
+msgstr "DMX-Adresse"
+
+#: gui/scene_properties_provider.cpp:232
 msgid "Read only"
 msgstr "Schreibgeschützt"
 
-#: gui/scene_properties_provider.cpp:228
+#: gui/scene_properties_provider.cpp:237
 msgid "Use the arrows to step the committed value."
 msgstr "Mit den Pfeilen den übernommenen Wert schrittweise ändern."
 
-#: gui/scene_properties_provider.cpp:238
+#: gui/scene_properties_provider.cpp:251
 msgid "Empty text"
 msgstr "Leerer Text"
 
-#: gui/scene_properties_provider.cpp:246
+#: gui/scene_properties_provider.cpp:260
 msgid "Select assignment"
 msgstr "Zuordnung auswählen"
+
+#: gui/scene_properties_provider.cpp:271
+msgid "Select mode"
+msgstr "Modus auswählen"
 
 #: gui/scene_table_columns.cpp:59
 msgid "Locked"
@@ -7498,7 +7505,7 @@ msgstr "Scheinwerfersymbole werden vorbereitet: %s - %s - %zu ausstehend"
 msgid "Loading Perastage..."
 msgstr "Perastage wird geladen…"
 
-#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:421
+#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:464
 msgid "Unspecified support function"
 msgstr "Funktion der Aufhängung nicht angegeben"
 

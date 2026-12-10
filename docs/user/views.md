@@ -58,8 +58,11 @@ Use the arrows beside a field to step by 0.001 m, 0.01 ft or 1°. Position
 arrows move each selected object by the same amount, preserving offsets.
 Rotation is editable for one object. Choose a Class or Hang Position from
 its drop-down list when available. Duplicate names include an identifier so you can choose the
-correct definition. A fixture's **DMX and GDTF** section opens the existing
-patch editor directly.
+correct definition. For one editable fixture, open **DMX and GDTF** to select a
+mode and edit the universe and channel in one row. The arrows adjust each
+address component independently. Enter 0 in either field to unpatch the primary
+address. Channel count follows the selected mode and is read-only. Appearance
+shows color swatches beside the values. Shaded text fields are read-only.
 
 Multiple selections show common fields and identify mixed values. Entering a
 new shared value edits the whole selection in one Undo step. Group rows are

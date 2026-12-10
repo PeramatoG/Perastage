@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.67\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 10:30+0100\n"
+"POT-Creation-Date: 2026-12-10 13:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -313,7 +313,7 @@ msgid "Trusses"
 msgstr ""
 
 #: core/tables/table_schema.cpp:243 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:399
+#: gui/summarypanel.cpp:206 tests/viewport_regression_smoke.cpp:442
 msgid "Supports"
 msgstr ""
 
@@ -1359,7 +1359,7 @@ msgstr ""
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
 #: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
 #: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:65
-#: gui/viewport_scene_editing.cpp:51
+#: gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr ""
 
@@ -1575,8 +1575,7 @@ msgid ""
 "or 0/0 to unpatch."
 msgstr ""
 
-#: gui/fixturepatchdialog.cpp:75 gui/scene_properties_provider.cpp:254
-#: gui/viewport_scene_editing.cpp:84
+#: gui/fixturepatchdialog.cpp:75 gui/viewport_scene_editing.cpp:116
 msgid "Edit DMX Patch"
 msgstr ""
 
@@ -2262,7 +2261,7 @@ msgstr ""
 
 #: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
 #: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:73
-#: gui/scene_properties_provider.cpp:116
+#: gui/scene_properties_provider.cpp:116 gui/scene_properties_provider.cpp:120
 msgid "Unassigned"
 msgstr ""
 
@@ -4673,8 +4672,8 @@ msgstr ""
 msgid "Position Tool"
 msgstr ""
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:168
-#: gui/mainwindow_scene_properties.cpp:197
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:198
+#: gui/mainwindow_scene_properties.cpp:227
 msgid "Object Properties"
 msgstr ""
 
@@ -6173,12 +6172,12 @@ msgid ""
 "details."
 msgstr ""
 
-#: gui/properties_panel.cpp:77 gui/properties_panel.cpp:534
-#: gui/scene_properties_provider.cpp:226
+#: gui/properties_panel.cpp:99 gui/properties_panel.cpp:571
+#: gui/scene_properties_provider.cpp:235
 msgid "Press Enter to apply or Esc to cancel."
 msgstr ""
 
-#: gui/properties_panel.cpp:273
+#: gui/properties_panel.cpp:295
 msgid "The property could not be changed."
 msgstr ""
 
@@ -6408,7 +6407,7 @@ msgstr ""
 msgid "Support weight includes zero or missing values in this position."
 msgstr ""
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:216
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:217
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr ""
@@ -6943,52 +6942,60 @@ msgstr ""
 msgid "%zu hidden"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:205
+#: gui/scene_properties_provider.cpp:206
 msgid "Load source"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:206
+#: gui/scene_properties_provider.cpp:207
 msgid "Capacity source"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:207
+#: gui/scene_properties_provider.cpp:208
 msgid "Addresses (Break / Address)"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:208
+#: gui/scene_properties_provider.cpp:209
 msgid "Unit Number"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:219
+#: gui/scene_properties_provider.cpp:220
 msgid "Rotation"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Yaw"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Pitch"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:221
 msgid "Roll"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:223
+#: gui/scene_properties_provider.cpp:226
+msgid "DMX address"
+msgstr ""
+
+#: gui/scene_properties_provider.cpp:232
 msgid "Read only"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:228
+#: gui/scene_properties_provider.cpp:237
 msgid "Use the arrows to step the committed value."
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:238
+#: gui/scene_properties_provider.cpp:251
 msgid "Empty text"
 msgstr ""
 
-#: gui/scene_properties_provider.cpp:246
+#: gui/scene_properties_provider.cpp:260
 msgid "Select assignment"
+msgstr ""
+
+#: gui/scene_properties_provider.cpp:271
+msgid "Select mode"
 msgstr ""
 
 #: gui/scene_table_columns.cpp:59
@@ -7048,7 +7055,7 @@ msgstr ""
 msgid "Loading Perastage..."
 msgstr ""
 
-#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:421
+#: gui/summarypanel.cpp:215 tests/viewport_regression_smoke.cpp:464
 msgid "Unspecified support function"
 msgstr ""
 

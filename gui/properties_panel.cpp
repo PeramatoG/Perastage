@@ -13,6 +13,7 @@
 #include <wx/clrpicker.h>
 #include <wx/intl.h>
 #include <wx/numformatter.h>
+#include <wx/settings.h>
 #include <wx/sizer.h>
 #include <wx/spinbutt.h>
 #include <wx/stattext.h>
@@ -32,11 +33,17 @@ wxString KeyedText(const Row &row) {
   return std::get<wxString>(row.value);
 }
 
-void SetKeyedControl(wxWindow &control, const Row &row, wxSpinButton *stepper = nullptr) {
+bool HasChoicePlaceholder(const ReferenceChoice &choice) {
+  return !choice.selected || std::ranges::none_of(choice.options, [&](const auto &option) {
+    return option.id == choice.selected;
+  });
+}
+
+void SetKeyedControl(wxWindow &control, const Row &row, wxSpinButton *stepper = nullptr, wxWindow *swatch = nullptr) {
   if (const auto *references = std::get_if<ReferenceChoice>(&row.value)) {
     auto &choice = static_cast<wxChoice &>(control);
     choice.Clear();
-    choice.Append(references->placeholder);
+    if (HasChoicePlaceholder(*references)) choice.Append(references->placeholder);
     int selected = 0;
     for (const auto &option : references->options) {
       const auto index = choice.Append(option.label);
@@ -49,6 +56,21 @@ void SetKeyedControl(wxWindow &control, const Row &row, wxSpinButton *stepper = 
     input.ChangeValue(KeyedText(row));
     input.SetHint(row.hint);
     input.SetEditable(row.editable);
+    const auto window = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+    auto background = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNFACE);
+    if (background == window) {
+      const auto ink = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+      background = wxColour((7 * window.Red() + ink.Red()) / 8,
+                            (7 * window.Green() + ink.Green()) / 8,
+                            (7 * window.Blue() + ink.Blue()) / 8);
+    }
+    input.SetBackgroundColour(row.editable ? wxNullColour : background);
+    input.Refresh();
+  }
+  if (swatch && row.swatch) {
+    swatch->SetBackgroundColour(*row.swatch);
+    swatch->SetToolTip(KeyedText(row));
+    swatch->Refresh();
   }
   if (stepper) {
     stepper->Enable(row.editable);
@@ -323,8 +345,10 @@ bool Panel::UpdateKeyedRows(const Sheet &next) {
       const auto *newChoice = std::get_if<ReferenceChoice>(&b.value);
       if (a.id != b.id || a.key != b.key || a.label != b.label ||
           a.compactGroup != b.compactGroup || a.compactLabel != b.compactLabel ||
+          a.stepper != b.stepper || a.swatch.has_value() != b.swatch.has_value() ||
           (oldChoice != nullptr) != (newChoice != nullptr) ||
-          (oldChoice && newChoice && oldChoice->options != newChoice->options) ||
+          (oldChoice && newChoice && (oldChoice->options != newChoice->options ||
+                                    HasChoicePlaceholder(*oldChoice) != HasChoicePlaceholder(*newChoice))) ||
           ((a.key.empty() || std::holds_alternative<Action>(a.value)) && a != b)) return false;
     }
   }
@@ -334,7 +358,7 @@ bool Panel::UpdateKeyedRows(const Sheet &next) {
       const auto &after = next.sections[i].rows[j];
       if (before == after) continue;
       const auto binding = std::ranges::find(keyedControls_, after.id, &KeyedControl::id);
-      if (binding != keyedControls_.end()) SetKeyedControl(*binding->value, after, binding->stepper);
+      if (binding != keyedControls_.end()) SetKeyedControl(*binding->value, after, binding->stepper, binding->swatch);
     }
   title_->SetLabel(next.title);
   summary_->SetLabel(next.summary);
@@ -377,9 +401,10 @@ void Panel::AddKeyedRow(wxWindow &parent, wxSizer &section, const Row &row) {
     choice->Bind(wxEVT_CHOICE, [choice, findRow, submit](wxCommandEvent &event) {
       const auto *current = findRow();
       if (!current || !current->editable) return;
-      const auto &options = std::get<ReferenceChoice>(current->value).options;
-      const auto index = static_cast<std::size_t>(event.GetSelection() - 1);
-      if (index < options.size() && options[index].id) submit(ReferenceSelection{*options[index].id});
+      const auto &references = std::get<ReferenceChoice>(current->value);
+      const auto index = static_cast<std::size_t>(event.GetSelection() - HasChoicePlaceholder(references));
+      if (index < references.options.size() && references.options[index].id)
+        submit(ReferenceSelection{*references.options[index].id});
       else SetKeyedControl(*choice, *current);
     });
     keyedControls_.push_back({row.id, choice});
@@ -395,16 +420,17 @@ void Panel::AddKeyedRow(wxWindow &parent, wxSizer &section, const Row &row) {
     const auto *current = findRow();
     if (current && current->editable && input->GetValue() != KeyedText(*current)) submit(input->GetValue());
   });
-  input->Bind(wxEVT_CHAR_HOOK, [input, findRow, compact, submit](wxKeyEvent &event) {
+  input->Bind(wxEVT_CHAR_HOOK, [input, findRow, spin = compact && row.stepper, submit](wxKeyEvent &event) {
     if (event.GetKeyCode() == WXK_ESCAPE) {
       if (const auto *current = findRow()) input->ChangeValue(KeyedText(*current));
-    } else if (compact && event.GetKeyCode() == WXK_UP) {
+    } else if (spin && event.GetKeyCode() == WXK_UP) {
       submit(NumberStep{1});
-    } else if (compact && event.GetKeyCode() == WXK_DOWN) {
+    } else if (spin && event.GetKeyCode() == WXK_DOWN) {
       submit(NumberStep{-1});
     } else event.Skip();
   });
   wxSpinButton *arrows = nullptr;
+  wxWindow *swatch = nullptr;
   if (compact) {
     auto *label = new wxStaticText(&parent, wxID_ANY, row.compactLabel);
     label->SetToolTip(row.label);
@@ -412,31 +438,42 @@ void Panel::AddKeyedRow(wxWindow &parent, wxSizer &section, const Row &row) {
     auto *line = new wxBoxSizer(wxHORIZONTAL);
     input->SetMinSize(FromDIP(wxSize(40, -1)));
     line->Add(input, 1, wxEXPAND);
-    arrows = new wxSpinButton(&parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSP_VERTICAL);
-    arrows->SetName(wxString::FromUTF8(row.key + ".step"));
-    arrows->SetRange(-1, 1);
-    arrows->SetValue(0);
+    if (row.stepper) {
+      arrows = new wxSpinButton(&parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSP_VERTICAL);
+      arrows->SetName(wxString::FromUTF8(row.key + ".step"));
+      arrows->SetRange(-1, 1);
+      arrows->SetValue(0);
 #ifdef __WXGTK__
-    // GTK places its arrow targets side by side, as in the other numeric fields.
-    const int arrowWidth = FromDIP(48);
+      // GTK places its arrow targets side by side, as in the other numeric fields.
+      const int arrowWidth = FromDIP(48);
 #else
-    const int arrowWidth = -1;
+      const int arrowWidth = -1;
 #endif
-    arrows->SetMinSize(wxSize(arrowWidth, input->GetBestSize().GetHeight()));
-    const auto spin = [submit](wxSpinEvent &event, int direction) {
-      event.Veto();
-      submit(NumberStep{direction});
-    };
-    arrows->Bind(wxEVT_SPIN_UP, [spin](wxSpinEvent &event) { spin(event, 1); });
-    arrows->Bind(wxEVT_SPIN_DOWN, [spin](wxSpinEvent &event) { spin(event, -1); });
-    line->Add(arrows, 0, wxEXPAND);
+      arrows->SetMinSize(wxSize(arrowWidth, input->GetBestSize().GetHeight()));
+      const auto spin = [submit](wxSpinEvent &event, int direction) {
+        event.Veto();
+        submit(NumberStep{direction});
+      };
+      arrows->Bind(wxEVT_SPIN_UP, [spin](wxSpinEvent &event) { spin(event, 1); });
+      arrows->Bind(wxEVT_SPIN_DOWN, [spin](wxSpinEvent &event) { spin(event, -1); });
+      line->Add(arrows, 0, wxEXPAND);
+    }
     section.Add(line, 0, wxEXPAND);
   } else {
     add(new wxStaticText(&parent, wxID_ANY, row.label));
-    add(input);
+    if (row.swatch) {
+      auto *line = new wxBoxSizer(wxHORIZONTAL);
+      swatch = new wxPanel(&parent, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(30, 18)), wxBORDER_SIMPLE);
+      swatch->SetName(wxString::FromUTF8(row.key + ".swatch"));
+      line->Add(swatch, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+      line->Add(input, 1, wxEXPAND);
+      section.Add(line, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(6));
+    } else {
+      add(input);
+    }
   }
-  keyedControls_.push_back({row.id, input, arrows});
-  SetKeyedControl(*input, row, arrows);
+  keyedControls_.push_back({row.id, input, arrows, swatch});
+  SetKeyedControl(*input, row, arrows, swatch);
 }
 
 void Panel::AddRow(wxSizer &section, const Row &row, wxSizer *actions) {

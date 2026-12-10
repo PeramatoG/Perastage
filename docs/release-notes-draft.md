@@ -36,7 +36,7 @@
 
 - Open **View → Object Properties** in 2D or 3D to inspect the current scene
   selection. Edit names, positions, individual rotations, Class and Hang
-  Position assignments, and open the existing fixture patch editor. The panel
+  Position assignments, and a fixture’s DMX address and mode inline. The panel
   identifies mixed values and protected objects and remembers its layout locally.
   Position and rotation use compact rows with numeric step arrows.
 - Direct coordinate and patch edits preserve authored transforms when an active

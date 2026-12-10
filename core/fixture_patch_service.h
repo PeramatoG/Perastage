@@ -153,4 +153,23 @@ inline FixturePatchResult ResolveFixturePatch(const Fixture &fixture) {
   if (!result || !fixture.dmxAddresses || fixture.address == result.primary) return result;
   return PrepareFixturePrimaryPatch(fixture, fixture.address);
 }
+// Returns the complete primary address after editing one displayed component.
+// Zero explicitly unpatches. The first nonzero edit of an unpatched fixture
+// starts the other component at one.
+inline std::optional<std::string> EditPrimaryPatchComponent(const Fixture &fixture,
+    bool universe, int value, bool relative) {
+  const auto current = ResolveFixturePatch(fixture);
+  if (!current) return std::nullopt;
+  const auto address = ParseFixturePatchAddress(current.primary);
+  const int maximum = universe ? std::numeric_limits<int>::max() : 512;
+  const int oldValue = address ? (universe ? address->universe : address->channel) : 0;
+  const auto next = relative && (value == 1 || value == -1)
+      ? std::clamp(std::int64_t(oldValue) + value, std::int64_t(address ? 1 : 0), std::int64_t(maximum))
+      : std::int64_t(value);
+  if ((relative && value != 1 && value != -1) || next < 0 || next > maximum) return std::nullopt;
+  if (next == 0) return std::string{};
+  const auto u = universe ? next : address ? address->universe : 1;
+  const auto c = universe ? (address ? address->channel : 1) : next;
+  return std::to_string(u) + "." + std::to_string(c);
+}
 } // namespace perastage::patch
