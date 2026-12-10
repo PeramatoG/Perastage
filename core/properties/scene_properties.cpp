@@ -29,7 +29,7 @@ constexpr PropertyDescriptor Provided(PropertyDescriptor property) {
 }
 
 constexpr PropertyDescriptor kProperties[] = {
-    {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows, false, {}, true},
+    {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
     {"fixture.id", "Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::Specialized, F},
     Provided({"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
     Provided({"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S}),
@@ -67,17 +67,17 @@ constexpr PropertyDescriptor kProperties[] = {
     Provided({"resource.model", "Model File", VT::Text, D::None,
               C::Resource, P::Mvr | P::Computed, A::Specialized, T | O, true}),
     {"transform.position.x", "Pos X", VT::Number, D::Distance,
-     C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
+     C::Transform, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
     {"transform.position.y", "Pos Y", VT::Number, D::Distance,
-     C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
+     C::Transform, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
     {"transform.position.z", "Pos Z", VT::Number, D::Distance,
-     C::Transform, P::Mvr, A::Direct, sceneRows, false, {}, true},
+     C::Transform, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
     {"transform.rotation.roll", "Roll (X)", VT::Number, D::Angle,
-     C::Transform, P::Computed, A::Specialized, sceneRows},
+     C::Transform, P::Computed, A::Specialized, sceneRows | G},
     {"transform.rotation.pitch", "Pitch (Y)", VT::Number, D::Angle,
-     C::Transform, P::Computed, A::Specialized, sceneRows},
+     C::Transform, P::Computed, A::Specialized, sceneRows | G},
     {"transform.rotation.yaw", "Yaw (Z)", VT::Number, D::Angle,
-     C::Transform, P::Computed, A::Specialized, sceneRows},
+     C::Transform, P::Computed, A::Specialized, sceneRows | G},
     Provided({"electrical.power", "Power (W)", VT::Number, D::Power,
               C::Physical, P::Gdtf | P::Project, A::Specialized, F, true}),
     Provided({"physical.weight", "Weight", VT::Number, D::Mass,
@@ -92,6 +92,14 @@ constexpr PropertyDescriptor kProperties[] = {
               C::Physical, P::Project | P::Gdtf, A::Specialized, S, true}),
     Provided({"rigging.load", "Load", VT::Number, D::Mass,
               C::Physical, P::Project | P::Computed, A::Specialized, T | S, true}),
+    Provided({"rigging.load_source", "Load source", VT::Text, D::None,
+              C::Physical, P::Project | P::Computed, A::ReadOnly, T | S}),
+    Provided({"rigging.capacity_source", "Capacity source", VT::Text, D::None,
+              C::Physical, P::Project | P::Gdtf, A::ReadOnly, S}),
+    Provided({"dmx.addresses", "Addresses (Break / Address)", VT::Text, D::None,
+              C::Patch, P::Mvr, A::ReadOnly, S}),
+    {"object.unit_number", "Unit Number", VT::Integer, D::None, C::Identity,
+     P::Mvr, A::ReadOnly, sceneRows, true},
     {"support.chain_length", "Chain Length", VT::Number, D::Distance,
      C::Physical, P::Mvr, A::Specialized, S},
     Provided({"fixture.category", "Category", VT::Text, D::None,
@@ -135,16 +143,20 @@ template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
     return Reference(scene, OrganizationKind::Class, row.classing);
   if (id == "group.reference")
     return Reference(scene, OrganizationKind::Group, row.parentGroupUuid);
+  const SceneRow view = [&] {
+    if constexpr (std::is_same_v<Entity, GroupObject>) return SceneRow{row.name, row.transform};
+    else return ProjectRow(row);
+  }();
+  if (id == "object.name") return {PropertyStatus::Value, std::string(view.name)};
+  if (const auto axis = TranslationAxis(id)) return Number(view.worldTransform.o[*axis]);
+  if (const auto component = RotationComponent(id))
+    return HasFiniteBasis(view.worldTransform) ? Number(MatrixUtils::MatrixToEuler(view.worldTransform)[*component])
+                                              : PropertyResult{PropertyStatus::Invalid};
   if constexpr (!std::is_same_v<Entity, GroupObject>) {
-    const auto view = ProjectRow(row);
-    if (id == "object.name")
-      return {PropertyStatus::Value, std::string(view.name)};
-    if (const auto axis = TranslationAxis(id))
-      return Number(view.worldTransform.o[*axis]);
-    if (id.starts_with("transform.rotation.")) {
-      const auto angles = MatrixUtils::MatrixToEuler(view.worldTransform);
-      return Number(angles[id.ends_with("roll") ? 2 : id.ends_with("pitch") ? 1 : 0]);
-    }
+    if (id == "object.unit_number")
+      return row.unitNumber || (row.identifierSource && row.identifierSource->unitNumberPresent)
+          ? PropertyResult{PropertyStatus::Value, std::int64_t(row.unitNumber)}
+          : PropertyResult{PropertyStatus::Missing};
   }
   if constexpr (std::is_same_v<Entity, Fixture>) {
     if (id == "fixture.id")
@@ -187,6 +199,24 @@ std::optional<int> TranslationAxis(std::string_view id) {
   return std::nullopt;
 }
 
+std::optional<int> RotationComponent(std::string_view property) {
+  if (property == "transform.rotation.yaw") return 0;
+  if (property == "transform.rotation.pitch") return 1;
+  if (property == "transform.rotation.roll") return 2;
+  return std::nullopt;
+}
+
+bool HasFiniteBasis(const Matrix &matrix) {
+  const auto finite = [](const auto &column) {
+    return std::ranges::all_of(column, [](float value) { return std::isfinite(value); });
+  };
+  return finite(matrix.u) && finite(matrix.v) && finite(matrix.w);
+}
+
+bool AppliesTo(const PropertyDescriptor &property, ObjectKind kind) {
+  return (property.kinds & Mask(kind)) != 0;
+}
+
 SceneRow ProjectRow(const Fixture &row) { return {row.instanceName, row.transform}; }
 SceneRow ProjectRow(const Truss &row) { return {row.name, row.transform}; }
 SceneRow ProjectRow(const Support &row) { return {row.name, row.transform}; }
@@ -195,17 +225,22 @@ SceneRow ProjectRow(const SceneObject &row) { return {row.name, row.transform}; 
 PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity,
                             std::string_view property) {
   const auto *definition = FindProperty(property);
-  if (!definition)
-    return {PropertyStatus::UnknownProperty};
+  return definition ? ReadProperty(scene, entity, *definition)
+                    : PropertyResult{PropertyStatus::UnknownProperty};
+}
+
+PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity,
+                            const PropertyDescriptor &definition) {
+  const auto property = definition.id;
   if (const auto *ref = std::get_if<OrganizationReference>(&entity)) {
     if (ref->kind == OrganizationKind::Class || ref->kind == OrganizationKind::Position) {
       const bool isClass = ref->kind == OrganizationKind::Class;
-      if (!(definition->kinds & (isClass ? CDef : PDef)))
+      if (!(definition.kinds & (isClass ? CDef : PDef)))
         return {PropertyStatus::NotApplicable};
       const auto resolved = Reference(scene, ref->kind, ref->uuid);
       if (resolved.status != PropertyStatus::Value)
         return {PropertyStatus::EntityNotFound};
-      if (definition->readSource == ReadSource::Provider)
+      if (definition.readSource == ReadSource::Provider)
         return {PropertyStatus::Unsupported};
       if (property.ends_with(".uuid"))
         return {PropertyStatus::Value, ref->uuid};
@@ -218,9 +253,9 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
     const auto it = scene.layers.find(ref->uuid);
     if (it == scene.layers.end())
       return {PropertyStatus::EntityNotFound};
-    if (!(definition->kinds & L))
+    if (!(definition.kinds & L))
       return {PropertyStatus::NotApplicable};
-    if (definition->readSource == ReadSource::Provider)
+    if (definition.readSource == ReadSource::Provider)
       return {PropertyStatus::Unsupported};
     if (property == "layer.name")
       return {PropertyStatus::Value, it->second.name};
@@ -240,9 +275,9 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
                          scene.positions.contains(ref.uuid) || scene.classes.contains(ref.uuid);
       return {known ? PropertyStatus::KindMismatch : PropertyStatus::EntityNotFound};
     }
-    if (!(definition->kinds & Mask(ref.kind)))
+    if (!(definition.kinds & Mask(ref.kind)))
       return {PropertyStatus::NotApplicable};
-    if (definition->readSource == ReadSource::Provider)
+    if (definition.readSource == ReadSource::Provider)
       return {PropertyStatus::Unsupported};
     return ReadRow(scene, it->second, property);
   };

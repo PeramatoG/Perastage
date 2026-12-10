@@ -2530,7 +2530,7 @@ target_include_directories(mvr_truss_roundtrip_structure_test PRIVATE
 target_link_libraries(mvr_truss_roundtrip_structure_test PRIVATE
                       perastage_command_transform perastage_scene_organization
                       perastage_live_request_executor perastage_osc_command_adapter
-                      ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
+                      perastage_scene_properties ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME MvrTrussRoundtripStructure COMMAND mvr_truss_roundtrip_structure_test)
 set_perastage_test_labels(MvrTrussRoundtripStructure LAYER standard-strict DOMAINS mvr gdtf)
 set_library_env(MvrTrussRoundtripStructure)

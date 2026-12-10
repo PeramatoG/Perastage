@@ -1,11 +1,13 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "properties/scene_property_edits.h"
 
+#include "matrixutils.h"
 #include "mvrscene.h"
 #include "scene_node_operations.h"
 #include "utf8_utils.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -47,7 +49,9 @@ struct PendingTarget {
   const scene_identity::ObjectReference *reference;
   Target target;
   std::optional<std::string> name;
-  std::optional<Matrix> world;
+  std::array<std::optional<float>, 3> coordinates;
+  std::optional<std::pair<int, double>> rotation;
+  bool moved = false;
   unsigned fields = 0;
 };
 } // namespace
@@ -63,7 +67,8 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     const auto &edit = edits[index];
     const bool rename = edit.property == "object.name";
     const auto axis = TranslationAxis(edit.property);
-    if (!rename && !axis)
+    const auto rotation = RotationComponent(edit.property);
+    if (!rename && !axis && !rotation)
       return {FindProperty(edit.property) ? PropertyStatus::Unsupported
                                           : PropertyStatus::UnknownProperty, index};
     if (edit.target.kind == scene_identity::ObjectKind::Group)
@@ -76,7 +81,7 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     if (inserted)
       changes.push_back({&edit.target, *target, {}, {}});
     auto &candidate = changes[entry->second];
-    const unsigned bit = rename ? 1u : 2u << *axis;
+    const unsigned bit = rename ? 1u : rotation ? 16u : 2u << *axis;
     if (candidate.fields & bit)
       return {PropertyStatus::Invalid, index};
     candidate.fields |= bit;
@@ -89,20 +94,29 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
         candidate.name = *name;
       continue;
     }
+    if (rotation) {
+      const auto *degrees = std::get_if<double>(&edit.value);
+      if (edits.size() != 1) return {PropertyStatus::Unsupported, index};
+      if (!degrees || !HasFiniteBasis(*target->transform) || !std::isfinite(*degrees) ||
+          std::abs(*degrees) > (*rotation == 1 ? 90.0 : 180.0))
+        return {PropertyStatus::Invalid, index};
+      if (MatrixUtils::MatrixToEuler(*target->transform)[*rotation] != *degrees)
+        candidate.rotation.emplace(*rotation, *degrees);
+      continue;
+    }
     const auto *mm = std::get_if<double>(&edit.value);
     if (!mm || !std::isfinite(*mm) || std::abs(*mm) > std::numeric_limits<float>::max())
       return {PropertyStatus::Invalid, index};
     const auto stored = static_cast<float>(*mm);
     if (target->transform->o[*axis] != stored) {
-      if (!candidate.world)
-        candidate.world = *target->transform;
-      candidate.world->o[*axis] = stored;
+      candidate.coordinates[*axis] = stored;
+      candidate.moved = true;
     }
   }
 
   PropertyEditResult result;
   for (const auto &candidate : changes) {
-    if (!candidate.name && !candidate.world)
+    if (!candidate.name && !candidate.moved && !candidate.rotation)
       continue;
     if (const auto *project =
             std::get_if<std::reference_wrapper<const scene_access::Index>>(&access)) {
@@ -118,7 +132,7 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     }
     result.affected.push_back(*candidate.reference);
     result.nameChanged |= candidate.name.has_value();
-    result.worldTransformChanged |= candidate.world.has_value();
+    result.worldTransformChanged |= candidate.moved || candidate.rotation.has_value();
   }
   if (result.affected.empty())
     return result;
@@ -126,9 +140,20 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
   for (auto &candidate : changes) {
     if (candidate.name)
       *candidate.target.name = std::move(*candidate.name);
-    if (candidate.world)
+    if (candidate.moved || candidate.rotation) {
+      // History preparation may settle a provisional gesture before publication.
+      Matrix world = *candidate.target.transform;
+      for (std::size_t axis = 0; axis < candidate.coordinates.size(); ++axis)
+        if (candidate.coordinates[axis]) world.o[axis] = *candidate.coordinates[axis];
+      if (candidate.rotation) {
+        auto angles = MatrixUtils::MatrixToEuler(world);
+        angles[candidate.rotation->first] = candidate.rotation->second;
+        world = MatrixUtils::ReplaceOrientation(world,
+            MatrixUtils::EulerToMatrix(angles[0], angles[1], angles[2]));
+      }
       scene_node_operations::ApplyExactWorldTransform(
-          scene, candidate.target.kind, candidate.reference->uuid, *candidate.world);
+          scene, candidate.target.kind, candidate.reference->uuid, world);
+    }
   }
   return result;
 }

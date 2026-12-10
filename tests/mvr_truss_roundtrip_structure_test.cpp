@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <iostream>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -21,6 +22,9 @@
 #include <wx/zipstrm.h>
 
 #include "configmanager.h"
+#include "command/command_mutation_transaction.h"
+#include "organization/scene_motion_preview.h"
+#include "properties/scene_property_edits.h"
 #include "json.hpp"
 #include "live/live_request_executor.h"
 #include "osc/osc_command_adapter.h"
@@ -719,6 +723,60 @@ int main() {
     assert(!cfg.Undo().empty());
     assert(perastage::osc::ExecuteMessage(message, context, {}).mutation.sceneChanged);
     assert(!cfg.Undo().empty());
+  }
+
+  {
+    namespace command = perastage::command;
+    namespace query = perastage::query;
+    using perastage::scene_identity::ObjectKind;
+    cfg.ClearHistory();
+    cfg.MarkSaved();
+    auto selected = position_selection::SelectionFrom(cfg);
+    GuiProjectMutationHost host(cfg);
+    command::ExecutionContext context{importedScene, selected, host};
+    const auto authored = importedScene.trusses.at(truss.uuid).transform;
+    auto dragged = authored;
+    dragged.o[0] += 1500.0f;
+    scene_motion::Preview preview;
+    const scene_grouping::SceneTransformTarget target{MvrNodeType::Truss, truss.uuid};
+    preview.Capture(importedScene, std::span(&target, 1));
+    scene_node_operations::ApplyExactWorldTransform(
+        importedScene, target.type, target.uuid, dragged);
+    preview.Record(importedScene);
+    bool previewCancelled = false;
+    cfg.OwnScenePreview(&preview, [&] {
+      preview.Restore(importedScene);
+      cfg.InvalidateScenePreviewRenderData();
+      previewCancelled = true;
+    });
+    auto expected = authored;
+    expected.o[1] += 2000.0f;
+    const query::PropertyEdit edit{{ObjectKind::Truss, truss.uuid},
+                                   "transform.position.y", double(expected.o[1])};
+    std::unique_ptr<command::MutationTransaction> transaction;
+    const auto result = query::ApplyPropertyEdits(importedScene, std::span(&edit, 1),
+        std::cref(cfg.GetSceneAccessIndex()), [&] {
+          transaction = std::make_unique<command::MutationTransaction>(context);
+        });
+    assert(transaction && previewCancelled && result.worldTransformChanged);
+    const auto mutation = transaction->Commit({true, false}, "edit Y during preview");
+    assert(mutation.undoEntryRecorded);
+    const auto actual = importedScene.trusses.at(truss.uuid).transform;
+    assert(MatrixEqual(MatrixUtils::Multiply(importedScene.groupObjects.at(group.uuid).transform,
+                importedScene.trusses.at(truss.uuid).localTransform), expected));
+    assert(cfg.Undo() == "edit Y during preview");
+    assert(MatrixEqual(importedScene.trusses.at(truss.uuid).transform, authored));
+    assert(cfg.Redo() == "edit Y during preview");
+    const auto redone = importedScene.trusses.at(truss.uuid).transform;
+    if (!MatrixEqual(actual, expected) || !MatrixEqual(redone, expected)) {
+      std::cerr << "Editing only Y after rollback: authored X=" << authored.o[0]
+                << " mm, cancelled preview X=" << dragged.o[0]
+                << " mm, committed X=" << actual.o[0]
+                << " mm, redone X=" << redone.o[0]
+                << " mm; requested Y=" << expected.o[1]
+                << " mm, committed Y=" << actual.o[1] << " mm.\n";
+      return 1;
+    }
   }
 
   // Position edits use the real GUI mutation publisher and canonical archives.
