@@ -30,6 +30,7 @@
 
 #include "configmanager.h"
 #include "fixture_mesh_color.h"
+#include "fixture_focus_pose.h"
 #include "fixture_fallback_visual.h"
 #include "logger.h"
 #include "matrixutils.h"
@@ -512,6 +513,22 @@ void OpaqueFixturePass::Render(
     const std::function<std::array<float, 3>(const std::string &)>
         &getPickColor) {
   const auto &fixtures = SceneDataManager::Instance().GetFixtures();
+  const auto &objects = SceneDataManager::Instance().GetSceneObjects();
+  const auto &config = ConfigManager::Get();
+  const auto focusPolicy = viewer3d::ReadFocusPolicy(config);
+  auto &resources = controller.m_resourceSyncState;
+  auto &poses = viewer3d::SceneFocusPoses();
+  poses.SetEpoch(config.GetSceneEpoch());
+  poses.ObserveFixtures(fixtures);
+  const auto poseFor = [&](const Fixture &fixture, const std::string &resource) {
+    if (fixture.focus.empty()) {
+      poses.Forget(fixture.uuid);
+      return static_cast<const perastage::focus::Pose *>(nullptr);
+    }
+    return focusPolicy.mode == perastage::focus::Mode::Disabled
+        ? nullptr : viewer3d::ResolveFixturePose(resources, fixture,
+            viewer3d::FindFocusTarget(objects, fixture), resource, focusPolicy);
+  };
   if (context.idOnlyPass) {
     glShadeModel(GL_FLAT);
     glDisable(GL_TEXTURE_2D);
@@ -541,10 +558,11 @@ void OpaqueFixturePass::Render(
           BuildGdtfResourceKey(gdtfPath, fixture.gdtfMode);
       auto gdtfIt = controller.m_resourceSyncState.loadedGdtf.find(resourceKey);
       if (gdtfIt != controller.m_resourceSyncState.loadedGdtf.end()) {
+        const auto *pose = poseFor(fixture, resourceKey);
         for (size_t meshIndex = 0; meshIndex < gdtfIt->second.size(); ++meshIndex) {
           const auto &obj = gdtfIt->second[meshIndex];
           float localMatrix[16];
-          MatrixToArray(obj.transform, localMatrix);
+          MatrixToArray(viewer3d::PosedPart(obj, pose, meshIndex, gdtfIt->second.size()), localMatrix);
           glPushMatrix();
           controller.ApplyTransform(localMatrix, false);
           DrawMeshSolidForPick(obj.mesh, RENDER_SCALE, fixture, uuid, gdtfPath,
@@ -734,6 +752,9 @@ void OpaqueFixturePass::Render(
         BuildGdtfResourceKey(gdtfPath, f.gdtfMode);
     auto itg = controller.m_resourceSyncState.loadedGdtf.find(resourceKey);
 
+    const auto *pose = poseFor(f, resourceKey);
+    const bool posed = pose && itg != resources.loadedGdtf.end() &&
+                       pose->parts.size() == itg->second.size() && !pose->parts.empty();
     bool renderedPerastageSvg = false;
     const bool captureRecordingActive =
         controller.m_captureCanvas && !skipCapture;
@@ -784,7 +805,7 @@ void OpaqueFixturePass::Render(
                 : controller.m_captureView;
 
         SymbolKey symbolKey;
-        symbolKey.modelKey = modelKey;
+        symbolKey.modelKey = posed ? modelKey + "|technical-symbol-only" : modelKey;
         const FixtureSymbolProjection symbolProjection =
             ResolveFixtureSymbolProjection(fixtureTransform, fixtureCaptureView,
                                            forceBottomViewForTopFixtures);
@@ -803,6 +824,7 @@ void OpaqueFixturePass::Render(
                       svgDefinition)) {
                 return svgDefinition;
               }
+              if (posed) return svgDefinition;
               if (!svgSourcePath.empty() &&
                   !symbols::IsProjectFixtureSymbolSource(svgSourcePath))
                 symbols::RequestFixtureSymbolPreparation(svgSourcePath,
@@ -876,9 +898,11 @@ void OpaqueFixturePass::Render(
               return definition;
             });
 
-        controller.m_captureCanvas->PlaceSymbolInstance(
-            symbol.symbolId, symbolProjection.instanceTransform);
-        placedSymbolInstance = true;
+        if (!posed || !symbol.localCommands.commands.empty()) {
+          controller.m_captureCanvas->PlaceSymbolInstance(
+              symbol.symbolId, symbolProjection.instanceTransform);
+          placedSymbolInstance = true;
+        }
       }
     }
 
@@ -898,19 +922,20 @@ void OpaqueFixturePass::Render(
           const size_t partIndex =
               reversePartOrder ? (parts.size() - 1 - offset) : offset;
           const auto &obj = parts[partIndex];
+          const auto &part = viewer3d::PosedPart(obj, pose, partIndex, parts.size());
           glPushMatrix();
           if (controller.m_captureCanvas && !skipCapture) {
             controller.m_captureCanvas->SetSourceKey(
                 fixtureCaptureKey + "_part" + std::to_string(partIndex));
           }
           float m2[16];
-          MatrixToArray(obj.transform, m2);
+          MatrixToArray(part, m2);
           controller.ApplyTransform(m2, false);
           Matrix worldMatrix =
-              MatrixUtils::Multiply(f.transform, obj.transform);
+              MatrixUtils::Multiply(f.transform, part);
           float partMatrix[16];
           MatrixToArray(worldMatrix, partMatrix);
-          auto applyCapture = [fixtureTransform, objTransform = obj.transform](
+          auto applyCapture = [fixtureTransform, objTransform = part](
                                   const std::array<float, 3> &p) {
             auto local = TransformPoint(objTransform, p);
             return TransformPoint(fixtureTransform, local);
@@ -970,10 +995,11 @@ void OpaqueFixturePass::Render(
           const size_t partIndex =
               reversePartOrder ? (parts.size() - 1 - offset) : offset;
           const auto &obj = parts[partIndex];
+          const auto &part = viewer3d::PosedPart(obj, pose, partIndex, parts.size());
           float localMatrix[16];
-          MatrixToArray(obj.transform, localMatrix);
+          MatrixToArray(part, localMatrix);
           Matrix worldMatrix =
-              MatrixUtils::Multiply(f.transform, obj.transform);
+              MatrixUtils::Multiply(f.transform, part);
           float worldMatrixArray[16];
           MatrixToArray(worldMatrix, worldMatrixArray);
           float partR = r;

@@ -71,6 +71,8 @@ struct OverlayTextLabel {
   float rotationDegrees = 0.0f;
 };
 
+namespace perastage::focus { struct Pose; }
+
 class Viewer3DController : public IRenderContext,
                            public ISelectionContext,
                            public IVisibilityContext {
@@ -119,7 +121,7 @@ public:
   int GetDebugUpdateResourcesCallsPerFrame() const;
 
   void RenderScene(bool wireframe, Viewer2DRenderMode mode,
-                   bool previewingTransforms);
+                   bool previewingTransforms, bool showFocusLines = false);
   void RenderScene(bool wireframe = false,
                    Viewer2DRenderMode mode = Viewer2DRenderMode::White,
                    Viewer2DView view = Viewer2DView::Top, bool showGrid = true,
@@ -127,8 +129,9 @@ public:
                    float gridB = 0.35f, bool gridOnTop = false,
                    bool is2DViewer = false,
                    bool preferPerastageSvgSymbolsForLayouts = false,
-                   bool previewingTransforms = false);
+                   bool previewingTransforms = false, bool showFocusLines = false);
 
+  const perastage::focus::Pose *InspectFixturePose(const Fixture &fixture) const;
   void SetDarkMode(bool enabled);
   void SetInteracting(bool interacting);
   void SetCameraMoving(bool moving);
@@ -400,4 +403,6 @@ private:
   friend class SelectionOverlayPass;
   friend class IdPickPass;
   friend class RenderPipeline;
+  friend void DrawFixtureFocusLines(Viewer3DController &, const RenderFrameContext &,
+                                    const Viewer3DVisibleSet &);
 };

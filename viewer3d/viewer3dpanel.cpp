@@ -1313,7 +1313,7 @@ void Viewer3DPanel::Render(const RenderSize &renderSize) {
         std::any_of(m_activeTransformTargets.begin(), m_activeTransformTargets.end(),
                     [](const auto &target) { return target.type != MvrNodeType::Fixture; });
     m_controller.RenderScene(IsWireframeRenderStyle(renderStyle),
-                             ToSceneRenderMode(renderStyle), movingObjectsWithCachedBounds);
+                             ToSceneRenderMode(renderStyle), movingObjectsWithCachedBounds, true);
 
     glFlush();
     ValidateGlStateAfterRender("Viewer3DPanel::Render", width, height);

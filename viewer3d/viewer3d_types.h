@@ -60,6 +60,7 @@ struct RenderFrameContext {
   bool wireframe = false;
   bool showGrid = true;
   bool showAxes = true;
+  bool showFocusLines = false;
   int gridStyle = 0;
   float gridR = 0.35f;
   float gridG = 0.35f;

@@ -8616,3 +8616,104 @@ msgstr "无法导入拖放的文件。"
 #: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
 msgid "Drop files to import"
 msgstr "拖放文件以导入"
+
+#: gui/preferences/focus_points_preferences_page.cpp:16
+msgid "Automatic focusing"
+msgstr "自动瞄准"
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+#: gui/scene_focus_properties.cpp:14
+msgid "Disabled"
+msgstr "禁用"
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+msgid "Conventional fixtures only"
+msgstr "仅常规灯具"
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+msgid "All compatible fixtures"
+msgstr "所有兼容灯具"
+
+#: gui/preferences/focus_points_preferences_page.cpp:21
+msgid "Rotate complete fixture model when suitable articulation is unavailable"
+msgstr "没有合适的关节时旋转整灯模型"
+
+#: gui/preferences/focus_points_preferences_page.cpp:22
+msgid "Mounting components may also rotate."
+msgstr "安装部件也可能旋转。"
+
+#: gui/preferences/focus_points_preferences_page.cpp:23
+msgid "Focus lines"
+msgstr "对焦线"
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Never"
+msgstr "从不"
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Selected fixtures and Focus Points"
+msgstr "选中的灯具和对焦点"
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Always"
+msgstr "始终"
+
+#: gui/scene_focus_properties.cpp:16
+msgid "Missing Focus Point"
+msgstr "缺少对焦点"
+
+#: gui/scene_focus_properties.cpp:17
+msgid "Excluded by focusing preferences"
+msgstr "根据瞄准偏好排除"
+
+#: gui/scene_focus_properties.cpp:18
+msgid "Aimed at the Focus Point"
+msgstr "已瞄准对焦点"
+
+#: gui/scene_focus_properties.cpp:19
+msgid "Aimed with one axis"
+msgstr "已使用单轴瞄准"
+
+#: gui/scene_focus_properties.cpp:20
+msgid "Whole-model rotation"
+msgstr "整灯模型旋转"
+
+#: gui/scene_focus_properties.cpp:21
+msgid "Target outside movement range"
+msgstr "目标超出运动范围"
+
+#: gui/scene_focus_properties.cpp:22
+msgid "Ambiguous emission geometry"
+msgstr "发光几何不明确"
+
+#: gui/scene_focus_properties.cpp:23
+msgid "Invalid aiming geometry"
+msgstr "无效的瞄准几何"
+
+#: gui/scene_focus_properties.cpp:24
+msgid "No supported articulation"
+msgstr "无受支持的关节"
+
+#: gui/scene_focus_properties.cpp:32
+msgid "Focus orientation"
+msgstr "对焦方向"
+
+#: gui/scene_focus_properties.cpp:39
+msgid "Evaluation status"
+msgstr "计算状态"
+
+#: gui/scene_focus_properties.cpp:40
+msgid "Focus Point UUID"
+msgstr "对焦点 UUID"
+
+#: gui/scene_focus_properties.cpp:41
+msgid "Pan"
+msgstr "Pan 水平轴"
+
+#: gui/scene_focus_properties.cpp:42
+msgid "Tilt"
+msgstr "Tilt 俯仰轴"
+
+#: gui/scene_focus_properties.cpp:43
+msgid "Aiming error"
+msgstr "瞄准误差"

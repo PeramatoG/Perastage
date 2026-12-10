@@ -15,6 +15,8 @@
 #include <string>
 #include <vector>
 
+namespace tinyxml2 { class XMLElement; }
+
 namespace gdtf {
 
 enum class GdtfValueOrigin { Explicit, Inherited, SpecificationDefault, Calculated, Unavailable };
@@ -167,5 +169,6 @@ struct GdtfModeChannelDocument {
 
 GdtfDmxValue ParseGdtfDmxValue(const std::string &raw, int parentResolutionBytes = 0);
 GdtfModeChannelDocument ReadGdtfModeChannelDocument(const std::string &descriptionXml);
+GdtfModeChannelDocument ReadGdtfModeChannelDocument(const tinyxml2::XMLElement *fixtureType);
 
 } // namespace gdtf

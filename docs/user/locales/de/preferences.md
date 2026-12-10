@@ -34,6 +34,27 @@ Wählen Sie, welche Objekttypen bei Maus-, Console- und Magnet-Transformationen 
 
 **Show anchor references while moving or inserting elements** zeigt kompatible Magnet-Anker beim Verschieben oder Einfügen. Die Hilfslinien gehören weder zur Szene noch zum Export. Änderungen der Bewegungseinstellungen ändern weder die Projekthierarchie noch den Bearbeitungsstatus.
 
+### Fokuspunkte
+
+Die **Automatische Ausrichtung** ist standardmäßig auf **Nur konventionelle
+Scheinwerfer** eingestellt. Virtuelle Pan- und Tilt-Kanäle werden unterstützt.
+**Alle kompatiblen Scheinwerfer** berücksichtigt auch physische DMX-Achsen.
+**Deaktiviert** stellt die ursprüngliche Darstellung wieder her und behält
+die Fokuszuordnungen bei.
+
+Die Drehung des gesamten Modells ist standardmäßig deaktiviert. Sie erfordert
+eine verlässliche Strahlrichtung und kann auch Montagebauteile drehen.
+Physische Bewegungsgrenzen bleiben erhalten.
+
+**Fokuslinien** lassen sich für alle sichtbaren Verknüpfungen, für die
+Auswahl oder gar nicht anzeigen. Eine bernsteinfarbene Linie weist auf ein
+möglicherweise unerreichbares Ziel hin. Die Linien sind Hilfen in der
+Ansicht. Technische Symbole behalten die Montageausrichtung. Die
+Objekteigenschaften zeigen den Ausrichtungsstatus und die berechneten Winkel.
+
+MVR und PSTG behalten die ursprünglichen Matrizen, GDTF-Dateien und
+Fokusreferenzen. Andere Anwendungen können Fokuspunkte anders auswerten.
+
 ## Oberfläche
 
 ### Tabellen

@@ -53,6 +53,7 @@ private:
   UnitsPreferencesPage *unitsPage = nullptr;
   TablePreferencesPage *tablePage = nullptr;
   bool tableOnlyApply = false;
+  bool focusGeometryChanged = false;
   LanguagePreferencesPage *languagePage = nullptr;
   localization::AppLanguage lastRestartNoticeLanguage =
       localization::DefaultAppLanguage();

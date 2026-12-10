@@ -1123,9 +1123,9 @@ void Viewer3DController::RebuildVisibleSetCache() {
 }
 
 void Viewer3DController::RenderScene(bool wireframe, Viewer2DRenderMode mode,
-                                     bool previewingTransforms) {
+                                     bool previewingTransforms, bool showFocusLines) {
   RenderScene(wireframe, mode, Viewer2DView::Top, true, 0, 0.35f, 0.35f,
-              0.35f, false, false, false, previewingTransforms);
+              0.35f, false, false, false, previewingTransforms, showFocusLines);
 }
 
 // Renders all scene objects using their transformMatrix
@@ -1135,7 +1135,7 @@ void Viewer3DController::RenderScene(bool wireframe, Viewer2DRenderMode mode,
                                      float gridB, bool gridOnTop,
                                      bool is2DViewer,
                                      bool preferPerastageSvgSymbolsForLayouts,
-                                     bool previewingTransforms) {
+                                     bool previewingTransforms, bool showFocusLines) {
   if (m_impl->sceneReplacementActive.load(std::memory_order_acquire))
     return;
   ConfigManager &cfg = ConfigManager::Get();
@@ -1153,6 +1153,7 @@ void Viewer3DController::RenderScene(bool wireframe, Viewer2DRenderMode mode,
   context.gridB = gridB;
   context.gridOnTop = gridOnTop;
   context.is2DViewer = is2DViewer;
+  context.showFocusLines = showFocusLines;
   context.preferPerastageSvgSymbolsForLayouts =
       preferPerastageSvgSymbolsForLayouts;
 

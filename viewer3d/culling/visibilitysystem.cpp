@@ -1,3 +1,4 @@
+#include "fixture_pose_bounds.h"
 #include "layer_identity.h"
 #include "performance_metrics.h"
 #include "visibilitysystem.h"
@@ -248,6 +249,7 @@ bool VisibilitySystem::EnsureBoundsComputed(
       }
       if (bit != m_controller.GetModelBounds().end()) {
         bb = transformBounds(bit->second, fix);
+        viewer3d::culling::IncludePoseSweep(m_controller.GetResourceSyncState(), fit->second, resourceKey, fix, bb);
         found = true;
       }
     }

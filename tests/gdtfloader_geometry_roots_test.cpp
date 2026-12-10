@@ -44,17 +44,24 @@ std::string MakeReferencedGeometryGdtf()
         "</Models>"
         "<Geometries>"
         "<Geometry Name=\"Base\" Model=\"BaseModel\">"
-        "<Geometry Name=\"Head\" Position=\"{1,0,0,1}{0,1,0,0}{0,0,1,0}{0,0,0,1}\">"
+        "<Axis Name=\"Head\" Position=\"{1,0,0,1}{0,1,0,0}{0,0,1,0}{0,0,0,1}\">"
         "<GeometryReference Name=\"MountedBeam\" Geometry=\"BeamLED\" "
         "Position=\"{1,0,0,2}{0,1,0,0}{0,0,1,0}{0,0,0,1}\"/>"
         "<GeometryReference Name=\"MountedBeam2\" Geometry=\"BeamLED\" "
         "Position=\"{1,0,0,4}{0,1,0,0}{0,0,1,0}{0,0,0,1}\"/>"
-        "</Geometry>"
+        "</Axis>"
         "</Geometry>"
         "<Beam Name=\"BeamLED\" Model=\"BeamModel\"/>"
         "</Geometries>"
         "<DMXModes>"
-        "<DMXMode Name=\"Standard\" Geometry=\"Base\"/>"
+        "<DMXMode Name=\"Standard\" Geometry=\"Base\"><DMXChannels>"
+        "<DMXChannel Offset=\"None\" Geometry=\"Head\"><LogicalChannel Attribute=\"Tilt\">"
+        "<ChannelFunction Attribute=\"Tilt\" DMXFrom=\"0/1\" PhysicalFrom=\"-90\" PhysicalTo=\"90\"/>"
+        "</LogicalChannel></DMXChannel></DMXChannels></DMXMode>"
+        "<DMXMode Name=\"Physical\" Geometry=\"Base\"><DMXChannels>"
+        "<DMXChannel Offset=\"1,2\" Geometry=\"Head\"><LogicalChannel Attribute=\"Tilt\">"
+        "<ChannelFunction Attribute=\"Tilt\" DMXFrom=\"0/1\" PhysicalFrom=\"-90\" PhysicalTo=\"90\"/>"
+        "</LogicalChannel></DMXChannel></DMXChannels></DMXMode>"
         "</DMXModes>"
         "</FixtureType>"
         "</GDTF>";
@@ -99,6 +106,19 @@ int main()
     const auto solo = GdtfInspectionObjects(tree, tree.emitterNodeIndices[1]);
     assert(solo.size() == 1 && NearlyEqual(solo[0].transform.o[0], 5.0f));
     assert(NearlyEqual(emitter.worldTransform.o[0], 3.0f));
+
+    namespace focus = perastage::focus;
+    assert(tree.focusRig && !tree.focusRig->physicalMovement && tree.focusRig->joints.size() == 1);
+    assert(tree.focusRig->emitters.size() == 2);
+    assert(NearlyEqual(emitter.localTransform.o[0], 2.0f));
+    const auto pose = focus::Evaluate(*tree.focusRig, Matrix{}, {4, 400, -900}, {});
+    assert(pose.status == focus::Status::Partial && pose.tiltDegrees && pose.parts.size() == objects.size());
+    assert(pose.emissionDirection && (*pose.emissionDirection)[1] > 0.39f);
+    assert(pose.parts.front().o == Matrix{}.o);
+    GdtfGeometryTree physical;
+    assert(LoadGdtfGeometryTree(gdtfPath, physical, "Physical", &loadError));
+    assert(physical.focusRig && physical.focusRig->physicalMovement);
+    assert(focus::Evaluate(*physical.focusRig, Matrix{}, {4, 400, -900}, {}).status == focus::Status::Excluded);
 
     std::vector<GdtfObject> defaultModeObjects;
     assert(LoadGdtf(gdtfPath, defaultModeObjects, &loadError));

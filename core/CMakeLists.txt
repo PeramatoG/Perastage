@@ -756,3 +756,9 @@ target_link_libraries(perastage_scene_organization PUBLIC perastage_mvr_core_sup
     PRIVATE tinyxml2::tinyxml2 perastage_uuid)
 target_link_libraries(perastage_scene_properties PUBLIC perastage_scene_organization)
 target_link_libraries(${PROJECT_NAME} PRIVATE perastage_scene_organization)
+
+add_library(perastage_fixture_pose STATIC focus/fixture_pose.cpp)
+target_compile_features(perastage_fixture_pose PUBLIC cxx_std_20)
+target_include_directories(perastage_fixture_pose PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/models)
+target_link_libraries(${PROJECT_NAME} PRIVATE perastage_fixture_pose)

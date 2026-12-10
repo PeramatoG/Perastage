@@ -75,6 +75,7 @@ struct ResourceSyncState {
   std::unordered_map<std::string, viewer3d::resources::PhysicalAssetRevision>
       attemptedGdtfRevisions;
   std::unordered_map<std::string, GdtfGeometryTree> loadedGdtfGeometryTrees;
+  std::unordered_map<std::string, float> fixturePoseRadii;
   std::unordered_map<std::string, std::string> failedGdtfReasons;
   std::unordered_map<std::string, size_t> failedGdtfAttemptCounts;
   std::unordered_map<std::string, size_t> reportedGdtfFailureCounts;

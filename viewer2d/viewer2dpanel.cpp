@@ -1202,7 +1202,7 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
                                  m_activeTransformTargets.begin(),
                                  m_activeTransformTargets.end(), [](const auto &target) {
                                    return target.type != MvrNodeType::Fixture;
-                                 }));
+                                 }), swapBuffers && m_enableSelection && !framePlan.captureActive);
   }
 
   performance::Scope overlays(performance::Work::View2DOverlays, profile);

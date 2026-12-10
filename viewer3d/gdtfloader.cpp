@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "gdtfloader.h"
+#include "gdtf_focus_rig.h"
 #include "gdtf_geometry_inspection.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_archive_reader.h"
@@ -198,6 +199,7 @@ struct GdtfCacheEntry
     std::unordered_map<std::string, Mesh> dimensionedFileMeshCache;
     std::unordered_map<std::string, Mesh> primitiveMeshCache;
     std::unordered_map<std::string, GdtfGeometryTree> geometryTreeCache;
+    std::optional<gdtf::GdtfModeChannelDocument> focusModeDocument;
     std::unordered_map<std::string, std::vector<GdtfObject>> flatObjectCache;
     std::string fixtureName;
     std::string fixtureManufacturer;
@@ -1217,8 +1219,12 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
                           const std::string& archiveFilename,
                           const std::string& modeName,
                           const char* overrideModel = nullptr,
-                          bool parentIsLens = false)
+                          bool parentIsLens = false, unsigned depth = 0)
 {
+    if (depth >= 128) {
+        outTree.focusGeometryIncomplete = true;
+        return;
+    }
     static const std::unordered_set<std::string> kGeometryNodeTypes = {
         "Geometry", "Axis", "Beam", "MediaServerLayer", "MediaServerCamera",
         "MediaServerMaster", "Display", "GeometryReference", "Laser",
@@ -1244,8 +1250,8 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
     };
 
     Matrix local = MatrixUtils::Identity();
-    if (const char* pos = node->Attribute("Position"))
-        MatrixUtils::ParseMatrix(pos, local);
+    if (const char* pos = node->Attribute("Position"); pos && !MatrixUtils::ParseMatrix(pos, local))
+        outTree.focusGeometryIncomplete = true;
 
     Matrix transform = MatrixUtils::Multiply(parent, local);
 
@@ -1262,11 +1268,18 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
                               primitiveMeshCache,
                               outTree, missingModels, failedModelLoads, parentNodeIndex,
                               archiveFilename, modeName, m ? m : overrideModel,
-                              parentIsLens);
-                if (const char* name = node->Attribute("Name");
-                    name && instanceRoot < outTree.nodes.size())
-                    outTree.nodes[instanceRoot].geometryName = name;
+                              parentIsLens, depth + 1);
+                if (instanceRoot < outTree.nodes.size()) {
+                    auto &root = outTree.nodes[instanceRoot];
+                    root.localTransform = MatrixUtils::Multiply(local, root.localTransform);
+                    if (const char* name = node->Attribute("Name"))
+                        root.geometryName = name;
+                }
+            } else {
+                outTree.focusGeometryIncomplete = true;
             }
+        } else {
+            outTree.focusGeometryIncomplete = true;
         }
         return;
     }
@@ -1285,6 +1298,10 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
     GdtfNode3D node3d;
     node3d.stableName = makeStableNodeName(parsedNodeType, node);
     node3d.geometryName = node->Attribute("Name") ? node->Attribute("Name") : node->Name();
+    node3d.definitionName = node3d.geometryName;
+    const auto *beamType = node->Attribute("BeamType");
+    node3d.directionalBeam = nodeType == "Beam" &&
+        (!beamType || (std::string_view(beamType) != "None" && std::string_view(beamType) != "Glow"));
     node3d.type = parsedNodeType;
     node3d.parentIndex = parentNodeIndex;
     node3d.localTransform = local;
@@ -1427,7 +1444,7 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
                           rawFileMeshCache, dimensionedFileMeshCache,
                           primitiveMeshCache, outTree, missingModels,
                           failedModelLoads, currentNodeIndex, archiveFilename,
-                          modeName, nullptr, isLensGeometry);
+                          modeName, nullptr, isLensGeometry, depth + 1);
         }
     }
 }
@@ -1595,6 +1612,12 @@ static bool BuildGdtfGeometryTreeFromCache(GdtfCacheEntry& entry,
         }
     }
 
+    if (!entry.focusModeDocument)
+        entry.focusModeDocument = gdtf::ReadGdtfModeChannelDocument(entry.fixtureType);
+    const auto &modes = *entry.focusModeDocument;
+    const auto *mode = modeName.empty() && !modes.modes.empty() ? &modes.modes.front()
+                                                               : modes.FindMode(modeName);
+    built.focusRig = viewer3d::BuildFixtureRig(built, mode);
     outTree = built;
     entry.geometryTreeCache[modeKey] = std::move(built);
     return !outTree.nodes.empty();

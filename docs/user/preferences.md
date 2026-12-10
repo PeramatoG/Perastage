@@ -46,6 +46,28 @@ Choose which object types move their containing root group during mouse, Console
 
 **Show anchor references while moving or inserting elements** displays compatible Magnet anchors during movement or insertion. These guides are not scene or export content. Changing movement preferences does not change the project's hierarchy or mark it as edited.
 
+### Focus Points
+
+**Automatic focusing** defaults to **Conventional fixtures only**. This mode
+aims fixtures that have suitable virtual Pan or Tilt and excludes any fixture
+with physical DMX Pan or Tilt. **All compatible fixtures** also evaluates
+physical articulation. **Disabled** restores the authored view while keeping
+the Focus Point assignments.
+
+**Rotate complete fixture model when suitable articulation is unavailable**
+is off by default. It requires a reliable Beam direction and may rotate
+mounting components. It cannot extend a fixture's physical movement limits.
+
+**Focus lines** can be hidden, shown for selected fixtures and points, or
+shown for all visible links. Amber marks a link where the beam is not known
+to reach the target. Lines are viewport guides. Technical symbols keep
+their installation orientation. Object Properties shows aiming status and
+angles under **Focus orientation**.
+
+MVR and PSTG retain the original installation matrices, GDTF and Focus
+references. Perastage computes the pose when displaying the scene. Other
+applications may interpret the same Focus Point differently.
+
 ## Interface
 
 ### Tables

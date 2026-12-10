@@ -39,6 +39,7 @@
 #include "filesystem_path_utils.h"
 #include "fixture_power_project_metadata.h"
 #include "selection_movement_settings.h"
+#include "focus/focus_preferences.h"
 #include "uuidutils.h"
 #include "user_navigation_preferences.h"
 #include <filesystem>
@@ -347,6 +348,12 @@ void ConfigManager::SetValue(const std::string &key, const std::string &value) {
   if (prev == next || key == perastage::tables::kPresentationPreferenceKey ||
       key == kSceneNavigatorTabKey || object_properties_preferences::IsPersonal(key))
     return;
+  if (perastage::focus::IsPersonal(key)) {
+    if (key != perastage::focus::kLines && !suppressRevision)
+      projectSession.InvalidateRenderState();
+    NotifyChange(Change::Preferences);
+    return;
+  }
   NotifyChange(Change::Preferences);
   if (!suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
     projectSession.Touch();
@@ -364,6 +371,12 @@ bool ConfigManager::HasKey(const std::string &key) const {
 void ConfigManager::RemoveKey(const std::string &key) {
   const bool had = preferencesStore.HasKey(key);
   preferencesStore.RemoveKey(key);
+  if (had && perastage::focus::IsPersonal(key)) {
+    if (key != perastage::focus::kLines && !suppressRevision)
+      projectSession.InvalidateRenderState();
+    NotifyChange(Change::Preferences);
+    return;
+  }
   if (had && key != perastage::tables::kPresentationPreferenceKey && key != kSceneNavigatorTabKey &&
       !object_properties_preferences::IsPersonal(key) &&
       !suppressRevision && !ScopedPreferenceDraft::Owns(this, key))
@@ -599,12 +612,15 @@ void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &sel
 namespace {
 void KeepPersonalPresentation(UserPreferencesStore &destination,
                                    const UserPreferencesStore &original) {
-  for (const auto *key : {perastage::tables::kPresentationPreferenceKey, kSceneNavigatorTabKey}) {
+  auto preserve = [&](const char *key) {
     if (const auto value = original.GetValue(key))
       destination.SetValue(key, *value);
     else
       destination.RemoveKey(key);
-  }
+  };
+  preserve(perastage::tables::kPresentationPreferenceKey);
+  preserve(kSceneNavigatorTabKey);
+  for (auto *key : perastage::focus::kPersonalKeys) preserve(key);
 }
 } // namespace
 
@@ -640,6 +656,7 @@ bool ConfigManager::SaveToFile(const std::string &path) const {
   auto projectPreferences = preferencesStore;
   projectPreferences.RemoveKey(perastage::tables::kPresentationPreferenceKey);
   projectPreferences.RemoveKey(kSceneNavigatorTabKey);
+  for (auto *key : perastage::focus::kPersonalKeys) projectPreferences.RemoveKey(key);
   return projectPreferences.SaveToFile(path);
 }
 
@@ -761,6 +778,7 @@ bool ConfigManager::WriteProject(const std::string &path,
         serializationSnapshot.RemoveKey(object_properties_preferences::kPaneLayout);
         serializationSnapshot.RemoveKey(object_properties_preferences::kCollapsed);
         serializationSnapshot.RemoveKey(kSceneNavigatorTabKey);
+        for (auto *key : perastage::focus::kPersonalKeys) serializationSnapshot.RemoveKey(key);
         serializationSnapshot.RemoveKey(perastage::tables::kPresentationPreferenceKey);
         if (auto perspective = serializationSnapshot.GetValue("layout_perspective"))
           serializationSnapshot.SetValue("layout_perspective",
@@ -1100,7 +1118,12 @@ void ConfigManager::Reset() {
   const auto navigatorTab = GetValue(kSceneNavigatorTabKey);
   constexpr auto tableKey = perastage::tables::kPresentationPreferenceKey;
   const auto tablePresentation = GetValue(tableKey);
+  std::array<std::optional<std::string>, perastage::focus::kPersonalKeys.size()> focusPreferences;
+  for (std::size_t i = 0; i < focusPreferences.size(); ++i)
+    focusPreferences[i] = GetValue(perastage::focus::kPersonalKeys[i]);
   preferencesStore.ClearValues();
+  for (std::size_t i = 0; i < focusPreferences.size(); ++i)
+    if (focusPreferences[i]) preferencesStore.SetValue(perastage::focus::kPersonalKeys[i], *focusPreferences[i]);
   if (tablePresentation) preferencesStore.SetValue(tableKey, *tablePresentation);
   if (navigatorTab) preferencesStore.SetValue(kSceneNavigatorTabKey, *navigatorTab);
   if (layoutWorkspace) preferencesStore.SetValue("ui_layout_mode_perspective", *layoutWorkspace);

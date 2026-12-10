@@ -1706,6 +1706,7 @@ void MainWindow::OnPreferencesApplied(wxCommandEvent &event) {
     viewportPanel->Refresh();
   if (viewport2DPanel)
     viewport2DPanel->Refresh();
+  if (event.GetExtraLong()) NotifySceneVisualContentChanged();
 }
 
 void MainWindow::OnNotebookPageChanged(wxBookCtrlEvent &event) {

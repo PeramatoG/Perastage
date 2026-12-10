@@ -1,3 +1,4 @@
+#include "../culling/fixture_pose_bounds.h"
 #include "resource_path_resolution.h"
 #include "performance_metrics.h"
 #include "resource_sync_system.h"
@@ -730,6 +731,7 @@ ResourceSyncResult ResourceSyncSystem::Sync(
     state.loadedGdtfRevisions.clear();
     state.attemptedGdtfRevisions.clear();
     state.loadedGdtfGeometryTrees.clear();
+    state.fixturePoseRadii.clear();
     state.fixtureNodeRegistry.clear();
     state.fixtureAnchorRegistry.clear();
     state.fixtureRegistrySignatureByUuid.clear();
@@ -1030,6 +1032,7 @@ ResourceSyncResult ResourceSyncSystem::Sync(
         if (LoadGdtfGeometryTree(gdtfPath, geometryTree, f.gdtfMode,
                                  &geometryTreeError)) {
           const size_t geometryTreeVersion = HashGeometryTreeVersion(geometryTree);
+          state.fixturePoseRadii[resourceKey] = viewer3d::culling::FixturePoseRadius(geometryTree);
           state.loadedGdtfGeometryTrees[resourceKey] = std::move(geometryTree);
           state.geometryTreeVersionByResolvedGdtfPath[resourceKey] = geometryTreeVersion;
         } else {
@@ -1235,6 +1238,7 @@ bool ResourceSyncSystem::InvalidatePhysicalAsset(
     state.loadedGdtfRevisions.erase(resourceKey);
     state.attemptedGdtfRevisions.erase(resourceKey);
     state.loadedGdtfGeometryTrees.erase(resourceKey);
+    state.fixturePoseRadii.erase(resourceKey);
     state.geometryTreeVersionByResolvedGdtfPath.erase(resourceKey);
     state.failedGdtfReasons.erase(resourceKey);
     state.failedGdtfAttemptCounts.erase(resourceKey);

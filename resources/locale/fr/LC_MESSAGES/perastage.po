@@ -8472,3 +8472,104 @@ msgstr "Impossible d’importer le fichier déposé."
 #: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
 msgid "Drop files to import"
 msgstr "Déposez les fichiers à importer"
+
+#: gui/preferences/focus_points_preferences_page.cpp:16
+msgid "Automatic focusing"
+msgstr "Mise au point automatique"
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+#: gui/scene_focus_properties.cpp:14
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+msgid "Conventional fixtures only"
+msgstr "Projecteurs conventionnels uniquement"
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+msgid "All compatible fixtures"
+msgstr "Tous les projecteurs compatibles"
+
+#: gui/preferences/focus_points_preferences_page.cpp:21
+msgid "Rotate complete fixture model when suitable articulation is unavailable"
+msgstr "Faire pivoter le modèle complet en l’absence d’articulation adaptée"
+
+#: gui/preferences/focus_points_preferences_page.cpp:22
+msgid "Mounting components may also rotate."
+msgstr "Les éléments de montage peuvent aussi pivoter."
+
+#: gui/preferences/focus_points_preferences_page.cpp:23
+msgid "Focus lines"
+msgstr "Lignes de focus"
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Never"
+msgstr "Jamais"
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Selected fixtures and Focus Points"
+msgstr "Projecteurs et points de focus sélectionnés"
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Always"
+msgstr "Toujours"
+
+#: gui/scene_focus_properties.cpp:16
+msgid "Missing Focus Point"
+msgstr "Point de focus manquant"
+
+#: gui/scene_focus_properties.cpp:17
+msgid "Excluded by focusing preferences"
+msgstr "Exclu par les préférences de mise au point"
+
+#: gui/scene_focus_properties.cpp:18
+msgid "Aimed at the Focus Point"
+msgstr "Orienté vers le point de focus"
+
+#: gui/scene_focus_properties.cpp:19
+msgid "Aimed with one axis"
+msgstr "Orienté avec un seul axe"
+
+#: gui/scene_focus_properties.cpp:20
+msgid "Whole-model rotation"
+msgstr "Rotation du modèle complet"
+
+#: gui/scene_focus_properties.cpp:21
+msgid "Target outside movement range"
+msgstr "Cible hors de la plage de mouvement"
+
+#: gui/scene_focus_properties.cpp:22
+msgid "Ambiguous emission geometry"
+msgstr "Géométrie d’émission ambiguë"
+
+#: gui/scene_focus_properties.cpp:23
+msgid "Invalid aiming geometry"
+msgstr "Géométrie de visée non valide"
+
+#: gui/scene_focus_properties.cpp:24
+msgid "No supported articulation"
+msgstr "Aucune articulation compatible"
+
+#: gui/scene_focus_properties.cpp:32
+msgid "Focus orientation"
+msgstr "Orientation du focus"
+
+#: gui/scene_focus_properties.cpp:39
+msgid "Evaluation status"
+msgstr "État de l’évaluation"
+
+#: gui/scene_focus_properties.cpp:40
+msgid "Focus Point UUID"
+msgstr "UUID du point de focus"
+
+#: gui/scene_focus_properties.cpp:41
+msgid "Pan"
+msgstr "Pan"
+
+#: gui/scene_focus_properties.cpp:42
+msgid "Tilt"
+msgstr "Tilt"
+
+#: gui/scene_focus_properties.cpp:43
+msgid "Aiming error"
+msgstr "Erreur de visée"

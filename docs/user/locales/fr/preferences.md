@@ -34,6 +34,27 @@ Choisissez les types d’objets qui déplacent leur groupe racine pendant les tr
 
 **Show anchor references while moving or inserting elements** affiche les ancrages compatibles de Magnet pendant le déplacement ou l’insertion. Ces guides ne font pas partie de la scène ni de l’export. Changer ces préférences ne modifie pas la hiérarchie du projet et ne le marque pas comme modifié.
 
+### Points de focus
+
+La **Mise au point automatique** cible par défaut les **Projecteurs
+conventionnels uniquement**. Elle prend en charge les Pan et Tilt virtuels
+et exclut les axes DMX physiques. **Tous les projecteurs compatibles**
+inclut les axes physiques. **Désactivé** restaure la représentation
+d’origine et conserve les affectations.
+
+La rotation du modèle complet est désactivée par défaut. Elle exige une
+direction de faisceau fiable et peut faire pivoter le support. Les limites
+physiques restent applicables.
+
+Les **Lignes de focus** peuvent être masquées, limitées à la sélection ou
+affichées pour tous les liens visibles. L’ambre indique que le faisceau peut
+ne pas atteindre la cible. Les lignes sont des guides de la vue. Les
+symboles techniques conservent leur orientation de montage. Les propriétés
+de l’objet indiquent le résultat et les angles calculés.
+
+MVR et PSTG conservent les matrices, le GDTF et les références d’origine.
+Les autres applications peuvent interpréter les points de focus différemment.
+
 ## Interface
 
 ### Tableaux
