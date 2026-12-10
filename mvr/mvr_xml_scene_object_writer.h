@@ -18,6 +18,7 @@
 #pragma once
 #include "layer.h"
 #include "fixture_dmx_addresses.h"
+#include "sceneobject.h"
 
 #include "types.h"
 
@@ -118,7 +119,8 @@ struct SceneObjectValues {
   std::vector<GeometryReference> geometries;
   std::string fixtureId;
   int fixtureIdNumeric = 0;
-  bool isFocusPoint = false;
+  SceneObjectKind kind = SceneObjectKind::SceneObject;
+  std::optional<MvrVideoDevice> video;
   std::optional<int> unitNumber;
 };
 

@@ -159,7 +159,7 @@ bool MoveToLayer(MvrScene &scene, const scene_access::Index &access,
     const std::string &layer, const std::function<void()> &beforeChange) {
   if (!layerdomain::FindLayer(scene, layer) ||
       flags.locked.contains({query::OrganizationKind::Layer, layer}) ||
-      access.Validate(std::span(&target, 1), false, false)) return false;
+      access.Validate(std::span(&target, 1), true, false)) return false;
   return EditNode(scene, target, [&](auto &node) {
     if (node.layerUuid == layer) return true;
     beforeChange();

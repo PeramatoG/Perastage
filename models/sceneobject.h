@@ -18,6 +18,7 @@
 #pragma once
 
 #include "mvr_identifier_source.h"
+#include "mvr_video_device.h"
 #include <optional>
 #include "types.h"
 #include "mvr_matrix_source.h"
@@ -40,7 +41,21 @@ struct GeometryInstance {
     Matrix localTransform = Matrix{};
 };
 
-enum class SceneObjectKind { SceneObject, FocusPoint };
+enum class SceneObjectKind { SceneObject, FocusPoint, VideoScreen, Projector };
+
+inline constexpr bool IsVideoDevice(SceneObjectKind kind) {
+    return kind == SceneObjectKind::VideoScreen || kind == SceneObjectKind::Projector;
+}
+
+inline constexpr const char *MvrSceneObjectType(SceneObjectKind kind) {
+    switch (kind) {
+    case SceneObjectKind::SceneObject: return "SceneObject";
+    case SceneObjectKind::FocusPoint: return "FocusPoint";
+    case SceneObjectKind::VideoScreen: return "VideoScreen";
+    case SceneObjectKind::Projector: return "Projector";
+    }
+    return "SceneObject";
+}
 
 // Shares geometric ownership and mutation services without losing MVR node type.
 struct SceneObject {
@@ -61,6 +76,7 @@ struct SceneObject {
     std::string fixtureIdText;
     int fixtureIdNumeric = 0;
     int unitNumber = 0;
+    std::optional<MvrVideoDevice> video;
 
     // Returns the first available model reference for this scene object.
     std::string GetPrimaryModel() const {

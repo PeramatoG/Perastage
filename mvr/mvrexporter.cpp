@@ -1149,12 +1149,13 @@ CollectReferencedArchivePaths(const tinyxml2::XMLDocument &doc) {
         referencedPaths.insert(normalized);
     }
 
-    // Captures standard bindings and the separately owned Truss auxiliary resource.
-    if (std::string(current->Name()) == "GDTFSpec" || std::string(current->Name()) == "AuxGdtf") {
-      const char *gdtfSpecText = current->GetText();
-      if (gdtfSpecText) {
+    const std::string_view tag = current->Name();
+    const auto *type = current->Attribute("type");
+    if (tag == "GDTFSpec" || tag == "AuxGdtf" ||
+        (tag == "Source" && type && std::string_view(type) == "File")) {
+      if (const auto *text = current->GetText()) {
         const std::string normalized =
-            NormalizeArchiveEntryPath(TrimAscii(gdtfSpecText));
+            NormalizeArchiveEntryPath(TrimAscii(text));
         if (!normalized.empty())
           referencedPaths.insert(normalized);
       }
@@ -2110,6 +2111,26 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
   std::vector<PrimitiveGeometryMapEntry> primitiveGeometryMapEntries;
 
   bool sceneObjectExportFailed = false;
+  const auto registerStandardResource = [&](const std::string &owner, const std::string &source,
+          mvr::SourceResourceKind kind) {
+        std::error_code resourceError;
+        auto existing = PathUtils::PathFromUtf8(source);
+        if (existing.is_relative())
+          existing = PathUtils::PathFromUtf8(scene.basePath) / existing;
+        if (!fs::is_regular_file(existing, resourceError))
+          return std::string{};
+        const auto exactSource = PathUtils::PathToUtf8(existing);
+        if (kind == mvr::SourceResourceKind::Gdtf)
+          return registerGdtfResource(owner, exactSource, source, true, false,
+                                      false);
+        if (kind == mvr::SourceResourceKind::Model)
+          return registerModelResource(exactSource, source);
+        return resourceCollection.RegisterResource(
+            exactSource, PathUtils::PathFromUtf8(source).is_absolute()
+                ? "media/" + PathUtils::PathToUtf8(existing.filename()) : source,
+            mvr_export_resources::ResourceKind::ModelDependency);
+      };
+
   auto exportSceneObject = [&](tinyxml2::XMLElement *parent,
                                const SceneObject &obj) -> bool {
     struct CylinderTokenParams {
@@ -2172,7 +2193,9 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
     };
 
     mvr_xml_serialization::SceneObjectValues values;
-    values.isFocusPoint = obj.kind == SceneObjectKind::FocusPoint;
+    values.kind = obj.kind;
+    const bool video = IsVideoDevice(obj.kind);
+    const bool focus = obj.kind == SceneObjectKind::FocusPoint;
     values.object = {obj.uuid, obj.name, obj.classing};
     values.matrix = obj.localTransform;
 
@@ -2247,16 +2270,16 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
           !resolveGeometry(obj.modelFile, MatrixUtils::Identity(), 0);
     }
 
-    if (values.isFocusPoint && unresolvedFocusGeometry) {
+    if ((focus || video) && unresolvedFocusGeometry) {
       AddDiagnostic({MvrExportDiagnosticCode::StandardDataPreservationBlocked,
                      MvrExportDiagnosticSeverity::Error,
                      MvrExportDiagnosticImpact::ExportFailed, true,
-                     "FocusPoint", obj.name, obj.uuid, {},
-                     "FocusPoint geometry could not be packaged; output was blocked."});
+                     MvrSceneObjectType(obj.kind), obj.name, obj.uuid, {},
+                     "Authored geometry could not be packaged."});
       return false;
     }
 
-    if (values.geometries.empty() && !values.isFocusPoint &&
+    if (values.geometries.empty() && !focus && !video &&
         !mvr::SourceOwnsGeometry(scene, obj.uuid)) {
       const auto placeholder =
           resolvePlaceholderCubeGeometry(obj.uuid, "SceneObject");
@@ -2278,6 +2301,30 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       values.fixtureId = id->second.first;
       values.fixtureIdNumeric = id->second.second;
       values.unitNumber = mvr_identifiers::OptionalUnit(obj.identifierSource, obj.unitNumber);
+    }
+    if (video) {
+      values.video = obj.video.value_or(MvrVideoDevice{});
+      values.fixtureId = obj.fixtureIdText;
+      const auto transfer = [&](std::string &source, mvr::SourceResourceKind kind) {
+        auto mapped = registerStandardResource(obj.uuid, source, kind);
+        if (mapped.empty()) {
+          AddDiagnostic({MvrExportDiagnosticCode::ResourceMissing,
+                         MvrExportDiagnosticSeverity::Error,
+                         MvrExportDiagnosticImpact::ExportFailed, true,
+                         MvrSceneObjectType(obj.kind), obj.name, obj.uuid, {},
+                         "Video device resource is unavailable: " + source});
+          sceneObjectExportFailed = true;
+        } else {
+          source = std::move(mapped);
+        }
+      };
+      if (auto &gdtf = values.video->gdtfSpec; gdtf && !gdtf->empty())
+        transfer(*gdtf, mvr::SourceResourceKind::Gdtf);
+      VisitMvrVideoSources(*values.video, [&](auto &source) {
+        if (source.type == MvrVideoSourceType::File)
+          transfer(source.value, mvr::SourceResourceKind::Media);
+      });
+      if (sceneObjectExportFailed) return false;
     }
     mvr_xml_serialization::AppendSceneObject(doc, parent, values);
     return true;
@@ -2419,24 +2466,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
   mvr::WriteCanonicalMatrices(*sceneNode, scene);
   const auto structureProjection = mvr::ProjectSourceStructure(
       doc, scene,
-      [&](const std::string &owner, const std::string &source,
-          mvr::SourceResourceKind kind) {
-        std::error_code resourceError;
-        auto existing = PathUtils::PathFromUtf8(source);
-        if (existing.is_relative())
-          existing = PathUtils::PathFromUtf8(scene.basePath) / existing;
-        if (!fs::is_regular_file(existing, resourceError))
-          return std::string{};
-        const auto exactSource = PathUtils::PathToUtf8(existing);
-        if (kind == mvr::SourceResourceKind::Gdtf)
-          return registerGdtfResource(owner, exactSource, source, true, false,
-                                      false);
-        if (kind == mvr::SourceResourceKind::Model)
-          return registerModelResource(exactSource, source);
-        return resourceCollection.RegisterResource(
-            exactSource, source,
-            mvr_export_resources::ResourceKind::ModelDependency);
-      },
+      registerStandardResource,
       options);
   for (const auto &diagnostic : structureProjection.diagnostics)
     AddDiagnostic(diagnostic);

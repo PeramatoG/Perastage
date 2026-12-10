@@ -99,6 +99,26 @@ weight to one position. Existing manual loads are preserved.</p>
 <p>Layers, Classes and Positions show separate <strong>Visible</strong> and <strong>Editable</strong> controls on real definitions. The Actions menu on each tab also applies changes to the whole dimension or the entire scene. Showing the scene clears the Summary fixture-type filter. Unlocking the scene leaves visibility unchanged. Interactive viewport filters are separate from visibility authored in a Layout.</p>
 <p>Visible and Editable are the first two columns by default in Layers, Classes and Positions. The eye in <strong>Summary – Fixtures</strong> controls fixture-type visibility. Visible locked objects can still be selected and inspected. They have no movement gizmo, and Position Tool shows their coordinates as read-only.</p>
 <p>In Groups, use the eye and padlock beside the selected group’s details. They change the group’s own flags. The details identify any inherited restrictions. Summary rows such as <strong>Unclassified</strong> and <strong>Unassigned</strong> leave the access cells empty.</p>
+<h2 id="focus-points-and-video">Focus Points and Video</h2>
+<p>Open <strong>Focus Points</strong> or <strong>Video</strong> in <strong>Data Views</strong>. Use <strong>Add</strong>, <strong>Add
+screen</strong>, or <strong>Add projector</strong> and place the object in the active viewport.
+The new objects use standard MVR geometry. A new screen has a 2 × 1.125 m
+face and a 50 mm depth. Use <strong>Object Properties</strong> to edit the name, world
+transform, class or layer. Existing ordinary scene objects stay in <strong>Objects</strong>.</p>
+<p>Select one or more fixtures and open <strong>Object Properties → Organization →
+Focus Point</strong> to assign an existing point or choose <strong>None</strong>. The assignment
+is a reference for interchange and leaves fixture positions, rotations and
+DMX values unchanged. The <strong>Focus Points</strong> table shows how many fixtures link
+to each point. <strong>Select linked fixtures</strong> selects its fixtures. Deleting a
+referenced point from that table asks before clearing the links. Protected
+dependent fixtures prevent the deletion.</p>
+<p>Use <strong>Edit video sources</strong> to edit standard source metadata or projector
+projections. Choose a File source to copy a media file into the project&#39;s
+resources. NDI, CITP and capture-device names are stored as metadata. Video
+devices are for planning and file exchange, with no media playback. Complex
+imported devices can be marked <strong>Retained (read only)</strong>. Inspect their source
+record in <strong>Video</strong>. They are kept in MVR and project files, including their
+authored child structure. The Video table does not calculate patch footprints.</p>
 <h2 id="object-properties">Object Properties</h2>
 <p>Open <strong>View → Object Properties</strong> in the 2D or 3D workspace. Select objects
 from a viewport, a Data View or Scene Navigator. The pane starts hidden. You

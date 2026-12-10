@@ -5,6 +5,7 @@
 #include "units/units.h"
 
 namespace gui::sceneproperties {
+inline constexpr int kEditVideoSources = -4;
 using perastage::object_properties::Projection;
 struct DisplayUnits {
   Units::DistanceUnitSystem distance;

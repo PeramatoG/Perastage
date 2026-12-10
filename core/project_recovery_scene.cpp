@@ -78,10 +78,15 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Truss,
     perastageTypeKey, perastageAuxGdtfArchivePath, dmxAddresses, boundGdtfMetadata)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(GeometryInstance, modelFile, instanceKey,
     sourceSymbolUuid, sourceSymdefUuid, localTransform)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SceneObject, kind, uuid, classing, name,
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MvrVideoSource, type, linkedGeometry, value)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MvrVideoProjection, sources, scaling)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MvrVideoDevice, sources, projections, function,
+    gdtfSpec, gdtfMode, castShadow, fixtureIdNumeric, unitNumber, customId,
+    customIdType, addresses)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(SceneObject, kind, uuid, classing, name,
     layer, layerUuid, modelFile, geometries, transform, localTransform,
     matrixSource, hasLocalTransform, parentGroupUuid, identifierSource,
-    fixtureIdText, fixtureIdNumeric, unitNumber)
+    fixtureIdText, fixtureIdNumeric, unitNumber, video)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Support, identifierSource, fixtureIdText,
     fixtureIdNumeric, unitNumber, uuid, classing, name, gdtfSpec, gdtfMode,
     function, chainLength, position, positionName, layer, layerUuid, modelFile,

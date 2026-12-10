@@ -890,6 +890,13 @@ then the per-user recovery folder and its system temporary fallback. Recovery
 success leaves the original destination and unsaved session intact. Failed
 recovery leaves the session open with its dirty state. Genuine storage,
 permission and memory failures can prevent both saves.</p>
+<h3 id="standard-scene-object-subtypes">Standard scene-object subtypes</h3>
+<p>FocusPoint, VideoScreen and Projector share the SceneObject UUID, geometry,
+transforms, group ownership, selection and access boundaries. Video devices
+have typed ordered source and projection records. File sources participate in
+resource packaging and merge remapping. External input names remain metadata.
+The MVR source-structure service remains authoritative for retained video
+subtrees and authored geometry provenance. See the <a href="https://github.com/PeramatoG/Perastage/blob/main/docs/audits/additional-mvr-entities.md">PR8 audit</a>.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

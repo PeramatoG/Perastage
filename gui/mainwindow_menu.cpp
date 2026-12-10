@@ -1518,9 +1518,12 @@ void MainWindow::OnDelete(wxCommandEvent &WXUNUSED(event)) {
   append(fixturePanel, cfg.GetSelectedFixtures(), MvrNodeType::Fixture);
   append(trussPanel, cfg.GetSelectedTrusses(), MvrNodeType::Truss);
   append(supportPanel, cfg.GetSelectedSupports(), MvrNodeType::Support);
-  append(sceneObjPanel, cfg.GetSelectedSceneObjects(), MvrNodeType::SceneObject);
+  for (const auto &uuid : cfg.GetSelectedSceneObjects())
+    removals.push_back({MvrNodeType::SceneObject, uuid});
   if (removals.empty() || !gui::organization::CheckRemovalEditable(*this, cfg, removals))
     return;
+
+  if (DeleteStandardSceneSelection(removals)) return;
 
   const bool hasAnySelection = !cfg.GetSelectedFixtures().empty() ||
                                !cfg.GetSelectedTrusses().empty() ||

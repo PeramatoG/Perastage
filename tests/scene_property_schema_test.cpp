@@ -18,7 +18,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 7> sizes{23, 19, 20, 11, 4, 5, 5};
+  constexpr std::array<std::size_t, 9> sizes{24, 19, 20, 11, 4, 5, 5, 13, 18};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;

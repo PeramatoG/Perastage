@@ -2,6 +2,7 @@
 #pragma once
 
 #include "properties/scene_property_edits.h"
+#include "organization/fixture_focus.h"
 
 #include <functional>
 #include <vector>
@@ -28,7 +29,8 @@ struct Projection {
 };
 
 Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selection,
-                   const scene_access::Index &access, const Footprint &footprint = {});
+                   const scene_access::Index &access, const Footprint &footprint = {},
+                   const organization::FocusLinks *focusLinks = nullptr);
 std::vector<query::PropertyEdit> StepTransform(
     const MvrScene &scene, std::span<const ObjectReference> targets,
     const query::PropertyDescriptor &descriptor, double delta);

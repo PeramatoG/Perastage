@@ -231,7 +231,7 @@ void PrepareObjectIds(Result &result) {
   const auto reserve = [&](const auto &objects) {
     for (const auto &[uuid, object] : objects) {
       if constexpr (requires { object.kind; })
-        if (object.kind == SceneObjectKind::FocusPoint) continue;
+        if (object.kind != SceneObjectKind::SceneObject) continue;
       used.insert(object.fixtureIdNumeric);
     }
   };
@@ -256,7 +256,7 @@ void PrepareObjectIds(Result &result) {
     for (const auto &uuid : SortedKeys(objects)) {
       const auto &object = objects.at(uuid);
       if constexpr (requires { object.kind; })
-        if (object.kind == SceneObjectKind::FocusPoint) continue;
+        if (object.kind != SceneObjectKind::SceneObject) continue;
       std::string text = object.fixtureIdText;
       int numeric = object.fixtureIdNumeric;
       if (!object.identifierSource) {

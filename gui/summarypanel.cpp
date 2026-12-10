@@ -31,6 +31,7 @@
 #include "fixturetablepanel.h"
 #include "trusstablepanel.h"
 #include "supporttablepanel.h"
+#include "scene_entity_table.h"
 #include "sceneobjecttablepanel.h"
 
 #include <algorithm>
@@ -157,6 +158,31 @@ void SummaryPanel::RefreshForActiveSceneTable(const wxWindow *changedTable) {
     ShowSupportSummary();
   else if (active(SceneObjectTablePanel::Instance()))
     ShowSceneObjectSummary();
+  else if (!changedTable) {
+    using perastage::tables::Id;
+    for (const auto id : {Id::FocusPoints, Id::VideoDevices}) {
+      const auto &schema = perastage::tables::GetSchema(id);
+      const auto *panel = dynamic_cast<gui::SceneEntityTable *>(wxWindow::FindWindowByName(schema.key));
+      if (!active(panel)) continue;
+      const auto &scene = visibilityConfigManager->GetScene();
+      std::map<std::string, int> counts;
+      for (const auto &[uuid, object] : scene.sceneObjects) {
+        if (id == Id::FocusPoints && object.kind == SceneObjectKind::FocusPoint)
+          ++counts[object.name];
+        if (id == Id::VideoDevices && IsVideoDevice(object.kind))
+          ++counts[(object.kind == SceneObjectKind::VideoScreen ? _("Video Screen") : _("Projector")).utf8_string()];
+      }
+      if (id == Id::VideoDevices)
+        for (const auto &source : scene.sourceStructures)
+          if (source)
+            for (const auto &node : source->nodes)
+              if (!node.modeled && node.valid && (node.kind == "VideoScreen" || node.kind == "Projector"))
+                ++counts[_("Retained (read only)").utf8_string()];
+      UpdatePaneCaption(wxGetTranslation(wxString::FromUTF8(schema.label)));
+      ShowSummary({counts.begin(), counts.end()});
+      break;
+    }
+  }
 }
 
 void SummaryPanel::ShowFixtureSummary() {
@@ -220,7 +246,7 @@ void SummaryPanel::ShowSceneObjectSummary() {
     std::map<std::string,int> counts;
     const auto& objs = (*visibilityConfigManager).GetScene().sceneObjects;
     for (const auto& [uuid, obj] : objs)
-        counts[obj.name]++;
+        if (obj.kind == SceneObjectKind::SceneObject) counts[obj.name]++;
     std::vector<std::pair<std::string,int>> items(counts.begin(), counts.end());
     ShowSummary(items);
 }

@@ -259,6 +259,14 @@ void RewriteImportedSceneResourceReferences(const MvrScene &target,
     for (auto &geometry : object.geometries)
       RewriteResourceReference(target, imported, geometry.modelFile,
                                rewrittenByOriginal);
+    if (object.video) {
+      if (auto &gdtf = object.video->gdtfSpec; gdtf && !gdtf->empty())
+        RewriteResourceReference(target, imported, *gdtf, rewrittenByOriginal);
+      VisitMvrVideoSources(*object.video, [&](auto &source) {
+        if (source.type == MvrVideoSourceType::File)
+          RewriteResourceReference(target, imported, source.value, rewrittenByOriginal);
+      });
+    }
   }
 
   for (auto &[uuid, definition] : imported.symdefs) {

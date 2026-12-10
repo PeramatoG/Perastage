@@ -43,6 +43,33 @@ Visible and Editable are the first two columns by default in Layers, Classes and
 
 In Groups, use the eye and padlock beside the selected group’s details. They change the group’s own flags. The details identify any inherited restrictions. Summary rows such as **Unclassified** and **Unassigned** leave the access cells empty.
 
+## Focus Points and Video
+
+Open **Focus Points** or **Video** in **Data Views**. Use **Add**, **Add
+screen**, or **Add projector** and place the object in the active viewport.
+The square action buttons show their names on hover. In **Focus Points**,
+click a marker in either viewport to select it. Drag the marker to move it
+with **Drag Move** enabled and the point unlocked. The markers save as
+geometry in the project and travel with exported MVR files. A new screen has a 2 × 1.125 m
+face and a 50 mm depth. Use **Object Properties** to edit the name, world
+transform, class or layer. Existing ordinary scene objects stay in **Objects**.
+
+Select one or more fixtures and open **Object Properties → Organization →
+Focus Point** to assign an existing point or choose **None**. The assignment
+is a reference for interchange and leaves fixture positions, rotations and
+DMX values unchanged. The **Focus Points** table shows how many fixtures link
+to each point. **Select linked fixtures** selects its fixtures. Deleting a
+referenced point from that table asks before clearing the links. Protected
+dependent fixtures prevent the deletion.
+
+Use **Edit video sources** to edit standard source metadata or projector
+projections. Choose a File source to copy a media file into the project's
+resources. NDI, CITP and capture-device names are stored as metadata. Video
+devices are for planning and file exchange, with no media playback. Complex
+imported devices can be marked **Retained (read only)**. Inspect their source
+record in **Video**. They are kept in MVR and project files, including their
+authored child structure. The Video table does not calculate patch footprints.
+
 ## Object Properties
 
 Open **View → Object Properties** in the 2D or 3D workspace. Select objects

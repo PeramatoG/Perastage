@@ -199,13 +199,40 @@ Index::Index(const MvrScene &scene, const Flags &flags,
   }
   for (const auto &source : scene.sourceStructures) {
     if (!source) continue;
+    const auto find = [&](const std::string &uuid) -> const MvrSourceNode * {
+      const auto index = source->nodeIndex.find(uuid);
+      return index == source->nodeIndex.end() ? nullptr : &source->nodes[index->second];
+    };
+    const auto isRetainedVideo = [](const MvrSourceNode &node) {
+      return !node.modeled && node.valid && (node.kind == "VideoScreen" || node.kind == "Projector");
+    };
+    const auto modeledReference = [](const MvrSourceNode &node) -> ObjectReference {
+      if (node.kind == "Fixture") return {ObjectKind::Fixture, node.uuid};
+      if (node.kind == "Truss") return {ObjectKind::Truss, node.uuid};
+      if (node.kind == "Support") return {ObjectKind::Support, node.uuid};
+      if (node.kind == "GroupObject") return {ObjectKind::Group, node.uuid};
+      return {ObjectKind::SceneObject, node.uuid};
+    };
     for (const auto &node : source->nodes) {
-      if (node.modeled) continue;
-      const auto &parent = node.projectedParentUuid.empty()
-                               ? node.parentUuid : node.projectedParentUuid;
-      if (const auto owner = objects_.find({ObjectKind::Group, parent});
-          owner != objects_.end())
-        owner->second.access.retainedDescendants = true;
+      if (!node.modeled) {
+        const auto &parent = node.projectedParentUuid.empty() ? node.parentUuid : node.projectedParentUuid;
+        if (const auto owner = objects_.find({ObjectKind::Group, parent}); owner != objects_.end())
+          owner->second.access.retainedDescendants = true;
+        if (isRetainedVideo(node))
+          if (const auto *authoredOwner = find(node.parentUuid); authoredOwner && authoredOwner->modeled)
+            if (const auto owner = objects_.find(modeledReference(*authoredOwner)); owner != objects_.end())
+              owner->second.access.retainedDescendants = true;
+        continue;
+      }
+      if (auto modeled = objects_.find(modeledReference(node)); modeled != objects_.end()) {
+        std::unordered_set<std::string> seen;
+        for (auto *parent = find(node.parentUuid); parent && seen.insert(parent->uuid).second;
+             parent = find(parent->parentUuid)) {
+          if (!isRetainedVideo(*parent)) continue;
+          modeled->second.access.unresolvedOwnership = true;
+          break;
+        }
+      }
     }
   }
 

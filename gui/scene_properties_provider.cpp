@@ -134,6 +134,26 @@ properties::ReferenceChoice Choices(const MvrScene &scene, const scene_access::F
   return options;
 }
 
+properties::ReferenceChoice FocusChoices(const MvrScene &scene) {
+  std::vector<std::pair<std::string, std::string>> definitions;
+  organization::DefinitionIdentityLabels labels;
+  for (const auto &[uuid, object] : scene.sceneObjects) {
+    if (object.kind != SceneObjectKind::FocusPoint) continue;
+    definitions.emplace_back(object.name, uuid);
+    labels.Add(uuid, object.name);
+  }
+  std::ranges::sort(definitions);
+  properties::ReferenceChoice choice;
+  choice.options.push_back({_("None"), std::string{}});
+  for (const auto &[name, uuid] : definitions) {
+    auto label = name.empty() ? _("Unnamed") : wxString::FromUTF8(name);
+    if (name.empty() || labels.NameIsDuplicate(name) || label == _("None"))
+      label += " [" + wxString::FromUTF8(labels.Disambiguator(uuid)) + "]";
+    choice.options.push_back({label, uuid});
+  }
+  return choice;
+}
+
 wxString OriginInfo(Origin origin) {
   wxString result;
   const auto append = [&](Origin source, const wxString &name) {
@@ -181,6 +201,11 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
   if (single) {
     const auto name = query::ReadProperty(scene, first, "object.name");
     sheet.title = KindLabel(first.kind, focus);
+    if (first.kind == ObjectKind::SceneObject) {
+      const auto kind = scene.sceneObjects.at(first.uuid).kind;
+      if (kind == SceneObjectKind::VideoScreen) sheet.title = _("Video Screen");
+      if (kind == SceneObjectKind::Projector) sheet.title = _("Projector");
+    }
     if (const auto *text = std::get_if<std::string>(&name.value); text && !text->empty())
       sheet.title += " / " + wxString::FromUTF8(*text);
     sections[6].rows.push_back({-2, _("UUID"), wxString::FromUTF8(first.uuid), false,
@@ -274,6 +299,17 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       row.value = row.swatch.value_or(*wxBLACK);
       row.swatch.reset();
     }
+    if (descriptor.id == "fixture.focus.reference") {
+      const auto *uuid = std::get_if<std::string>(&field.value);
+      if (uuid) row.value = wxString::FromUTF8(scene.sceneObjects.at(*uuid).name);
+      if (field.editable) {
+        auto choice = FocusChoices(scene);
+        choice.placeholder = row.hint;
+        if (uuid) choice.selected = *uuid;
+        if (field.availability == Availability::Unassigned) choice.selected = std::string{};
+        row.value = std::move(choice);
+      }
+    }
     if (field.editable && descriptor.referenceKind) {
       auto choices = Choices(scene, flags, *descriptor.referenceKind);
       choices.placeholder = status.empty() ? _("Select assignment") : row.hint;
@@ -310,6 +346,9 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
   general.insert(general.end(), std::make_move_iterator(identifiers.begin()),
                  std::make_move_iterator(identifiers.end()));
   if (fixtureMode) sections[3].rows.insert(sections[3].rows.begin(), std::move(*fixtureMode));
+  if (single && first.kind == ObjectKind::SceneObject && scene.sceneObjects.at(first.uuid).video)
+    sections[3].rows.push_back({kEditVideoSources, _("Edit video sources"),
+        properties::Action{"edit"}, !projection.protectedCount, false, {}, "video.sources.edit"});
   for (auto &section : sections)
     if (!section.rows.empty()) sheet.sections.push_back(std::move(section));
   return sheet;

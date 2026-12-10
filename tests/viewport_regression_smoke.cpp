@@ -27,6 +27,7 @@
 #include "scene_navigator_tabs.h"
 #include "summarypanel.h"
 #include "sceneobjecttablepanel.h"
+#include "scene_entity_table.h"
 #include "supporttablepanel.h"
 #include "tableprinter.h"
 #include "tables/model_columns.h"
@@ -276,6 +277,107 @@ void CheckGroupAccessIcons(ConfigManager &cfg) {
   cfg.GetScene().groupObjects.erase(group.uuid);
   cfg.MarkDirty();
   groups->Reload();
+}
+
+void CheckStandardEntityPlacementCancellation(MainWindow &window, ConfigManager &config) {
+  const auto before = config.GetScene().sceneObjects.size();
+  for (const auto kind : {SceneObjectKind::FocusPoint, SceneObjectKind::VideoScreen,
+                         SceneObjectKind::Projector}) {
+    window.AddStandardSceneObject(kind);
+    Require(config.GetScene().sceneObjects.size() == before + 1,
+            "The supported standard scene object was not staged");
+    Require(std::ranges::any_of(config.GetScene().sceneObjects, [=](const auto &row) {
+      return row.second.kind == kind;
+    }), "The staged object has the wrong MVR subtype");
+    config.CancelScenePreview();
+    Require(config.GetScene().sceneObjects.size() == before,
+            "Cancelling standard scene-object placement left a provisional node");
+  }
+}
+
+void CheckFocusPointViewport(MainWindow &window, ConfigManager &config, bool in2D) {
+  wxCommandEvent view(wxEVT_MENU, in2D ? ID_View_Layout_2D : ID_View_Layout_Default);
+  window.ProcessWindowEvent(view);
+  auto *focus = wxWindow::FindWindowByName("focus_points", &window);
+  auto *video = wxWindow::FindWindowByName("video_devices", &window);
+  auto *book = focus ? dynamic_cast<wxNotebook *>(focus->GetParent()) : nullptr;
+  Require(book && video, "The scene entity tabs are missing");
+  const auto icons = [](wxWindow &page) {
+    std::vector<wxBitmapButton *> buttons;
+    for (auto *child : page.GetChildren())
+      if (auto *button = dynamic_cast<wxBitmapButton *>(child); button && button->GetToolTip())
+        buttons.push_back(button);
+    return buttons;
+  };
+  const auto focusIcons = icons(*focus);
+  const auto videoIcons = icons(*video);
+  Require(focusIcons.size() == 4 && videoIcons.size() == 4, "Expected icon actions on both scene entity tabs");
+  for (const auto &buttons : {focusIcons, videoIcons})
+    for (const auto *button : buttons)
+      Require(button->GetMinSize() == button->FromDIP(wxSize(30, 30)),
+              "Scene entity actions must use the shared square button size");
+  book->SetSelection(book->FindPage(focus));
+  auto *viewer2D = Viewer2DPanel::Instance();
+  auto *viewer3D = Viewer3DPanel::Instance();
+  wxWindow *canvas = in2D ? static_cast<wxWindow *>(viewer2D) : viewer3D;
+  Require(canvas && canvas->IsShownOnScreen(), "The active viewport is unavailable");
+  if (in2D) viewer2D->SetLeftDragSelectionMovementEnabled(true);
+  else viewer3D->SetLeftDragSelectionMovementEnabled(true);
+  const auto paint = [&] {
+    wxTheApp->ProcessPendingEvents();
+    canvas->Refresh();
+    canvas->Update();
+  };
+  const auto mouse = [&](auto type, const wxPoint &point, bool control = false) {
+    wxMouseEvent event(type);
+    event.SetPosition(point);
+    event.m_leftDown = type != wxEVT_LEFT_UP;
+    event.SetControlDown(control);
+    canvas->ProcessWindowEvent(event);
+  };
+  const auto size = canvas->GetClientSize();
+  const wxPoint point(size.x * 2 / 3, size.y * 2 / 3);
+  const auto count = config.GetScene().sceneObjects.size();
+  paint();
+  wxCommandEvent add(wxEVT_BUTTON, focusIcons.front()->GetId());
+  focusIcons.front()->ProcessWindowEvent(add);
+  const auto placed = std::ranges::find_if(config.GetScene().sceneObjects, [](const auto &entry) {
+    return entry.second.kind == SceneObjectKind::FocusPoint;
+  });
+  Require(placed != config.GetScene().sceneObjects.end(), "Add did not start focus-point placement");
+  const auto uuid = placed->first;
+  mouse(wxEVT_LEFT_DOWN, point);
+  mouse(wxEVT_LEFT_UP, point);
+  config.CancelScenePreview();
+  Require(config.GetScene().sceneObjects.size() == count + 1 &&
+              config.GetScene().sceneObjects.contains(uuid), "Focus point placement did not commit");
+  paint();
+
+  config.SetSceneSelection({});
+  mouse(wxEVT_LEFT_DOWN, point);
+  mouse(wxEVT_LEFT_UP, point);
+  Require(config.GetSelectedSceneObjects() == std::vector{uuid},
+          "Clicking the focus marker must select it in the active tab");
+  paint();
+  const auto before = config.GetScene().sceneObjects.at(uuid).transform.o;
+  mouse(wxEVT_LEFT_DOWN, point);
+  // Allow the viewport drag activation delay before releasing at the new point.
+  wxMilliSleep(170);
+  mouse(wxEVT_LEFT_UP, point + wxPoint(30, 20));
+  const auto after = config.GetScene().sceneObjects.at(uuid).transform.o;
+  Require(after != before, "Dragging the focus marker did not change its position");
+
+  config.SetSceneSelection({});
+  paint();
+  mouse(wxEVT_LEFT_DOWN, {3, 3}, true);
+  mouse(wxEVT_MOTION, {size.x - 3, size.y - 3}, true);
+  mouse(wxEVT_LEFT_UP, {size.x - 3, size.y - 3}, true);
+  Require(config.GetSelectedSceneObjects() == std::vector{uuid},
+          "A focus rectangle must select the point and exclude ordinary objects");
+  config.SetSceneSelection({});
+  config.GetScene().sceneObjects.erase(uuid);
+  config.MarkDirty();
+  window.RefreshAfterToolSceneUpdate();
 }
 
 void CheckSceneObjectProperties(MainWindow &window, ConfigManager &config) {
@@ -957,6 +1059,9 @@ public:
         CheckSupportTableAndSummary(cfg);
         CheckOtherSceneTableEdits(cfg);
         CheckSceneObjectProperties(*frame_, cfg);
+        CheckStandardEntityPlacementCancellation(*frame_, cfg);
+        CheckFocusPointViewport(*frame_, cfg, true);
+        CheckFocusPointViewport(*frame_, cfg, false);
         outcome_ = 0; timer_.Stop(); frame_->Destroy(); ExitMainLoop();
         std::cout << "Viewport regression smoke passed" << std::endl; break;
       }

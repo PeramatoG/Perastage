@@ -40,6 +40,13 @@ void VisitResources(MvrScene &scene, Operation visit) {
   };
   visitObjects(scene.supports);
   visitObjects(scene.sceneObjects);
+  for (auto &[id, object] : scene.sceneObjects)
+    if (object.video) {
+      if (auto &gdtf = object.video->gdtfSpec; gdtf && !gdtf->empty()) visit(*gdtf, false);
+      VisitMvrVideoSources(*object.video, [&](auto &source) {
+        if (source.type == MvrVideoSourceType::File) visit(source.value, false);
+      });
+    }
   for (auto &[id, symdef] : scene.symdefs)
     for (auto &geometry : symdef.geometries)
       visit(geometry.file, true);

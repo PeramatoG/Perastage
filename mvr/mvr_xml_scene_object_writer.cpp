@@ -234,22 +234,74 @@ void AppendSupport(tinyxml2::XMLDocument &document,
   parent->InsertEndChild(support);
 }
 
-// Appends one resolved standard MVR SceneObject node in established child
-// order.
+namespace {
+void AppendOptionalText(tinyxml2::XMLDocument &document, tinyxml2::XMLElement *parent,
+                        const char *name, const std::optional<std::string> &value) {
+  if (!value) return;
+  auto *element = document.NewElement(name);
+  element->SetText(value->c_str());
+  parent->InsertEndChild(element);
+}
+
+void AppendVideoSources(tinyxml2::XMLDocument &document, tinyxml2::XMLElement *parent,
+                        const std::vector<MvrVideoSource> &sources) {
+  for (const auto &source : sources) {
+    auto *element = document.NewElement("Source");
+    element->SetAttribute("type", MvrVideoSourceName(source.type));
+    element->SetAttribute("linkedGeometry", source.linkedGeometry.c_str());
+    element->SetText(source.value.c_str());
+    parent->InsertEndChild(element);
+  }
+}
+
+void AppendVideo(tinyxml2::XMLDocument &document, tinyxml2::XMLElement *object,
+                 const SceneObjectValues &values) {
+  const auto &video = *values.video;
+  if (values.kind == SceneObjectKind::VideoScreen) {
+    if (video.sources) {
+      auto *sources = document.NewElement("Sources");
+      AppendVideoSources(document, sources, *video.sources);
+      object->InsertEndChild(sources);
+    }
+    AppendOptionalText(document, object, "Function", video.function);
+  } else {
+    auto *projections = document.NewElement("Projections");
+    for (const auto &projection : video.projections) {
+      auto *element = document.NewElement("Projection");
+      AppendVideoSources(document, element, projection.sources);
+      for (const auto &scaling : projection.scaling) {
+        auto *scale = document.NewElement("ScaleHandeling");
+        if (scaling) scale->SetAttribute("Enum", MvrProjectionScaleName(*scaling));
+        element->InsertEndChild(scale);
+      }
+      projections->InsertEndChild(element);
+    }
+    object->InsertEndChild(projections);
+  }
+  AppendOptionalText(document, object, "GDTFSpec", video.gdtfSpec);
+  AppendOptionalText(document, object, "GDTFMode", video.gdtfMode);
+  if (video.castShadow) AppendText(document, object, "CastShadow", *video.castShadow ? "true" : "false");
+  AppendAddresses(document, object, video.addresses);
+  AppendOptionalText(document, object, "FixtureID", values.fixtureId);
+  for (const auto &[name, value] : {std::pair{"FixtureIDNumeric", video.fixtureIdNumeric},
+      std::pair{"UnitNumber", video.unitNumber}, std::pair{"CustomIdType", video.customIdType},
+      std::pair{"CustomId", video.customId}})
+    if (value) AppendText(document, object, name, std::to_string(*value));
+}
+} // namespace
+
 void AppendSceneObject(tinyxml2::XMLDocument &document,
                        tinyxml2::XMLElement *parent,
                        const SceneObjectValues &values) {
-  tinyxml2::XMLElement *object =
-      CreateObject(document, values.isFocusPoint ? "FocusPoint" : "SceneObject",
-                   values.object);
-  AppendText(document, object, "Matrix",
-             MatrixUtils::FormatMatrix(values.matrix));
+  auto *object = CreateObject(document, MvrSceneObjectType(values.kind), values.object);
+  AppendText(document, object, "Matrix", MatrixUtils::FormatMatrix(values.matrix));
   AppendText(document, object, "Classing", values.object.classing);
   AppendGeometryReferences(document, object, values.geometries,
-                           values.isFocusPoint);
-  if (!values.isFocusPoint) {
+                           values.kind != SceneObjectKind::SceneObject);
+  if (values.video)
+    AppendVideo(document, object, values);
+  else if (values.kind == SceneObjectKind::SceneObject)
     AppendIdentifiers(document, object, values.fixtureId, values.fixtureIdNumeric, values.unitNumber);
-  }
   parent->InsertEndChild(object);
 }
 

@@ -71,6 +71,12 @@ void CheckProperties() {
   assert(!Get(fixtures, "transform.rotation.yaw").editable);
   const auto one = Inspect(scene, std::span(&first, 1), access);
   assert(Get(one, "dmx.footprint").availability == Availability::Unavailable);
+  assert(Get(one, "fixture.focus.reference").availability == Availability::Unassigned);
+  f1.focus = "missing-focus";
+  const auto unresolvedFocus = Inspect(scene, std::span(&first, 1), access);
+  assert(Get(unresolvedFocus, "fixture.focus.reference").availability == Availability::Missing);
+  assert(Get(unresolvedFocus, "fixture.focus.reference").detail == "missing-focus");
+  f1.focus.clear();
   assert(std::get<std::int64_t>(Get(one, "fixture.id").value) == 0);
   assert(std::get<std::int64_t>(Get(one, "dmx.channel").value) == 120);
   assert(Get(one, "object.unit_number").availability == Availability::Missing);
@@ -86,7 +92,7 @@ void CheckProperties() {
   const ObjectReference focusRef{ObjectKind::SceneObject, focus.uuid};
   const auto focusSheet = Inspect(scene, std::span(&focusRef, 1), access);
   for (const auto &field : focusSheet.fields)
-    assert(field.descriptor->id != "resource.model" && !field.descriptor->id.starts_with("fixture."));
+    assert(field.descriptor->id != "object.unit_number" && !field.descriptor->id.starts_with("fixture."));
   const ObjectReference groupRef{ObjectKind::Group, group.uuid};
   const ObjectReference mixed[] = {groupRef, first, supportRef};
   const auto groupSheet = Inspect(scene, mixed, access);
@@ -266,10 +272,44 @@ void CheckScaling() {
     std::cout << "Projection " << count << ": " << elapsed.count() << " us, " << reads << " footprint lookups\n";
   }
 }
+void CheckFocusIndexing() {
+  for (const std::size_t count : {100, 1000, 10000}) {
+    MvrScene scene;
+    const auto layer = layerdomain::EnsureDefaultLayer(scene).uuid;
+    auto &focus = scene.sceneObjects["focus"];
+    focus.uuid = "focus";
+    focus.kind = SceneObjectKind::FocusPoint;
+    focus.layerUuid = layer;
+    auto &video = scene.sceneObjects["video"];
+    video.uuid = "video";
+    video.kind = SceneObjectKind::VideoScreen;
+    video.layerUuid = layer;
+    video.video.emplace();
+    for (std::size_t i = 0; i < count; ++i) {
+      auto id = std::to_string(i);
+      auto &fixture = scene.fixtures[id];
+      fixture.uuid = id;
+      fixture.layerUuid = layer;
+      if (i % 2 == 0) fixture.focus = focus.uuid;
+    }
+    const scene_access::Index access(scene, {});
+    const auto start = std::chrono::steady_clock::now();
+    const auto links = organization::IndexFixtureFocus(scene);
+    const ObjectReference point{ObjectKind::SceneObject, focus.uuid};
+    const auto projection = Inspect(scene, std::span(&point, 1), access, {}, &links);
+    assert(links.size() == 1 && links.at(focus.uuid).size() == count / 2);
+    assert(std::get<std::int64_t>(Get(projection, "focus.link_count").value) ==
+           static_cast<std::int64_t>(count / 2));
+    const auto elapsed =
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start);
+    std::cout << "Focus index " << count << " fixture visits: " << elapsed.count() << " us\n";
+  }
+}
 } // namespace
 
 int main() {
   CheckProperties();
   CheckValueEdits();
   CheckScaling();
+  CheckFocusIndexing();
 }

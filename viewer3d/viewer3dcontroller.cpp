@@ -2079,16 +2079,18 @@ bool Viewer3DController::GetTrussLabelAt(int mouseX, int mouseY, int width,
 // Returns scene Object Label At.
 bool Viewer3DController::GetSceneObjectLabelAt(
     int mouseX, int mouseY, int width, int height, wxString &outLabel,
-    wxPoint &outPos, std::string *outUuid, bool confirmDepth) {
+    wxPoint &outPos, std::string *outUuid, bool confirmDepth,
+    viewport_interaction_scope::SceneObjectScope scope) {
   return m_impl->selectionSystem->GetSceneObjectLabelAt(
-      mouseX, mouseY, width, height, outLabel, outPos, outUuid, confirmDepth);
+      mouseX, mouseY, width, height, outLabel, outPos, outUuid, confirmDepth, scope);
 }
 
 // Returns hover UUID At.
 bool Viewer3DController::GetHoverUuidAt(int mouseX, int mouseY, int width,
                                         int height, HoverPickTarget target,
                                         std::string &outUuid,
-                                        bool confirmDepth) {
+                                        bool confirmDepth,
+                                        viewport_interaction_scope::SceneObjectScope scope) {
   SelectionSystem::HoverPickTarget selectionTarget =
       SelectionSystem::HoverPickTarget::Fixture;
   switch (target) {
@@ -2103,7 +2105,7 @@ bool Viewer3DController::GetHoverUuidAt(int mouseX, int mouseY, int width,
     break;
   }
   return m_impl->selectionSystem->GetHoverUuidAt(
-      mouseX, mouseY, width, height, selectionTarget, outUuid, confirmDepth);
+      mouseX, mouseY, width, height, selectionTarget, outUuid, confirmDepth, scope);
 }
 
 // Returns pick UUID At.
@@ -2137,9 +2139,10 @@ Viewer3DController::GetTrussesInScreenRect(int x1, int y1, int x2, int y2,
 // Returns scene Objects In Screen Rect.
 std::vector<std::string>
 Viewer3DController::GetSceneObjectsInScreenRect(int x1, int y1, int x2, int y2,
-                                                int width, int height) const {
+                                                int width, int height,
+    viewport_interaction_scope::SceneObjectScope scope) const {
   return m_impl->selectionSystem->GetSceneObjectsInScreenRect(x1, y1, x2, y2,
-                                                              width, height);
+                                                              width, height, scope);
 }
 
 // Checks whether interacting.

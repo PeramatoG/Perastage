@@ -53,6 +53,7 @@ add_library(perastage_mvr_read STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_truss_address_preservation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_focus_validation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_scene_node_reader.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/mvr_video_device_reader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_scene_node_reader_neutral.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_scene_node_reader_support.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/primitive_model_resources.cpp

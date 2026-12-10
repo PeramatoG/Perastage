@@ -93,6 +93,8 @@ constexpr Column kFixture[] = {
          90, Sort::Default, Suffix::None, Role::IconText),
     ClassColumn<FixtureField>(),
     GroupColumn<FixtureField>(),
+    WithVisibility(Bind(FixtureField::FocusPoint, "fixture.focus.reference", TableLabel("Focus Point"),
+                        135, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), false),
 };
 static_assert(Complete<FixtureField>(kFixture));
 
@@ -237,6 +239,49 @@ static_assert(Complete<OrganizationField>(kPositions));
 constexpr std::array<std::string_view, 2> kClassesEssential{"class.name", "class.member_count"};
 constexpr std::array<std::string_view, 2> kPositionsEssential{"position.name", "position.member_count"};
 
+constexpr Column EntityColumn(int index, const char *id, const char *label, bool visible = false,
+                              Suffix suffix = Suffix::None) {
+  return WithVisibility(Bind(index, id, label, 115, Sort::Default, suffix,
+                             Role::Text, Edit::ReadOnly), visible);
+}
+constexpr Column kFocusPoints[] = {
+    EntityColumn(0, "object.name", TableLabel("Name"), true),
+    EntityColumn(1, "focus.link_count", TableLabel("Linked fixtures"), true),
+    EntityColumn(2, "layer.reference", TableLabel("Layer"), true),
+    EntityColumn(3, "class.reference", TableLabel("Class")),
+    EntityColumn(4, "group.reference", TableLabel("Parent Group")),
+    EntityColumn(5, "transform.position.x", TableLabel("Pos X"), false, Suffix::Distance),
+    EntityColumn(6, "transform.position.y", TableLabel("Pos Y"), false, Suffix::Distance),
+    EntityColumn(7, "transform.position.z", TableLabel("Pos Z"), false, Suffix::Distance),
+    EntityColumn(8, "transform.rotation.roll", TableLabel("Roll (X)")),
+    EntityColumn(9, "transform.rotation.pitch", TableLabel("Pitch (Y)")),
+    EntityColumn(10, "transform.rotation.yaw", TableLabel("Yaw (Z)")),
+    EntityColumn(11, "resource.model", TableLabel("Model File")),
+    EntityColumn(12, "object.uuid", TableLabel("UUID")),
+};
+constexpr Column kVideoDevices[] = {
+    EntityColumn(0, "object.name", TableLabel("Name"), true),
+    EntityColumn(1, "object.standard_type", TableLabel("Type"), true),
+    EntityColumn(2, "layer.reference", TableLabel("Layer"), true),
+    EntityColumn(3, "class.reference", TableLabel("Class")),
+    EntityColumn(4, "group.reference", TableLabel("Parent Group")),
+    EntityColumn(5, "transform.position.x", TableLabel("Pos X"), false, Suffix::Distance),
+    EntityColumn(6, "transform.position.y", TableLabel("Pos Y"), false, Suffix::Distance),
+    EntityColumn(7, "transform.position.z", TableLabel("Pos Z"), false, Suffix::Distance),
+    EntityColumn(8, "transform.rotation.roll", TableLabel("Roll (X)")),
+    EntityColumn(9, "transform.rotation.pitch", TableLabel("Pitch (Y)")),
+    EntityColumn(10, "transform.rotation.yaw", TableLabel("Yaw (Z)")),
+    EntityColumn(11, "resource.model", TableLabel("Model File")),
+    EntityColumn(12, "object.uuid", TableLabel("UUID")),
+    EntityColumn(13, "video.record_count", TableLabel("Sources / Projections")),
+    EntityColumn(14, "video.gdtf", TableLabel("GDTF")),
+    EntityColumn(15, "video.mode", TableLabel("Mode")),
+    EntityColumn(16, "video.addresses", TableLabel("Addresses (Break / Address)")),
+    EntityColumn(17, "video.edit_status", TableLabel("Status"), true),
+};
+constexpr std::array<std::string_view, 2> kFocusEssential{"object.name", "focus.link_count"};
+constexpr std::array<std::string_view, 3> kVideoEssential{"object.name", "object.standard_type", "video.edit_status"};
+
 constexpr Schema kTables[] = {
     {Id::Fixtures, "fixtures", TableLabel("Fixtures"), Row::Fixture, kFixture, true},
     {Id::Trusses, "trusses", TableLabel("Trusses"), Row::Truss, kTruss, true},
@@ -245,6 +290,8 @@ constexpr Schema kTables[] = {
     {Id::Layers, "layers", TableLabel("Layers"), Row::Layer, kLayer, false},
     {Id::Classes, "classes", TableLabel("Classes"), Row::Class, kClasses, false, kClassesEssential},
     {Id::Positions, "positions", TableLabel("Hang Positions"), Row::Position, kPositions, false, kPositionsEssential},
+    {Id::FocusPoints, "focus_points", TableLabel("Focus Points"), Row::SceneObject, kFocusPoints, false, kFocusEssential},
+    {Id::VideoDevices, "video_devices", TableLabel("Video"), Row::SceneObject, kVideoDevices, false, kVideoEssential},
 };
 } // namespace
 

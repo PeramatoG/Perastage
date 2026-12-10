@@ -24,6 +24,8 @@
 
 #pragma once
 
+#include "viewport_interaction_scope.h"
+
 #include "irendercontext.h"
 #include "iselectioncontext.h"
 #include "ivisibilitycontext.h"
@@ -160,10 +162,14 @@ public:
   bool GetSceneObjectLabelAt(int mouseX, int mouseY, int width, int height,
                              wxString &outLabel, wxPoint &outPos,
                              std::string *outUuid = nullptr,
-                             bool confirmDepth = false);
+                             bool confirmDepth = false,
+                             viewport_interaction_scope::SceneObjectScope scope =
+                                 viewport_interaction_scope::SceneObjectScope::All);
   bool GetHoverUuidAt(int mouseX, int mouseY, int width, int height,
                       HoverPickTarget target, std::string &outUuid,
-                      bool confirmDepth = false);
+                      bool confirmDepth = false,
+                             viewport_interaction_scope::SceneObjectScope scope =
+                                 viewport_interaction_scope::SceneObjectScope::All);
   bool GetPickUuidAt(int mouseX, int mouseY, int width, int height,
                      const std::unordered_set<std::string> &hiddenLayers,
                      std::string &outUuid);
@@ -183,7 +189,9 @@ public:
                                                   int height) const;
   std::vector<std::string> GetSceneObjectsInScreenRect(int x1, int y1, int x2,
                                                        int y2, int width,
-                                                       int height) const;
+                                                       int height,
+      viewport_interaction_scope::SceneObjectScope scope =
+                                 viewport_interaction_scope::SceneObjectScope::All) const;
 
   void SetLayerColor(const std::string &layer, const std::string &hex);
   static std::string

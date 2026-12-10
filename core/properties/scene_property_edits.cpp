@@ -121,7 +121,7 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     if (const auto *project =
             std::get_if<std::reference_wrapper<const scene_access::Index>>(&access)) {
       if (auto rejection = project->get().Validate(
-              std::span(candidate.reference, 1), false, false)) {
+              std::span(candidate.reference, 1), candidate.moved || candidate.rotation.has_value(), false)) {
         const auto first = std::ranges::find_if(edits, [&](const auto &edit) {
           return edit.target == *candidate.reference;
         });

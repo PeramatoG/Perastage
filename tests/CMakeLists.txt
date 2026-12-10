@@ -2112,6 +2112,7 @@ target_link_libraries(mvr_focus_integrity_test PRIVATE
                       perastage_inspection_validation)
 add_test(NAME MvrFocusIntegrity COMMAND mvr_focus_integrity_test)
 set_library_env(MvrFocusIntegrity)
+target_link_libraries(mvr_focus_integrity_test PRIVATE perastage_scene_organization)
 
 set_perastage_test_labels(MvrFocusIntegrity LAYER standard-strict DOMAINS mvr project zip)
 if(Python3_Interpreter_FOUND)

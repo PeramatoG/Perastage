@@ -165,6 +165,9 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/layout_text_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_layout_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_scene_properties.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_standard_scene_entities.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/scene_entity_table.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/video_device_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_properties_provider.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_properties_value_edits.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/document_font_choice.cpp

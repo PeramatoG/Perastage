@@ -23,7 +23,7 @@ constexpr auto fixtureGeometry = std::array{
     transform[3], transform[4], transform[5]};
 constexpr auto fixtureOrganization = std::array{
     "fixture.id"sv, "object.name"sv, "layer.name"sv, "position.name"sv,
-    "class.reference"sv, "group.reference"sv, "fixture.category"sv};
+    "class.reference"sv, "group.reference"sv, "fixture.category"sv, "fixture.focus.reference"sv};
 constexpr auto fixtureTechnical = std::array{
     "fixture.id"sv, "object.name"sv, "fixture.type"sv, "dmx.mode"sv, "dmx.footprint"sv,
     "electrical.power"sv, "physical.weight"sv, "fixture.category"sv};
@@ -84,6 +84,12 @@ constexpr FactoryPreset objects[] = {
     {"geometry", TableLabel("Geometry"), objectGeometry},
     {"organization", TableLabel("Organization"), objectOrganization},
 };
+constexpr auto entityOrganization = std::array{"object.name"sv, "layer.reference"sv,
+                                                 "class.reference"sv, "group.reference"sv};
+constexpr FactoryPreset entities[] = {
+    {"geometry", TableLabel("Geometry"), objectGeometry},
+    {"organization", TableLabel("Organization"), entityOrganization},
+};
 constexpr FactoryPreset layers[] = {
     {"essential", TableLabel("Essential"), layersEssential},
 };
@@ -93,6 +99,7 @@ std::span<const FactoryPreset> CompactPresets(std::string_view key) {
   if (key == "trusses") return trusses;
   if (key == "supports") return supports;
   if (key == "scene_objects") return objects;
+  if (key == "focus_points" || key == "video_devices") return entities;
   if (key == "layers") return layers;
   return {};
 }

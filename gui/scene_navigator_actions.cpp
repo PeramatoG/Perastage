@@ -80,6 +80,11 @@ void AddSceneAccessActions(wxMenu &menu, ConfigManager &config,
 bool CheckRemovalEditable(wxWindow &owner, const ConfigManager &config,
                           std::span<const scene_grouping::SceneTransformTarget> targets) {
   const auto &index = config.GetSceneAccessIndex();
+  if (!scene_node_operations::SurvivingFocusDependents(config.GetScene(), targets).empty()) {
+    wxMessageBox(_("Use Focus Points to delete a point linked to fixtures."), _("Focus Points"),
+                 wxOK | wxICON_INFORMATION, &owner);
+    return false;
+  }
   if (!index.ValidateTransform(targets, false) &&
       !index.ValidateNodes(scene_node_operations::RemovalAffectedTargets(config.GetScene(), targets),
                            false, false))
@@ -149,7 +154,11 @@ void ShowSummary(wxWindow &owner, const wxString &name,
     const auto label = object.name.empty() ? wxString::Format(_("Unnamed [%s]"), id)
                                           : wxString::FromUTF8(object.name);
     const auto row = list->InsertItem(list->GetItemCount(), label);
-    list->SetItem(row, 1, KindLabel(object.kind));
+    auto type = KindLabel(object.kind);
+    if (object.standardType == "FocusPoint") type = _("Focus Point");
+    if (object.standardType == "VideoScreen") type = _("Video Screen");
+    if (object.standardType == "Projector") type = _("Projector");
+    list->SetItem(row, 1, type);
     list->SetItem(row, 2, id);
   }
   list->Thaw();

@@ -62,6 +62,8 @@ class SummaryPanel;
 class RiggingPanel;
 namespace gui::inspection { class InspectorWorkspacePanel; }
 struct LayoutViewPreset;
+enum class SceneObjectKind;
+
 class MainWindowIoController;
 class IGuiConfigServices;
 class MainWindowLayoutController;
@@ -73,6 +75,7 @@ class FixtureSymbolPreparationService;
 enum class Viewer2DView;
 namespace scene_grouping {
 struct ObjectSelection;
+struct SceneTransformTarget;
 } // namespace scene_grouping
 
 // Main application window for GUI components
@@ -125,6 +128,9 @@ public:
                                                bool applied);
   void RefreshAfterToolSceneUpdate();
   void RefreshAfterPublishedSceneUpdate(bool refreshViewport);
+  void AddStandardSceneObject(SceneObjectKind kind);
+  bool DeleteStandardSceneSelection(const std::vector<scene_grouping::SceneTransformTarget> &targets);
+  void ShowSceneObjectProperties();
   void ShowHangPositions();
   void RefreshAfterToolSceneUpdate(
       const scene_grouping::ObjectSelection &selection);
