@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 13:23+0100\n"
+"POT-Creation-Date: 2026-12-10 13:54+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -58,7 +58,7 @@ msgstr "Géométrie"
 
 #: core/tables/table_presets.cpp:67 core/tables/table_presets.cpp:73
 #: core/tables/table_presets.cpp:79 core/tables/table_presets.cpp:85
-#: gui/scene_properties_provider.cpp:164 gui/table_presentation_editor.cpp:35
+#: gui/scene_properties_provider.cpp:173 gui/table_presentation_editor.cpp:35
 msgid "Organization"
 msgstr "Organisation"
 
@@ -79,7 +79,7 @@ msgid "All"
 msgstr "Toutes"
 
 #: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:230
-#: gui/scene_properties_provider.cpp:44
+#: gui/scene_properties_provider.cpp:45
 msgid "Class"
 msgstr "Classe"
 
@@ -115,7 +115,7 @@ msgstr "Type"
 #: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
 #: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
 #: core/tables/table_schema.cpp:203 gui/fixturetablepanel.cpp:760
-#: gui/scene_properties_provider.cpp:40 gui/sceneobjecttablepanel.cpp:414
+#: gui/scene_properties_provider.cpp:41 gui/sceneobjecttablepanel.cpp:414
 #: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
 msgid "Layer"
 msgstr "Calque"
@@ -297,7 +297,7 @@ msgstr "Membres"
 
 #: core/tables/table_schema.cpp:220 core/tables/table_schema.cpp:232
 #: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:145
-#: gui/scene_properties_provider.cpp:177
+#: gui/scene_properties_provider.cpp:186
 msgid "UUID"
 msgstr "UUID"
 
@@ -1494,7 +1494,7 @@ msgstr "Placement"
 #: gui/hang_position_dialog.cpp:163
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
 #: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
-#: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:65
+#: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:66
 #: gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr "La sélection contient des éléments protégés."
@@ -1774,7 +1774,7 @@ msgstr "Erreur"
 
 #: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1094
 #: gui/fixturetablepanel.cpp:1124 gui/fixturetablepanel.cpp:1131
-#: gui/scene_properties_provider.cpp:77 gui/scene_table_properties.cpp:147
+#: gui/scene_properties_provider.cpp:78 gui/scene_table_properties.cpp:147
 #: gui/sceneobjecttablepanel.cpp:566 gui/sceneobjecttablepanel.cpp:573
 #: gui/supporttablepanel.cpp:913 gui/supporttablepanel.cpp:920
 #: gui/trusstablepanel.cpp:733 gui/trusstablepanel.cpp:740
@@ -1990,7 +1990,7 @@ msgstr "Révision sélectionnée"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
 #: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:117
-#: gui/scene_navigator_groups.cpp:31 gui/scene_properties_provider.cpp:26
+#: gui/scene_navigator_groups.cpp:31 gui/scene_properties_provider.cpp:27
 msgid "Fixture"
 msgstr "Appareil"
 
@@ -2467,8 +2467,8 @@ msgid "Unclassified"
 msgstr "Sans classe"
 
 #: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
-#: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:73
-#: gui/scene_properties_provider.cpp:116 gui/scene_properties_provider.cpp:120
+#: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:74
+#: gui/scene_properties_provider.cpp:119 gui/scene_properties_provider.cpp:128
 msgid "Unassigned"
 msgstr "Non attribué"
 
@@ -2533,7 +2533,7 @@ msgstr "Choisissez une position d’accroche"
 msgid "Choose a class"
 msgstr "Choisissez une classe"
 
-#: gui/hang_position_dialog.cpp:230 gui/scene_properties_provider.cpp:48
+#: gui/hang_position_dialog.cpp:230 gui/scene_properties_provider.cpp:49
 msgid "Hang Position"
 msgstr "Position d’accroche"
 
@@ -3337,7 +3337,7 @@ msgstr "Échelle du dessin 1:"
 msgid "Edit View..."
 msgstr "Modifier la vue…"
 
-#: gui/layout_properties_provider.cpp:112 gui/scene_properties_provider.cpp:166
+#: gui/layout_properties_provider.cpp:112 gui/scene_properties_provider.cpp:175
 #: gui/table_presentation_editor.cpp:40
 msgid "Appearance"
 msgstr "Apparence"
@@ -4952,8 +4952,10 @@ msgstr "Vue du mode mise en page"
 msgid "Position Tool"
 msgstr "Outil de position"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:198
-#: gui/mainwindow_scene_properties.cpp:227
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:207
+#: gui/mainwindow_scene_properties.cpp:236
+#: gui/scene_properties_value_edits.cpp:43
+#: gui/scene_properties_value_edits.cpp:85
 msgid "Object Properties"
 msgstr "Propriétés des objets"
 
@@ -6453,7 +6455,7 @@ msgstr "Par univers"
 msgid "Preferences"
 msgstr "Préférences"
 
-#: gui/preferencesdialog.cpp:85 gui/scene_properties_provider.cpp:164
+#: gui/preferencesdialog.cpp:85 gui/scene_properties_provider.cpp:173
 msgid "General"
 msgstr "Général"
 
@@ -6586,12 +6588,12 @@ msgstr ""
 "Une erreur inattendue a interrompu l’enregistrement du projet. Consultez le "
 "journal de diagnostic pour plus de détails."
 
-#: gui/properties_panel.cpp:99 gui/properties_panel.cpp:571
-#: gui/scene_properties_provider.cpp:235
+#: gui/properties_panel.cpp:101 gui/properties_panel.cpp:584
+#: gui/scene_properties_provider.cpp:250
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "Appuyez sur Entrée pour appliquer ou sur Échap pour annuler."
 
-#: gui/properties_panel.cpp:295
+#: gui/properties_panel.cpp:297
 msgid "The property could not be changed."
 msgstr "La propriété n’a pas pu être modifiée."
 
@@ -6848,7 +6850,7 @@ msgstr ""
 "Le poids des supports comprend des valeurs nulles ou manquantes à cette "
 "position."
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:217
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:227
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "Position"
@@ -7023,22 +7025,22 @@ msgid "The selected definition is locked."
 msgstr "La définition sélectionnée est verrouillée."
 
 #: gui/scene_navigator_actions.cpp:118 gui/scene_navigator_groups.cpp:32
-#: gui/scene_properties_provider.cpp:27
+#: gui/scene_properties_provider.cpp:28
 msgid "Truss"
 msgstr "Structure"
 
 #: gui/scene_navigator_actions.cpp:119 gui/scene_navigator_groups.cpp:33
-#: gui/scene_properties_provider.cpp:28
+#: gui/scene_properties_provider.cpp:29
 msgid "Support"
 msgstr "Support"
 
 #: gui/scene_navigator_actions.cpp:120 gui/scene_navigator_groups.cpp:34
-#: gui/scene_properties_provider.cpp:29
+#: gui/scene_properties_provider.cpp:30
 msgid "Object"
 msgstr "Objet"
 
-#: gui/scene_navigator_actions.cpp:121 gui/scene_properties_provider.cpp:30
-#: gui/scene_properties_provider.cpp:52
+#: gui/scene_navigator_actions.cpp:121 gui/scene_properties_provider.cpp:31
+#: gui/scene_properties_provider.cpp:53
 msgid "Group object"
 msgstr "Objet de groupe"
 
@@ -7140,12 +7142,12 @@ msgstr "Dégrouper"
 msgid "Select a group or member"
 msgstr "Sélectionnez un groupe ou un membre"
 
-#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:199
+#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:208
 #, c-format
 msgid "Hidden by %s"
 msgstr "Masqué par %s"
 
-#: gui/scene_navigator_groups.cpp:298 gui/scene_properties_provider.cpp:60
+#: gui/scene_navigator_groups.cpp:298 gui/scene_properties_provider.cpp:61
 #, c-format
 msgid "Locked by %s"
 msgstr "Verrouillé par %s"
@@ -7302,149 +7304,167 @@ msgstr "Modifier le cube"
 msgid "Edit Cylinder"
 msgstr "Modifier le cylindre"
 
-#: gui/scene_properties_provider.cpp:29
+#: gui/scene_properties_provider.cpp:30
 msgid "Focus Point"
 msgstr "Point de visée"
 
-#: gui/scene_properties_provider.cpp:62
+#: gui/scene_properties_provider.cpp:63
 msgid "Placement has not been confirmed."
 msgstr "Le placement doit encore être confirmé."
 
-#: gui/scene_properties_provider.cpp:63
+#: gui/scene_properties_provider.cpp:64
 msgid "Unresolved scene ownership"
 msgstr "Appartenance à la scène non résolue"
 
-#: gui/scene_properties_provider.cpp:64
+#: gui/scene_properties_provider.cpp:65
 msgid "Contains retained MVR elements"
 msgstr "Contient des éléments MVR conservés"
 
-#: gui/scene_properties_provider.cpp:72
+#: gui/scene_properties_provider.cpp:73
 msgid "Mixed values"
 msgstr "Valeurs mixtes"
 
-#: gui/scene_properties_provider.cpp:74
+#: gui/scene_properties_provider.cpp:75
 msgid "Missing value or reference"
 msgstr "Valeur ou référence manquante"
 
-#: gui/scene_properties_provider.cpp:75
+#: gui/scene_properties_provider.cpp:76
 msgid "Legacy label"
 msgstr "Libellé hérité"
 
-#: gui/scene_properties_provider.cpp:76
+#: gui/scene_properties_provider.cpp:77
 msgid "Ambiguous reference"
 msgstr "Référence ambiguë"
 
-#: gui/scene_properties_provider.cpp:78
+#: gui/scene_properties_provider.cpp:79
 msgid "Provider data unavailable"
 msgstr "Données source indisponibles"
 
-#: gui/scene_properties_provider.cpp:119
+#: gui/scene_properties_provider.cpp:123
 msgid "Unnamed"
 msgstr "Sans nom"
 
-#: gui/scene_properties_provider.cpp:122
+#: gui/scene_properties_provider.cpp:131
 #, c-format
 msgid "%s (locked)"
 msgstr "%s (verrouillé)"
 
-#: gui/scene_properties_provider.cpp:137
+#: gui/scene_properties_provider.cpp:146
 msgid "Project metadata"
 msgstr "Métadonnées du projet"
 
-#: gui/scene_properties_provider.cpp:138
+#: gui/scene_properties_provider.cpp:147
 msgid "Computed"
 msgstr "Calculé"
 
-#: gui/scene_properties_provider.cpp:160
+#: gui/scene_properties_provider.cpp:169
 msgid "No objects selected"
 msgstr "Aucun objet sélectionné"
 
-#: gui/scene_properties_provider.cpp:165
+#: gui/scene_properties_provider.cpp:174
 msgid "Transform (World)"
 msgstr "Transformation (scène)"
 
-#: gui/scene_properties_provider.cpp:165
+#: gui/scene_properties_provider.cpp:174
 msgid "DMX and GDTF"
 msgstr "DMX et GDTF"
 
-#: gui/scene_properties_provider.cpp:166
+#: gui/scene_properties_provider.cpp:175
 msgid "Physical and Rigging"
 msgstr "Données physiques et accroche"
 
-#: gui/scene_properties_provider.cpp:167
+#: gui/scene_properties_provider.cpp:176
 msgid "Advanced MVR"
 msgstr "Détails MVR avancés"
 
-#: gui/scene_properties_provider.cpp:180
+#: gui/scene_properties_provider.cpp:189
 #, c-format
 msgid "%zu objects selected"
 msgstr "%zu objets sélectionnés"
 
-#: gui/scene_properties_provider.cpp:192
+#: gui/scene_properties_provider.cpp:201
 #, c-format
 msgid "%zu protected"
 msgstr "%zu protégés"
 
-#: gui/scene_properties_provider.cpp:197
+#: gui/scene_properties_provider.cpp:206
 #, c-format
 msgid "%zu hidden"
 msgstr "%zu masqués"
 
-#: gui/scene_properties_provider.cpp:206
+#: gui/scene_properties_provider.cpp:216
 msgid "Load source"
 msgstr "Source de la charge"
 
-#: gui/scene_properties_provider.cpp:207
+#: gui/scene_properties_provider.cpp:217
 msgid "Capacity source"
 msgstr "Source de la capacité"
 
-#: gui/scene_properties_provider.cpp:208
+#: gui/scene_properties_provider.cpp:218
 msgid "Addresses (Break / Address)"
 msgstr "Adresses (break / adresse)"
 
-#: gui/scene_properties_provider.cpp:209
+#: gui/scene_properties_provider.cpp:219
 msgid "Unit Number"
 msgstr "Numéro d’unité"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:230
 msgid "Rotation"
 msgstr "Rotation"
 
-#: gui/scene_properties_provider.cpp:221
+#: gui/scene_properties_provider.cpp:231
 msgid "Yaw"
 msgstr "Lacet"
 
-#: gui/scene_properties_provider.cpp:221
+#: gui/scene_properties_provider.cpp:231
 msgid "Pitch"
 msgstr "Tangage"
 
-#: gui/scene_properties_provider.cpp:221
+#: gui/scene_properties_provider.cpp:231
 msgid "Roll"
 msgstr "Roulis"
 
-#: gui/scene_properties_provider.cpp:226
+#: gui/scene_properties_provider.cpp:236
+msgid "Identifiers"
+msgstr "Identifiants"
+
+#: gui/scene_properties_provider.cpp:241
 msgid "DMX address"
 msgstr "Adresse DMX"
 
-#: gui/scene_properties_provider.cpp:232
+#: gui/scene_properties_provider.cpp:247
 msgid "Read only"
 msgstr "Lecture seule"
 
-#: gui/scene_properties_provider.cpp:237
+#: gui/scene_properties_provider.cpp:252
 msgid "Use the arrows to step the committed value."
 msgstr "Utilisez les flèches pour ajuster la valeur appliquée."
 
-#: gui/scene_properties_provider.cpp:251
+#: gui/scene_properties_provider.cpp:266
 msgid "Empty text"
 msgstr "Texte vide"
 
-#: gui/scene_properties_provider.cpp:260
+#: gui/scene_properties_provider.cpp:279
 msgid "Select assignment"
 msgstr "Choisir une affectation"
 
-#: gui/scene_properties_provider.cpp:271
+#: gui/scene_properties_provider.cpp:290
 msgid "Select mode"
 msgstr "Sélectionner un mode"
+
+#: gui/scene_properties_value_edits.cpp:41
+#, c-format
+msgid "Apply this change to %zu matching fixture?"
+msgid_plural "Apply this change to all %zu matching fixtures?"
+msgstr[0] "Appliquer cette modification à %zu projecteur correspondant ?"
+msgstr[1] "Appliquer cette modification aux %zu projecteurs correspondants ?"
+
+#: gui/scene_properties_value_edits.cpp:84
+msgid ""
+"Moving to another layer removes this object from its current group. Continue?"
+msgstr ""
+"Déplacer cet objet vers un autre calque le retire de son groupe actuel. "
+"Continuer ?"
 
 #: gui/scene_table_columns.cpp:59
 msgid "Locked"

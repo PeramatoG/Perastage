@@ -731,6 +731,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE perastage_table_presentation)
 add_library(perastage_scene_properties STATIC
     properties/scene_properties.cpp
     properties/object_properties.cpp
+    properties/object_property_values.cpp
     properties/scene_property_edits.cpp
 )
 target_include_directories(perastage_scene_properties PUBLIC

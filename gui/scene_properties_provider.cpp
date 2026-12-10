@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <wx/intl.h>
 #include <wx/numformatter.h>
@@ -108,17 +109,25 @@ properties::ReferenceChoice Choices(const MvrScene &scene, const scene_access::F
   };
   if (kind == OrganizationKind::Class) {
     for (const auto &[uuid, item] : scene.classes) add(uuid, item.name.value_or(""));
+  } else if (kind == OrganizationKind::Layer) {
+    for (const auto &[uuid, layer] : scene.layers) add(uuid, layer.name);
   } else {
     for (const auto &[uuid, name] : scene.positions) add(uuid, name);
   }
   std::ranges::sort(definitions);
   properties::ReferenceChoice options;
-  options.options.push_back({_("Unassigned"), std::string{}});
+  if (kind != OrganizationKind::Layer) options.options.push_back({_("Unassigned"), std::string{}});
+  std::map<wxString, std::size_t> layerLabels;
   for (const auto &[name, uuid] : definitions) {
     const bool locked = flags.locked.contains({kind, uuid});
     auto label = name.empty() ? _("Unnamed") : wxString::FromUTF8(name);
-    if (name.empty() || labels.NameIsDuplicate(name) || label == _("Unassigned"))
+    if (kind == OrganizationKind::Layer) {
+      auto &number = layerLabels[label];
+      ++number;
+      if (labels.NameIsDuplicate(name) || number > 1) label = wxString::Format("%s (%zu)", label, number);
+    } else if (name.empty() || labels.NameIsDuplicate(name) || label == _("Unassigned")) {
       label += " [" + wxString::FromUTF8(labels.Disambiguator(uuid)) + "]";
+    }
     if (locked) label = wxString::Format(_("%s (locked)"), label);
     options.options.push_back({label, locked ? std::nullopt : std::optional(uuid)});
   }
@@ -200,6 +209,7 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
   }
   const auto registry = query::Properties();
   std::optional<properties::Row> fixtureMode;
+  std::vector<properties::Row> identifiers;
   for (const auto &field : projection.fields) {
     const auto &descriptor = *field.descriptor;
     const auto label = [&] {
@@ -220,6 +230,11 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       row.compactGroup = WithUnit(_("Rotation"), Dimension::Angle, units);
       const wxString labels[] = {_("Yaw"), _("Pitch"), _("Roll")};
       row.compactLabel = labels[*rotation];
+    }
+    const bool identifier = descriptor.id == "fixture.id" || descriptor.id == "object.unit_number";
+    if (identifier && single) {
+      row.compactGroup = _("Identifiers");
+      row.compactLabel = label;
     }
     const bool patchAddress = descriptor.id == "dmx.universe" || descriptor.id == "dmx.channel";
     if (patchAddress || descriptor.id == "dmx.footprint") {
@@ -255,6 +270,10 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
     } else if (!row.editable && row.compactGroup.empty()) {
       row.value = row.hint;
     }
+    if (descriptor.type == ValueType::Color && row.editable) {
+      row.value = row.swatch.value_or(*wxBLACK);
+      row.swatch.reset();
+    }
     if (field.editable && descriptor.referenceKind) {
       auto choices = Choices(scene, flags, *descriptor.referenceKind);
       choices.placeholder = status.empty() ? _("Select assignment") : row.hint;
@@ -280,11 +299,16 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
         }
       }
     }
-    if (descriptor.id == "dmx.mode" && single && first.kind == ObjectKind::Fixture)
+    if (identifier && single)
+      identifiers.push_back(std::move(row));
+    else if (descriptor.id == "dmx.mode" && single && first.kind == ObjectKind::Fixture)
       fixtureMode = std::move(row);
     else
       sections[descriptor.id == "object.unit_number" ? 6 : Section(descriptor.category)].rows.push_back(std::move(row));
   }
+  auto &general = sections[0].rows;
+  general.insert(general.end(), std::make_move_iterator(identifiers.begin()),
+                 std::make_move_iterator(identifiers.end()));
   if (fixtureMode) sections[3].rows.insert(sections[3].rows.begin(), std::move(*fixtureMode));
   for (auto &section : sections)
     if (!section.rows.empty()) sheet.sections.push_back(std::move(section));
@@ -311,7 +335,9 @@ std::optional<perastage::query::PropertyValue> ParseEdit(
                                                         Precision(dimension), wxNumberFormatter::Style_None);
     if (wxNumberFormatter::FromString(formatted, &rounded) && display == rounded) return PropertyValue{*canonical};
   }
-  return PropertyValue{dimension == Dimension::Distance ? Units::DistanceDisplayToMillimeters(display, units.distance) : display};
+  if (dimension == Dimension::Distance) display = Units::DistanceDisplayToMillimeters(display, units.distance);
+  if (dimension == Dimension::Mass) display = Units::WeightDisplayToKilograms(display, units.weight);
+  return PropertyValue{display};
 }
 
 perastage::object_properties::Footprint CachedFootprints(const MvrScene &scene) {

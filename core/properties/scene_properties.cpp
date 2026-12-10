@@ -99,7 +99,7 @@ constexpr PropertyDescriptor kProperties[] = {
     Provided({"dmx.addresses", "Addresses (Break / Address)", VT::Text, D::None,
               C::Patch, P::Mvr, A::ReadOnly, S}),
     {"object.unit_number", "Unit Number", VT::Integer, D::None, C::Identity,
-     P::Mvr, A::ReadOnly, sceneRows, true},
+     P::Mvr, A::Specialized, sceneRows, true},
     {"support.chain_length", "Chain Length", VT::Number, D::Distance,
      C::Physical, P::Mvr, A::Specialized, S},
     Provided({"fixture.category", "Category", VT::Text, D::None,

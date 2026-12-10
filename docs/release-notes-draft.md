@@ -38,7 +38,9 @@
   selection. Edit names, positions, individual rotations, Class and Hang
   Position assignments, and a fixture’s DMX address and mode inline. The panel
   identifies mixed values and protected objects and remembers its layout locally.
-  Position and rotation use compact rows with numeric step arrows.
+  Position, rotation, Fixture ID and Unit Number have numeric step arrows.
+  Edit layer assignment, fixture colors, power and weight in the same panel.
+  Changes that affect multiple matching fixtures ask for confirmation.
 - Direct coordinate and patch edits preserve authored transforms when an active
   drag is cancelled.
 

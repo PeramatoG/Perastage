@@ -51,6 +51,8 @@ void SetKeyedControl(wxWindow &control, const Row &row, wxSpinButton *stepper = 
     }
     choice.SetSelection(selected);
     choice.Enable(row.editable);
+  } else if (const auto *color = std::get_if<wxColour>(&row.value)) {
+    static_cast<wxColourPickerCtrl &>(control).SetColour(*color);
   } else {
     auto &input = static_cast<wxTextCtrl &>(control);
     input.ChangeValue(KeyedText(row));
@@ -346,6 +348,7 @@ bool Panel::UpdateKeyedRows(const Sheet &next) {
       if (a.id != b.id || a.key != b.key || a.label != b.label ||
           a.compactGroup != b.compactGroup || a.compactLabel != b.compactLabel ||
           a.stepper != b.stepper || a.swatch.has_value() != b.swatch.has_value() ||
+          std::holds_alternative<wxColour>(a.value) != std::holds_alternative<wxColour>(b.value) ||
           (oldChoice != nullptr) != (newChoice != nullptr) ||
           (oldChoice && newChoice && (oldChoice->options != newChoice->options ||
                                     HasChoicePlaceholder(*oldChoice) != HasChoicePlaceholder(*newChoice))) ||
@@ -411,6 +414,16 @@ void Panel::AddKeyedRow(wxWindow &parent, wxSizer &section, const Row &row) {
     SetKeyedControl(*choice, row);
     add(new wxStaticText(&parent, wxID_ANY, row.label));
     add(choice);
+    return;
+  }
+  if (const auto *color = std::get_if<wxColour>(&row.value)) {
+    auto *picker = new wxColourPickerCtrl(&parent, wxID_ANY, *color);
+    picker->SetName(wxString::FromUTF8(row.key));
+    picker->Bind(wxEVT_COLOURPICKER_CHANGED, [submit](wxColourPickerEvent &event) { submit(event.GetColour()); });
+    keyedControls_.push_back({row.id, picker});
+    SetKeyedControl(*picker, row);
+    add(new wxStaticText(&parent, wxID_ANY, row.label));
+    add(picker);
     return;
   }
   auto *input = new wxTextCtrl(&parent, wxID_ANY, {}, wxDefaultPosition,

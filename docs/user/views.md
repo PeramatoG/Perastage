@@ -61,8 +61,17 @@ its drop-down list when available. Duplicate names include an identifier so you 
 correct definition. For one editable fixture, open **DMX and GDTF** to select a
 mode and edit the universe and channel in one row. The arrows adjust each
 address component independently. Enter 0 in either field to unpatch the primary
-address. Channel count follows the selected mode and is read-only. Appearance
-shows color swatches beside the values. Shaded text fields are read-only.
+address. Channel count follows the selected mode and is read-only. Use the
+arrows beside **Fixture ID** and **Unit Number** to step each identifier
+independently. The **Layer** list moves one selected object to a different
+layer while keeping its world position. Moving a grouped object asks before
+removing it from the group.
+
+Use **Physical and Rigging** to edit fixture power and weight. Weight follows
+the selected mass units. In **Appearance**, pick a type color or a fixture's
+individual MVR color filter. The panel asks before applying power or weight
+to other fixtures of the same type, or type color to fixtures of the same
+type and mode. Shaded text fields are read-only.
 
 Multiple selections show common fields and identify mixed values. Entering a
 new shared value edits the whole selection in one Undo step. Group rows are

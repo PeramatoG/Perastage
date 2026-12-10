@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 13:23+0100\n"
+"POT-Creation-Date: 2026-12-10 13:54+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -52,7 +52,7 @@ msgstr "几何体"
 
 #: core/tables/table_presets.cpp:67 core/tables/table_presets.cpp:73
 #: core/tables/table_presets.cpp:79 core/tables/table_presets.cpp:85
-#: gui/scene_properties_provider.cpp:164 gui/table_presentation_editor.cpp:35
+#: gui/scene_properties_provider.cpp:173 gui/table_presentation_editor.cpp:35
 msgid "Organization"
 msgstr "组织"
 
@@ -73,7 +73,7 @@ msgid "All"
 msgstr "全部"
 
 #: core/tables/table_schema.cpp:35 gui/hang_position_dialog.cpp:230
-#: gui/scene_properties_provider.cpp:44
+#: gui/scene_properties_provider.cpp:45
 msgid "Class"
 msgstr "类别"
 
@@ -109,7 +109,7 @@ msgstr "类型"
 #: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:103
 #: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:179
 #: core/tables/table_schema.cpp:203 gui/fixturetablepanel.cpp:760
-#: gui/scene_properties_provider.cpp:40 gui/sceneobjecttablepanel.cpp:414
+#: gui/scene_properties_provider.cpp:41 gui/sceneobjecttablepanel.cpp:414
 #: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
 msgid "Layer"
 msgstr "图层"
@@ -291,7 +291,7 @@ msgstr "成员"
 
 #: core/tables/table_schema.cpp:220 core/tables/table_schema.cpp:232
 #: gui/gdtf_catalog_details_panel.cpp:44 gui/scene_navigator_actions.cpp:145
-#: gui/scene_properties_provider.cpp:177
+#: gui/scene_properties_provider.cpp:186
 msgid "UUID"
 msgstr "UUID"
 
@@ -1460,7 +1460,7 @@ msgstr "放置："
 #: gui/hang_position_dialog.cpp:163
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
 #: gui/positiontoolpanel.cpp:164 gui/scene_navigator_actions.cpp:87
-#: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:65
+#: gui/scene_navigator_actions.cpp:106 gui/scene_properties_provider.cpp:66
 #: gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr "所选内容包含受保护的场景元素。"
@@ -1734,7 +1734,7 @@ msgstr "错误"
 
 #: gui/fixturetablepanel.cpp:1080 gui/fixturetablepanel.cpp:1094
 #: gui/fixturetablepanel.cpp:1124 gui/fixturetablepanel.cpp:1131
-#: gui/scene_properties_provider.cpp:77 gui/scene_table_properties.cpp:147
+#: gui/scene_properties_provider.cpp:78 gui/scene_table_properties.cpp:147
 #: gui/sceneobjecttablepanel.cpp:566 gui/sceneobjecttablepanel.cpp:573
 #: gui/supporttablepanel.cpp:913 gui/supporttablepanel.cpp:920
 #: gui/trusstablepanel.cpp:733 gui/trusstablepanel.cpp:740
@@ -1946,7 +1946,7 @@ msgstr "所选修订"
 
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:93
 #: gui/patch/dmx_patch_diagnostics.cpp:57 gui/scene_navigator_actions.cpp:117
-#: gui/scene_navigator_groups.cpp:31 gui/scene_properties_provider.cpp:26
+#: gui/scene_navigator_groups.cpp:31 gui/scene_properties_provider.cpp:27
 msgid "Fixture"
 msgstr "灯具"
 
@@ -2387,8 +2387,8 @@ msgid "Unclassified"
 msgstr "未分类"
 
 #: gui/hang_position_dialog.cpp:39 gui/hang_position_dialog.cpp:85
-#: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:73
-#: gui/scene_properties_provider.cpp:116 gui/scene_properties_provider.cpp:120
+#: gui/hang_position_dialog.cpp:217 gui/scene_properties_provider.cpp:74
+#: gui/scene_properties_provider.cpp:119 gui/scene_properties_provider.cpp:128
 msgid "Unassigned"
 msgstr "未分配"
 
@@ -2453,7 +2453,7 @@ msgstr "选择吊挂位置"
 msgid "Choose a class"
 msgstr "选择类别"
 
-#: gui/hang_position_dialog.cpp:230 gui/scene_properties_provider.cpp:48
+#: gui/hang_position_dialog.cpp:230 gui/scene_properties_provider.cpp:49
 msgid "Hang Position"
 msgstr "吊挂位置"
 
@@ -3247,7 +3247,7 @@ msgstr "绘图比例 1:"
 msgid "Edit View..."
 msgstr "编辑视图…"
 
-#: gui/layout_properties_provider.cpp:112 gui/scene_properties_provider.cpp:166
+#: gui/layout_properties_provider.cpp:112 gui/scene_properties_provider.cpp:175
 #: gui/table_presentation_editor.cpp:40
 msgid "Appearance"
 msgstr "外观"
@@ -4834,8 +4834,10 @@ msgstr "布局模式视图"
 msgid "Position Tool"
 msgstr "位置工具"
 
-#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:198
-#: gui/mainwindow_scene_properties.cpp:227
+#: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:207
+#: gui/mainwindow_scene_properties.cpp:236
+#: gui/scene_properties_value_edits.cpp:43
+#: gui/scene_properties_value_edits.cpp:85
 msgid "Object Properties"
 msgstr "对象属性"
 
@@ -6258,7 +6260,7 @@ msgstr "按 DMX 域"
 msgid "Preferences"
 msgstr "首选项"
 
-#: gui/preferencesdialog.cpp:85 gui/scene_properties_provider.cpp:164
+#: gui/preferencesdialog.cpp:85 gui/scene_properties_provider.cpp:173
 msgid "General"
 msgstr "常规"
 
@@ -6381,12 +6383,12 @@ msgid ""
 "details."
 msgstr "保存项目时发生意外错误，操作已中断。请查看诊断日志了解详情。"
 
-#: gui/properties_panel.cpp:99 gui/properties_panel.cpp:571
-#: gui/scene_properties_provider.cpp:235
+#: gui/properties_panel.cpp:101 gui/properties_panel.cpp:584
+#: gui/scene_properties_provider.cpp:250
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "按 Enter 应用，或按 Esc 取消。"
 
-#: gui/properties_panel.cpp:295
+#: gui/properties_panel.cpp:297
 msgid "The property could not be changed."
 msgstr "无法更改此属性。"
 
@@ -6620,7 +6622,7 @@ msgstr "无法解码筛选后的文本。"
 msgid "Support weight includes zero or missing values in this position."
 msgstr "此位置的支撑件重量有零值或缺失值。"
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:217
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:227
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "位置"
@@ -6793,22 +6795,22 @@ msgid "The selected definition is locked."
 msgstr "选中的定义已锁定。"
 
 #: gui/scene_navigator_actions.cpp:118 gui/scene_navigator_groups.cpp:32
-#: gui/scene_properties_provider.cpp:27
+#: gui/scene_properties_provider.cpp:28
 msgid "Truss"
 msgstr "桁架"
 
 #: gui/scene_navigator_actions.cpp:119 gui/scene_navigator_groups.cpp:33
-#: gui/scene_properties_provider.cpp:28
+#: gui/scene_properties_provider.cpp:29
 msgid "Support"
 msgstr "支撑件"
 
 #: gui/scene_navigator_actions.cpp:120 gui/scene_navigator_groups.cpp:34
-#: gui/scene_properties_provider.cpp:29
+#: gui/scene_properties_provider.cpp:30
 msgid "Object"
 msgstr "对象"
 
-#: gui/scene_navigator_actions.cpp:121 gui/scene_properties_provider.cpp:30
-#: gui/scene_properties_provider.cpp:52
+#: gui/scene_navigator_actions.cpp:121 gui/scene_properties_provider.cpp:31
+#: gui/scene_properties_provider.cpp:53
 msgid "Group object"
 msgstr "组对象"
 
@@ -6905,12 +6907,12 @@ msgstr "取消编组"
 msgid "Select a group or member"
 msgstr "选择组或成员"
 
-#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:199
+#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:208
 #, c-format
 msgid "Hidden by %s"
 msgstr "由 %s 隐藏"
 
-#: gui/scene_navigator_groups.cpp:298 gui/scene_properties_provider.cpp:60
+#: gui/scene_navigator_groups.cpp:298 gui/scene_properties_provider.cpp:61
 #, c-format
 msgid "Locked by %s"
 msgstr "由 %s 锁定"
@@ -7067,149 +7069,164 @@ msgstr "编辑立方体"
 msgid "Edit Cylinder"
 msgstr "编辑圆柱体"
 
-#: gui/scene_properties_provider.cpp:29
+#: gui/scene_properties_provider.cpp:30
 msgid "Focus Point"
 msgstr "聚焦点"
 
-#: gui/scene_properties_provider.cpp:62
+#: gui/scene_properties_provider.cpp:63
 msgid "Placement has not been confirmed."
 msgstr "尚未确认放置。"
 
-#: gui/scene_properties_provider.cpp:63
+#: gui/scene_properties_provider.cpp:64
 msgid "Unresolved scene ownership"
 msgstr "场景归属未解析"
 
-#: gui/scene_properties_provider.cpp:64
+#: gui/scene_properties_provider.cpp:65
 msgid "Contains retained MVR elements"
 msgstr "包含保留的 MVR 元素"
 
-#: gui/scene_properties_provider.cpp:72
+#: gui/scene_properties_provider.cpp:73
 msgid "Mixed values"
 msgstr "混合值"
 
-#: gui/scene_properties_provider.cpp:74
+#: gui/scene_properties_provider.cpp:75
 msgid "Missing value or reference"
 msgstr "缺少值或引用"
 
-#: gui/scene_properties_provider.cpp:75
+#: gui/scene_properties_provider.cpp:76
 msgid "Legacy label"
 msgstr "旧版名称"
 
-#: gui/scene_properties_provider.cpp:76
+#: gui/scene_properties_provider.cpp:77
 msgid "Ambiguous reference"
 msgstr "引用不明确"
 
-#: gui/scene_properties_provider.cpp:78
+#: gui/scene_properties_provider.cpp:79
 msgid "Provider data unavailable"
 msgstr "源数据不可用"
 
-#: gui/scene_properties_provider.cpp:119
+#: gui/scene_properties_provider.cpp:123
 msgid "Unnamed"
 msgstr "未命名"
 
-#: gui/scene_properties_provider.cpp:122
+#: gui/scene_properties_provider.cpp:131
 #, c-format
 msgid "%s (locked)"
 msgstr "%s（已锁定）"
 
-#: gui/scene_properties_provider.cpp:137
+#: gui/scene_properties_provider.cpp:146
 msgid "Project metadata"
 msgstr "项目元数据"
 
-#: gui/scene_properties_provider.cpp:138
+#: gui/scene_properties_provider.cpp:147
 msgid "Computed"
 msgstr "计算值"
 
-#: gui/scene_properties_provider.cpp:160
+#: gui/scene_properties_provider.cpp:169
 msgid "No objects selected"
 msgstr "未选择对象"
 
-#: gui/scene_properties_provider.cpp:165
+#: gui/scene_properties_provider.cpp:174
 msgid "Transform (World)"
 msgstr "变换（世界坐标）"
 
-#: gui/scene_properties_provider.cpp:165
+#: gui/scene_properties_provider.cpp:174
 msgid "DMX and GDTF"
 msgstr "DMX 和 GDTF"
 
-#: gui/scene_properties_provider.cpp:166
+#: gui/scene_properties_provider.cpp:175
 msgid "Physical and Rigging"
 msgstr "物理和吊挂"
 
-#: gui/scene_properties_provider.cpp:167
+#: gui/scene_properties_provider.cpp:176
 msgid "Advanced MVR"
 msgstr "高级 MVR"
 
-#: gui/scene_properties_provider.cpp:180
+#: gui/scene_properties_provider.cpp:189
 #, c-format
 msgid "%zu objects selected"
 msgstr "已选中 %zu 个对象"
 
-#: gui/scene_properties_provider.cpp:192
+#: gui/scene_properties_provider.cpp:201
 #, c-format
 msgid "%zu protected"
 msgstr "%zu 个受保护"
 
-#: gui/scene_properties_provider.cpp:197
+#: gui/scene_properties_provider.cpp:206
 #, c-format
 msgid "%zu hidden"
 msgstr "%zu 个隐藏"
 
-#: gui/scene_properties_provider.cpp:206
+#: gui/scene_properties_provider.cpp:216
 msgid "Load source"
 msgstr "载荷来源"
 
-#: gui/scene_properties_provider.cpp:207
+#: gui/scene_properties_provider.cpp:217
 msgid "Capacity source"
 msgstr "承载能力来源"
 
-#: gui/scene_properties_provider.cpp:208
+#: gui/scene_properties_provider.cpp:218
 msgid "Addresses (Break / Address)"
 msgstr "地址（分段 / 地址）"
 
-#: gui/scene_properties_provider.cpp:209
+#: gui/scene_properties_provider.cpp:219
 msgid "Unit Number"
 msgstr "设备编号"
 
-#: gui/scene_properties_provider.cpp:220
+#: gui/scene_properties_provider.cpp:230
 msgid "Rotation"
 msgstr "旋转"
 
-#: gui/scene_properties_provider.cpp:221
+#: gui/scene_properties_provider.cpp:231
 msgid "Yaw"
 msgstr "偏航"
 
-#: gui/scene_properties_provider.cpp:221
+#: gui/scene_properties_provider.cpp:231
 msgid "Pitch"
 msgstr "俯仰"
 
-#: gui/scene_properties_provider.cpp:221
+#: gui/scene_properties_provider.cpp:231
 msgid "Roll"
 msgstr "横滚"
 
-#: gui/scene_properties_provider.cpp:226
+#: gui/scene_properties_provider.cpp:236
+msgid "Identifiers"
+msgstr "标识符"
+
+#: gui/scene_properties_provider.cpp:241
 msgid "DMX address"
 msgstr "DMX 地址"
 
-#: gui/scene_properties_provider.cpp:232
+#: gui/scene_properties_provider.cpp:247
 msgid "Read only"
 msgstr "只读"
 
-#: gui/scene_properties_provider.cpp:237
+#: gui/scene_properties_provider.cpp:252
 msgid "Use the arrows to step the committed value."
 msgstr "使用箭头逐步调整已应用的值。"
 
-#: gui/scene_properties_provider.cpp:251
+#: gui/scene_properties_provider.cpp:266
 msgid "Empty text"
 msgstr "空文本"
 
-#: gui/scene_properties_provider.cpp:260
+#: gui/scene_properties_provider.cpp:279
 msgid "Select assignment"
 msgstr "选择分配项"
 
-#: gui/scene_properties_provider.cpp:271
+#: gui/scene_properties_provider.cpp:290
 msgid "Select mode"
 msgstr "选择模式"
+
+#: gui/scene_properties_value_edits.cpp:41
+#, c-format
+msgid "Apply this change to %zu matching fixture?"
+msgid_plural "Apply this change to all %zu matching fixtures?"
+msgstr[0] "将此更改应用到全部 %zu 个匹配的灯具吗？"
+
+#: gui/scene_properties_value_edits.cpp:84
+msgid ""
+"Moving to another layer removes this object from its current group. Continue?"
+msgstr "将此对象移到其他图层会将其从当前组中移除。是否继续？"
 
 #: gui/scene_table_columns.cpp:59
 msgid "Locked"

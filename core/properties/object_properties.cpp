@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "properties/object_properties.h"
+#include "properties/object_property_values.h"
 #include "properties/support_display_order.h"
 
 #include "fixture_patch_service.h"
@@ -209,7 +210,11 @@ Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selec
       readable &= next.availability == Availability::Value;
       if (mixed && (!valueNeededForEdit || !readable)) break;
     }
-    const bool editable = (valueNeededForEdit && readable) || (unprotected && assignment);
+    const bool singleValue = property.id == "fixture.id" || property.id == "object.unit_number" ||
+        property.id == "layer.reference" ||
+        (result.selection.front().kind == ObjectKind::Fixture && GetFixtureAttribute(property.id));
+    const bool editable = unprotected && (assignment || (single && singleValue) ||
+                                         (valueNeededForEdit && readable));
     result.fields.push_back({&property, mixed ? Availability::Mixed : first.availability,
         mixed ? query::PropertyValue{} : first.value, mixed ? std::string{} : first.detail, editable});
   }

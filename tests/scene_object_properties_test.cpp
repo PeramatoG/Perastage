@@ -1,5 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "layer_identity.h"
+#include "fixture_identifier_values.h"
+#include "properties/object_property_values.h"
 #include "matrixutils.h"
 #include "organization/scene_organization.h"
 #include "properties/object_properties.h"
@@ -155,6 +157,84 @@ void CheckProperties() {
   assert(f1.classing.empty());
 }
 
+void CheckValueEdits() {
+  MvrScene scene;
+  auto &root = layerdomain::EnsureDefaultLayer(scene);
+  const auto rootId = root.uuid;
+  scene.layers["raised"] = Layer{.uuid = "raised", .name = "Raised", .transform = MatrixUtils::Identity()};
+  scene.layers.at("raised").transform.o[2] = 100.0f;
+  for (const auto *id : {"source", "same", "other-mode", "unrelated"}) {
+    auto &fixture = scene.fixtures[id];
+    fixture.uuid = id;
+    fixture.layerUuid = rootId;
+    fixture.transform = MatrixUtils::Identity();
+    fixture.typeName = "Spot";
+    fixture.gdtfMode = "Standard";
+  }
+  auto &source = scene.fixtures.at("source");
+  auto &same = scene.fixtures.at("same");
+  auto &other = scene.fixtures.at("other-mode");
+  auto &unrelated = scene.fixtures.at("unrelated");
+  other.gdtfMode = "Extended";
+  unrelated.typeName = "Wash";
+  source.fixtureId = 24;
+  source.fixtureIdText = "S-24";
+  source.fixtureIdNumeric = 24;
+  source.address = "3.20";
+  same.classing = "protected";
+  scene.classes["protected"].name = "Protected";
+  const ObjectReference ref{ObjectKind::Fixture, source.uuid};
+  scene_access::Index access(scene, {});
+  const auto sheet = Inspect(scene, std::span(&ref, 1), access);
+  assert(Get(sheet, "fixture.id").editable && Get(sheet, "object.unit_number").editable);
+  assert(Get(sheet, "layer.reference").editable && Get(sheet, "electrical.power").editable);
+
+  int writes = 0;
+  const auto snapshot = [&] { ++writes; };
+  assert(EditUnitNumber(scene, access, ref, 0, snapshot));
+  assert(source.identifierSource && source.identifierSource->unitNumberPresent);
+  assert(fixture_identity::Resolve(source).text == "S-24");
+  assert(EditUnitNumber(scene, access, ref, 0, snapshot) && writes == 1);
+  assert(EditUnitNumber(scene, access, ref, 42, snapshot) && source.unitNumber == 42);
+  assert(EditFixtureId(scene, access, ref, 25, snapshot) && source.fixtureId == 25);
+  assert(source.address == "3.20" && source.unitNumber == 42 && writes == 3);
+  assert(fixture_identity::Resolve(source).numeric == 25);
+
+  const auto weights = FixtureAttributeTargets(scene, ref, FixtureAttribute::Weight);
+  const auto colors = FixtureAttributeTargets(scene, ref, FixtureAttribute::TypeColor);
+  const auto filters = FixtureAttributeTargets(scene, ref, FixtureAttribute::ColorFilter);
+  assert(weights.size() == 3 && colors.size() == 2 && filters.size() == 1);
+  scene_access::Flags flags;
+  flags.locked.insert({query::OrganizationKind::Class, "protected"});
+  flags.locked.insert({query::OrganizationKind::Layer, "raised"});
+  scene_access::Index restricted(scene, flags);
+  assert(!ApplyFixtureAttribute(scene, restricted, weights, FixtureAttribute::Weight, 16.25, snapshot));
+  assert(source.weightKg == 0.0f && same.weightKg == 0.0f && writes == 3);
+  assert(!ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Weight, -1.0, snapshot));
+  assert(ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Weight, 16.25, snapshot));
+  assert(source.weightKg == 16.25f && other.weightKg == 16.25f && unrelated.weightKg == 0.0f);
+  assert(ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Weight, 16.25, snapshot) && writes == 4);
+  assert(ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Power, 300.0, snapshot));
+  assert(same.planningPowerOverrideW == 300.0f && !unrelated.planningPowerOverrideW);
+  assert(ApplyFixtureAttribute(scene, access, colors, FixtureAttribute::TypeColor, std::string("#3456AB"), snapshot));
+  assert(same.visualColorHex == "#3456AB" && other.visualColorHex.empty());
+  assert(ApplyFixtureAttribute(scene, access, filters, FixtureAttribute::ColorFilter, std::string("#FFC010"), snapshot));
+  assert(source.mvrFixtureColorHex == "#FFC010" && same.mvrFixtureColorHex.empty());
+
+  assert(!MoveToLayer(scene, restricted, flags, ref, "raised", snapshot));
+  auto &parent = scene.groupObjects["parent"];
+  parent.uuid = "parent";
+  parent.layerUuid = rootId;
+  parent.children.push_back({MvrNodeType::Fixture, source.uuid});
+  source.parentGroupUuid = parent.uuid;
+  source.transform.o[2] = 600.0f;
+  const scene_access::Index grouped(scene, {});
+  assert(MoveToLayer(scene, grouped, {}, ref, "raised", snapshot));
+  assert(source.parentGroupUuid.empty() && parent.children.empty());
+  assert(source.transform.o[2] == 600.0f && source.localTransform.o[2] == 500.0f);
+  assert(source.layerUuid == "raised" && scene.layers.at("raised").childUUIDs == std::vector<std::string>{source.uuid});
+}
+
 void CheckScaling() {
   for (const std::size_t count : {100, 1000, 10000}) {
     MvrScene scene;
@@ -190,5 +270,6 @@ void CheckScaling() {
 
 int main() {
   CheckProperties();
+  CheckValueEdits();
   CheckScaling();
 }

@@ -257,6 +257,7 @@ void TestKeyedSceneControls() {
   std::optional<std::string> target;
   std::int64_t identifier = 9007199254740993LL;
   wxColour swatchColor(34, 86, 190);
+  wxColour editableColor(20, 40, 60);
   auto *panel = new Panel(frame, [&] {
     return Sheet{static_cast<std::size_t>(generation), "Scene", {{"General", {
       {1, "Name", name, true, false, {}, "object.name"},
@@ -268,11 +269,13 @@ void TestKeyedSceneControls() {
       {5, "Color", wxString("#2256BE"), false, false, {}, "color", {}, {}, {}, {}, true, swatchColor},
       {6, "Position", ReferenceChoice{{{"Unassigned", std::string{}}, {"Rail", "rail"}},
                                       std::string{}, "Unassigned"}, true, false, {}, "position.reference"},
+      {7, "Editable color", editableColor, true, false, {}, "editable.color"},
     }, "general"}}};
   }, [&](int id, const Value &value) {
     ++commits;
     if (id == 1) name = std::get<wxString>(value);
     if (id == 3) target = std::get<ReferenceSelection>(value).id;
+    if (id == 7) editableColor = std::get<wxColour>(value);
     return true;
   }, [](const std::string &, bool) {});
   frame->SetClientSize(300, 360);
@@ -327,6 +330,13 @@ void TestKeyedSceneControls() {
   flush();
   auto *next = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName("object.name", panel));
   assert(next && next->GetValue() == "Next object" && commits == 2);
+  auto *picker = dynamic_cast<wxColourPickerCtrl *>(wxWindow::FindWindowByName("editable.color", panel));
+  assert(picker && picker->GetColour() == editableColor);
+  const wxColour nextColor(80, 90, 100);
+  wxColourPickerEvent recolor(picker, picker->GetId(), nextColor);
+  picker->ProcessWindowEvent(recolor);
+  flush();
+  assert(editableColor == nextColor && picker->GetColour() == nextColor);
   frame->Destroy();
   flush();
 }
@@ -392,12 +402,18 @@ void TestCompactTransformControls() {
          arrows("dmx.channel.step") && !arrows("dmx.footprint.step"));
   assert(universe->GetScreenPosition().y == channel->GetScreenPosition().y &&
          universe->GetScreenPosition().y == footprint->GetScreenPosition().y && !footprint->IsEditable());
-  frame->SetClientSize(frame->FromDIP(wxSize(150, 430)));
-  flush();
-  assert(x->GetScreenPosition().y < z->GetScreenPosition().y);
-  frame->SetClientSize(frame->FromDIP(wxSize(310, 400)));
-  flush();
-  assert(x->GetScreenPosition().y == z->GetScreenPosition().y);
+  const auto resizeAndWait = [&](wxSize size, bool sameRow) {
+    frame->SetClientSize(frame->FromDIP(size));
+    for (int attempt = 0; attempt < 100; ++attempt) {
+      flush();
+      if ((x->GetScreenPosition().y == z->GetScreenPosition().y) == sameRow) return true;
+      // GTK can deliver the final allocation after the first event-loop flush.
+      wxMilliSleep(10);
+    }
+    return false;
+  };
+  assert(resizeAndWait(wxSize(150, 430), false));
+  assert(resizeAndWait(wxSize(310, 400), true));
   wxSpinEvent up(wxEVT_SPIN_UP, spinX->GetId());
   spinX->ProcessWindowEvent(up);
   flush();

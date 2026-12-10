@@ -12,6 +12,7 @@
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 #include "scene_properties_provider.h"
+#include "scene_properties_value_edits.h"
 #include "viewport_scene_editing.h"
 
 #include <algorithm>
@@ -156,6 +157,14 @@ void MainWindow::CreateObjectProperties() {
       }
     }
     if (!field->editable) return false;
+    if (targets.size() == 1) {
+      const auto revision = config.GetRenderRevision();
+      if (const auto result = gui::sceneproperties::EditObjectValue(
+              *this, config, targets.front(), *field, value, state->stamp->units, isCurrent)) {
+        if (*result && config.GetRenderRevision() != revision) RefreshAfterPublishedSceneUpdate(true);
+        return *result;
+      }
+    }
     if (const auto *reference = std::get_if<gui::properties::ReferenceSelection>(&value)) {
       if (!descriptor->referenceKind || (descriptor->id != "class.reference" && descriptor->id != "position.reference")) return false;
       config.CancelScenePreview();
