@@ -126,6 +126,7 @@ using json = nlohmann::json;
 #include "ridertextdialog.h"
 #include "riggingpanel.h"
 #include "sceneobjecttablepanel.h"
+#include "scene_entity_table.h"
 #include "selection_movement_settings.h"
 #include "selectfixturetypedialog.h"
 #include "selectnamedialog.h"
@@ -1708,6 +1709,9 @@ void MainWindow::OnPreferencesApplied(wxCommandEvent &event) {
 }
 
 void MainWindow::OnNotebookPageChanged(wxBookCtrlEvent &event) {
+  if (const auto index = event.GetSelection(); notebook && index >= 0)
+    if (auto *entities = dynamic_cast<gui::SceneEntityTable *>(notebook->GetPage(index)))
+      entities->RefreshOnActivate();
   RefreshSummary();
   event.Skip();
 }

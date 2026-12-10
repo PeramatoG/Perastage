@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.68\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 14:47+0100\n"
+"POT-Creation-Date: 2026-12-10 14:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -114,7 +114,7 @@ msgstr ""
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
 #: gui/scene_navigator_actions.cpp:149 gui/summarypanel.cpp:308
-#: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:41
+#: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:44
 #: mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr ""
@@ -265,7 +265,7 @@ msgid "Support ID"
 msgstr ""
 
 #: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:688
-#: gui/supporttablepanel.cpp:699 gui/video_device_dialog.cpp:112
+#: gui/supporttablepanel.cpp:699 gui/video_device_dialog.cpp:154
 msgid "Function"
 msgstr ""
 
@@ -298,7 +298,7 @@ msgid "Visible"
 msgstr ""
 
 #: core/tables/table_schema.cpp:203 core/tables/table_schema.cpp:216
-#: core/tables/table_schema.cpp:228 gui/scene_entity_table.cpp:166
+#: core/tables/table_schema.cpp:228 gui/scene_entity_table.cpp:167
 #: gui/scene_navigator_groups.cpp:55 gui/scene_navigator_groups.cpp:284
 #: gui/scene_table_columns.cpp:58
 msgid "Editable"
@@ -358,7 +358,7 @@ msgid "Trusses"
 msgstr ""
 
 #: core/tables/table_schema.cpp:288 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:232 tests/viewport_regression_smoke.cpp:442
+#: gui/summarypanel.cpp:232 tests/viewport_regression_smoke.cpp:458
 msgid "Supports"
 msgstr ""
 
@@ -379,12 +379,12 @@ msgstr ""
 msgid "Hang Positions"
 msgstr ""
 
-#: core/tables/table_schema.cpp:293 gui/scene_entity_table.cpp:280
+#: core/tables/table_schema.cpp:293 gui/scene_entity_table.cpp:281
 #: gui/scene_navigator_actions.cpp:84
 msgid "Focus Points"
 msgstr ""
 
-#: core/tables/table_schema.cpp:294 gui/video_device_dialog.cpp:248
+#: core/tables/table_schema.cpp:294 gui/video_device_dialog.cpp:296
 msgid "Video"
 msgstr ""
 
@@ -765,14 +765,14 @@ msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:119
 #: gui/scene_entity_table.cpp:83 gui/scene_navigator_definitions.cpp:57
-#: gui/video_device_dialog.cpp:120
+#: gui/video_device_dialog.cpp:162
 msgid "Add"
 msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:120
 #: gui/layoutviewerpanel.cpp:1284 gui/scene_entity_table.cpp:96
-#: gui/scene_entity_table.cpp:273 gui/scene_navigator_definitions.cpp:57
-#: gui/table_presentation_editor.cpp:156 gui/video_device_dialog.cpp:129
+#: gui/scene_entity_table.cpp:274 gui/scene_navigator_definitions.cpp:57
+#: gui/table_presentation_editor.cpp:156 gui/video_device_dialog.cpp:171
 #: gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr ""
@@ -1414,7 +1414,7 @@ msgstr ""
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
 #: gui/hang_position_dialog.cpp:163
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
-#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:273
+#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:274
 #: gui/scene_navigator_actions.cpp:92 gui/scene_navigator_actions.cpp:111
 #: gui/scene_properties_provider.cpp:66 gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
@@ -1898,7 +1898,7 @@ msgid "GDTF Version"
 msgstr ""
 
 #: gui/gdtf_catalog_details_panel.cpp:24 gui/gdtfsearchdialog.cpp:97
-#: gui/ridertextdialog.cpp:98 gui/video_device_dialog.cpp:43
+#: gui/ridertextdialog.cpp:98 gui/video_device_dialog.cpp:46
 msgid "Source"
 msgstr ""
 
@@ -3612,69 +3612,69 @@ msgstr ""
 msgid "Unsupported file"
 msgstr ""
 
-#: gui/mainwindow.cpp:693
+#: gui/mainwindow.cpp:694
 #, c-format
 msgid "Do you want to save changes before %s?"
 msgstr ""
 
-#: gui/mainwindow.cpp:771
+#: gui/mainwindow.cpp:772
 #, c-format
 msgid "Please wait until the startup project loading finishes before %s."
 msgstr ""
 
-#: gui/mainwindow.cpp:773
+#: gui/mainwindow.cpp:774
 msgid "Perastage is still loading"
 msgstr ""
 
-#: gui/mainwindow.cpp:808
+#: gui/mainwindow.cpp:809
 msgid "Project loading"
 msgstr ""
 
-#: gui/mainwindow.cpp:835 gui/mainwindow.cpp:1059
+#: gui/mainwindow.cpp:836 gui/mainwindow.cpp:1060
 msgid "Loading project file..."
 msgstr ""
 
-#: gui/mainwindow.cpp:893
+#: gui/mainwindow.cpp:894
 msgid "Building scene..."
 msgstr ""
 
-#: gui/mainwindow.cpp:901
+#: gui/mainwindow.cpp:902
 msgid "Applying saved layout..."
 msgstr ""
 
-#: gui/mainwindow.cpp:929
+#: gui/mainwindow.cpp:930
 msgid "Reloading fixture/truss/support tables..."
 msgstr ""
 
-#: gui/mainwindow.cpp:955
+#: gui/mainwindow.cpp:956
 msgid "Updating 3D viewport..."
 msgstr ""
 
-#: gui/mainwindow.cpp:969
+#: gui/mainwindow.cpp:970
 msgid "Updating 2D viewport..."
 msgstr ""
 
-#: gui/mainwindow.cpp:987 gui/mainwindow.cpp:1672
+#: gui/mainwindow.cpp:988 gui/mainwindow.cpp:1673
 msgid "Refreshing panels..."
 msgstr ""
 
-#: gui/mainwindow.cpp:989
+#: gui/mainwindow.cpp:990
 msgid "Refreshing rigging..."
 msgstr ""
 
-#: gui/mainwindow.cpp:997
+#: gui/mainwindow.cpp:998
 msgid "Updating window title..."
 msgstr ""
 
-#: gui/mainwindow.cpp:1013
+#: gui/mainwindow.cpp:1014
 msgid "Finalizing project load..."
 msgstr ""
 
-#: gui/mainwindow.cpp:1017
+#: gui/mainwindow.cpp:1018
 msgid "Recovery project opened. Use Save As to create a normal project."
 msgstr ""
 
-#: gui/mainwindow.cpp:1630
+#: gui/mainwindow.cpp:1631
 msgid "Loading tables..."
 msgstr ""
 
@@ -4285,7 +4285,7 @@ msgstr ""
 msgid "Paste copied scene elements"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:218 gui/video_device_dialog.cpp:128
+#: gui/mainwindow_menu.cpp:218 gui/video_device_dialog.cpp:170
 msgid "Edit"
 msgstr ""
 
@@ -4944,13 +4944,13 @@ msgid "The paste destination includes protected scene elements."
 msgstr ""
 
 #: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:37
-#: gui/scene_entity_table.cpp:186 gui/scene_navigator_actions.cpp:159
+#: gui/scene_entity_table.cpp:187 gui/scene_navigator_actions.cpp:159
 #: gui/scene_properties_provider.cpp:206 gui/summarypanel.cpp:173
 msgid "Video Screen"
 msgstr ""
 
 #: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:38
-#: gui/scene_entity_table.cpp:186 gui/scene_navigator_actions.cpp:160
+#: gui/scene_entity_table.cpp:187 gui/scene_navigator_actions.cpp:160
 #: gui/scene_properties_provider.cpp:207 gui/summarypanel.cpp:173
 msgid "Projector"
 msgstr ""
@@ -6557,25 +6557,25 @@ msgstr ""
 msgid "Inspect"
 msgstr ""
 
-#: gui/scene_entity_table.cpp:166 gui/scene_table_columns.cpp:59
+#: gui/scene_entity_table.cpp:167 gui/scene_table_columns.cpp:59
 msgid "Locked"
 msgstr ""
 
-#: gui/scene_entity_table.cpp:187 gui/summarypanel.cpp:180
+#: gui/scene_entity_table.cpp:188 gui/summarypanel.cpp:180
 msgid "Retained (read only)"
 msgstr ""
 
-#: gui/scene_entity_table.cpp:233
+#: gui/scene_entity_table.cpp:234
 msgid "Retained video device"
 msgstr ""
 
-#: gui/scene_entity_table.cpp:236
+#: gui/scene_entity_table.cpp:237
 msgid ""
 "Source hierarchy or auxiliary fields are retained. Geometry is unavailable "
 "in the viewport."
 msgstr ""
 
-#: gui/scene_entity_table.cpp:278
+#: gui/scene_entity_table.cpp:279
 #, c-format
 msgid "Delete the focus selection and clear %zu fixture reference?"
 msgid_plural "Delete the focus selection and clear %zu fixture references?"
@@ -7174,7 +7174,7 @@ msgstr ""
 msgid "Loading Perastage..."
 msgstr ""
 
-#: gui/summarypanel.cpp:241 tests/viewport_regression_smoke.cpp:464
+#: gui/summarypanel.cpp:241 tests/viewport_regression_smoke.cpp:480
 msgid "Unspecified support function"
 msgstr ""
 
@@ -7437,52 +7437,59 @@ msgstr ""
 msgid "Offline Help files are missing. Use Online Documentation."
 msgstr ""
 
-#: gui/video_device_dialog.cpp:29 gui/video_device_dialog.cpp:66
+#: gui/video_device_dialog.cpp:32 gui/video_device_dialog.cpp:69
+#: gui/video_device_dialog.cpp:268
 msgid "Video source"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:36
+#: gui/video_device_dialog.cpp:39
 msgid "Browse..."
 msgstr ""
 
-#: gui/video_device_dialog.cpp:42
+#: gui/video_device_dialog.cpp:45
 msgid "Linked geometry"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:56
+#: gui/video_device_dialog.cpp:59
 msgid "Choose a media file"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:66
+#: gui/video_device_dialog.cpp:69
 msgid "Enter the linked geometry and a source or choose a media file."
 msgstr ""
 
-#: gui/video_device_dialog.cpp:79
+#: gui/video_device_dialog.cpp:121
 msgid "Video device sources"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:88
+#: gui/video_device_dialog.cpp:130
 msgid "Add projection"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:92
+#: gui/video_device_dialog.cpp:134
 msgid "Remove projection"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:100
+#: gui/video_device_dialog.cpp:142
 msgid "No scaling override"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:102
+#: gui/video_device_dialog.cpp:144
 msgid "Multiple scaling records (read only)"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:165
+#: gui/video_device_dialog.cpp:207
 #, c-format
 msgid "Projection %zu"
 msgstr ""
 
-#: gui/video_device_dialog.cpp:248
+#: gui/video_device_dialog.cpp:267
+msgid ""
+"The linked geometry must identify a unique compatible Display or rectangular "
+"Beam in the assigned GDTF."
+msgstr ""
+
+#: gui/video_device_dialog.cpp:296
 msgid "The media file could not be copied into the project."
 msgstr ""
 

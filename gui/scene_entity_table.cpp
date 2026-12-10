@@ -121,10 +121,11 @@ bool SceneEntityTable::IsActivePage() const {
 
 void SceneEntityTable::QueueRefresh(bool rebuild) {
   reloadPending_ |= rebuild;
-  if (refreshPending_) return;
+  if (!IsActivePage() || refreshPending_) return;
   refreshPending_ = true;
   CallAfter([this] {
     refreshPending_ = false;
+    if (!IsActivePage()) return;
     if (std::exchange(reloadPending_, false)) Reload();
     else SyncSelection();
   });

@@ -15,7 +15,7 @@ public:
   SceneEntityTable(wxWindow &parent, IGuiConfigServices &services, perastage::tables::Id id);
   ~SceneEntityTable() override;
   bool IsActivePage() const;
-  perastage::tables::Id TableId() const { return id_; }
+  void RefreshOnActivate() { QueueRefresh(false); }
 
 private:
   void QueueRefresh(bool rebuild);

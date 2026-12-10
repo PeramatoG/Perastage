@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 14:47+0100\n"
+"POT-Creation-Date: 2026-12-10 14:53+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -108,7 +108,7 @@ msgstr "名称"
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
 #: gui/scene_navigator_actions.cpp:149 gui/summarypanel.cpp:308
-#: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:41
+#: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:44
 #: mvr/mvrimporter.cpp:316
 msgid "Type"
 msgstr "类型"
@@ -259,7 +259,7 @@ msgid "Support ID"
 msgstr "支撑件 ID"
 
 #: core/tables/table_schema.cpp:147 gui/supporttablepanel.cpp:688
-#: gui/supporttablepanel.cpp:699 gui/video_device_dialog.cpp:112
+#: gui/supporttablepanel.cpp:699 gui/video_device_dialog.cpp:154
 msgid "Function"
 msgstr "功能"
 
@@ -292,7 +292,7 @@ msgid "Visible"
 msgstr "可见"
 
 #: core/tables/table_schema.cpp:203 core/tables/table_schema.cpp:216
-#: core/tables/table_schema.cpp:228 gui/scene_entity_table.cpp:166
+#: core/tables/table_schema.cpp:228 gui/scene_entity_table.cpp:167
 #: gui/scene_navigator_groups.cpp:55 gui/scene_navigator_groups.cpp:284
 #: gui/scene_table_columns.cpp:58
 msgid "Editable"
@@ -352,7 +352,7 @@ msgid "Trusses"
 msgstr "桁架"
 
 #: core/tables/table_schema.cpp:288 gui/riggingpanel.cpp:196
-#: gui/summarypanel.cpp:232 tests/viewport_regression_smoke.cpp:442
+#: gui/summarypanel.cpp:232 tests/viewport_regression_smoke.cpp:458
 msgid "Supports"
 msgstr "支撑件"
 
@@ -373,12 +373,12 @@ msgstr "类别"
 msgid "Hang Positions"
 msgstr "吊挂位置"
 
-#: core/tables/table_schema.cpp:293 gui/scene_entity_table.cpp:280
+#: core/tables/table_schema.cpp:293 gui/scene_entity_table.cpp:281
 #: gui/scene_navigator_actions.cpp:84
 msgid "Focus Points"
 msgstr "焦点"
 
-#: core/tables/table_schema.cpp:294 gui/video_device_dialog.cpp:248
+#: core/tables/table_schema.cpp:294 gui/video_device_dialog.cpp:296
 msgid "Video"
 msgstr "视频"
 
@@ -805,14 +805,14 @@ msgstr "无法复制字典。"
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:119
 #: gui/scene_entity_table.cpp:83 gui/scene_navigator_definitions.cpp:57
-#: gui/video_device_dialog.cpp:120
+#: gui/video_device_dialog.cpp:162
 msgid "Add"
 msgstr "添加"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:120
 #: gui/layoutviewerpanel.cpp:1284 gui/scene_entity_table.cpp:96
-#: gui/scene_entity_table.cpp:273 gui/scene_navigator_definitions.cpp:57
-#: gui/table_presentation_editor.cpp:156 gui/video_device_dialog.cpp:129
+#: gui/scene_entity_table.cpp:274 gui/scene_navigator_definitions.cpp:57
+#: gui/table_presentation_editor.cpp:156 gui/video_device_dialog.cpp:171
 #: gui/viewport_context_menu.cpp:143
 msgid "Delete"
 msgstr "删除"
@@ -1516,7 +1516,7 @@ msgstr "放置："
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
 #: gui/hang_position_dialog.cpp:163
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:511
-#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:273
+#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:274
 #: gui/scene_navigator_actions.cpp:92 gui/scene_navigator_actions.cpp:111
 #: gui/scene_properties_provider.cpp:66 gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
@@ -2017,7 +2017,7 @@ msgid "GDTF Version"
 msgstr "GDTF 版本"
 
 #: gui/gdtf_catalog_details_panel.cpp:24 gui/gdtfsearchdialog.cpp:97
-#: gui/ridertextdialog.cpp:98 gui/video_device_dialog.cpp:43
+#: gui/ridertextdialog.cpp:98 gui/video_device_dialog.cpp:46
 msgid "Source"
 msgstr "来源"
 
@@ -3744,69 +3744,69 @@ msgstr "不支持的启动文件。请使用 %s 或 .mvr 文件。"
 msgid "Unsupported file"
 msgstr "不支持的文件"
 
-#: gui/mainwindow.cpp:693
+#: gui/mainwindow.cpp:694
 #, c-format
 msgid "Do you want to save changes before %s?"
 msgstr "是否要在%s之前保存更改？"
 
-#: gui/mainwindow.cpp:771
+#: gui/mainwindow.cpp:772
 #, c-format
 msgid "Please wait until the startup project loading finishes before %s."
 msgstr "请等待启动项目加载完成后再%s。"
 
-#: gui/mainwindow.cpp:773
+#: gui/mainwindow.cpp:774
 msgid "Perastage is still loading"
 msgstr "Perastage 仍在加载"
 
-#: gui/mainwindow.cpp:808
+#: gui/mainwindow.cpp:809
 msgid "Project loading"
 msgstr "正在加载项目"
 
-#: gui/mainwindow.cpp:835 gui/mainwindow.cpp:1059
+#: gui/mainwindow.cpp:836 gui/mainwindow.cpp:1060
 msgid "Loading project file..."
 msgstr "正在加载项目文件..."
 
-#: gui/mainwindow.cpp:893
+#: gui/mainwindow.cpp:894
 msgid "Building scene..."
 msgstr "正在构建场景..."
 
-#: gui/mainwindow.cpp:901
+#: gui/mainwindow.cpp:902
 msgid "Applying saved layout..."
 msgstr "正在应用已保存的布局..."
 
-#: gui/mainwindow.cpp:929
+#: gui/mainwindow.cpp:930
 msgid "Reloading fixture/truss/support tables..."
 msgstr "正在重新加载灯具/桁架/支撑表格..."
 
-#: gui/mainwindow.cpp:955
+#: gui/mainwindow.cpp:956
 msgid "Updating 3D viewport..."
 msgstr "正在更新 3D 视口..."
 
-#: gui/mainwindow.cpp:969
+#: gui/mainwindow.cpp:970
 msgid "Updating 2D viewport..."
 msgstr "正在更新 2D 视口..."
 
-#: gui/mainwindow.cpp:987 gui/mainwindow.cpp:1672
+#: gui/mainwindow.cpp:988 gui/mainwindow.cpp:1673
 msgid "Refreshing panels..."
 msgstr "正在刷新面板..."
 
-#: gui/mainwindow.cpp:989
+#: gui/mainwindow.cpp:990
 msgid "Refreshing rigging..."
 msgstr "正在刷新吊挂数据..."
 
-#: gui/mainwindow.cpp:997
+#: gui/mainwindow.cpp:998
 msgid "Updating window title..."
 msgstr "正在更新窗口标题..."
 
-#: gui/mainwindow.cpp:1013
+#: gui/mainwindow.cpp:1014
 msgid "Finalizing project load..."
 msgstr "正在完成项目加载..."
 
-#: gui/mainwindow.cpp:1017
+#: gui/mainwindow.cpp:1018
 msgid "Recovery project opened. Use Save As to create a normal project."
 msgstr "已打开恢复项目。请使用“另存为”创建普通项目。"
 
-#: gui/mainwindow.cpp:1630
+#: gui/mainwindow.cpp:1631
 msgid "Loading tables..."
 msgstr "正在加载表格..."
 
@@ -4430,7 +4430,7 @@ msgstr "粘贴"
 msgid "Paste copied scene elements"
 msgstr "粘贴复制的场景元素"
 
-#: gui/mainwindow_menu.cpp:218 gui/video_device_dialog.cpp:128
+#: gui/mainwindow_menu.cpp:218 gui/video_device_dialog.cpp:170
 msgid "Edit"
 msgstr "编辑"
 
@@ -5111,13 +5111,13 @@ msgid "The paste destination includes protected scene elements."
 msgstr "粘贴目标包含受保护的场景元素。"
 
 #: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:37
-#: gui/scene_entity_table.cpp:186 gui/scene_navigator_actions.cpp:159
+#: gui/scene_entity_table.cpp:187 gui/scene_navigator_actions.cpp:159
 #: gui/scene_properties_provider.cpp:206 gui/summarypanel.cpp:173
 msgid "Video Screen"
 msgstr "视频屏幕"
 
 #: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:38
-#: gui/scene_entity_table.cpp:186 gui/scene_navigator_actions.cpp:160
+#: gui/scene_entity_table.cpp:187 gui/scene_navigator_actions.cpp:160
 #: gui/scene_properties_provider.cpp:207 gui/summarypanel.cpp:173
 msgid "Projector"
 msgstr "投影仪"
@@ -6771,25 +6771,25 @@ msgstr "添加投影仪"
 msgid "Inspect"
 msgstr "检查"
 
-#: gui/scene_entity_table.cpp:166 gui/scene_table_columns.cpp:59
+#: gui/scene_entity_table.cpp:167 gui/scene_table_columns.cpp:59
 msgid "Locked"
 msgstr "已锁定"
 
-#: gui/scene_entity_table.cpp:187 gui/summarypanel.cpp:180
+#: gui/scene_entity_table.cpp:188 gui/summarypanel.cpp:180
 msgid "Retained (read only)"
 msgstr "已保留（只读）"
 
-#: gui/scene_entity_table.cpp:233
+#: gui/scene_entity_table.cpp:234
 msgid "Retained video device"
 msgstr "已保留的视频设备"
 
-#: gui/scene_entity_table.cpp:236
+#: gui/scene_entity_table.cpp:237
 msgid ""
 "Source hierarchy or auxiliary fields are retained. Geometry is unavailable "
 "in the viewport."
 msgstr "源层级结构或附加字段已保留。视口中没有可用的几何体。"
 
-#: gui/scene_entity_table.cpp:278
+#: gui/scene_entity_table.cpp:279
 #, c-format
 msgid "Delete the focus selection and clear %zu fixture reference?"
 msgid_plural "Delete the focus selection and clear %zu fixture references?"
@@ -7386,7 +7386,7 @@ msgstr "正在准备灯具符号：%s - %s - %zu 个待处理"
 msgid "Loading Perastage..."
 msgstr "正在加载表格..."
 
-#: gui/summarypanel.cpp:241 tests/viewport_regression_smoke.cpp:464
+#: gui/summarypanel.cpp:241 tests/viewport_regression_smoke.cpp:480
 msgid "Unspecified support function"
 msgstr "未指定支撑件用途"
 
@@ -7649,52 +7649,59 @@ msgstr "主页"
 msgid "Offline Help files are missing. Use Online Documentation."
 msgstr "缺少离线帮助文件。请使用在线文档。"
 
-#: gui/video_device_dialog.cpp:29 gui/video_device_dialog.cpp:66
+#: gui/video_device_dialog.cpp:32 gui/video_device_dialog.cpp:69
+#: gui/video_device_dialog.cpp:268
 msgid "Video source"
 msgstr "视频信号源"
 
-#: gui/video_device_dialog.cpp:36
+#: gui/video_device_dialog.cpp:39
 msgid "Browse..."
 msgstr "浏览..."
 
-#: gui/video_device_dialog.cpp:42
+#: gui/video_device_dialog.cpp:45
 msgid "Linked geometry"
 msgstr "关联几何体"
 
-#: gui/video_device_dialog.cpp:56
+#: gui/video_device_dialog.cpp:59
 msgid "Choose a media file"
 msgstr "选择媒体文件"
 
-#: gui/video_device_dialog.cpp:66
+#: gui/video_device_dialog.cpp:69
 msgid "Enter the linked geometry and a source or choose a media file."
 msgstr "请输入关联几何体及信号源，或选择媒体文件。"
 
-#: gui/video_device_dialog.cpp:79
+#: gui/video_device_dialog.cpp:121
 msgid "Video device sources"
 msgstr "视频设备信号源"
 
-#: gui/video_device_dialog.cpp:88
+#: gui/video_device_dialog.cpp:130
 msgid "Add projection"
 msgstr "添加投影"
 
-#: gui/video_device_dialog.cpp:92
+#: gui/video_device_dialog.cpp:134
 msgid "Remove projection"
 msgstr "移除投影"
 
-#: gui/video_device_dialog.cpp:100
+#: gui/video_device_dialog.cpp:142
 msgid "No scaling override"
 msgstr "不覆盖缩放设置"
 
-#: gui/video_device_dialog.cpp:102
+#: gui/video_device_dialog.cpp:144
 msgid "Multiple scaling records (read only)"
 msgstr "多条缩放记录（只读）"
 
-#: gui/video_device_dialog.cpp:165
+#: gui/video_device_dialog.cpp:207
 #, c-format
 msgid "Projection %zu"
 msgstr "投影 %zu"
 
-#: gui/video_device_dialog.cpp:248
+#: gui/video_device_dialog.cpp:267
+msgid ""
+"The linked geometry must identify a unique compatible Display or rectangular "
+"Beam in the assigned GDTF."
+msgstr "关联几何体必须指向已分配 GDTF 中唯一兼容的 Display 或矩形 Beam。"
+
+#: gui/video_device_dialog.cpp:296
 msgid "The media file could not be copied into the project."
 msgstr "无法将媒体文件复制到项目中。"
 

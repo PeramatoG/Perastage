@@ -4,14 +4,17 @@
 #include "command/command_mutation_transaction.h"
 #include "configmanager.h"
 #include "filesystem_path_utils.h"
+#include "gdtf_archive_reader.h"
 #include "mainwindow.h"
 #include "organization/scene_organization.h"
 #include "project_mutation_host.h"
 #include "runtime_storage.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <map>
 #include <set>
+#include <tinyxml2.h>
 #include <wx/choice.h>
 #include <wx/filedlg.h>
 #include <wx/listbox.h>
@@ -71,6 +74,45 @@ bool EditSource(wxWindow &owner, MvrVideoSource &source, std::set<std::string> &
     return true;
   }
   return false;
+}
+
+bool ValidateNewGeometryLinks(const MvrScene &scene, MvrVideoDevice original,
+                              MvrVideoDevice &draft, bool projector) {
+  if (!draft.gdtfSpec || draft.gdtfSpec->empty()) return true;
+  std::set<std::string> originalLinks, newLinks;
+  VisitMvrVideoSources(original, [&](const auto &source) { originalLinks.insert(source.linkedGeometry); });
+  VisitMvrVideoSources(draft, [&](const auto &source) {
+    if (!originalLinks.contains(source.linkedGeometry)) newLinks.insert(source.linkedGeometry);
+  });
+  if (newLinks.empty()) return true;
+
+  const auto path = PathUtils::ResolveSceneResourcePath(*draft.gdtfSpec,
+      PathUtils::PathFromUtf8(scene.basePath));
+  const auto archive = gdtf::ReadGdtfArchive(path);
+  tinyxml2::XMLDocument xml;
+  if (!archive.Success() || xml.Parse(archive.descriptionXml.c_str()) != tinyxml2::XML_SUCCESS)
+    return false;
+  const auto *root = xml.FirstChildElement("GDTF");
+  const auto *fixtureType = root ? root->FirstChildElement("FixtureType") : nullptr;
+  const auto *geometries = fixtureType ? fixtureType->FirstChildElement("Geometries") : nullptr;
+  if (!geometries) return false;
+  std::map<std::string, unsigned> matching;
+  const auto visit = [&](auto &&self, const tinyxml2::XMLElement &parent) -> void {
+    for (auto *element = parent.FirstChildElement(); element; element = element->NextSiblingElement()) {
+      const auto name = element->Attribute("Name");
+      const auto type = element->Attribute("BeamType");
+      const std::string_view tag = element->Name();
+      const bool applicable = projector ? tag == "Beam" && type && std::string_view(type) == "Rectangle"
+                                        : tag == "Display";
+      if (name && applicable && newLinks.contains(name)) ++matching[name];
+      self(self, *element);
+    }
+  };
+  visit(visit, *geometries);
+  return std::ranges::all_of(newLinks, [&](const auto &link) {
+    const auto entry = matching.find(link);
+    return entry != matching.end() && entry->second == 1;
+  });
 }
 
 class DeviceDialog final : public wxDialog {
@@ -213,6 +255,7 @@ void InspectOrEditVideoDevice(wxWindow &owner, ConfigManager &config, const std:
   const auto access = config.GetSceneAccessRevision();
   const auto selectionRevision = config.GetSelectionRevision();
   const auto original = *found->second.video;
+  const bool projector = found->second.kind == SceneObjectKind::Projector;
   DeviceDialog dialog(owner, found->second);
   if (dialog.ShowModal() != wxID_OK || config.GetSceneEpoch() != epoch ||
       config.GetRenderRevision() != revision || config.GetSceneAccessRevision() != access ||
@@ -220,6 +263,11 @@ void InspectOrEditVideoDevice(wxWindow &owner, ConfigManager &config, const std:
       config.GetSceneAccessIndex().Validate(std::span(&ref, 1), false, false)) return;
   if (original.function == dialog.draft.function && original.sources == dialog.draft.sources &&
       original.projections == dialog.draft.projections) return;
+  if (!ValidateNewGeometryLinks(config.GetScene(), original, dialog.draft, projector)) {
+    wxMessageBox(_("The linked geometry must identify a unique compatible Display or rectangular Beam in the assigned GDTF."),
+                 _("Video source"), wxOK | wxICON_ERROR, &owner);
+    return;
+  }
 
   namespace fs = std::filesystem;
   std::optional<runtime_storage::TemporaryWorkspace> storage;

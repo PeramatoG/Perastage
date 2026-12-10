@@ -25,8 +25,10 @@ projectors emit their mandatory Projections container. The exporter uses the
 pinned `ScaleHandeling Enum` representation. The example text in the prose
 uses element content and a different example value. The supported enum values
 are ScaleKeepRatio, ScaleIgnoreRatio and KeepSizeCenter. Linked geometry is
-stored by its authored name. The editor requires a nonempty name for an
-edited source entry and does not resolve device optics or GDTF beam paths.
+stored by its authored name. The editor requires a nonempty name. When a
+device has an assigned GDTF, a new link must uniquely identify a Display for
+a screen or a rectangular Beam for a projector. Existing authored geometry
+links remain intact when changing the source identifier or file.
 
 Only a validated, representable leaf under a layer or a modeled GroupObject
 can be promoted. Unsupported payload and topology continue through the
