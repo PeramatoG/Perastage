@@ -15,6 +15,7 @@
 #include <wx/aui/aui.h>
 #include <wx/choicdlg.h>
 #include <wx/dnd.h>
+#include <wx/msgdlg.h>
 #include <wx/generic/msgdlgg.h>
 #include <wx/spinctrl.h>
 

@@ -14,8 +14,8 @@
 #include <memory>
 #include <vector>
 #include <wx/dnd.h>
-#include <wx/generic/msgdlgg.h>
 #include <wx/msgdlg.h>
+#include <wx/generic/msgdlgg.h>
 #include <wx/statusbr.h>
 
 namespace gui {
