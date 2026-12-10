@@ -265,7 +265,12 @@ PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity
     return {PropertyStatus::Unsupported};
   }
 
-  const auto &ref = std::get<scene_identity::ObjectReference>(entity);
+  return ReadProperty(scene, std::get<scene_identity::ObjectReference>(entity), definition);
+}
+
+PropertyResult ReadProperty(const MvrScene &scene, const scene_identity::ObjectReference &ref,
+                            const PropertyDescriptor &definition) {
+  const auto property = definition.id;
   const auto read = [&](const auto &rows) -> PropertyResult {
     const auto it = rows.find(ref.uuid);
     if (it == rows.end()) {

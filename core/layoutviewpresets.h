@@ -18,6 +18,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -34,15 +35,19 @@ public:
 };
 
 // Preserve older project perspectives while keeping the new pane user-owned.
-inline std::string WithoutPropertiesPane(std::string perspective, const char *pane) {
-  const auto start = perspective.find(pane);
-  if (start == std::string::npos) return perspective;
-  auto end = start + 1;
-  for (; end < perspective.size(); ++end) {
-    if (perspective[end] == '\\' && end + 1 < perspective.size()) ++end;
-    else if (perspective[end] == '|') break;
+inline std::string WithoutPropertiesPane(std::string perspective, std::string_view prefix) {
+  auto start = perspective.find('|');
+  while (start != std::string::npos && start < perspective.size()) {
+    auto end = start + 1;
+    for (; end < perspective.size(); ++end) {
+      if (perspective[end] == '\\' && end + 1 < perspective.size()) ++end;
+      else if (perspective[end] == '|') break;
+    }
+    if (std::string_view(perspective).substr(start, end - start).starts_with(prefix))
+      perspective.erase(start, end - start);
+    else
+      start = end;
   }
-  perspective.erase(start, end - start);
   return perspective;
 }
 

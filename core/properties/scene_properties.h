@@ -85,4 +85,6 @@ bool HasFiniteBasis(const Matrix &matrix);
 bool AppliesTo(const PropertyDescriptor &property, scene_identity::ObjectKind kind);
 PropertyResult ReadProperty(const MvrScene &scene, const EntityReference &entity,
                             const PropertyDescriptor &definition);
+PropertyResult ReadProperty(const MvrScene &scene, const scene_identity::ObjectReference &entity,
+                            const PropertyDescriptor &definition);
 } // namespace perastage::query

@@ -196,18 +196,20 @@ Projection Inspect(const MvrScene &scene, std::span<const ObjectReference> selec
       return Read(scene, positions, ref, property, footprint);
     };
     const auto first = read(result.selection.front());
+    const bool assignment = property.id == "class.reference" || property.id == "position.reference";
+    const bool single = result.selection.size() == 1;
+    const bool unprotected = !result.protectedCount && !hasGroup;
+    const bool valueNeededForEdit = unprotected &&
+        ((property.access == query::Access::Direct && (single || property.multiEdit)) ||
+         (single && query::RotationComponent(property.id).has_value()));
     bool mixed = false, readable = first.availability == Availability::Value;
     for (const auto &target : std::span(result.selection).subspan(1)) {
       const auto next = read(target);
       mixed |= !Equal(first, next);
       readable &= next.availability == Availability::Value;
+      if (mixed && (!valueNeededForEdit || !readable)) break;
     }
-    const bool assignment = property.id == "class.reference" || property.id == "position.reference";
-    const bool rotation = query::RotationComponent(property.id).has_value();
-    const bool single = result.selection.size() == 1;
-    const bool editable = !result.protectedCount && !hasGroup &&
-        ((property.access == query::Access::Direct && readable && (single || property.multiEdit)) ||
-         (rotation && readable && single) || assignment);
+    const bool editable = (valueNeededForEdit && readable) || (unprotected && assignment);
     result.fields.push_back({&property, mixed ? Availability::Mixed : first.availability,
         mixed ? query::PropertyValue{} : first.value, mixed ? std::string{} : first.detail, editable});
   }

@@ -27,10 +27,16 @@ The pane uses the stable `ObjectProperties` AUI identity and starts hidden, incl
 
 Projection runs when the visible pane's relevant revisions or units change. The controller preserves the semantic selection order. The shared renderer updates compatible controls in place and preserves unrelated drafts. Changed selection and incompatible row structures rebuild the sheet with new handlers. Footprint reads consult the existing metadata cache and perform at most one lookup per distinct resource and mode per projection. They do not extract assets. The neutral benchmark includes mixed values and locked targets at 100, 1,000 and 10,000 fixtures and checks exact provider invocation counts. It excludes the access-index build, GUI layout and resource I/O.
 
+One Linux Debug run (`-O0 -g0`) measured 2.44 ms, 25.34 ms and 283.31 ms
+for 100, 1,000 and 10,000 fixtures. The measured provider invocation counts
+were 100, 1,000 and 10,000. Timing is informational and does not gate CI. The
+largest selection remains a noticeable operation in an unoptimized build.
+
+
 ## Verification
 
 - `SceneObjectProperties` covers exact selection, shared values, duplicate references, provider availability, real name, coordinate and rotation edits and access rejection. `ScenePropertySchema` covers the registry and table adapter contract.
 - `ProjectSceneAccess` covers personal settings across reset, save and reopen. `MvrTrussRoundtripStructure` covers the rollback regression and an existing real project mutation host.
-- `LayoutExportInput` exercises the shared wxWidgets renderer with layout text, integer precision, duplicate option labels, stale generations and in-place updates. The production viewport smoke also includes an Object Properties workflow.
+- `LayoutExportInput` exercises the shared wxWidgets renderer with layout text, integer precision, duplicate option labels, stale generations and in-place updates. The production viewport smoke also includes an Object Properties workflow. The focused Linux Debug checks passed, including the shared widget test through GTK/Xvfb. The full viewport smoke was compiled and still needs an application-level run.
 
 For native smoke, open a project with a nested group and duplicate Class and Position names. Open Object Properties from View, change selection from a table and from both viewports, and try edits with a hidden table. Check Unlock and Undo/Redo, world coordinate units, float and narrow the pane, and reopen the saved project after closing the pane. Use mixed protected/unprotected selections and change selection while the fixture patch dialog is open. Switch through Layout and Inspector and confirm that their existing panels retain their behavior. The full viewport smoke requires an application build.

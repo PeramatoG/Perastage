@@ -42,6 +42,9 @@ void CheckProperties() {
   f1.instanceName = f2.instanceName = "Luz \xe7\x8e\xaf";
   f1.address = "2.120";
   f1.transform.o[0] = 123.4567f;
+  f1.transform.u = {2.0f, 0.0f, 0.0f};
+  f1.transform.v = {0.25f, 3.0f, 0.0f};
+  f1.transform.w = {0.0f, 0.0f, -0.5f};
   f1.parentGroupUuid = group.uuid;
   group.children.push_back({MvrNodeType::Fixture, f1.uuid});
   scene.classes["class-one"].name = scene.classes["class-two"].name = "Shared";
@@ -114,7 +117,14 @@ void CheckProperties() {
     const auto selection = organization::MakeSelection(std::span(&target, 1));
     const auto targets = scene_grouping::BuildInteractiveTransformTargets(scene, selection, {false, false, false, false});
     const auto world = scene_grouping::GetTargetWorldTransform(scene, targets.front());
-    assert(std::abs(world.u[1] - 1.0f) < 1e-5f && world.o[1] == 100.125f);
+    const float expectedXScale = target == first ? 2.0f : 1.0f;
+    assert(std::abs(world.u[1] - expectedXScale) < 1e-5f && world.o[1] == 100.125f);
+    if (target == first) {
+      assert(std::abs(world.v[0] + 3.0f) < 1e-5f && std::abs(world.v[1] - 0.25f) < 1e-5f);
+      assert(world.w[2] == -0.5f && f1.hasLocalTransform);
+      assert(f1.localTransform.u == world.u && f1.localTransform.v == world.v &&
+             f1.localTransform.w == world.w && f1.localTransform.o == world.o);
+    }
     const int before = history;
     assert(query::ApplyPropertyEdits(scene, std::span(&rotation, 1), std::cref(access), snapshot).affected.empty());
     assert(history == before);

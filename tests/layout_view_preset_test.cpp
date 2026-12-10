@@ -90,6 +90,8 @@ int main() {
   assert(WithoutLayoutPropertiesPane("layout2|name=LayoutPanel;|") == "layout2|name=LayoutPanel;|");
   assert(WithoutObjectPropertiesPane("layout2|name=Console;|name=ObjectProperties;caption=A\\|B;|name=LayoutViewer;|")
          == "layout2|name=Console;|name=LayoutViewer;|");
+  assert(WithoutObjectPropertiesPane("layout2|name=Console;caption=A\\|name=ObjectProperties;|name=LayoutViewer;|")
+         == "layout2|name=Console;caption=A\\|name=ObjectProperties;|name=LayoutViewer;|");
   PaneState state;
   for (const std::string pane :
        {"3DViewport", "2DViewport", "2DRenderOptions", "LayoutPanel",
