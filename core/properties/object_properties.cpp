@@ -169,7 +169,8 @@ ReadValue Read(const MvrScene &scene, const organization::PositionIndex *positio
   case PropertyStatus::Missing: {
     auto detail = result.legacyLabel;
     if (property.referenceKind && detail.empty()) detail = MissingReference(scene, target, *property.referenceKind);
-    return {property.referenceKind && detail.empty() ? Availability::Unassigned : Availability::Missing,
+    const bool reference = property.referenceKind || property.id == "fixture.focus.reference";
+    return {reference && detail.empty() ? Availability::Unassigned : Availability::Missing,
             {}, std::move(detail)};
   }
   default: return {Availability::Invalid};

@@ -71,6 +71,12 @@ void CheckProperties() {
   assert(!Get(fixtures, "transform.rotation.yaw").editable);
   const auto one = Inspect(scene, std::span(&first, 1), access);
   assert(Get(one, "dmx.footprint").availability == Availability::Unavailable);
+  assert(Get(one, "fixture.focus.reference").availability == Availability::Unassigned);
+  f1.focus = "missing-focus";
+  const auto unresolvedFocus = Inspect(scene, std::span(&first, 1), access);
+  assert(Get(unresolvedFocus, "fixture.focus.reference").availability == Availability::Missing);
+  assert(Get(unresolvedFocus, "fixture.focus.reference").detail == "missing-focus");
+  f1.focus.clear();
   assert(std::get<std::int64_t>(Get(one, "fixture.id").value) == 0);
   assert(std::get<std::int64_t>(Get(one, "dmx.channel").value) == 120);
   assert(Get(one, "object.unit_number").availability == Availability::Missing);
