@@ -32,6 +32,10 @@ int main() {
   object.name = "Deck";
   object.fixtureIdText = "OBJ-7";
   scene.sceneObjects.emplace(object.uuid, object);
+  SceneObject sharedFocus;
+  sharedFocus.uuid = fixture.focus;
+  sharedFocus.kind = SceneObjectKind::FocusPoint;
+  scene.sceneObjects.emplace(sharedFocus.uuid, sharedFocus);
   SelectionState selection;
   selection.SetSelectedFixtures({fixture.uuid});
   selection.SetSelectedSupports({support.uuid});
@@ -76,6 +80,7 @@ int main() {
   const auto groupedPaste = clipboard.Paste(grouped, 10);
   const std::string groupedClone = groupedPaste.uuidRemap.at(groupedFixture.uuid);
   assert(grouped.fixtures.at(groupedClone).parentGroupUuid == "parent");
+  assert(grouped.fixtures.at(groupedClone).focus.empty());
   assert(grouped.groupObjects.at("parent").children.size() == 2);
   grouped.groupObjects.erase("parent");
   const auto rootedPaste = clipboard.Paste(grouped, 10);

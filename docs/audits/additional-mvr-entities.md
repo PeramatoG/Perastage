@@ -53,6 +53,17 @@ owned by either the modeled table row or source projection.
   placement uses current layer access and the existing provisional transform
   workflow. Layer, Class and Group access retain their existing policy.
 
+## Automated verification
+
+The focused Linux Debug run exercised independent MVR inspection, project
+reopen after removing the initial extraction, canonical Focus and Video
+export, media byte preservation, collision remapping, class integrity,
+hierarchy access, table identity and presets, and Layout preview/export
+inputs. The media regression also checks that a missing source file leaves
+the previous archive readable. The clipboard regression now checks both a
+valid shared focus target and a missing target. Native application and
+three-platform CI results are recorded in the pull request.
+
 ## Native inspection
 
 Open a project with two same-named points, multiple fixtures, a screen with a
