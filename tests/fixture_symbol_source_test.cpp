@@ -2,6 +2,7 @@
 #include "symbols/fixture_symbol_availability.h"
 
 #include <cassert>
+#include <cmath>
 #include <filesystem>
 #include <initializer_list>
 #include <string>
@@ -45,6 +46,37 @@ std::string MakeGdtf(const std::string &fixtureBody,
   }
   archive.Close();
   return path;
+}
+
+void CheckLegendAssembly() {
+  const std::string body = R"xml(
+    <Models><Model Name="Yoke" File="yoke" SVGFrontOffsetX="2"/>
+      <Model Name="Housing" File="housing"/><Model Name="Lens" File="lens"/></Models>
+    <Geometries>
+      <Geometry Name="Root"><Axis Name="Y" Model="Yoke"/>
+        <GeometryReference Name="Body" Geometry="HousingGeometry"
+          Position="{1,0,0,0.04}{0,1,0,0}{0,0,1,-0.05}{0,0,0,1}"/>
+        <Magnet Name="Mount" Model="Missing"/>
+      </Geometry>
+      <Geometry Name="HousingGeometry" Model="Housing"><Beam Name="Lamp" Model="Lens"/></Geometry>
+    </Geometries>
+    <DMXModes><DMXMode Name="Standard" Geometry="Root"/></DMXModes>)xml";
+  const auto complete = MakeGdtf(body, {"models/svg_front/yoke.svg",
+      "models/svg_front/housing.svg", "models/svg_front/lens.svg"});
+  const auto symbol = symbol_cache::LoadUsableFixtureSymbol(complete, SymbolViewKind::Front,
+      nullptr, FixtureSymbolResolutionPurpose::LayoutLegend);
+  assert(symbol && symbol->fills.size() == 3 && symbol->viewBoxWidth > 50);
+  assert(symbol->fills[0].points[0].x == -2);
+  assert(std::abs(symbol->fills[1].points[0].y - 50) < 0.001);
+  assert(std::abs(symbol->fills[2].points[0].x - 40) < 0.001);
+  const auto original = symbol_cache::LoadUsableFixtureSymbol(complete, SymbolViewKind::Front);
+  assert(original && original->fills.size() == 1);
+  const auto partial = MakeGdtf(body, {"models/svg_front/yoke.svg", "models/svg_front/housing.svg",
+                                       "thumbnail.svg", "models/svg/lens.svg"});
+  assert(!symbol_cache::LoadUsableFixtureSymbol(partial, SymbolViewKind::Front, nullptr,
+                                               FixtureSymbolResolutionPurpose::LayoutLegend));
+  wxRemoveFile(complete);
+  wxRemoveFile(partial);
 }
 
 // Verifies mode-specific classification without treating runtime fallback as geometry.
@@ -221,4 +253,7 @@ int RunClassificationChecks() {
 } // namespace
 
 // Runs fixture symbol source regression checks.
-int main() { return RunClassificationChecks(); }
+int main() {
+  CheckLegendAssembly();
+  return RunClassificationChecks();
+}

@@ -1,3 +1,4 @@
+#include "layouts/LayoutScaleComposition.h"
 /*
  * This file is part of Perastage.
  * Copyright (C) 2025 Luisma Peramato
@@ -97,11 +98,17 @@ bool EditLayoutViewportProperties(wxWindow *parent,
       _("Center axes: Top X/Y, Front X/Z, Side Y/Z."));
   box->Add(axes, 0, wxALL, 12);
   auto *effective = new wxStaticText(&dialog, wxID_ANY, _("Free scale: variable"));
-  if (viewer2d::ComputeViewBounds(freeState, freeBounds) && f.width > 0 && f.height > 0) {
-    const double pointsPerMeter = std::min(f.width / freeBounds.width, f.height / freeBounds.height);
-    effective->SetLabel(wxString::Format(_("Effective free scale: approximately 1:%.4f"),
-        1000.0 * 72.0 / 25.4 / pointsPerMeter));
-  }
+  const auto refreshEffectiveScale = [&](layouts::Layout2DViewDefinition view) {
+    view.scaleMode = layouts::ViewportScaleMode::Free;
+    view.camera.zoom = freeState.zoom;
+    view.camera.viewportWidth = freeState.viewportWidth;
+    view.camera.viewportHeight = freeState.viewportHeight;
+    const auto scale = layouts::ResolveScaleViewport(view);
+    if (scale.status == layouts::ScaleStatus::Resolved)
+      effective->SetLabel(wxString::Format(_("Effective free scale: approximately 1:%.4f"),
+                                          scale.denominator));
+  };
+  refreshEffectiveScale(original);
   box->Add(effective, 0, wxLEFT | wxRIGHT | wxBOTTOM, 12);
   auto enable = [&]() {
     bool fixed = mode->GetSelection() == 1;
@@ -151,12 +158,7 @@ bool EditLayoutViewportProperties(wxWindow *parent,
     try {
       const auto candidate = readCandidate();
       if (candidate.scaleMode == layouts::ViewportScaleMode::Fixed) rememberedFixed = candidate.physicalScale;
-      if (viewer2d::ComputeViewBounds(freeState, freeBounds)) {
-        const auto geometry = layouts::ResolveViewportFrame(candidate);
-        const double ppm = std::min(geometry.width/freeBounds.width, geometry.height/freeBounds.height);
-        effective->SetLabel(wxString::Format(_("Effective free scale: approximately 1:%.4f"),
-            1000.0*72.0/25.4/ppm));
-      }
+      refreshEffectiveScale(candidate);
       if (preview) preview(candidate);
     } catch (const std::invalid_argument &) {
       // Incomplete typing keeps the last valid preview; OK reports diagnostics.

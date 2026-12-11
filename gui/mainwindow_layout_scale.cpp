@@ -17,20 +17,23 @@ void MainWindow::OnLayoutAddScale(wxCommandEvent &event) {
   if (!page) return;
   using layouts::LayoutElementKind;
   const auto &selection = layoutViewerPanel->SelectedElements();
-  const int current = !selection.empty() && selection.back().kind == LayoutElementKind::View2D
-                        ? selection.back().id : 0;
-  const auto sources = gui::layoutproperties::GetScaleSources(*page, current);
+  const auto sources = gui::layoutproperties::GetScaleSources(*page, 0);
   if (sources.ids.size() < 2) {
-    wxMessageBox(_("A fixed-scale 2D viewport is required."), _("Scale annotation"),
+    wxMessageBox(_("A 2D viewport with a valid drawing scale is required."), _("Scale annotation"),
                  wxOK | wxICON_INFORMATION, this);
     return;
   }
-  int source = sources.choice.selected;
+  int source = sources.ids.size() == 2 ? 1 : 0;
+  for (auto selected = selection.rbegin(); selected != selection.rend() && !source; ++selected) {
+    if (selected->kind != LayoutElementKind::View2D) continue;
+    const auto found = std::ranges::find(sources.ids, selected->id);
+    if (found != sources.ids.end()) source = static_cast<int>(found - sources.ids.begin());
+  }
   if (!source) {
     wxArrayString choices;
     for (std::size_t i = 1; i < sources.choice.options.size(); ++i)
       choices.Add(sources.choice.options[i]);
-    wxSingleChoiceDialog dialog(this, _("Choose a fixed-scale viewport"), _("Scale annotation"), choices);
+    wxSingleChoiceDialog dialog(this, _("Choose a 2D viewport"), _("Scale annotation"), choices);
     if (dialog.ShowModal() != wxID_OK || revision != manager.Revision() || pageName != activeLayoutName)
       return;
     source = dialog.GetSelection() + 1;

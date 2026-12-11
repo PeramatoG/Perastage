@@ -1,5 +1,6 @@
 #include "symbols/PerastageSvgSymbol.h"
 #include "fixture_symbol_resolution.h"
+#include "legend_svg_geometry.h"
 #include "gdtf_archive_reader.h"
 #include "filesystem_path_utils.h"
 #include "startup_file_access_gate.h"
@@ -11,6 +12,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -676,6 +678,8 @@ bool ParseSvgData(const std::string &svgXml, PerastageSvgSymbolData &out,
     const double scaleY = *svgHeightMm / viewBox[3];
     if (std::isfinite(scaleX) && std::isfinite(scaleY) && scaleX > 0.0 &&
         scaleY > 0.0) {
+      out.svgUnitToMmX = scaleX;
+      out.svgUnitToMmY = scaleY;
       ScaleSvgGeometry(out, scaleX, scaleY);
     }
   }
@@ -923,6 +927,79 @@ std::vector<InspectedSvgResource> InspectViewCandidates(
   return candidates;
 }
 
+bool LoadLegendSvg(const std::string &path, SymbolViewKind requested,
+                   PerastageSvgSymbolData &out, std::string *error) {
+  SymbolArchive archive;
+  std::string diagnostic;
+  if (!ReadSymbolArchive(path, archive, false, diagnostic)) {
+    if (error) *error = diagnostic;
+    return false;
+  }
+  using namespace symbols::legend_svg;
+  const auto parts = ResolveParts(*archive.fixtureType);
+  if (!parts) return false;
+
+  // If Bottom is unavailable, the same standard Top representation must be
+  // used for every part. Never mix orientations in a single assembly.
+  auto assemble = [&](SymbolViewKind view) {
+    PerastageSvgSymbolData composed;
+    composed.viewKind = view;
+    composed.provenance = FixtureSymbolProvenance::AuthoredGdtf;
+    archive.model = parts->front().model;
+    const auto rootName = ResolveModelSvgBasename(archive.model);
+    // A validated dedicated Perastage view is explicitly fixture-wide.
+    const auto dedicated = InspectResourcePath(
+        archive, view, BuildPerastageFixtureSymbolPath(rootName, view), true);
+    if (dedicated.resource.usable) {
+      out = dedicated.data;
+      return true;
+    }
+    for (const auto &part : *parts) {
+      archive.model = part.model;
+      const auto paths = BuildViewResourcePaths(view, {ResolveModelSvgBasename(part.model)});
+      PerastageSvgSymbolData data;
+      for (const auto &resource : paths) {
+        bool ambiguous = false;
+        const auto stored = ResolveStoredViewPath(archive.archive, resource, ambiguous);
+        if (stored.empty()) continue;
+        const auto payload = gdtf::ReadGdtfArchiveResource(archive.archive.sourcePath, stored);
+        SvgResourceMetadata metadata;
+        if (!payload.Success() || payload.filesystemFallback || payload.entryPath != stored ||
+            !ParseSvgData(std::string(payload.bytes.begin(), payload.bytes.end()), data, metadata, true))
+          return false;
+        if (metadata.declaredStandard || metadata.marked) return false;
+        ReadViewOffsets(part.model, view, data);
+        data.offsetXmm *= data.svgUnitToMmX;
+        data.offsetYmm *= data.svgUnitToMmY;
+        break;
+      }
+      if (!data.IsValid() || !AppendPart(composed, std::move(data), part.transform, view)) return false;
+    }
+    double minX = std::numeric_limits<double>::infinity(), minY = minX;
+    double maxX = -minX, maxY = -minX;
+    auto include = [&](const auto &points) {
+      for (const auto &point : points) {
+        minX = std::min(minX, point.x); minY = std::min(minY, point.y);
+        maxX = std::max(maxX, point.x); maxY = std::max(maxY, point.y);
+      }
+    };
+    for (const auto &fill : composed.fills) include(fill.points);
+    for (const auto &stroke : composed.strokes) include(stroke.points);
+    composed.viewBoxWidth = maxX - minX;
+    composed.viewBoxHeight = maxY - minY;
+    if (!composed.IsValid()) return false;
+    out = std::move(composed);
+    return true;
+  };
+  if (assemble(requested)) return true;
+  if (requested == SymbolViewKind::Bottom && assemble(SymbolViewKind::Top)) {
+    out.usedViewFallback = true;
+    return true;
+  }
+  if (error) *error = "The fixture geometry cannot be represented by a complete SVG assembly.";
+  return false;
+}
+
 } // namespace
 
 bool InspectFixtureSymbolResources(
@@ -995,6 +1072,8 @@ bool LoadPerastageSvgSymbolFromGdtf(const std::string &gdtfPath,
                                   FixtureSymbolResolutionPurpose purpose) {
   std::lock_guard<std::recursive_mutex> lock(StartupFileAccessGate::Mutex());
   out = {};
+  if (purpose == FixtureSymbolResolutionPurpose::LayoutLegend)
+    return LoadLegendSvg(gdtfPath, requestedView, out, errorDetails);
   FixtureSymbolResourceInspection inspection;
   InspectFixtureSymbolResources(gdtfPath, inspection);
   const auto resolved = ResolveFixtureSymbolView(inspection, requestedView, purpose);

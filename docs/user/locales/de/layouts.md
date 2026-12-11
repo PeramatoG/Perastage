@@ -120,11 +120,16 @@ Wählen Sie unter **Schriftfamilie** eine mitgelieferte oder eine installierte S
 
 ## Maßstabsangaben und Maßstabsleisten
 
-Wählen Sie eine 2D-Ansicht mit festem Maßstab. Klicken Sie in der Layout-Werkzeugleiste
-auf **Maßstabsangabe hinzufügen** oder **Maßstabsleiste hinzufügen**. Ohne passende
-Auswahl können Sie eine Ansicht der aktuellen Seite wählen. Unter **Eigenschaften
-→ Maßstabsannotation** können Sie beide Darstellungen kombinieren. Die Annotation
-folgt dem Maßstab der Ansicht, auch bei Dezimalzahlen im Nenner.
+Wählen Sie eine 2D-Ansicht und klicken Sie auf **Maßstabsangabe hinzufügen** oder
+**Maßstabsleiste hinzufügen**. Ohne passende Auswahl verwendet das Programm
+die einzige geeignete Ansicht der Seite oder bietet eine Auswahl an. Unter
+**Eigenschaften → Maßstabsannotation** können Sie beide Darstellungen
+kombinieren. Orthografische Ansichten unterstützen feste und freie Maßstäbe.
+
+Der freie Maßstab ergibt sich aus den Szenenabständen und dem Rahmen auf dem
+Papier. Inhaltszoom und Einpassen können ihn ändern. Verschieben, Seitenzoom
+und Bildschirmskalierung lassen ihn unverändert. Die Angabe zeigt bei üblichen
+Maßstäben bis zu zwei Dezimalstellen. Die Leiste verwendet den ungerundeten Wert.
 
 In den Eigenschaften ändern Sie die zugeordnete Ansicht, Strecke, Unterteilung,
 Schrift, Farben, Hintergrund oder Höhe. Die Breite folgt der Strecke und dem
@@ -132,12 +137,18 @@ Maßstab. Verschieben oder richten Sie die Annotation über **Transformation**
 und **Ausrichtung** aus. Projekteinheiten, Meter oder Fuß ändern die Anzeige
 der Werte und erhalten die dargestellte Strecke.
 
-Bei fehlender, ungültiger oder variabel skalierter Ansicht erscheint ein Hinweis
-auf der Seite und in den Eigenschaften. Wählen Sie eine andere feste Ansicht
-oder stellen Sie die ursprüngliche Ansicht wieder her. Das Projekt behält die
-Annotation. Der PDF-Export meldet und überspringt nicht aufgelöste Annotationen.
+Fehlt die Ansicht oder lässt sich ihr Maßstab nicht bestimmen, zeigt die Seite
+**N/A**. In den Eigenschaften steht der Grund. Wählen Sie eine andere Ansicht
+oder stellen Sie die Quelle wieder her. Perspektivische Ansichten haben keinen
+einheitlichen Maßstab. Das Projekt behält die Annotation. Der PDF-Export meldet
+und überspringt sie.
 
 Exportieren Sie in Seitengröße und drucken Sie in Originalgröße (100 %). Schalten
 Sie die Seitenanpassung im PDF-Programm und Druckertreiber aus. Annotationen
 werden in PSTG und Perastage-Layoutvorlagen gespeichert, außerhalb der
 standardisierten MVR-Szene.
+
+Beim Öffnen einer PSTG-Datei verwendet Layouts gültige Vorschaubilder und
+erstellt fehlende oder veraltete Bilder neu. Legenden bevorzugen
+Projektsymbole, setzen geeignete GDTF-Zeichnungen zusammen oder projizieren
+die vollständige Gerätegeometrie in der geräteeigenen Ausrichtung.

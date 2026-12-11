@@ -8580,8 +8580,8 @@ msgid "2D View #%d (%s, 1:%s)"
 msgstr "2D-Ansicht Nr. %d (%s, 1:%s)"
 
 #: gui/mainwindow_layout_scale.cpp:24
-msgid "A fixed-scale 2D viewport is required."
-msgstr "Eine 2D-Ansicht mit festem Maßstab ist erforderlich."
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr "Eine 2D-Ansicht mit gültigem Maßstab ist erforderlich."
 
 #: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
 #: gui/mainwindow_menu.cpp:371
@@ -8602,8 +8602,8 @@ msgid "Bar height (pt)"
 msgstr "Leistenhöhe (pt)"
 
 #: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
-msgid "Choose a fixed-scale viewport"
-msgstr "Ansicht mit festem Maßstab wählen"
+msgid "Choose a 2D viewport"
+msgstr "Eine 2D-Ansicht wählen"
 
 #: gui/layout_scale_properties.h:72
 msgid "Dark segments"
@@ -8682,10 +8682,6 @@ msgstr "Maßstab aufgelöst"
 #: gui/layout_scale_properties.h:13
 msgid "Source viewport is missing"
 msgstr "Quellansicht fehlt"
-
-#: gui/layout_scale_properties.h:14
-msgid "Source viewport uses variable scale"
-msgstr "Quellansicht verwendet einen variablen Maßstab"
 
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"

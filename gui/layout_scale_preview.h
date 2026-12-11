@@ -4,6 +4,9 @@
 #include <wx/image.h>
 
 namespace gui {
+layouts::ViewportFramePoints MeasureLayoutScalePreview(const layouts::LayoutScaleAnnotation &item,
+    layouts::ScaleMapping mapping, Units::DistanceUnitSystem units);
 wxImage RenderLayoutScalePreview(const layouts::LayoutScaleAnnotation &item,
-    layouts::ScaleMapping mapping, Units::DistanceUnitSystem units, double requestedScale = 2);
+    layouts::ScaleMapping mapping, Units::DistanceUnitSystem units, double requestedScale = 2,
+    layouts::ViewportFramePoints *bounds = nullptr);
 }

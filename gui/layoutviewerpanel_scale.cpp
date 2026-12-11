@@ -34,14 +34,6 @@ void LayoutViewerPanel::DrawScaleAnnotation(int id) {
                                       &layouts::LayoutScaleAnnotation::id);
   if (found == currentLayout.scaleAnnotations.end()) return;
   const auto mapping = layouts::ResolveScaleAnnotation(currentLayout, *found);
-  const auto frame = layouts::ScaleAnnotationFrame(*found, mapping);
-  wxRect rect, page;
-  if (!GetFrameRect(frame, rect) || !GetFrameRect(
-          layouts::ViewportFramePoints{0, 0, currentLayout.pageSetup.PageWidthPt(),
-                                      currentLayout.pageSetup.PageHeightPt()}, page)) return;
-  wxRect clip = rect;
-  clip.Intersect(page);
-  if (clip.IsEmpty()) return;
   const auto units = Units::ParseDistanceUnitSystem(
       GetDefaultGuiConfigServices().Preferences().GetValue("ui_distance_unit_system"));
   auto style = *found;
@@ -51,7 +43,7 @@ void LayoutViewerPanel::DrawScaleAnnotation(int id) {
   const int status = static_cast<int>(mapping.status);
   if (!cache.raster.texture || cache.raster.renderDirty || style != cache.item || cache.denominator != mapping.denominator ||
       cache.units != units || cache.status != status) {
-    const auto image = gui::RenderLayoutScalePreview(style, mapping, units);
+    const auto image = gui::RenderLayoutScalePreview(style, mapping, units, 2, &cache.frame);
     if (!image.IsOk()) return;
     const auto pixels = static_cast<std::size_t>(image.GetWidth()) * image.GetHeight();
     std::vector<unsigned char> rgba(pixels * 4);
@@ -71,6 +63,16 @@ void LayoutViewerPanel::DrawScaleAnnotation(int id) {
     cache.units = units;
     cache.status = status;
   }
+  auto frame = cache.frame;
+  frame.x = found->x;
+  frame.y = found->y;
+  wxRect rect, page;
+  if (!GetFrameRect(frame, rect) || !GetFrameRect(
+          layouts::ViewportFramePoints{0, 0, currentLayout.pageSetup.PageWidthPt(),
+                                      currentLayout.pageSetup.PageHeightPt()}, page)) return;
+  wxRect clip = rect;
+  clip.Intersect(page);
+  if (clip.IsEmpty()) return;
   glEnable(GL_TEXTURE_2D);
   glBindTexture(GL_TEXTURE_2D, cache.raster.texture);
   glColor4ub(255, 255, 255, 255);

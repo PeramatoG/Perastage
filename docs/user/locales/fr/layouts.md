@@ -120,12 +120,17 @@ Toutes les étiquettes des appareils 2D, y compris les champs hérités non modi
 
 ## Indications et barres d’échelle
 
-Sélectionnez une vue 2D à échelle fixe, puis choisissez **Ajouter une indication
-d’échelle** ou **Ajouter une barre d’échelle** dans la barre d’outils.
-Si aucune vue fixe n’est sélectionnée, choisissez une vue de la page actuelle.
-Dans **Propriétés → Annotation d’échelle**, choisissez la présentation combinée
-pour afficher les deux. L’annotation suit l’échelle de sa vue, y compris les
-dénominateurs décimaux.
+Sélectionnez une vue 2D, puis choisissez **Ajouter une indication d’échelle**
+ou **Ajouter une barre d’échelle**. Si aucune vue compatible n’est sélectionnée,
+la seule vue compatible est utilisée ou la page propose de choisir. Dans
+**Propriétés → Annotation d’échelle**, choisissez la présentation combinée.
+Les vues orthographiques à échelle fixe et libre sont compatibles.
+
+L’échelle libre se calcule à partir des distances de la scène et du cadre
+sur le papier. Le zoom du contenu et le cadrage peuvent la modifier. Le
+déplacement de la caméra, le zoom de la page et la mise à l’échelle de l’écran
+la conservent. L’indication affiche jusqu’à deux décimales aux échelles
+usuelles. La barre utilise la valeur sans arrondi.
 
 Dans Propriétés, changez la vue associée, la distance, les divisions, la police,
 les couleurs, le fond ou la hauteur de la barre. Sa largeur dépend de l’échelle
@@ -133,12 +138,17 @@ et de la distance. Déplacez l’annotation ou utilisez **Transformation** et
 **Alignement**. Les unités du projet, les mètres et les pieds modifient
 la présentation en conservant la distance représentée.
 
-Si la vue manque, est invalide ou utilise une échelle variable, un avertissement
-s’affiche sur la page et dans Propriétés. Choisissez une autre vue fixe ou
-restaurez la vue d’origine. Le projet conserve l’annotation et l’export PDF
-signale les annotations non résolues et les omet.
+Si la source manque ou que son échelle est indéterminée, la page affiche
+**N/A** et Propriétés en indique la raison. Choisissez une autre vue ou
+restaurez la source. Une vue en perspective n’a pas d’échelle globale. Le
+projet conserve l’annotation. L’export PDF la signale et l’omet.
 
 Exportez au format de la page et imprimez en taille réelle (100 %). Désactivez
 l’ajustement automatique dans le lecteur PDF et l’imprimante. Les annotations
 sont enregistrées dans les projets PSTG et les modèles de mise en page Perastage,
 hors de la scène MVR standard.
+
+À l’ouverture d’un PSTG, Layouts réutilise les images valides et reconstruit les
+images manquantes ou obsolètes. Les légendes privilégient les symboles du
+projet, assemblent les dessins GDTF compatibles ou projettent la géométrie
+complète de l’appareil dans son orientation de référence.

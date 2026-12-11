@@ -9020,8 +9020,8 @@ msgid "2D View #%d (%s, 1:%s)"
 msgstr "Vista 2D n.º %d (%s, 1:%s)"
 
 #: gui/mainwindow_layout_scale.cpp:24
-msgid "A fixed-scale 2D viewport is required."
-msgstr "Se requiere una vista 2D de escala fija."
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr "Se requiere una vista 2D con una escala válida."
 
 #: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
 #: gui/mainwindow_menu.cpp:371
@@ -9042,8 +9042,8 @@ msgid "Bar height (pt)"
 msgstr "Altura de la barra (pt)"
 
 #: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
-msgid "Choose a fixed-scale viewport"
-msgstr "Elegir una vista de escala fija"
+msgid "Choose a 2D viewport"
+msgstr "Elige una vista 2D"
 
 #: gui/layout_scale_properties.h:72
 msgid "Dark segments"
@@ -9122,10 +9122,6 @@ msgstr "Escala resuelta"
 #: gui/layout_scale_properties.h:13
 msgid "Source viewport is missing"
 msgstr "Falta la vista de origen"
-
-#: gui/layout_scale_properties.h:14
-msgid "Source viewport uses variable scale"
-msgstr "La vista de origen tiene escala variable"
 
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"

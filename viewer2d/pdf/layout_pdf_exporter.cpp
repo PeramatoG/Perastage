@@ -870,8 +870,13 @@ Viewer2DExportResult ExportLayoutToPdf(
       std::optional<PerastageSvgSymbolData> loaded;
       std::string loadError;
       if (const auto data = symbol_cache::LoadUsableFixtureSymbol(
-              loadPath, viewKind, &loadError))
+              loadPath, viewKind, &loadError,
+              FixtureSymbolResolutionPurpose::LayoutLegend))
         loaded = *data;
+      if (!loaded && loadPath != resolvedGdtfPath && ShouldLoadLegendSvgFromKey(resolvedGdtfPath))
+        if (const auto data = symbol_cache::LoadUsableFixtureSymbol(resolvedGdtfPath, viewKind,
+                nullptr, FixtureSymbolResolutionPurpose::LayoutLegend))
+          loaded = *data;
       it = legendSvgCache.emplace(std::move(cacheKey), std::move(loaded)).first;
     }
     return it->second ? &it->second.value() : nullptr;

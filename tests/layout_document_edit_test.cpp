@@ -330,7 +330,7 @@ int main() {
   auto variable = withScale.view2dViews.front();
   variable.scaleMode = ViewportScaleMode::Free;
   assert(manager.UpdateLayout2DView(page.name, variable));
-  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::VariableViewport);
+  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::Resolved);
   cfg.Undo();
   assert(ToJson(current()) == ToJson(withScale));
   const auto packaged = current();

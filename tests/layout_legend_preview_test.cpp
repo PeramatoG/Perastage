@@ -45,7 +45,7 @@ static void TestFallbackStrokes() {
   item.typeName=item.displayName="Small fallback"; item.symbolKey="fallback-only";
   SymbolDefinitionSnapshot snapshot;
   SymbolDefinition symbol; symbol.symbolId=1;
-  symbol.key={item.symbolKey,SymbolViewKind::Bottom,1};
+  symbol.key={item.symbolKey + kLegendGeometrySymbolSuffix,SymbolViewKind::Bottom,1};
   symbol.bounds={{-0.02f,-0.02f},{0.02f,0.02f}};
   RectangleCommand rectangle; rectangle.x=-0.02f; rectangle.y=-0.02f; rectangle.w=rectangle.h=0.04f;
   rectangle.stroke.width=1; rectangle.hasFill=false;

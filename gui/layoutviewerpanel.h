@@ -100,7 +100,6 @@ private:
     bool hasRenderState = false;
     size_t captureContentHash = 0;
     bool hasCaptureContentHash = false;
-    bool restoredFromPersistentCache = false;
     std::shared_ptr<const SymbolDefinitionSnapshot> symbols;
     unsigned int texture = 0;
     unsigned int pixelUnpackPbo = 0;
@@ -424,6 +423,7 @@ private:
   struct ScaleTexture {
     TextCache raster;
     layouts::LayoutScaleAnnotation item;
+    layouts::ViewportFramePoints frame;
     double denominator = 0;
     int status = -1;
     Units::DistanceUnitSystem units = Units::DistanceUnitSystem::Metric;

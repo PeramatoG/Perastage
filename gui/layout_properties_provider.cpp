@@ -5,6 +5,7 @@
 #include "LayoutElementStack.h"
 #include "layout_text_properties.h"
 #include "layout_scale_properties.h"
+#include "layout_scale_preview.h"
 #include "typography/font_resources.h"
 #include "viewer2dcommandrenderer.h"
 #include "viewer2dpanel.h"
@@ -150,7 +151,11 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
   std::vector<layouts::ElementFrame> selected;
   for (auto ref : context.selection)
     layouts::VisitElement(*page, ref, [&](const auto &item) {
-      selected.push_back({ref, layouts::ElementFramePoints(item, *page)});
+      if constexpr (std::is_same_v<std::decay_t<decltype(item)>, layouts::LayoutScaleAnnotation>)
+        selected.push_back({ref, MeasureLayoutScalePreview(item,
+            layouts::ResolveScaleAnnotation(*page, item), context.units)});
+      else
+        selected.push_back({ref, layouts::ElementFramePoints(item, *page)});
     });
   if (selected.empty()) {
     const auto count = page->view2dViews.size() + page->legendViews.size() +

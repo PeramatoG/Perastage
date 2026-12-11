@@ -12,22 +12,21 @@ inline wxString ScaleStatusText(layouts::ScaleStatus status) {
   case layouts::ScaleStatus::Resolved: return _("Scale resolved");
   case layouts::ScaleStatus::MissingViewport: return _("Source viewport is missing");
   case layouts::ScaleStatus::AmbiguousViewport: return _("Source viewport reference is ambiguous");
-  case layouts::ScaleStatus::VariableViewport: return _("Source viewport uses variable scale");
   case layouts::ScaleStatus::InvalidScale: return _("Scale or bar length is invalid");
   }
   return {};
 }
 inline wxString ScaleViewportName(const layouts::Layout2DViewDefinition &view) {
-  const wxString orientations[]{_("Top"), _("Front"), _("Side")};
+  const wxString orientations[]{_("Top"), _("Front"), _("Side"), _("Bottom")};
   return wxString::Format(_("2D View #%d (%s, 1:%s)"), view.id, orientations[view.camera.view],
-                          wxString::FromUTF8(layouts::ScaleNumber(view.physicalScale->denominator)));
+                          wxString::FromUTF8(layouts::FormatScaleDenominator(layouts::ResolveScaleViewport(view).denominator)));
 }
 struct ScaleSources {
   properties::Choice choice;
   std::vector<int> ids;
 };
 inline ScaleSources GetScaleSources(const layouts::LayoutDefinition &page, int current) {
-  ScaleSources result{{{_("Choose a fixed-scale viewport")}, 0}, {0}};
+  ScaleSources result{{{_("Choose a 2D viewport")}, 0}, {0}};
   for (const auto &view : page.view2dViews) {
     if (layouts::ResolveScaleViewport(view).status != layouts::ScaleStatus::Resolved) continue;
     if (view.id == current) result.choice.selected = static_cast<int>(result.ids.size());
@@ -46,7 +45,7 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
   rows.push_back({ScaleMode, _("Presentation"), Choice{{_("Scale Label"), _("Scale Bar"),
       _("Scale Label and Scale Bar")}, int(item.presentation)}, true});
   if (mapping.status == layouts::ScaleStatus::Resolved)
-    rows.push_back({Info, _("Drawing scale"), wxString::FromUTF8("1:" + layouts::ScaleNumber(mapping.denominator))});
+    rows.push_back({Info, _("Drawing scale"), wxString::FromUTF8("1:" + layouts::FormatScaleDenominator(mapping.denominator))});
   else
     rows.push_back({Info, _("Status"), ScaleStatusText(mapping.status)});
   if (item.presentation != layouts::ScalePresentation::Bar)

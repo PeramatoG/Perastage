@@ -142,6 +142,7 @@ struct Viewer3DController::Impl {
   bool captureIncludeGrid = true;
   bool captureOnly = false;
   bool captureUseSymbols = false;
+  bool captureLegendGeometry = false;
   std::optional<bool> forceBottomViewForTopFixturesOverride;
   std::optional<bool> symbolCaptureRenderProfileOverride;
   std::optional<bool> symbolCaptureIncludeCoplanarEdgesOverride;
@@ -1519,13 +1520,17 @@ void Viewer3DController::SetSelectionOutlineEnabled(bool enabled) {
 // Sets capture Canvas.
 void Viewer3DController::SetCaptureCanvas(ICanvas2D *canvas, Viewer2DView view,
                                           bool includeGrid,
-                                          bool useSymbolInstancing) {
+                                          bool useSymbolInstancing, bool legendGeometry) {
   m_impl->captureCanvas = canvas;
   m_impl->captureView = view;
   m_impl->captureIncludeGrid = includeGrid;
-  m_impl->captureUseSymbols = canvas ? useSymbolInstancing : false;
+  m_impl->captureUseSymbols = canvas && useSymbolInstancing;
+  m_impl->captureLegendGeometry = canvas && legendGeometry;
 }
 
+bool Viewer3DController::IsCapturingLegendGeometry() const {
+  return m_impl->captureLegendGeometry;
+}
 // Ensures mesh Gpu Buffers is available.
 void Viewer3DController::EnsureMeshGpuBuffers(Mesh &mesh) {
   SetupMeshBuffers(mesh);

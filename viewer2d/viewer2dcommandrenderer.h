@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "layouts/OrthographicViewportMapping.h"
 
 #include <string>
 #include <vector>
@@ -28,7 +29,7 @@ struct Viewer2DViewState;
 
 namespace viewer2d {
 
-constexpr double kViewer2DPixelsPerMeter = 25.0;
+constexpr double kViewer2DPixelsPerMeter = layouts::kOrthographicPixelsPerMeter;
 
 struct Viewer2DViewBounds {
   double minX = 0.0;

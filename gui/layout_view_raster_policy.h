@@ -46,7 +46,8 @@ inline bool HasMatchingPersistentRaster(const Layout2DViewRasterRequest &request
     diagnostic = "persistent raster rejected due to content hash mismatch";
     return false;
   }
-  if (std::abs(cacheInput.persistentRgbaRenderZoom - request.renderZoom) >=
+  if (!std::isfinite(cacheInput.persistentRgbaRenderZoom) ||
+      std::abs(cacheInput.persistentRgbaRenderZoom - request.renderZoom) >=
       0.000001) {
     diagnostic = "persistent raster rejected due to zoom mismatch";
     return false;
@@ -59,15 +60,11 @@ inline bool HasMatchingPersistentRaster(const Layout2DViewRasterRequest &request
   return true;
 }
 
-inline bool UseCommandBufferRaster(const Layout2DViewRasterRequest &request,
-                                  const Layout2DViewRasterCacheInput &cache) {
-  return request.view && request.view->scaleMode == layouts::ViewportScaleMode::Free &&
-         cache.restoredFromPersistentCache;
-}
+// Command buffers are vector export data. Their pens and label styles are
+// interpreted by a different renderer and cannot substitute for a preview.
 inline bool NeedsLiveViewportScene(const Layout2DViewRasterRequest &request,
-                                 const Layout2DViewRasterCacheInput &cache) {
+                                   const Layout2DViewRasterCacheInput &cache) {
   std::string diagnostic;
-  return !HasMatchingPersistentRaster(request,cache,diagnostic) &&
-         !UseCommandBufferRaster(request,cache);
+  return !HasMatchingPersistentRaster(request, cache, diagnostic);
 }
 }

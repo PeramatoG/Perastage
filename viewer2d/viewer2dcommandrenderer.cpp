@@ -59,9 +59,10 @@ bool ComputeViewBounds(const Viewer2DViewState &viewState,
   if (!std::isfinite(viewState.zoom) || viewState.zoom <= 0.0f)
     return false;
 
-  double ppm = kViewer2DPixelsPerMeter * static_cast<double>(viewState.zoom);
-  double halfW = static_cast<double>(viewState.viewportWidth) / ppm * 0.5;
-  double halfH = static_cast<double>(viewState.viewportHeight) / ppm * 0.5;
+  const double width = layouts::OrthographicWorldSpan(viewState.viewportWidth, viewState.zoom);
+  const double height = layouts::OrthographicWorldSpan(viewState.viewportHeight, viewState.zoom);
+  const double halfW = width * 0.5;
+  const double halfH = height * 0.5;
   double offX = static_cast<double>(viewState.offsetPixelsX) /
                 kViewer2DPixelsPerMeter;
   double offY = static_cast<double>(viewState.offsetPixelsY) /
@@ -70,9 +71,7 @@ bool ComputeViewBounds(const Viewer2DViewState &viewState,
   double maxX = halfW - offX;
   double minY = -halfH - offY;
   double maxY = halfH - offY;
-  double width = maxX - minX;
-  double height = maxY - minY;
-  if (width <= 0.0 || height <= 0.0)
+  if (!std::isfinite(width) || !std::isfinite(height) || width <= 0.0 || height <= 0.0)
     return false;
 
   bounds.minX = minX;
@@ -100,7 +99,7 @@ bool BuildViewMapping(const Viewer2DViewState &viewState, double targetWidth,
   if (drawW <= 0.0 || drawH <= 0.0)
     return false;
 
-  double scale = std::min(drawW / bounds.width, drawH / bounds.height);
+  double scale = layouts::FitOrthographicViewport(bounds.width, bounds.height, drawW, drawH);
   double offsetX = margin + (drawW - bounds.width * scale) * 0.5;
   double offsetY = margin + (drawH - bounds.height * scale) * 0.5;
 

@@ -148,11 +148,11 @@ size_t LayoutViewerPanel::HashViewContent(
     for (double v : {view.physicalScale->denominator, view.physicalScale->centerX,
                      view.physicalScale->centerY}) HashCombine(seed, std::hash<double>{}(v));
   }
-  if (view.scaleMode == layouts::ViewportScaleMode::Fixed) {
-    const auto f = layouts::ResolveViewportFrame(view);
-    HashCombine(seed, std::hash<double>{}(f.width));
-    HashCombine(seed, std::hash<double>{}(f.height));
-  }
+  const auto frame = layouts::ResolveViewportFrame(view);
+  HashCombine(seed, std::hash<double>{}(frame.width));
+  HashCombine(seed, std::hash<double>{}(frame.height));
+  HashCombine(seed, std::hash<int>{}(view.camera.viewportWidth));
+  HashCombine(seed, std::hash<int>{}(view.camera.viewportHeight));
   HashCombine(seed, std::hash<float>{}(view.camera.offsetPixelsX));
   HashCombine(seed, std::hash<float>{}(view.camera.offsetPixelsY));
   HashCombine(seed, std::hash<float>{}(view.camera.zoom));
@@ -173,6 +173,7 @@ size_t LayoutViewerPanel::HashViewContent(
   HashCombineFloat(seed, view.renderOptions.gridColorG);
   HashCombineFloat(seed, view.renderOptions.gridColorB);
   HashCombine(seed, std::hash<bool>{}(view.renderOptions.gridDrawAbove));
+  HashCombineFloat(seed, view.renderOptions.gridSpacingMeters);
   HashCombine(seed, std::hash<bool>{}(view.renderOptions.showRuler));
   for (float red : view.renderOptions.rulerColorR)
     HashCombineFloat(seed, red);
@@ -206,7 +207,6 @@ size_t LayoutViewerPanel::HashViewContent(
 void LayoutViewerPanel::InvalidateViewCacheForSceneContent(ViewCache &cache) {
   cache.captureVersion = -1;
   cache.captureInProgress = false;
-  cache.restoredFromPersistentCache = false;
   cache.persistentRgba.clear();
   cache.persistentRgbaSize = wxSize(0, 0);
   cache.persistentRgbaRenderZoom = 0.0;
@@ -417,7 +417,7 @@ void LayoutViewerPanel::RefreshAfterFixtureSymbolUpdate() {
   RefreshAfterSceneContentUpdate();
 }
 
-// Fixed viewports use the ordinary scene renderer when their saved raster no
+// Viewports use the ordinary scene renderer when their saved raster no
 // longer matches. A valid saved raster still skips all scene preparation.
 bool LayoutViewerPanel::NeedsViewSceneCapture() const {
   for (const auto &view : currentLayout.view2dViews) {
@@ -429,7 +429,6 @@ bool LayoutViewerPanel::NeedsViewSceneCapture() const {
     request.renderSize=GetFrameSizeForZoom(layouts::ResolveViewportFrame(view),request.renderZoom);
     request.contentHash=HashViewContent(view);
     gui::layoutraster::Layout2DViewRasterCacheInput input;
-    input.restoredFromPersistentCache=cache.restoredFromPersistentCache;
     input.persistentRgba=&cache.persistentRgba;
     input.persistentRgbaSize=cache.persistentRgbaSize;
     input.persistentRgbaRenderZoom=cache.persistentRgbaRenderZoom;

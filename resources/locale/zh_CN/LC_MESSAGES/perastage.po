@@ -8724,8 +8724,8 @@ msgid "2D View #%d (%s, 1:%s)"
 msgstr "二维视口 #%d（%s，1:%s）"
 
 #: gui/mainwindow_layout_scale.cpp:24
-msgid "A fixed-scale 2D viewport is required."
-msgstr "需要一个固定比例的二维视口。"
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr "需要具有有效绘图比例的二维视口。"
 
 #: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
 #: gui/mainwindow_menu.cpp:371
@@ -8746,8 +8746,8 @@ msgid "Bar height (pt)"
 msgstr "比例尺高度（pt）"
 
 #: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
-msgid "Choose a fixed-scale viewport"
-msgstr "选择固定比例视口"
+msgid "Choose a 2D viewport"
+msgstr "选择一个二维视口"
 
 #: gui/layout_scale_properties.h:72
 msgid "Dark segments"
@@ -8826,10 +8826,6 @@ msgstr "比例已解析"
 #: gui/layout_scale_properties.h:13
 msgid "Source viewport is missing"
 msgstr "缺少源视口"
-
-#: gui/layout_scale_properties.h:14
-msgid "Source viewport uses variable scale"
-msgstr "源视口使用可变比例"
 
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"

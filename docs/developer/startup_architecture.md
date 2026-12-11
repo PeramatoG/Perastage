@@ -65,7 +65,7 @@ source validation remain optional and non-fatal; cache failure cannot affect
 scene or configuration restore. The normal load path never reopens the `.pstg`
 to acquire this cache.
 
-The version 6 Layout cache is raster-first. A matching bounded RGBA snapshot is
+Layout preview restoration is raster-first. A matching bounded RGBA snapshot is
 independent of the optional command-replay payload, so a view whose replay
 graph exceeds 75,000 commands still saves its final raster. Command counting
 stops as soon as the limit is exceeded. Individual raster resources are capped
@@ -73,14 +73,20 @@ at 8 MiB and the transferred Layout raster set is capped at 16 MiB; malformed
 dimensions and byte counts are rejected without affecting authoritative
 project loading.
 
-The startup cache also retains the final legend raster. Hydrated view and
-legend snapshots upload directly to the Layout Viewer context without requiring
-the scene capture panel. Legacy schema versions are non-authoritative and are
-safely rebuilt. When a cold render needs legend symbols, the captured snapshot
+The viewport and legend raster contract v5 checks the platform, font set,
+matching element definition, raster dimensions, render zoom, resource entry name,
+and the RGBA fingerprint. A raster hit uploads directly without a scene capture.
+An incompatible raster goes through the native 2D preview path. Persisted
+vector captures are validated independently, including view orientation,
+camera dimensions and symbol definitions. Their command geometry and registered
+symbol IDs remain useful separately. Their stroke widths and text presentation
+belong to vector export, so the preview never paints a vector capture as a
+replacement for an invalid raster. Layout regenerates derived data without
+changing the project's canonical scene or camera. When a cold render needs legend symbols, the captured snapshot
 is published to every matching legend cache before the incremental renderer can
 return after another element, preventing duplicate capture on the next tick.
 
-Version 6 validation binds cache metadata to the exact serialized `scene.mvr`
+Persistent validation binds cache metadata to the exact serialized `scene.mvr`
 bytes and the sorted names and exact bytes of packaged Layout images. Both use
 the `fnv1a64-v1` contract. Save computes these identities from buffers already
 owned by the export/resource pipeline; load updates them while the primary ZIP

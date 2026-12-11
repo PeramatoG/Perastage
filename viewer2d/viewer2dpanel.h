@@ -163,6 +163,7 @@ public:
       std::function<void(CommandBuffer, Viewer2DViewState)> callback,
       bool useSimplifiedFootprints = false,
       bool includeGridInCapture = true);
+  void CaptureLegendGeometryFrame();
 
   bool RenderToRGBA(std::vector<unsigned char> &pixels, int &width,
                     int &height,
@@ -461,6 +462,7 @@ private:
   std::unique_ptr<glcapture::FramebufferCaptureTargetCache> m_captureFramebufferTargets;
   float m_layoutEditScale = 1.0f;
   bool m_preferPerastageSvgSymbolsForLayouts = false;
+  bool m_captureLegendGeometry = false;
   std::optional<Viewer2DRenderOverrides> m_renderOverrides;
   bool m_repaintQueued = false;
   bool m_fullRepaintQueued = false;

@@ -18,6 +18,8 @@
  */
 #include "layoutviewerpanel.h"
 #include "layoutviewerpanel_helpers.h"
+#include "layout_scale_preview.h"
+#include "guiconfigservices.h"
 #include <cmath>
 using gui::layoutviewport::kMaxRenderBytes;
 using gui::layoutviewport::kMaxRenderDimension;
@@ -73,8 +75,24 @@ LayoutViewerPanel::GetFrameSizeForZoom(const layouts::ViewportFramePoints &frame
 layouts::ViewportFramePoints LayoutViewerPanel::GetDisplayedFrame(
     gui::layoutselection::LayoutElementRef element,
     const layouts::Layout2DViewFrame &fallback) const {
-  if (element.kind == layouts::LayoutElementKind::ScaleAnnotation)
-    return layouts::ResolveElementFrame(currentLayout, element);
+  if (element.kind == layouts::LayoutElementKind::ScaleAnnotation) {
+    auto frame = layouts::ResolveElementFrame(currentLayout, element);
+    const auto cache = scaleTextures_.find(element.id);
+    if (cache != scaleTextures_.end() && cache->second.raster.texture) {
+      frame.width = cache->second.frame.width;
+      frame.height = cache->second.frame.height;
+    } else {
+      const auto item = std::ranges::find(currentLayout.scaleAnnotations, element.id,
+                                          &layouts::LayoutScaleAnnotation::id);
+      if (item != currentLayout.scaleAnnotations.end()) {
+        const auto units = Units::ParseDistanceUnitSystem(
+            GetDefaultGuiConfigServices().Preferences().GetValue("ui_distance_unit_system"));
+        frame = gui::MeasureLayoutScalePreview(*item,
+            layouts::ResolveScaleAnnotation(currentLayout, *item), units);
+      }
+    }
+    return frame;
+  }
   if (element.kind == LayoutElementKind::View2D) {
     for (const auto &view : currentLayout.view2dViews) if (view.id == element.id) {
       auto precise = layouts::ResolveViewportFrame(view);

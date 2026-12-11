@@ -21,10 +21,12 @@ const SymbolDefinition *Find(const SymbolDefinitionSnapshot *snapshot,
     const std::string &key, SymbolViewKind view) {
   if (!snapshot) return nullptr;
   const SymbolDefinition *best = nullptr;
+  const std::string geometryKey = key + kLegendGeometrySymbolSuffix;
   for (const auto &[id, symbol] : *snapshot) {
     (void)id;
-    if (symbol.key.modelKey != key) continue;
-    if (symbol.key.viewKind == view) return &symbol;
+    if (symbol.key.modelKey != geometryKey || symbol.localCommands.commands.empty()) continue;
+    if (symbol.key.viewKind == view ||
+        (view == SymbolViewKind::Right && symbol.key.viewKind == SymbolViewKind::Left)) return &symbol;
     if (view == SymbolViewKind::Bottom &&
         (!best || Rank(symbol.key.viewKind) < Rank(best->key.viewKind))) best = &symbol;
   }

@@ -7,5 +7,5 @@ if grep -En '^[[:space:]]*#include.*(wx/|GL/|configmanager|viewer[23]d|gui/)' "$
   exit 1
 fi
 for adapter in gui/layout_scale_preview.cpp viewer2d/pdf/layout_pdf_text_renderer.cpp; do
-  grep -q 'layouts::ComposeScaleAnnotation(' "$root/$adapter"
+  grep -q 'layouts::ShapeScaleAnnotation(' "$root/$adapter"
 done

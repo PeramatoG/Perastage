@@ -55,9 +55,23 @@ int main() {
 
   auto &source = page.view2dViews.front();
   source.scaleMode = ViewportScaleMode::Free;
+  SetViewportFrame(source, {5, 6, 496, 248});
+  source.camera.viewportWidth = 496;
+  source.camera.viewportHeight = 248;
+  source.camera.zoom = static_cast<float>(1000 * print::kPointsPerMillimeter / (124 * 25));
   auto mapping = ResolveScaleAnnotation(page, annotation);
-  assert(mapping.status == ScaleStatus::VariableViewport);
-  assert(ComposeScaleAnnotation(annotation, mapping, Units::DistanceUnitSystem::Metric).texts.empty());
+  assert(mapping.status == ScaleStatus::Resolved);
+  assert(FormatScaleDenominator(mapping.denominator) == "124");
+  assert(std::abs(mapping.length / print::kPointsPerMillimeter - 5000.0 / 124) < 0.00001);
+  source.camera.offsetPixelsX += 250;
+  assert(ResolveScaleAnnotation(page, annotation).length == mapping.length);
+  source.camera.zoom *= 2;
+  assert(FormatScaleDenominator(ResolveScaleAnnotation(page, annotation).denominator) == "62");
+  SetViewportFrame(source, {5, 6, 248, 124});
+  assert(ResolveScaleAnnotation(page, annotation).length == mapping.length);
+  source.camera.viewportWidth = source.camera.viewportHeight = 0;
+  assert(FormatScaleDenominator(ResolveScaleAnnotation(page, annotation).denominator) == "62");
+  assert(FormatScaleDenominator(124.5) == "124.5");
   source.scaleMode = ViewportScaleMode::Fixed;
   source.physicalScale->denominator = std::numeric_limits<double>::quiet_NaN();
   assert(ResolveScaleAnnotation(page, annotation).status == ScaleStatus::InvalidScale);

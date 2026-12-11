@@ -1,3 +1,4 @@
+#include "layouts/OrthographicViewportMapping.h"
 #include <wx/richmsgdlg.h>
 /*
  * This file is part of Perastage.
@@ -244,6 +245,10 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
   }
   const bool hasFixedScale = std::any_of(layout->view2dViews.begin(), layout->view2dViews.end(),
       [](const auto &v) { return v.scaleMode == layouts::ViewportScaleMode::Fixed; });
+  const bool hasResolvedScales = std::ranges::any_of(layout->scaleAnnotations,
+      [&](const auto &item) {
+        return layouts::ResolveScaleAnnotation(*layout, item).status == layouts::ScaleStatus::Resolved;
+      });
   const bool layoutIsEmpty =
       layout->view2dViews.empty() && layout->legendViews.empty() &&
       layout->eventTables.empty() && layout->textViews.empty() &&
@@ -277,7 +282,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     settings = settingsDialog.GetSettings();
   }
   settings.landscape = layout->pageSetup.landscape;
-  if (hasFixedScale) ui::ApplyBuildDefaultsToViewer2DPrintSettings(settings, layout->pageSetup);
+  if (hasFixedScale || hasResolvedScales) ui::ApplyBuildDefaultsToViewer2DPrintSettings(settings, layout->pageSetup);
   else ui::ApplyBuildDefaultsToViewer2DPrintSettings(settings);
   settings.includeGrid = true;
   // Layout printing is derived: do not publish print preferences as project edits.
@@ -305,7 +310,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
   const double layoutPageH = layout->pageSetup.PageHeightPt();
   layouts::composition::PageOutputMapping pageMapping;
   try {
-    layouts::ValidatePhysicalOutput(hasFixedScale,
+    layouts::ValidatePhysicalOutput(hasFixedScale || hasResolvedScales,
         outputPageW / layoutPageW, outputPageH / layoutPageH);
     pageMapping = layouts::composition::PageFitForSizes(layoutPageW, layoutPageH, outputPageW, outputPageH);
   } catch (const std::invalid_argument &error) {
@@ -479,12 +484,12 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
         viewer2d::ApplyEditorRenderOptions(layoutState, *cfgPtr);
         layoutState.renderOptions.darkMode = false;
 
-        const int fallbackViewportWidth = view.scaleMode == layouts::ViewportScaleMode::Fixed ? 1600 : view.camera.viewportWidth > 0
-                                              ? view.camera.viewportWidth
-                                              : view.frame.width;
-        const int fallbackViewportHeight = view.scaleMode == layouts::ViewportScaleMode::Fixed ? 1200 : view.camera.viewportHeight > 0
-                                               ? view.camera.viewportHeight
-                                               : view.frame.height;
+        const auto frame = layouts::ResolveViewportFrame(view);
+        const bool fixed = view.scaleMode == layouts::ViewportScaleMode::Fixed;
+        const int fallbackViewportWidth = fixed ? 1600 :
+            layouts::ResolveFreeCameraDimension(view.camera.viewportWidth, frame.width);
+        const int fallbackViewportHeight = fixed ? 1200 :
+            layouts::ResolveFreeCameraDimension(view.camera.viewportHeight, frame.height);
         const int viewportWidth =
             fallbackViewportWidth > 0 ? fallbackViewportWidth : 1600;
         const int viewportHeight =

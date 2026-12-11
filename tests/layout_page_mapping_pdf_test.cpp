@@ -213,8 +213,8 @@ int main(int argc,char **argv) {
   assert(ink.images.empty());
 
   auto unresolved = scale;
-  unresolved.mapping = {layouts::ScaleStatus::VariableViewport};
-  unresolved.diagnostic = "The source viewport uses variable scale.";
+  unresolved.mapping = {layouts::ScaleStatus::InvalidScale};
+  unresolved.diagnostic = "The source scale is invalid.";
   const auto omittedPath = dir / "omitted-scale.pdf";
   const auto omitted = ExportLayoutToPdf({}, {}, {}, {}, {}, scaleOptions, omittedPath, {unresolved});
   assert(omitted.success && omitted.scaleDiagnostics == std::vector<std::string>{unresolved.diagnostic});

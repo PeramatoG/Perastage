@@ -1,3 +1,4 @@
+#include "symbols/project_fixture_symbol_runtime.h"
 #include "layout_element_surface.h"
 #include "layoutlegendrenderer.h"
 #include "paper_stroke_mapping.h"
@@ -453,8 +454,14 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
   auto &dc = *owner;
   std::vector<std::shared_ptr<const PerastageSvgSymbolData>> handles;
   auto resources = viewer2d::ResolveLegendComposition(items, symbols,
-      [&](const std::string &key, const std::string &, SymbolViewKind view) {
-        handles.push_back(symbol_cache::LoadUsableFixtureSymbol(key, view));
+      [&](const std::string &key, const std::string &gdtf, SymbolViewKind view) {
+        const bool projectSymbol = symbols::IsProjectFixtureSymbolSource(key);
+        auto symbol = symbol_cache::LoadUsableFixtureSymbol(projectSymbol || gdtf.empty() ? key : gdtf,
+            view, nullptr, FixtureSymbolResolutionPurpose::LayoutLegend);
+        if (!symbol && projectSymbol && !gdtf.empty())
+          symbol = symbol_cache::LoadUsableFixtureSymbol(gdtf, view, nullptr,
+              FixtureSymbolResolutionPurpose::LayoutLegend);
+        handles.push_back(std::move(symbol));
         return handles.back().get();
       });
   auto &input = resources.input;

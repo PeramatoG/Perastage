@@ -297,11 +297,18 @@ Paper-sized typography and broader Unicode support remain separate work.
 
 ## Scale labels and bars
 
-Select a fixed-scale 2D viewport in Layout Mode and choose **Add Scale Label**
-or **Add Scale Bar** on the Layout toolbar. If a fixed viewport is not selected,
-choose a source from the current page. In **Properties → Scale annotation**,
-choose **Scale Label and Scale Bar** to show both. Each annotation follows that
-viewport's drawing scale, including fractional denominators.
+In Layout Mode, select a 2D viewport and choose **Add Scale Label** or
+**Add Scale Bar** on the Layout toolbar. With no compatible viewport selected,
+the tool uses the only compatible viewport on the page or asks you to choose.
+Under **Properties → Scale annotation**, choose **Scale Label and Scale Bar**
+to show both. Fixed and free orthographic views are supported.
+
+A fixed viewport uses its declared scale. A free viewport uses the ratio of
+world metres to paper points after the camera view is fitted into its Layout
+frame. Changing the content zoom or fit can change this ratio. Panning,
+Layout Viewer zoom and display scaling leave it unchanged. The label displays
+up to two decimal places at ordinary scales. The bar uses the unrounded
+mapping.
 
 Select an annotation to change its source, distance, subdivisions, font,
 colors, background or bar height. The bar's width follows the represented
@@ -310,12 +317,19 @@ distance and the viewport scale. Move the annotation on the page or use
 or feet for the tick labels. Changing the displayed units preserves the
 represented distance.
 
-A missing, invalid or variable-scale source appears as a warning on the sheet
-and in Properties. Choose another fixed viewport or restore the original
-source. The annotation remains in the project and PDF export reports and
-omits unresolved annotations.
+If the source is missing or its scale cannot be resolved, the sheet shows
+**N/A** and Properties explains the cause. Choose another viewport or restore
+the original source. Perspective views have no single drawing scale. The
+project keeps unresolved annotations. The PDF export reports and omits them.
 
 Export at the Layout's document size. Print at actual size (100%) and disable
 printer or PDF viewer fitting so printed paper distances remain accurate.
 Scale annotations are stored with Perastage Layouts in PSTG and Layout
 templates. They are outside the standard MVR scene.
+
+
+On reopening a PSTG, Layouts reuses matching preview images and automatically
+regenerates missing or obsolete images. Fixture legends use project symbols
+when available. Otherwise they assemble compatible GDTF drawings or use a
+projection of the full fixture geometry. Legend views use fixture-relative
+orientation, independent of how each fixture is aimed in the scene.

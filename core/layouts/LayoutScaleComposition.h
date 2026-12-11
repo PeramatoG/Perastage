@@ -2,13 +2,14 @@
 #pragma once
 
 #include "LayoutCollection.h"
+#include "OrthographicViewportMapping.h"
 
 #include <iomanip>
 #include <locale>
 #include <sstream>
 
 namespace layouts {
-enum class ScaleStatus { Resolved, MissingViewport, AmbiguousViewport, VariableViewport, InvalidScale };
+enum class ScaleStatus { Resolved, MissingViewport, AmbiguousViewport, InvalidScale };
 
 inline bool HasScaleBar(const LayoutScaleAnnotation &item) {
   return item.presentation != ScalePresentation::Label;
@@ -36,10 +37,23 @@ struct ScaleMapping {
 };
 
 inline ScaleMapping ResolveScaleViewport(const Layout2DViewDefinition &view) {
-  if (view.scaleMode == ViewportScaleMode::Free) return {ScaleStatus::VariableViewport};
   try {
     ValidateViewport(view);
     const auto frame = ResolveViewportFrame(view);
+    ValidateViewportFrame(frame);
+    if (view.camera.view < 0 || view.camera.view > 3)
+      return {ScaleStatus::InvalidScale};
+    if (view.scaleMode == ViewportScaleMode::Free) {
+      if (!std::isfinite(view.camera.zoom) || view.camera.zoom <= 0)
+        return {ScaleStatus::InvalidScale};
+      const auto width = ResolveFreeCameraDimension(view.camera.viewportWidth, frame.width);
+      const auto height = ResolveFreeCameraDimension(view.camera.viewportHeight, frame.height);
+      const double scale = FitOrthographicViewport(
+          OrthographicWorldSpan(width, view.camera.zoom),
+          OrthographicWorldSpan(height, view.camera.zoom), frame.width, frame.height);
+      if (!std::isfinite(scale) || scale <= 0) return {ScaleStatus::InvalidScale};
+      return {ScaleStatus::Resolved, (1000.0 * print::kPointsPerMillimeter) / scale, 0, scale};
+    }
     const auto mapping = ResolvePhysicalViewport(*view.physicalScale, frame.width,
                                                 frame.height, view.camera.view);
     return {ScaleStatus::Resolved, view.physicalScale->denominator, 0, mapping.pointsPerMeter};
@@ -96,6 +110,11 @@ inline std::string ScaleNumber(double number, int decimals = 9) {
 }
 
 // The selection frame is derived, including a generous area for tick labels.
+// Round display text to two decimal places. Geometry always uses the full mapping.
+inline std::string FormatScaleDenominator(double value) {
+  return value >= 0.01 ? ScaleNumber(value, 2) : ScaleNumber(value);
+}
+
 inline ViewportFramePoints ScaleAnnotationFrame(const LayoutScaleAnnotation &item,
                                                 ScaleMapping mapping) {
   const auto size = item.fontSize;
@@ -134,27 +153,13 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
   ScaleComposition out{mapping.status, ScaleAnnotationFrame(item, mapping), {}, {}};
   if (mapping.status != ScaleStatus::Resolved) return out;
   const double size = item.fontSize;
-  if (item.appearance.solidBackground.value_or(false))
-    out.rectangles.push_back({0, 0, out.frame.width, out.frame.height,
-        item.appearance.backgroundColor.value_or(kLayoutWhite)});
   if (item.presentation != ScalePresentation::Bar)
     out.texts.push_back({0, size, false,
-        item.prefix + (item.prefix.empty() ? "" : " ") + "1:" + ScaleNumber(mapping.denominator)});
-  if (!HasScaleBar(item)) {
-    if (item.appearance.outline.value_or(false)) {
-      const auto color = item.appearance.outlineColor.value_or(kLayoutBlack);
-      const auto stroke = std::min(item.appearance.outlineWidthPt.value_or(kDefaultOutlineWidthPt), out.frame.height / 2);
-      out.rectangles.insert(out.rectangles.end(), {{0, 0, out.frame.width, stroke, color},
-          {0, out.frame.height - stroke, out.frame.width, stroke, color},
-          {0, 0, stroke, out.frame.height, color},
-          {out.frame.width - stroke, 0, stroke, out.frame.height, color}});
-      out.texts.front().x += stroke + 1;
-    }
-    return out;
-  }
+        item.prefix + (item.prefix.empty() ? "" : " ") + "1:" + FormatScaleDenominator(mapping.denominator)});
+  if (!HasScaleBar(item)) return out;
 
   const double y = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
-  const double x = size * 0.75;
+  const double x = 0;
   const double height = item.barHeight;
   const double step = mapping.length / item.subdivisions;
   const bool outline = item.appearance.outline.value_or(true);

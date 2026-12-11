@@ -99,25 +99,41 @@ change the color to white, apply a font and alignment, and compare Layout
 preview, PDF, PSTG reopen, and a portable Layout template round trip.</p>
 <h2 id="scale-annotations">Scale annotations</h2>
 <p><code>LayoutScaleAnnotation</code> is a native page element with a typed viewport
-reference. <code>ResolveScaleAnnotation</code> validates the fixed viewport and derives
-the paper length from its existing physical mapping. Position and semantic
-world distance are stored separately. The element participates in document
-stacking, batch movement, alignment, deletion and revision-checked properties.
-Its width and height are derived.</p>
-<p><code>ComposeScaleAnnotation</code> produces paper-space rectangles and positioned text.
-The canvas caches the raster preview independently from scene captures. The
-PDF adapter emits filled rectangles and selectable text through the shared
-font catalog under document page mapping and clip. Missing, ambiguous and
-variable-scale references remain in document snapshots and are reported during
-export. Native viewport allocation reserves referenced IDs so a new viewport
-cannot capture a deleted viewport&#39;s annotation.</p>
+reference. Position, represented world distance and typography are stored
+separately. The element participates in document stacking, movement, deletion
+and revision-checked properties. Dimensions are derived. View ID allocation
+reserves missing references so a new viewport cannot claim an existing annotation.</p>
+<p>Fixed orthographic annotations use the document physical mapping. Free
+orthographic annotations fit the stored camera&#39;s world extents into the paper
+frame with the same uniform scale used by the command renderer. The underlying
+scale is points per metre. The denominator is 1000 mm converted to points,
+divided by points per metre. Panning changes the origin. Screen DPI, raster
+resolution and page display zoom are presentation parameters. A missing
+source leaves the stable annotation and its distance intact.</p>
+<p>The annotation painter and PDF renderer consume the same shaped text and
+ink bounds. Scale text is shaped left-aligned and tick centering is applied
+once in the scale plan. Text fitting leaves segment lengths in paper points.</p>
 <h3 id="native-checks">Native checks</h3>
-<p>Create two fixed viewports at 1:50 and 1:73.25, select each and add a bar or
-label. Move the annotations, change typography and switch units. Check that
-a 5 m bar at 1:50 measures 100 mm in the vector PDF. Set one source to
-variable scale or delete it, then use Undo and compare the preview and export.
-Save and reopen a PSTG and import a portable template on a new page to verify
-the relationships.</p>
+<p>Create a fixed viewport at 1:50 and a free viewport. Select each viewport and
+add both annotation types, then change only content zoom, panning and page zoom
+in turn. Resize the paper frame and use Fit. Check that a 5 m bar at 1:50 is
+100 mm in the vector PDF. Delete a source, verify the unresolved state, and
+restore it through Undo. Save and reopen a PSTG and import a portable template
+on another page to verify source relationships.</p>
+<h2 id="legend-symbol-resolution">Legend symbol resolution</h2>
+<p>Legend resolution checks persisted project symbols first. A valid dedicated
+fixture SVG supplies a complete view. Otherwise the resolver walks the mode
+root&#39;s effective geometry, expands references, applies SVG insertion offsets
+and composes model drawings in fixture space. Tilted components, ambiguous
+mode roots or missing model drawings use a native projection of canonical
+fixture meshes. Performance and scene viewer symbol policies are unchanged.</p>
+<p>To check the PAR64 CP60/CP61/CP62 regression, open a copy of the supplied
+<code>PAR64CP60v1.pstg</code> directly in Layout Mode. Inspect the first viewport and
+all three rows of the legend before changing workspace. Compare with the
+view after returning from 2D and after saving and reopening. In a separate
+copy, remove the cached viewport raster entry from the PSTG ZIP and repeat.
+Keep <code>scene.mvr</code> and the authored Layout configuration intact. Export the
+page at document size and compare the fixture silhouettes with the preview.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

@@ -1786,12 +1786,8 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       gui::layoutraster::Layout2DViewRasterCacheInput rasterCacheInput;
       rasterCacheInput.hasCapture = cache.hasCapture;
       rasterCacheInput.hasRenderState = cache.hasRenderState;
-      rasterCacheInput.restoredFromPersistentCache =
-          cache.restoredFromPersistentCache;
-      rasterCacheInput.buffer = &cache.buffer;
       rasterCacheInput.viewState = &cache.viewState;
       rasterCacheInput.renderState = &cache.renderState;
-      rasterCacheInput.symbols = cache.symbols.get();
       rasterCacheInput.persistentRgba = &cache.persistentRgba;
       rasterCacheInput.persistentRgbaSize = cache.persistentRgbaSize;
       rasterCacheInput.persistentRgbaRenderZoom =
@@ -1799,13 +1795,6 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       rasterCacheInput.persistentRgbaContentHash =
           cache.persistentRgbaContentHash;
 
-      if (!rasterCacheInput.restoredFromPersistentCache &&
-          !rasterCacheInput.persistentRgba->empty()) {
-        wxLogTrace(
-            "layoutviewer_raster",
-            "Rasterizing 2D view id=%d from persistent RGBA cache when valid.",
-            view.id);
-      }
       if (!capturePanel || !offscreenRenderer) {
         wxLogTrace("layoutviewer_raster",
                    "Rasterizing 2D view id=%d without capture panel; only "
@@ -1815,8 +1804,6 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
 
       gui::layoutraster::Layout2DViewRasterResult rasterResult =
           rasterizer.Rasterize(rasterRequest, rasterCacheInput);
-      if (rasterResult.rejectedRestoredPersistentCache)
-        cache.restoredFromPersistentCache = false;
       if (!rasterResult.success) {
         cache.hasLastRenderFailure = true;
         cache.lastRenderFailureReason = rasterResult.failureReason;

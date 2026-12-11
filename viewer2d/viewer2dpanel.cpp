@@ -757,6 +757,12 @@ void Viewer2DPanel::CaptureFrameNow(
   }
 }
 
+void Viewer2DPanel::CaptureLegendGeometryFrame() {
+  m_captureLegendGeometry = true;
+  CaptureFrameNow([](CommandBuffer, Viewer2DViewState) {}, true, false);
+  m_captureLegendGeometry = false;
+}
+
 void Viewer2DPanel::SetLayoutEditOverlay(std::optional<float> aspectRatio,
                                          std::optional<wxSize> viewportSize) {
   ClearLayoutPhysicalViewport();
@@ -1188,7 +1194,8 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
     recordingCanvas->SetTransform(transform);
     m_controller.SetCaptureCanvas(recordingCanvas.get(), m_view,
                                   framePlan.captureIncludeGrid,
-                                  framePlan.useSimplifiedFootprints);
+                                  framePlan.useSimplifiedFootprints,
+                                  m_captureLegendGeometry);
   } else {
     m_controller.SetCaptureCanvas(nullptr, m_view);
   }

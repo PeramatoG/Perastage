@@ -7915,7 +7915,7 @@ msgid "2D View #%d (%s, 1:%s)"
 msgstr ""
 
 #: gui/mainwindow_layout_scale.cpp:24
-msgid "A fixed-scale 2D viewport is required."
+msgid "A 2D viewport with a valid drawing scale is required."
 msgstr ""
 
 #: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
@@ -7937,7 +7937,7 @@ msgid "Bar height (pt)"
 msgstr ""
 
 #: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
-msgid "Choose a fixed-scale viewport"
+msgid "Choose a 2D viewport"
 msgstr ""
 
 #: gui/layout_scale_properties.h:72
@@ -8016,10 +8016,6 @@ msgstr ""
 
 #: gui/layout_scale_properties.h:13
 msgid "Source viewport is missing"
-msgstr ""
-
-#: gui/layout_scale_properties.h:14
-msgid "Source viewport uses variable scale"
 msgstr ""
 
 #: gui/layout_scale_properties.h:63

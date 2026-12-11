@@ -55,8 +55,8 @@ void RenderLayoutTextPdf(std::ostringstream &out, const LayoutTextExportData &te
 void RenderLayoutScalePdf(std::ostringstream &out, const LayoutScaleExportData &scale,
     double pageH, double scaleX, double scaleY, PdfUnicodeFonts &ink) {
   const auto &item = scale.annotation;
-  const auto plan = layouts::ComposeScaleAnnotation(item, scale.mapping, scale.units);
-  if (plan.status != layouts::ScaleStatus::Resolved) return;
+  const auto plan = layouts::ShapeScaleAnnotation(item, scale.mapping, scale.units,
+                                                   ink.Catalog(), typography::FontUsage::Pdf);
   const FloatFormatter format(6);
   ScopedDocumentPageMapping pageMapping(out, pageH, scaleX, scaleY, format);
   const double top = pageH - plan.frame.y;
@@ -71,8 +71,8 @@ void RenderLayoutScalePdf(std::ostringstream &out, const LayoutScaleExportData &
   WriteLayoutPdfColor(out, item.ink, format);
   out << '\n';
   for (const auto &text : plan.texts) {
-    const auto run = layouts::ComposeScaleText(text, item, ink.Catalog(), typography::FontUsage::Pdf);
-    const auto x = plan.frame.x + layouts::ScaleTextOrigin(text, run);
+    const auto &run = text.run;
+    const auto x = plan.frame.x + text.x;
     AppendTextClusters(out, 0, run.glyphs.size(),
       [&](size_t i) -> const auto & { return run.glyphs[i].text; },
       [&](size_t i) { return run.glyphs[i].clusterContinuation; },

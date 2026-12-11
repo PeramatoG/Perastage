@@ -459,17 +459,19 @@ void TestNativePhysicalPreviewContract() {
   view.scaleMode=layouts::ViewportScaleMode::Fixed;
   view.physicalScale=layouts::PhysicalViewport{50,12.123456789,-3.987654321};
   Layout2DViewRasterRequest request; request.view=&view; request.renderSize={300,200}; request.contentHash=5;
-  Layout2DViewRasterCacheInput cache; cache.restoredFromPersistentCache=true;
+  Layout2DViewRasterCacheInput cache;
   std::vector<unsigned char> saved(300*200*4,255);
   cache.persistentRgba=&saved; cache.persistentRgbaSize={300,200};
   cache.persistentRgbaRenderZoom=1; cache.persistentRgbaContentHash=5;
-  assert(!NeedsLiveViewportScene(request,cache) && !UseCommandBufferRaster(request,cache));
+  assert(!NeedsLiveViewportScene(request,cache));
+  cache.persistentRgbaRenderZoom = std::numeric_limits<double>::quiet_NaN();
+  assert(NeedsLiveViewportScene(request,cache));
+  cache.persistentRgbaRenderZoom = request.renderZoom;
   request.renderSize={600,400};
-  assert(NeedsLiveViewportScene(request,cache) && !UseCommandBufferRaster(request,cache));
+  assert(NeedsLiveViewportScene(request,cache));
   view.scaleMode=layouts::ViewportScaleMode::Free;
-  assert(!NeedsLiveViewportScene(request,cache) && UseCommandBufferRaster(request,cache));
-  cache.restoredFromPersistentCache=false;
-  assert(NeedsLiveViewportScene(request,cache) && !UseCommandBufferRaster(request,cache));
+  assert(NeedsLiveViewportScene(request,cache));
+  assert(NeedsLiveViewportScene(request,cache));
   for(int orientation:{0,1,2}) for(double denominator:{50.0,100.0})
     for(auto size:{wxSize(300,200),wxSize(600,400),wxSize(801,599)}) {
       const auto physical=layouts::ResolvePhysicalViewport({denominator,12.123456789,-3.987654321},300,200,orientation);

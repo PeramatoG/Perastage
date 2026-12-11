@@ -15,6 +15,10 @@ Perastage is licensed separately under the GNU General Public License version 3 
 | [Source Sans 3](https://github.com/adobe-fonts/source-sans/tree/ed1808970eb3c7301c9a523bee26473ba0bb62fa) | SIL Open Font License 1.1 | [License](licenses/source_sans_3_LICENSE.txt) |
 | [Lucide icons 0.562.0](https://github.com/lucide-icons/lucide/tree/0.562.0) | ISC for Lucide portions; MIT for Feather-derived portions | [Combined upstream license](licenses/lucide_LICENSE.txt) |
 
+Perastage created the `scale-label.svg` and `scale-bar.svg` icons and their
+disabled variants in its outline style. These assets are covered by the
+Perastage project license.
+
 ## Direct runtime libraries
 
 The versions resolved by a package manager can vary for system-package builds. Official vcpkg builds use the repository's pinned baseline and also stage the package-generated copyright files described below.
