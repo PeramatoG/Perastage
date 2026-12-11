@@ -17,6 +17,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mainwindow.h"
+#include "layout_scale_properties.h"
 #include "viewer2dstate.h"
 
 #include <algorithm>
@@ -246,7 +247,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
   const bool layoutIsEmpty =
       layout->view2dViews.empty() && layout->legendViews.empty() &&
       layout->eventTables.empty() && layout->textViews.empty() &&
-      layout->imageViews.empty();
+      layout->imageViews.empty() && layout->scaleAnnotations.empty();
   if (layoutIsEmpty) {
     wxMessageBox(_("The selected layout is empty."),
                  _("Print Layout"), wxOK | wxICON_INFORMATION, this);
@@ -360,6 +361,15 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     if (imageData.has_value())
       layoutImages.push_back(std::move(*imageData));
   }
+  std::vector<LayoutScaleExportData> exportScales;
+  const auto scaleUnits = Units::ParseDistanceUnitSystem(cfg.GetValue("ui_distance_unit_system"));
+  for (const auto &annotation : layout->scaleAnnotations) {
+    const auto mapping = layouts::ResolveScaleAnnotation(*layout, annotation);
+    auto &scale = exportScales.emplace_back(LayoutScaleExportData{annotation, mapping, scaleUnits, {}});
+    if (mapping.status != layouts::ScaleStatus::Resolved)
+      scale.diagnostic = wxString::Format(_("Scale annotation #%d omitted. %s"), annotation.id,
+          gui::layoutproperties::ScaleStatusText(mapping.status)).utf8_string();
+  }
   auto exportViews = std::make_shared<std::vector<LayoutViewExportData>>();
   exportViews->reserve(layoutViews.size());
   auto exportLegends =
@@ -385,7 +395,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
        capturePanel, cfgPtr, useSimplifiedFootprints, includeGrid, scaleX,
        scaleY, outputPageW, outputPageH, outputLandscape, exportLegends,
        exportTables, exportTexts, exportImages, outputPathWx,
-       projectSymbols](size_t index) mutable {
+       projectSymbols, exportScales = std::move(exportScales)](size_t index) mutable {
         if (index >= layoutViews.size()) {
           Viewer2DPrintOptions opts;
           opts.fontCatalog = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
@@ -418,12 +428,12 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
                        tables = std::move(tablesToExport),
                        texts = std::move(textsToExport),
                        images = std::move(imagesToExport), outputPath,
-                       outputPathDisplay, projectSymbols]() {
+                       outputPathDisplay, projectSymbols, scales = std::move(exportScales)]() {
             symbols::ScopedProjectFixtureSymbolReadContext symbolReadContext(
                 projectSymbols);
             Viewer2DExportResult res =
                 ExportLayoutToPdf(views, legends, tables, texts, images, opts,
-                                  outputPath);
+                                  outputPath, scales);
 
             wxTheApp->CallAfter([this, res, outputPathDisplay]() {
               if (!res.success) {
@@ -440,7 +450,8 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
                     _("\n\nSymbol summary:\nPerastage symbols: %zu\nRendered fallbacks: %zu"),
                     res.perastageSymbolInstances,
                     res.fallbackSymbolInstances);
-                auto diagnostics = res.fontDiagnostics;
+                auto diagnostics = res.scaleDiagnostics;
+                diagnostics.insert(diagnostics.end(), res.fontDiagnostics.begin(), res.fontDiagnostics.end());
                 diagnostics.insert(diagnostics.end(), res.legendTextDiagnostics.begin(),
                                    res.legendTextDiagnostics.end());
                 diagnostics.insert(diagnostics.end(), res.eventTableTextDiagnostics.begin(),

@@ -18,6 +18,7 @@
 #pragma once
 
 #include "LayoutElementAppearance.h"
+#include "LayoutScaleAnnotation.h"
 
 #include <array>
 #include <optional>
@@ -186,6 +187,7 @@ struct LayoutDefinition {
   std::vector<LayoutEventTableDefinition> eventTables;
   std::vector<LayoutTextDefinition> textViews;
   std::vector<LayoutImageDefinition> imageViews;
+  std::vector<LayoutScaleAnnotation> scaleAnnotations;
 };
 
 class LayoutCollection {

@@ -453,6 +453,7 @@ EVT_MENU(ID_View_Layout_2DView, MainWindow::OnLayoutAdd2DView)
 EVT_MENU(ID_View_Layout_Legend, MainWindow::OnLayoutAddLegend)
 EVT_MENU(ID_View_Layout_EventTable, MainWindow::OnLayoutAddEventTable)
 EVT_MENU(ID_View_Layout_Text, MainWindow::OnLayoutAddText)
+EVT_MENU_RANGE(ID_View_Layout_ScaleLabel, ID_View_Layout_ScaleBar, MainWindow::OnLayoutAddScale)
 EVT_MENU(ID_View_Layout_Image, MainWindow::OnLayoutAddImage)
 EVT_MENU(ID_Tools_DownloadGdtf, MainWindow::OnDownloadGdtf)
 EVT_MENU(ID_View_Layout_Inspector, MainWindow::OnApplyInspectorLayout)
@@ -1240,13 +1241,15 @@ void MainWindow::UpdateToolBarAvailability() {
         {ID_View_Layout_EventTable, "Add event table to layout"},
         {ID_View_Layout_Text, "Add text box to layout"},
         {ID_View_Layout_Image, "Add image to layout"},
+        {ID_View_Layout_ScaleLabel, wxTRANSLATE("Add Scale Label")},
+        {ID_View_Layout_ScaleBar, wxTRANSLATE("Add Scale Bar")},
     };
 
     for (const auto &tool : layoutTools) {
       layoutToolBar->EnableTool(tool.id, hasLayoutViewer);
       layoutToolBar->SetToolShortHelp(
           tool.id, hasLayoutViewer
-                       ? tool.help
+                       ? wxGetTranslation(tool.help)
                           : "Layout tools require an open Layout viewer window");
     }
     layoutToolBar->Refresh();

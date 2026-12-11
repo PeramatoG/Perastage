@@ -17,6 +17,7 @@
  */
 
 #pragma once
+#include "layouts/LayoutScaleComposition.h"
 #include "typography/text_block.h"
 #include "layouts/LegendContent.h"
 
@@ -58,6 +59,7 @@ struct Viewer2DExportResult {
   size_t perastageSymbolInstances = 0;
   size_t fallbackSymbolInstances = 0;
   std::vector<std::string> fontDiagnostics;
+  std::vector<std::string> scaleDiagnostics;
   size_t eventTableTextSubstitutions = 0;
   std::vector<std::string> eventTableTextDiagnostics;
   size_t legendTextSubstitutions = 0;
@@ -103,6 +105,13 @@ struct LayoutTextExportData : typography::TextBlock {
   layouts::LayoutElementAppearance appearance;
 };
 
+struct LayoutScaleExportData {
+  layouts::LayoutScaleAnnotation annotation;
+  layouts::ScaleMapping mapping;
+  Units::DistanceUnitSystem units = Units::DistanceUnitSystem::Metric;
+  std::string diagnostic;
+};
+
 struct LayoutImageExportData {
   layouts::Layout2DViewFrame frame;
   int zIndex = 0;
@@ -131,4 +140,5 @@ Viewer2DExportResult ExportLayoutToPdf(
     const std::vector<LayoutTextExportData> &texts,
     const std::vector<LayoutImageExportData> &images,
     const Viewer2DPrintOptions &options,
-    const std::filesystem::path &outputPath);
+    const std::filesystem::path &outputPath,
+    const std::vector<LayoutScaleExportData> &scales = {});

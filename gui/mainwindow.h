@@ -335,6 +335,7 @@ private:
   void OnLayoutAdd2DView(wxCommandEvent &event); // Layout 2D view creation
   void OnLayoutAddLegend(wxCommandEvent &event); // Layout legend creation
   void OnLayoutAddEventTable(wxCommandEvent &event); // Layout event table
+  void OnLayoutAddScale(wxCommandEvent &event);
   void OnLayoutAddText(wxCommandEvent &event); // Layout text creation
   void OnLayoutAddImage(wxCommandEvent &event); // Layout image creation
   void OnLayout2DViewOk(wxCommandEvent &event); // Confirm layout 2D view edit

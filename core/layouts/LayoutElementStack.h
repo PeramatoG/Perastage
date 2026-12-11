@@ -23,6 +23,7 @@ void VisitElementsInStackTieOrder(Page &page, Visitor visit) {
   group(page.eventTables, LayoutElementKind::EventTable);
   group(page.textViews, LayoutElementKind::Text);
   group(page.imageViews, LayoutElementKind::Image);
+  group(page.scaleAnnotations, LayoutElementKind::ScaleAnnotation);
 }
 
 inline void SortElementStack(std::vector<ZOrderedElement> &stack) {

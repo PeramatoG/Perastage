@@ -294,3 +294,28 @@ Sizes, outlines and offsets remain in **scene metres**, including in vector PDF.
 A label therefore prints at different sizes at 1:100 and 1:25. Editing a label
 does not alter drawing scales, camera framing, scene transforms or symbols.
 Paper-sized typography and broader Unicode support remain separate work.
+
+## Scale labels and bars
+
+Select a fixed-scale 2D viewport in Layout Mode and choose **Add Scale Label**
+or **Add Scale Bar** on the Layout toolbar. If a fixed viewport is not selected,
+choose a source from the current page. In **Properties → Scale annotation**,
+choose **Scale Label and Scale Bar** to show both. Each annotation follows that
+viewport's drawing scale, including fractional denominators.
+
+Select an annotation to change its source, distance, subdivisions, font,
+colors, background or bar height. The bar's width follows the represented
+distance and the viewport scale. Move the annotation on the page or use
+**Transform** and the **Alignment** toolbar. Choose project units, meters
+or feet for the tick labels. Changing the displayed units preserves the
+represented distance.
+
+A missing, invalid or variable-scale source appears as a warning on the sheet
+and in Properties. Choose another fixed viewport or restore the original
+source. The annotation remains in the project and PDF export reports and
+omits unresolved annotations.
+
+Export at the Layout's document size. Print at actual size (100%) and disable
+printer or PDF viewer fitting so printed paper distances remain accurate.
+Scale annotations are stored with Perastage Layouts in PSTG and Layout
+templates. They are outside the standard MVR scene.

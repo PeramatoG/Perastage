@@ -98,6 +98,8 @@ enum MainWindowCommandId {
   ID_Select_Objects,
   ID_View_ToggleLayoutProperties,
   ID_View_ToggleObjectProperties,
+  ID_View_Layout_ScaleLabel,
+  ID_View_Layout_ScaleBar,
   ID_MainWindowCommand_End
 };
 
@@ -122,7 +124,7 @@ inline constexpr std::array kAllDistinctCommandIds = {
     ID_View_Layout_2D, ID_View_Layout_Mode, ID_View_Layout_Inspector,
     ID_View_Layout_2DView,
     ID_View_Layout_Legend, ID_View_Layout_EventTable, ID_View_Layout_Text,
-    ID_View_Layout_Image, ID_View_Viewport_Top, ID_View_Viewport_Front,
+    ID_View_Layout_Image, ID_View_Layout_ScaleLabel, ID_View_Layout_ScaleBar, ID_View_Viewport_Top, ID_View_Viewport_Front,
     ID_View_Viewport_Side, ID_View_Viewport_SelectTool,
     ID_View_Viewport_MeasureTool, ID_View_Viewport_GapMeasureTool,
     ID_View_Viewport_AxisConstraint, ID_View_Viewport_LeftDragMove,

@@ -5,6 +5,8 @@
 
 namespace Units {
 
+inline constexpr double kMillimetersPerFoot = 304.8;
+
 enum class DistanceUnitSystem { Metric, Imperial };
 enum class WeightUnitSystem { Metric, Imperial };
 enum class ValueFormatContext { Table, Label, Inspector };
@@ -12,7 +14,9 @@ enum class ValueFormatContext { Table, Label, Inspector };
 DistanceUnitSystem ParseDistanceUnitSystem(const std::optional<std::string> &rawValue);
 WeightUnitSystem ParseWeightUnitSystem(const std::optional<std::string> &rawValue);
 
-std::string DistanceUnitSuffix(DistanceUnitSystem unitSystem);
+inline std::string DistanceUnitSuffix(DistanceUnitSystem unitSystem) {
+  return unitSystem == DistanceUnitSystem::Imperial ? "ft" : "m";
+}
 std::string WeightUnitSuffix(WeightUnitSystem unitSystem);
 
 double DistanceMillimetersToDisplay(double valueMm, DistanceUnitSystem unitSystem);

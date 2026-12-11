@@ -67,3 +67,29 @@ inspector leaves its XML intact, the Layout and PDF render inherited ink in
 black, and Edit Text still preserves the original archive. For a uniform box,
 change the color to white, apply a font and alignment, and compare Layout
 preview, PDF, PSTG reopen, and a portable Layout template round trip.
+
+## Scale annotations
+
+`LayoutScaleAnnotation` is a native page element with a typed viewport
+reference. `ResolveScaleAnnotation` validates the fixed viewport and derives
+the paper length from its existing physical mapping. Position and semantic
+world distance are stored separately. The element participates in document
+stacking, batch movement, alignment, deletion and revision-checked properties.
+Its width and height are derived.
+
+`ComposeScaleAnnotation` produces paper-space rectangles and positioned text.
+The canvas caches the raster preview independently from scene captures. The
+PDF adapter emits filled rectangles and selectable text through the shared
+font catalog under document page mapping and clip. Missing, ambiguous and
+variable-scale references remain in document snapshots and are reported during
+export. Native viewport allocation reserves referenced IDs so a new viewport
+cannot capture a deleted viewport's annotation.
+
+### Native checks
+
+Create two fixed viewports at 1:50 and 1:73.25, select each and add a bar or
+label. Move the annotations, change typography and switch units. Check that
+a 5 m bar at 1:50 measures 100 mm in the vector PDF. Set one source to
+variable scale or delete it, then use Undo and compare the preview and export.
+Save and reopen a PSTG and import a portable template on a new page to verify
+the relationships.

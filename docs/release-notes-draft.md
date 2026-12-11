@@ -1,6 +1,7 @@
 # Perastage 1.8.0
 
 - Aim fixtures automatically at assigned Focus Points. Choose compatible fixture types in Preferences and show focus lines in the scene viewports. Original fixture placement and GDTF resources are preserved in saved and exported projects.
+- Add dynamic scale labels and graduated scale bars to Layouts, with vector PDF output and per-viewport scale references.
 
 - Drop GDTF, MVR or PSTG files from your file manager into either scene viewport. Place fixtures in the receiving viewport, or open and merge projects through their usual dialogs.
 

@@ -30,7 +30,9 @@ inline constexpr properties::NumberFormat PaperNumberFormat(Units::DistanceUnitS
 enum Property {
   Name, Paper, Orientation, X, Y, Width, Height, Frame, OutlineColor, OutlineWidth,
   Background, BackgroundColor, ChannelColumn,
-  Font, Size, Bold, Italic, Alignment, Ink, Advanced, StackPosition, BringFront, SendBack, Info
+  Font, Size, Bold, Italic, Alignment, Ink, Advanced, StackPosition, BringFront, SendBack, Info,
+  ScaleSource, ScaleMode, ScaleUnit, ScaleDistance, ScaleDivisions, ScaleHeight,
+  ScaleDark, ScaleLight, ScalePrefix
 };
 struct Context {
   std::string page;

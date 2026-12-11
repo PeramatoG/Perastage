@@ -116,3 +116,26 @@ Top por compatibilidad; no añade una orientación SVG estándar de GDTF.
 En el **2D View Editor**, haga clic en una luminaria para seleccionar sus etiquetas; Mayús-clic añade o quita luminarias. **Edit Fixture Labels...** abre el ámbito local seleccionado. Arrastrar sigue desplazando la cámara y no mueve luminarias. La selección del proyecto y su historial no cambian. El contorno y el relleno de las etiquetas en pantalla usan la misma rasterización y redondeo de píxeles, con el grosor tradicional de la escena, también con escalado de pantalla. El PDF conserva sus medidas en metros de escena.
 
 Todas las etiquetas de luminarias 2D, incluidas las heredadas sin editar, usan ahora los mismos archivos Noto Sans, posiciones de letras y líneas en el visor, editor y PDF. Los ajustes numéricos guardados no se reescriben ni generan historial al abrir el editor. Las etiquetas que usaban una fuente del sistema pueden cambiar de aspecto para coincidir con el editor y la exportación. La vista previa se ajusta a su marco: la ampliación en píxeles puede variar, pero no las proporciones ni el espaciado. Las medidas continúan en metros de escena. Las capturas antiguas de Layout se regeneran automáticamente.
+
+## Etiquetas y barras de escala
+
+Selecciona una vista 2D de escala fija y elige **Añadir etiqueta de escala** o
+**Añadir barra de escala** en la barra de Layout. Si la selección no incluye una
+vista fija, elige una de la página actual. En **Propiedades → Anotación de
+escala**, selecciona **Etiqueta y barra de escala** para mostrar las dos.
+Cada anotación sigue la escala de su vista, incluidos los denominadores decimales.
+
+En Propiedades puedes cambiar la vista asociada, la distancia, las divisiones,
+la fuente, los colores, el fondo y la altura de la barra. Su ancho depende
+de la distancia y la escala. Puedes moverla con **Transformar** o alinearla
+con la barra de **Alineación**. Las unidades del proyecto, los metros y los pies
+cambian la presentación de los valores y conservan la distancia representada.
+
+Si la vista asociada falta, es inválida o pasa a escala variable, aparece un
+aviso en la hoja y en Propiedades. Elige otra vista fija o restaura la anterior.
+El proyecto conserva la anotación. El PDF omite las anotaciones sin resolver
+y explica el motivo al exportar.
+
+Exporta al tamaño de la página e imprime a tamaño real (100 %), con el ajuste
+de página desactivado en el lector PDF y la impresora. Las anotaciones se guardan
+en los archivos PSTG y las plantillas de Layout de Perastage, fuera de la escena MVR estándar.

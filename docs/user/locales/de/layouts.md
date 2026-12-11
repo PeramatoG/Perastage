@@ -117,3 +117,27 @@ und die Top-Projektion; es entsteht keine neue standardisierte GDTF-SVG-Orientie
 Klicken Sie im **2D View Editor** auf ein Gerät, um dessen Beschriftungen auszuwählen; Umschalt-Klick fügt Geräte hinzu oder entfernt sie. **Edit Fixture Labels...** öffnet den ausgewählten lokalen Bereich. Ziehen verschiebt weiterhin die Kamera, niemals die Geräte. Projektauswahl und Verlauf bleiben unverändert. Kontur und Füllung der Bildschirmbeschriftungen verwenden dieselbe Rasterung und Pixelrundung mit der bisherigen Konturstärke der Szene, auch bei hoher Pixeldichte. PDF behält seine Maße in Szenenmetern.
 
 Wählen Sie unter **Schriftfamilie** eine mitgelieferte oder eine installierte Schrift für Gerätebeschriftungen, Legenden, Ereignistabellen und Text. **Schriften aktualisieren** übernimmt Änderungen an installierten Schriften. Das Projekt speichert die Auswahl und verwendet auf einem anderen Computer bei Bedarf eine Ersatzschrift. Der PDF-Export bettet kompatible TrueType-Schriften ein, wenn ihre Berechtigungen dies zulassen, und meldet Ersetzungen.
+
+## Maßstabsangaben und Maßstabsleisten
+
+Wählen Sie eine 2D-Ansicht mit festem Maßstab. Klicken Sie in der Layout-Werkzeugleiste
+auf **Maßstabsangabe hinzufügen** oder **Maßstabsleiste hinzufügen**. Ohne passende
+Auswahl können Sie eine Ansicht der aktuellen Seite wählen. Unter **Eigenschaften
+→ Maßstabsannotation** können Sie beide Darstellungen kombinieren. Die Annotation
+folgt dem Maßstab der Ansicht, auch bei Dezimalzahlen im Nenner.
+
+In den Eigenschaften ändern Sie die zugeordnete Ansicht, Strecke, Unterteilung,
+Schrift, Farben, Hintergrund oder Höhe. Die Breite folgt der Strecke und dem
+Maßstab. Verschieben oder richten Sie die Annotation über **Transformation**
+und **Ausrichtung** aus. Projekteinheiten, Meter oder Fuß ändern die Anzeige
+der Werte und erhalten die dargestellte Strecke.
+
+Bei fehlender, ungültiger oder variabel skalierter Ansicht erscheint ein Hinweis
+auf der Seite und in den Eigenschaften. Wählen Sie eine andere feste Ansicht
+oder stellen Sie die ursprüngliche Ansicht wieder her. Das Projekt behält die
+Annotation. Der PDF-Export meldet und überspringt nicht aufgelöste Annotationen.
+
+Exportieren Sie in Seitengröße und drucken Sie in Originalgröße (100 %). Schalten
+Sie die Seitenanpassung im PDF-Programm und Druckertreiber aus. Annotationen
+werden in PSTG und Perastage-Layoutvorlagen gespeichert, außerhalb der
+standardisierten MVR-Szene.

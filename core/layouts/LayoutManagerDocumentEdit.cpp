@@ -89,6 +89,46 @@ bool LayoutManager::SetElementAppearance(const std::string &name, LayoutElementR
     return candidate;
   }, "style layout element", nullptr, true);
 }
+std::optional<int> LayoutManager::AddScaleAnnotation(const std::string &name,
+                                                      LayoutScaleAnnotation annotation) {
+  const bool added = EditElements(name, [&](const LayoutDefinition &page) {
+    if (ResolveScaleAnnotation(page, annotation).status != ScaleStatus::Resolved)
+      throw std::invalid_argument("Scale annotation requires a fixed-scale viewport.");
+    const auto stack = BuildElementStack(page);
+    const int maximumZ = stack.empty() ? -1 : stack.back().zIndex;
+    int maximumId = 0;
+    for (const auto &item : page.scaleAnnotations) maximumId = std::max(maximumId, item.id);
+    if (maximumZ == std::numeric_limits<int>::max() || maximumId == std::numeric_limits<int>::max())
+      throw std::invalid_argument("Layout element range exhausted.");
+    auto candidate = page;
+    annotation.id = maximumId + 1;
+    annotation.zIndex = maximumZ + 1;
+    candidate.scaleAnnotations.push_back(annotation);
+    return candidate;
+  }, "add scale annotation", nullptr, true);
+  return added ? std::optional(annotation.id) : std::nullopt;
+}
+
+bool LayoutManager::UpdateScaleAnnotation(const std::string &name,
+                                           const LayoutScaleAnnotation &annotation) {
+  if (!ValidScaleAnnotation(annotation)) return false;
+  return EditElements(name, [&](const LayoutDefinition &page) {
+    auto candidate = page;
+    auto item = std::ranges::find(candidate.scaleAnnotations, annotation.id, &LayoutScaleAnnotation::id);
+    if (item == candidate.scaleAnnotations.end())
+      throw std::invalid_argument("Scale annotation does not exist on this page.");
+    const auto status = ResolveScaleAnnotation(page, annotation).status;
+    if (((annotation.source != item->source || annotation.ambiguousSource != item->ambiguousSource) && status != ScaleStatus::Resolved) ||
+        (status == ScaleStatus::InvalidScale &&
+         ResolveScaleAnnotation(page, *item).status != ScaleStatus::InvalidScale))
+      throw std::invalid_argument("Invalid scale annotation for the selected viewport.");
+    const int z = item->zIndex;
+    *item = annotation;
+    item->zIndex = z;
+    return candidate;
+  }, "edit scale annotation", nullptr, true);
+}
+
 bool LayoutManager::SetElementStackPosition(const std::string &name,
                                             LayoutElementRef element,
                                             std::size_t position) {

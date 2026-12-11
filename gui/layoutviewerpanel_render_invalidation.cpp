@@ -372,6 +372,7 @@ void LayoutViewerPanel::CheckTypographyRefresh() {
   for (auto &entry : legendCaches_) entry.second.renderDirty = true;
   for (auto &entry : eventTableCaches_) entry.second.renderDirty = true;
   for (auto &entry : textCaches_) entry.second.renderDirty = true;
+  for (auto &entry : scaleTextures_) entry.second.raster.renderDirty = true;
   renderDirty = true;
 }
 

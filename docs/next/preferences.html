@@ -102,6 +102,23 @@ in <code>cache/</code>, rather than beside source assets.</p>
 <h3 id="selection--movement">Selection &amp; Movement</h3>
 <p>Choose which object types move their containing root group during mouse, Console and Magnet transforms. Grouped trusses move their group by default; fixtures, supports and scene objects move independently. Direct group selection moves the group. Table edits affect only the edited object.</p>
 <p><strong>Show anchor references while moving or inserting elements</strong> displays compatible Magnet anchors during movement or insertion. These guides are not scene or export content. Changing movement preferences does not change the project&#39;s hierarchy or mark it as edited.</p>
+<h3 id="focus-points">Focus Points</h3>
+<p><strong>Automatic focusing</strong> defaults to <strong>Conventional fixtures only</strong>. This mode
+aims fixtures that have suitable virtual Pan or Tilt and excludes any fixture
+with physical DMX Pan or Tilt. <strong>All compatible fixtures</strong> also evaluates
+physical articulation. <strong>Disabled</strong> restores the authored view while keeping
+the Focus Point assignments.</p>
+<p><strong>Rotate complete fixture model when suitable articulation is unavailable</strong>
+is off by default. It requires a reliable Beam direction and may rotate
+mounting components. It cannot extend a fixture&#39;s physical movement limits.</p>
+<p><strong>Focus lines</strong> can be hidden, shown for selected fixtures and points, or
+shown for all visible links. Amber marks a link where the beam is not known
+to reach the target. Lines are viewport guides. Technical symbols keep
+their installation orientation. Object Properties shows aiming status and
+angles under <strong>Focus orientation</strong>.</p>
+<p>MVR and PSTG retain the original installation matrices, GDTF and Focus
+references. Perastage computes the pose when displaying the scene. Other
+applications may interpret the same Focus Point differently.</p>
 <h2 id="interface">Interface</h2>
 <h3 id="tables">Tables</h3>
 <p>Open <strong>Preferences → Interface → Tables</strong> and choose Fixtures, Trusses,

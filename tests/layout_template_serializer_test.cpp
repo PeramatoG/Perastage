@@ -1,4 +1,5 @@
 #include "LayoutTemplateSerializer.h"
+#include "LayoutScaleComposition.h"
 
 #include <cassert>
 
@@ -188,12 +189,31 @@ void TestUnknownSchemaVersionIsAccepted() {
   assert(imported.front().name == "Future schema");
 }
 
+void TestAmbiguousScaleReference() {
+  using namespace layouts;
+  auto page = BuildFullLayoutDefinition();
+  page.view2dViews.front().scaleMode = ViewportScaleMode::Fixed;
+  page.view2dViews.front().physicalScale = PhysicalViewport{50};
+  auto &annotation = page.scaleAnnotations.emplace_back();
+  annotation.id = 1;
+  annotation.source.id = page.view2dViews.front().id;
+  auto raw = ToJson(page);
+  auto duplicate = raw["view2dViews"].front();
+  raw["view2dViews"].push_back(duplicate);
+  LayoutDefinition restored;
+  assert(FromJson(raw, restored, nullptr));
+  const auto &item = restored.scaleAnnotations.front();
+  assert(item.source == annotation.source && item.ambiguousSource);
+  assert(ResolveScaleAnnotation(restored, item).status == ScaleStatus::MissingViewport);
+}
+
 } // namespace
 
 void TestPhysicalViewportModel();
 int main() {
   TestPhysicalViewportModel();
   TestFullRoundTrip();
+  TestAmbiguousScaleReference();
   TestImportWithMissingFieldsUsesDefaults();
   TestImportWithCorruptTypes();
   TestUnknownSchemaVersionIsAccepted();

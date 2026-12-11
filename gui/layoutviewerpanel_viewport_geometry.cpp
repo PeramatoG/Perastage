@@ -1,3 +1,4 @@
+#include "LayoutDocumentEdit.h"
 /*
  * This file is part of Perastage.
  * Copyright (C) 2025 Luisma Peramato
@@ -72,6 +73,8 @@ LayoutViewerPanel::GetFrameSizeForZoom(const layouts::ViewportFramePoints &frame
 layouts::ViewportFramePoints LayoutViewerPanel::GetDisplayedFrame(
     gui::layoutselection::LayoutElementRef element,
     const layouts::Layout2DViewFrame &fallback) const {
+  if (element.kind == layouts::LayoutElementKind::ScaleAnnotation)
+    return layouts::ResolveElementFrame(currentLayout, element);
   if (element.kind == LayoutElementKind::View2D) {
     for (const auto &view : currentLayout.view2dViews) if (view.id == element.id) {
       auto precise = layouts::ResolveViewportFrame(view);

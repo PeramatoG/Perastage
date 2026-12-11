@@ -117,3 +117,28 @@ compatibilité ; aucune nouvelle orientation SVG standard GDTF n’est créée.
 Dans le **2D View Editor**, cliquez sur un appareil pour sélectionner ses étiquettes ; Maj-clic ajoute ou retire des appareils. **Edit Fixture Labels...** ouvre la portée locale sélectionnée. Le glissement déplace toujours la caméra, jamais les appareils. La sélection et l’historique du projet restent inchangés. Le contour et le remplissage des étiquettes à l’écran utilisent la même rastérisation et le même arrondi des pixels, avec l’épaisseur traditionnelle de la scène, y compris à haute résolution. Le PDF conserve ses mesures en mètres de scène.
 
 Toutes les étiquettes des appareils 2D, y compris les champs hérités non modifiés, utilisent les mêmes fichiers Noto Sans, positions des lettres et lignes dans la vue, l’éditeur et le PDF. Ouvrir l’éditeur ne réécrit pas les réglages numériques enregistrés et ne crée pas d’historique. Les étiquettes utilisant auparavant une police système peuvent changer d’aspect pour correspondre à l’éditeur et à l’export. L’aperçu s’adapte à son cadre : le grossissement en pixels peut varier, mais pas les proportions ni l’espacement. Les mesures restent en mètres de scène. Les anciennes captures Layout sont régénérées automatiquement.
+
+## Indications et barres d’échelle
+
+Sélectionnez une vue 2D à échelle fixe, puis choisissez **Ajouter une indication
+d’échelle** ou **Ajouter une barre d’échelle** dans la barre d’outils.
+Si aucune vue fixe n’est sélectionnée, choisissez une vue de la page actuelle.
+Dans **Propriétés → Annotation d’échelle**, choisissez la présentation combinée
+pour afficher les deux. L’annotation suit l’échelle de sa vue, y compris les
+dénominateurs décimaux.
+
+Dans Propriétés, changez la vue associée, la distance, les divisions, la police,
+les couleurs, le fond ou la hauteur de la barre. Sa largeur dépend de l’échelle
+et de la distance. Déplacez l’annotation ou utilisez **Transformation** et
+**Alignement**. Les unités du projet, les mètres et les pieds modifient
+la présentation en conservant la distance représentée.
+
+Si la vue manque, est invalide ou utilise une échelle variable, un avertissement
+s’affiche sur la page et dans Propriétés. Choisissez une autre vue fixe ou
+restaurez la vue d’origine. Le projet conserve l’annotation et l’export PDF
+signale les annotations non résolues et les omet.
+
+Exportez au format de la page et imprimez en taille réelle (100 %). Désactivez
+l’ajustement automatique dans le lecteur PDF et l’imprimante. Les annotations
+sont enregistrées dans les projets PSTG et les modèles de mise en page Perastage,
+hors de la scène MVR standard.

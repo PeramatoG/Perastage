@@ -54,7 +54,7 @@ bool LayoutViewerPanel::HandleSelectionDown(wxMouseEvent &event, const wxPoint &
   if (!hit) {
     // Resize handles extend beyond the frame interior. Keep their existing
     // single-selection hit area before treating the point as empty page.
-    if (SelectedElementCount() == 1) {
+    if (SelectedElementCount() == 1 && selectionState_.Current().kind != LayoutElementKind::ScaleAnnotation) {
       layouts::Layout2DViewFrame frame;
       wxRect rect;
       if (GetSelectedFrame(frame) && GetFrameRect(GetDisplayedFrame(selectionState_.Current(),frame),rect)) {
@@ -69,7 +69,7 @@ bool LayoutViewerPanel::HandleSelectionDown(wxMouseEvent &event, const wxPoint &
   }
   if (!selectionState_.Matches(*hit)) selectionState_.Select(hit->kind, hit->id);
   Refresh();
-  if (SelectedElementCount() == 1) {
+  if (SelectedElementCount() == 1 && hit->kind != LayoutElementKind::ScaleAnnotation) {
     layouts::Layout2DViewFrame frame;
     wxRect rect;
     if (GetElementFrame(*hit, frame) && GetFrameRect(GetDisplayedFrame(*hit, frame), rect)) {
@@ -166,7 +166,7 @@ void LayoutViewerPanel::ApplyInspectorSnapshot(const layouts::LayoutDefinition &
     return;
   }
   ReloadDocumentPlacement();
-  if (overlayOnly) return;
+  if (overlayOnly || ref.kind == LayoutElementKind::ScaleAnnotation) return;
   ++layoutVersion;
   captureInProgress = false;
   switch (ref.kind) {

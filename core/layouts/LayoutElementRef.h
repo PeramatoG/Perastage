@@ -18,7 +18,7 @@
 #pragma once
 
 namespace layouts {
-enum class LayoutElementKind { None, View2D, Legend, EventTable, Text, Image };
+enum class LayoutElementKind { None, View2D, Legend, EventTable, Text, Image, ScaleAnnotation };
 // Identity is scoped to one Layout page, never to scene UUIDs.
 struct LayoutElementRef {
   LayoutElementKind kind = LayoutElementKind::None;

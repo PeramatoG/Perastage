@@ -4,6 +4,7 @@
 #include "LayoutDocumentEdit.h"
 #include "LayoutManager.h"
 #include "layout_text_properties.h"
+#include "layout_scale_properties.h"
 #include <limits>
 
 namespace gui::layoutproperties {
@@ -120,7 +121,7 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
   const auto ref = context.selection.front();
   if (property == BringFront || property == SendBack) {
     const auto count = page->view2dViews.size() + page->legendViews.size() +
-        page->eventTables.size() + page->textViews.size() + page->imageViews.size();
+        page->eventTables.size() + page->textViews.size() + page->imageViews.size() + page->scaleAnnotations.size();
     return std::holds_alternative<Action>(value) &&
            manager.SetElementStackPosition(page->name, ref, property == BringFront ? count : 1);
   }
@@ -130,6 +131,8 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
            std::trunc(*position) == *position &&
            manager.SetElementStackPosition(page->name, ref, static_cast<std::size_t>(*position));
   }
+  if (ref.kind == LayoutElementKind::ScaleAnnotation && (property == Width || property == Height))
+    return false;
   if (property >= X && property <= Height) {
     const auto *amount = std::get_if<double>(&value);
     return amount && EditFrame(manager, *page, ref, property, *amount, context.units);
@@ -140,6 +143,8 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
       return false;
     return EditAppearance(manager, *page, ref, property, value);
   }
+  if (ref.kind == LayoutElementKind::ScaleAnnotation)
+    return EditScaleProperties(manager, *page, ref, property, value, context);
   bool applied = false;
   const auto *flag = std::get_if<bool>(&value);
   const auto *font = std::get_if<properties::Font>(&value);

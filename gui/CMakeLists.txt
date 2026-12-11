@@ -180,6 +180,9 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/layoutviewerpanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layoutviewerpanel_interaction.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layoutviewerpanel_multiselection.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/layoutviewerpanel_scale.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/layout_scale_preview.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_layout_scale.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layout_viewer_interaction_session.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layout_viewer_selection_state.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/layout_viewer_viewport_state.cpp

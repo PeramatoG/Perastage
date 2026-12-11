@@ -47,6 +47,8 @@ void EnsureUniqueViewIds(LayoutDefinition &layout) {
         nextId = std::max(nextId, view.id + 1);
     }
   }
+  for (const auto &annotation : layout.scaleAnnotations)
+    if (annotation.source.id > 0) used.insert(annotation.source.id);
   for (auto &view : layout.view2dViews) {
     if (view.id > 0)
       continue;

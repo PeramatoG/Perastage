@@ -21,10 +21,10 @@ LayoutElementRef HitFrame(const std::vector<SelectionFrame> &frames, double x, d
   return {};
 }
 namespace {
-constexpr std::array<LayoutElementKind, 5> kKinds = {
+constexpr std::array<LayoutElementKind, 6> kKinds = {
     LayoutElementKind::View2D, LayoutElementKind::Legend,
     LayoutElementKind::EventTable, LayoutElementKind::Text,
-    LayoutElementKind::Image};
+    LayoutElementKind::Image, LayoutElementKind::ScaleAnnotation};
 }
 
 const std::vector<LayoutElementRef> &LayoutViewerSelectionState::Ordered() const {

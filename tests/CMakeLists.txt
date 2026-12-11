@@ -5042,7 +5042,8 @@ add_executable(page_output_mapping_test page_output_mapping_test.cpp ../core/pri
 target_include_directories(page_output_mapping_test PRIVATE ../core ../core/print)
 add_test(NAME PageOutputMapping COMMAND page_output_mapping_test)
 add_executable(layout_export_input_test layout_export_input_test.cpp document_font_picker_test.cpp
-    layout_text_rendering_test.cpp layout_properties_test.cpp
+    layout_text_rendering_test.cpp layout_properties_test.cpp layout_scale_preview_test.cpp
+    ../gui/layout_scale_preview.cpp
     ../gui/layout_text_properties.cpp ../gui/layout_properties_provider.cpp ../gui/properties_panel.cpp
     ../core/print/PageSetup.cpp ../core/units/units.cpp
     ../gui/document_font_choice.cpp ../gui/document_font_popup.cpp ../gui/layouttextdialog.cpp
@@ -5255,3 +5256,11 @@ add_bash_policy_test(SceneAccessBoundary
 add_bash_policy_test(FixtureFocusPoseBoundary
     ${CMAKE_CURRENT_SOURCE_DIR}/check_fixture_pose_boundary.sh
     LABELS "standard-strict;architecture;geometry;gdtf")
+
+add_executable(layout_scale_annotation_test layout_scale_annotation_test.cpp)
+target_include_directories(layout_scale_annotation_test PRIVATE ../core ../core/layouts ../core/print)
+add_test(NAME LayoutScaleAnnotation COMMAND layout_scale_annotation_test)
+set_tests_properties(LayoutScaleAnnotation PROPERTIES LABELS "layout;unit")
+add_bash_policy_test(LayoutScaleCompositionBoundary
+    ${CMAKE_CURRENT_SOURCE_DIR}/check_layout_scale_composition_boundary.sh
+    LABELS "architecture;layout;pdf")
