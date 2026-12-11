@@ -99,15 +99,17 @@ void Symbols() {
   for (const auto view : {SymbolViewKind::Top, SymbolViewKind::Front, SymbolViewKind::Right}) {
     SymbolDefinition symbol;
     symbol.symbolId = static_cast<unsigned>(view) + 1;
-    symbol.key = {"fallback", view, 1}; symbol.bounds = {{-2, -1}, {2, 3}};
+    symbol.key = {std::string("fallback") + kLegendGeometrySymbolSuffix, view, 1};
+    symbol.bounds = {{-2, -1}, {2, 3}};
+    symbol.localCommands.commands.emplace_back(LineCommand{});
     snapshot.emplace(symbol.symbolId, symbol);
   }
   layouts::LegendResolvedItem item; item.typeName = item.displayName = "Fallback";
   item.symbolKey = "fallback"; item.showSideSymbol = true;
   auto resolved = viewer2d::ResolveLegendComposition({item}, &snapshot, {});
   assert(resolved.symbols.size() == 3);
-  assert(resolved.symbols[0].commands->key.viewKind == SymbolViewKind::Top);
-  assert(resolved.symbols[2].commands->key.viewKind == SymbolViewKind::Right);
+  assert(resolved.symbols[0].commands && resolved.symbols[0].commands->key.viewKind == SymbolViewKind::Top);
+  assert(resolved.symbols[2].commands && resolved.symbols[2].commands->key.viewKind == SymbolViewKind::Right);
   snapshot.erase(static_cast<unsigned>(SymbolViewKind::Right) + 1);
   resolved = viewer2d::ResolveLegendComposition({item}, &snapshot, {});
   assert(!resolved.symbols[2].commands); // Side cannot borrow Bottom or Front.

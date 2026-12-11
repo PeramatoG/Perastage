@@ -45,7 +45,7 @@ static void TestFallbackStrokes() {
   item.typeName=item.displayName="Small fallback"; item.symbolKey="fallback-only";
   SymbolDefinitionSnapshot snapshot;
   SymbolDefinition symbol; symbol.symbolId=1;
-  symbol.key={item.symbolKey,SymbolViewKind::Bottom,1};
+  symbol.key={item.symbolKey + kLegendGeometrySymbolSuffix,SymbolViewKind::Bottom,1};
   symbol.bounds={{-0.02f,-0.02f},{0.02f,0.02f}};
   RectangleCommand rectangle; rectangle.x=-0.02f; rectangle.y=-0.02f; rectangle.w=rectangle.h=0.04f;
   rectangle.stroke.width=1; rectangle.hasFill=false;
@@ -79,10 +79,32 @@ static void TestFallbackStrokes() {
     assert(calls==1);
   }
 }
+static void TestSvgContours() {
+  layouts::LegendResolvedItem item;
+  item.typeName = item.displayName = "SVG contour";
+  item.symbolKey = "legend-test.gdtf";
+  item.symbolFillHex = "#00DCDC";
+  for (const double zoom : {1.0, 3.0}) {
+    LegendCompositionPlan plan;
+    const auto image = gui::RenderLegendImage({int(300 * zoom), int(100 * zoom)},
+        {300, 100}, zoom, {item}, {}, nullptr, &plan);
+    assert(image.IsOk() && !plan.symbols.empty());
+    const auto &slot = plan.symbols.front().slot;
+    int ink = 0, fill = 0;
+    for (int y = int(slot.y * zoom); y < int((slot.y + slot.height) * zoom); ++y)
+      for (int x = int(slot.x * zoom); x < int((slot.x + slot.width) * zoom); ++x) {
+        ink += image.GetRed(x, y) < 70 && image.GetGreen(x, y) < 70 && image.GetBlue(x, y) < 70;
+        fill += image.GetRed(x, y) < 70 && image.GetGreen(x, y) > 160 && image.GetBlue(x, y) > 160;
+      }
+    assert(ink > 0 && fill > 0);
+  }
+}
+
 int main(int argc, char **argv) {
   assert(wxEntryStart(argc, argv)); assert(wxTheApp->CallOnInit());
   {
     TestFallbackStrokes();
+    TestSvgContours();
     const typography::FontPair bundled(PERASTAGE_TEST_RESOURCE_DIR);
     layout_pdf_internal::PdfUnicodeFonts catalog(bundled.catalog);
     layouts::LayoutLegendDefinition legend;

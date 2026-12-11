@@ -292,8 +292,8 @@ size_t LayoutViewerPanel::HashLegendItems(
   auto appendInt = [&appendString](int value) {
     appendString(std::to_string(value));
   };
-  // Old persistent rasters predate logical composition and symbol-slot clips.
-  appendString("legend-composition-v3-licensed-fonts");
+  // Invalidate legend rasters that predate filled SVG contour rendering.
+  appendString("legend-composition-v4-svg-contours");
   appendInt(static_cast<int>(items.size()));
   for (const auto &item : items) {
     appendString(item.typeName);

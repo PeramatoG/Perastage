@@ -1,3 +1,4 @@
+#include "layouts/OrthographicViewportMapping.h"
 /*
  * This file is part of Perastage.
  * Copyright (C) 2025 Luisma Peramato
@@ -75,12 +76,12 @@ Layout2DViewCaptureScheduleResult ScheduleLayout2DViewCaptureIfNeeded(
     return result;
   }
 
-  const int fallbackViewportWidth = request.view->scaleMode == layouts::ViewportScaleMode::Fixed ? 1600 : request.view->camera.viewportWidth > 0
-                                        ? request.view->camera.viewportWidth
-                                        : request.view->frame.width;
-  const int fallbackViewportHeight = request.view->scaleMode == layouts::ViewportScaleMode::Fixed ? 1200 : request.view->camera.viewportHeight > 0
-                                         ? request.view->camera.viewportHeight
-                                         : request.view->frame.height;
+  const auto frame = layouts::ResolveViewportFrame(*request.view);
+  const bool fixed = request.view->scaleMode == layouts::ViewportScaleMode::Fixed;
+  const int fallbackViewportWidth = fixed ? 1600 :
+      layouts::ResolveFreeCameraDimension(request.view->camera.viewportWidth, frame.width);
+  const int fallbackViewportHeight = fixed ? 1200 :
+      layouts::ResolveFreeCameraDimension(request.view->camera.viewportHeight, frame.height);
   if (fallbackViewportWidth <= 0 || fallbackViewportHeight <= 0) {
     wxLogTrace("layout2d.capture",
                "Skipping Layout 2D capture for view %d because the viewport is "

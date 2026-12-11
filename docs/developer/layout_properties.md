@@ -67,3 +67,53 @@ inspector leaves its XML intact, the Layout and PDF render inherited ink in
 black, and Edit Text still preserves the original archive. For a uniform box,
 change the color to white, apply a font and alignment, and compare Layout
 preview, PDF, PSTG reopen, and a portable Layout template round trip.
+
+## Scale annotations
+
+`LayoutScaleAnnotation` is a native page element with a typed viewport
+reference. Position, paper length and typography are stored separately.
+The shared scale resolver supplies the ratio, paper length and represented
+world distance to Layout, Properties and PDF. Older bars derive the initial
+paper length from their existing distance before the first source-scale edit.
+An explicit edit of represented distance sets a new paper length. The element participates in document stacking, movement, deletion
+and revision-checked properties. Dimensions are derived. View ID allocation
+reserves missing references so a new viewport cannot claim an existing annotation.
+
+Fixed orthographic annotations use the document physical mapping. Free
+orthographic annotations fit the stored camera's world extents into the paper
+frame with the same uniform scale used by the command renderer. The underlying
+scale is points per metre. The denominator is 1000 mm converted to points,
+divided by points per metre. Panning changes the origin. Screen DPI, raster
+resolution and page display zoom are presentation parameters. A missing
+source leaves the stable annotation and its paper length intact.
+
+The annotation painter and PDF renderer consume the same shaped text and
+ink bounds. Scale text is shaped left-aligned and tick centering is applied
+once in the scale plan. Text fitting leaves segment lengths in paper points.
+
+### Native checks
+
+Create a fixed viewport at 1:50 and a free viewport. Select each viewport and
+add both annotation types, then change only content zoom, panning and page zoom
+in turn. Resize the paper frame and use Fit. Check that a 5 m bar at 1:50 is
+100 mm in the vector PDF. Delete a source, verify the unresolved state, and
+restore it through Undo. Save and reopen a PSTG and import a portable template
+on another page to verify source relationships.
+
+## Legend symbol resolution
+
+Legend resolution checks persisted project symbols first. A valid dedicated
+fixture SVG supplies a complete view. Otherwise the resolver walks the mode
+root's effective geometry, expands references, applies SVG insertion offsets
+and composes model drawings in fixture space. Tilted components, ambiguous
+mode roots or missing model drawings use a native projection of canonical
+fixture meshes. Performance and scene viewer symbol policies are unchanged.
+
+
+To check the PAR64 CP60/CP61/CP62 regression, open a copy of the supplied
+`PAR64CP60v1.pstg` directly in Layout Mode. Inspect the first viewport and
+all three rows of the legend before changing workspace. Compare with the
+view after returning from 2D and after saving and reopening. In a separate
+copy, remove the cached viewport raster entry from the PSTG ZIP and repeat.
+Keep `scene.mvr` and the authored Layout configuration intact. Export the
+page at document size and compare the fixture silhouettes with the preview.

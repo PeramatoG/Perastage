@@ -148,7 +148,8 @@ int main(int argc, char **argv) {
     Viewer2DExportResult result;
     const auto stream = Export(legend, &result);
     assert(result.perastageSymbolInstances == expected && result.fallbackSymbolInstances == 0);
-    assert(Count(stream, "h\nf\n") == expected); // Actual vector paths, not only changed text positions.
+    assert(Count(stream, "h\nf\n") == expected);
+    assert(Count(stream, "h\nS\n") == expected); // Filled SVG silhouettes have a closed contour.
     assert(stream.find("/Subtype /Image") == std::string::npos);
   }
   auto &row = legend.items[0];
@@ -171,12 +172,17 @@ int main(int argc, char **argv) {
   auto snapshot = std::make_shared<SymbolDefinitionSnapshot>();
   for (auto view : {SymbolViewKind::Bottom, SymbolViewKind::Front, SymbolViewKind::Right}) {
     SymbolDefinition symbol; symbol.symbolId = static_cast<unsigned>(view) + 1;
-    symbol.key = {"fallback",view,1}; symbol.bounds = {{-.5f,-.5f},{.5f,.5f}};
+    symbol.key = {row.symbolKey + kLegendGeometrySymbolSuffix,view,1}; symbol.bounds = {{-.5f,-.5f},{.5f,.5f}};
     PolygonCommand polygon; polygon.points = {-.5f,-.5f,.5f,-.5f,0,.5f}; polygon.hasFill = true;
     symbol.localCommands.commands.emplace_back(polygon);
     symbol.localCommands.metadata.push_back({false,true}); symbol.localCommands.sources.push_back("fixture");
     snapshot->emplace(symbol.symbolId, symbol);
   }
+  auto obsolete = snapshot->begin()->second;
+  obsolete.symbolId = 100;
+  obsolete.key.modelKey = row.symbolKey;
+  obsolete.source = SymbolDefinition::Source::PerastageSvg;
+  snapshot->emplace(obsolete.symbolId, obsolete);
   legend.symbolSnapshot = snapshot;
   const auto fallback = Export(legend, &result);
   assert(result.fallbackSymbolInstances == 3 && result.perastageSymbolInstances == 0);

@@ -34,12 +34,6 @@ inline constexpr const char *kLayoutViewCacheArchiveEntry =
 inline constexpr const char *kLayoutViewCacheRasterEntryPrefix =
     "resources/layout_view_cache/rasters/";
 
-bool RenderCommandBufferCacheToRgba(const wxSize &renderSize,
-                                    const CommandBuffer &buffer,
-                                    const Viewer2DViewState &viewState,
-                                    const SymbolDefinitionSnapshot *symbols,
-                                    double renderZoom,
-                                    std::vector<unsigned char> &pixels,
-                                    int &width, int &height);
+
 
 } // namespace gui::layoutcache

@@ -43,6 +43,8 @@ public:
                        ViewportFramePoints frame);
   bool SetElementAppearance(const std::string &page, LayoutElementRef element,
                             LayoutElementAppearance appearance);
+  std::optional<int> AddScaleAnnotation(const std::string &page, LayoutScaleAnnotation annotation);
+  bool UpdateScaleAnnotation(const std::string &page, const LayoutScaleAnnotation &annotation);
   bool SetElementStackPosition(const std::string &page, LayoutElementRef element,
                                std::size_t position);
   std::size_t Revision() const { return revision; }

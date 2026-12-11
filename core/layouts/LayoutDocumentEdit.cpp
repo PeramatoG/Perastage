@@ -35,7 +35,7 @@ LayoutDefinition AlignElements(const LayoutDefinition &original,
   // otherwise repeated extents alignment can translate precise viewports again.
   if (reference == alignment::Reference::Extents &&
       std::any_of(refs.begin(), refs.end(), [](auto ref) {
-        return ref.kind != LayoutElementKind::View2D;
+        return ref.kind != LayoutElementKind::View2D && ref.kind != LayoutElementKind::ScaleAnnotation;
       }) && std::all_of(plan.offsets.begin(), plan.offsets.end(), [](double offset) {
         return std::abs(offset) <= 0.5 + 1e-9;
       })) return original;

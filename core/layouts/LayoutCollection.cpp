@@ -16,102 +16,24 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "LayoutCollection.h"
+#include "LayoutElementStack.h"
+#include "LayoutScaleComposition.h"
+#include <limits>
+#include <unordered_set>
 
 #include <algorithm>
 
 namespace layouts {
 namespace {
-int MaxZIndex(const LayoutDefinition &layout) {
-  bool hasValue = false;
-  int maxZ = 0;
-  for (const auto &view : layout.view2dViews) {
-    if (!hasValue) {
-      maxZ = view.zIndex;
-      hasValue = true;
-    } else {
-      maxZ = std::max(maxZ, view.zIndex);
-    }
-  }
-  for (const auto &legend : layout.legendViews) {
-    if (!hasValue) {
-      maxZ = legend.zIndex;
-      hasValue = true;
-    } else {
-      maxZ = std::max(maxZ, legend.zIndex);
-    }
-  }
-  for (const auto &table : layout.eventTables) {
-    if (!hasValue) {
-      maxZ = table.zIndex;
-      hasValue = true;
-    } else {
-      maxZ = std::max(maxZ, table.zIndex);
-    }
-  }
-  for (const auto &text : layout.textViews) {
-    if (!hasValue) {
-      maxZ = text.zIndex;
-      hasValue = true;
-    } else {
-      maxZ = std::max(maxZ, text.zIndex);
-    }
-  }
-  for (const auto &image : layout.imageViews) {
-    if (!hasValue) {
-      maxZ = image.zIndex;
-      hasValue = true;
-    } else {
-      maxZ = std::max(maxZ, image.zIndex);
-    }
-  }
-  return hasValue ? maxZ : 0;
+int EdgeZIndex(const LayoutDefinition &layout, bool maximum) {
+  std::optional<int> value;
+  VisitElementsInStackTieOrder(layout, [&](LayoutElementRef, int z) {
+    value = !value ? z : maximum ? std::max(*value, z) : std::min(*value, z);
+  });
+  return value.value_or(0);
 }
-
-int MinZIndex(const LayoutDefinition &layout) {
-  bool hasValue = false;
-  int minZ = 0;
-  for (const auto &view : layout.view2dViews) {
-    if (!hasValue) {
-      minZ = view.zIndex;
-      hasValue = true;
-    } else {
-      minZ = std::min(minZ, view.zIndex);
-    }
-  }
-  for (const auto &legend : layout.legendViews) {
-    if (!hasValue) {
-      minZ = legend.zIndex;
-      hasValue = true;
-    } else {
-      minZ = std::min(minZ, legend.zIndex);
-    }
-  }
-  for (const auto &table : layout.eventTables) {
-    if (!hasValue) {
-      minZ = table.zIndex;
-      hasValue = true;
-    } else {
-      minZ = std::min(minZ, table.zIndex);
-    }
-  }
-  for (const auto &text : layout.textViews) {
-    if (!hasValue) {
-      minZ = text.zIndex;
-      hasValue = true;
-    } else {
-      minZ = std::min(minZ, text.zIndex);
-    }
-  }
-  for (const auto &image : layout.imageViews) {
-    if (!hasValue) {
-      minZ = image.zIndex;
-      hasValue = true;
-    } else {
-      minZ = std::min(minZ, image.zIndex);
-    }
-  }
-  return hasValue ? minZ : 0;
-}
+int MaxZIndex(const LayoutDefinition &layout) { return EdgeZIndex(layout, true); }
+int MinZIndex(const LayoutDefinition &layout) { return EdgeZIndex(layout, false); }
 
 } // namespace
 
@@ -176,27 +98,39 @@ bool LayoutCollection::UpdateLayout2DView(const std::string &name,
   for (auto &layout : layouts) {
     if (layout.name == name) {
       Layout2DViewDefinition updatedView = view;
-      int nextId = 1;
-      for (const auto &entry : layout.view2dViews) {
-        if (entry.id > 0)
-          nextId = std::max(nextId, entry.id + 1);
-      }
-      if (updatedView.id <= 0)
+      if (updatedView.id <= 0) {
+        std::unordered_set<int> unavailable;
+        int maximum = 0;
+        for (const auto &entry : layout.view2dViews) {
+          maximum = std::max(maximum, entry.id);
+          unavailable.insert(entry.id);
+        }
+        for (const auto &scale : layout.scaleAnnotations) unavailable.insert(scale.source.id);
+        int nextId = maximum == std::numeric_limits<int>::max() ? 1 : maximum + 1;
+        while (unavailable.contains(nextId)) {
+          if (nextId == std::numeric_limits<int>::max()) nextId = 1;
+          else ++nextId;
+        }
         updatedView.id = nextId;
+      }
       bool replaced = false;
       for (auto &entry : layout.view2dViews) {
         if (entry.id == updatedView.id && updatedView.id > 0) {
           updatedView.zIndex = entry.zIndex;
+          PreserveLegacyScaleBarLengths(layout, entry.id, entry, updatedView);
           entry = updatedView;
           replaced = true;
           break;
         }
       }
       if (!replaced) {
+        if (std::ranges::any_of(layout.scaleAnnotations, [&](const auto &item) {
+              return item.source.id == updatedView.id;
+            })) return false;
         if (updatedView.zIndex == 0 &&
             (!layout.view2dViews.empty() || !layout.legendViews.empty() ||
              !layout.eventTables.empty() || !layout.textViews.empty() ||
-             !layout.imageViews.empty())) {
+             !layout.imageViews.empty() || !layout.scaleAnnotations.empty())) {
           updatedView.zIndex = MaxZIndex(layout) + 1;
         }
         layout.view2dViews.push_back(updatedView);
@@ -276,7 +210,7 @@ bool LayoutCollection::UpdateLayoutLegend(
         if (updatedLegend.zIndex == 0 &&
             (!layout.view2dViews.empty() || !layout.legendViews.empty() ||
              !layout.eventTables.empty() || !layout.textViews.empty() ||
-             !layout.imageViews.empty())) {
+             !layout.imageViews.empty() || !layout.scaleAnnotations.empty())) {
           updatedLegend.zIndex = MaxZIndex(layout) + 1;
         }
         layout.legendViews.push_back(updatedLegend);
@@ -312,7 +246,7 @@ bool LayoutCollection::UpdateLayoutEventTable(
         if (updatedTable.zIndex == 0 &&
             (!layout.view2dViews.empty() || !layout.legendViews.empty() ||
              !layout.eventTables.empty() || !layout.textViews.empty() ||
-             !layout.imageViews.empty())) {
+             !layout.imageViews.empty() || !layout.scaleAnnotations.empty())) {
           updatedTable.zIndex = MaxZIndex(layout) + 1;
         }
         layout.eventTables.push_back(updatedTable);
@@ -348,7 +282,7 @@ bool LayoutCollection::UpdateLayoutText(const std::string &name,
         if (updatedText.zIndex == 0 &&
             (!layout.view2dViews.empty() || !layout.legendViews.empty() ||
              !layout.eventTables.empty() || !layout.textViews.empty() ||
-             !layout.imageViews.empty())) {
+             !layout.imageViews.empty() || !layout.scaleAnnotations.empty())) {
           updatedText.zIndex = MaxZIndex(layout) + 1;
         }
         layout.textViews.push_back(updatedText);
@@ -384,7 +318,7 @@ bool LayoutCollection::UpdateLayoutImage(const std::string &name,
         if (updatedImage.zIndex == 0 &&
             (!layout.view2dViews.empty() || !layout.legendViews.empty() ||
              !layout.eventTables.empty() || !layout.textViews.empty() ||
-             !layout.imageViews.empty())) {
+             !layout.imageViews.empty() || !layout.scaleAnnotations.empty())) {
           updatedImage.zIndex = MaxZIndex(layout) + 1;
         }
         layout.imageViews.push_back(updatedImage);

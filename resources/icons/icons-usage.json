@@ -109,6 +109,18 @@
       "group": "LayoutToolbar"
     },
     {
+      "name": "Add Scale Label",
+      "icon": "outline/scale-label.svg",
+      "description": "Adds a drawing-scale label to the layout.",
+      "group": "LayoutToolbar"
+    },
+    {
+      "name": "Add Scale Bar",
+      "icon": "outline/scale-bar.svg",
+      "description": "Adds a graduated drawing scale to the layout.",
+      "group": "LayoutToolbar"
+    },
+    {
       "name": "Add Fixture",
       "icon": "outline/spotlight.svg",
       "description": "Adds a fixture to the scene.",

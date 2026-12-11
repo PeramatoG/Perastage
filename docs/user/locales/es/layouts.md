@@ -116,3 +116,36 @@ Top por compatibilidad; no añade una orientación SVG estándar de GDTF.
 En el **2D View Editor**, haga clic en una luminaria para seleccionar sus etiquetas; Mayús-clic añade o quita luminarias. **Edit Fixture Labels...** abre el ámbito local seleccionado. Arrastrar sigue desplazando la cámara y no mueve luminarias. La selección del proyecto y su historial no cambian. El contorno y el relleno de las etiquetas en pantalla usan la misma rasterización y redondeo de píxeles, con el grosor tradicional de la escena, también con escalado de pantalla. El PDF conserva sus medidas en metros de escena.
 
 Todas las etiquetas de luminarias 2D, incluidas las heredadas sin editar, usan ahora los mismos archivos Noto Sans, posiciones de letras y líneas en el visor, editor y PDF. Los ajustes numéricos guardados no se reescriben ni generan historial al abrir el editor. Las etiquetas que usaban una fuente del sistema pueden cambiar de aspecto para coincidir con el editor y la exportación. La vista previa se ajusta a su marco: la ampliación en píxeles puede variar, pero no las proporciones ni el espaciado. Las medidas continúan en metros de escena. Las capturas antiguas de Layout se regeneran automáticamente.
+
+## Etiquetas y barras de escala
+
+Selecciona una vista 2D y elige **Añadir etiqueta de escala** o **Añadir barra
+de escala** en la barra de Layout. Si no has seleccionado una vista compatible,
+se usa la única compatible de la página o se te pide elegir. En **Propiedades →
+Anotación de escala**, selecciona **Etiqueta y barra de escala** para mostrar las dos.
+Se admiten vistas ortográficas de escala fija y libre.
+
+La escala fija usa su denominador. La libre se calcula con los metros de la
+escena y el tamaño del marco en el papel. El zoom del contenido y el encuadre
+pueden cambiarla. El desplazamiento, la ampliación de la hoja y el DPI la
+mantienen. La etiqueta muestra hasta dos decimales en las escalas habituales.
+La barra se calcula sin redondear.
+
+En Propiedades puedes cambiar la vista asociada, la distancia, las divisiones,
+la fuente, los colores, el fondo y la altura de la barra. Al cambiar la escala de la vista, la barra conserva su ancho en papel y actualiza las graduaciones. Cambia la **distancia representada** para ajustar el ancho a la escala actual. Puedes moverla con **Transformar** o alinearla
+con la barra de **Alineación**. Las unidades del proyecto, los metros y los pies
+cambian la presentación de los valores y conservan la distancia representada.
+
+Si la vista falta o su escala no se puede resolver, la hoja muestra **N/A** y
+Propiedades explica el motivo. Elige otra vista o restaura la anterior. Las
+vistas en perspectiva no tienen una única escala. El proyecto conserva la
+anotación. El PDF omite las anotaciones sin resolver e informa del motivo.
+
+Exporta al tamaño de la página e imprime a tamaño real (100 %), con el ajuste
+de página desactivado en el lector PDF y la impresora. Las anotaciones se guardan
+en los archivos PSTG y las plantillas de Layout de Perastage, fuera de la escena MVR estándar.
+
+Al abrir un PSTG, Layouts recupera las imágenes válidas y vuelve a generar las
+obsoletas o ausentes. Las leyendas dan prioridad a los símbolos del proyecto y
+pueden componer dibujos GDTF compatibles o proyectar la geometría completa.
+La orientación de la leyenda se define respecto a la luminaria.

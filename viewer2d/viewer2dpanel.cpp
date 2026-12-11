@@ -708,6 +708,7 @@ bool Viewer2DPanel::FitViewToScene() {
   m_offsetX = fit.offsetXPixels;
   m_offsetY = fit.offsetYPixels;
   m_zoom = std::max(0.1f, fit.zoom);
+  if (m_zoomChangedCallback) m_zoomChangedCallback();
   m_fastHoverHasPos = false;
   m_placementViewRevision.Invalidate();
   if (m_persistViewState)
@@ -755,6 +756,12 @@ void Viewer2DPanel::CaptureFrameNow(
     Render();
     m_forceOffscreenRender = false;
   }
+}
+
+void Viewer2DPanel::CaptureLegendGeometryFrame() {
+  m_captureLegendGeometry = true;
+  CaptureFrameNow([](CommandBuffer, Viewer2DViewState) {}, true, false);
+  m_captureLegendGeometry = false;
 }
 
 void Viewer2DPanel::SetLayoutEditOverlay(std::optional<float> aspectRatio,
@@ -1188,7 +1195,8 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
     recordingCanvas->SetTransform(transform);
     m_controller.SetCaptureCanvas(recordingCanvas.get(), m_view,
                                   framePlan.captureIncludeGrid,
-                                  framePlan.useSimplifiedFootprints);
+                                  framePlan.useSimplifiedFootprints,
+                                  m_captureLegendGeometry);
   } else {
     m_controller.SetCaptureCanvas(nullptr, m_view);
   }

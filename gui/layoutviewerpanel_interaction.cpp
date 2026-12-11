@@ -187,7 +187,7 @@ void LayoutViewerPanel::OnMouseMove(wxMouseEvent &event) {
     interactionSession_.UpdateHoverMode(gui::layoutinteraction::HitTestFrame(
         pointer, {frameRect.GetX(), frameRect.GetY(), frameRect.GetWidth(),
                   frameRect.GetHeight()}));
-    if (SelectedElementCount() > 1) {
+    if (SelectedElementCount() > 1 || selectionState_.Current().kind == LayoutElementKind::ScaleAnnotation) {
       const auto hit = HitElement(currentPos);
       interactionSession_.UpdateHoverMode(hit && selectionState_.Matches(*hit)
           ? FrameDragMode::Move : FrameDragMode::None);

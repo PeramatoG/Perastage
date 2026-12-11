@@ -273,17 +273,102 @@ int main() {
   assert(cfg.GetSelectedFixtures()==std::vector<std::string>{fixture.uuid});
   assert(cfg.GetScene().sceneObjects.size()==sceneBefore.sceneObjects.size());
 
+  LayoutScaleAnnotation annotation;
+  annotation.source = viewport;
+  annotation.presentation = ScalePresentation::Both;
+  annotation.x = 14.125;
+  annotation.y = 40;
+  annotation.prefix = "Plan";
+  annotation.units = ScaleUnits::Imperial;
+  annotation.ink = {7, 12, 30};
+  annotation.appearance.solidBackground = true;
+  annotation.appearance.backgroundColor = LayoutColor{240, 240, 230};
+  const auto annotationId = manager.AddScaleAnnotation(page.name, annotation);
+  assert(annotationId && current().scaleAnnotations.size() == 1);
+  annotation = current().scaleAnnotations.front();
+  const LayoutElementRef scaleRef{K::ScaleAnnotation, *annotationId};
+  auto withScale = current();
+  cfg.ClearHistory();
+  cfg.MarkSaved();
+  assert(manager.UpdateScaleAnnotation(page.name, annotation) && !cfg.CanUndo() && !cfg.IsDirty());
+  auto invalidAnnotation = annotation;
+  invalidAnnotation.subdivisions = 0;
+  assert(!manager.UpdateScaleAnnotation(page.name, invalidAnnotation) && !cfg.CanUndo());
+  assert(manager.SetElementStackPosition(page.name, scaleRef, 1));
+  assert(BuildElementStack(current()).front().element == scaleRef);
+  cfg.Undo();
+  assert(ToJson(current()) == ToJson(withScale));
+  assert(manager.TranslateElements(page.name, {scaleRef, viewport}, 2.125, -1.5));
+  assert(current().scaleAnnotations.front().x == annotation.x + 2.125);
+  cfg.Undo();
+  assert(ToJson(current()) == ToJson(withScale));
+
+  assert(manager.AlignElements(page.name, {viewport, scaleRef}, alignment::Reference::First,
+                               alignment::Operation::Left));
+  assert(current().scaleAnnotations.front().x == ResolveElementFrame(withScale, viewport).x);
+  cfg.Undo();
+  assert(ToJson(current()) == ToJson(withScale));
+
+  assert(manager.DeleteElements(page.name, {viewport}, &error));
+  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::MissingViewport);
+  auto replacement = withScale.view2dViews.front();
+  assert(!manager.UpdateLayout2DView(page.name, replacement));
+  replacement.id = 0;
+  assert(manager.UpdateLayout2DView(page.name, replacement));
+  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::MissingViewport);
+  cfg.Undo();
+  cfg.Undo();
+  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::Resolved);
+  auto invalidSource = withScale;
+  invalidSource.scaleAnnotations.front().source.id = std::numeric_limits<int>::max();
+  LayoutCollection importedPage;
+  importedPage.ReplaceAll({invalidSource});
+  replacement.id = 0;
+  assert(importedPage.UpdateLayout2DView(page.name, replacement));
+  assert(ResolveScaleAnnotation(importedPage.Items().front(), invalidSource.scaleAnnotations.front()).status ==
+         ScaleStatus::MissingViewport);
+  auto variable = withScale.view2dViews.front();
+  variable.scaleMode = ViewportScaleMode::Free;
+  assert(manager.UpdateLayout2DView(page.name, variable));
+  const auto freeMapping = ResolveScaleAnnotation(current(), current().scaleAnnotations.front());
+  assert(freeMapping.status == ScaleStatus::Resolved && annotation.paperLengthPt);
+  assert(freeMapping.length == *annotation.paperLengthPt);
+  const auto zoomed = [&] {
+    auto view = variable;
+    view.camera.zoom *= 2;
+    return view;
+  }();
+  assert(manager.UpdateLayout2DView(page.name, zoomed));
+  assert(current().scaleAnnotations.front() == annotation);
+  const auto zoomedMapping = ResolveScaleAnnotation(current(), current().scaleAnnotations.front());
+  assert(zoomedMapping.denominator == freeMapping.denominator / 2);
+  assert(zoomedMapping.length == freeMapping.length);
+  assert(zoomedMapping.RepresentedMeters() == freeMapping.RepresentedMeters() / 2);
+  cfg.Undo();
+  assert(ResolveScaleAnnotation(current(), current().scaleAnnotations.front()).denominator == freeMapping.denominator);
+  cfg.Undo();
+  assert(ToJson(current()) == ToJson(withScale));
+  auto legacy = withScale;
+  legacy.scaleAnnotations.front().paperLengthPt.reset();
+  LayoutCollection legacyCollection;
+  legacyCollection.ReplaceAll({legacy});
+  assert(legacyCollection.UpdateLayout2DView(page.name, zoomed));
+  const auto &converted = legacyCollection.Items().front().scaleAnnotations.front();
+  assert(converted.paperLengthPt == annotation.paperLengthPt);
+  assert(ResolveScaleAnnotation(legacyCollection.Items().front(), converted).length == freeMapping.length);
+  const auto packaged = current();
+
   assert(manager.ExportLayoutTemplate(page.name,(dir/"mixed.pslayout").string(),&error));
   LayoutTemplateImportResult imported;
   assert(LayoutTemplatePackageService::ImportFile((dir/"mixed.pslayout").string(),imported,&error));
-  auto expected=ToJson(dragged), actual=ToJson(imported.layout);
+  auto expected=ToJson(packaged), actual=ToJson(imported.layout);
   expected["imageViews"][0]["path"]=actual["imageViews"][0]["path"];
   // Portable packages intentionally omit the author-machine source path.
   expected["imageViews"][0].erase("originalPath");
   assert(expected==actual);
-  { std::ofstream out(dir/"legacy.json"); out<<ToTemplateDocument({dragged}); }
+  { std::ofstream out(dir/"legacy.json"); out<<ToTemplateDocument({packaged}); }
   assert(LayoutTemplatePackageService::ImportFile((dir/"legacy.json").string(),imported,&error));
-  assert(ToJson(imported.layout)==ToJson(dragged));
+  assert(ToJson(imported.layout)==ToJson(packaged));
   // Real PSTG archive boundary; scene callback is deliberately opaque bytes.
   ProjectSession archive;
   const std::string canonicalScene="opaque canonical MVR: must remain byte-identical";
@@ -305,11 +390,12 @@ int main() {
         const std::string bytes(std::istreambuf_iterator<char>(in),{});
         assert(bytes==canonicalScene); return true;
       }));
-  actual=ToJson(current()); expected=ToJson(dragged);
+  actual=ToJson(current()); expected=ToJson(packaged);
   expected["imageViews"][0]["path"]=actual["imageViews"][0]["path"];
   assert(actual==expected);
   cfg.ClearHistory(); assert(manager.DeleteElements(page.name,refs));
   assert(current().view2dViews.empty() && current().imageViews.empty() && current().textViews.empty());
+  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::MissingViewport);
   cfg.Undo(); assert(ToJson(current())==actual && !cfg.CanUndo());
   assert(LayoutImageResourceRegistry::Get().GetResourceBytes(imageResource,afterBytes) && afterBytes==imageBytes);
   cfg.Reset(); std::filesystem::remove_all(dir);

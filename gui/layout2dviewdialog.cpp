@@ -4,6 +4,7 @@
 #include "configmanager.h"
 #include "layout_viewport_properties.h"
 #include "LayoutTemplateSerializer.h"
+#include "LayoutScaleComposition.h"
 #include "viewer2dstate.h"
 #include "editable_focus_utils.h"
 #include "layerpanel.h"
@@ -75,6 +76,7 @@ Layout2DViewDialog::Layout2DViewDialog(wxWindow *parent,
   scaleSlider = new wxSlider(this, wxID_ANY, 100, 25, 300);
   scaleValueLabel = new wxStaticText(this, wxID_ANY, _("100%"));
   scaleSlider->Bind(wxEVT_SLIDER, &Layout2DViewDialog::OnScaleChanged, this);
+  viewerPanel->SetZoomChangedCallback([this] { UpdateScaleLabel(); });
 
   scaleSizer->Add(scaleLabel, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
   scaleSizer->Add(scaleSlider, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
@@ -219,7 +221,24 @@ void Layout2DViewDialog::UpdateScaleLabel() {
   if (viewportDraft && viewportDraft->scaleMode == layouts::ViewportScaleMode::Fixed && viewportDraft->physicalScale)
     scaleValueLabel->SetLabel(wxString::Format(_("1:%s"), wxNumberFormatter::ToString(
         viewportDraft->physicalScale->denominator, 8, wxNumberFormatter::Style_NoTrailingZeroes)));
-  else scaleValueLabel->SetLabel(wxString::Format(_("%d%%"), scaleSlider->GetValue()));
+  else {
+    auto caption = wxString::Format(_("%d%%"), scaleSlider->GetValue());
+    if (viewportDraft && viewerPanel) {
+      auto view = *viewportDraft;
+      const auto camera = viewerPanel->GetViewState();
+      const auto zoom = camera.zoom / viewerPanel->GetLayoutEditOverlayScale();
+      if (!initialEditorView || initialEditorView->camera.zoom != zoom) {
+        view.camera.zoom = zoom;
+        view.camera.viewportWidth = view.frame.width;
+        view.camera.viewportHeight = view.frame.height;
+      }
+      const auto mapping = layouts::ResolveScaleViewport(view);
+      if (mapping.status == layouts::ScaleStatus::Resolved)
+        caption += "   " + wxString::Format(_("1:%s"),
+            wxString::FromUTF8(layouts::FormatScaleDenominator(mapping.denominator)));
+    }
+    scaleValueLabel->SetLabel(caption);
+  }
   const bool fixed = viewportDraft && viewportDraft->scaleMode == layouts::ViewportScaleMode::Fixed && viewportDraft->physicalScale;
   if (fixed) fixedScaleNotice->SetLabel(wxString::Format(
       _("Fixed scale 1:%s. Zoom is locked; pan to adjust framing."),

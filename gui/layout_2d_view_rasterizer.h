@@ -46,8 +46,6 @@ enum class Layout2DViewRasterFailureReason {
   MissingCapturePanel,
   MissingOffscreenRenderer,
   MissingRenderState,
-  EmptyCommandBuffer,
-  CommandBufferRasterizationFailed,
   RenderToRgbaFailed,
   InvalidRgbaDimensions,
   TextureUploadFailed
@@ -63,11 +61,8 @@ struct Layout2DViewRasterRequest {
 struct Layout2DViewRasterCacheInput {
   bool hasCapture = false;
   bool hasRenderState = false;
-  bool restoredFromPersistentCache = false;
-  const CommandBuffer *buffer = nullptr;
   const Viewer2DViewState *viewState = nullptr;
   const viewer2d::Viewer2DState *renderState = nullptr;
-  const SymbolDefinitionSnapshot *symbols = nullptr;
   const std::vector<unsigned char> *persistentRgba = nullptr;
   wxSize persistentRgbaSize{0, 0};
   double persistentRgbaRenderZoom = 0.0;
@@ -77,9 +72,7 @@ struct Layout2DViewRasterCacheInput {
 struct Layout2DViewRasterResult {
   bool success = false;
   bool reusedPersistentRaster = false;
-  bool renderedFromCommandBuffer = false;
   bool renderedFromCapturePanel = false;
-  bool rejectedRestoredPersistentCache = false;
   int width = 0;
   int height = 0;
   std::vector<unsigned char> rgbaPixels;

@@ -8717,3 +8717,120 @@ msgstr "Tilt 俯仰轴"
 #: gui/scene_focus_properties.cpp:43
 msgid "Aiming error"
 msgstr "瞄准误差"
+
+#: gui/layout_scale_properties.h:21
+#, c-format
+msgid "2D View #%d (%s, 1:%s)"
+msgstr "二维视口 #%d（%s，1:%s）"
+
+#: gui/mainwindow_layout_scale.cpp:24
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr "需要具有有效绘图比例的二维视口。"
+
+#: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
+#: gui/mainwindow_menu.cpp:371
+msgid "Add Scale Bar"
+msgstr "添加比例尺"
+
+#: gui/mainwindow.cpp:1244 gui/mainwindow_menu.cpp:368
+#: gui/mainwindow_menu.cpp:369
+msgid "Add Scale Label"
+msgstr "添加比例标签"
+
+#: gui/layout_scale_properties.h:44
+msgid "Associated viewport"
+msgstr "关联视口"
+
+#: gui/layout_scale_properties.h:70
+msgid "Bar height (pt)"
+msgstr "比例尺高度（pt）"
+
+#: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
+msgid "Choose a 2D viewport"
+msgstr "选择一个二维视口"
+
+#: gui/layout_scale_properties.h:72
+msgid "Dark segments"
+msgstr "深色分段"
+
+#: gui/layout_scale_properties.h:61
+msgid "Distance units"
+msgstr "距离单位"
+
+#: gui/layout_scale_properties.h:48
+msgid "Drawing scale"
+msgstr "绘图比例"
+
+#: gui/layout_scale_properties.h:73
+msgid "Light segments"
+msgstr "浅色分段"
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (in)"
+msgstr "纸面长度（英寸）"
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (mm)"
+msgstr "纸面长度（毫米）"
+
+#: gui/layout_scale_properties.h:45
+msgid "Presentation"
+msgstr "显示方式"
+
+#: gui/layout_scale_properties.h:61
+msgid "Project units"
+msgstr "项目单位"
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (ft)"
+msgstr "表示的距离（英尺）"
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (m)"
+msgstr "表示的距离（米）"
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Bar"
+msgstr "比例尺"
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Label"
+msgstr "比例标签"
+
+#: gui/layout_scale_properties.h:46
+msgid "Scale Label and Scale Bar"
+msgstr "比例标签和比例尺"
+
+#: gui/layout_properties_provider.cpp:31 gui/layout_scale_properties.h:43
+#: gui/mainwindow_layout_scale.cpp:24 gui/mainwindow_layout_scale.cpp:33
+msgid "Scale annotation"
+msgstr "比例标注"
+
+#: gui/mainwindow_print.cpp:370
+#, c-format
+msgid "Scale annotation #%d omitted. %s"
+msgstr "已省略比例标注 #%d。%s"
+
+#: gui/layout_scale_properties.h:52
+msgid "Scale label prefix"
+msgstr "比例标签前缀"
+
+#: gui/layout_scale_properties.h:15
+msgid "Scale or bar length is invalid"
+msgstr "比例或比例尺长度无效"
+
+#: gui/layout_scale_properties.h:12
+msgid "Scale resolved"
+msgstr "比例已解析"
+
+#: gui/layout_scale_properties.h:13
+msgid "Source viewport is missing"
+msgstr "缺少源视口"
+
+#: gui/layout_scale_properties.h:63
+msgid "Subdivisions"
+msgstr "分段数"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "源视口引用存在歧义"

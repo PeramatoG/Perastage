@@ -27,6 +27,8 @@ struct PerastageSvgSymbolData {
   FixtureSymbolProvenance provenance = FixtureSymbolProvenance::None;
   FixtureSymbolResourceSet resourceSet = FixtureSymbolResourceSet::StandardGdtf;
   bool usedViewFallback = false;
+  double svgUnitToMmX = 1.0;
+  double svgUnitToMmY = 1.0;
   double viewBoxWidth = 0.0;
   double viewBoxHeight = 0.0;
   double offsetXmm = 0.0;

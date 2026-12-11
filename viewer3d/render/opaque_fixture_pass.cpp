@@ -752,7 +752,8 @@ void OpaqueFixturePass::Render(
         BuildGdtfResourceKey(gdtfPath, f.gdtfMode);
     auto itg = controller.m_resourceSyncState.loadedGdtf.find(resourceKey);
 
-    const auto *pose = poseFor(f, resourceKey);
+    const bool legendGeometry = controller.IsCapturingLegendGeometry();
+    const auto *pose = legendGeometry ? nullptr : poseFor(f, resourceKey);
     const bool posed = pose && itg != resources.loadedGdtf.end() &&
                        pose->parts.size() == itg->second.size() && !pose->parts.empty();
     bool renderedPerastageSvg = false;
@@ -794,8 +795,8 @@ void OpaqueFixturePass::Render(
           controller.m_captureView == Viewer2DView::Top ||
           controller.m_captureView == Viewer2DView::Front ||
           controller.m_captureView == Viewer2DView::Side) &&
-         mode != Viewer2DRenderMode::Wireframe && !highlight &&
-         !groupHighlight && !selected);
+         (legendGeometry || (mode != Viewer2DRenderMode::Wireframe &&
+                             !highlight && !groupHighlight && !selected)));
     bool placedSymbolInstance = false;
     if (useSymbolInstancing && controller.m_captureCanvas && !skipCapture) {
       if (!modelKey.empty()) {
@@ -805,9 +806,10 @@ void OpaqueFixturePass::Render(
                 : controller.m_captureView;
 
         SymbolKey symbolKey;
-        symbolKey.modelKey = posed ? modelKey + "|technical-symbol-only" : modelKey;
+        symbolKey.modelKey = legendGeometry ? modelKey + kLegendGeometrySymbolSuffix :
+            posed ? modelKey + "|technical-symbol-only" : modelKey;
         const FixtureSymbolProjection symbolProjection =
-            ResolveFixtureSymbolProjection(fixtureTransform, fixtureCaptureView,
+            ResolveFixtureSymbolProjection(legendGeometry ? MatrixUtils::Identity() : fixtureTransform, fixtureCaptureView,
                                            forceBottomViewForTopFixtures);
         if (!symbolProjection.valid)
           continue;
@@ -818,14 +820,14 @@ void OpaqueFixturePass::Render(
         const auto &symbol = controller.m_bottomSymbolCache.GetOrCreate(
             symbolKey, [&](const SymbolKey &, uint32_t symbolId) {
               SymbolDefinition svgDefinition{};
-              if (!svgSourcePath.empty() &&
+              if (!legendGeometry && !svgSourcePath.empty() &&
                   TryBuildPerastageSvgSymbolDefinition(
                       svgSourcePath, symbolKey.viewKind, symbolId, {r, g, b},
                       svgDefinition)) {
                 return svgDefinition;
               }
               if (posed) return svgDefinition;
-              if (!svgSourcePath.empty() &&
+              if (!legendGeometry && !svgSourcePath.empty() &&
                   !symbols::IsProjectFixtureSymbolSource(svgSourcePath))
                 symbols::RequestFixtureSymbolPreparation(svgSourcePath,
                                                          f.gdtfMode);

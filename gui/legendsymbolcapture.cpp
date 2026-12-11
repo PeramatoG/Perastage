@@ -34,8 +34,7 @@ CaptureLegendSymbolSnapshotWithAllLayers(Viewer2DPanel *capturePanel,
 
   auto captureView = [&](Viewer2DView view) {
     capturePanel->SetView(view);
-    capturePanel->CaptureFrameNow([](CommandBuffer, Viewer2DViewState) {}, true,
-                                  false);
+    capturePanel->CaptureLegendGeometryFrame();
   };
 
   if (requireTopAndFrontViews) {
@@ -44,6 +43,7 @@ CaptureLegendSymbolSnapshotWithAllLayers(Viewer2DPanel *capturePanel,
     // have Top.
     captureView(Viewer2DView::Top);
     captureView(Viewer2DView::Front);
+    captureView(Viewer2DView::Side);
   } else {
     // Keep a fresh snapshot even when only the current view is needed.
     captureView(previousView);

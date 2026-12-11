@@ -93,6 +93,7 @@ void Viewer2DPanel::OnMouseWheel(wxMouseEvent &event) {
   if (navigation.view.zoom == m_zoom)
     return;
   m_zoom = navigation.view.zoom;
+  if (m_zoomChangedCallback) m_zoomChangedCallback();
   MarkNavigationChanged();
   if (m_interaction.mode != DragMode::View) {
     m_lastMousePos = event.GetPosition();
@@ -142,8 +143,10 @@ bool Viewer2DPanel::TryHandleViewportNavigationKey(int keyCode, bool altDown) {
     return true;
   m_offsetX = navigation.view.offsetX;
   m_offsetY = navigation.view.offsetY;
+  const bool zoomChanged = !zoomLocked && m_zoom != navigation.view.zoom;
   if (!zoomLocked)
     m_zoom = navigation.view.zoom;
+  if (zoomChanged && m_zoomChangedCallback) m_zoomChangedCallback();
   MarkNavigationChanged();
   if (m_placementSession.IsActive() && m_hasLastMousePos &&
       m_interaction.mode != DragMode::View)

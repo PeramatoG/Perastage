@@ -16,7 +16,6 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "layout_view_cache_archive.h"
-#include "layout_view_texture_pixels.h"
 #include "filesystem_path_utils.h"
 #include "layoutviewerpanel.h"
 #include "typography/font_resources.h"
@@ -60,15 +59,15 @@ constexpr size_t kMaxPersistentCacheBytes = 8 * 1024 * 1024;
 constexpr size_t kMaxPersistentRasterBytes = 16 * 1024 * 1024;
 constexpr size_t kMaxPersistentRasterEntryBytes = 8 * 1024 * 1024;
 
-// Raster v4 uses the native scene renderer for fixed physical viewports.
+// Raster v5 uses native viewport fitting and complete legend symbols.
 // Returns the platform-scoped raster rendering contract.
 std::string PersistentRasterEnvironmentContract() {
 #if defined(_WIN32)
-  constexpr std::string_view platform = "windows-wx-3-v4";
+  constexpr std::string_view platform = "windows-wx-3-v5";
 #elif defined(__APPLE__)
-  constexpr std::string_view platform = "macos-wx-3-v4";
+  constexpr std::string_view platform = "macos-wx-3-v5";
 #else
-  constexpr std::string_view platform = "linux-wx-3-v4";
+  constexpr std::string_view platform = "linux-wx-3-v5";
 #endif
   return std::string(platform) + ":" +
       typography::GetFontCatalog(ProjectUtils::GetResourceRoot())->Signature();
@@ -115,6 +114,10 @@ bool HashFileContent(const fs::path &root, const fs::path &filePath,
   }
   HashByte(hash, 0);
   return input.good() || input.eof();
+}
+
+std::string RasterFingerprint(const std::vector<unsigned char> &bytes) {
+  return project_cache::FingerprintBytes(bytes.data(), bytes.size());
 }
 
 // Builds the archive entry name for a persisted 2D view raster.
@@ -654,93 +657,6 @@ Viewer2DViewState ViewStateFromJson(const nlohmann::json &json) {
   return state;
 }
 
-// Serializes the reusable 2D render state into JSON.
-nlohmann::json RenderStateToJson(const viewer2d::Viewer2DState &state) {
-  layouts::Layout2DViewDefinition view = viewer2d::ToLayoutDefinition(state);
-  return ViewDefinitionToHashJson(view);
-}
-
-// Copies a JSON array into a fixed-size float array when present.
-template <size_t N>
-void ReadFloatArray(const nlohmann::json &json, const char *key,
-                    std::array<float, N> &out) {
-  const auto value = json.value(key, nlohmann::json::array());
-  if (!value.is_array())
-    return;
-  for (size_t i = 0; i < std::min(value.size(), out.size()); ++i)
-    out[i] = value[i].get<float>();
-}
-
-// Copies a JSON array into a fixed-size boolean array when present.
-template <size_t N>
-void ReadBoolArray(const nlohmann::json &json, const char *key,
-                   std::array<bool, N> &out) {
-  const auto value = json.value(key, nlohmann::json::array());
-  if (!value.is_array())
-    return;
-  for (size_t i = 0; i < std::min(value.size(), out.size()); ++i)
-    out[i] = value[i].get<bool>();
-}
-
-// Parses the reusable 2D render state from JSON.
-viewer2d::Viewer2DState RenderStateFromJson(const nlohmann::json &json) {
-  layouts::Layout2DViewDefinition view;
-  if (json.is_object()) {
-    const auto camera = json.value("camera", nlohmann::json::array());
-    if (camera.is_array() && camera.size() >= 6) {
-      view.camera.offsetPixelsX = camera[0].get<float>();
-      view.camera.offsetPixelsY = camera[1].get<float>();
-      view.camera.zoom = camera[2].get<float>();
-      view.camera.viewportWidth = camera[3].get<int>();
-      view.camera.viewportHeight = camera[4].get<int>();
-      view.camera.view = camera[5].get<int>();
-    }
-    const auto options = json.value("renderOptions", nlohmann::json::object());
-    if (options.is_object()) {
-      view.renderOptions.renderMode = options.value("renderMode", 2);
-      view.renderOptions.darkMode = options.value("darkMode", true);
-      if (options.contains("forceBottomViewForTopFixtures") &&
-          !options["forceBottomViewForTopFixtures"].is_null()) {
-        view.renderOptions.forceBottomViewForTopFixtures =
-            options["forceBottomViewForTopFixtures"].get<bool>();
-      }
-      view.renderOptions.showGrid = options.value("showGrid", true);
-      view.renderOptions.gridStyle = options.value("gridStyle", 0);
-      view.renderOptions.gridColorR = options.value("gridColorR", 0.35f);
-      view.renderOptions.gridColorG = options.value("gridColorG", 0.35f);
-      view.renderOptions.gridColorB = options.value("gridColorB", 0.35f);
-      view.renderOptions.gridDrawAbove = options.value("gridDrawAbove", false);
-      view.renderOptions.gridSpacingMeters =
-          options.value("gridSpacingMeters", 1.0f);
-      view.renderOptions.showRuler = options.value("showRuler", true);
-      ReadFloatArray(options, "rulerColorR", view.renderOptions.rulerColorR);
-      ReadFloatArray(options, "rulerColorG", view.renderOptions.rulerColorG);
-      ReadFloatArray(options, "rulerColorB", view.renderOptions.rulerColorB);
-      ReadBoolArray(options, "showLabelName", view.renderOptions.showLabelName);
-      ReadBoolArray(options, "showLabelId", view.renderOptions.showLabelId);
-      ReadBoolArray(options, "showLabelDmx", view.renderOptions.showLabelDmx);
-      view.renderOptions.labelFontSizeName =
-          options.value("labelFontSizeName", 3.0f);
-      view.renderOptions.labelFontSizeId =
-          options.value("labelFontSizeId", 2.0f);
-      view.renderOptions.labelFontSizeDmx =
-          options.value("labelFontSizeDmx", 4.0f);
-      ReadFloatArray(options, "labelOffsetDistance",
-                     view.renderOptions.labelOffsetDistance);
-      ReadFloatArray(options, "labelOffsetAngle",
-                     view.renderOptions.labelOffsetAngle);
-    }
-    const auto layers = json.value("layers", nlohmann::json::object());
-    if (layers.is_object()) {
-      view.layers.hiddenLayers =
-          layers.value("hiddenLayers", std::vector<std::string>{});
-      view.layers.hiddenFixtureTypes =
-          layers.value("hiddenFixtureTypes", std::vector<std::string>{});
-    }
-  }
-  return viewer2d::FromLayoutDefinition(view);
-}
-
 // Serializes a symbol key into JSON.
 nlohmann::json SymbolKeyToJson(const SymbolKey &key) {
   return {{"modelKey", key.modelKey},
@@ -768,22 +684,34 @@ void CollectDirectSymbolIds(const CommandBuffer &buffer,
   }
 }
 
-// Expands symbol references to include nested symbol-local command buffers.
-void ExpandReferencedSymbolIds(const SymbolDefinitionSnapshot &snapshot,
+// Expands referenced definitions and rejects incomplete or recursive graphs.
+bool ExpandReferencedSymbolIds(const SymbolDefinitionSnapshot &snapshot,
                                std::unordered_set<uint32_t> &symbolIds) {
-  bool changed = true;
-  while (changed) {
-    changed = false;
-    std::vector<uint32_t> pending(symbolIds.begin(), symbolIds.end());
-    for (uint32_t symbolId : pending) {
-      const auto it = snapshot.find(symbolId);
-      if (it == snapshot.end())
-        continue;
-      const size_t before = symbolIds.size();
-      CollectDirectSymbolIds(it->second.localCommands, symbolIds);
-      changed = changed || symbolIds.size() != before;
+  const std::vector<uint32_t> roots(symbolIds.begin(), symbolIds.end());
+  std::unordered_set<uint32_t> visited, active;
+  auto visit = [&](auto &recurse, uint32_t id) -> bool {
+    if (visited.contains(id)) return true;
+    const auto found = snapshot.find(id);
+    if (found == snapshot.end() || active.size() >= 64 || !active.insert(id).second)
+      return false;
+    for (const auto &command : found->second.localCommands.commands) {
+      if (const auto *nested = std::get_if<SymbolInstanceCommand>(&command)) {
+        symbolIds.insert(nested->symbolId);
+        if (!recurse(recurse, nested->symbolId)) return false;
+      }
     }
-  }
+    active.erase(id);
+    visited.insert(id);
+    return true;
+  };
+  return std::ranges::all_of(roots, [&](auto id) { return visit(visit, id); });
+}
+
+bool HasReplaySymbols(const CommandBuffer &buffer,
+                      const std::shared_ptr<const SymbolDefinitionSnapshot> &snapshot) {
+  std::unordered_set<uint32_t> ids;
+  CollectDirectSymbolIds(buffer, ids);
+  return ids.empty() || (snapshot && ExpandReferencedSymbolIds(*snapshot, ids));
 }
 
 // Reports whether replay needs symbol definitions.
@@ -804,7 +732,7 @@ size_t CountPersistentCommandsUpToLimit(
     return count;
   std::unordered_set<uint32_t> symbolIds;
   CollectDirectSymbolIds(buffer, symbolIds);
-  ExpandReferencedSymbolIds(*symbols, symbolIds);
+  if (!ExpandReferencedSymbolIds(*symbols, symbolIds)) return limit + 1;
   for (uint32_t symbolId : symbolIds) {
     const auto it = symbols->find(symbolId);
     if (it != symbols->end()) {
@@ -826,7 +754,7 @@ std::shared_ptr<const SymbolDefinitionSnapshot> FilterSymbolSnapshotForBuffer(
     return nullptr;
   std::unordered_set<uint32_t> symbolIds;
   CollectDirectSymbolIds(buffer, symbolIds);
-  ExpandReferencedSymbolIds(*snapshot, symbolIds);
+  if (!ExpandReferencedSymbolIds(*snapshot, symbolIds)) return nullptr;
   auto filtered = std::make_shared<SymbolDefinitionSnapshot>();
   for (uint32_t symbolId : symbolIds) {
     const auto it = snapshot->find(symbolId);
@@ -882,39 +810,6 @@ SymbolSnapshotFromJson(const nlohmann::json &json) {
 }
 
 } // namespace
-
-namespace gui::layoutcache {
-
-// Renders a persisted command-buffer cache into RGBA pixels for texture upload.
-bool RenderCommandBufferCacheToRgba(const wxSize &renderSize,
-                                    const CommandBuffer &buffer,
-                                    const Viewer2DViewState &viewState,
-                                    const SymbolDefinitionSnapshot *symbols,
-                                    double renderZoom,
-                                    std::vector<unsigned char> &pixels,
-                                    int &width, int &height) {
-  pixels.clear();
-  width = 0;
-  height = 0;
-  if (buffer.commands.empty() || renderSize.GetWidth() <= 0 ||
-      renderSize.GetHeight() <= 0)
-    return false;
-
-  Viewer2DViewState renderViewState = viewState;
-  renderViewState.zoom *= static_cast<float>(renderZoom);
-  renderViewState.viewportWidth = renderSize.GetWidth();
-  renderViewState.viewportHeight = renderSize.GetHeight();
-
-  wxImage image = RenderLayoutViewCommandBufferToImage(
-      renderSize, buffer, renderViewState, symbols);
-  if (!image.IsOk())
-    return false;
-  width = image.GetWidth();
-  height = image.GetHeight();
-  return CopyLayoutViewTexturePixels(image, pixels);
-}
-
-} // namespace gui::layoutcache
 
 // Collects cache data for every reusable 2D view in the active layout.
 std::vector<ProjectSession::ArchiveResource>
@@ -982,7 +877,6 @@ LayoutViewerPanel::CollectPersistentViewCacheResources(
       viewDocument["captureVersion"] = cache.captureVersion;
       viewDocument["commandBuffer"] = CommandBufferToJson(cache.buffer);
       viewDocument["viewState"] = ViewStateToJson(cache.viewState);
-      viewDocument["renderState"] = RenderStateToJson(cache.renderState);
       viewDocument["symbols"] = SymbolSnapshotToJson(cacheSymbols);
     } else if (!cache.buffer.commands.empty()) {
       Logger::Instance().Log(
@@ -999,6 +893,7 @@ LayoutViewerPanel::CollectPersistentViewCacheResources(
            {"width", cache.persistentRgbaSize.GetWidth()},
            {"height", cache.persistentRgbaSize.GetHeight()},
            {"renderZoom", cache.persistentRgbaRenderZoom},
+           {"pixelFingerprint", RasterFingerprint(cache.persistentRgba)},
            {"contentHash", std::to_string(cache.persistentRgbaContentHash)}};
       resources.push_back({rasterEntryName, cache.persistentRgba});
       rasterBytes += cache.persistentRgba.size();
@@ -1023,6 +918,7 @@ LayoutViewerPanel::CollectPersistentViewCacheResources(
                        {"width", snapshot.size.GetWidth()},
                        {"height", snapshot.size.GetHeight()},
                        {"renderZoom", snapshot.renderZoom},
+                       {"pixelFingerprint", RasterFingerprint(snapshot.rgba)},
                        {"contentHash", std::to_string(snapshot.contentHash)}});
     resources.push_back({entryName, snapshot.rgba});
     rasterBytes += snapshot.rgba.size();
@@ -1144,16 +1040,11 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
       pendingPersistentViewCacheRasters_.clear();
       return;
     }
-    if (schemaVersion == kLayoutViewCacheSchemaVersion &&
-        document.value("rasterEnvironment", std::string{}) !=
-            PersistentRasterEnvironmentContract()) {
-      Logger::Instance().Log(
-          Logger::Level::Info,
-          "Ignoring layout view cache reason=raster_environment_mismatch.");
-      pendingPersistentViewCacheJson_.clear();
-      pendingPersistentViewCacheRasters_.clear();
-      return;
-    }
+    const bool rasterEnvironmentMatches =
+        document.value("rasterEnvironment", std::string{}) == PersistentRasterEnvironmentContract();
+    if (!rasterEnvironmentMatches)
+      Logger::Instance().Log(Logger::Level::Info,
+                             "Ignoring Layout rasters reason=raster_environment_mismatch.");
 
     const auto fastStartedAt = std::chrono::steady_clock::now();
     const bool hasFastContract =
@@ -1227,6 +1118,7 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
     }
 
     int hydratedCount = 0;
+    int hydratedViewRasterCount = 0;
     int hydratedLegendCount = 0;
     for (const auto &cachedView : cachedViews) {
       if (!cachedView.is_object())
@@ -1244,7 +1136,6 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
 
       ViewCache &cache = GetViewCache(viewId);
       cache.captureContentHash = HashViewContent(*viewIt);
-      cache.restoredFromPersistentCache = true;
       cache.captureInProgress = false;
       cache.renderDirty = true;
       cache.texture = 0;
@@ -1258,7 +1149,7 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
       cache.persistentRgbaContentHash = 0;
       bool hasUsableRaster = false;
       const auto raster = cachedView.value("raster", nlohmann::json::object());
-      if (raster.is_object()) {
+      if (rasterEnvironmentMatches && raster.is_object()) {
         const std::string rasterEntry = raster.value("entry", std::string{});
         auto rasterIt = pendingPersistentViewCacheRasters_.find(rasterEntry);
         const int rasterWidth = raster.value("width", 0);
@@ -1276,26 +1167,35 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
             dimensionsSafe &&
             rasterIt->second.size() == rasterBytes &&
             rasterBytes <= kMaxPersistentRasterEntryBytes &&
+            rasterEntry == RasterEntryNameForView(viewId) &&
+            raster.value("pixelFingerprint", std::string{}) == RasterFingerprint(rasterIt->second) &&
             raster.value("contentHash", std::string{}) ==
                 std::to_string(cache.captureContentHash)) {
           cache.persistentRgba = std::move(rasterIt->second);
           cache.persistentRgbaSize = wxSize(rasterWidth, rasterHeight);
           cache.persistentRgbaRenderZoom = raster.value("renderZoom", 0.0);
           cache.persistentRgbaContentHash = cache.captureContentHash;
-          hasUsableRaster = cache.persistentRgbaRenderZoom > 0.0;
+          hasUsableRaster = std::isfinite(cache.persistentRgbaRenderZoom) &&
+                            cache.persistentRgbaRenderZoom > 0.0;
         }
       }
       cache.buffer = CommandBufferFromJson(
           cachedView.value("commandBuffer", nlohmann::json{}));
-      const bool hasReplay = !cache.buffer.commands.empty();
+      cache.viewState = ViewStateFromJson(cachedView.value("viewState", nlohmann::json{}));
+      cache.symbols = SymbolSnapshotFromJson(cachedView.value("symbols", nlohmann::json::array()));
+      const auto &captured = cache.viewState;
+      const auto &camera = viewIt->camera;
+      const bool hasReplay = !cache.buffer.commands.empty() &&
+          static_cast<int>(captured.view) == camera.view &&
+          captured.viewportWidth > 0 && captured.viewportHeight > 0 &&
+          std::isfinite(captured.zoom) && captured.zoom > 0 &&
+          std::isfinite(captured.offsetPixelsX) && std::isfinite(captured.offsetPixelsY) &&
+          HasReplaySymbols(cache.buffer, cache.symbols);
       if (hasReplay) {
-        cache.viewState =
-            ViewStateFromJson(cachedView.value("viewState", nlohmann::json{}));
-        cache.renderState = RenderStateFromJson(
-            cachedView.value("renderState", nlohmann::json{}));
-        cache.symbols = SymbolSnapshotFromJson(
-            cachedView.value("symbols", nlohmann::json::array()));
+        cache.renderState = viewer2d::FromLayoutDefinition(*viewIt);
+        cache.renderState.renderOptions.darkMode = false;
       } else {
+        cache.buffer = {};
         cache.symbols.reset();
       }
       cache.hasCapture = hasReplay;
@@ -1305,11 +1205,12 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
       if (!hasUsableRaster && !hasReplay)
         continue;
       ++hydratedCount;
+      if (hasUsableRaster) ++hydratedViewRasterCount;
     }
 
     const auto cachedLegends =
         document.value("legends", nlohmann::json::array());
-    if (cachedLegends.is_array()) {
+    if (rasterEnvironmentMatches && cachedLegends.is_array()) {
       for (const auto &cachedLegend : cachedLegends) {
         if (!cachedLegend.is_object())
           continue;
@@ -1356,12 +1257,18 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
         const std::string entryName =
             cachedLegend.value("entry", std::string{});
         auto rasterIt = pendingPersistentViewCacheRasters_.find(entryName);
-        if (rasterIt == pendingPersistentViewCacheRasters_.end()) {
+        if (entryName != RasterEntryNameForLegend(legendId) ||
+            rasterIt == pendingPersistentViewCacheRasters_.end()) {
           logLegendRejection("raster_entry_missing");
           continue;
         }
         if (rasterIt->second.size() != byteCount) {
           logLegendRejection("raster_byte_count_mismatch");
+          continue;
+        }
+        if (cachedLegend.value("pixelFingerprint", std::string{}) !=
+            RasterFingerprint(rasterIt->second)) {
+          logLegendRejection("raster_fingerprint_mismatch");
           continue;
         }
         LegendCache &cache = GetLegendCache(legendId);
@@ -1384,7 +1291,7 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
 
     if (hydratedCount > 0 || hydratedLegendCount > 0) {
       if (startupMetrics_) {
-        startupMetrics_->hydratedViewRasters += hydratedCount;
+        startupMetrics_->hydratedViewRasters += hydratedViewRasterCount;
         startupMetrics_->hydratedLegendRasters += hydratedLegendCount;
       }
       Logger::Instance().Log(

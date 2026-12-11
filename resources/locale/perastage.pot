@@ -7908,3 +7908,120 @@ msgstr ""
 #: gui/scene_focus_properties.cpp:43
 msgid "Aiming error"
 msgstr ""
+
+#: gui/layout_scale_properties.h:21
+#, c-format
+msgid "2D View #%d (%s, 1:%s)"
+msgstr ""
+
+#: gui/mainwindow_layout_scale.cpp:24
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr ""
+
+#: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
+#: gui/mainwindow_menu.cpp:371
+msgid "Add Scale Bar"
+msgstr ""
+
+#: gui/mainwindow.cpp:1244 gui/mainwindow_menu.cpp:368
+#: gui/mainwindow_menu.cpp:369
+msgid "Add Scale Label"
+msgstr ""
+
+#: gui/layout_scale_properties.h:44
+msgid "Associated viewport"
+msgstr ""
+
+#: gui/layout_scale_properties.h:70
+msgid "Bar height (pt)"
+msgstr ""
+
+#: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
+msgid "Choose a 2D viewport"
+msgstr ""
+
+#: gui/layout_scale_properties.h:72
+msgid "Dark segments"
+msgstr ""
+
+#: gui/layout_scale_properties.h:61
+msgid "Distance units"
+msgstr ""
+
+#: gui/layout_scale_properties.h:48
+msgid "Drawing scale"
+msgstr ""
+
+#: gui/layout_scale_properties.h:73
+msgid "Light segments"
+msgstr ""
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (in)"
+msgstr ""
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (mm)"
+msgstr ""
+
+#: gui/layout_scale_properties.h:45
+msgid "Presentation"
+msgstr ""
+
+#: gui/layout_scale_properties.h:61
+msgid "Project units"
+msgstr ""
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (ft)"
+msgstr ""
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (m)"
+msgstr ""
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Bar"
+msgstr ""
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Label"
+msgstr ""
+
+#: gui/layout_scale_properties.h:46
+msgid "Scale Label and Scale Bar"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:31 gui/layout_scale_properties.h:43
+#: gui/mainwindow_layout_scale.cpp:24 gui/mainwindow_layout_scale.cpp:33
+msgid "Scale annotation"
+msgstr ""
+
+#: gui/mainwindow_print.cpp:370
+#, c-format
+msgid "Scale annotation #%d omitted. %s"
+msgstr ""
+
+#: gui/layout_scale_properties.h:52
+msgid "Scale label prefix"
+msgstr ""
+
+#: gui/layout_scale_properties.h:15
+msgid "Scale or bar length is invalid"
+msgstr ""
+
+#: gui/layout_scale_properties.h:12
+msgid "Scale resolved"
+msgstr ""
+
+#: gui/layout_scale_properties.h:13
+msgid "Source viewport is missing"
+msgstr ""
+
+#: gui/layout_scale_properties.h:63
+msgid "Subdivisions"
+msgstr ""
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr ""

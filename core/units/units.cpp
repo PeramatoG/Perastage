@@ -12,7 +12,6 @@ namespace Units {
 namespace {
 
 constexpr double kMillimetersPerMeter = 1000.0;
-constexpr double kMillimetersPerFoot = 304.8;
 constexpr double kMillimetersPerInch = 25.4;
 constexpr double kPoundsPerKilogram = 2.2046226218487757;
 
@@ -152,10 +151,6 @@ WeightUnitSystem ParseWeightUnitSystem(const std::optional<std::string> &rawValu
   if (rawValue && *rawValue == "imperial")
     return WeightUnitSystem::Imperial;
   return WeightUnitSystem::Metric;
-}
-
-std::string DistanceUnitSuffix(DistanceUnitSystem unitSystem) {
-  return unitSystem == DistanceUnitSystem::Imperial ? "ft" : "m";
 }
 
 std::string WeightUnitSuffix(WeightUnitSystem unitSystem) {

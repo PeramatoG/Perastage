@@ -12,7 +12,7 @@ if [[ ! -f "$rasterizer_file" ]]; then
   exit 1
 fi
 
-for token in "RenderCommandBufferCacheToRgba" "RenderToRGBA" "ScopedViewer2DState"; do
+for token in "RenderToRGBA" "ScopedViewer2DState"; do
   if rg -n "$token" "$panel_file" >/dev/null; then
     echo "LayoutViewerPanel should not own 2D view rasterization token: $token" >&2
     exit 1

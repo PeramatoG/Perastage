@@ -77,6 +77,14 @@
 </ul>
 <p>Opening an <code>.mvr</code> directly through startup or a supported operating-system file association opens it as a new project. Cancelling the import choice leaves the current project unchanged.</p>
 <p>Review the imported scene in <a href="views.html">2D/3D</a> and the Fixtures, Trusses, Supports and Objects tables. Use the <a href="inspector.html">Inspector</a> to examine a package without importing it.</p>
+<h2 id="drag-and-drop-into-a-scene-viewport">Drag and drop into a scene viewport</h2>
+<p>Drag files from your system file manager into the <strong>2D Viewport</strong> or <strong>3D Viewport</strong>.</p>
+<ul>
+<li><strong>GDTF</strong> opens <strong>Add Fixture</strong> with continuous placement enabled. Confirm the settings, then click in the receiving viewport to place each fixture. Press Escape or right-click to finish and remove the unplaced preview. Clear <strong>Place continuously in the viewer</strong> to use a fixed quantity. The project keeps its own copy of the definition.</li>
+<li><strong>MVR</strong> opens the normal choice to open as a new project or merge into the current project. Imported objects keep their original coordinates.</li>
+<li><strong>PSTG</strong> opens the project, with the usual save prompt when the current project has changes.</li>
+</ul>
+<p>Drop one project file at a time, or drop several GDTFs together. After each GDTF workflow, choose whether to continue with the next file or cancel the rest. Fixtures already placed stay in the scene. Finish any active placement before starting another drop.</p>
 <h2 id="merge-conflicts">Merge conflicts</h2>
 <p>When UUIDs collide, choose whether to create new UUIDs for incoming objects (the default, keeping both scenes), replace matching project objects, or skip incoming colliding objects.</p>
 <p>When a fixture type name refers to a different GDTF definition or mode, choose the current project definition, keep the imported definition under a renamed type, or cancel the merge. A cancelled or failed merge restores the current project.</p>

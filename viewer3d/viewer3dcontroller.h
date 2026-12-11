@@ -205,7 +205,9 @@ public:
 
   void SetCaptureCanvas(ICanvas2D *canvas, Viewer2DView view,
                         bool includeGrid = true,
-                        bool useSymbolInstancing = false);
+                        bool useSymbolInstancing = false,
+                        bool legendGeometry = false);
+  bool IsCapturingLegendGeometry() const;
   void EnsureMeshGpuBuffers(Mesh &mesh);
   const Mesh &ResolveRenderMesh(const Mesh &source, bool authored,
                                 bool navigating = false);

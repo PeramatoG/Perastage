@@ -23,7 +23,7 @@
 
 #include "LayoutCollection.h"
 #include "layout_viewport_adapter.h"
-#include "layout_view_cache_archive.h"
+#include "layouts/LayoutScaleComposition.h"
 #include "viewer2doffscreenrenderer.h"
 
 namespace gui::layoutraster {
@@ -92,32 +92,6 @@ Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
     mappedState = *cacheInput.viewState;
   }
   viewer2d::AttachPhysicalMapping(*request.view, mappedState);
-  if (UseCommandBufferRaster(request, cacheInput)) {
-    if (!cacheInput.buffer || !cacheInput.viewState) {
-      result.rejectedRestoredPersistentCache = true;
-      result.failureReason =
-          Layout2DViewRasterFailureReason::MissingCaptureData;
-      result.diagnosticMessage = "missing command-buffer cache data";
-    } else if (cacheInput.buffer->commands.empty()) {
-      result.rejectedRestoredPersistentCache = true;
-      result.failureReason =
-          Layout2DViewRasterFailureReason::EmptyCommandBuffer;
-      result.diagnosticMessage = "empty command buffer";
-    } else if (gui::layoutcache::RenderCommandBufferCacheToRgba(
-                   request.renderSize, *cacheInput.buffer, mappedState,
-                   cacheInput.symbols, request.renderZoom, result.rgbaPixels,
-                   result.width, result.height)) {
-      result.success = true;
-      result.renderedFromCommandBuffer = true;
-      return result;
-    } else {
-      result.rejectedRestoredPersistentCache = true;
-      result.failureReason =
-          Layout2DViewRasterFailureReason::CommandBufferRasterizationFailed;
-      result.diagnosticMessage = "RenderCommandBufferCacheToRgba failed";
-    }
-  }
-
   if (!capturePanel_) {
     result.failureReason = Layout2DViewRasterFailureReason::MissingCapturePanel;
     result.diagnosticMessage = "missing capture panel";
@@ -139,8 +113,15 @@ Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
   offscreenRenderer_->PrepareForCapture();
 
   viewer2d::Viewer2DState renderState = *cacheInput.renderState;
-  if (request.renderZoom != 1.0) {
-    renderState.camera.zoom *= static_cast<float>(request.renderZoom);
+  if (request.view->scaleMode == layouts::ViewportScaleMode::Free) {
+    const auto mapping = layouts::ResolveScaleViewport(*request.view);
+    if (mapping.status != layouts::ScaleStatus::Resolved) {
+      result.failureReason = Layout2DViewRasterFailureReason::InvalidFrameSize;
+      result.diagnosticMessage = "invalid orthographic camera mapping";
+      return result;
+    }
+    renderState.camera.zoom = static_cast<float>(
+        mapping.pointsPerMeter * request.renderZoom / layouts::kOrthographicPixelsPerMeter);
   }
   renderState.camera.viewportWidth = request.renderSize.GetWidth();
   renderState.camera.viewportHeight = request.renderSize.GetHeight();

@@ -13,7 +13,8 @@ preview = Path('gui/layoutviewerviewrenderer.cpp').read_text()
 pdf = Path('viewer2d/pdf/layout_pdf_exporter.cpp').read_text()
 cache = Path('gui/layoutviewerpanel_render_invalidation.cpp').read_text()
 
-assert 'ResolveFixtureSymbolProjection(fixtureTransform, fixtureCaptureView,' in fixture, 'fixture capture must use the shared projection resolver'
+assert 'ResolveFixtureSymbolProjection(' in fixture and 'fixtureCaptureView,' in fixture, 'fixture capture must use the shared projection resolver'
+assert 'legendGeometry ? MatrixUtils::Identity() : fixtureTransform' in fixture, 'legend capture must use canonical fixture-relative orientation'
 assert 'symbolKey.viewKind = symbolProjection.symbolView' in fixture, 'symbol key must use the resolved symbol view'
 assert 'symbolProjection.instanceTransform' in fixture, 'instance placement must use the resolved transform'
 assert 'symbols::SvgPresentationAnchor(svg)' in builder, 'symbol builder must use the shared loaded-view anchor'

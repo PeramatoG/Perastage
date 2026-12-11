@@ -1,4 +1,5 @@
 #include "layout_pdf_element_appearance.h"
+#include "layouts/LayoutScaleTypography.h"
 #include "layout_pdf_text_renderer.h"
 #include "layout_pdf_page_mapping.h"
 #include "pdf_unicode_fonts.h"
@@ -51,4 +52,42 @@ void RenderLayoutTextPdf(std::ostringstream &out, const LayoutTextExportData &te
     out << rect << "S\nQ\n";
   }
 }
+void RenderLayoutScalePdf(std::ostringstream &out, const LayoutScaleExportData &scale,
+    double pageH, double scaleX, double scaleY, PdfUnicodeFonts &ink) {
+  const auto &item = scale.annotation;
+  const auto plan = layouts::ShapeScaleAnnotation(item, scale.mapping, scale.units,
+                                                   ink.Catalog(), typography::FontUsage::Pdf);
+  const FloatFormatter format(6);
+  ScopedDocumentPageMapping pageMapping(out, pageH, scaleX, scaleY, format);
+  const double top = pageH - plan.frame.y;
+  out << "q\n" << format.Format(plan.frame.x) << ' ' << format.Format(top - plan.frame.height)
+      << ' ' << format.Format(plan.frame.width) << ' ' << format.Format(plan.frame.height)
+      << " re W n\n";
+  for (const auto &rect : plan.rectangles) {
+    WriteLayoutPdfColor(out, rect.color, format);
+    out << '\n' << format.Format(plan.frame.x + rect.x) << ' ' << format.Format(top - rect.y - rect.height)
+        << ' ' << format.Format(rect.width) << ' ' << format.Format(rect.height) << " re f\n";
+  }
+  WriteLayoutPdfColor(out, item.ink, format);
+  out << '\n';
+  for (const auto &text : plan.texts) {
+    const auto &run = text.run;
+    const auto x = plan.frame.x + text.x;
+    AppendTextClusters(out, 0, run.glyphs.size(),
+      [&](size_t i) -> const auto & { return run.glyphs[i].text; },
+      [&](size_t i) { return run.glyphs[i].clusterContinuation; },
+      [&](size_t a, size_t b) {
+        const auto &left = run.glyphs[a];
+        const auto &right = run.glyphs[b];
+        return !left.rightToLeft && !right.rightToLeft &&
+            std::abs(left.baseline + left.offsetY - right.baseline - right.offsetY) < 1e-7;
+      },
+      [&](size_t i) {
+        const auto &glyph = run.glyphs[i];
+        ink.AppendGlyph(out, format, glyph, x + glyph.x, top - text.baseline + glyph.baseline, item.fontSize);
+      });
+  }
+  out << "Q\n";
+}
+
 }

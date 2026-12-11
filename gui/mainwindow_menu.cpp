@@ -365,6 +365,10 @@ void MainWindow::CreateToolBars() {
   addToolWithDisabledIcon(layoutToolBar, ID_View_Layout_Image, _("Add Image"),
                           "image-plus", wxART_MISSING_IMAGE,
                           _("Add image to layout"));
+  addToolWithDisabledIcon(layoutToolBar, ID_View_Layout_ScaleLabel, _("Add Scale Label"),
+                          "scale-label", wxART_TIP, _("Add Scale Label"));
+  addToolWithDisabledIcon(layoutToolBar, ID_View_Layout_ScaleBar, _("Add Scale Bar"),
+                          "scale-bar", wxART_LIST_VIEW, _("Add Scale Bar"));
   layoutToolBar->Realize();
   auiManager->AddPane(layoutToolBar, wxAuiPaneInfo()
                                          .Name("LayoutToolbar")

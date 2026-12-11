@@ -177,5 +177,53 @@ int main(int argc,char **argv) {
       std::ifstream f(path);std::string unchanged;std::getline(f,unchanged);assert(unchanged=="original target");
     }
   }
+  // Measure PDF rectangles in the emitted page stream at 100% output.
+  layouts::LayoutDefinition scalePage;
+  layouts::Layout2DViewDefinition source;
+  source.id = 1;
+  source.frame = {0, 0, 400, 200};
+  source.scaleMode = layouts::ViewportScaleMode::Fixed;
+  source.physicalScale = layouts::PhysicalViewport{50};
+  scalePage.view2dViews.push_back(source);
+  layouts::LayoutScaleAnnotation annotation;
+  annotation.id = 1;
+  annotation.source.id = source.id;
+  annotation.presentation = layouts::ScalePresentation::Both;
+  annotation.x = 20;
+  annotation.y = 30;
+  const auto mapping = layouts::ResolveScaleAnnotation(scalePage, annotation);
+  const LayoutScaleExportData scale{annotation, mapping, Units::DistanceUnitSystem::Metric, {}};
+  Viewer2DPrintOptions scaleOptions;
+  scaleOptions.compressStreams = false;
+  const auto scalePath = dir / "scale.pdf";
+  assert(ExportLayoutToPdf({}, {}, {}, {}, {}, scaleOptions, scalePath, {scale}).success);
+  std::ifstream scaleFile(scalePath, std::ios::binary);
+  const std::string scaleBytes((std::istreambuf_iterator<char>(scaleFile)), {});
+  scaleFile.close();
+  const auto scaleStream = pdf_test::PageStream(scaleBytes, true);
+  const auto ink = Inspect(scaleStream);
+  const double expected = 283.464566929;
+  assert(std::ranges::count_if(ink.rectangles, [&](const Box &r) {
+    return std::abs(r.w - expected / 5) < 1e-6 && std::abs(r.h - annotation.barHeight) < 1e-6;
+  }) == 5);
+  assert(std::ranges::count_if(ink.rectangles, [&](const Box &r) {
+    return std::abs(r.w - expected) < 1e-6;
+  }) == 2);
+  assert(scaleStream.find(" re W n") != std::string::npos && !ink.textSizes.empty());
+  assert(ink.images.empty());
+
+  auto unresolved = scale;
+  unresolved.mapping = {layouts::ScaleStatus::InvalidScale};
+  unresolved.diagnostic = "The source scale is invalid.";
+  const auto omittedPath = dir / "omitted-scale.pdf";
+  const auto omitted = ExportLayoutToPdf({}, {}, {}, {}, {}, scaleOptions, omittedPath, {unresolved});
+  assert(omitted.success && omitted.scaleDiagnostics == std::vector<std::string>{unresolved.diagnostic});
+  std::ifstream missingFile(omittedPath, std::ios::binary);
+  const std::string missingBytes((std::istreambuf_iterator<char>(missingFile)), {});
+  missingFile.close();
+  const auto blank = Inspect(pdf_test::PageStream(missingBytes, true));
+  assert(blank.rectangles.empty() && blank.textSizes.empty());
+  scaleOptions.layoutScaleX = scaleOptions.layoutScaleY = 0.75;
+  assert(!ExportLayoutToPdf({}, {}, {}, {}, {}, scaleOptions, dir / "invalid-scale.pdf", {scale}).success);
   std::filesystem::remove_all(dir);
 }

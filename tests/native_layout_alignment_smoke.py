@@ -185,6 +185,16 @@ def only_positions(before, after):
     assert a == b, 'A non-position document property changed'
 
 
+# The seven-tool Layout bar leaves Alignment on the same row of the fixed
+# 1600x1000 test display. Use the same targets after switching workspaces.
+ALIGNMENT_TOOLS = {
+    'first': (1105, 66),
+    'last': (1129, 66),
+    'top': (1300, 66),
+    'left': (1348, 66),
+}
+
+
 def exercise(app, directory, native):
     project = fixture(directory)
     env = dict(os.environ)
@@ -253,13 +263,13 @@ def exercise(app, directory, native):
                                      ((720, 100), 'Shift_L')]:
                 native.click(*point(x, y), modifier)
             # The existing shared toolbar: First selected, Align Left.
-            native.click(1057, 66)
-            native.click(1300, 66)
+            native.click(*ALIGNMENT_TOOLS['first'])
+            native.click(*ALIGNMENT_TOOLS['left'])
             aligned, payload = save()
             only_positions(baseline, aligned)
             a, b = frames(baseline), frames(aligned)
             assert b[('view2dViews', 1)] == a[('view2dViews', 1)]
-            assert all(abs(f[0] - 40.25) <= .5 and f[1:] == a[ref][1:] for ref, f in b.items())
+            assert all(abs(f[0] - 40.25) <= .5 and f[1:] == a[ref][1:] for ref, f in b.items()), b
             assert payload == scene
             native.move(*point(105, 85))
             native.button()
@@ -293,14 +303,14 @@ def exercise(app, directory, native):
             native.move(*point(810, 510))
             native.button(False)
             native.key('Shift_L', False)
-            native.click(1081, 66)  # Last: image is last in stable marquee Z order.
-            native.click(1252, 66)  # Top.
+            native.click(*ALIGNMENT_TOOLS['last'])  # Last: image is last in stable marquee Z order.
+            native.click(*ALIGNMENT_TOOLS['top'])  # Top.
             top, payload = save()
             expected = frames(dragged)[('imageViews', 1)][1]
             assert all(abs(f[1] - expected) <= .5 for f in frames(top).values())
             assert frames(top)[('imageViews', 1)] == frames(dragged)[('imageViews', 1)]
             assert payload == scene
-            native.click(1252, 66)  # Repeat must not add another Undo entry.
+            native.click(*ALIGNMENT_TOOLS['top'])  # Repeat must not add another Undo entry.
             native.chord('Control_L', 'z')
             assert page(save()[0]) == page(dragged)
             native.chord('Delete')
@@ -318,7 +328,7 @@ def exercise(app, directory, native):
             native.key('Shift_L', False)
             for y in [137, 115]:  # Both pages contain Text ID=1; neither inherits selection.
                 native.click(70, y)
-                native.click(1300, 66)
+                native.click(*ALIGNMENT_TOOLS['left'])
                 native.chord('Delete')  # Empty document selection must consume Delete.
                 doc, payload = save()
                 assert doc['layouts'] == dragged['layouts'] and payload == scene

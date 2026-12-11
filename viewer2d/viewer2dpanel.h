@@ -163,6 +163,7 @@ public:
       std::function<void(CommandBuffer, Viewer2DViewState)> callback,
       bool useSimplifiedFootprints = false,
       bool includeGridInCapture = true);
+  void CaptureLegendGeometryFrame();
 
   bool RenderToRGBA(std::vector<unsigned char> &pixels, int &width,
                     int &height,
@@ -205,6 +206,9 @@ public:
 
   using CursorWorldPositionCallback =
       std::function<void(const std::optional<std::array<float, 3>> &, bool)>;
+  void SetZoomChangedCallback(std::function<void()> callback) {
+    m_zoomChangedCallback = std::move(callback);
+  }
   void SetCursorWorldPositionCallback(CursorWorldPositionCallback callback);
   void SetRenderOverrides(
       const std::optional<Viewer2DRenderOverrides> &overrides);
@@ -460,7 +464,9 @@ private:
   std::optional<wxSize> m_captureFramebufferSizeOverride;
   std::unique_ptr<glcapture::FramebufferCaptureTargetCache> m_captureFramebufferTargets;
   float m_layoutEditScale = 1.0f;
+  std::function<void()> m_zoomChangedCallback;
   bool m_preferPerastageSvgSymbolsForLayouts = false;
+  bool m_captureLegendGeometry = false;
   std::optional<Viewer2DRenderOverrides> m_renderOverrides;
   bool m_repaintQueued = false;
   bool m_fullRepaintQueued = false;

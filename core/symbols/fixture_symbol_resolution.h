@@ -3,7 +3,7 @@
 #include "fixture_symbol_resource_contract.h"
 
 // Dedicated internal content does not fill standard Top/Side/Front requests.
-enum class FixtureSymbolResolutionPurpose { StandardGdtf, InternalRendering };
+enum class FixtureSymbolResolutionPurpose { StandardGdtf, InternalRendering, LayoutLegend };
 enum class FixtureSymbolFallbackReason {
   None,
   SideCompatibility,

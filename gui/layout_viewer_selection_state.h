@@ -29,8 +29,8 @@ struct ElementZIndex {
 
 using layouts::ZOrderedElement;
 
-using ElementsByKind = std::array<std::vector<ElementZIndex>, 5>;
-using ElementRefsByKind = std::array<std::vector<int>, 5>;
+using ElementsByKind = std::array<std::vector<ElementZIndex>, 6>;
+using ElementRefsByKind = std::array<std::vector<int>, 6>;
 
 class LayoutViewerSelectionState {
 public:
@@ -61,7 +61,7 @@ private:
 };
 
 // Builds ascending stable Z order using View2D, Legend, EventTable, Text, Image
-// category order.
+// category order, followed by scale annotations.
 std::vector<ZOrderedElement>
 BuildStableZOrder(const ElementsByKind &elementsByKind);
 // Computes the minimum and maximum Z index, returning zeroes for an empty list.

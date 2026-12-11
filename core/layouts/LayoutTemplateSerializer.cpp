@@ -17,10 +17,12 @@
  */
 #include "FixtureLabelPresentationSerialization.h"
 #include "LayoutTemplateSerializer.h"
+#include "LayoutScaleComposition.h"
 
 #include <array>
 #include <exception>
 #include <filesystem>
+#include <limits>
 #include <unordered_set>
 
 namespace layouts {
@@ -296,6 +298,56 @@ nlohmann::json ToJson(const LayoutImageDefinition &image) {
     data["projectResource"] = image.projectResourcePath;
   WriteAppearance(data, image.appearance);
   return data;
+}
+
+nlohmann::json ToJson(const LayoutScaleAnnotation &item) {
+  nlohmann::json data{{"id", item.id}, {"zIndex", item.zIndex}, {"viewportId", item.source.id},
+      {"x", item.x}, {"y", item.y}, {"presentation", static_cast<int>(item.presentation)},
+      {"units", static_cast<int>(item.units)}, {"distanceMeters", item.distanceMeters},
+      {"subdivisions", item.subdivisions}, {"font", item.font}, {"fontSize", item.fontSize},
+      {"barHeight", item.barHeight}, {"textColor", item.ink}, {"darkColor", item.dark},
+      {"lightColor", item.light}, {"prefix", item.prefix}};
+  if (item.ambiguousSource) data["ambiguousViewport"] = true;
+  if (item.paperLengthPt) data["paperLengthPt"] = *item.paperLengthPt;
+  WriteAppearance(data, item.appearance);
+  return data;
+}
+
+bool ParseScaleAnnotation(const nlohmann::json &value, LayoutScaleAnnotation &item,
+                          const ParseContext &) {
+  if (!value.is_object()) return false;
+  try {
+    item.id = value.value("id", 0);
+    item.zIndex = value.value("zIndex", 0);
+    item.ambiguousSource = value.value("ambiguousViewport", false);
+    if (const auto source = value.find("viewportId"); source != value.end()) {
+      // Numeric narrowing in the JSON reader must not turn a bad ID into a link.
+      if (source->is_number_integer() && *source >= 0 &&
+          *source <= std::numeric_limits<int>::max())
+        item.source.id = source->get<int>();
+      else
+        item.ambiguousSource = true;
+    }
+    item.x = value.value("x", 0.0);
+    item.y = value.value("y", 0.0);
+    item.presentation = static_cast<ScalePresentation>(value.value("presentation", 1));
+    item.units = static_cast<ScaleUnits>(value.value("units", 0));
+    item.distanceMeters = value.value("distanceMeters", item.distanceMeters);
+    if (const auto length = value.find("paperLengthPt"); length != value.end())
+      item.paperLengthPt = length->get<double>();
+    item.subdivisions = value.value("subdivisions", item.subdivisions);
+    item.font = value.value("font", item.font);
+    item.fontSize = value.value("fontSize", item.fontSize);
+    item.barHeight = value.value("barHeight", item.barHeight);
+    item.ink = value.value("textColor", item.ink);
+    item.dark = value.value("darkColor", item.dark);
+    item.light = value.value("lightColor", item.light);
+    item.prefix = value.value("prefix", item.prefix);
+    ReadAppearance(value, item.appearance);
+    return ValidScaleAnnotation(item);
+  } catch (const nlohmann::json::exception &) {
+    return false;
+  }
 }
 
 void ReadBoolArray(const nlohmann::json &obj, const char *key,
@@ -837,6 +889,12 @@ nlohmann::json ToJson(const LayoutDefinition &layout) {
     for (const auto &text : layout.textViews)
       data["textViews"].push_back(ToJson(text));
   }
+  if (!layout.scaleAnnotations.empty()) {
+    data["scaleAnnotations"] = nlohmann::json::array();
+    for (const auto &item : layout.scaleAnnotations)
+      data["scaleAnnotations"].push_back(ToJson(item));
+  }
+
   if (!layout.imageViews.empty()) {
     data["imageViews"] = nlohmann::json::array();
     for (const auto &image : layout.imageViews)
@@ -908,6 +966,19 @@ static bool ParseLayoutJson(const nlohmann::json &value, LayoutDefinition &out,
                       rootCtx, ParseLayoutText);
     ParseElementArray(value, "imageViews", out.imageViews, nullptr, hasZIndex,
                       rootCtx, ParseLayoutImage);
+    ParseElementArray(value, "scaleAnnotations", out.scaleAnnotations, nullptr, hasZIndex,
+                      rootCtx, ParseScaleAnnotation);
+    // A legacy implicit view or a duplicated imported ID is not a trusted target.
+    for (auto &item : out.scaleAnnotations) {
+      const auto views = value.find("view2dViews");
+      int matches = 0;
+      if (views != value.end() && views->is_array())
+        for (const auto &entry : *views)
+          if (entry.is_object() && entry.contains("id") && entry["id"] == item.source.id)
+            ++matches;
+      if (matches > 1 || (out.view2dViews.empty() && value.contains("view2dState")))
+        item.ambiguousSource = true;
+    }
 
     if (out.view2dViews.empty()) {
       if (!ParseLegacySingleView(value, out, rootCtx)) {
@@ -929,6 +1000,8 @@ static bool ParseLayoutJson(const nlohmann::json &value, LayoutDefinition &out,
         text.zIndex = nextZ++;
       for (auto &image : out.imageViews)
         image.zIndex = nextZ++;
+      for (auto &item : out.scaleAnnotations)
+        item.zIndex = nextZ++;
     }
 
     return true;

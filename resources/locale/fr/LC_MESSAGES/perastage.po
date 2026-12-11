@@ -8573,3 +8573,120 @@ msgstr "Tilt"
 #: gui/scene_focus_properties.cpp:43
 msgid "Aiming error"
 msgstr "Erreur de visée"
+
+#: gui/layout_scale_properties.h:21
+#, c-format
+msgid "2D View #%d (%s, 1:%s)"
+msgstr "Vue 2D nº %d (%s, 1:%s)"
+
+#: gui/mainwindow_layout_scale.cpp:24
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr "Une vue 2D avec une échelle valide est requise."
+
+#: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
+#: gui/mainwindow_menu.cpp:371
+msgid "Add Scale Bar"
+msgstr "Ajouter une barre d’échelle"
+
+#: gui/mainwindow.cpp:1244 gui/mainwindow_menu.cpp:368
+#: gui/mainwindow_menu.cpp:369
+msgid "Add Scale Label"
+msgstr "Ajouter une indication d’échelle"
+
+#: gui/layout_scale_properties.h:44
+msgid "Associated viewport"
+msgstr "Vue associée"
+
+#: gui/layout_scale_properties.h:70
+msgid "Bar height (pt)"
+msgstr "Hauteur de la barre (pt)"
+
+#: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
+msgid "Choose a 2D viewport"
+msgstr "Choisissez une vue 2D"
+
+#: gui/layout_scale_properties.h:72
+msgid "Dark segments"
+msgstr "Segments foncés"
+
+#: gui/layout_scale_properties.h:61
+msgid "Distance units"
+msgstr "Unités de distance"
+
+#: gui/layout_scale_properties.h:48
+msgid "Drawing scale"
+msgstr "Échelle du dessin"
+
+#: gui/layout_scale_properties.h:73
+msgid "Light segments"
+msgstr "Segments clairs"
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (in)"
+msgstr "Longueur sur papier (po)"
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (mm)"
+msgstr "Longueur sur papier (mm)"
+
+#: gui/layout_scale_properties.h:45
+msgid "Presentation"
+msgstr "Présentation"
+
+#: gui/layout_scale_properties.h:61
+msgid "Project units"
+msgstr "Unités du projet"
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (ft)"
+msgstr "Distance représentée (pi)"
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (m)"
+msgstr "Distance représentée (m)"
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Bar"
+msgstr "Barre d’échelle"
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Label"
+msgstr "Indication d’échelle"
+
+#: gui/layout_scale_properties.h:46
+msgid "Scale Label and Scale Bar"
+msgstr "Indication et barre d’échelle"
+
+#: gui/layout_properties_provider.cpp:31 gui/layout_scale_properties.h:43
+#: gui/mainwindow_layout_scale.cpp:24 gui/mainwindow_layout_scale.cpp:33
+msgid "Scale annotation"
+msgstr "Annotation d’échelle"
+
+#: gui/mainwindow_print.cpp:370
+#, c-format
+msgid "Scale annotation #%d omitted. %s"
+msgstr "Annotation d’échelle nº %d omise. %s"
+
+#: gui/layout_scale_properties.h:52
+msgid "Scale label prefix"
+msgstr "Préfixe de l’indication d’échelle"
+
+#: gui/layout_scale_properties.h:15
+msgid "Scale or bar length is invalid"
+msgstr "Échelle ou longueur de barre non valide"
+
+#: gui/layout_scale_properties.h:12
+msgid "Scale resolved"
+msgstr "Échelle résolue"
+
+#: gui/layout_scale_properties.h:13
+msgid "Source viewport is missing"
+msgstr "Vue source manquante"
+
+#: gui/layout_scale_properties.h:63
+msgid "Subdivisions"
+msgstr "Divisions"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "La référence à la vue source est ambiguë"

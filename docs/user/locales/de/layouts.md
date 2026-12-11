@@ -117,3 +117,37 @@ und die Top-Projektion; es entsteht keine neue standardisierte GDTF-SVG-Orientie
 Klicken Sie im **2D View Editor** auf ein Gerät, um dessen Beschriftungen auszuwählen; Umschalt-Klick fügt Geräte hinzu oder entfernt sie. **Edit Fixture Labels...** öffnet den ausgewählten lokalen Bereich. Ziehen verschiebt weiterhin die Kamera, niemals die Geräte. Projektauswahl und Verlauf bleiben unverändert. Kontur und Füllung der Bildschirmbeschriftungen verwenden dieselbe Rasterung und Pixelrundung mit der bisherigen Konturstärke der Szene, auch bei hoher Pixeldichte. PDF behält seine Maße in Szenenmetern.
 
 Wählen Sie unter **Schriftfamilie** eine mitgelieferte oder eine installierte Schrift für Gerätebeschriftungen, Legenden, Ereignistabellen und Text. **Schriften aktualisieren** übernimmt Änderungen an installierten Schriften. Das Projekt speichert die Auswahl und verwendet auf einem anderen Computer bei Bedarf eine Ersatzschrift. Der PDF-Export bettet kompatible TrueType-Schriften ein, wenn ihre Berechtigungen dies zulassen, und meldet Ersetzungen.
+
+## Maßstabsangaben und Maßstabsleisten
+
+Wählen Sie eine 2D-Ansicht und klicken Sie auf **Maßstabsangabe hinzufügen** oder
+**Maßstabsleiste hinzufügen**. Ohne passende Auswahl verwendet das Programm
+die einzige geeignete Ansicht der Seite oder bietet eine Auswahl an. Unter
+**Eigenschaften → Maßstabsannotation** können Sie beide Darstellungen
+kombinieren. Orthografische Ansichten unterstützen feste und freie Maßstäbe.
+
+Der freie Maßstab ergibt sich aus den Szenenabständen und dem Rahmen auf dem
+Papier. Inhaltszoom und Einpassen können ihn ändern. Verschieben, Seitenzoom
+und Bildschirmskalierung lassen ihn unverändert. Die Angabe zeigt bei üblichen
+Maßstäben bis zu zwei Dezimalstellen. Die Leiste verwendet den ungerundeten Wert.
+
+In den Eigenschaften ändern Sie die zugeordnete Ansicht, Strecke, Unterteilung,
+Schrift, Farben, Hintergrund oder Höhe. Ändert sich der Maßstab, behält die Leiste ihre Breite auf dem Papier und aktualisiert die Teilstriche. Die dargestellte Strecke passt die Papierbreite an. Verschieben oder richten Sie die Annotation über **Transformation**
+und **Ausrichtung** aus. Projekteinheiten, Meter oder Fuß ändern die Anzeige
+der Werte und erhalten die dargestellte Strecke.
+
+Fehlt die Ansicht oder lässt sich ihr Maßstab nicht bestimmen, zeigt die Seite
+**N/A**. In den Eigenschaften steht der Grund. Wählen Sie eine andere Ansicht
+oder stellen Sie die Quelle wieder her. Perspektivische Ansichten haben keinen
+einheitlichen Maßstab. Das Projekt behält die Annotation. Der PDF-Export meldet
+und überspringt sie.
+
+Exportieren Sie in Seitengröße und drucken Sie in Originalgröße (100 %). Schalten
+Sie die Seitenanpassung im PDF-Programm und Druckertreiber aus. Annotationen
+werden in PSTG und Perastage-Layoutvorlagen gespeichert, außerhalb der
+standardisierten MVR-Szene.
+
+Beim Öffnen einer PSTG-Datei verwendet Layouts gültige Vorschaubilder und
+erstellt fehlende oder veraltete Bilder neu. Legenden bevorzugen
+Projektsymbole, setzen geeignete GDTF-Zeichnungen zusammen oder projizieren
+die vollständige Gerätegeometrie in der geräteeigenen Ausrichtung.

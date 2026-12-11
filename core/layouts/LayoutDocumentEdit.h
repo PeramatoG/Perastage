@@ -16,7 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
-#include "LayoutCollection.h"
+#include "LayoutScaleComposition.h"
 #include "LayoutElementRef.h"
 #include "alignment_geometry.h"
 #include <algorithm>
@@ -43,18 +43,21 @@ bool VisitElement(Page &page, LayoutElementRef ref, Visitor visitor) {
   case LayoutElementKind::EventTable: return visit(page.eventTables);
   case LayoutElementKind::Text: return visit(page.textViews);
   case LayoutElementKind::Image: return visit(page.imageViews);
+  case LayoutElementKind::ScaleAnnotation: return visit(page.scaleAnnotations);
   default: return false;
   }
 }
-inline ViewportFramePoints ElementFramePoints(const auto &item) {
+inline ViewportFramePoints ElementFramePoints(const auto &item, const LayoutDefinition &page) {
   if constexpr (std::is_same_v<std::decay_t<decltype(item)>, Layout2DViewDefinition>)
     return ResolveViewportFrame(item);
+  else if constexpr (std::is_same_v<std::decay_t<decltype(item)>, LayoutScaleAnnotation>)
+    return ScaleAnnotationFrame(item, ResolveScaleAnnotation(page, item));
   else return item.frame;
 }
 inline ViewportFramePoints ResolveElementFrame(const LayoutDefinition &page,
                                               LayoutElementRef ref) {
   ViewportFramePoints frame;
-  if (!VisitElement(page, ref, [&](const auto &item) { frame = ElementFramePoints(item); }))
+  if (!VisitElement(page, ref, [&](const auto &item) { frame = ElementFramePoints(item, page); }))
     throw std::invalid_argument("Layout element does not exist on this page.");
   ValidateViewportFrame(frame);
   return frame;
@@ -80,11 +83,21 @@ inline void SetElementFrame(LayoutDefinition &page, LayoutElementRef ref,
       const auto previous = item.frame;
       const auto residual = item.frameResidual;
       const auto resolved = ResolveViewportFrame(item);
-      SetViewportFrame(item, frame);
+      auto resized = item;
+      SetViewportFrame(resized, frame);
+      PreserveLegacyScaleBarLengths(page, item.id, item, resized);
+      item.frame = resized.frame;
+      item.frameResidual = resized.frameResidual;
       if (frame.x == resolved.x) { item.frame.x = previous.x; item.frameResidual.x = residual.x; }
       if (frame.y == resolved.y) { item.frame.y = previous.y; item.frameResidual.y = residual.y; }
       if (frame.width == resolved.width) { item.frame.width = previous.width; item.frameResidual.width = residual.width; }
       if (frame.height == resolved.height) { item.frame.height = previous.height; item.frameResidual.height = residual.height; }
+    } else if constexpr (std::is_same_v<std::decay_t<decltype(item)>, LayoutScaleAnnotation>) {
+      const auto current = ElementFramePoints(item, page);
+      if (frame.width != current.width || frame.height != current.height)
+        throw std::invalid_argument("Scale annotations use physical dimensions.");
+      item.x = frame.x;
+      item.y = frame.y;
     } else {
       item.frame = {static_cast<int>(std::floor(frame.x + 0.5)),
                     static_cast<int>(std::floor(frame.y + 0.5)),
@@ -107,7 +120,7 @@ inline LayoutDefinition TranslateElements(const LayoutDefinition &original,
     throw std::invalid_argument("Layout translation must be finite.");
   // A common integer delta preserves mixed-selection relative positions.
   const bool hasInteger = std::any_of(refs.begin(), refs.end(), [](auto ref) {
-    return ref.kind != LayoutElementKind::View2D;
+    return ref.kind != LayoutElementKind::View2D && ref.kind != LayoutElementKind::ScaleAnnotation;
   });
   if (hasInteger) { dx = std::floor(dx + 0.5); dy = std::floor(dy + 0.5); }
   auto candidate = original;
@@ -137,6 +150,7 @@ inline LayoutDefinition DeleteElements(const LayoutDefinition &original,
   erase(candidate.eventTables, LayoutElementKind::EventTable);
   erase(candidate.textViews, LayoutElementKind::Text);
   erase(candidate.imageViews, LayoutElementKind::Image);
+  erase(candidate.scaleAnnotations, LayoutElementKind::ScaleAnnotation);
   return candidate;
 }
 } // namespace layouts

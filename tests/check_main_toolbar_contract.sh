@@ -10,6 +10,13 @@ test -f "$inspector_icon"
 grep -Fq '<!-- @license lucide-static v0.562.0 - ISC -->' "$inspector_icon"
 rg -U -q 'ID_View_Layout_Inspector[^;]*loadToolbarIcon\("code-xml"' "$menu_source"
 
+for icon in scale-label scale-bar; do
+  for variant in "$icon" "$icon-disabled"; do
+    test -f "$repo_root/resources/icons/outline/$variant.svg"
+    grep -Fq 'viewBox="0 0 24 24"' "$repo_root/resources/icons/outline/$variant.svg"
+  done
+done
+
 required_tools=(
   ID_Edit_AddFixture
   ID_Edit_AddTruss
@@ -43,7 +50,7 @@ sections = [
     ("editToolBar", "layoutViewsToolBar", 5),
     ("layoutViewsToolBar", "toolsToolBar", 15),
     ("toolsToolBar", "layoutToolBar", 5),
-    ("layoutToolBar", "UpdateToolBarAvailability();", 5),
+    ("layoutToolBar", "UpdateToolBarAvailability();", 7),
 ]
 for toolbar, next_marker, expected in sections:
     section_start = body.index(toolbar + " =")
@@ -56,6 +63,12 @@ for toolbar, next_marker, expected in sections:
         raise SystemExit(
             f"{toolbar} tool count changed: expected {expected}, found {actual}"
         )
+
+layout_tools = body[body.index("layoutToolBar ="):body.index("CreateAlignmentToolBar();")]
+for tool_id, asset in (("ID_View_Layout_ScaleLabel", "scale-label"),
+                       ("ID_View_Layout_ScaleBar", "scale-bar")):
+    if not re.search(rf"addToolWithDisabledIcon\s*\(\s*layoutToolBar\s*,\s*{tool_id}\b[^;]*\"{asset}\"", layout_tools):
+        raise SystemExit(f"Missing Layout scale tool: {tool_id}")
 
 layout_start = body.index("layoutViewsToolBar =")
 layout_end = body.index("toolsToolBar", layout_start)

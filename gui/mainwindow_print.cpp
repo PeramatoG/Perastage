@@ -1,3 +1,4 @@
+#include "layouts/OrthographicViewportMapping.h"
 #include <wx/richmsgdlg.h>
 /*
  * This file is part of Perastage.
@@ -17,6 +18,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mainwindow.h"
+#include "layout_scale_properties.h"
 #include "viewer2dstate.h"
 
 #include <algorithm>
@@ -243,10 +245,14 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
   }
   const bool hasFixedScale = std::any_of(layout->view2dViews.begin(), layout->view2dViews.end(),
       [](const auto &v) { return v.scaleMode == layouts::ViewportScaleMode::Fixed; });
+  const bool hasResolvedScales = std::ranges::any_of(layout->scaleAnnotations,
+      [&](const auto &item) {
+        return layouts::ResolveScaleAnnotation(*layout, item).status == layouts::ScaleStatus::Resolved;
+      });
   const bool layoutIsEmpty =
       layout->view2dViews.empty() && layout->legendViews.empty() &&
       layout->eventTables.empty() && layout->textViews.empty() &&
-      layout->imageViews.empty();
+      layout->imageViews.empty() && layout->scaleAnnotations.empty();
   if (layoutIsEmpty) {
     wxMessageBox(_("The selected layout is empty."),
                  _("Print Layout"), wxOK | wxICON_INFORMATION, this);
@@ -276,7 +282,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     settings = settingsDialog.GetSettings();
   }
   settings.landscape = layout->pageSetup.landscape;
-  if (hasFixedScale) ui::ApplyBuildDefaultsToViewer2DPrintSettings(settings, layout->pageSetup);
+  if (hasFixedScale || hasResolvedScales) ui::ApplyBuildDefaultsToViewer2DPrintSettings(settings, layout->pageSetup);
   else ui::ApplyBuildDefaultsToViewer2DPrintSettings(settings);
   settings.includeGrid = true;
   // Layout printing is derived: do not publish print preferences as project edits.
@@ -304,7 +310,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
   const double layoutPageH = layout->pageSetup.PageHeightPt();
   layouts::composition::PageOutputMapping pageMapping;
   try {
-    layouts::ValidatePhysicalOutput(hasFixedScale,
+    layouts::ValidatePhysicalOutput(hasFixedScale || hasResolvedScales,
         outputPageW / layoutPageW, outputPageH / layoutPageH);
     pageMapping = layouts::composition::PageFitForSizes(layoutPageW, layoutPageH, outputPageW, outputPageH);
   } catch (const std::invalid_argument &error) {
@@ -360,6 +366,15 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     if (imageData.has_value())
       layoutImages.push_back(std::move(*imageData));
   }
+  std::vector<LayoutScaleExportData> exportScales;
+  const auto scaleUnits = Units::ParseDistanceUnitSystem(cfg.GetValue("ui_distance_unit_system"));
+  for (const auto &annotation : layout->scaleAnnotations) {
+    const auto mapping = layouts::ResolveScaleAnnotation(*layout, annotation);
+    auto &scale = exportScales.emplace_back(LayoutScaleExportData{annotation, mapping, scaleUnits, {}});
+    if (mapping.status != layouts::ScaleStatus::Resolved)
+      scale.diagnostic = wxString::Format(_("Scale annotation #%d omitted. %s"), annotation.id,
+          gui::layoutproperties::ScaleStatusText(mapping.status)).utf8_string();
+  }
   auto exportViews = std::make_shared<std::vector<LayoutViewExportData>>();
   exportViews->reserve(layoutViews.size());
   auto exportLegends =
@@ -385,7 +400,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
        capturePanel, cfgPtr, useSimplifiedFootprints, includeGrid, scaleX,
        scaleY, outputPageW, outputPageH, outputLandscape, exportLegends,
        exportTables, exportTexts, exportImages, outputPathWx,
-       projectSymbols](size_t index) mutable {
+       projectSymbols, exportScales = std::move(exportScales)](size_t index) mutable {
         if (index >= layoutViews.size()) {
           Viewer2DPrintOptions opts;
           opts.fontCatalog = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
@@ -418,12 +433,12 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
                        tables = std::move(tablesToExport),
                        texts = std::move(textsToExport),
                        images = std::move(imagesToExport), outputPath,
-                       outputPathDisplay, projectSymbols]() {
+                       outputPathDisplay, projectSymbols, scales = std::move(exportScales)]() {
             symbols::ScopedProjectFixtureSymbolReadContext symbolReadContext(
                 projectSymbols);
             Viewer2DExportResult res =
                 ExportLayoutToPdf(views, legends, tables, texts, images, opts,
-                                  outputPath);
+                                  outputPath, scales);
 
             wxTheApp->CallAfter([this, res, outputPathDisplay]() {
               if (!res.success) {
@@ -440,7 +455,8 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
                     _("\n\nSymbol summary:\nPerastage symbols: %zu\nRendered fallbacks: %zu"),
                     res.perastageSymbolInstances,
                     res.fallbackSymbolInstances);
-                auto diagnostics = res.fontDiagnostics;
+                auto diagnostics = res.scaleDiagnostics;
+                diagnostics.insert(diagnostics.end(), res.fontDiagnostics.begin(), res.fontDiagnostics.end());
                 diagnostics.insert(diagnostics.end(), res.legendTextDiagnostics.begin(),
                                    res.legendTextDiagnostics.end());
                 diagnostics.insert(diagnostics.end(), res.eventTableTextDiagnostics.begin(),
@@ -468,12 +484,12 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
         viewer2d::ApplyEditorRenderOptions(layoutState, *cfgPtr);
         layoutState.renderOptions.darkMode = false;
 
-        const int fallbackViewportWidth = view.scaleMode == layouts::ViewportScaleMode::Fixed ? 1600 : view.camera.viewportWidth > 0
-                                              ? view.camera.viewportWidth
-                                              : view.frame.width;
-        const int fallbackViewportHeight = view.scaleMode == layouts::ViewportScaleMode::Fixed ? 1200 : view.camera.viewportHeight > 0
-                                               ? view.camera.viewportHeight
-                                               : view.frame.height;
+        const auto frame = layouts::ResolveViewportFrame(view);
+        const bool fixed = view.scaleMode == layouts::ViewportScaleMode::Fixed;
+        const int fallbackViewportWidth = fixed ? 1600 :
+            layouts::ResolveFreeCameraDimension(view.camera.viewportWidth, frame.width);
+        const int fallbackViewportHeight = fixed ? 1200 :
+            layouts::ResolveFreeCameraDimension(view.camera.viewportHeight, frame.height);
         const int viewportWidth =
             fallbackViewportWidth > 0 ? fallbackViewportWidth : 1600;
         const int viewportHeight =

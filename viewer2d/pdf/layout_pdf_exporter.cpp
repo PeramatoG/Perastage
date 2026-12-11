@@ -656,11 +656,12 @@ Viewer2DExportResult ExportLayoutToPdf(
     const std::vector<LayoutTextExportData> &texts,
     const std::vector<LayoutImageExportData> &images,
     const Viewer2DPrintOptions &options,
-    const std::filesystem::path &outputPath) {
+    const std::filesystem::path &outputPath,
+    const std::vector<LayoutScaleExportData> &scales) {
   Viewer2DExportResult result{};
 
   if (views.empty() && legends.empty() && tables.empty() && texts.empty() &&
-      images.empty()) {
+      images.empty() && scales.empty()) {
     result.message = "The selected layout is empty.";
     return result;
   }
@@ -682,6 +683,9 @@ Viewer2DExportResult ExportLayoutToPdf(
   const double pageW = options.pageWidthPt;
   const double pageH = options.pageHeightPt;
   try {
+    layouts::ValidatePhysicalOutput(std::ranges::any_of(scales, [](const auto &s) {
+      return s.mapping.status == layouts::ScaleStatus::Resolved;
+    }), options.layoutScaleX, options.layoutScaleY);
     layouts::composition::UniformPageFit(options.layoutScaleX, options.layoutScaleY);
     layouts::composition::PageFitForSizes(pageW/options.layoutScaleX,
         pageH/options.layoutScaleY, pageW, pageH);
@@ -828,7 +832,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   }
 
   if (layoutGroups.empty() && legends.empty() && tables.empty() &&
-      texts.empty() && images.empty()) {
+      texts.empty() && images.empty() && scales.empty()) {
     result.message = "Nothing to export";
     return result;
   }
@@ -866,8 +870,13 @@ Viewer2DExportResult ExportLayoutToPdf(
       std::optional<PerastageSvgSymbolData> loaded;
       std::string loadError;
       if (const auto data = symbol_cache::LoadUsableFixtureSymbol(
-              loadPath, viewKind, &loadError))
+              loadPath, viewKind, &loadError,
+              FixtureSymbolResolutionPurpose::LayoutLegend))
         loaded = *data;
+      if (!loaded && loadPath != resolvedGdtfPath && ShouldLoadLegendSvgFromKey(resolvedGdtfPath))
+        if (const auto data = symbol_cache::LoadUsableFixtureSymbol(resolvedGdtfPath, viewKind,
+                nullptr, FixtureSymbolResolutionPurpose::LayoutLegend))
+          loaded = *data;
       it = legendSvgCache.emplace(std::move(cacheKey), std::move(loaded)).first;
     }
     return it->second ? &it->second.value() : nullptr;
@@ -1109,7 +1118,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   }
 
   struct LayoutRenderElement {
-    enum class Type { View, Legend, EventTable, Text, Image };
+    enum class Type { View, Legend, EventTable, Text, Image, Scale };
     Type type = Type::View;
     size_t index = 0;
     int zIndex = 0;
@@ -1118,7 +1127,7 @@ Viewer2DExportResult ExportLayoutToPdf(
 
   std::vector<LayoutRenderElement> renderOrder;
   renderOrder.reserve(layoutGroups.size() + legends.size() + tables.size() +
-                      texts.size() + images.size());
+                      texts.size() + images.size() + scales.size());
   size_t renderOrderIndex = 0;
   for (size_t idx = 0; idx < layoutGroups.size(); ++idx) {
     renderOrder.push_back(
@@ -1144,6 +1153,14 @@ Viewer2DExportResult ExportLayoutToPdf(
     renderOrder.push_back(
         {LayoutRenderElement::Type::Image, idx, images[idx].zIndex,
          renderOrderIndex++});
+  }
+
+  for (size_t idx = 0; idx < scales.size(); ++idx) {
+    const auto &scale = scales[idx];
+    if (scale.mapping.status == layouts::ScaleStatus::Resolved)
+      renderOrder.push_back({LayoutRenderElement::Type::Scale, idx, scale.annotation.zIndex, renderOrderIndex++});
+    else if (!scale.diagnostic.empty())
+      result.scaleDiagnostics.push_back(scale.diagnostic);
   }
 
   std::stable_sort(renderOrder.begin(), renderOrder.end(),
@@ -1264,6 +1281,9 @@ Viewer2DExportResult ExportLayoutToPdf(
       renderEventTable(entry.index);
     } else if (entry.type == LayoutRenderElement::Type::Image) {
       renderImage(entry.index);
+    } else if (entry.type == LayoutRenderElement::Type::Scale) {
+      RenderLayoutScalePdf(contentStream, scales[entry.index], pageH,
+          options.layoutScaleX, options.layoutScaleY, fontCatalog);
     } else {
       renderText(entry.index);
     }

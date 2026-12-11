@@ -1,3 +1,4 @@
+#include "symbols/project_fixture_symbol_runtime.h"
 #include "layout_element_surface.h"
 #include "layoutlegendrenderer.h"
 #include "paper_stroke_mapping.h"
@@ -453,8 +454,14 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
   auto &dc = *owner;
   std::vector<std::shared_ptr<const PerastageSvgSymbolData>> handles;
   auto resources = viewer2d::ResolveLegendComposition(items, symbols,
-      [&](const std::string &key, const std::string &, SymbolViewKind view) {
-        handles.push_back(symbol_cache::LoadUsableFixtureSymbol(key, view));
+      [&](const std::string &key, const std::string &gdtf, SymbolViewKind view) {
+        const bool projectSymbol = symbols::IsProjectFixtureSymbolSource(key);
+        auto symbol = symbol_cache::LoadUsableFixtureSymbol(projectSymbol || gdtf.empty() ? key : gdtf,
+            view, nullptr, FixtureSymbolResolutionPurpose::LayoutLegend);
+        if (!symbol && projectSymbol && !gdtf.empty())
+          symbol = symbol_cache::LoadUsableFixtureSymbol(gdtf, view, nullptr,
+              FixtureSymbolResolutionPurpose::LayoutLegend);
+        handles.push_back(std::move(symbol));
         return handles.back().get();
       });
   auto &input = resources.input;
@@ -503,14 +510,18 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
         gc->FillPath(path, wxODDEVEN_RULE);
       }
       gc->SetBrush(*wxTRANSPARENT_BRUSH);
-      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(1 / placement.scale).Cap(wxCAP_BUTT).Join(wxJOIN_MITER)));
-      for (const auto &line : svg.strokes) {
-        if (line.points.size() < 2) continue;
+      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK)
+          .Width(viewer2d::kLegendSvgContourWidthPt / placement.scale)
+          .Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
+      viewer2d::VisitLegendSvgContours(svg, [&](const auto &points, bool closed) {
+        if (points.size() < 2) return;
         auto path = gc->CreatePath();
-        path.MoveToPoint(line.points[0].x, line.points[0].y);
-        for (std::size_t i = 1; i < line.points.size(); ++i) path.AddLineToPoint(line.points[i].x, line.points[i].y);
+        path.MoveToPoint(points.front().x, points.front().y);
+        for (std::size_t i = 1; i < points.size(); ++i)
+          path.AddLineToPoint(points[i].x, points[i].y);
+        if (closed) path.CloseSubpath();
         gc->StrokePath(path);
-      }
+      });
     } else if (resolved.commands) {
       viewer2d::Viewer2DRenderMapping mapping;
       mapping.minX = bounds.x;

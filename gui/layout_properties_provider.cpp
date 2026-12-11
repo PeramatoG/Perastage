@@ -4,6 +4,8 @@
 #include "LayoutDocumentEdit.h"
 #include "LayoutElementStack.h"
 #include "layout_text_properties.h"
+#include "layout_scale_properties.h"
+#include "layout_scale_preview.h"
 #include "typography/font_resources.h"
 #include "viewer2dcommandrenderer.h"
 #include "viewer2dpanel.h"
@@ -27,6 +29,7 @@ wxString ElementName(LayoutElementKind kind) {
   case LayoutElementKind::EventTable: return _("Event Table");
   case LayoutElementKind::Text: return _("Text Box");
   case LayoutElementKind::Image: return _("Image");
+  case LayoutElementKind::ScaleAnnotation: return _("Scale annotation");
   default: return {};
   }
 }
@@ -107,6 +110,8 @@ void AddAppearance(Sheet &sheet, const auto &item) {
   const auto &style = item.appearance;
   const bool outline = [&] {
     if constexpr (requires { item.drawFrame; }) return item.drawFrame;
+    else if constexpr (std::is_same_v<T, layouts::LayoutScaleAnnotation>)
+      return style.outline.value_or(layouts::HasScaleBar(item));
     else return style.outline.value_or(!std::is_same_v<T, layouts::LayoutImageDefinition>);
   }();
   auto &rows = sheet.sections.emplace_back(Section{_("Appearance"), {}}).rows;
@@ -120,10 +125,11 @@ void AddAppearance(Sheet &sheet, const auto &item) {
 
   if constexpr (std::is_same_v<T, layouts::LayoutTextDefinition> ||
                 std::is_same_v<T, layouts::LayoutLegendDefinition> ||
-                std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
+                std::is_same_v<T, layouts::LayoutEventTableDefinition> ||
+                std::is_same_v<T, layouts::LayoutScaleAnnotation>) {
     const bool solid = [&] {
       if constexpr (requires { item.solidBackground; }) return item.solidBackground;
-      else return style.solidBackground.value_or(true);
+      else return style.solidBackground.value_or(!std::is_same_v<T, layouts::LayoutScaleAnnotation>);
     }();
     rows.push_back({Background, _("Solid background"), solid, true});
     rows.push_back({BackgroundColor, _("Background color"),
@@ -145,11 +151,15 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
   std::vector<layouts::ElementFrame> selected;
   for (auto ref : context.selection)
     layouts::VisitElement(*page, ref, [&](const auto &item) {
-      selected.push_back({ref, layouts::ElementFramePoints(item)});
+      if constexpr (std::is_same_v<std::decay_t<decltype(item)>, layouts::LayoutScaleAnnotation>)
+        selected.push_back({ref, MeasureLayoutScalePreview(item,
+            layouts::ResolveScaleAnnotation(*page, item), context.units)});
+      else
+        selected.push_back({ref, layouts::ElementFramePoints(item, *page)});
     });
   if (selected.empty()) {
     const auto count = page->view2dViews.size() + page->legendViews.size() +
-        page->eventTables.size() + page->textViews.size() + page->imageViews.size();
+        page->eventTables.size() + page->textViews.size() + page->imageViews.size() + page->scaleAnnotations.size();
     sheet.title = _("Document");
     sheet.sections.push_back({_("Page setup"), {
       {Name, _("Layout name"), wxString::FromUTF8(page->name), true},
@@ -182,7 +192,7 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     }
     geometry.push_back({int(X) + int(n), labels[n],
                         same ? Value{amount * paperScale} : Value{_("Mixed")},
-                        single, false, format});
+                        single && (n < 2 || ref.kind != LayoutElementKind::ScaleAnnotation), false, format});
   }
   if (!single) {
     sheet.sections.push_back({_("Alignment"), {
@@ -218,6 +228,8 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
           {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},
           {Advanced, _("Edit Event Table..."), Action{"pencil"}, true},
       }});
+    } else if constexpr (std::is_same_v<T, layouts::LayoutScaleAnnotation>) {
+      AddScaleProperties(sheet, *page, item, context);
     } else {
       sheet.sections.push_back({_("Image"), {{Advanced, _("Edit Image..."), Action{"pencil"}, true}}});
     }

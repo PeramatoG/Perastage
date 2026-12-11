@@ -19,6 +19,8 @@ struct SymbolBounds {
   SymbolPoint max{};
 };
 
+inline constexpr char kLegendGeometrySymbolSuffix[] = "|legend-geometry";
+
 struct SymbolKey {
   std::string modelKey;
   SymbolViewKind viewKind = SymbolViewKind::Top;

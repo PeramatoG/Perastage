@@ -50,6 +50,7 @@
 #include "layout_render_profiler.h"
 #include "layout_render_status_notifier.h"
 #include "layoutviewerpanel.h"
+#include "LayoutDocumentEdit.h"
 #include "layout_fixture_labels.h"
 #include "layoutviewerpanel_helpers.h"
 #include <wx/debug.h>
@@ -242,7 +243,7 @@ bool IsSameRenderableLayout(const layouts::LayoutDefinition &lhs,
          AreEqual(lhs.legendViews, rhs.legendViews) &&
          AreEqual(lhs.eventTables, rhs.eventTables) &&
          AreEqual(lhs.textViews, rhs.textViews) &&
-         AreEqual(lhs.imageViews, rhs.imageViews);
+         AreEqual(lhs.imageViews, rhs.imageViews) && lhs.scaleAnnotations == rhs.scaleAnnotations;
 }
 
 unsigned int *gActivePixelUnpackPbo = nullptr;
@@ -729,6 +730,7 @@ LayoutViewerPanel::BuildElementIdsByKind() const {
   append(ids[2], currentLayout.eventTables);
   append(ids[3], currentLayout.textViews);
   append(ids[4], currentLayout.imageViews);
+  append(ids[5], currentLayout.scaleAnnotations);
   return ids;
 }
 
@@ -736,7 +738,7 @@ bool LayoutViewerPanel::IsLayoutEmpty() const {
   return currentLayout.view2dViews.empty() &&
          currentLayout.legendViews.empty() &&
          currentLayout.eventTables.empty() && currentLayout.textViews.empty() &&
-         currentLayout.imageViews.empty();
+         currentLayout.imageViews.empty() && currentLayout.scaleAnnotations.empty();
 }
 
 // Paints the layout page and all elements using cached selection/render
@@ -888,12 +890,13 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
     const auto &textById = selectionIndexCache_.textById;
     const auto &imageById = selectionIndexCache_.imageById;
     const auto &elements = selectionIndexCache_.zOrderedElements;
+    RemoveStaleScaleTextures();
     for (const auto &element : elements) {
       if (element.element.kind == LayoutElementKind::View2D) {
         auto it = viewById.find(element.element.id);
-        if (it != viewById.end())
-          DrawViewElement(*it->second, capturePanel, offscreenRenderer,
-                          activeViewId);
+        if (it != viewById.end() &&
+            !DrawViewElement(*it->second, capturePanel, offscreenRenderer, activeViewId))
+          return;
       } else if (element.element.kind == LayoutElementKind::Legend) {
         auto it = legendById.find(element.element.id);
         if (it != legendById.end())
@@ -910,6 +913,8 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
         auto it = imageById.find(element.element.id);
         if (it != imageById.end())
           DrawImageElement(*it->second, activeImageId);
+      } else if (element.element.kind == LayoutElementKind::ScaleAnnotation) {
+        DrawScaleAnnotation(element.element.id);
       }
     }
 
@@ -1357,6 +1362,13 @@ void LayoutViewerPanel::OnRightUp(wxMouseEvent &event) {
     menu.Append(kSendToBackMenuId,
                 layoutviewerpanel::BuildSendToBackMenuLabel());
   }
+  if (selectionState_.Current().kind == LayoutElementKind::ScaleAnnotation) {
+    menu.Append(kBringToFrontMenuId, layoutviewerpanel::BuildBringToFrontMenuLabel());
+    menu.Append(kSendToBackMenuId, layoutviewerpanel::BuildSendToBackMenuLabel());
+    const int deleteId = wxWindow::NewControlId();
+    menu.Append(deleteId, _("Delete"));
+    menu.Bind(wxEVT_MENU, [this](wxCommandEvent &) { DeleteSelectedElement(); }, deleteId);
+  }
   PopupMenu(&menu, pos);
 }
 
@@ -1390,6 +1402,10 @@ void LayoutViewerPanel::StackSelectedElement(bool toFront) {
     break;
   case LayoutElementKind::Image:
     success = manager.MoveLayoutImage(currentLayout.name, selected.id, toFront);
+    break;
+  case LayoutElementKind::ScaleAnnotation:
+    success = manager.SetElementStackPosition(currentLayout.name, selected,
+        toFront ? BuildZOrderedElements().size() : 1);
     break;
   default:
     return;
@@ -1531,6 +1547,8 @@ bool LayoutViewerPanel::GetSelectedFrame(
     frame = image->frame;
     return true;
   }
+  if (selectionState_.Current().kind == LayoutElementKind::ScaleAnnotation)
+    return GetElementFrame(selectionState_.Current(), frame);
   const auto *view = GetEditableView();
   if (!view)
     return false;
@@ -1768,12 +1786,8 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       gui::layoutraster::Layout2DViewRasterCacheInput rasterCacheInput;
       rasterCacheInput.hasCapture = cache.hasCapture;
       rasterCacheInput.hasRenderState = cache.hasRenderState;
-      rasterCacheInput.restoredFromPersistentCache =
-          cache.restoredFromPersistentCache;
-      rasterCacheInput.buffer = &cache.buffer;
       rasterCacheInput.viewState = &cache.viewState;
       rasterCacheInput.renderState = &cache.renderState;
-      rasterCacheInput.symbols = cache.symbols.get();
       rasterCacheInput.persistentRgba = &cache.persistentRgba;
       rasterCacheInput.persistentRgbaSize = cache.persistentRgbaSize;
       rasterCacheInput.persistentRgbaRenderZoom =
@@ -1781,13 +1795,6 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       rasterCacheInput.persistentRgbaContentHash =
           cache.persistentRgbaContentHash;
 
-      if (!rasterCacheInput.restoredFromPersistentCache &&
-          !rasterCacheInput.persistentRgba->empty()) {
-        wxLogTrace(
-            "layoutviewer_raster",
-            "Rasterizing 2D view id=%d from persistent RGBA cache when valid.",
-            view.id);
-      }
       if (!capturePanel || !offscreenRenderer) {
         wxLogTrace("layoutviewer_raster",
                    "Rasterizing 2D view id=%d without capture panel; only "
@@ -1797,8 +1804,6 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
 
       gui::layoutraster::Layout2DViewRasterResult rasterResult =
           rasterizer.Rasterize(rasterRequest, rasterCacheInput);
-      if (rasterResult.rejectedRestoredPersistentCache)
-        cache.restoredFromPersistentCache = false;
       if (!rasterResult.success) {
         cache.hasLastRenderFailure = true;
         cache.lastRenderFailureReason = rasterResult.failureReason;
@@ -2410,6 +2415,8 @@ void LayoutViewerPanel::ClearCachedTexture() {
     ClearCachedTexture(entry.second);
   }
   textCaches_.clear();
+  for (auto &entry : scaleTextures_) ClearCachedTexture(entry.second.raster);
+  scaleTextures_.clear();
   for (auto &entry : imageCaches_) {
     ClearCachedTexture(entry.second);
   }
@@ -2782,6 +2789,13 @@ bool LayoutViewerPanel::GetElementFrame(
     return GetTextFrameById(element.id, frame);
   case LayoutElementKind::Image:
     return GetImageFrameById(element.id, frame);
+  case LayoutElementKind::ScaleAnnotation: {
+    const auto item = std::ranges::find(currentLayout.scaleAnnotations, element.id, &layouts::LayoutScaleAnnotation::id);
+    if (item == currentLayout.scaleAnnotations.end()) return false;
+    const auto f = layouts::ElementFramePoints(*item, currentLayout);
+    frame = {int(std::round(f.x)), int(std::round(f.y)), int(std::ceil(f.width)), int(std::ceil(f.height))};
+    return true;
+  }
   case LayoutElementKind::None:
     return false;
   }

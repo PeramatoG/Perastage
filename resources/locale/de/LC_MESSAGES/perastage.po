@@ -8573,3 +8573,120 @@ msgstr "Tilt"
 #: gui/scene_focus_properties.cpp:43
 msgid "Aiming error"
 msgstr "Ausrichtungsfehler"
+
+#: gui/layout_scale_properties.h:21
+#, c-format
+msgid "2D View #%d (%s, 1:%s)"
+msgstr "2D-Ansicht Nr. %d (%s, 1:%s)"
+
+#: gui/mainwindow_layout_scale.cpp:24
+msgid "A 2D viewport with a valid drawing scale is required."
+msgstr "Eine 2D-Ansicht mit gültigem Maßstab ist erforderlich."
+
+#: gui/mainwindow.cpp:1245 gui/mainwindow_menu.cpp:370
+#: gui/mainwindow_menu.cpp:371
+msgid "Add Scale Bar"
+msgstr "Maßstabsleiste hinzufügen"
+
+#: gui/mainwindow.cpp:1244 gui/mainwindow_menu.cpp:368
+#: gui/mainwindow_menu.cpp:369
+msgid "Add Scale Label"
+msgstr "Maßstabsangabe hinzufügen"
+
+#: gui/layout_scale_properties.h:44
+msgid "Associated viewport"
+msgstr "Zugeordnete Ansicht"
+
+#: gui/layout_scale_properties.h:70
+msgid "Bar height (pt)"
+msgstr "Leistenhöhe (pt)"
+
+#: gui/layout_scale_properties.h:29 gui/mainwindow_layout_scale.cpp:33
+msgid "Choose a 2D viewport"
+msgstr "Eine 2D-Ansicht wählen"
+
+#: gui/layout_scale_properties.h:72
+msgid "Dark segments"
+msgstr "Dunkle Segmente"
+
+#: gui/layout_scale_properties.h:61
+msgid "Distance units"
+msgstr "Streckeneinheiten"
+
+#: gui/layout_scale_properties.h:48
+msgid "Drawing scale"
+msgstr "Zeichnungsmaßstab"
+
+#: gui/layout_scale_properties.h:73
+msgid "Light segments"
+msgstr "Helle Segmente"
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (in)"
+msgstr "Papierlänge (in)"
+
+#: gui/layout_scale_properties.h:67
+msgid "Paper length (mm)"
+msgstr "Papierlänge (mm)"
+
+#: gui/layout_scale_properties.h:45
+msgid "Presentation"
+msgstr "Darstellung"
+
+#: gui/layout_scale_properties.h:61
+msgid "Project units"
+msgstr "Projekteinheiten"
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (ft)"
+msgstr "Dargestellte Strecke (ft)"
+
+#: gui/layout_scale_properties.h:58
+msgid "Represented distance (m)"
+msgstr "Dargestellte Strecke (m)"
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Bar"
+msgstr "Maßstabsleiste"
+
+#: gui/layout_scale_properties.h:45
+msgid "Scale Label"
+msgstr "Maßstabsangabe"
+
+#: gui/layout_scale_properties.h:46
+msgid "Scale Label and Scale Bar"
+msgstr "Maßstabsangabe und Maßstabsleiste"
+
+#: gui/layout_properties_provider.cpp:31 gui/layout_scale_properties.h:43
+#: gui/mainwindow_layout_scale.cpp:24 gui/mainwindow_layout_scale.cpp:33
+msgid "Scale annotation"
+msgstr "Maßstabsannotation"
+
+#: gui/mainwindow_print.cpp:370
+#, c-format
+msgid "Scale annotation #%d omitted. %s"
+msgstr "Maßstabsannotation Nr. %d übersprungen. %s"
+
+#: gui/layout_scale_properties.h:52
+msgid "Scale label prefix"
+msgstr "Präfix der Maßstabsangabe"
+
+#: gui/layout_scale_properties.h:15
+msgid "Scale or bar length is invalid"
+msgstr "Maßstab oder Leistenlänge ungültig"
+
+#: gui/layout_scale_properties.h:12
+msgid "Scale resolved"
+msgstr "Maßstab aufgelöst"
+
+#: gui/layout_scale_properties.h:13
+msgid "Source viewport is missing"
+msgstr "Quellansicht fehlt"
+
+#: gui/layout_scale_properties.h:63
+msgid "Subdivisions"
+msgstr "Unterteilungen"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "Der Verweis auf die Quellansicht ist mehrdeutig"

@@ -61,6 +61,7 @@ public:
   layouts::Layout2DViewDefinition *GetEditableView();
   const layouts::Layout2DViewDefinition *GetEditableView() const;
   bool DeleteSelectedElement();
+  void SelectScaleAnnotation(int id);
   size_t SelectedElementCount() const { return selectionState_.Ordered().size(); }
   const std::vector<layouts::LayoutElementRef> &SelectedElements() const { return selectionState_.Ordered(); }
   void SetLayoutSelectionHandler(std::function<void()> handler) {
@@ -99,7 +100,6 @@ private:
     bool hasRenderState = false;
     size_t captureContentHash = 0;
     bool hasCaptureContentHash = false;
-    bool restoredFromPersistentCache = false;
     std::shared_ptr<const SymbolDefinitionSnapshot> symbols;
     unsigned int texture = 0;
     unsigned int pixelUnpackPbo = 0;
@@ -214,11 +214,13 @@ private:
   void OnBringToFront(wxCommandEvent &event);
   void OnSendToBack(wxCommandEvent &event);
 
+  void DrawScaleAnnotation(int id);
+  void RemoveStaleScaleTextures();
   void DrawSelectionHandles(const wxRect &frameRect) const;
   void DrawElementOutline(const wxRect &frameRect,
                           const layouts::LayoutElementAppearance &appearance,
                           bool visible, bool selected) const;
-  void DrawViewElement(const layouts::Layout2DViewDefinition &view,
+  bool DrawViewElement(const layouts::Layout2DViewDefinition &view,
                        Viewer2DPanel *capturePanel,
                        Viewer2DOffscreenRenderer *offscreenRenderer,
                        int activeViewId);
@@ -418,6 +420,15 @@ private:
   std::unordered_map<int, ViewCache> viewCaches_;
   std::unordered_map<int, LegendCache> legendCaches_;
   std::unordered_map<int, EventTableCache> eventTableCaches_;
+  struct ScaleTexture {
+    TextCache raster;
+    layouts::LayoutScaleAnnotation item;
+    layouts::ViewportFramePoints frame;
+    double denominator = 0;
+    int status = -1;
+    Units::DistanceUnitSystem units = Units::DistanceUnitSystem::Metric;
+  };
+  std::unordered_map<int, ScaleTexture> scaleTextures_;
   std::unordered_map<int, TextCache> textCaches_;
   std::unordered_map<int, ImageCache> imageCaches_;
   std::vector<LegendItem> legendItems_;
