@@ -120,13 +120,13 @@ bool CheckWriterSerialization() {
     return false;
   }
 
-  const std::vector<PdfObject> objects = {
+  const std::vector<layout_pdf_internal::PdfObject> objects = {
       {"<< /Type /Catalog /Pages 2 0 R >>"},
       {"<< /Type /Pages /Kids [3 0 R] /Count 1 >>"},
       {"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R >>"},
       {"<< /Length 0 >>\nstream\nendstream"}};
   std::string error;
-  if (!WritePdfDocument(outputPath, objects, 1, error)) {
+  if (!layout_pdf_internal::WritePdfDocument(outputPath, objects, 1, error)) {
     std::cerr << "PDF writer stage failed: " << error << '\n';
     return false;
   }
@@ -145,13 +145,33 @@ bool CheckWriterSerialization() {
     }
   }
 
+  perastage::BackgroundStopSource cancellation;
+  cancellation.RequestStop();
+  if (layout_pdf_internal::WritePdfDocument(outputPath, objects, 1, error, cancellation.GetToken()) ||
+      error.empty()) {
+    std::cerr << "A canceled export reported success.\n";
+    return false;
+  }
+  {
+    std::ifstream input(outputPath, std::ios::binary);
+    const std::string preserved{std::istreambuf_iterator<char>(input), {}};
+    if (preserved != data || std::distance(std::filesystem::directory_iterator(temporary.Path()),
+                                          std::filesystem::directory_iterator{}) != 1) {
+      std::cerr << "Cancellation changed the destination or left temporary files.\n";
+      return false;
+    }
+  }
+  if (!layout_pdf_internal::WritePdfDocument(outputPath, objects, 1, error)) {
+    std::cerr << "Replacing a completed export failed: " << error << '\n';
+    return false;
+  }
   if (!pdf_test_support::ValidatePdfStructure(data, error) ||
       data.find("trailer\n<< /Size 5 /Root 1 0 R >>") == std::string::npos) {
     std::cerr << "Serialized PDF structure failed validation: " << error << '\n';
     return false;
   }
   error.clear();
-  if (WritePdfDocument(outputPath, objects, 0, error) || error.empty()) {
+  if (layout_pdf_internal::WritePdfDocument(outputPath, objects, 0, error) || error.empty()) {
     std::cerr << "Invalid catalog object index was not diagnosed.\n";
     return false;
   }

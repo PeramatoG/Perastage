@@ -9130,3 +9130,7 @@ msgstr "Divisiones"
 #: gui/layout_scale_properties.h:16
 msgid "Source viewport reference is ambiguous"
 msgstr "La referencia a la vista de origen es ambigua"
+
+#: gui/mainwindow_update.cpp
+msgid "Checking for updates..."
+msgstr "Buscando actualizaciones..."

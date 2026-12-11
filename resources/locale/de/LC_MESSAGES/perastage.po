@@ -8690,3 +8690,7 @@ msgstr "Unterteilungen"
 #: gui/layout_scale_properties.h:16
 msgid "Source viewport reference is ambiguous"
 msgstr "Der Verweis auf die Quellansicht ist mehrdeutig"
+
+#: gui/mainwindow_update.cpp
+msgid "Checking for updates..."
+msgstr "Suche nach Updates..."

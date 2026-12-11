@@ -39,6 +39,7 @@ wxDECLARE_EVENT(EVT_PROJECT_LOADED, wxCommandEvent);
 class wxNotebook;
 class wxIdleEvent;
 class wxBusyInfo;
+namespace gui { class WindowTasks; }
 class wxWindowDisabler;
 class FixtureTablePanel;
 class TrussTablePanel;
@@ -276,6 +277,8 @@ private:
   void OnOpenLogsFolder(wxCommandEvent &event);       // Open diagnostics folder
   void OnExportDiagnosticReport(wxCommandEvent &event); // Export diagnostics report
   void OnShowAbout(wxCommandEvent &event);            // Show about dialog
+  void BeginUpdateCheck(bool manual);
+  void StopBackgroundTasks();
   void OnCheckForUpdates(wxCommandEvent &event);      // Check online for new releases
   void OnSelectFixtures(wxCommandEvent &event);       // Switch to fixtures tab
   void OnSelectTrusses(wxCommandEvent &event);        // Switch to trusses tab
@@ -402,6 +405,8 @@ private:
   bool layoutSceneRefreshPending = false;
   bool startupDeferredOpenInProgress = false;
   std::optional<std::string> deferredStartupOpenPath;
+  std::unique_ptr<gui::WindowTasks> windowTasks;
+  std::unique_ptr<wxBusyInfo> manualUpdateBusyInfo;
   bool userConfigPersistedOnClose = false;
   int viewportInteractionLockDepth = 0;
   scene_clipboard::Service sceneClipboard;

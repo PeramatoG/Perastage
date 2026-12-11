@@ -203,6 +203,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/legendutils.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/legendsymbolcapture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/logindialog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/services/window_tasks.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_update.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_background_work.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_selection_refresh.cpp

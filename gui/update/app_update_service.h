@@ -1,5 +1,6 @@
 #pragma once
 
+#include "background_stop_token.h"
 #include <string>
 
 namespace gui::update {
@@ -24,7 +25,7 @@ public:
   AppUpdateService();
 
   // Executes the full update check and returns status, versions, URLs, and errors.
-  CheckResult CheckForUpdates() const;
+  CheckResult CheckForUpdates(perastage::BackgroundStopToken stop = {}) const;
 
 private:
   std::string releasesApiUrl;
@@ -36,7 +37,7 @@ private:
   // Fetches and parses the latest stable release metadata from GitHub.
   bool QueryLatestStableRelease(std::string &versionOut, std::string &releaseUrlOut,
                                 std::string &changelogUrlOut,
-                                std::string &errorOut) const;
+                                std::string &errorOut, perastage::BackgroundStopToken stop) const;
 
   // Compares two semantic versions and returns -1, 0, or 1.
   static int CompareSemanticVersions(const std::string &left,

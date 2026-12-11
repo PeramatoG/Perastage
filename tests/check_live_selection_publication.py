@@ -119,7 +119,18 @@ def main() -> None:
         "LocalLiveController::HandleOnMainThread(",
     )
     assert "ActiveProjectCommandContext activeProject(config);" in live
-    assert "activeProject.Publish(window_, execution.mutation);" in live
+    assert "activeProject.Publish(*window, execution.mutation);" in live
+
+    osc = function_body(
+        "app/osc_controller.cpp",
+        "OscController::HandleOnMainThread(",
+    )
+    for controller, handler in (("local_live_controller", live), ("osc_controller", osc)):
+        header = (ROOT / "app" / f"{controller}.h").read_text(encoding="utf-8")
+        assert "wxWeakRef<MainWindow> window_;" in header
+        assert handler.index("window->IsBeingDeleted()") < handler.index(
+            "ActiveProjectCommandContext activeProject"
+        )
 
 
 if __name__ == "__main__":

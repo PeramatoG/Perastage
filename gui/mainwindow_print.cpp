@@ -26,7 +26,6 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
-#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -52,7 +51,8 @@
 #include "Viewer2DPrintSettings.h"
 #include "print_diagnostics.h"
 #include "sceneobjecttablepanel.h"
-#include "symbols/project_fixture_symbol_runtime.h"
+#include "pdf/pdf_fixture_symbol_source.h"
+#include "services/window_tasks.h"
 #include "tableprinter.h"
 #include "trusstablepanel.h"
 #include "viewer2dpanel.h"
@@ -75,8 +75,33 @@ std::vector<LayoutLegendItem> BuildLayoutLegendItems(
   return layouts::ResolveLegendItems(BuildSharedLayoutLegendItems(), legend);
 }
 
+struct CapturedPdfView {
+  CommandBuffer buffer;
+  Viewer2DViewState state;
+};
 
+std::optional<CapturedPdfView> CapturePdfView(Viewer2DPanel &panel,
+                                             bool simplified, bool grid) {
+  auto capture = std::make_shared<std::optional<CapturedPdfView>>();
+  panel.CaptureFrameNow(
+      [pending = std::weak_ptr(capture)](CommandBuffer buffer, Viewer2DViewState state) {
+        if (auto result = pending.lock())
+          result->emplace(CapturedPdfView{std::move(buffer), state});
+      }, simplified, grid);
+  return std::move(*capture);
 }
+
+struct LayoutSymbolPreference {
+  Viewer2DPanel &panel;
+  bool saved;
+  explicit LayoutSymbolPreference(Viewer2DPanel &panel)
+      : panel(panel), saved(panel.GetPreferPerastageSvgSymbolsForLayouts()) {
+    panel.SetPreferPerastageSvgSymbolsForLayouts(true);
+  }
+  ~LayoutSymbolPreference() { panel.SetPreferPerastageSvgSymbolsForLayouts(saved); }
+};
+
+} // namespace
 
 void MainWindow::OnPrintMenu(wxCommandEvent &WXUNUSED(event)) {
   wxArrayString choices;
@@ -101,17 +126,8 @@ void MainWindow::OnPrintMenu(wxCommandEvent &WXUNUSED(event)) {
 }
 
 void MainWindow::OnPrintViewer2D(wxCommandEvent &WXUNUSED(event)) {
-  Viewer2DOffscreenRenderer *offscreenRenderer = GetOffscreenRenderer();
-  Viewer2DPanel *capturePanel =
-      offscreenRenderer ? offscreenRenderer->GetPanel() : nullptr;
-  if (!capturePanel) {
-    wxMessageBox(_("2D viewport is not available."), _("Print Viewer 2D"),
-                 wxOK | wxICON_ERROR);
-    return;
-  }
-
+  const auto projectEpoch = sceneClipboardEpoch;
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  ConfigManager *cfgPtr = &cfg;
   print::Viewer2DPrintSettings settings =
       print::Viewer2DPrintSettings::LoadFromConfig(cfg);
   if (ui::IsFeatureEnabled(ui::FeatureFlag::PrintViewer2DDialog)) {
@@ -139,6 +155,18 @@ void MainWindow::OnPrintViewer2D(wxCommandEvent &WXUNUSED(event)) {
     return;
   }
 
+  if (projectEpoch != sceneClipboardEpoch)
+    return;
+
+  Viewer2DOffscreenRenderer *offscreenRenderer = GetOffscreenRenderer();
+  Viewer2DPanel *capturePanel =
+      offscreenRenderer ? offscreenRenderer->GetPanel() : nullptr;
+  if (!capturePanel) {
+    wxMessageBox(_("2D viewport is not available."), _("Print Viewer 2D"),
+                 wxOK | wxICON_ERROR);
+    return;
+  }
+
   Viewer2DPrintOptions opts; // Defaults to A3 portrait.
   opts.fontCatalog = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
   opts.landscape = settings.landscape;
@@ -161,63 +189,54 @@ void MainWindow::OnPrintViewer2D(wxCommandEvent &WXUNUSED(event)) {
   offscreenRenderer->SetViewportSize(captureSize);
   offscreenRenderer->PrepareForCapture();
 
-  capturePanel->CaptureFrameNow(
-      [this, capturePanel, opts, outputPath, outputPathDisplay](
-          CommandBuffer buffer, Viewer2DViewState state) {
-        if (buffer.commands.empty()) {
-          wxMessageBox(_("Unable to capture the 2D view for printing."),
-                       _("Print Viewer 2D"), wxOK | wxICON_ERROR);
-          return;
-        }
+  auto capture = CapturePdfView(*capturePanel, opts.useSimplifiedFootprints,
+                                opts.printIncludeGrid);
+  if (!capture || capture->buffer.commands.empty()) {
+    SetPrintStatus(this, {});
+    wxMessageBox(_("Unable to capture the 2D view for printing."),
+                 _("Print Viewer 2D"), wxOK | wxICON_ERROR, this);
+    return;
+  }
 
-        std::string diagnostics = BuildPrintDiagnostics(buffer);
-        if (ConsolePanel::Instance()) {
-          ConsolePanel::Instance()->AppendMessage(
-              wxString::FromUTF8(diagnostics));
-        }
+  std::string diagnostics = BuildPrintDiagnostics(capture->buffer);
+  if (ConsolePanel::Instance()) {
+    ConsolePanel::Instance()->AppendMessage(
+        wxString::FromUTF8(diagnostics));
+  }
 
-        std::string fixtureReport;
-        if (capturePanel)
-          fixtureReport = capturePanel->GetLastFixtureDebugReport();
-        if (!fixtureReport.empty()) {
-          wxLogMessage(wxString::FromUTF8(fixtureReport));
-          if (ConsolePanel::Instance()) {
-            ConsolePanel::Instance()->AppendMessage(
-                wxString::FromUTF8(fixtureReport));
-          }
-        }
+  const auto fixtureReport = capturePanel->GetLastFixtureDebugReport();
+  if (!fixtureReport.empty()) {
+    wxLogMessage(wxString::FromUTF8(fixtureReport));
+    if (ConsolePanel::Instance()) {
+      ConsolePanel::Instance()->AppendMessage(
+          wxString::FromUTF8(fixtureReport));
+    }
+  }
 
-        std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot = nullptr;
-        if (capturePanel) {
-          symbolSnapshot = capturePanel->GetBottomSymbolCacheSnapshot();
-        }
-
-        // Run the PDF generation off the UI thread to avoid freezing the
-        // window while writing potentially large plans to disk.
-        std::thread([this, buffer = std::move(buffer), state, opts, outputPath,
-                     outputPathDisplay, symbolSnapshot]() {
-          Viewer2DExportResult res = ExportViewer2DToPdf(
-              buffer, state, opts, outputPath, symbolSnapshot);
-
-          wxTheApp->CallAfter([this, res, outputPathDisplay]() {
-            if (!res.success) {
-              wxString msg = wxString::Format(_("Failed to generate PDF plan: %s"),
-                                           wxString::FromUTF8(res.message));
-              SetPrintStatus(this, _("Print failed. Please review the error and try again."));
-              wxMessageBox(msg, _("Print Viewer 2D"), wxOK | wxICON_ERROR, this);
-            } else {
-              SetPrintStatus(this, res.fontDiagnostics.empty() ? wxString{} :
-                             wxString::FromUTF8(res.fontDiagnostics.front()));
-              if (auto *console = ConsolePanel::Instance())
-                for (const auto &warning : res.fontDiagnostics)
-                  console->AppendMessage(wxString::FromUTF8(warning));
-              wxMessageBox(wxString::Format(_("2D view saved to %s"), outputPathDisplay),
-                           _("Print Viewer 2D"), wxOK | wxICON_INFORMATION, this);
-            }
-          });
-        }).detach();
+  auto symbolSnapshot = capturePanel->GetBottomSymbolCacheSnapshot();
+  windowTasks->Start(
+      [capture = std::move(*capture), opts, outputPath, symbolSnapshot](perastage::BackgroundStopToken stop) mutable {
+        opts.stop = stop;
+        return ExportViewer2DToPdf(capture.buffer, capture.state, opts, outputPath,
+                                   symbolSnapshot);
       },
-      opts.useSimplifiedFootprints, opts.printIncludeGrid);
+      [this, outputPathDisplay](std::future<Viewer2DExportResult> &task) {
+        const auto res = gui::ReadTaskResult(task, &Viewer2DExportResult::message);
+        if (!res.success) {
+          wxString msg = wxString::Format(_("Failed to generate PDF plan: %s"),
+                                       wxString::FromUTF8(res.message));
+          SetPrintStatus(this, _("Print failed. Please review the error and try again."));
+          wxMessageBox(msg, _("Print Viewer 2D"), wxOK | wxICON_ERROR, this);
+        } else {
+          SetPrintStatus(this, res.fontDiagnostics.empty() ? wxString{} :
+                         wxString::FromUTF8(res.fontDiagnostics.front()));
+          if (auto *console = ConsolePanel::Instance())
+            for (const auto &warning : res.fontDiagnostics)
+              console->AppendMessage(wxString::FromUTF8(warning));
+          wxMessageBox(wxString::Format(_("2D view saved to %s"), outputPathDisplay),
+                       _("Print Viewer 2D"), wxOK | wxICON_INFORMATION, this);
+        }
+      });
 }
 
 // Captures layout views and exports them as a PDF using the current print settings.
@@ -243,6 +262,9 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
                  this);
     return;
   }
+  const auto document = *layout;
+  layout = &document;
+  const auto projectEpoch = sceneClipboardEpoch;
   const bool hasFixedScale = std::any_of(layout->view2dViews.begin(), layout->view2dViews.end(),
       [](const auto &v) { return v.scaleMode == layouts::ViewportScaleMode::Fixed; });
   const bool hasResolvedScales = std::ranges::any_of(layout->scaleAnnotations,
@@ -259,17 +281,7 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     return;
   }
 
-  Viewer2DOffscreenRenderer *offscreenRenderer = GetOffscreenRenderer();
-  Viewer2DPanel *capturePanel =
-      offscreenRenderer ? offscreenRenderer->GetPanel() : nullptr;
-  if (!capturePanel) {
-    wxMessageBox(_("2D viewport is not available."), _("Print Layout"), wxOK,
-                 this);
-    return;
-  }
-
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  ConfigManager *cfgPtr = &cfg;
   print::Viewer2DPrintSettings settings =
       print::Viewer2DPrintSettings::LoadFromConfig(cfg);
   settings.pageSize = layout->pageSetup.pageSize;
@@ -301,6 +313,18 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
     return;
   }
 
+  if (projectEpoch != sceneClipboardEpoch)
+    return;
+
+  Viewer2DOffscreenRenderer *offscreenRenderer = GetOffscreenRenderer();
+  Viewer2DPanel *capturePanel =
+      offscreenRenderer ? offscreenRenderer->GetPanel() : nullptr;
+  if (!capturePanel) {
+    wxMessageBox(_("2D viewport is not available."), _("Print Layout"), wxOK,
+                 this);
+    return;
+  }
+
   print::PageSetup outputSetup = settings;
   outputSetup.landscape = layout->pageSetup.landscape;
   const double outputPageW = outputSetup.PageWidthPt();
@@ -323,11 +347,6 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
 
   const bool useSimplifiedFootprints = !settings.detailedFootprints;
   const bool includeGrid = true;
-  std::vector<layouts::Layout2DViewDefinition> layoutViews =
-      layout->view2dViews;
-  auto projectSymbols =
-      std::make_shared<const symbols::ProjectFixtureSymbolStore>(
-          cfg.GetProjectFixtureSymbols());
   std::vector<LayoutLegendExportData> layoutLegends;
   layoutLegends.reserve(layout->legendViews.size());
   std::vector<LayoutEventTableExportData> layoutTables;
@@ -375,166 +394,136 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
       scale.diagnostic = wxString::Format(_("Scale annotation #%d omitted. %s"), annotation.id,
           gui::layoutproperties::ScaleStatusText(mapping.status)).utf8_string();
   }
-  auto exportViews = std::make_shared<std::vector<LayoutViewExportData>>();
-  exportViews->reserve(layoutViews.size());
-  auto exportLegends =
-      std::make_shared<std::vector<LayoutLegendExportData>>(
-          std::move(layoutLegends));
-  auto exportTables =
-      std::make_shared<std::vector<LayoutEventTableExportData>>(
-          std::move(layoutTables));
-  auto exportTexts =
-      std::make_shared<std::vector<LayoutTextExportData>>(
-          std::move(layoutTexts));
-  auto exportImages =
-      std::make_shared<std::vector<LayoutImageExportData>>(
-          std::move(layoutImages));
+  std::vector<LayoutViewExportData> views;
+  views.reserve(layout->view2dViews.size());
+  auto legendSvg = std::make_shared<PdfLegendSvgSnapshot>();
+  {
+    LayoutSymbolPreference symbolPreference(*capturePanel);
+    for (const auto &view : layout->view2dViews) {
+      viewer2d::Viewer2DState layoutState =
+          viewer2d::FromLayoutDefinition(view);
+      viewer2d::ApplyEditorRenderOptions(layoutState, cfg);
+      layoutState.renderOptions.darkMode = false;
 
-  if (capturePanel)
-    capturePanel->SetPreferPerastageSvgSymbolsForLayouts(true);
+      const auto frame = layouts::ResolveViewportFrame(view);
+      const bool fixed = view.scaleMode == layouts::ViewportScaleMode::Fixed;
+      const int fallbackViewportWidth = fixed ? 1600 :
+          layouts::ResolveFreeCameraDimension(view.camera.viewportWidth, frame.width);
+      const int fallbackViewportHeight = fixed ? 1200 :
+          layouts::ResolveFreeCameraDimension(view.camera.viewportHeight, frame.height);
+      const int viewportWidth =
+          fallbackViewportWidth > 0 ? fallbackViewportWidth : 1600;
+      const int viewportHeight =
+          fallbackViewportHeight > 0 ? fallbackViewportHeight : 900;
 
-  auto captureNext =
-      std::make_shared<std::function<void(size_t)>>();
-  *captureNext =
-      [this, captureNext, exportViews, layoutViews, offscreenRenderer,
-       capturePanel, cfgPtr, useSimplifiedFootprints, includeGrid, scaleX,
-       scaleY, outputPageW, outputPageH, outputLandscape, exportLegends,
-       exportTables, exportTexts, exportImages, outputPathWx,
-       projectSymbols, exportScales = std::move(exportScales)](size_t index) mutable {
-        if (index >= layoutViews.size()) {
-          Viewer2DPrintOptions opts;
-          opts.fontCatalog = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
-          opts.pageWidthPt = outputPageW;
-          opts.pageHeightPt = outputPageH;
-          opts.marginPt = 0.0;
-          opts.layoutScaleX = scaleX;
-          opts.layoutScaleY = scaleY;
-          opts.landscape = outputLandscape;
-          opts.printIncludeGrid = includeGrid;
-          opts.useSimplifiedFootprints = useSimplifiedFootprints;
-          std::filesystem::path outputPath(
-              std::filesystem::path(outputPathWx.ToStdWstring()));
-          wxString outputPathDisplay = outputPathWx;
-          auto viewsToExport = std::move(*exportViews);
-          auto legendsToExport = std::move(*exportLegends);
-          auto tablesToExport = std::move(*exportTables);
-          auto textsToExport = std::move(*exportTexts);
-          auto imagesToExport = std::move(*exportImages);
-          if (capturePanel) {
-            auto legendSymbols =
-                CaptureLegendSymbolSnapshot(capturePanel, *cfgPtr, true);
-            for (auto &legend : legendsToExport) {
-              legend.symbolSnapshot = legendSymbols;
-            }
-          }
+      if (offscreenRenderer && viewportWidth > 0 && viewportHeight > 0) {
+        offscreenRenderer->SetViewportSize(
+            wxSize(viewportWidth, viewportHeight));
+        offscreenRenderer->PrepareForCapture();
+      }
 
-          std::thread([this, views = std::move(viewsToExport), opts,
-                       legends = std::move(legendsToExport),
-                       tables = std::move(tablesToExport),
-                       texts = std::move(textsToExport),
-                       images = std::move(imagesToExport), outputPath,
-                       outputPathDisplay, projectSymbols, scales = std::move(exportScales)]() {
-            symbols::ScopedProjectFixtureSymbolReadContext symbolReadContext(
-                projectSymbols);
-            Viewer2DExportResult res =
-                ExportLayoutToPdf(views, legends, tables, texts, images, opts,
-                                  outputPath, scales);
+      const auto framebuffer = ResolveRenderSize(capturePanel);
+      viewer2d::PreparePhysicalCapture(view, layoutState.camera,
+          framebuffer.IsValid() ? framebuffer.width : viewportWidth,
+          framebuffer.IsValid() ? framebuffer.height : viewportHeight);
+      viewer2d::ScopedViewer2DState stateGuard(
+          capturePanel, nullptr, cfg, layoutState, nullptr, nullptr, false);
+      auto capture = CapturePdfView(*capturePanel, useSimplifiedFootprints, includeGrid);
+      if (!capture) {
+        wxMessageBox(_("Unable to capture the 2D view for printing."),
+                     _("Print Layout"), wxOK | wxICON_ERROR, this);
+        return;
+      }
 
-            wxTheApp->CallAfter([this, res, outputPathDisplay]() {
-              if (!res.success) {
-                wxString msg = wxString::Format(_("Failed to generate layout PDF: %s"),
-                                             wxString::FromUTF8(res.message));
-                SetPrintStatus(this,
-                               _("Print failed. Please review the error and try again."));
-                wxMessageBox(msg, _("Print Layout"), wxOK | wxICON_ERROR, this);
-              } else {
-                SetPrintStatus(this, "");
-                wxString successMessage =
-                    wxString::Format(_("Layout saved to %s"), outputPathDisplay);
-                successMessage += wxString::Format(
-                    _("\n\nSymbol summary:\nPerastage symbols: %zu\nRendered fallbacks: %zu"),
-                    res.perastageSymbolInstances,
-                    res.fallbackSymbolInstances);
-                auto diagnostics = res.scaleDiagnostics;
-                diagnostics.insert(diagnostics.end(), res.fontDiagnostics.begin(), res.fontDiagnostics.end());
-                diagnostics.insert(diagnostics.end(), res.legendTextDiagnostics.begin(),
-                                   res.legendTextDiagnostics.end());
-                diagnostics.insert(diagnostics.end(), res.eventTableTextDiagnostics.begin(),
-                                   res.eventTableTextDiagnostics.end());
-                wxRichMessageDialog dialog(this, successMessage, _("Print Layout"),
-                    wxOK | (diagnostics.empty() ? wxICON_INFORMATION : wxICON_WARNING));
-                if (!diagnostics.empty()) {
-                  wxString details;
-                  for (const auto &finding : diagnostics) details += wxString::FromUTF8(finding) + "\n";
-                  dialog.SetMessage(successMessage + "\n\n" + wxString::FromUTF8(diagnostics.front()));
-                  dialog.ShowDetailedText(details);
-                }
-                dialog.ShowModal();
-              }
-            });
-          }).detach();
-          if (capturePanel)
-            capturePanel->SetPreferPerastageSvgSymbolsForLayouts(false);
-          return;
+      LayoutViewExportData data;
+      data.buffer = std::move(capture->buffer);
+      viewer2d::AttachPhysicalMapping(view, capture->state);
+      data.viewState = capture->state;
+      if (data.viewState.viewportWidth <= 0)
+        data.viewState.viewportWidth = viewportWidth;
+      if (data.viewState.viewportHeight <= 0)
+        data.viewState.viewportHeight = viewportHeight;
+      data.frame = layouts::ResolveViewportFrame(view);
+      data.zIndex = view.zIndex;
+      data.drawFrame = view.drawFrame;
+      data.appearance = view.appearance;
+      data.symbolSnapshot = capturePanel->GetBottomSymbolCacheSnapshot();
+      views.push_back(std::move(data));
+    }
+
+    if (!layoutLegends.empty()) {
+      auto symbols = CaptureLegendSymbolSnapshot(capturePanel, cfg, true);
+      for (auto &legend : layoutLegends) {
+        legend.symbolSnapshot = symbols;
+        for (const auto &item : legend.items) {
+          if (item.symbolKey.empty()) continue;
+          const auto captureSymbol = [&](SymbolViewKind view) {
+            auto [entry, inserted] =
+                legendSvg->try_emplace({item.symbolKey, item.gdtfPath, view});
+            if (inserted)
+              entry->second = viewer2d::pdf::LoadLegendSvg(item.symbolKey, item.gdtfPath, view);
+          };
+          if (item.showBottomSymbol) captureSymbol(SymbolViewKind::Bottom);
+          if (item.showFrontSymbol) captureSymbol(SymbolViewKind::Front);
+          if (item.showSideSymbol) captureSymbol(SymbolViewKind::Right);
         }
+      }
+    }
+  }
 
-        const auto &view = layoutViews[index];
-        viewer2d::Viewer2DState layoutState =
-            viewer2d::FromLayoutDefinition(view);
-        viewer2d::ApplyEditorRenderOptions(layoutState, *cfgPtr);
-        layoutState.renderOptions.darkMode = false;
-
-        const auto frame = layouts::ResolveViewportFrame(view);
-        const bool fixed = view.scaleMode == layouts::ViewportScaleMode::Fixed;
-        const int fallbackViewportWidth = fixed ? 1600 :
-            layouts::ResolveFreeCameraDimension(view.camera.viewportWidth, frame.width);
-        const int fallbackViewportHeight = fixed ? 1200 :
-            layouts::ResolveFreeCameraDimension(view.camera.viewportHeight, frame.height);
-        const int viewportWidth =
-            fallbackViewportWidth > 0 ? fallbackViewportWidth : 1600;
-        const int viewportHeight =
-            fallbackViewportHeight > 0 ? fallbackViewportHeight : 900;
-
-        if (offscreenRenderer && viewportWidth > 0 && viewportHeight > 0) {
-          offscreenRenderer->SetViewportSize(
-              wxSize(viewportWidth, viewportHeight));
-          offscreenRenderer->PrepareForCapture();
-        }
-
-        const auto framebuffer = ResolveRenderSize(capturePanel);
-        viewer2d::PreparePhysicalCapture(view, layoutState.camera,
-            framebuffer.IsValid() ? framebuffer.width : viewportWidth,
-            framebuffer.IsValid() ? framebuffer.height : viewportHeight);
-        auto stateGuard = std::make_shared<viewer2d::ScopedViewer2DState>(
-            capturePanel, nullptr, *cfgPtr, layoutState, nullptr, nullptr,
-            false);
-        capturePanel->CaptureFrameNow(
-            [captureNext, exportViews, view, viewportWidth, viewportHeight,
-             capturePanel,
-             stateGuard](CommandBuffer buffer, Viewer2DViewState state) {
-              LayoutViewExportData data;
-              data.buffer = std::move(buffer);
-              viewer2d::AttachPhysicalMapping(view, state);
-              data.viewState = state;
-              if (data.viewState.viewportWidth <= 0)
-                data.viewState.viewportWidth = viewportWidth;
-              if (data.viewState.viewportHeight <= 0)
-                data.viewState.viewportHeight = viewportHeight;
-              data.frame = layouts::ResolveViewportFrame(view);
-              data.zIndex = view.zIndex;
-              data.drawFrame = view.drawFrame;
-              data.appearance = view.appearance;
-              if (capturePanel)
-                data.symbolSnapshot =
-                    capturePanel->GetBottomSymbolCacheSnapshot();
-              exportViews->push_back(std::move(data));
-              (*captureNext)(exportViews->size());
-            },
-            useSimplifiedFootprints, includeGrid);
-      };
-
+  Viewer2DPrintOptions opts;
+  opts.fontCatalog = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
+  opts.legendSvgSnapshot = std::move(legendSvg);
+  opts.pageWidthPt = outputPageW;
+  opts.pageHeightPt = outputPageH;
+  opts.marginPt = 0.0;
+  opts.layoutScaleX = scaleX;
+  opts.layoutScaleY = scaleY;
+  opts.landscape = outputLandscape;
+  opts.printIncludeGrid = includeGrid;
+  opts.useSimplifiedFootprints = useSimplifiedFootprints;
+  const std::filesystem::path outputPath(outputPathWx.ToStdWstring());
   SetPrintStatus(this, _("Printing layout..."));
-  (*captureNext)(0);
+  windowTasks->Start(
+      [views = std::move(views), opts, outputPath, legends = std::move(layoutLegends),
+       tables = std::move(layoutTables), texts = std::move(layoutTexts),
+       images = std::move(layoutImages), scales = std::move(exportScales)](perastage::BackgroundStopToken stop) mutable {
+        opts.stop = stop;
+        return ExportLayoutToPdf(views, legends, tables, texts, images, opts, outputPath, scales);
+      },
+      [this, outputPathWx](std::future<Viewer2DExportResult> &task) {
+        const auto res = gui::ReadTaskResult(task, &Viewer2DExportResult::message);
+        if (!res.success) {
+          wxString msg = wxString::Format(_("Failed to generate layout PDF: %s"),
+                                       wxString::FromUTF8(res.message));
+          SetPrintStatus(this,
+                         _("Print failed. Please review the error and try again."));
+          wxMessageBox(msg, _("Print Layout"), wxOK | wxICON_ERROR, this);
+        } else {
+          SetPrintStatus(this, "");
+          wxString successMessage =
+              wxString::Format(_("Layout saved to %s"), outputPathWx);
+          successMessage += wxString::Format(
+              _("\n\nSymbol summary:\nPerastage symbols: %zu\nRendered fallbacks: %zu"),
+              res.perastageSymbolInstances,
+              res.fallbackSymbolInstances);
+          auto diagnostics = res.scaleDiagnostics;
+          diagnostics.insert(diagnostics.end(), res.fontDiagnostics.begin(), res.fontDiagnostics.end());
+          diagnostics.insert(diagnostics.end(), res.legendTextDiagnostics.begin(),
+                             res.legendTextDiagnostics.end());
+          diagnostics.insert(diagnostics.end(), res.eventTableTextDiagnostics.begin(),
+                             res.eventTableTextDiagnostics.end());
+          wxRichMessageDialog dialog(this, successMessage, _("Print Layout"),
+              wxOK | (diagnostics.empty() ? wxICON_INFORMATION : wxICON_WARNING));
+          if (!diagnostics.empty()) {
+            wxString details;
+            for (const auto &finding : diagnostics) details += wxString::FromUTF8(finding) + "\n";
+            dialog.SetMessage(successMessage + "\n\n" + wxString::FromUTF8(diagnostics.front()));
+            dialog.ShowDetailedText(details);
+          }
+          dialog.ShowModal();
+        }
+      });
 }
 
 void MainWindow::OnPrintTable(wxCommandEvent &WXUNUSED(event)) {

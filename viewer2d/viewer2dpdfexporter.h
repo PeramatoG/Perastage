@@ -17,20 +17,28 @@
  */
 
 #pragma once
+#include "background_stop_token.h"
 #include "layouts/LayoutScaleComposition.h"
 #include "typography/text_block.h"
 #include "layouts/LegendContent.h"
 
 #include "canvas2d.h"
 #include "symbolcache.h"
+#include "symbols/PerastageSvgSymbol.h"
 #include "LayoutCollection.h"
 #include "viewer2dpanel.h"
 #include <array>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
+
+using PdfLegendSvgKey = std::tuple<std::string, std::string, SymbolViewKind>;
+using PdfLegendSvgSnapshot =
+    std::map<PdfLegendSvgKey, std::shared_ptr<const PerastageSvgSymbolData>>;
 
 constexpr double kMmToPt = 72.0 / 25.4;
 
@@ -51,6 +59,9 @@ struct Viewer2DPrintOptions {
   bool useSimplifiedFootprints = true;
   bool printIncludeGrid = true;
   std::shared_ptr<const typography::FontCatalog> fontCatalog;
+  perastage::BackgroundStopToken stop;
+  // A prepared snapshot, including misses, removes all live GDTF lookups.
+  std::shared_ptr<const PdfLegendSvgSnapshot> legendSvgSnapshot;
 };
 
 struct Viewer2DExportResult {

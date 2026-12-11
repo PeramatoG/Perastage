@@ -22,6 +22,7 @@
 #include "gdtf_share_download_workflow.h"
 #include "scene_navigator_actions.h"
 #include "mainwindow.h"
+#include "services/window_tasks.h"
 #include "mainwindow/controllers/mainwindow_io_controller.h"
 #include "mainwindow_menu_builders.h"
 #include "mainwindow_menu_text_utils.h"
@@ -37,10 +38,8 @@
 #include <random>
 #include <set>
 #include <string>
-#include <thread>
 #include <vector>
 #include <wx/artprov.h>
-#include <wx/busyinfo.h>
 #include <wx/choicdlg.h>
 #include <wx/choice.h>
 #include <wx/datetime.h>
@@ -99,8 +98,6 @@
 #include "trussloader.h"
 #include "trusstablepanel.h"
 #include "ui_feature_flags.h"
-#include "update/app_update_service.h"
-#include "update/update_notification_dialog.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
 
@@ -633,15 +630,18 @@ void MainWindow::OnClose(wxCommandEvent &event) {
 void MainWindow::OnCloseWindow(wxCloseEvent &event) {
   diagnostics::DiagnosticLogger::Info("Application close requested; viewport work paused.");
   LockViewportInteraction();
+  if (windowTasks) windowTasks->Suspend();
   CancelActiveSceneClipboardPlacement();
   if (!ConfirmSaveIfDirty(_("exiting"), _("Exit"))) {
     UnlockViewportInteraction();
+    if (windowTasks) windowTasks->Resume();
     diagnostics::DiagnosticLogger::Info("Application close cancelled; viewport work resumed.");
     event.Veto();
     return;
   }
 
   diagnostics::DiagnosticLogger::Info("Application close confirmed.");
+  StopBackgroundTasks();
   SaveUserConfigWithViewport2DState();
   userConfigPersistedOnClose = true;
   InvalidateSceneClipboard();
@@ -777,54 +777,6 @@ void MainWindow::OnExportDiagnosticReport(wxCommandEvent &WXUNUSED(event)) {
                    _("Diagnostic report exported successfully.\n\n%s"),
                    wxString::FromUTF8(reportPath.string())),
                _("Perastage Diagnostics"), wxOK | wxICON_INFORMATION, this);
-}
-
-// Checks the latest release asynchronously and shows a result dialog with
-// update actions.
-void MainWindow::OnCheckForUpdates(wxCommandEvent &WXUNUSED(event)) {
-  auto busyInfo = std::make_shared<wxBusyInfo>("Checking for updates...");
-  auto disabler = std::make_shared<wxWindowDisabler>();
-
-  std::thread([this, busyInfo, disabler]() mutable {
-    gui::update::AppUpdateService service;
-    const gui::update::CheckResult result = service.CheckForUpdates();
-
-    CallAfter([this, result, busyInfo, disabler]() mutable {
-      // Releases busy UI guards before any modal dialog so result popups remain
-      // visible.
-      busyInfo.reset();
-      disabler.reset();
-
-      wxString title = _("Perastage Updates");
-      if (result.status == gui::update::CheckStatus::CheckFailed) {
-        wxString message = _("Could not check for updates.\n\n");
-        message +=
-            result.errorMessage.empty()
-                ? _("Please verify your network connection and try again.")
-                : wxString::FromUTF8(result.errorMessage);
-        wxMessageBox(message, title, wxOK | wxICON_WARNING, this);
-        return;
-      }
-
-      const wxString currentVersion = wxString::FromUTF8(result.currentVersion);
-      const wxString latestVersion = wxString::FromUTF8(result.latestVersion);
-      wxString message = wxString::Format(
-          _("Current version: %s\nLatest version: %s\n\n"), currentVersion,
-          latestVersion);
-
-      if (result.status == gui::update::CheckStatus::UpToDate) {
-        message += _("You are up to date.");
-        wxMessageBox(message, title, wxOK | wxICON_INFORMATION, this);
-        return;
-      }
-
-      const gui::update::UpdateNotificationChoice choice =
-          gui::update::ShowAvailableUpdateDialog(this, result, false);
-      if (choice.openReleasePage) {
-        wxLaunchDefaultBrowser(wxString::FromUTF8(result.releaseUrl));
-      }
-    });
-  }).detach();
 }
 
 // Displays the application About dialog.

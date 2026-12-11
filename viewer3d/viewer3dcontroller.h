@@ -44,7 +44,7 @@
 #include <wx/gdicmn.h>
 #include <wx/string.h>
 
-class Mesh;
+struct Mesh;
 class SceneRenderer;
 class VisibilitySystem;
 class SelectionSystem;
@@ -218,7 +218,7 @@ public:
   void SetSymbolCaptureIncludeCoplanarEdgesOverride(
       const std::optional<bool> &value);
   std::optional<bool> GetForceBottomViewForTopFixturesOverride() const;
-  std::optional<bool> GetSymbolCaptureRenderProfileOverride() const;
+  std::optional<bool> GetSymbolCaptureRenderProfileOverride() const override;
 
 private:
   SceneVisibilityProvider sceneVisibilityProvider_;

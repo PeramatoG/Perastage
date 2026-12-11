@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mainwindow.h"
+#include "services/window_tasks.h"
 #include "native_gui_publication.h"
 #include <wx/wupdlock.h>
 #include "services/fixture_symbol_preparation_service.h"
@@ -42,7 +43,6 @@
 #include <set>
 #include <sstream>
 #include <string>
-#include <thread>
 #include <tinyxml2.h>
 #include <wx/aboutdlg.h>
 #include <wx/app.h>
@@ -139,9 +139,7 @@ using json = nlohmann::json;
 #include "trussloader.h"
 #include "trusstablepanel.h"
 #include "units/units.h"
-#include "update/app_update_service.h"
 #include "update/update_check_preferences.h"
-#include "update/update_notification_dialog.h"
 #include "viewer2doffscreenrenderer.h"
 #include "viewer2dpanel.h"
 #include "viewer2dpdfexporter.h"
@@ -359,34 +357,6 @@ void RestorePreferencesDialogValues(
     preferences.SetValue(key, value);
 }
 
-// Runs a startup update check and prompts for newer versions that were not
-// dismissed.
-void RunSilentStartupUpdateCheck(MainWindow *window) {
-  if (!window)
-    return;
-  std::thread([window]() {
-    gui::update::AppUpdateService service;
-    const gui::update::CheckResult result = service.CheckForUpdates();
-    if (result.status != gui::update::CheckStatus::UpdateAvailable)
-      return;
-    window->CallAfter([window, result]() {
-      auto &preferences = GetDefaultGuiConfigServices().Preferences();
-      if (!gui::update::ShouldShowStartupUpdateReminder(preferences,
-                                                        result.latestVersion))
-        return;
-
-      const gui::update::UpdateNotificationChoice choice =
-          gui::update::ShowAvailableUpdateDialog(window, result, true);
-      if (choice.suppressVersionReminder) {
-        gui::update::WriteDismissedStartupReminderVersion(preferences,
-                                                          result.latestVersion);
-        preferences.SaveUserConfig();
-      }
-      if (choice.openReleasePage)
-        wxLaunchDefaultBrowser(wxString::FromUTF8(result.releaseUrl));
-    });
-  }).detach();
-}
 
 }
 
@@ -562,17 +532,19 @@ MainWindow::MainWindow(const wxString &title, IGuiConfigServices *services,
   Bind(wxEVT_CHAR_HOOK, &MainWindow::OnGlobalCharHook, this);
 
   UpdateTitle();
+  windowTasks = std::make_unique<gui::WindowTasks>();
 
   auto &preferences = guiConfigServices->Preferences();
   const auto now = std::chrono::system_clock::now();
   if (gui::update::ShouldRunStartupCheckNow(preferences, now)) {
     gui::update::MarkStartupCheckRun(preferences, now);
     preferences.SaveUserConfig();
-    RunSilentStartupUpdateCheck(this);
+    BeginUpdateCheck(false);
   }
 }
 
 MainWindow::~MainWindow() {
+  StopBackgroundTasks();
   guiConfigServices->LegacyConfigManager().UnsubscribeChanges(layoutPropertiesSubscription);
   guiConfigServices->LegacyConfigManager().UnsubscribeChanges(objectPropertiesSubscription_);
   fixtureSymbolPreparationService.reset();

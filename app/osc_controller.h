@@ -5,6 +5,7 @@
 #include <atomic>
 #include <memory>
 #include <string>
+#include <wx/weakref.h>
 
 class MainWindow;
 
@@ -26,7 +27,7 @@ private:
   // Executes a parsed OSC message against the active project.
   void HandleOnMainThread(perastage::osc::Message message);
 
-  MainWindow &window_;
+  wxWeakRef<MainWindow> window_;
   std::shared_ptr<DispatchState> dispatchState_;
   perastage::osc::UdpServer server_;
 };

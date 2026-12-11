@@ -439,3 +439,49 @@ workflow orchestration are owned by the
 [GitHub Actions workflow architecture](github_actions_workflows.md). This build
 guide intentionally covers developer-local setup, configure, build, and test
 workflows only.
+
+## Runtime diagnostics
+
+Add `-DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON` to an existing configure command
+to enable `/W4` on MSVC or `-Wall -Wextra` on GCC and Clang. CMake applies
+these options to Perastage compilation targets. Both options default
+to off.
+
+On Linux, use a fresh Clang build directory and add
+`-DPERASTAGE_ENABLE_SANITIZERS=ON` to a Debug or RelWithDebInfo configuration.
+Keep the normal dependency/toolchain arguments. Perastage builds its libraries
+and tests with AddressSanitizer and UndefinedBehaviorSanitizer, debug line
+tables and frame pointers. UBSan failures terminate the test. Install
+`llvm-symbolizer` and set `ASAN_SYMBOLIZER_PATH` to its path for stack traces.
+
+```sh
+CC=clang CXX=clang++ cmake -S . -B build/runtime-sanitizers -G Ninja \
+  -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+  -DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON -DPERASTAGE_ENABLE_SANITIZERS=ON
+cmake --build build/runtime-sanitizers --target background_tasks_test \
+  inspector_async_worker_test pdf_writer_test layout_legend_pdf_test \
+  layout_page_mapping_pdf_test
+ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  ctest --test-dir build/runtime-sanitizers --output-on-failure --no-tests=error \
+  -R '^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf)$'
+```
+
+The manually dispatched **Runtime Sanitizers** GitHub Actions workflow uses
+the pinned Linux dependencies and runs the same tests. Normal CI and installers
+use the usual build settings.
+
+### Verify update and PDF shutdown in the GUI
+
+1. Start Perastage with the startup update reminder enabled, then close while
+   it checks for updates. Repeat using **Check for Updates** and a slow or
+   disconnected network. Confirm the application exits without a dialog
+   appearing after close.
+2. Repeat a manual check with unsaved edits. Cancel the application close in
+   the save prompt. Confirm that the project remains editable and the check
+   can show its result.
+3. Start a large 2D PDF export and a Layout PDF containing viewports, a legend,
+   text and images. For each, switch to another project or edit the original
+   layout while generation is running. Confirm the resulting PDF still shows
+   the captured project. Repeat with the destination set to an existing PDF,
+   then close Perastage during generation. The destination should contain
+   either the previous complete PDF or the new complete PDF.

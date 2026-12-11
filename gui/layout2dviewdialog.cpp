@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
-#include <memory>
+#include <wx/weakref.h>
 #include <wx/button.h>
 #include <wx/msgdlg.h>
 #include <wx/numformatter.h>
@@ -132,6 +132,22 @@ void Layout2DViewDialog::OnCancel(wxCommandEvent &event) {
   event.Skip();
 }
 
+namespace {
+void SyncInitialViewer(wxWeakRef<Viewer2DPanel> viewer, int retries) {
+  if (!viewer) return;
+  const auto size = viewer->GetClientSize();
+  if (size.GetWidth() <= 0 || size.GetHeight() <= 0) {
+    if (retries > 0) {
+      viewer->CallAfter([viewer, retries] { SyncInitialViewer(viewer, retries - 1); });
+    }
+    return;
+  }
+  viewer->UpdateScene(true);
+  viewer->Refresh();
+  viewer->Update();
+}
+} // namespace
+
 // Synchronizes the viewer and side panels when the dialog is shown.
 void Layout2DViewDialog::OnShow(wxShowEvent &event) {
   if (event.IsShown() && !initialShowSyncDone) {
@@ -142,31 +158,7 @@ void Layout2DViewDialog::OnShow(wxShowEvent &event) {
     if (summaryPanel) {
       summaryPanel->ShowFixtureSummary();
     }
-    if (viewerPanel) {
-      auto retries = std::make_shared<int>(3);
-      std::shared_ptr<std::function<void()>> syncRender =
-          std::make_shared<std::function<void()>>();
-      *syncRender = [panel = viewerPanel, retries, syncRender]() {
-        if (!panel)
-          return;
-
-        int width = 0;
-        int height = 0;
-        panel->GetClientSize(&width, &height);
-        if (width <= 0 || height <= 0) {
-          if (*retries > 0) {
-            --(*retries);
-            panel->CallAfter(*syncRender);
-          }
-          return;
-        }
-
-        panel->UpdateScene(true);
-        panel->Refresh();
-        panel->Update();
-      };
-      (*syncRender)();
-    }
+    SyncInitialViewer(wxWeakRef<Viewer2DPanel>(viewerPanel), 3);
   }
   if (viewerPanel && scaleSlider) {
     const int value = static_cast<int>(

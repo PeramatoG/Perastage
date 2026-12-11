@@ -18,7 +18,7 @@ struct OscController::DispatchState {
 
 // Retains the application refresh owner used by OSC mutations.
 OscController::OscController(MainWindow &window)
-    : window_(window), dispatchState_(std::make_shared<DispatchState>()) {
+    : window_(&window), dispatchState_(std::make_shared<DispatchState>()) {
   dispatchState_->owner = this;
 }
 
@@ -64,10 +64,13 @@ void OscController::ReceivePacket(std::span<const std::uint8_t> packet) {
 
 // Executes a parsed OSC message against the active project.
 void OscController::HandleOnMainThread(perastage::osc::Message message) {
+  auto *window = window_.get();
+  if (!window || window->IsBeingDeleted())
+    return;
   ActiveProjectCommandContext activeProject(ConfigManager::Get());
   const perastage::command::Result result = perastage::osc::ExecuteMessage(
       message, activeProject.Execution(), activeProject.TransformPolicy());
-  activeProject.Publish(window_, result.mutation);
+  activeProject.Publish(*window, result.mutation);
   diagnostics::DiagnosticLogger::Info(
       "OSC result: " +
       perastage::command::serialization::SerializeResultToJson(result));

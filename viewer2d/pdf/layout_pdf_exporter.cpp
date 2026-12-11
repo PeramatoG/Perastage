@@ -27,8 +27,6 @@
 #include <cctype>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <iomanip>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -52,8 +50,8 @@
 #include "pdf_fixture_symbol_source.h"
 #include "pdf_objects.h"
 #include "pdf_unicode_fonts.h"
+#include "pdf_writer.h"
 #include "projectutils.h"
-#include "symbols/fixture_symbol_availability.h"
 #include "viewer2dcommandrenderer.h"
 
 namespace {
@@ -67,7 +65,6 @@ static bool ShouldTraceLabelOrder() {
   return enabled;
 }
 
-using viewer2d::pdf::ShouldLoadLegendSvgFromKey;
 void InflateBBox(double &minX, double &minY, double &maxX, double &maxY,
                  double padding) {
   if (padding <= 0.0)
@@ -147,7 +144,8 @@ std::string RenderCommandsToStream(
     const std::vector<CanvasCommand> &commands,
     const std::vector<CommandMetadata> &metadata,
     const std::vector<std::string> &sources, const Mapping &mapping,
-    const FloatFormatter &formatter, const RenderOptions &options) {
+    const FloatFormatter &formatter, const RenderOptions &options,
+    const perastage::BackgroundStopToken &stop) {
   Transform current{};
   std::vector<Transform> stack;
   std::ostringstream content;
@@ -169,6 +167,7 @@ std::string RenderCommandsToStream(
     // subsequent fill layer, mirroring how the real-time viewer relies on
     // depth testing to hide internal wireframe segments.
     for (size_t idx : group) {
+      if (stop.StopRequested()) return;
       if (!metadata[idx].hasStroke)
         continue;
       EmitCommandStroke(strokeLayer, stateCache, formatter, mapping, current,
@@ -178,6 +177,7 @@ std::string RenderCommandsToStream(
     // Render fills afterwards so they sit on top of any wireframe lines from
     // the same piece, matching the 2D viewer's occlusion behavior.
     for (size_t idx : group) {
+      if (stop.StopRequested()) return;
       if (!metadata[idx].hasFill)
         continue;
       EmitCommandFill(fillLayer, stateCache, formatter, mapping, current,
@@ -254,6 +254,7 @@ std::string RenderCommandsToStream(
   };
 
   for (size_t i = 0; i < commands.size(); ++i) {
+    if (i % 256 == 0 && stop.StopRequested()) return {};
     const auto &cmd = commands[i];
     if (const auto *text = std::get_if<TextCommand>(&cmd);
         text && options.includeText && text->style.IsComposedGlyph()) {
@@ -319,6 +320,13 @@ std::string MakeSymbolIdName(uint32_t symbolId) {
   return "S" + std::to_string(symbolId);
 }
 
+bool CheckCancellation(const Viewer2DPrintOptions &options,
+                       Viewer2DExportResult &result) {
+  if (!options.stop.StopRequested()) return false;
+  result.message = "PDF export canceled.";
+  return true;
+}
+
 } // namespace
 
 Viewer2DExportResult ExportViewer2DToPdf(
@@ -327,6 +335,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
     const std::filesystem::path &outputPath,
     std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot) {
   Viewer2DExportResult result{};
+  if (CheckCancellation(options, result)) return result;
 
   // Nothing to write if the render pass did not produce commands.
   if (buffer.commands.empty()) {
@@ -411,6 +420,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
   std::vector<std::string> captureSources;
 
   for (size_t i = 0; i < buffer.commands.size(); ++i) {
+    if (i % 256 == 0 && CheckCancellation(options, result)) return result;
     const auto &cmd = buffer.commands[i];
     const auto &meta = buffer.metadata[i];
     const auto &source = buffer.sources[i];
@@ -462,6 +472,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
   std::unordered_map<uint32_t, size_t> xObjectIdIds;
 
   for (const auto &entry : symbolDefinitions) {
+    if (CheckCancellation(options, result)) return result;
     if (usedSymbolKeys.count(entry.first) == 0)
       continue;
     xObjectKeyNames.emplace(entry.first, MakeSymbolKeyName(entry.first));
@@ -488,7 +499,8 @@ Viewer2DExportResult ExportViewer2DToPdf(
   std::string contentStr =
       RenderCommandsToStream(mainCommands.commands, mainCommands.metadata,
                              mainCommands.sources, pageMapping, formatter,
-                             mainOptions);
+                             mainOptions, options.stop);
+  if (CheckCancellation(options, result)) return result;
   std::string compressedContent;
   bool useCompression = false;
   if (options.compressStreams) {
@@ -511,7 +523,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
     symbolOptions.strokeScale = strokeScale;
     std::string symbolContent =
         RenderCommandsToStream(commands, metadata, sources, symbolMapping,
-                               formatter, symbolOptions);
+                               formatter, symbolOptions, options.stop);
     std::string compressedSymbol;
     bool compressed = false;
     if (options.compressStreams) {
@@ -542,6 +554,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
   };
 
   for (const auto &entry : symbolDefinitions) {
+    if (CheckCancellation(options, result)) return result;
     auto nameIt = xObjectKeyNames.find(entry.first);
     if (nameIt == xObjectKeyNames.end())
       continue;
@@ -565,6 +578,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
     }
   }
 
+  if (CheckCancellation(options, result)) return result;
   std::ostringstream contentObj;
   const std::string &streamData = useCompression ? compressedContent : contentStr;
   contentObj << "<< /Length " << streamData.size();
@@ -613,38 +627,7 @@ Viewer2DExportResult ExportViewer2DToPdf(
   objects.push_back({"<< /Type /Catalog /Pages " + std::to_string(pagesIndex) +
                     " 0 R >>"});
 
-  try {
-    std::ofstream file(outputPath, std::ios::binary);
-    if (!file.is_open()) {
-      result.message = "Unable to open the destination file for writing.";
-      return result;
-    }
-
-    file << "%PDF-1.4\n";
-    std::vector<long> offsets;
-    offsets.reserve(objects.size());
-    for (size_t i = 0; i < objects.size(); ++i) {
-      offsets.push_back(static_cast<long>(file.tellp()));
-      file << (i + 1) << " 0 obj\n" << objects[i].body << "\nendobj\n";
-    }
-
-    long xrefPos = static_cast<long>(file.tellp());
-    file << "xref\n0 " << (objects.size() + 1)
-         << "\n0000000000 65535 f \n";
-    for (long off : offsets) {
-      file << std::setw(10) << std::setfill('0') << off << " 00000 n \n";
-    }
-    file << "trailer\n<< /Size " << (objects.size() + 1)
-         << " /Root " << catalogIndex
-         << " 0 R >>\nstartxref\n" << xrefPos << "\n%%EOF";
-    result.success = true;
-  } catch (const std::exception &ex) {
-    result.message = std::string("Failed to generate PDF content: ") + ex.what();
-    return result;
-  } catch (...) {
-    result.message = "An unknown error occurred while generating the PDF plan.";
-    return result;
-  }
+  result.success = WritePdfDocument(outputPath, objects, catalogIndex, result.message, options.stop);
 
   return result;
 }
@@ -659,6 +642,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     const std::filesystem::path &outputPath,
     const std::vector<LayoutScaleExportData> &scales) {
   Viewer2DExportResult result{};
+  if (CheckCancellation(options, result)) return result;
 
   if (views.empty() && legends.empty() && tables.empty() && texts.empty() &&
       images.empty() && scales.empty()) {
@@ -728,6 +712,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     std::vector<std::string> captureSources;
 
     for (size_t i = 0; i < buffer.commands.size(); ++i) {
+      if (i % 256 == 0 && options.stop.StopRequested()) return;
       const auto &cmd = buffer.commands[i];
       const auto &meta = buffer.metadata[i];
       const auto &source = buffer.sources[i];
@@ -773,6 +758,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   };
 
   for (size_t idx = 0; idx < views.size(); ++idx) {
+    if (CheckCancellation(options, result)) return result;
     const auto &view = views[idx];
     viewer2d::Viewer2DRenderMapping viewMapping;
     result.message = viewer2d::pdf::BuildLayoutViewMapping(view, options, viewMapping);
@@ -792,6 +778,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     std::unordered_set<std::string> viewSymbolKeys;
     std::unordered_set<uint32_t> viewSymbolIds;
     captureCommands(view.buffer, mainCommands, viewSymbolKeys, viewSymbolIds);
+    if (CheckCancellation(options, result)) return result;
     // Maintain a consistent physical stroke size in PDF (points) and apply a
     // slight reduction so printed lines better match the perceived on-screen
     // weight.
@@ -823,6 +810,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   }
 
   for (const auto &group : layoutGroups) {
+    if (CheckCancellation(options, result)) return result;
     const SymbolDefinitionSnapshot *groupSymbols =
         group.symbolSnapshot ? group.symbolSnapshot.get() : symbolSnapshot.get();
     const auto usage = CountLayoutPdfSymbolUsage(
@@ -839,47 +827,17 @@ Viewer2DExportResult ExportLayoutToPdf(
 
   FloatFormatter formatter(options.floatPrecision);
   std::unordered_map<std::string, size_t> xObjectNameIds;
-  struct LegendSvgCacheKey {
-    std::string gdtfPath;
-    SymbolViewKind viewKind = SymbolViewKind::Top;
-
-    bool operator==(const LegendSvgCacheKey &other) const {
-      return gdtfPath == other.gdtfPath && viewKind == other.viewKind;
-    }
-  };
-  struct LegendSvgCacheHasher {
-    size_t operator()(const LegendSvgCacheKey &key) const {
-      return std::hash<std::string>{}(key.gdtfPath) ^
-             (static_cast<size_t>(key.viewKind) << 1);
-    }
-  };
-  std::unordered_map<LegendSvgCacheKey, std::optional<PerastageSvgSymbolData>,
-                     LegendSvgCacheHasher>
-      legendSvgCache;
-  auto findLegendSvg = [&](const std::string &symbolKey,
-                           const std::string &resolvedGdtfPath,
-                           SymbolViewKind viewKind)
+  PdfLegendSvgSnapshot legendSvgCache;
+  auto findLegendSvg = [&](const std::string &symbolKey, const std::string &gdtf, SymbolViewKind view)
       -> const PerastageSvgSymbolData * {
-    const std::string &loadPath =
-        viewer2d::pdf::ResolveLegendFixtureSymbolSource(symbolKey, resolvedGdtfPath);
-    if (!ShouldLoadLegendSvgFromKey(loadPath))
-      return nullptr;
-    LegendSvgCacheKey cacheKey{loadPath, viewKind};
-    auto it = legendSvgCache.find(cacheKey);
-    if (it == legendSvgCache.end()) {
-      std::optional<PerastageSvgSymbolData> loaded;
-      std::string loadError;
-      if (const auto data = symbol_cache::LoadUsableFixtureSymbol(
-              loadPath, viewKind, &loadError,
-              FixtureSymbolResolutionPurpose::LayoutLegend))
-        loaded = *data;
-      if (!loaded && loadPath != resolvedGdtfPath && ShouldLoadLegendSvgFromKey(resolvedGdtfPath))
-        if (const auto data = symbol_cache::LoadUsableFixtureSymbol(resolvedGdtfPath, viewKind,
-                nullptr, FixtureSymbolResolutionPurpose::LayoutLegend))
-          loaded = *data;
-      it = legendSvgCache.emplace(std::move(cacheKey), std::move(loaded)).first;
+    const PdfLegendSvgKey key{symbolKey, gdtf, view};
+    if (options.legendSvgSnapshot) {
+      const auto found = options.legendSvgSnapshot->find(key);
+      return found == options.legendSvgSnapshot->end() ? nullptr : found->second.get();
     }
-    return it->second ? &it->second.value() : nullptr;
+    auto [found, inserted] = legendSvgCache.try_emplace(key);
+    if (inserted) found->second = viewer2d::pdf::LoadLegendSvg(symbolKey, gdtf, view);
+    return found->second.get();
   };
   std::ostringstream contentStream;
   auto makeLayoutKeyName = [&](size_t viewIndex, const std::string &key) {
@@ -909,7 +867,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     symbolOptions.strokeScale = strokeScale;
     std::string symbolContent =
         RenderCommandsToStream(commands, metadata, sources, symbolMapping,
-                               formatter, symbolOptions);
+                               formatter, symbolOptions, options.stop);
     std::string compressedSymbol;
     bool compressed = false;
     if (options.compressStreams) {
@@ -1069,6 +1027,7 @@ Viewer2DExportResult ExportLayoutToPdf(
       };
 
   for (const auto &group : layoutGroups) {
+    if (CheckCancellation(options, result)) return result;
     std::unordered_map<std::string, std::string> viewKeyNames;
     std::unordered_map<uint32_t, std::string> viewIdNames;
     populateViewSymbolNames(group, viewKeyNames, viewIdNames);
@@ -1104,6 +1063,7 @@ Viewer2DExportResult ExportLayoutToPdf(
 
   std::vector<std::string> imageXObjectNames(images.size());
   for (size_t idx = 0; idx < images.size(); ++idx) {
+    if (CheckCancellation(options, result)) return result;
     const auto &image = images[idx];
     if (image.pixelWidth <= 0 || image.pixelHeight <= 0)
       continue;
@@ -1150,6 +1110,7 @@ Viewer2DExportResult ExportLayoutToPdf(
          renderOrderIndex++});
   }
   for (size_t idx = 0; idx < images.size(); ++idx) {
+    if (CheckCancellation(options, result)) return result;
     renderOrder.push_back(
         {LayoutRenderElement::Type::Image, idx, images[idx].zIndex,
          renderOrderIndex++});
@@ -1195,7 +1156,7 @@ Viewer2DExportResult ExportLayoutToPdf(
                                             group.commands.metadata,
                                             group.commands.sources,
                                             group.mapping, formatter,
-                                            mainOptions);
+                                            mainOptions, options.stop);
     contentStream << "Q\n";
     if (views[idx].drawFrame) {
       layout_pdf_internal::BeginLayoutPdfOutline(contentStream, views[idx].appearance,
@@ -1213,11 +1174,11 @@ Viewer2DExportResult ExportLayoutToPdf(
         legend.symbolSnapshot ? legend.symbolSnapshot.get() : symbolSnapshot.get(),
         pageH, options.layoutScaleX, options.layoutScaleY, fontCatalog,
         formatter, findLegendSvg, [&](const CommandBuffer &commands, const Mapping &mapping, double strokeScale) {
-          RenderOptions options;
-          options.includeText = false;
-          options.strokeScale = strokeScale;
+          RenderOptions symbolOptions;
+          symbolOptions.includeText = false;
+          symbolOptions.strokeScale = strokeScale;
           return RenderCommandsToStream(commands.commands, commands.metadata,
-              commands.sources, mapping, formatter, options);
+              commands.sources, mapping, formatter, symbolOptions, options.stop);
         });
     result.perastageSymbolInstances += rendered.symbols.perastageSymbolInstances;
     result.fallbackSymbolInstances += rendered.symbols.fallbackSymbolInstances;
@@ -1271,6 +1232,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   };
 
   for (const auto &entry : renderOrder) {
+    if (CheckCancellation(options, result)) return result;
     ScopedDocumentPageClip pageClip(contentStream, pageW, pageH,
         options.layoutScaleX, options.layoutScaleY, formatter);
     if (entry.type == LayoutRenderElement::Type::View) {
@@ -1289,6 +1251,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     }
   }
 
+  if (CheckCancellation(options, result)) return result;
   std::string contentStr = contentStream.str();
 
   std::string compressedContent;
@@ -1340,39 +1303,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   objects.push_back({"<< /Type /Catalog /Pages " +
                     std::to_string(pagesIndex) + " 0 R >>"});
 
-  try {
-    std::ofstream file(outputPath, std::ios::binary);
-    if (!file.is_open()) {
-      result.message = "Unable to open the destination file for writing.";
-      return result;
-    }
-
-    file << "%PDF-1.4\n";
-    std::vector<long> offsets;
-    offsets.reserve(objects.size());
-    for (size_t i = 0; i < objects.size(); ++i) {
-      offsets.push_back(static_cast<long>(file.tellp()));
-      file << (i + 1) << " 0 obj\n" << objects[i].body << "\nendobj\n";
-    }
-
-    long xrefPos = static_cast<long>(file.tellp());
-    file << "xref\n0 " << (objects.size() + 1)
-         << "\n0000000000 65535 f \n";
-    for (long off : offsets) {
-      file << std::setw(10) << std::setfill('0') << off << " 00000 n \n";
-    }
-    file << "trailer\n<< /Size " << (objects.size() + 1)
-         << " /Root " << catalogIndex
-         << " 0 R >>\nstartxref\n" << xrefPos << "\n%%EOF";
-    result.success = true;
-  } catch (const std::exception &ex) {
-    result.message =
-        std::string("Failed to generate PDF content: ") + ex.what();
-    return result;
-  } catch (...) {
-    result.message = "An unknown error occurred while generating the PDF plan.";
-    return result;
-  }
+  result.success = WritePdfDocument(outputPath, objects, catalogIndex, result.message, options.stop);
 
   return result;
 }

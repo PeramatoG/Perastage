@@ -17,6 +17,7 @@
  */
 #include "gdtf_download_queue_dialog.h"
 #include "gdtf_resolution_status_style.h"
+#include <memory>
 #include <algorithm>
 #include <exception>
 #include <utility>
@@ -142,25 +143,26 @@ GdtfDownloadQueueDialog::GdtfDownloadQueueDialog(wxWindow *parent,
 int GdtfDownloadQueueDialog::Run(std::function<void()> work, bool finishWhenWorkReturns) {
   wxCHECK_MSG(!running, wxID_CANCEL, "Queue dialog may only run once");
   running = true;
-  std::exception_ptr error;
+  auto error = std::make_shared<std::exception_ptr>();
   // Start inside the one standard modal boundary. No second completion loop
   // or deferred worker callback can outlive the locally owned dialog.
-  CallAfter([this, work = std::move(work), finishWhenWorkReturns, &error]() {
+  CallAfter([this, work = std::move(work), finishWhenWorkReturns, error]() {
+    if (!IsModal()) return;
     try {
       work();
       if (finishWhenWorkReturns)
         Finish();
     } catch (...) {
-      error = std::current_exception();
+      *error = std::current_exception();
       finished = true;
-      EndModal(wxID_CANCEL);
+      if (IsModal()) EndModal(wxID_CANCEL);
     }
   });
   const int result = ShowModal();
   // Ensure native ports never resume the importer with a visible queue.
   Hide();
-  if (error)
-    std::rethrow_exception(error);
+  if (*error)
+    std::rethrow_exception(*error);
   return result;
 }
 
