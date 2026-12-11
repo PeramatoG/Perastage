@@ -88,13 +88,15 @@ LegendPdfRenderResult RenderLegendPdf(std::ostringstream &out,
         for (const auto &hole : polygon.holes) polygonPath(hole);
         out << (polygon.holes.empty() ? "f\n" : "f*\n");
       }
-      out << "0 0 0 RG 1 w\n";
-      for (const auto &line : svg.strokes) {
-        if (line.points.size() < 2) continue;
-        point(line.points[0]); out << " m\n";
-        for (std::size_t i = 1; i < line.points.size(); ++i) { point(line.points[i]); out << " l\n"; }
+      out << "0 0 0 RG " << formatter.Format(viewer2d::kLegendSvgContourWidthPt)
+          << " w 1 J 1 j\n";
+      viewer2d::VisitLegendSvgContours(svg, [&](const auto &points, bool closed) {
+        if (points.size() < 2) return;
+        point(points.front()); out << " m\n";
+        for (std::size_t i = 1; i < points.size(); ++i) { point(points[i]); out << " l\n"; }
+        if (closed) out << "h\n";
         out << "S\n";
-      }
+      });
       ++result.symbols.perastageSymbolInstances;
     } else if (resolved.commands) {
       Mapping mapping;

@@ -93,7 +93,7 @@ std::optional<int> LayoutManager::AddScaleAnnotation(const std::string &name,
                                                       LayoutScaleAnnotation annotation) {
   const bool added = EditElements(name, [&](const LayoutDefinition &page) {
     if (ResolveScaleAnnotation(page, annotation).status != ScaleStatus::Resolved)
-      throw std::invalid_argument("Scale annotation requires a fixed-scale viewport.");
+      throw std::invalid_argument("Scale annotation requires a viewport with a valid drawing scale.");
     const auto stack = BuildElementStack(page);
     const int maximumZ = stack.empty() ? -1 : stack.back().zIndex;
     int maximumId = 0;
@@ -103,6 +103,7 @@ std::optional<int> LayoutManager::AddScaleAnnotation(const std::string &name,
     auto candidate = page;
     annotation.id = maximumId + 1;
     annotation.zIndex = maximumZ + 1;
+    AnchorScaleBarToPaper(page, annotation);
     candidate.scaleAnnotations.push_back(annotation);
     return candidate;
   }, "add scale annotation", nullptr, true);
@@ -117,13 +118,19 @@ bool LayoutManager::UpdateScaleAnnotation(const std::string &name,
     auto item = std::ranges::find(candidate.scaleAnnotations, annotation.id, &LayoutScaleAnnotation::id);
     if (item == candidate.scaleAnnotations.end())
       throw std::invalid_argument("Scale annotation does not exist on this page.");
-    const auto status = ResolveScaleAnnotation(page, annotation).status;
+    auto updated = annotation;
+    if (updated.source != item->source)
+      AnchorScaleBarToPaper(page, *item);
+    if (!updated.paperLengthPt && updated.distanceMeters == item->distanceMeters)
+      updated.paperLengthPt = item->paperLengthPt;
+    AnchorScaleBarToPaper(page, updated);
+    const auto status = ResolveScaleAnnotation(page, updated).status;
     if (((annotation.source != item->source || annotation.ambiguousSource != item->ambiguousSource) && status != ScaleStatus::Resolved) ||
         (status == ScaleStatus::InvalidScale &&
          ResolveScaleAnnotation(page, *item).status != ScaleStatus::InvalidScale))
       throw std::invalid_argument("Invalid scale annotation for the selected viewport.");
     const int z = item->zIndex;
-    *item = annotation;
+    *item = updated;
     item->zIndex = z;
     return candidate;
   }, "edit scale annotation", nullptr, true);

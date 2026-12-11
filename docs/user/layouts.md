@@ -311,8 +311,9 @@ up to two decimal places at ordinary scales. The bar uses the unrounded
 mapping.
 
 Select an annotation to change its source, distance, subdivisions, font,
-colors, background or bar height. The bar's width follows the represented
-distance and the viewport scale. Move the annotation on the page or use
+colors, background or bar height. When the source scale changes, an existing
+bar keeps its length on paper and updates the distance shown on its ticks.
+Set **Represented distance** to resize the bar at the current scale. Move the annotation on the page or use
 **Transform** and the **Alignment** toolbar. Choose project units, meters
 or feet for the tick labels. Changing the displayed units preserves the
 represented distance.

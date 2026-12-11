@@ -22,7 +22,10 @@ inline bool ValidScaleAnnotation(const LayoutScaleAnnotation &item) {
          std::isfinite(item.x) && std::isfinite(item.y) &&
          std::abs(item.x) <= 200000 && std::abs(item.y) <= 200000 &&
          std::isfinite(item.distanceMeters) && item.distanceMeters >= 0.0001 &&
-         item.distanceMeters <= 10000000 && item.subdivisions >= 1 && item.subdivisions <= 20 &&
+         item.distanceMeters <= 10000000 &&
+         (!item.paperLengthPt || (std::isfinite(*item.paperLengthPt) &&
+                                  *item.paperLengthPt > 0 && *item.paperLengthPt <= 190000)) &&
+         item.subdivisions >= 1 && item.subdivisions <= 20 &&
          std::isfinite(item.fontSize) && item.fontSize >= 6 && item.fontSize <= 72 &&
          std::isfinite(item.barHeight) && item.barHeight >= 1 && item.barHeight <= 100 &&
          (!item.appearance.outlineWidthPt || IsLayoutOutlineWidth(*item.appearance.outlineWidthPt)) &&
@@ -34,6 +37,10 @@ struct ScaleMapping {
   double denominator = 0;
   double length = 0;
   double pointsPerMeter = 0;
+
+  double RepresentedMeters() const {
+    return pointsPerMeter > 0 ? length / pointsPerMeter : 0;
+  }
 };
 
 inline ScaleMapping ResolveScaleViewport(const Layout2DViewDefinition &view) {
@@ -70,9 +77,30 @@ inline ScaleMapping ResolveScaleAnnotation(const LayoutDefinition &page,
   const auto view = std::ranges::find(page.view2dViews, item.source.id, &Layout2DViewDefinition::id);
   if (view == page.view2dViews.end()) return {};
   auto mapping = ResolveScaleViewport(*view);
-  mapping.length = mapping.pointsPerMeter * item.distanceMeters;
-  if (HasScaleBar(item) && mapping.length > 190000) return {ScaleStatus::InvalidScale};
+  if (mapping.status != ScaleStatus::Resolved) return mapping;
+  mapping.length = item.paperLengthPt.value_or(mapping.pointsPerMeter * item.distanceMeters);
+  if (HasScaleBar(item) && (!std::isfinite(mapping.length) || mapping.length > 190000)) return {ScaleStatus::InvalidScale};
   return mapping;
+}
+
+// Older documents store the represented distance. Capture their existing
+// paper length before changing the source mapping for the first time.
+inline void AnchorScaleBarToPaper(const LayoutDefinition &page, LayoutScaleAnnotation &item) {
+  if (!HasScaleBar(item) || item.paperLengthPt) return;
+  const auto mapping = ResolveScaleAnnotation(page, item);
+  if (mapping.status == ScaleStatus::Resolved)
+    item.paperLengthPt = mapping.length;
+}
+
+inline void PreserveLegacyScaleBarLengths(LayoutDefinition &page, int sourceId,
+                                          const Layout2DViewDefinition &before,
+                                          const Layout2DViewDefinition &after) {
+  const auto oldScale = ResolveScaleViewport(before);
+  const auto newScale = ResolveScaleViewport(after);
+  if (oldScale.status == ScaleStatus::Resolved && oldScale.pointsPerMeter != newScale.pointsPerMeter)
+    for (auto &item : page.scaleAnnotations)
+      if (item.source.id == sourceId)
+        AnchorScaleBarToPaper(page, item);
 }
 
 inline Units::DistanceUnitSystem ScaleDisplayUnits(ScaleUnits units,
@@ -166,7 +194,7 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
   const auto stroke = std::min({item.appearance.outlineWidthPt.value_or(kDefaultOutlineWidthPt), height / 2, step / 2});
   const auto border = item.appearance.outlineColor.value_or(kLayoutBlack);
   const auto units = ScaleDisplayUnits(item.units, projectUnits);
-  const double distance = item.distanceMeters / ScaleMetersPerUnit(units);
+  const double distance = mapping.RepresentedMeters() / ScaleMetersPerUnit(units);
   const int decimals = std::clamp(static_cast<int>(std::ceil(-std::log10(distance / item.subdivisions))) + 2, 0, 9);
   for (int index = 0; index <= item.subdivisions; ++index) {
     const bool last = index == item.subdivisions;

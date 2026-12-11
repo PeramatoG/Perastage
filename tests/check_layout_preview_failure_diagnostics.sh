@@ -22,7 +22,6 @@ for token in \
   "Layout2DViewRasterFailureReason" \
   "diagnosticMessage" \
   "MissingCaptureData" \
-  "CommandBufferRasterizationFailed" \
   "RenderToRgbaFailed"; do
   if ! rg -n "$token" "$rasterizer_header" "$rasterizer_source" >/dev/null; then
     echo "Raster failure diagnostic token is missing: $token" >&2

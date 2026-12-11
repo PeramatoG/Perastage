@@ -133,8 +133,7 @@ la conservent. L’indication affiche jusqu’à deux décimales aux échelles
 usuelles. La barre utilise la valeur sans arrondi.
 
 Dans Propriétés, changez la vue associée, la distance, les divisions, la police,
-les couleurs, le fond ou la hauteur de la barre. Sa largeur dépend de l’échelle
-et de la distance. Déplacez l’annotation ou utilisez **Transformation** et
+les couleurs, le fond ou la hauteur de la barre. Si l’échelle de la vue change, la barre conserve sa largeur sur le papier et actualise ses graduations. Modifiez la distance représentée pour ajuster sa largeur. Déplacez l’annotation ou utilisez **Transformation** et
 **Alignement**. Les unités du projet, les mètres et les pieds modifient
 la présentation en conservant la distance représentée.
 

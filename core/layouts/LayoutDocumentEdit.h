@@ -83,7 +83,11 @@ inline void SetElementFrame(LayoutDefinition &page, LayoutElementRef ref,
       const auto previous = item.frame;
       const auto residual = item.frameResidual;
       const auto resolved = ResolveViewportFrame(item);
-      SetViewportFrame(item, frame);
+      auto resized = item;
+      SetViewportFrame(resized, frame);
+      PreserveLegacyScaleBarLengths(page, item.id, item, resized);
+      item.frame = resized.frame;
+      item.frameResidual = resized.frameResidual;
       if (frame.x == resolved.x) { item.frame.x = previous.x; item.frameResidual.x = residual.x; }
       if (frame.y == resolved.y) { item.frame.y = previous.y; item.frameResidual.y = residual.y; }
       if (frame.width == resolved.width) { item.frame.width = previous.width; item.frameResidual.width = residual.width; }

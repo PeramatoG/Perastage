@@ -148,7 +148,8 @@ int main(int argc, char **argv) {
     Viewer2DExportResult result;
     const auto stream = Export(legend, &result);
     assert(result.perastageSymbolInstances == expected && result.fallbackSymbolInstances == 0);
-    assert(Count(stream, "h\nf\n") == expected); // Actual vector paths, not only changed text positions.
+    assert(Count(stream, "h\nf\n") == expected);
+    assert(Count(stream, "h\nS\n") == expected); // Filled SVG silhouettes have a closed contour.
     assert(stream.find("/Subtype /Image") == std::string::npos);
   }
   auto &row = legend.items[0];

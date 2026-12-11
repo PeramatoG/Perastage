@@ -17,6 +17,7 @@
  */
 #include "LayoutCollection.h"
 #include "LayoutElementStack.h"
+#include "LayoutScaleComposition.h"
 #include <limits>
 #include <unordered_set>
 
@@ -116,6 +117,7 @@ bool LayoutCollection::UpdateLayout2DView(const std::string &name,
       for (auto &entry : layout.view2dViews) {
         if (entry.id == updatedView.id && updatedView.id > 0) {
           updatedView.zIndex = entry.zIndex;
+          PreserveLegacyScaleBarLengths(layout, entry.id, entry, updatedView);
           entry = updatedView;
           replaced = true;
           break;

@@ -708,6 +708,7 @@ bool Viewer2DPanel::FitViewToScene() {
   m_offsetX = fit.offsetXPixels;
   m_offsetY = fit.offsetYPixels;
   m_zoom = std::max(0.1f, fit.zoom);
+  if (m_zoomChangedCallback) m_zoomChangedCallback();
   m_fastHoverHasPos = false;
   m_placementViewRevision.Invalidate();
   if (m_persistViewState)

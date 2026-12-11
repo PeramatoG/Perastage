@@ -330,9 +330,32 @@ int main() {
   auto variable = withScale.view2dViews.front();
   variable.scaleMode = ViewportScaleMode::Free;
   assert(manager.UpdateLayout2DView(page.name, variable));
-  assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::Resolved);
+  const auto freeMapping = ResolveScaleAnnotation(current(), current().scaleAnnotations.front());
+  assert(freeMapping.status == ScaleStatus::Resolved && annotation.paperLengthPt);
+  assert(freeMapping.length == *annotation.paperLengthPt);
+  const auto zoomed = [&] {
+    auto view = variable;
+    view.camera.zoom *= 2;
+    return view;
+  }();
+  assert(manager.UpdateLayout2DView(page.name, zoomed));
+  assert(current().scaleAnnotations.front() == annotation);
+  const auto zoomedMapping = ResolveScaleAnnotation(current(), current().scaleAnnotations.front());
+  assert(zoomedMapping.denominator == freeMapping.denominator / 2);
+  assert(zoomedMapping.length == freeMapping.length);
+  assert(zoomedMapping.RepresentedMeters() == freeMapping.RepresentedMeters() / 2);
+  cfg.Undo();
+  assert(ResolveScaleAnnotation(current(), current().scaleAnnotations.front()).denominator == freeMapping.denominator);
   cfg.Undo();
   assert(ToJson(current()) == ToJson(withScale));
+  auto legacy = withScale;
+  legacy.scaleAnnotations.front().paperLengthPt.reset();
+  LayoutCollection legacyCollection;
+  legacyCollection.ReplaceAll({legacy});
+  assert(legacyCollection.UpdateLayout2DView(page.name, zoomed));
+  const auto &converted = legacyCollection.Items().front().scaleAnnotations.front();
+  assert(converted.paperLengthPt == annotation.paperLengthPt);
+  assert(ResolveScaleAnnotation(legacyCollection.Items().front(), converted).length == freeMapping.length);
   const auto packaged = current();
 
   assert(manager.ExportLayoutTemplate(page.name,(dir/"mixed.pslayout").string(),&error));

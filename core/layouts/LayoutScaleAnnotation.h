@@ -5,6 +5,7 @@
 #include "LayoutElementRef.h"
 #include "units/units.h"
 
+#include <optional>
 #include <string>
 
 namespace layouts {
@@ -21,6 +22,7 @@ struct LayoutScaleAnnotation {
   ScalePresentation presentation = ScalePresentation::Bar;
   ScaleUnits units = ScaleUnits::Project;
   double distanceMeters = 5;
+  std::optional<double> paperLengthPt;
   int subdivisions = 5;
   std::string font;
   double fontSize = 9;

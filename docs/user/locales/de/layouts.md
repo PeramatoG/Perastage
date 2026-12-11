@@ -132,8 +132,7 @@ und Bildschirmskalierung lassen ihn unverändert. Die Angabe zeigt bei üblichen
 Maßstäben bis zu zwei Dezimalstellen. Die Leiste verwendet den ungerundeten Wert.
 
 In den Eigenschaften ändern Sie die zugeordnete Ansicht, Strecke, Unterteilung,
-Schrift, Farben, Hintergrund oder Höhe. Die Breite folgt der Strecke und dem
-Maßstab. Verschieben oder richten Sie die Annotation über **Transformation**
+Schrift, Farben, Hintergrund oder Höhe. Ändert sich der Maßstab, behält die Leiste ihre Breite auf dem Papier und aktualisiert die Teilstriche. Die dargestellte Strecke passt die Papierbreite an. Verschieben oder richten Sie die Annotation über **Transformation**
 und **Ausrichtung** aus. Projekteinheiten, Meter oder Fuß ändern die Anzeige
 der Werte und erhalten die dargestellte Strecke.
 

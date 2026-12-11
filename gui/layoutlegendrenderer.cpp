@@ -510,14 +510,18 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
         gc->FillPath(path, wxODDEVEN_RULE);
       }
       gc->SetBrush(*wxTRANSPARENT_BRUSH);
-      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(1 / placement.scale).Cap(wxCAP_BUTT).Join(wxJOIN_MITER)));
-      for (const auto &line : svg.strokes) {
-        if (line.points.size() < 2) continue;
+      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK)
+          .Width(viewer2d::kLegendSvgContourWidthPt / placement.scale)
+          .Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
+      viewer2d::VisitLegendSvgContours(svg, [&](const auto &points, bool closed) {
+        if (points.size() < 2) return;
         auto path = gc->CreatePath();
-        path.MoveToPoint(line.points[0].x, line.points[0].y);
-        for (std::size_t i = 1; i < line.points.size(); ++i) path.AddLineToPoint(line.points[i].x, line.points[i].y);
+        path.MoveToPoint(points.front().x, points.front().y);
+        for (std::size_t i = 1; i < points.size(); ++i)
+          path.AddLineToPoint(points[i].x, points[i].y);
+        if (closed) path.CloseSubpath();
         gc->StrokePath(path);
-      }
+      });
     } else if (resolved.commands) {
       viewer2d::Viewer2DRenderMapping mapping;
       mapping.minX = bounds.x;

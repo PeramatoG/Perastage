@@ -132,8 +132,7 @@ mantienen. La etiqueta muestra hasta dos decimales en las escalas habituales.
 La barra se calcula sin redondear.
 
 En Propiedades puedes cambiar la vista asociada, la distancia, las divisiones,
-la fuente, los colores, el fondo y la altura de la barra. Su ancho depende
-de la distancia y la escala. Puedes moverla con **Transformar** o alinearla
+la fuente, los colores, el fondo y la altura de la barra. Al cambiar la escala de la vista, la barra conserva su ancho en papel y actualiza las graduaciones. Cambia la **distancia representada** para ajustar el ancho a la escala actual. Puedes moverla con **Transformar** o alinearla
 con la barra de **Alineación**. Las unidades del proyecto, los metros y los pies
 cambian la presentación de los valores y conservan la distancia representada.
 

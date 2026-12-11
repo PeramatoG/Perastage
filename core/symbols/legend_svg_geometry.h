@@ -106,6 +106,20 @@ inline bool AppendPart(PerastageSvgSymbolData &target, PerastageSvgSymbolData pa
   const double area = bases[horizontal][horizontal] * bases[vertical][vertical] -
                       bases[horizontal][vertical] * bases[vertical][horizontal];
   if (!std::isfinite(area) || std::abs(area) <= tolerance) return false;
+  // Keep the contour of every model in a composite, including parts that
+  // encode the outline directly on a filled polygon.
+  if (part.strokes.empty()) {
+    auto addContour = [&](const auto &points) {
+      if (points.size() < 3) return;
+      auto &stroke = part.strokes.emplace_back();
+      stroke.points = points;
+      stroke.points.push_back(points.front());
+    };
+    for (const auto &fill : part.fills) {
+      addContour(fill.points);
+      for (const auto &hole : fill.holes) addContour(hole);
+    }
+  }
   for (auto &fill : part.fills) {
     if (!transform(fill.points)) return false;
     for (auto &hole : fill.holes) if (!transform(hole)) return false;

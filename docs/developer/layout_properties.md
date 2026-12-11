@@ -71,8 +71,11 @@ preview, PDF, PSTG reopen, and a portable Layout template round trip.
 ## Scale annotations
 
 `LayoutScaleAnnotation` is a native page element with a typed viewport
-reference. Position, represented world distance and typography are stored
-separately. The element participates in document stacking, movement, deletion
+reference. Position, paper length and typography are stored separately.
+The shared scale resolver supplies the ratio, paper length and represented
+world distance to Layout, Properties and PDF. Older bars derive the initial
+paper length from their existing distance before the first source-scale edit.
+An explicit edit of represented distance sets a new paper length. The element participates in document stacking, movement, deletion
 and revision-checked properties. Dimensions are derived. View ID allocation
 reserves missing references so a new viewport cannot claim an existing annotation.
 
@@ -82,7 +85,7 @@ frame with the same uniform scale used by the command renderer. The underlying
 scale is points per metre. The denominator is 1000 mm converted to points,
 divided by points per metre. Panning changes the origin. Screen DPI, raster
 resolution and page display zoom are presentation parameters. A missing
-source leaves the stable annotation and its distance intact.
+source leaves the stable annotation and its paper length intact.
 
 The annotation painter and PDF renderer consume the same shaped text and
 ink bounds. Scale text is shaped left-aligned and tick centering is applied

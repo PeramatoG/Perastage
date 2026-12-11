@@ -65,7 +65,7 @@ void CheckLegendAssembly() {
       "models/svg_front/housing.svg", "models/svg_front/lens.svg"});
   const auto symbol = symbol_cache::LoadUsableFixtureSymbol(complete, SymbolViewKind::Front,
       nullptr, FixtureSymbolResolutionPurpose::LayoutLegend);
-  assert(symbol && symbol->fills.size() == 3 && symbol->viewBoxWidth > 50);
+  assert(symbol && symbol->fills.size() == 3 && symbol->strokes.size() == 3 && symbol->viewBoxWidth > 50);
   assert(symbol->fills[0].points[0].x == -2);
   assert(std::abs(symbol->fills[1].points[0].y - 50) < 0.001);
   assert(std::abs(symbol->fills[2].points[0].x - 40) < 0.001);

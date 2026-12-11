@@ -7,6 +7,22 @@
 
 namespace viewer2d {
 
+inline constexpr double kLegendSvgContourWidthPt = 1.0;
+
+// SVG polygons can supply the silhouette even when they have no separate
+// polyline. Authored linework takes precedence when present.
+template <class Draw>
+void VisitLegendSvgContours(const PerastageSvgSymbolData &svg, Draw draw) {
+  if (!svg.strokes.empty()) {
+    for (const auto &line : svg.strokes) draw(line.points, false);
+    return;
+  }
+  for (const auto &polygon : svg.fills) {
+    draw(polygon.points, true);
+    for (const auto &hole : polygon.holes) draw(hole, true);
+  }
+}
+
 struct ResolvedLegendSymbol {
   const PerastageSvgSymbolData *svg = nullptr;
   const SymbolDefinition *commands = nullptr;
