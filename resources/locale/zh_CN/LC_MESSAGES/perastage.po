@@ -8834,3 +8834,7 @@ msgstr "分段数"
 #: gui/layout_scale_properties.h:16
 msgid "Source viewport reference is ambiguous"
 msgstr "源视口引用存在歧义"
+
+#: gui/mainwindow_update.cpp
+msgid "Checking for updates..."
+msgstr "正在检查更新..."

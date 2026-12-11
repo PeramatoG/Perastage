@@ -220,7 +220,7 @@ void MvrXchangeDialog::BuildLayout() {
   availableFilesList_->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &MvrXchangeDialog::OnAvailableFileActivated, this);
   Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Close(); }, wxID_CLOSE);
   startButton_->SetFocus();
-  wxTheApp->CallAfter([this] {
+  CallAfter([this] {
     if (shuttingDown_ || IsBeingDeleted() || !stationNameCtrl_) return;
     stationNameCtrl_->SetInsertionPoint(0);
     stationNameCtrl_->ShowPosition(0);

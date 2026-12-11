@@ -1,4 +1,6 @@
 #include "viewer2dpdfexporter.h"
+#include "pdf/pdf_fixture_symbol_source.h"
+#include "background_tasks.h"
 #include "support/pdf_unicode_test_utils.h"
 #include "support/layout_licensed_fonts_pdf.h"
 #include "support/layout_system_fonts_pdf.h"
@@ -16,11 +18,13 @@ std::string ExportPage(const std::vector<LayoutViewExportData> &views,
     const std::vector<LayoutLegendExportData> &legends,
     const std::vector<LayoutEventTableExportData> &tables,
     const std::vector<LayoutTextExportData> &texts,
-    const std::vector<LayoutImageExportData> &images, Viewer2DExportResult &result) {
+    const std::vector<LayoutImageExportData> &images, Viewer2DExportResult &result,
+    std::shared_ptr<const PdfLegendSvgSnapshot> symbols = {}) {
   const auto path = std::filesystem::temp_directory_path() /
       ("legend-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".pdf");
   Viewer2DPrintOptions options;
   options.compressStreams = false;
+  options.legendSvgSnapshot = std::move(symbols);
   result = ExportLayoutToPdf(views, legends, tables, texts, images, options, path);
   assert(result.success);
   std::ifstream file(path, std::ios::binary);
@@ -54,6 +58,38 @@ std::vector<std::string> DrawingGroups(const std::string &pdf) {
     if (depth == 0) { groups.push_back(group); group.clear(); }
   }
   return groups;
+}
+void CheckOwnedLegendSnapshot(LayoutLegendExportData legend) {
+  auto &item = legend.items.front();
+  auto symbols = std::make_shared<PdfLegendSvgSnapshot>();
+  auto svg = viewer2d::pdf::LoadLegendSvg(item.symbolKey, {}, SymbolViewKind::Bottom);
+  assert(svg);
+  item.symbolKey = "unavailable-after-project-switch.gdtf";
+  symbols->emplace(PdfLegendSvgKey{item.symbolKey, {}, SymbolViewKind::Bottom},
+                   std::move(svg));
+
+  std::promise<void> continueExport;
+  auto ready = continueExport.get_future();
+  perastage::BackgroundTasks tasks;
+  std::optional<Viewer2DExportResult> outcome;
+  const bool started = tasks.Start(
+      [page = legend, snapshot = std::move(symbols), ready = std::move(ready)](
+          perastage::BackgroundStopToken) mutable {
+        ready.get();
+        Viewer2DExportResult result;
+        const auto pdf = ExportPage({}, {page}, {}, {}, {}, result, std::move(snapshot));
+        assert(Count(pdf_test::PageStream(pdf, true), "h\nf\n") == 1);
+        return result;
+      },
+      [&](std::future<Viewer2DExportResult> &exported) { outcome = exported.get(); });
+  assert(started);
+  legend.items.clear();
+  continueExport.set_value();
+  while (!outcome) {
+    if (auto complete = tasks.TakeReady()) complete();
+    else std::this_thread::yield();
+  }
+  assert(outcome->success && outcome->perastageSymbolInstances == 1);
 }
 void MixedPage(LayoutLegendExportData legend) {
   legend.items[0].displayName = "ALabel"; legend.zIndex = 1;
@@ -126,6 +162,7 @@ int main(int argc, char **argv) {
   assert(document.find("/FontFile2") != std::string::npos);
   assert(document.find("/F3 ") != std::string::npos && document.find("/F4 ") != std::string::npos);
   assert(document.find("/BaseFont /NotoSans") != std::string::npos);
+  CheckOwnedLegendSnapshot(legend);
   const auto baseline = Export(legend);
   assert(pdf_test::Text(baseline).find("Count") != std::string::npos);
   assert(pdf_test::Text(baseline).find("Profile fixture") != std::string::npos);

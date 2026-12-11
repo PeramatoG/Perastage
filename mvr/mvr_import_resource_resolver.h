@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-struct MvrScene;
+class MvrScene;
 
 namespace mvr {
 

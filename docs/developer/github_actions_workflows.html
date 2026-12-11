@@ -209,6 +209,11 @@ requests, hits, misses, writes, errors, compatibility identity, and build-step
 duration against a trusted <code>main</code> run. Establish performance from current
 GitHub Actions measurements rather than a stored point-in-time snapshot. CTest
 results are never cached; compare build duration separately from test duration.</p>
+<h2 id="runtime-sanitizer-diagnostics">Runtime sanitizer diagnostics</h2>
+<p><code>Runtime Sanitizers</code> runs on demand on Linux with Clang. It builds and runs
+the targeted worker-lifecycle and PDF tests with ASan and UBSan. Any sanitizer
+finding fails the workflow. See <a href="build.html#runtime-diagnostics">Runtime diagnostics</a>
+for the commands and the native shutdown checklist.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

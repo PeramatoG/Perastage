@@ -1,5 +1,8 @@
 # Perastage 1.8.0
 
+- Perastage can close safely during update checks and PDF generation. PDF exports
+  finish writing before replacing an existing file.
+
 - Aim fixtures automatically at assigned Focus Points. Choose compatible fixture types in Preferences and show focus lines in the scene viewports. Original fixture placement and GDTF resources are preserved in saved and exported projects.
 - Add scale labels and graduated bars for fixed and free orthographic Layout
   views. Both use the effective drawing scale, complete text and vector PDF

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -19,8 +20,16 @@ namespace {
 size_t WriteToString(void *contents, size_t size, size_t nmemb, void *userp) {
   const size_t totalBytes = size * nmemb;
   auto *out = static_cast<std::string *>(userp);
-  out->append(static_cast<const char *>(contents), totalBytes);
-  return totalBytes;
+  try {
+    out->append(static_cast<const char *>(contents), totalBytes);
+    return totalBytes;
+  } catch (...) {
+    return 0;
+  }
+}
+
+int CheckCancellation(void *data, curl_off_t, curl_off_t, curl_off_t, curl_off_t) {
+  return static_cast<const perastage::BackgroundStopToken *>(data)->StopRequested() ? 1 : 0;
 }
 
 // Removes a leading 'v' prefix and surrounding whitespace from a version string.
@@ -64,7 +73,7 @@ AppUpdateService::AppUpdateService()
       releasesPageUrl("https://github.com/PeramatoG/Perastage/releases") {}
 
 // Runs the update check flow and classifies availability versus failures.
-CheckResult AppUpdateService::CheckForUpdates() const {
+CheckResult AppUpdateService::CheckForUpdates(perastage::BackgroundStopToken stop) const {
   CheckResult result;
   result.currentVersion = ReadCurrentVersion();
   result.changelogUrl = releasesPageUrl;
@@ -73,7 +82,7 @@ CheckResult AppUpdateService::CheckForUpdates() const {
   std::string releaseUrl;
   std::string changelogUrl;
   std::string error;
-  if (!QueryLatestStableRelease(latestVersion, releaseUrl, changelogUrl, error)) {
+  if (!QueryLatestStableRelease(latestVersion, releaseUrl, changelogUrl, error, stop)) {
     result.status = CheckStatus::CheckFailed;
     result.errorMessage = error.empty() ? "Unable to retrieve release information." : error;
     result.releaseUrl = releasesPageUrl;
@@ -98,8 +107,10 @@ std::string AppUpdateService::ReadCurrentVersion() const {
 bool AppUpdateService::QueryLatestStableRelease(std::string &versionOut,
                                                 std::string &releaseUrlOut,
                                                 std::string &changelogUrlOut,
-                                                std::string &errorOut) const {
-  CURL *curl = curl_easy_init();
+                                                std::string &errorOut, perastage::BackgroundStopToken stop) const {
+  if (stop.StopRequested()) return false;
+  std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> handle(curl_easy_init(), curl_easy_cleanup);
+  CURL *curl = handle.get();
   if (!curl) {
     errorOut = "Unable to initialize network layer.";
     return false;
@@ -108,20 +119,28 @@ bool AppUpdateService::QueryLatestStableRelease(std::string &versionOut,
   std::string responseBody;
   struct curl_slist *headers = nullptr;
   headers = curl_slist_append(headers, "Accept: application/vnd.github+json");
+  std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> headerOwner(headers, curl_slist_free_all);
+  if (!headers) throw std::bad_alloc();
   headers = curl_slist_append(headers, "User-Agent: Perastage-UpdateChecker");
+  if (!headers) throw std::bad_alloc();
+  headerOwner.release();
+  headerOwner.reset(headers);
 
   curl_easy_setopt(curl, CURLOPT_URL, releasesApiUrl.c_str());
   curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
   curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteToString);
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &responseBody);
+  curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+  curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 5L);
   curl_easy_setopt(curl, CURLOPT_TIMEOUT, 12L);
+  curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+  curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, CheckCancellation);
+  curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &stop);
 
   const CURLcode code = curl_easy_perform(curl);
   long httpStatus = 0;
   curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpStatus);
-  curl_slist_free_all(headers);
-  curl_easy_cleanup(curl);
 
   if (code != CURLE_OK) {
     errorOut = "Network request failed. Please check your connection and try again.";

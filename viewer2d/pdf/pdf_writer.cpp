@@ -1,5 +1,8 @@
 #include "pdf_writer.h"
+#include "project_archive_publication.h"
 
+#include <atomic>
+#include <chrono>
 #include <fstream>
 #include <iomanip>
 #include <limits>
@@ -35,20 +38,58 @@ bool CheckWrite(std::ofstream &file, const std::string &stage,
   return false;
 }
 
+// Each job owns a staging directory on the destination filesystem.
+struct PdfStaging {
+  std::filesystem::path directory;
+  ~PdfStaging() {
+    if (directory.empty()) return;
+    std::error_code ignored;
+    std::filesystem::remove_all(directory, ignored);
+  }
+  bool Create(const std::filesystem::path &parent, std::string &error) {
+    static std::atomic<unsigned long long> sequence{0};
+    const auto time = std::chrono::steady_clock::now().time_since_epoch().count();
+    for (int attempt = 0; attempt < 8; ++attempt) {
+      auto candidate = parent / (".perastage-pdf-" + std::to_string(time) + "-" +
+                                  std::to_string(sequence.fetch_add(1)));
+      std::error_code ec;
+      if (std::filesystem::create_directory(candidate, ec)) {
+        directory = std::move(candidate);
+        return true;
+      }
+      if (ec) {
+        error = ec.message();
+        return false;
+      }
+    }
+    error = "Unable to reserve PDF staging space.";
+    return false;
+  }
+};
+
 } // namespace
 
 // Serializes PDF objects with checked classic xref offsets and finalization.
-bool WritePdfDocument(const std::filesystem::path &outputPath,
+bool layout_pdf_internal::WritePdfDocument(const std::filesystem::path &outputPath,
                       const std::vector<PdfObject> &objects,
-                      size_t catalogObjectIndex, std::string &error) {
+                      size_t catalogObjectIndex, std::string &error, perastage::BackgroundStopToken stop) {
   error.clear();
+  const auto canceled = [&] {
+    if (!stop.StopRequested()) return false;
+    error = "PDF export canceled.";
+    return true;
+  };
+  if (canceled()) return false;
   if (catalogObjectIndex == 0 || catalogObjectIndex > objects.size()) {
     error = "The PDF catalog object index is outside the object table.";
     return false;
   }
 
   try {
-    std::ofstream file(outputPath, std::ios::binary | std::ios::trunc);
+    PdfStaging staging;
+    if (!staging.Create(outputPath.parent_path(), error)) return false;
+    const auto temporary = staging.directory / "document.pdf";
+    std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
     if (!file.is_open()) {
       error = "Unable to open the destination file for writing.";
       return false;
@@ -62,6 +103,7 @@ bool WritePdfDocument(const std::filesystem::path &outputPath,
     std::vector<std::streamoff> offsets;
     offsets.reserve(objects.size());
     for (size_t i = 0; i < objects.size(); ++i) {
+      if (canceled()) return false;
       std::streamoff offset = 0;
       if (!ReadOffset(file, offset, "object " + std::to_string(i + 1), error))
         return false;
@@ -102,6 +144,9 @@ bool WritePdfDocument(const std::filesystem::path &outputPath,
       error = "Unable to finalize the completed PDF document.";
       return false;
     }
+    if (canceled()) return false;
+    if (!project_archive::Publish(temporary, outputPath, error)) return false;
+    error.clear();
     return true;
   } catch (const std::exception &exception) {
     error = std::string("Failed to generate PDF content: ") + exception.what();

@@ -355,6 +355,46 @@ workflow orchestration are owned by the
 <a href="github_actions_workflows.html">GitHub Actions workflow architecture</a>. This build
 guide intentionally covers developer-local setup, configure, build, and test
 workflows only.</p>
+<h2 id="runtime-diagnostics">Runtime diagnostics</h2>
+<p>Add <code>-DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON</code> to an existing configure command
+to enable <code>/W4</code> on MSVC or <code>-Wall -Wextra</code> on GCC and Clang. CMake applies
+these options to Perastage compilation targets. Both options default
+to off.</p>
+<p>On Linux, use a fresh Clang build directory and add
+<code>-DPERASTAGE_ENABLE_SANITIZERS=ON</code> to a Debug or RelWithDebInfo configuration.
+Keep the normal dependency/toolchain arguments. Perastage builds its libraries
+and tests with AddressSanitizer and UndefinedBehaviorSanitizer, debug line
+tables and frame pointers. UBSan failures terminate the test. Install
+<code>llvm-symbolizer</code> and set <code>ASAN_SYMBOLIZER_PATH</code> to its path for stack traces.</p>
+<pre><code class="language-sh">CC=clang CXX=clang++ cmake -S . -B build/runtime-sanitizers -G Ninja \
+  -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+  -DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON -DPERASTAGE_ENABLE_SANITIZERS=ON
+cmake --build build/runtime-sanitizers --target background_tasks_test \
+  inspector_async_worker_test pdf_writer_test layout_legend_pdf_test \
+  layout_page_mapping_pdf_test
+ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+  ctest --test-dir build/runtime-sanitizers --output-on-failure --no-tests=error \
+  -R &#39;^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf)$&#39;
+</code></pre>
+<p>The manually dispatched <strong>Runtime Sanitizers</strong> GitHub Actions workflow uses
+the pinned Linux dependencies and runs the same tests. Normal CI and installers
+use the usual build settings.</p>
+<h3 id="verify-update-and-pdf-shutdown-in-the-gui">Verify update and PDF shutdown in the GUI</h3>
+<ol>
+<li>Start Perastage with the startup update reminder enabled, then close while
+it checks for updates. Repeat using <strong>Check for Updates</strong> and a slow or
+disconnected network. Confirm the application exits without a dialog
+appearing after close.</li>
+<li>Repeat a manual check with unsaved edits. Cancel the application close in
+the save prompt. Confirm that the project remains editable and the check
+can show its result.</li>
+<li>Start a large 2D PDF export and a Layout PDF containing viewports, a legend,
+text and images. For each, switch to another project or edit the original
+layout while generation is running. Confirm the resulting PDF still shows
+the captured project. Repeat with the destination set to an existing PDF,
+then close Perastage during generation. The destination should contain
+either the previous complete PDF or the new complete PDF.</li>
+</ol>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

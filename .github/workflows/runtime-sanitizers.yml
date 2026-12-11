@@ -1,0 +1,78 @@
+name: Runtime Sanitizers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-clang:
+    runs-on: ubuntu-latest
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      VCPKG_INSTALLED: ${{ github.workspace }}/.vcpkg-cache/installed
+      VCPKG_DOWNLOADS: ${{ github.workspace }}/.vcpkg-cache/downloads
+      VCPKG_PACKAGES: ${{ github.workspace }}/.vcpkg-cache/packages
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-cache/binary,readwrite
+      ASAN_OPTIONS: detect_leaks=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Linux and Clang dependencies
+        run: |
+          .github/scripts/install_vcpkg_build_prerequisites.sh linux
+          sudo apt-get install -y clang llvm libclang-rt-dev
+          echo "ASAN_SYMBOLIZER_PATH=$(command -v llvm-symbolizer)" >> "$GITHUB_ENV"
+      - name: Read pinned vcpkg baseline
+        id: baseline
+        run: echo "revision=$(python3 .github/scripts/get_vcpkg_baseline.py vcpkg.json)" >> "$GITHUB_OUTPUT"
+      - name: Restore Linux vcpkg packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            .vcpkg-cache/installed
+            .vcpkg-cache/binary
+            .vcpkg-cache/downloads
+          key: runtime-vcpkg-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.baseline.outputs.revision }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+      - name: Install pinned dependencies
+        env:
+          BASELINE: ${{ steps.baseline.outputs.revision }}
+        run: |
+          mkdir -p "$VCPKG_INSTALLED" "$VCPKG_DOWNLOADS" "$VCPKG_PACKAGES" .vcpkg-cache/binary
+          git clone https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" checkout --detach "$BASELINE"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          python3 .github/scripts/vcpkg_install_retry.py --vcpkg "$VCPKG_ROOT/vcpkg" \
+            --triplet x64-linux --manifest-root "$GITHUB_WORKSPACE" \
+            --install-root "$VCPKG_INSTALLED" --packages-root "$VCPKG_PACKAGES" \
+            --downloads-root "$VCPKG_DOWNLOADS" --attempts 4 \
+            --initial-delay-seconds 30 --max-delay-seconds 120 \
+            --log "$RUNNER_TEMP/runtime-vcpkg.log"
+      - name: Configure Clang Debug with ASan and UBSan
+        run: |
+          CC=clang CXX=clang++ cmake -S . -B build/runtime-sanitizers -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-linux -DVCPKG_INSTALLED_DIR="$VCPKG_INSTALLED" \
+            -DVCPKG_MANIFEST_INSTALL=OFF \
+            -DPERASTAGE_ENABLE_COMPILER_CACHE=OFF \
+            -DPERASTAGE_ENABLE_SANITIZERS=ON \
+            -DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON
+      - name: Build targeted regression tests
+        run: |
+          cmake --build build/runtime-sanitizers --parallel 2 --target \
+            background_tasks_test inspector_async_worker_test pdf_writer_test \
+            layout_legend_pdf_test layout_page_mapping_pdf_test
+      - name: Run targeted regression tests
+        run: |
+          ctest --test-dir build/runtime-sanitizers --output-on-failure --no-tests=error \
+            -R '^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf)$'
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: runtime-sanitizer-logs
+          path: |
+            ${{ runner.temp }}/runtime-vcpkg.log
+            build/runtime-sanitizers/Testing/Temporary/LastTest.log

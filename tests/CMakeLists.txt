@@ -1185,6 +1185,7 @@ target_include_directories(layout_pdf_symbol_usage_test PRIVATE
                            ../viewer2d ../viewer2d/pdf)
 add_test(NAME LayoutPdfSymbolUsage COMMAND layout_pdf_symbol_usage_test)
 
+find_package(Threads REQUIRED)
 add_executable(layout_legend_pdf_test
     layout_legend_pdf_test.cpp layout_legend_pdf_resources_stub.cpp
     ../viewer2d/fixture_label_glyphs.cpp
@@ -1205,12 +1206,13 @@ target_include_directories(layout_legend_pdf_test PRIVATE
 target_compile_definitions(layout_legend_pdf_test PRIVATE
     PERASTAGE_TEST_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources"
     PERASTAGE_SYSTEM_FONT_FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures/system_fonts")
-target_link_libraries(layout_legend_pdf_test PRIVATE
+target_link_libraries(layout_legend_pdf_test PRIVATE Threads::Threads perastage_project_archive_publication
     perastage_typography perastage_legend_composition ${wxWidgets_LIBRARIES})
 if(TARGET ZLIB::ZLIB)
     target_link_libraries(layout_legend_pdf_test PRIVATE ZLIB::ZLIB)
 endif()
 add_test(NAME LayoutLegendPdf COMMAND layout_legend_pdf_test)
+set_tests_properties(LayoutLegendPdf PROPERTIES TIMEOUT 60)
 
 add_executable(legend_composition_test legend_composition_test.cpp
     ../viewer2d/legend_composition_adapter.cpp ../core/utf8_utils.cpp)
@@ -1326,7 +1328,7 @@ add_executable(pdf_writer_test
                ../viewer2d/pdf/pdf_objects.cpp
                ../viewer2d/pdf/pdf_writer.cpp)
 target_include_directories(pdf_writer_test PRIVATE .)
-target_link_libraries(pdf_writer_test PRIVATE perastage_typography)
+target_link_libraries(pdf_writer_test PRIVATE perastage_project_archive_publication perastage_typography)
 if(TARGET ZLIB::ZLIB)
     target_link_libraries(pdf_writer_test PRIVATE ZLIB::ZLIB)
 endif()
@@ -4011,7 +4013,7 @@ target_include_directories(project_fixture_symbol_runtime_test PRIVATE ../viewer
 target_link_libraries(project_fixture_symbol_runtime_test PRIVATE
                      perastage_test_project_symbol_runtime)
 add_test(NAME ProjectFixtureSymbolRuntime COMMAND project_fixture_symbol_runtime_test)
-find_package(Threads REQUIRED)
+
 add_executable(project_fixture_symbol_read_context_test
                project_fixture_symbol_read_context_test.cpp)
 target_link_libraries(project_fixture_symbol_read_context_test PRIVATE
@@ -5031,7 +5033,7 @@ target_include_directories(layout_page_mapping_pdf_test PRIVATE
     ../models ../gui ../viewer_common ../viewer3d ../third_party)
 target_compile_definitions(layout_page_mapping_pdf_test PRIVATE
     PERASTAGE_TEST_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources")
-target_link_libraries(layout_page_mapping_pdf_test PRIVATE
+target_link_libraries(layout_page_mapping_pdf_test PRIVATE perastage_project_archive_publication
     perastage_typography perastage_legend_composition ${wxWidgets_LIBRARIES})
 if(TARGET ZLIB::ZLIB)
     target_link_libraries(layout_page_mapping_pdf_test PRIVATE ZLIB::ZLIB)
@@ -5264,3 +5266,10 @@ set_tests_properties(LayoutScaleAnnotation PROPERTIES LABELS "layout;unit")
 add_bash_policy_test(LayoutScaleCompositionBoundary
     ${CMAKE_CURRENT_SOURCE_DIR}/check_layout_scale_composition_boundary.sh
     LABELS "architecture;layout;pdf")
+
+add_executable(background_tasks_test background_tasks_test.cpp)
+target_include_directories(background_tasks_test PRIVATE ../core)
+target_compile_features(background_tasks_test PRIVATE cxx_std_20)
+target_link_libraries(background_tasks_test PRIVATE Threads::Threads)
+add_test(NAME BackgroundTasksLifecycle COMMAND background_tasks_test)
+set_tests_properties(BackgroundTasksLifecycle PROPERTIES TIMEOUT 20)

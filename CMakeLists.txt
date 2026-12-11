@@ -228,6 +228,7 @@ if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
 
+include(cmake/PerastageDiagnostics.cmake)
 include(cmake/PerastageVcpkgNotices.cmake)
 include(cmake/PerastageInstall.cmake)
 include(cmake/PerastageRuntimeStaging.cmake)
