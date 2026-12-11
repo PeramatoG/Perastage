@@ -311,7 +311,11 @@ GdtfModeChannelDocument ReadGdtfModeChannelDocument(const std::string &descripti
     return result;
   }
   const auto *root = xml.FirstChildElement("GDTF");
-  const auto *fixtureType = root ? root->FirstChildElement("FixtureType") : nullptr;
+  return ReadGdtfModeChannelDocument(root ? root->FirstChildElement("FixtureType") : nullptr);
+}
+
+GdtfModeChannelDocument ReadGdtfModeChannelDocument(const tinyxml2::XMLElement *fixtureType) {
+  GdtfModeChannelDocument result;
   const auto *dmxModes = fixtureType ? fixtureType->FirstChildElement("DMXModes") : nullptr;
   const auto *geometries = fixtureType ? fixtureType->FirstChildElement("Geometries") : nullptr;
   if (!dmxModes) {

@@ -31,6 +31,8 @@
 #include "preferences/updates_preferences_page.h"
 #include "preferences/cache_preferences_page.h"
 #include "preferences/gdtf_preferences_page.h"
+#include "preferences/focus_points_preferences_page.h"
+#include "focus/focus_preferences.h"
 #include "preferences/mvr_preferences_page.h"
 #include "preferences/selection_movement_preferences_page.h"
 #include "preferences/viewer3d_preferences_page.h"
@@ -97,6 +99,7 @@ PreferencesDialog::PreferencesDialog(
   book->AddPage(nullptr, _("Viewer"));
   addPage(new Viewer3DPreferencesPage(book), _("3D Viewer"));
   addPage(new SelectionMovementPreferencesPage(book), _("Selection & Movement"));
+  addPage(new FocusPointsPreferencesPage(book), _("Focus Points"));
 
   book->AddPage(nullptr, _("Formats"));
   addPage(new GdtfPreferencesPage(book), _("GDTF"));
@@ -157,6 +160,12 @@ bool PreferencesDialog::ApplyPreferences() {
                  wxOK | wxICON_ERROR, this);
     return false;
   }
+  namespace focus = perastage::focus;
+  const auto focusGeometry = [&] {
+    return focus::Policy{focus::ParseMode(preferences.GetValue(focus::kMode).value_or("")),
+                         preferences.GetValue(focus::kWholeModel) == "1"};
+  };
+  const auto previousFocus = focusGeometry();
   ObservedPreferences observed(preferences);
   const bool saved = commitPreferences([&] {
     for (auto *page : pages)
@@ -175,6 +184,7 @@ bool PreferencesDialog::ApplyPreferences() {
     return false;
   }
   tableOnlyApply = tableChanged && !observed.changed;
+  focusGeometryChanged = previousFocus != focusGeometry();
   if (tableChanged)
     gui::scene_tables::RefreshTablePresentationControls(GetParent(), preferences);
   tablePage->LoadPreferences(preferences);
@@ -194,6 +204,7 @@ void PreferencesDialog::NotifyUnitsChanged() {
 void PreferencesDialog::NotifyPreferencesApplied() {
   wxCommandEvent event(EVT_UI_PREFERENCES_APPLIED);
   event.SetInt(tableOnlyApply ? 1 : 0);
+  event.SetExtraLong(focusGeometryChanged);
   wxPostEvent(GetParent(), event);
 }
 

@@ -169,6 +169,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_entity_table.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/video_device_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_properties_provider.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/scene_focus_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_properties_value_edits.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/document_font_choice.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/document_font_popup.cpp
@@ -238,6 +239,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/preferences/updates_preferences_page.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/preferences/cache_preferences_page.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/preferences/gdtf_preferences_page.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/preferences/focus_points_preferences_page.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/preferences/mvr_preferences_page.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/preferences/selection_movement_preferences_page.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/preferences/viewer3d_preferences_page.cpp

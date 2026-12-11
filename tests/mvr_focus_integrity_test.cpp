@@ -1,6 +1,7 @@
 #include "support/mvr_recovery_assertions.h"
 /* This file is part of Perastage. */
 #include "configmanager.h"
+#include "focus/focus_preferences.h"
 #include "inspection/xml_schema_validation.h"
 #include "layer_identity.h"
 #include "matrixutils.h"
@@ -351,11 +352,22 @@ int main(int argc, char **argv) {
   config.Reset();
   config.GetScene() = scene;
   assert(config.SaveProject((dir / "roundtrip.pstg").string()));
+  namespace focus = perastage::focus;
+  config.SetValue(focus::kMode, "all");
+  config.SetValue(focus::kWholeModel, "1");
+  config.SetValue(focus::kLines, "never");
+  assert(!config.IsDirty());
+  assert(config.SaveProject((dir / "roundtrip.pstg").string()));
+  std::string savedConfig;
+  assert(tests::zip::ReadEntry(dir / "roundtrip.pstg", "config.json", &savedConfig));
+  for (const auto *key : focus::kPersonalKeys)
+    assert(savedConfig.find(key) == std::string::npos);
   const auto originalExtraction = scene.basePath;
   scene.Clear();
   config.Reset();
   assert(!fs::exists(originalExtraction));
   assert(config.LoadProject((dir / "roundtrip.pstg").string()));
+  assert(config.GetValue(focus::kMode) == "all" && config.GetValue(focus::kLines) == "never");
   assert(exporter.ExportCanonicalSnapshotToFile(config.GetScene(), (dir / "reopened.mvr").string()));
   CheckExport(dir / "reopened.mvr");
   MvrScene reimported = Import(dir / "reopened.mvr");

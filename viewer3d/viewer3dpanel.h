@@ -79,6 +79,9 @@ public:
     bool showAxes = true;
     bool showGrid = true;
 
+    const perastage::focus::Pose *InspectFixturePose(const Fixture &fixture) const {
+      return m_controller.InspectFixturePose(fixture);
+    }
     void UpdateScene();
     void RefreshAfterFixtureResourceRebind();
     void PrepareForSceneReplacement();

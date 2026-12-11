@@ -1,3 +1,4 @@
+#include "fixture_focus_lines.h"
 #include "render_pipeline.h"
 
 #include "logger.h"
@@ -89,6 +90,7 @@ void RenderPipeline::RenderOpaque() {
 void RenderPipeline::RenderOverlays() {
   EnsureVisibleSetPrepared("RenderOverlays");
   m_controller.RenderOverlayFrame(m_context, *m_visibleSet);
+  if (m_context.showFocusLines) DrawFixtureFocusLines(m_controller, m_context, *m_visibleSet);
 }
 
 // Finalizes controller frame state and clears pipeline references.

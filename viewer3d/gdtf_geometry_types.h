@@ -17,10 +17,12 @@
  */
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "mesh.h"
+#include "focus/fixture_pose.h"
 #include "types.h"
 
 struct GdtfObject {
@@ -49,10 +51,14 @@ struct GdtfNode3D {
     std::string modelName;
     std::string modelFile;
     std::string geometryName;
+    std::string definitionName;
+    bool directionalBeam = false;
 };
 
 struct GdtfGeometryTree {
     std::vector<GdtfNode3D> nodes;
     std::vector<int> axisNodeIndices;
     std::vector<int> emitterNodeIndices;
+    std::shared_ptr<const perastage::focus::Rig> focusRig;
+    bool focusGeometryIncomplete = false;
 };

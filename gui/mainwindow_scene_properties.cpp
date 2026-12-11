@@ -13,6 +13,9 @@
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 #include "scene_properties_provider.h"
+#include "scene_focus_properties.h"
+#include "viewer2dpanel.h"
+#include "viewer3dpanel.h"
 #include "scene_properties_value_edits.h"
 #include "viewport_scene_editing.h"
 #include "video_device_dialog.h"
@@ -106,6 +109,15 @@ void MainWindow::CreateObjectProperties() {
     auto projection = object_properties::Inspect(config.GetScene(), selected,
         config.GetSceneAccessIndex(), gui::sceneproperties::CachedFootprints(config.GetScene()));
     auto sheet = gui::sceneproperties::Build(config.GetScene(), projection, config.GetSceneAccessFlags(), stamp.units);
+    if (selected.size() == 1 && selected.front().kind == scene_identity::ObjectKind::Fixture) {
+      const auto fixture = config.GetScene().fixtures.find(selected.front().uuid);
+      if (fixture != config.GetScene().fixtures.end() && !fixture->second.focus.empty()) {
+        const auto *pose = viewport2DPanel && viewport2DPanel->IsShownOnScreen()
+            ? viewport2DPanel->InspectFixturePose(fixture->second)
+            : viewportPanel ? viewportPanel->InspectFixturePose(fixture->second) : nullptr;
+        if (pose) gui::sceneproperties::AppendFocusPose(sheet, *pose, fixture->second.focus);
+      }
+    }
     const bool identityChanged = !state->stamp || state->stamp->epoch != stamp.epoch ||
                                  state->projection.selection != projection.selection;
     sheet.generation = state->sheet.generation + static_cast<std::size_t>(identityChanged);

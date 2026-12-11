@@ -1,3 +1,4 @@
+#include "fixture_pose_bounds.h"
 #include "layer_identity.h"
 #include "performance_metrics.h"
 #ifdef _WIN32
@@ -154,6 +155,7 @@ void BoundsCacheSystem::RebuildIfDirty(
       }
       if (bit != context.modelBounds.end()) {
         bb = TransformBounds(bit->second, fix);
+        viewer3d::culling::IncludePoseSweep(context.resourceSyncState, f, resourceKey, fix, bb);
         found = true;
       }
     }

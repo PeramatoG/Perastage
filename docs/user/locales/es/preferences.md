@@ -43,6 +43,27 @@ Elige qué tipos de objeto desplazan su grupo raíz durante las transformaciones
 
 **Show anchor references while moving or inserting elements** muestra anclajes compatibles de Magnet al mover o insertar. Estas guías no forman parte de la escena ni de la exportación. Cambiar las preferencias de movimiento no modifica la jerarquía ni marca el proyecto como editado.
 
+### Puntos de enfoque
+
+**Orientación automática** usa por defecto **Solo aparatos convencionales**.
+Este modo admite Pan o Tilt virtual y excluye aparatos con Pan o Tilt físico
+por DMX. **Todos los aparatos compatibles** también orienta la articulación
+física. **Desactivado** recupera la vista original y conserva las asignaciones.
+
+La rotación del modelo completo está desactivada por defecto. Requiere una
+dirección de haz fiable y puede girar los componentes de montaje. Respeta los
+límites físicos de movimiento.
+
+Las **Líneas de enfoque** se pueden ocultar, mostrar para la selección o
+mostrar para todos los enlaces visibles. El ámbar indica que el haz puede
+no alcanzar el objetivo. Las líneas son guías del visor. Los símbolos
+técnicos mantienen su orientación de montaje. En Propiedades del objeto,
+**Orientación de enfoque** muestra el estado y los ángulos calculados.
+
+MVR y PSTG conservan las matrices de montaje, los recursos GDTF y las
+referencias de enfoque originales. Otras aplicaciones pueden interpretar
+los puntos de enfoque de otro modo.
+
 ## Interfaz
 
 ### Tablas

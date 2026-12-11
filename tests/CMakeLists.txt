@@ -14,6 +14,11 @@ target_include_directories(scene_file_drop_plan_test PRIVATE ../gui)
 add_test(NAME SceneFileDropPlan COMMAND scene_file_drop_plan_test)
 set_tests_properties(SceneFileDropPlan PROPERTIES LABELS "standard-strict;unit;gui")
 
+add_executable(fixture_pose_test fixture_pose_test.cpp)
+target_link_libraries(fixture_pose_test PRIVATE perastage_fixture_pose)
+add_test(NAME FixtureFocusPose COMMAND fixture_pose_test)
+set_tests_properties(FixtureFocusPose PROPERTIES LABELS "standard-strict;unit;geometry;gdtf")
+
 add_executable(perastage_cli_runner_test perastage_cli_runner_test.cpp)
 target_link_libraries(perastage_cli_runner_test PRIVATE perastage_cli_support)
 target_include_directories(perastage_cli_runner_test PRIVATE ../third_party)
@@ -3111,6 +3116,7 @@ target_include_directories(gdtfloader_geometry_roots_test PRIVATE
                            . ../viewer3d ../models ../gui ../third_party)
 target_link_libraries(gdtfloader_geometry_roots_test PRIVATE
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2 perastage_test_gdtf_archive_reader)
+target_link_libraries(gdtfloader_geometry_roots_test PRIVATE perastage_fixture_pose)
 add_test(NAME GdtfLoaderGeometryRoots COMMAND gdtfloader_geometry_roots_test)
 set_library_env(GdtfLoaderGeometryRoots)
 
@@ -4573,6 +4579,7 @@ add_executable(preferences_dialog_test
                ../gui/preferences/rider_import_preferences_page.cpp
                ../gui/preferences/viewer3d_preferences_page.cpp
                ../gui/preferences/selection_movement_preferences_page.cpp
+               ../gui/preferences/focus_points_preferences_page.cpp
                ../gui/preferences/gdtf_preferences_page.cpp
                ../gui/preferences/mvr_preferences_page.cpp
                ../gui/preferences/viewer3d_rendering_preferences_panel.cpp
@@ -5244,3 +5251,7 @@ set_perastage_test_labels(SceneAccess LAYER standard-strict DOMAINS unit mvr)
 add_bash_policy_test(SceneAccessBoundary
     ${CMAKE_CURRENT_SOURCE_DIR}/check_scene_access_boundary.sh
     LABELS "standard-strict;architecture;project")
+
+add_bash_policy_test(FixtureFocusPoseBoundary
+    ${CMAKE_CURRENT_SOURCE_DIR}/check_fixture_pose_boundary.sh
+    LABELS "standard-strict;architecture;geometry;gdtf")

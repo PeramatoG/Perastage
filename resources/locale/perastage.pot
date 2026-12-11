@@ -7807,3 +7807,104 @@ msgstr ""
 #: gui/scene_file_drop.cpp:158 gui/scene_file_drop.cpp:170
 msgid "Drop files to import"
 msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:16
+msgid "Automatic focusing"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+#: gui/scene_focus_properties.cpp:14
+msgid "Disabled"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+msgid "Conventional fixtures only"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:18
+msgid "All compatible fixtures"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:21
+msgid "Rotate complete fixture model when suitable articulation is unavailable"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:22
+msgid "Mounting components may also rotate."
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:23
+msgid "Focus lines"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Never"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Selected fixtures and Focus Points"
+msgstr ""
+
+#: gui/preferences/focus_points_preferences_page.cpp:24
+msgid "Always"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:16
+msgid "Missing Focus Point"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:17
+msgid "Excluded by focusing preferences"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:18
+msgid "Aimed at the Focus Point"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:19
+msgid "Aimed with one axis"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:20
+msgid "Whole-model rotation"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:21
+msgid "Target outside movement range"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:22
+msgid "Ambiguous emission geometry"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:23
+msgid "Invalid aiming geometry"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:24
+msgid "No supported articulation"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:32
+msgid "Focus orientation"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:39
+msgid "Evaluation status"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:40
+msgid "Focus Point UUID"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:41
+msgid "Pan"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:42
+msgid "Tilt"
+msgstr ""
+
+#: gui/scene_focus_properties.cpp:43
+msgid "Aiming error"
+msgstr ""

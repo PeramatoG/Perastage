@@ -117,6 +117,9 @@ public:
   static void SetInstance(Viewer2DPanel *panel);
   bool Enable(bool enable = true) override;
 
+  const perastage::focus::Pose *InspectFixturePose(const Fixture &fixture) const {
+    return m_controller.InspectFixturePose(fixture);
+  }
   void UpdateScene(bool reload = true);
   void PrepareForSceneReplacement();
   void CompleteSceneReplacement();
