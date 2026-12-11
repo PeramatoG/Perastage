@@ -471,7 +471,6 @@ void TestNativePhysicalPreviewContract() {
   assert(NeedsLiveViewportScene(request,cache));
   view.scaleMode=layouts::ViewportScaleMode::Free;
   assert(NeedsLiveViewportScene(request,cache));
-  assert(NeedsLiveViewportScene(request,cache));
   for(int orientation:{0,1,2}) for(double denominator:{50.0,100.0})
     for(auto size:{wxSize(300,200),wxSize(600,400),wxSize(801,599)}) {
       const auto physical=layouts::ResolvePhysicalViewport({denominator,12.123456789,-3.987654321},300,200,orientation);

@@ -684,22 +684,34 @@ void CollectDirectSymbolIds(const CommandBuffer &buffer,
   }
 }
 
-// Expands symbol references to include nested symbol-local command buffers.
-void ExpandReferencedSymbolIds(const SymbolDefinitionSnapshot &snapshot,
+// Expands referenced definitions and rejects incomplete or recursive graphs.
+bool ExpandReferencedSymbolIds(const SymbolDefinitionSnapshot &snapshot,
                                std::unordered_set<uint32_t> &symbolIds) {
-  bool changed = true;
-  while (changed) {
-    changed = false;
-    std::vector<uint32_t> pending(symbolIds.begin(), symbolIds.end());
-    for (uint32_t symbolId : pending) {
-      const auto it = snapshot.find(symbolId);
-      if (it == snapshot.end())
-        continue;
-      const size_t before = symbolIds.size();
-      CollectDirectSymbolIds(it->second.localCommands, symbolIds);
-      changed = changed || symbolIds.size() != before;
+  const std::vector<uint32_t> roots(symbolIds.begin(), symbolIds.end());
+  std::unordered_set<uint32_t> visited, active;
+  auto visit = [&](auto &recurse, uint32_t id) -> bool {
+    if (visited.contains(id)) return true;
+    const auto found = snapshot.find(id);
+    if (found == snapshot.end() || active.size() >= 64 || !active.insert(id).second)
+      return false;
+    for (const auto &command : found->second.localCommands.commands) {
+      if (const auto *nested = std::get_if<SymbolInstanceCommand>(&command)) {
+        symbolIds.insert(nested->symbolId);
+        if (!recurse(recurse, nested->symbolId)) return false;
+      }
     }
-  }
+    active.erase(id);
+    visited.insert(id);
+    return true;
+  };
+  return std::ranges::all_of(roots, [&](auto id) { return visit(visit, id); });
+}
+
+bool HasReplaySymbols(const CommandBuffer &buffer,
+                      const std::shared_ptr<const SymbolDefinitionSnapshot> &snapshot) {
+  std::unordered_set<uint32_t> ids;
+  CollectDirectSymbolIds(buffer, ids);
+  return ids.empty() || (snapshot && ExpandReferencedSymbolIds(*snapshot, ids));
 }
 
 // Reports whether replay needs symbol definitions.
@@ -720,7 +732,7 @@ size_t CountPersistentCommandsUpToLimit(
     return count;
   std::unordered_set<uint32_t> symbolIds;
   CollectDirectSymbolIds(buffer, symbolIds);
-  ExpandReferencedSymbolIds(*symbols, symbolIds);
+  if (!ExpandReferencedSymbolIds(*symbols, symbolIds)) return limit + 1;
   for (uint32_t symbolId : symbolIds) {
     const auto it = symbols->find(symbolId);
     if (it != symbols->end()) {
@@ -742,7 +754,7 @@ std::shared_ptr<const SymbolDefinitionSnapshot> FilterSymbolSnapshotForBuffer(
     return nullptr;
   std::unordered_set<uint32_t> symbolIds;
   CollectDirectSymbolIds(buffer, symbolIds);
-  ExpandReferencedSymbolIds(*snapshot, symbolIds);
+  if (!ExpandReferencedSymbolIds(*snapshot, symbolIds)) return nullptr;
   auto filtered = std::make_shared<SymbolDefinitionSnapshot>();
   for (uint32_t symbolId : symbolIds) {
     const auto it = snapshot->find(symbolId);
@@ -1178,8 +1190,7 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
           captured.viewportWidth > 0 && captured.viewportHeight > 0 &&
           std::isfinite(captured.zoom) && captured.zoom > 0 &&
           std::isfinite(captured.offsetPixelsX) && std::isfinite(captured.offsetPixelsY) &&
-          (!HasSymbolReferences(cache.buffer) ||
-           FilterSymbolSnapshotForBuffer(cache.buffer, cache.symbols));
+          HasReplaySymbols(cache.buffer, cache.symbols);
       if (hasReplay) {
         cache.renderState = viewer2d::FromLayoutDefinition(*viewIt);
         cache.renderState.renderOptions.darkMode = false;

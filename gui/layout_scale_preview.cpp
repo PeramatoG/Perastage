@@ -27,10 +27,10 @@ wxImage RenderLayoutScalePreview(const layouts::LayoutScaleAnnotation &item, lay
   if (!std::isfinite(requestedScale) || requestedScale <= 0) return {};
   const auto fonts = typography::GetFontCatalog(ProjectUtils::GetResourceRoot());
   const auto plan = layouts::ShapeScaleAnnotation(item, mapping, units, *fonts);
+  const auto &frame = plan.frame;
   if (!std::isfinite(frame.width) || !std::isfinite(frame.height) ||
       frame.width <= 0 || frame.height <= 0) return {};
   if (bounds) *bounds = frame;
-  const auto &frame = plan.frame;
   const double scale = std::min({requestedScale, 2048 / frame.width, 1024 / frame.height});
   const wxSize size(std::max(1, int(std::ceil(frame.width * scale))),
                     std::max(1, int(std::ceil(frame.height * scale))));
