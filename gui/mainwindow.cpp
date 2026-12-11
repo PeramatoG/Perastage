@@ -1250,7 +1250,7 @@ void MainWindow::UpdateToolBarAvailability() {
       layoutToolBar->SetToolShortHelp(
           tool.id, hasLayoutViewer
                        ? wxGetTranslation(tool.help)
-                          : "Layout tools require an open Layout viewer window");
+                          : wxString::FromUTF8("Layout tools require an open Layout viewer window"));
     }
     layoutToolBar->Refresh();
   }

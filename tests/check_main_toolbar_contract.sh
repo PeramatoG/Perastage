@@ -43,7 +43,7 @@ sections = [
     ("editToolBar", "layoutViewsToolBar", 5),
     ("layoutViewsToolBar", "toolsToolBar", 15),
     ("toolsToolBar", "layoutToolBar", 5),
-    ("layoutToolBar", "UpdateToolBarAvailability();", 5),
+    ("layoutToolBar", "UpdateToolBarAvailability();", 7),
 ]
 for toolbar, next_marker, expected in sections:
     section_start = body.index(toolbar + " =")
@@ -56,6 +56,11 @@ for toolbar, next_marker, expected in sections:
         raise SystemExit(
             f"{toolbar} tool count changed: expected {expected}, found {actual}"
         )
+
+layout_tools = body[body.index("layoutToolBar ="):body.index("CreateAlignmentToolBar();")]
+for tool_id in ("ID_View_Layout_ScaleLabel", "ID_View_Layout_ScaleBar"):
+    if not re.search(rf"addToolWithDisabledIcon\s*\(\s*layoutToolBar\s*,\s*{tool_id}\b", layout_tools):
+        raise SystemExit(f"Missing Layout scale tool: {tool_id}")
 
 layout_start = body.index("layoutViewsToolBar =")
 layout_end = body.index("toolsToolBar", layout_start)
