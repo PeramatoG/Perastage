@@ -400,8 +400,8 @@ jobs:
           target_version = tuple(int(part) for part in sys.argv[2].split(".")[:2])
 
           def is_macho_file(path: pathlib.Path) -> bool:
-              result = subprocess.run(["file", str(path)], capture_output=True, text=True, check=False)
-              return "Mach-O" in result.stdout
+              result = subprocess.run(["file", str(path)], capture_output=True, check=False)
+              return b"Mach-O" in result.stdout
 
           def read_min_versions(path: pathlib.Path) -> list[tuple[int, int]]:
               result = subprocess.run(["otool", "-l", str(path)], capture_output=True, text=True, check=True)
