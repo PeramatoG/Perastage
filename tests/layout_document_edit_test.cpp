@@ -303,6 +303,12 @@ int main() {
   cfg.Undo();
   assert(ToJson(current()) == ToJson(withScale));
 
+  assert(manager.AlignElements(page.name, {viewport, scaleRef}, alignment::Reference::First,
+                               alignment::Operation::Left));
+  assert(current().scaleAnnotations.front().x == ResolveElementFrame(withScale, viewport).x);
+  cfg.Undo();
+  assert(ToJson(current()) == ToJson(withScale));
+
   assert(manager.DeleteElements(page.name, {viewport}, &error));
   assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::MissingViewport);
   auto replacement = withScale.view2dViews.front();
@@ -313,6 +319,14 @@ int main() {
   cfg.Undo();
   cfg.Undo();
   assert(ResolveScaleAnnotation(current(), annotation).status == ScaleStatus::Resolved);
+  auto invalidSource = withScale;
+  invalidSource.scaleAnnotations.front().source.id = std::numeric_limits<int>::max();
+  LayoutCollection importedPage;
+  importedPage.ReplaceAll({invalidSource});
+  replacement.id = 0;
+  assert(importedPage.UpdateLayout2DView(page.name, replacement));
+  assert(ResolveScaleAnnotation(importedPage.Items().front(), invalidSource.scaleAnnotations.front()).status ==
+         ScaleStatus::MissingViewport);
   auto variable = withScale.view2dViews.front();
   variable.scaleMode = ViewportScaleMode::Free;
   assert(manager.UpdateLayout2DView(page.name, variable));

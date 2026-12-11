@@ -8690,3 +8690,7 @@ msgstr "La vue source utilise une échelle variable"
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"
 msgstr "Divisions"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "La référence à la vue source est ambiguë"

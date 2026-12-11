@@ -11,6 +11,7 @@ inline wxString ScaleStatusText(layouts::ScaleStatus status) {
   switch (status) {
   case layouts::ScaleStatus::Resolved: return _("Scale resolved");
   case layouts::ScaleStatus::MissingViewport: return _("Source viewport is missing");
+  case layouts::ScaleStatus::AmbiguousViewport: return _("Source viewport reference is ambiguous");
   case layouts::ScaleStatus::VariableViewport: return _("Source viewport uses variable scale");
   case layouts::ScaleStatus::InvalidScale: return _("Scale or bar length is invalid");
   }

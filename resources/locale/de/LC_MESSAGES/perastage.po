@@ -8690,3 +8690,7 @@ msgstr "Quellansicht verwendet einen variablen Maßstab"
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"
 msgstr "Unterteilungen"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "Der Verweis auf die Quellansicht ist mehrdeutig"

@@ -18,6 +18,7 @@
 #include "LayoutCollection.h"
 #include "LayoutElementStack.h"
 #include <limits>
+#include <unordered_set>
 
 #include <algorithm>
 
@@ -97,11 +98,19 @@ bool LayoutCollection::UpdateLayout2DView(const std::string &name,
     if (layout.name == name) {
       Layout2DViewDefinition updatedView = view;
       if (updatedView.id <= 0) {
+        std::unordered_set<int> unavailable;
         int maximum = 0;
-        for (const auto &entry : layout.view2dViews) maximum = std::max(maximum, entry.id);
-        for (const auto &scale : layout.scaleAnnotations) maximum = std::max(maximum, scale.source.id);
-        if (maximum == std::numeric_limits<int>::max()) return false;
-        updatedView.id = maximum + 1;
+        for (const auto &entry : layout.view2dViews) {
+          maximum = std::max(maximum, entry.id);
+          unavailable.insert(entry.id);
+        }
+        for (const auto &scale : layout.scaleAnnotations) unavailable.insert(scale.source.id);
+        int nextId = maximum == std::numeric_limits<int>::max() ? 1 : maximum + 1;
+        while (unavailable.contains(nextId)) {
+          if (nextId == std::numeric_limits<int>::max()) nextId = 1;
+          else ++nextId;
+        }
+        updatedView.id = nextId;
       }
       bool replaced = false;
       for (auto &entry : layout.view2dViews) {

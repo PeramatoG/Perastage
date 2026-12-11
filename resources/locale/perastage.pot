@@ -8025,3 +8025,7 @@ msgstr ""
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"
 msgstr ""
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr ""

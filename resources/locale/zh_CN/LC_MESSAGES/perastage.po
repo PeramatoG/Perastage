@@ -8834,3 +8834,7 @@ msgstr "源视口使用可变比例"
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"
 msgstr "分段数"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "源视口引用存在歧义"

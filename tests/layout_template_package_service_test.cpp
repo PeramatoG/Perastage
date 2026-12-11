@@ -1,6 +1,7 @@
 #include "wx_path_utils.h"
 #include "LayoutTemplatePackageService.h"
 #include "LayoutTemplateSerializer.h"
+#include "LayoutScaleComposition.h"
 #include "LayoutImageResourceRegistry.h"
 #include "runtime_storage.h"
 #include "support/zip_test_utils.h"
@@ -15,6 +16,7 @@
 #include <vector>
 
 #include <wx/filename.h>
+#include <wx/init.h>
 #include <wx/wfstream.h>
 class wxZipStreamLink;
 #include <wx/zipstrm.h>
@@ -114,6 +116,19 @@ void AssertUnsafeRawArchiveName(const fs::path &dir, const std::string &caseName
 // Verifies packages without images can be round-tripped.
 void TestRoundTripWithoutImages(const fs::path &dir) {
   layouts::LayoutDefinition layout = BuildLayout();
+  auto &view = layout.view2dViews.emplace_back();
+  view.id = 8;
+  view.scaleMode = layouts::ViewportScaleMode::Fixed;
+  view.physicalScale = layouts::PhysicalViewport{73.25};
+  view.frame = {10, 20, 160, 240};
+  layouts::LayoutScaleAnnotation scale;
+  scale.id = 1;
+  scale.source.id = view.id;
+  scale.distanceMeters = 2.5;
+  layout.scaleAnnotations.push_back(scale);
+  scale.id = 2;
+  scale.source.id = 9;
+  layout.scaleAnnotations.push_back(scale);
   const fs::path package = dir / "no_images.pslayout";
   std::string error;
   assert(layouts::LayoutTemplatePackageService::ExportPackage(
@@ -123,6 +138,11 @@ void TestRoundTripWithoutImages(const fs::path &dir) {
       ToUtf8(package), imported, &error));
   assert(imported.layout.name == layout.name);
   assert(imported.layout.imageViews.empty());
+  assert(imported.layout.scaleAnnotations == layout.scaleAnnotations);
+  assert(layouts::ResolveScaleAnnotation(imported.layout, imported.layout.scaleAnnotations[0]).status ==
+         layouts::ScaleStatus::Resolved);
+  assert(layouts::ResolveScaleAnnotation(imported.layout, imported.layout.scaleAnnotations[1]).status ==
+         layouts::ScaleStatus::MissingViewport);
 }
 
 // Verifies image bytes are packaged once and local paths are removed.
@@ -349,6 +369,8 @@ void TestLegacyJsonWarningsArePreserved(const fs::path &dir) {
 
 // Runs focused portable layout package service coverage.
 int main() {
+  const wxInitializer initializer;
+  assert(initializer.IsOk());
   const fs::path dir = fs::temp_directory_path() / "perastage_layout_package_test";
   std::error_code ec;
   fs::remove_all(dir, ec);

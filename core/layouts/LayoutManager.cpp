@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -44,7 +45,7 @@ void EnsureUniqueViewIds(LayoutDefinition &layout) {
       if (!used.insert(view.id).second)
         view.id = 0;
       else
-        nextId = std::max(nextId, view.id + 1);
+        nextId = std::max(nextId, view.id == std::numeric_limits<int>::max() ? 1 : view.id + 1);
     }
   }
   for (const auto &annotation : layout.scaleAnnotations)
@@ -53,10 +54,10 @@ void EnsureUniqueViewIds(LayoutDefinition &layout) {
     if (view.id > 0)
       continue;
     while (used.count(nextId))
-      ++nextId;
+      nextId = nextId == std::numeric_limits<int>::max() ? 1 : nextId + 1;
     view.id = nextId;
     used.insert(nextId);
-    ++nextId;
+    nextId = nextId == std::numeric_limits<int>::max() ? 1 : nextId + 1;
   }
 }
 

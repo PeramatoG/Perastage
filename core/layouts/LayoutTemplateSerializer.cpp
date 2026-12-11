@@ -22,6 +22,7 @@
 #include <array>
 #include <exception>
 #include <filesystem>
+#include <limits>
 #include <unordered_set>
 
 namespace layouts {
@@ -317,8 +318,15 @@ bool ParseScaleAnnotation(const nlohmann::json &value, LayoutScaleAnnotation &it
   try {
     item.id = value.value("id", 0);
     item.zIndex = value.value("zIndex", 0);
-    item.source.id = value.value("viewportId", 0);
     item.ambiguousSource = value.value("ambiguousViewport", false);
+    if (const auto source = value.find("viewportId"); source != value.end()) {
+      // Numeric narrowing in the JSON reader must not turn a bad ID into a link.
+      if (source->is_number_integer() && *source >= 0 &&
+          *source <= std::numeric_limits<int>::max())
+        item.source.id = source->get<int>();
+      else
+        item.ambiguousSource = true;
+    }
     item.x = value.value("x", 0.0);
     item.y = value.value("y", 0.0);
     item.presentation = static_cast<ScalePresentation>(value.value("presentation", 1));

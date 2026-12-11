@@ -9130,3 +9130,7 @@ msgstr "La vista de origen tiene escala variable"
 #: gui/layout_scale_properties.h:63
 msgid "Subdivisions"
 msgstr "Divisiones"
+
+#: gui/layout_scale_properties.h:16
+msgid "Source viewport reference is ambiguous"
+msgstr "La referencia a la vista de origen es ambigua"

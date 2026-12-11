@@ -204,7 +204,13 @@ void TestAmbiguousScaleReference() {
   assert(FromJson(raw, restored, nullptr));
   const auto &item = restored.scaleAnnotations.front();
   assert(item.source == annotation.source && item.ambiguousSource);
-  assert(ResolveScaleAnnotation(restored, item).status == ScaleStatus::MissingViewport);
+  assert(ResolveScaleAnnotation(restored, item).status == ScaleStatus::AmbiguousViewport);
+
+  auto narrowed = ToJson(page);
+  narrowed["scaleAnnotations"][0]["viewportId"] = 4294967296ULL + annotation.source.id;
+  assert(FromJson(narrowed, restored, nullptr));
+  assert(ResolveScaleAnnotation(restored, restored.scaleAnnotations.front()).status ==
+         ScaleStatus::AmbiguousViewport);
 }
 
 } // namespace

@@ -8,7 +8,7 @@
 #include <sstream>
 
 namespace layouts {
-enum class ScaleStatus { Resolved, MissingViewport, VariableViewport, InvalidScale };
+enum class ScaleStatus { Resolved, MissingViewport, AmbiguousViewport, VariableViewport, InvalidScale };
 
 inline bool HasScaleBar(const LayoutScaleAnnotation &item) {
   return item.presentation != ScalePresentation::Label;
@@ -51,7 +51,8 @@ inline ScaleMapping ResolveScaleViewport(const Layout2DViewDefinition &view) {
 inline ScaleMapping ResolveScaleAnnotation(const LayoutDefinition &page,
                                           const LayoutScaleAnnotation &item) {
   if (!ValidScaleAnnotation(item)) return {ScaleStatus::InvalidScale};
-  if (item.source.id <= 0 || item.ambiguousSource) return {};
+  if (item.ambiguousSource) return {ScaleStatus::AmbiguousViewport};
+  if (item.source.id <= 0) return {};
   const auto view = std::ranges::find(page.view2dViews, item.source.id, &Layout2DViewDefinition::id);
   if (view == page.view2dViews.end()) return {};
   auto mapping = ResolveScaleViewport(*view);
