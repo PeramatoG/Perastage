@@ -39,7 +39,9 @@ assert 'glTexCoord2f(0.0f, 1.0f);' in Path('gui/layoutviewerpanel_view.cpp').rea
 assert 'Use visual framing center' not in Path('gui/layout_viewport_properties.cpp').read_text()
 raster = Path('gui/layout_2d_view_rasterizer.cpp').read_text()
 assert 'RenderCommandBufferCacheToRgba' not in raster
-assert 'FitOrthographicViewport' in raster and 'RenderToRGBA' in raster
+assert 'ResolveScaleViewport' in raster and 'RenderToRGBA' in raster
+for mapping_source in ('core/layouts/LayoutScaleComposition.h', 'viewer2d/viewer2dcommandrenderer.cpp'):
+    assert 'FitOrthographicViewport' in Path(mapping_source).read_text()
 assert 'previewOverrides.physicalViewport = mappedState.physicalMapping;' in raster
 assert 'ResolveLayoutProjectionBounds' in Path('viewer2d/viewer2dpanel.cpp').read_text()
 policy = Path('gui/layout_view_raster_policy.h').read_text()
