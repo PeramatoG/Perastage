@@ -388,7 +388,7 @@ void LayoutViewerPanel::UpdateFrame(const layouts::Layout2DViewFrame &frame,
 }
 
 // Draws one interactive Layout 2D view preview element.
-void LayoutViewerPanel::DrawViewElement(
+bool LayoutViewerPanel::DrawViewElement(
     const layouts::Layout2DViewDefinition &view, Viewer2DPanel *capturePanel,
     Viewer2DOffscreenRenderer *offscreenRenderer, int activeViewId) {
   ViewCache &cache = GetViewCache(view.id);
@@ -409,7 +409,7 @@ void LayoutViewerPanel::DrawViewElement(
     }
   }
   if (!persistentRasterMatches) {
-    gui::layoutcapture::ScheduleLayout2DViewCaptureIfNeeded(
+    const auto capture = gui::layoutcapture::ScheduleLayout2DViewCaptureIfNeeded(
         gui::layoutcapture::Layout2DViewCaptureRequest{
             &view, capturePanel, offscreenRenderer, viewRenderVersion,
             viewContentHash, captureInProgress, cache.captureInProgress,
@@ -454,18 +454,21 @@ void LayoutViewerPanel::DrawViewElement(
               RequestRenderRebuild();
               Refresh();
             }});
+    // Synchronous frame capture binds the offscreen canvas. Subsequent
+    // drawing and texture uploads belong to the Layout canvas.
+    if (capture.captureScheduled && !InitGL()) return false;
   }
 
   wxRect frameRect;
   if (!GetFrameRect(layouts::ResolveViewportFrame(view), frameRect))
-    return;
+    return true;
   const int frameRight = frameRect.GetLeft() + frameRect.GetWidth();
   const int frameBottom = frameRect.GetTop() + frameRect.GetHeight();
 
   const wxSize renderSize = GetFrameSizeForZoom(layouts::ResolveViewportFrame(view), cache.renderZoom);
   if (ShouldDeferMissingElementTexture(cache.renderDirty, cache.texture,
                                        cache.textureSize, renderSize)) {
-    return;
+    return true;
   }
   if (cache.texture != 0 && renderSize.GetWidth() > 0 &&
       renderSize.GetHeight() > 0 && cache.textureSize == renderSize) {
@@ -503,4 +506,5 @@ void LayoutViewerPanel::DrawViewElement(
 
   DrawElementOutline(frameRect, view.appearance, view.drawFrame,
                      view.id == activeViewId);
+  return true;
 }

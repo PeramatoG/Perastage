@@ -894,9 +894,9 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
     for (const auto &element : elements) {
       if (element.element.kind == LayoutElementKind::View2D) {
         auto it = viewById.find(element.element.id);
-        if (it != viewById.end())
-          DrawViewElement(*it->second, capturePanel, offscreenRenderer,
-                          activeViewId);
+        if (it != viewById.end() &&
+            !DrawViewElement(*it->second, capturePanel, offscreenRenderer, activeViewId))
+          return;
       } else if (element.element.kind == LayoutElementKind::Legend) {
         auto it = legendById.find(element.element.id);
         if (it != legendById.end())

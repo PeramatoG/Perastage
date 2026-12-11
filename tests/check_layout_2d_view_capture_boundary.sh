@@ -27,3 +27,8 @@ if rg -n "GetBottomSymbolCacheSnapshot" "$panel_file" | rg -v "completeCapture|c
   echo "LayoutViewerPanel should only update captured symbol snapshots from the capture completion callback" >&2
   exit 1
 fi
+
+if ! rg -Fq 'capture.captureScheduled && !InitGL()' "$panel_file"; then
+  echo "Layout drawing must restore its OpenGL context after offscreen capture" >&2
+  exit 1
+fi

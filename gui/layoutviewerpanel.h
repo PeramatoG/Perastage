@@ -220,7 +220,7 @@ private:
   void DrawElementOutline(const wxRect &frameRect,
                           const layouts::LayoutElementAppearance &appearance,
                           bool visible, bool selected) const;
-  void DrawViewElement(const layouts::Layout2DViewDefinition &view,
+  bool DrawViewElement(const layouts::Layout2DViewDefinition &view,
                        Viewer2DPanel *capturePanel,
                        Viewer2DOffscreenRenderer *offscreenRenderer,
                        int activeViewId);
