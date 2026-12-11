@@ -20,7 +20,7 @@ struct LocalLiveController::DispatchState {
 
 // Retains the application refresh owner used by live mutations.
 LocalLiveController::LocalLiveController(MainWindow &window)
-    : window_(window), dispatchState_(std::make_shared<DispatchState>()) {
+    : window_(&window), dispatchState_(std::make_shared<DispatchState>()) {
   dispatchState_->owner = this;
 }
 
@@ -79,10 +79,14 @@ LocalLiveController::DispatchOnMainThread(const std::string &wireRequest) {
 // Executes one validated request against the active project.
 std::string
 LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
+  auto *window = window_.get();
+  if (!window || window->IsBeingDeleted())
+    return perastage::local_ipc::ErrorResponse(
+        {}, "server_stopping", "The local live server is stopping.");
   ConfigManager &config = ConfigManager::Get();
   ActiveProjectCommandContext activeProject(config);
   const auto execution = perastage::live::ExecuteRequest(
       wireRequest, activeProject.Execution(), activeProject.TransformPolicy());
-  activeProject.Publish(window_, execution.mutation);
+  activeProject.Publish(*window, execution.mutation);
   return execution.response;
 }
