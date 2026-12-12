@@ -17,6 +17,7 @@
  */
 
 #pragma once
+#include "dimensions/DimensionComposition.h"
 #include "background_stop_token.h"
 #include "layouts/LayoutScaleComposition.h"
 #include "typography/text_block.h"
@@ -62,6 +63,8 @@ struct Viewer2DPrintOptions {
   perastage::BackgroundStopToken stop;
   // A prepared snapshot, including misses, removes all live GDTF lookups.
   std::shared_ptr<const PdfLegendSvgSnapshot> legendSvgSnapshot;
+  std::vector<dimensions::LinearDimension> dimensions;
+  Units::DistanceUnitSystem dimensionUnits = Units::DistanceUnitSystem::Metric;
 };
 
 struct Viewer2DExportResult {
@@ -85,6 +88,7 @@ struct LayoutViewExportData {
   bool drawFrame = true;
   std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot;
   layouts::LayoutElementAppearance appearance;
+  std::vector<dimensions::LinearDimension> dimensions;
 };
 
 using LayoutLegendItem = layouts::LegendResolvedItem;

@@ -87,3 +87,11 @@ La referencia y el plano son grupos de iconos exclusivos: siempre hay una opció
 Cada alineación con cambios crea un paso de Deshacer; repetirla sin cambios no crea historial. En el modo de límites geométricos, si falta geometría física, se cancela toda la operación: el diagnóstico identifica el UUID/recurso. Los motores ficticios sin geometría física no admiten alineación por extremos. La alineación de Layout no está incluida.
 
 Elige **Alinear usando límites geométricos** (predeterminado) para alinear bordes y centros físicos, o **Alinear usando puntos de inserción** para alinear los orígenes mundiales. Estos dos iconos son exclusivos y funcionan con todas las referencias y planos. Con referencia Primero/Último y puntos de inserción, Izquierda/Derecha/Centrar horizontalmente alinean la misma coordenada horizontal; Superior/Inferior/Centrar verticalmente, la vertical. Extensiones usa el mínimo/máximo de los puntos o su punto medio para centrar. Los grupos usan su propio origen mundial y desplazan juntos a sus descendientes. Este modo no necesita geometría y se elige explícitamente; nunca se activa automáticamente si faltan límites físicos.
+
+## Cotas persistentes
+
+En la vista 2D, abre la herramienta de cotas y elige Horizontal, Vertical o Alineada. Haz clic en dos puntos, mueve el puntero para ajustar el desplazamiento y confirma con otro clic. Mantén Ctrl para ajustar un extremo al centro de un elemento. Puedes convertir una medición temporal confirmada en una cota. Pulsa Escape para cancelar.
+
+Con la herramienta activa, haz clic en la línea o en el valor de una cota para editarla o eliminarla. El selector de cotas existentes también permite editar las ocultas. La vista superior mide XY, la frontal XZ y la lateral YZ. La distancia es proyectada. Los extremos fijos se mantienen al mover o eliminar los objetos de origen. Los cambios admiten Deshacer y Rehacer.
+
+La visibilidad en 2D se controla de forma independiente de las mediciones temporales. Las cotas aparecen también en 3D y en el PDF vectorial cuando están activadas. Se guardan en PSTG y quedan fuera del intercambio MVR.

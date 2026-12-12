@@ -1,0 +1,74 @@
+#include "dimensions/DimensionComposition.h"
+#include "dimensions/DimensionDocument.h"
+#include "dimensions/DimensionGesture.h"
+#include "layouts/PhysicalViewport.h"
+
+#include <cassert>
+#include <limits>
+
+using namespace dimensions;
+
+int main() {
+  LinearDimension d;
+  d.id = "d1170eee-b95e-43c6-bc03-234521628b2d";
+  d.first = {-1, -2, -3};
+  d.second = {2, 2, 9};
+  const std::array expected{3.0, 4.0, 5.0, 3.0, 12.0, std::sqrt(153.0),
+                            4.0, 12.0, std::sqrt(160.0)};
+  for (int p = 0; p < 3; ++p) {
+    d.plane = static_cast<Plane>(p);
+    for (int k = 0; k < 3; ++k) {
+      d.kind = static_cast<Kind>(k);
+      const auto m = Measure(d);
+      assert(m && std::abs(m->metres - expected[p * 3 + k]) < 1e-10);
+      auto reverse = d;
+      std::swap(reverse.first, reverse.second);
+      assert(Measure(reverse)->lineFirst == m->lineSecond);
+      reverse.offset = -2.0;
+      assert(Measure(reverse)->metres == m->metres);
+    }
+  }
+  assert(Project({3, 4, 12}, Plane::YZ) == Point({-4, 12}));
+  assert(AtDepth({-4, 12}, Plane::YZ, 3) == World({3, 4, 12}));
+  d.kind = Kind::Horizontal;
+  d.plane = Plane::XY;
+  d.first = {0, 0, 0};
+  d.second = {5, 0, 0};
+  const auto paper = layouts::ResolvePhysicalViewport({50, 0, 0}, 300, 300);
+  const auto metric = Format(5, dimensions::Units::Metric, 1, ::Units::DistanceUnitSystem::Imperial);
+  assert(metric == "5.0 m");
+  assert(Format(5, dimensions::Units::Project, 3, ::Units::DistanceUnitSystem::Imperial) == "16.404 ft");
+  const auto plan = Compose(d, *Measure(d), paper.pointsPerMeter, metric);
+  const auto a = plan.segments[0].first, b = plan.segments[0].second;
+  assert(std::abs((b[0] - a[0]) * paper.pointsPerMeter * 25.4 / 72 - 100) < 1e-9);
+  Gesture gesture;
+  gesture.Begin(Kind::Horizontal, Plane::XY, {0, 0, 0});
+  assert(!gesture.SetSecondPoint({0, 0, 5}));
+  assert(!gesture.Confirm());
+  assert(gesture.SetSecondPoint({5, 0, 0}));
+  gesture.PreviewAt({2, -3, 0});
+  assert(gesture.Draft().offset == -3);
+  const auto confirmed = gesture.Confirm();
+  assert(confirmed && Measure(*confirmed)->metres == 5);
+  assert(!gesture.Confirm());
+  gesture.Begin(Kind::Aligned, Plane::XY, {0, 0, 0});
+  gesture.Cancel();
+  assert(!gesture.SetSecondPoint({5, 0, 0}) && !gesture.Confirm());
+  Document doc;
+  doc.records.push_back(d);
+  doc.retained.push_back({{"id", "unsupported"}, {"vendorData", 42}});
+  const auto copy = Read(Write(doc));
+  assert(copy.records == doc.records && copy.retained == doc.retained);
+  assert(!Read("{\"version\":2}").supported);
+  d.second = {0, 0, 12};
+  assert(!Valid(d));
+  d.second[0] = std::numeric_limits<double>::infinity();
+  assert(!Valid(d));
+  doc.records.clear();
+  for (int i = 0; i < 2500; ++i) {
+    auto entry = copy.records.front();
+    entry.id = std::to_string(i);
+    doc.records.push_back(std::move(entry));
+  }
+  assert(Read(Write(doc)).records == doc.records);
+}

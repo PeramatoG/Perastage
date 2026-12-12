@@ -8029,3 +8029,100 @@ msgstr ""
 #: gui/mainwindow_update.cpp
 msgid "Checking for updates..."
 msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:29
+msgid "Aligned"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Choose a dimension"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:196
+msgid "Choose a dimension type"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:193
+msgid "Create Dimension from Measurement"
+msgstr ""
+
+#: gui/mainwindow_menu.cpp:265
+msgid "Create or edit dimensions"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:91
+msgid "Decimal places"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:50
+msgid "Dimension Properties"
+msgstr ""
+
+#: gui/mainwindow_menu.cpp:264 viewer2d/viewer2dpanel_dimensions.cpp:196
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Dimension Tool"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:191
+msgid "Edit an existing dimension"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "First point"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:27
+msgid "Horizontal"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:100
+msgid "Line color"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:82
+msgid "Line offset (m)"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:93
+msgid "Line width (pt)"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:102
+msgid "Measured distance"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:65
+msgid "Plane"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "Second point"
+msgstr ""
+
+#: gui/layout_viewport_properties.cpp:98 viewer2d/viewer2drenderpanel.cpp:224
+msgid "Show Dimensions"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:99
+msgid "Text color"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:92
+msgid "Text size (pt)"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:28
+msgid "Vertical"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "X (m)"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Y (m)"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Z (m)"
+msgstr ""

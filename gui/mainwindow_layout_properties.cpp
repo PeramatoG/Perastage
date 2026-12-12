@@ -7,6 +7,8 @@
 #include "layout_properties_provider.h"
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
+#include "viewer2dpanel.h"
+#include "viewer3dpanel.h"
 
 namespace {
 constexpr auto kPane = "LayoutProperties";
@@ -92,6 +94,11 @@ void MainWindow::CreateLayoutProperties() {
   layoutPropertiesSubscription = guiConfigServices->LegacyConfigManager().SubscribeChanges(
       [this](ConfigManager::Change change) {
         if (change == ConfigManager::Change::LayoutDocument) RefreshLayoutProperties();
+        if (change == ConfigManager::Change::Dimensions) {
+          if (layoutViewerPanel) layoutViewerPanel->Refresh();
+          if (viewportPanel) viewportPanel->Refresh();
+          if (viewport2DPanel) viewport2DPanel->Refresh();
+        }
       });
 }
 

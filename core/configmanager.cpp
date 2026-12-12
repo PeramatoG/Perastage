@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "dimensions/LinearDimension.h"
 #include "layer_identity.h"
 #include "configmanager.h"
 #include "object_properties_preferences.h"
@@ -1160,11 +1161,15 @@ std::string ConfigManager::GetUserConfigFile() {
 }
 
 bool ConfigManager::LoadUserConfig() {
-  return preferencesStore.LoadUserConfig();
+  const bool loaded = preferencesStore.LoadUserConfig();
+  preferencesStore.RemoveKey(dimensions::kProjectKey);
+  return loaded;
 }
 
 bool ConfigManager::SaveUserConfig() const {
-  return preferencesStore.SaveUserConfig();
+  auto userPreferences = preferencesStore;
+  userPreferences.RemoveKey(dimensions::kProjectKey);
+  return userPreferences.SaveUserConfig();
 }
 
 void ConfigManager::PushUndoState(const std::string &description) {
@@ -1181,7 +1186,8 @@ void ConfigManager::PushUndoHistory(const std::string &description,
                                GetValue(project_identity::kFixtureLabelOverridesConfigKey),
                                &GetProjectFixtureSymbols(),
                                &layouts::LayoutImageResourceRegistry::Get(),
-                               GetValue(RiggingExtraWeightSettings::ConfigKey()), access);
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()), access,
+                               GetValue(dimensions::kProjectKey));
 }
 
 // Commits an explicitly captured pre-mutation state to project history.
@@ -1194,7 +1200,8 @@ void ConfigManager::PushUndoSnapshot(
                                &layerVisibilityState, fixtureLabelOverrides,
                                &GetProjectFixtureSymbols(),
                                &layouts::LayoutImageResourceRegistry::Get(),
-                               GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences(),
+      GetValue(dimensions::kProjectKey));
   projectSession.Touch();
 }
 
@@ -1212,7 +1219,8 @@ void ConfigManager::CommitLayoutMutation(
         &layerVisibilityState,
         GetValue(project_identity::kFixtureLabelOverridesConfigKey),
         &GetProjectFixtureSymbols(), &departingResources,
-        GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
+        GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences(),
+      GetValue(dimensions::kProjectKey));
   }
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) {
@@ -1232,9 +1240,25 @@ bool ConfigManager::CommitFixtureLabelMutation(
       GetScene(), selectionState, description, GetValue(kLayoutsConfigKey),
       &layerVisibilityState, previous, &GetProjectFixtureSymbols(),
       &layouts::LayoutImageResourceRegistry::Get(),
-      GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
+      GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences(),
+      GetValue(dimensions::kProjectKey));
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) projectSession.TouchPresentation();
+  return true;
+}
+
+bool ConfigManager::CommitDimensionMutation(
+    const std::optional<std::string> &expected,
+    const std::optional<std::string> &replacement, const std::string &description) {
+  if (expected == replacement || GetValue(dimensions::kProjectKey) != expected)
+    return false;
+  auto prepared = preferencesStore;
+  if (replacement) prepared.SetValue(dimensions::kProjectKey, *replacement);
+  else prepared.RemoveKey(dimensions::kProjectKey);
+  PushUndoHistory(description, CaptureSceneAccessPreferences());
+  preferencesStore = std::move(prepared);
+  projectSession.TouchPresentation();
+  NotifyChange(Change::Dimensions);
   return true;
 }
 
@@ -1253,11 +1277,15 @@ std::string ConfigManager::Undo() {
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
   auto sceneAccess = CaptureSceneAccessPreferences();
+  auto annotationMetadata = GetValue(dimensions::kProjectKey);
   std::string action =
       historyManager.Undo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess);
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess,
+                          &annotationMetadata);
+  if (annotationMetadata) preferencesStore.SetValue(dimensions::kProjectKey, *annotationMetadata);
+  else preferencesStore.RemoveKey(dimensions::kProjectKey);
   RestoreSceneAccessPreferences(sceneAccess);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,
@@ -1289,11 +1317,15 @@ std::string ConfigManager::Redo() {
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
   auto sceneAccess = CaptureSceneAccessPreferences();
+  auto annotationMetadata = GetValue(dimensions::kProjectKey);
   std::string action =
       historyManager.Redo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess);
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess,
+                          &annotationMetadata);
+  if (annotationMetadata) preferencesStore.SetValue(dimensions::kProjectKey, *annotationMetadata);
+  else preferencesStore.RemoveKey(dimensions::kProjectKey);
   RestoreSceneAccessPreferences(sceneAccess);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,

@@ -8224,6 +8224,103 @@ msgstr "No se pudo guardar la imagen PNG."
 msgid "Measure: %s"
 msgstr "Medida: %s"
 
+#: viewer2d/viewer2dpanel_dimensions.cpp:29
+msgid "Aligned"
+msgstr "Alineada"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Choose a dimension"
+msgstr "Elige una cota"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:196
+msgid "Choose a dimension type"
+msgstr "Elige un tipo de cota"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:193
+msgid "Create Dimension from Measurement"
+msgstr "Crear cota a partir de la medición"
+
+#: gui/mainwindow_menu.cpp:265
+msgid "Create or edit dimensions"
+msgstr "Crear o editar cotas"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:91
+msgid "Decimal places"
+msgstr "Decimales"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:50
+msgid "Dimension Properties"
+msgstr "Propiedades de la cota"
+
+#: gui/mainwindow_menu.cpp:264 viewer2d/viewer2dpanel_dimensions.cpp:196
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Dimension Tool"
+msgstr "Herramienta de cotas"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:191
+msgid "Edit an existing dimension"
+msgstr "Editar una cota existente"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "First point"
+msgstr "Primer punto"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:27
+msgid "Horizontal"
+msgstr "Horizontal"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:100
+msgid "Line color"
+msgstr "Color de la línea"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:82
+msgid "Line offset (m)"
+msgstr "Desplazamiento de la línea (m)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:93
+msgid "Line width (pt)"
+msgstr "Grosor de la línea (pt)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:102
+msgid "Measured distance"
+msgstr "Distancia medida"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:65
+msgid "Plane"
+msgstr "Plano"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "Second point"
+msgstr "Segundo punto"
+
+#: gui/layout_viewport_properties.cpp:98 viewer2d/viewer2drenderpanel.cpp:224
+msgid "Show Dimensions"
+msgstr "Mostrar cotas"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:99
+msgid "Text color"
+msgstr "Color del texto"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:92
+msgid "Text size (pt)"
+msgstr "Tamaño del texto (pt)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:28
+msgid "Vertical"
+msgstr "Vertical"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "X (m)"
+msgstr "X (m)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Y (m)"
+msgstr "Y (m)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Z (m)"
+msgstr "Z (m)"
+
 #~ msgid ""
 #~ "Clear Navigator visibility filters and the Summary fixture type filter"
 #~ msgstr ""

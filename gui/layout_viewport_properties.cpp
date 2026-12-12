@@ -25,6 +25,7 @@
 #include "viewer2dcommandrenderer.h"
 #include <wx/button.h>
 #include <wx/choice.h>
+#include <wx/checkbox.h>
 #include <wx/combobox.h>
 #include <wx/dialog.h>
 #include <wx/msgdlg.h>
@@ -94,6 +95,9 @@ bool EditLayoutViewportProperties(wxWindow *parent,
     text(_("Frame width (mm)"), f.width * mmPerPoint, 1, 0, mmPerPoint, 200000*mmPerPoint),
     text(_("Frame height (mm)"), f.height * mmPerPoint, 1, 0, mmPerPoint, 200000*mmPerPoint)};
   box->Add(grid, 1, wxEXPAND | wxALL, 12);
+  auto *showDimensions = new wxCheckBox(&dialog, wxID_ANY, _("Show Dimensions"));
+  showDimensions->SetValue(original.renderOptions.showDimensions);
+  box->Add(showDimensions, 0, wxLEFT | wxRIGHT | wxBOTTOM, 12);
   auto *axes = new wxStaticText(&dialog, wxID_ANY,
       _("Center axes: Top X/Y, Front X/Z, Side Y/Z."));
   box->Add(axes, 0, wxALL, 12);
@@ -121,6 +125,7 @@ bool EditLayoutViewportProperties(wxWindow *parent,
   dialog.SetSizerAndFit(box);
   auto readCandidate = [&]() {
     auto candidate = original;
+    candidate.renderOptions.showDimensions = showDimensions->GetValue();
     candidate.scaleMode = mode->GetSelection() == 1 ? layouts::ViewportScaleMode::Fixed : layouts::ViewportScaleMode::Free;
     double d=0, x=0, y=0;
     std::array<double,2> n{};
@@ -188,6 +193,7 @@ bool EditLayoutViewportProperties(wxWindow *parent,
     previousMode = mode->GetSelection();
     enable(); dialog.Layout(); previewValues();
   });
+  showDimensions->Bind(wxEVT_CHECKBOX, [&](wxCommandEvent &) { previewValues(); });
   dialog.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) {
     try {
       const auto candidate = readCandidate();

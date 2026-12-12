@@ -221,6 +221,13 @@ Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent)
   gridBox->Add(m_drawAbove, 0, wxALL, 5);
   sizer->Add(gridBox, 0, wxEXPAND | wxALL, 5);
 
+  m_showDimensions = new wxCheckBox(rulerBoxParent, wxID_ANY, _("Show Dimensions"));
+  m_showDimensions->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
+    if (auto *panel = Viewer2DPanel::Instance())
+      panel->SetShowDimensions(m_showDimensions->GetValue());
+  });
+  m_showDimensions->SetValue(!Viewer2DPanel::Instance() || Viewer2DPanel::Instance()->ShowDimensions());
+  rulerBox->Add(m_showDimensions, 0, wxALL, 5);
   rulerBox->Add(m_showRuler, 0, wxALL, 5);
   auto *rulerAxisXSizer = new wxBoxSizer(wxHORIZONTAL);
   rulerAxisXSizer->Add(new wxStaticText(rulerBoxParent, wxID_ANY, _("X ruler")),
@@ -273,6 +280,8 @@ void Viewer2DRenderPanel::SetViewSelection(Viewer2DView view) {
 void Viewer2DRenderPanel::RefreshLabelControlsFromSelection() {}
 
 void Viewer2DRenderPanel::ApplyConfig() {
+  if (auto *panel = Viewer2DPanel::Instance(); panel && m_showDimensions)
+    m_showDimensions->SetValue(panel->ShowDimensions());
   ConfigManager &cfg = ConfigManager::Get();
   m_radio->SetSelection(static_cast<int>(cfg.GetFloat("view2d_render_mode")));
   m_darkMode->SetValue(cfg.GetFloat("view2d_dark_mode") != 0.0f);

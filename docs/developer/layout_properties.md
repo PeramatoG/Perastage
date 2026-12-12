@@ -117,3 +117,9 @@ view after returning from 2D and after saving and reopening. In a separate
 copy, remove the cached viewport raster entry from the PSTG ZIP and repeat.
 Keep `scene.mvr` and the authored Layout configuration intact. Export the
 page at document size and compare the fixture silhouettes with the preview.
+
+### Project dimensions
+
+The PSTG configuration key `technical_dimensions` owns versioned dimension records. World endpoints use double-precision metres. The dimension history field travels with all scene and Layout undo snapshots. User preferences and canonical MVR exclude this key. Unsupported records are retained in native data and reported when omitted from drawing.
+
+`core/dimensions` derives geometry in signed plane metres. Each renderer supplies its presentation scale to resolve extension spacing, arrow size and text margin. No output adapter changes the world distance. Layout captures fingerprint visible dimensions per plane and honor the viewport's independent render option. PDF options own dimension snapshots before the worker starts. Portable Layout templates carry the viewport option and exclude project records.

@@ -225,3 +225,13 @@ One changed alignment is one Undo step. Repeating an already satisfied operation
 creates no history. In geometric-bounds mode, missing physical geometry cancels
 the entire operation; see diagnostics for the affected UUID/resource. Dummy hoists without physical geometry
 cannot be aligned by extents. Layout alignment is not included.
+
+## Persistent dimensions
+
+In the 2D viewport, choose **Dimension Tool** and select Horizontal, Vertical or Aligned. Click two points, move the pointer to set the line offset, and click again to confirm. Hold Ctrl when clicking to snap an endpoint to the centre of a scene item. The tool also offers **Create Dimension from Measurement** after a centre or gap measurement has two committed points. Press Escape to cancel or choose **Select Tool** to return to scene selection.
+
+With the Dimension Tool active, click a dimension line or its value to edit it. Use **Edit an existing dimension** to open hidden dimensions. The editor can change the endpoints, plane, type, offset, visibility, units, decimal places, text size, line width and colors. Each accepted creation, edit or deletion is one Undo step.
+
+Top measures XY, Front measures XZ, and Side measures YZ. Horizontal and vertical dimensions use one axis. Aligned dimensions use the projected distance between both points. Endpoints are fixed in the world. Moving or deleting the objects used to snap them leaves the dimensions in place. Temporary measurements remain separate.
+
+**Show Dimensions** in the 2D render controls also controls standalone 2D PDF output. The 3D view displays confirmed dimensions in their authored plane. Each Layout viewport has its own **Show Dimensions** setting. PDF output draws the geometry and text as vectors. PSTG saves the annotations with the project. MVR exchange omits them.

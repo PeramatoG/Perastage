@@ -174,6 +174,7 @@ nlohmann::json ToJson(const Layout2DViewDefinition &view) {
          nlohmann::json renderOptions{{"renderMode", options.renderMode},
                                       {"darkMode", options.darkMode},
                                       {"showGrid", options.showGrid},
+                                      {"showDimensions", options.showDimensions},
                                       {"gridStyle", options.gridStyle},
                                       {"gridColorR", options.gridColorR},
                                       {"gridColorG", options.gridColorG},
@@ -439,6 +440,8 @@ void ReadRenderOptions(const nlohmann::json &obj,
   if (auto it = obj.find("forceBottomViewForTopFixtures");
       it != obj.end() && it->is_boolean())
     options.forceBottomViewForTopFixtures = it->get<bool>();
+  if (auto it = obj.find("showDimensions"); it != obj.end() && it->is_boolean())
+    options.showDimensions = it->get<bool>();
   if (auto it = obj.find("showGrid"); it != obj.end() && it->is_boolean())
     options.showGrid = it->get<bool>();
   if (auto it = obj.find("gridStyle"); it != obj.end() && it->is_number_integer())

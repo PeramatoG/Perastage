@@ -56,6 +56,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include "dimensions/DimensionGesture.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -77,6 +78,7 @@ struct Viewer2DRenderOverrides {
   std::optional<bool> darkMode;
   std::optional<bool> showGrid;
   std::optional<bool> showRuler;
+  std::optional<double> dimensionPointPixels;
   std::optional<bool> drawFixtureLabels;
   std::optional<bool> forceBottomViewForTopFixtures;
   std::optional<bool> symbolCaptureRenderProfile;
@@ -212,6 +214,11 @@ public:
   void SetCursorWorldPositionCallback(CursorWorldPositionCallback callback);
   void SetRenderOverrides(
       const std::optional<Viewer2DRenderOverrides> &overrides);
+  void ChooseDimensionTool();
+  bool IsDimensionToolEnabled() const { return m_dimensionKind.has_value(); }
+  void ClearDimensionGesture(bool disable = true);
+  void SetShowDimensions(bool show);
+  bool ShowDimensions() const { return m_showDimensions; }
   void SetMeasureToolEnabled(bool enabled);
   void SetMeasureToolEnabled(bool enabled, Viewer2DMeasureMode mode);
   bool IsMeasureToolEnabled() const { return m_measureToolState.enabled; }
@@ -437,6 +444,14 @@ private:
   bool m_logFirstPickAfterSceneUpdate = false;
   bool m_lastUpdateSceneReloadRequested = false;
   bool m_enableSelection = true;
+  bool DimensionActive();
+  std::optional<std::array<float, 3>> DimensionSnapPoint(const wxPoint &, int width, int height);
+  bool HandleDimensionPointer(const wxPoint &position, bool click);
+  void DrawDimensions(int width, int height, bool interactive);
+  bool m_showDimensions = true;
+  std::optional<dimensions::Kind> m_dimensionKind;
+  dimensions::Gesture m_dimensionGesture;
+  std::size_t m_dimensionEpoch = 0;
   Viewer2DMeasureToolState m_measureToolState;
   std::string m_hoverUuid;
   CursorWorldPositionCallback m_cursorWorldPositionCallback;

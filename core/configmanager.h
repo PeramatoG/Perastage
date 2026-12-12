@@ -44,7 +44,7 @@ public:
     static ConfigManager& Get();
 
     // TransformPreview updates live coordinates without requesting scene reconciliation.
-    enum class Change { Scene, Selection, Preferences, TransformPreview, LayoutDocument, SceneAccess };
+    enum class Change { Scene, Selection, Preferences, TransformPreview, LayoutDocument, SceneAccess, Dimensions };
     using ChangeListener = std::function<void(Change)>;
     std::size_t SubscribeChanges(ChangeListener listener) {
         const auto id = ++nextListenerId;
@@ -209,6 +209,9 @@ public:
 
     bool CommitFixtureLabelMutation(const std::optional<std::string> &metadata,
                                     const std::string &description);
+    bool CommitDimensionMutation(const std::optional<std::string> &expected,
+                                 const std::optional<std::string> &replacement,
+                                 const std::string &description);
     bool CanUndo() const;
     bool CanRedo() const;
     std::string Undo();

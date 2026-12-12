@@ -140,6 +140,7 @@ Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
   Viewer2DRenderOverrides previewOverrides =
       previousOverrides.value_or(Viewer2DRenderOverrides{});
   previewOverrides.drawFixtureLabels = true;
+  previewOverrides.dimensionPointPixels = request.renderZoom;
   previewOverrides.symbolCaptureRenderProfile = false;
   previewOverrides.physicalViewport = mappedState.physicalMapping;
   capturePanel_->SetRenderOverrides(previewOverrides);

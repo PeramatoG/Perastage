@@ -699,6 +699,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
   if (preset.name == "inspector_view")
     ActivateInspectorIfVisible();
 
+  if (layoutModeActive != layoutMode && viewport2DPanel) viewport2DPanel->ClearDimensionGesture();
   layoutModeActive = layoutMode;
   RefreshLayoutProperties();
 

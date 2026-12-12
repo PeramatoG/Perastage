@@ -89,3 +89,11 @@ La référence et le plan utilisent deux groupes d’icônes exclusifs, avec une
 Un alignement modifié crée une étape Annuler ; le répéter sans changement ne crée pas d’historique. En mode limites géométriques, une géométrie physique manquante annule toute l’opération ; les diagnostics identifient l’UUID/la ressource. Les palans fictifs sans géométrie physique ne peuvent pas être alignés par étendue. L’alignement Layout n’est pas inclus.
 
 Choisissez **Aligner selon les limites géométriques** (par défaut) pour les bords et centres physiques, ou **Aligner selon les points d’insertion** pour les origines mondiales. Ces deux icônes sont exclusives et fonctionnent avec toutes les références et tous les plans. Avec une référence Premier/Dernier et les points, Gauche/Droite/Centrer horizontalement alignent la même coordonnée horizontale ; Haut/Bas/Centrer verticalement, la verticale. Étendue utilise le minimum/maximum des points ou leur milieu pour centrer. Un groupe utilise sa propre origine mondiale et déplace ensemble ses descendants. Ce mode ne nécessite aucune géométrie et constitue un choix explicite, jamais un remplacement automatique des limites manquantes.
+
+## Cotes persistantes
+
+Dans la vue 2D, choisissez l’outil de cotation puis le type horizontal, vertical ou aligné. Cliquez deux points, déplacez le pointeur pour régler le décalage et cliquez pour confirmer. Maintenez Ctrl pour accrocher le centre d’un élément. Une mesure temporaire validée peut être convertie en cote. Échap annule l’opération.
+
+Avec l’outil actif, cliquez sur le trait ou la valeur pour modifier ou supprimer une cote. Le sélecteur permet aussi d’accéder aux cotes masquées. Les plans XY, XZ et YZ correspondent aux vues de dessus, de face et de côté. La distance est projetée et les extrémités gardent leurs coordonnées lorsque les objets sont déplacés ou supprimés. Les modifications peuvent être annulées et rétablies.
+
+L’affichage en 2D est indépendant des mesures temporaires. Les cotes figurent aussi en 3D et dans le PDF vectoriel lorsque leur affichage est activé. Elles sont enregistrées dans le PSTG et exclues de l’échange MVR.

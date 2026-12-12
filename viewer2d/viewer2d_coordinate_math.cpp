@@ -1,4 +1,5 @@
 #include "viewer2d_coordinate_math.h"
+#include "../core/layouts/OrthographicBasis.h"
 
 #include <cmath>
 
@@ -25,17 +26,8 @@ std::array<float, 2> VisibleAxes(const std::array<float, 3> &world,
 
 // Returns the authoritative screen basis established by the OpenGL camera.
 ViewBasis GetViewBasis(Viewer2DView view) {
-  switch (view) {
-  case Viewer2DView::Top:
-    return {0, 1, 1.0f, 1.0f};
-  case Viewer2DView::Bottom:
-    return {0, 1, -1.0f, 1.0f};
-  case Viewer2DView::Front:
-    return {0, 2, 1.0f, 1.0f};
-  case Viewer2DView::Side:
-    return {1, 2, -1.0f, 1.0f};
-  }
-  return {0, 1, 1.0f, 1.0f};
+  const auto basis = layouts::GetOrthographicBasis(static_cast<int>(view));
+  return {basis.horizontal, basis.vertical, static_cast<float>(basis.horizontalSign), 1};
 }
 
 // Maps a screen-space metre delta onto the visible world axes.

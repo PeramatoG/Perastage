@@ -304,6 +304,7 @@ private:
   void OnViewportSideView(wxCommandEvent &event);
   void OnViewportSelectTool(wxCommandEvent &event);
   void OnViewportMeasureTool(wxCommandEvent &event);
+  void OnViewportDimensionTool(wxCommandEvent &event);
   void OnViewportGapMeasureTool(wxCommandEvent &event);
   void OnViewportMagnet(wxCommandEvent &event);
   void OnViewportCrossTableActions(wxCommandEvent &event);

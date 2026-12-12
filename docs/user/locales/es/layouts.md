@@ -149,3 +149,7 @@ Al abrir un PSTG, Layouts recupera las imágenes válidas y vuelve a generar las
 obsoletas o ausentes. Las leyendas dan prioridad a los símbolos del proyecto y
 pueden componer dibujos GDTF compatibles o proyectar la geometría completa.
 La orientación de la leyenda se define respecto a la luminaria.
+
+### Cotas en una vista
+
+Activa **Mostrar cotas** en las propiedades de cada vista. La vista superior muestra XY, la frontal XZ y la lateral YZ. La escala cambia el tamaño en papel y conserva el valor medido. Las cotas visibles se incluyen en el PDF vectorial. Las plantillas conservan el ajuste de visibilidad.

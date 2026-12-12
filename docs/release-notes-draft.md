@@ -177,6 +177,8 @@ Maintenance rules for Codex and contributors:
 - Canonical MVR export by default, with compatibility output available through an explicit choice.
 - Easier platform downloads and installation guidance on the Perastage website.
 
+- Create persistent linear dimensions in Top, Front and Side views. PSTG projects retain the annotations, and compatible Layout views and vector PDFs can display them.
+
 ## MVR / GDTF
 
 - MVR-xchange releases stalled connections and handles interrupted transfers without importing an incomplete scene. An explicit network interface selection now also limits the TCP listener to that address.

@@ -7978,6 +7978,103 @@ msgstr "保存 PNG 图像失败。"
 msgid "Measure: %s"
 msgstr "测量：%s"
 
+#: viewer2d/viewer2dpanel_dimensions.cpp:29
+msgid "Aligned"
+msgstr "对齐"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Choose a dimension"
+msgstr "选择尺寸标注"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:196
+msgid "Choose a dimension type"
+msgstr "选择尺寸标注类型"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:193
+msgid "Create Dimension from Measurement"
+msgstr "从测量创建尺寸标注"
+
+#: gui/mainwindow_menu.cpp:265
+msgid "Create or edit dimensions"
+msgstr "创建或编辑尺寸标注"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:91
+msgid "Decimal places"
+msgstr "小数位数"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:50
+msgid "Dimension Properties"
+msgstr "尺寸标注属性"
+
+#: gui/mainwindow_menu.cpp:264 viewer2d/viewer2dpanel_dimensions.cpp:196
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Dimension Tool"
+msgstr "尺寸标注工具"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:191
+msgid "Edit an existing dimension"
+msgstr "编辑现有尺寸标注"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "First point"
+msgstr "第一点"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:27
+msgid "Horizontal"
+msgstr "水平"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:100
+msgid "Line color"
+msgstr "线条颜色"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:82
+msgid "Line offset (m)"
+msgstr "尺寸线偏移（米）"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:93
+msgid "Line width (pt)"
+msgstr "线宽（点）"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:102
+msgid "Measured distance"
+msgstr "测量距离"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:65
+msgid "Plane"
+msgstr "平面"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "Second point"
+msgstr "第二点"
+
+#: gui/layout_viewport_properties.cpp:98 viewer2d/viewer2drenderpanel.cpp:224
+msgid "Show Dimensions"
+msgstr "显示尺寸标注"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:99
+msgid "Text color"
+msgstr "文字颜色"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:92
+msgid "Text size (pt)"
+msgstr "文字大小（点）"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:28
+msgid "Vertical"
+msgstr "垂直"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "X (m)"
+msgstr "X（米）"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Y (m)"
+msgstr "Y（米）"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Z (m)"
+msgstr "Z（米）"
+
 #~ msgid ""
 #~ "Clear Navigator visibility filters and the Summary fixture type filter"
 #~ msgstr "清除场景导航器的可见性筛选和汇总面板的灯具类型筛选"

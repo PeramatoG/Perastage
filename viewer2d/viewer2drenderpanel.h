@@ -68,6 +68,7 @@ private:
   wxRadioBox *m_gridStyle = nullptr;
   wxColourPickerCtrl *m_gridColor = nullptr;
   wxCheckBox *m_drawAbove = nullptr;
+  wxCheckBox *m_showDimensions = nullptr;
   wxCheckBox *m_showRuler = nullptr;
   wxSpinCtrlDouble *m_rulerAxisXPosition = nullptr;
   wxSpinCtrlDouble *m_rulerAxisYPosition = nullptr;

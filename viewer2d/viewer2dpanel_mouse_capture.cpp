@@ -4,6 +4,7 @@
 void Viewer2DPanel::OnCaptureLost(wxMouseCaptureLostEvent &WXUNUSED(event)) {
   m_contextClick.Cancel();
   PersistPendingNavigation();
+  ClearDimensionGesture();
   m_mouseCapture.AbandonOnLoss("active-gesture");
   if (m_placementSession.IsActive())
     CancelContinuousPlacement();

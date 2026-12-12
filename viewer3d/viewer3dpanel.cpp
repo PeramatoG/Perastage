@@ -1226,6 +1226,7 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
         viewer_common::DrawMagnetAnchorOverlay(
             screenReferences, renderSize.width, renderSize.height);
     }
+    DrawDimensions3D(renderSize.width, renderSize.height);
     DrawMeasureOverlay(renderSize);
 
     const auto telemetryNow = std::chrono::steady_clock::now();

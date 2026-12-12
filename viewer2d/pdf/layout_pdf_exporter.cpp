@@ -17,6 +17,7 @@
  */
 
 #include "layout_pdf_element_appearance.h"
+#include "dimension_pdf.h"
 #include "viewer2dpdfexporter.h"
 #include "layout_pdf_view_mapping.h"
 #include "paper_stroke_mapping.h"
@@ -500,6 +501,14 @@ Viewer2DExportResult ExportViewer2DToPdf(
       RenderCommandsToStream(mainCommands.commands, mainCommands.metadata,
                              mainCommands.sources, pageMapping, formatter,
                              mainOptions, options.stop);
+  if (!options.dimensions.empty()) {
+    std::ostringstream clip;
+    clip << "q\n" << formatter.Format(offsetX) << ' ' << formatter.Format(offsetY) << ' '
+         << formatter.Format(pageW - 2 * offsetX) << ' ' << formatter.Format(viewMapping.drawHeight)
+         << " re W n\n";
+    contentStr += clip.str() + viewer2d::pdf::RenderDimensions(
+        options.dimensions, options.dimensionUnits, pageMapping, formatter, fontCatalog) + "Q\n";
+  }
   if (CheckCancellation(options, result)) return result;
   std::string compressedContent;
   bool useCompression = false;
@@ -1157,6 +1166,8 @@ Viewer2DExportResult ExportLayoutToPdf(
                                             group.commands.sources,
                                             group.mapping, formatter,
                                             mainOptions, options.stop);
+    contentStream << viewer2d::pdf::RenderDimensions(
+        views[idx].dimensions, options.dimensionUnits, group.mapping, formatter, fontCatalog);
     contentStream << "Q\n";
     if (views[idx].drawFrame) {
       layout_pdf_internal::BeginLayoutPdfOutline(contentStream, views[idx].appearance,

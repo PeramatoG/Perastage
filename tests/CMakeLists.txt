@@ -712,6 +712,7 @@ if(BASH_EXECUTABLE)
     add_bash_policy_test(MvrExportResourceBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_export_resource_boundary.sh)
     add_bash_policy_test(MvrXchangeTransportBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_xchange_transport_boundary.sh)
     add_bash_policy_test(MvrExportArchiveBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_export_archive_boundary.sh)
+    add_bash_policy_test(DimensionBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_dimension_boundary.sh)
     add_bash_policy_test(OpenGLLifecycleCentralized ${CMAKE_CURRENT_SOURCE_DIR}/check_opengl_lifecycle_centralized.sh)
     add_bash_policy_test(ViewerSceneReplacementLifecycle ${CMAKE_CURRENT_SOURCE_DIR}/check_viewer_scene_replacement_lifecycle.sh)
     add_bash_policy_test(Viewer3DInteractionPolicyBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_viewer3d_interaction_policy_boundary.sh)
@@ -1191,6 +1192,7 @@ add_executable(layout_legend_pdf_test
     layout_legend_pdf_test.cpp layout_legend_pdf_resources_stub.cpp
     ../viewer2d/fixture_label_glyphs.cpp
     ../viewer2d/pdf/layout_pdf_text_renderer.cpp
+    ../core/units/units.cpp
     ../viewer2d/pdf/layout_pdf_exporter.cpp
     ../viewer2d/pdf/layout_pdf_event_table_renderer.cpp
     ../viewer2d/pdf/layout_pdf_legend_renderer.cpp
@@ -5023,6 +5025,7 @@ add_executable(layout_page_mapping_pdf_test
     layout_page_mapping_pdf_test.cpp layout_physical_viewport_pdf_test.cpp layout_legend_pdf_resources_stub.cpp
     ../core/print/PageSetup.cpp
     ../viewer2d/pdf/layout_pdf_text_renderer.cpp
+    ../core/units/units.cpp
     ../viewer2d/pdf/layout_pdf_exporter.cpp
     ../viewer2d/pdf/layout_pdf_event_table_renderer.cpp
     ../viewer2d/pdf/layout_pdf_legend_renderer.cpp
@@ -5288,3 +5291,7 @@ set_tests_properties(ArchiveSafety PROPERTIES LABELS "zip;core" TIMEOUT 20)
 add_bash_policy_test(ArchiveSafetyBoundary
                      "${CMAKE_CURRENT_SOURCE_DIR}/check_archive_safety_boundary.sh"
                      LABELS architecture core mvr zip)
+
+add_executable(linear_dimension_test linear_dimension_test.cpp ../core/units/units.cpp)
+target_include_directories(linear_dimension_test PRIVATE ../core ../third_party)
+add_test(NAME LinearDimension COMMAND linear_dimension_test)

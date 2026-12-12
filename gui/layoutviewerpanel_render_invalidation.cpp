@@ -25,6 +25,7 @@
 #include <functional>
 
 #include "configmanager.h"
+#include "../viewer_common/dimension_snapshot.h"
 #include "guiconfigservices.h"
 #include "symbols/project_fixture_symbol_runtime.h"
 
@@ -175,6 +176,15 @@ size_t LayoutViewerPanel::HashViewContent(
   HashCombine(seed, std::hash<bool>{}(view.renderOptions.gridDrawAbove));
   HashCombineFloat(seed, view.renderOptions.gridSpacingMeters);
   HashCombine(seed, std::hash<bool>{}(view.renderOptions.showRuler));
+  if (view.renderOptions.showDimensions && viewer_common::DimensionPlane(view.camera.view)) {
+    const auto &config = GetDefaultGuiConfigServices().LegacyConfigManager();
+    const auto key = viewer_common::DimensionSnapshot(config).fingerprints[view.camera.view];
+    if (key) {
+      HashCombine(seed, key);
+      HashCombine(seed, static_cast<size_t>(Units::ParseDistanceUnitSystem(
+          config.GetValue("ui_distance_unit_system"))));
+    }
+  }
   for (float red : view.renderOptions.rulerColorR)
     HashCombineFloat(seed, red);
   for (float green : view.renderOptions.rulerColorG)

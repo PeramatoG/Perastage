@@ -53,7 +53,9 @@ void MainWindow::OnViewportSideView(wxCommandEvent &WXUNUSED(event)) {
 void MainWindow::SyncViewportToolToggleState(bool measureEnabled, Viewer2DMeasureMode mode) {
   if (!layoutViewsToolBar)
     return;
-  layoutViewsToolBar->ToggleTool(ID_View_Viewport_SelectTool, !measureEnabled);
+  const bool dimensionsEnabled = viewport2DPanel && viewport2DPanel->IsDimensionToolEnabled();
+  layoutViewsToolBar->ToggleTool(ID_View_Viewport_SelectTool, !measureEnabled && !dimensionsEnabled);
+  layoutViewsToolBar->ToggleTool(ID_View_Viewport_DimensionTool, dimensionsEnabled);
   layoutViewsToolBar->ToggleTool(
       ID_View_Viewport_MeasureTool,
       measureEnabled && mode == Viewer2DMeasureMode::CenterToCenter);
@@ -175,6 +177,15 @@ void MainWindow::OnViewportMeasureTool(wxCommandEvent &WXUNUSED(event)) {
   SyncViewportToolToggleState(enableMeasure, Viewer2DMeasureMode::CenterToCenter);
 }
 
+
+void MainWindow::OnViewportDimensionTool(wxCommandEvent &) {
+  if (!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) return;
+  viewport2DPanel->ChooseDimensionTool();
+  if (viewport2DPanel->IsDimensionToolEnabled() && viewportPanel)
+    viewportPanel->SetMeasureToolEnabled(false);
+  SyncViewportToolToggleState(
+      viewport2DPanel->IsMeasureToolEnabled(), viewport2DPanel->GetMeasureToolMode());
+}
 
 // Enables or disables the viewport gap measure tool and syncs toolbar toggle state.
 void MainWindow::OnViewportGapMeasureTool(wxCommandEvent &WXUNUSED(event)) {

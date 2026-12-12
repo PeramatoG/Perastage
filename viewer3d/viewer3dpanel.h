@@ -336,6 +336,7 @@ private:
     std::pair<std::array<float, 3>, std::array<float, 3>> ComputeNearestBoundsPoints(
         const ISelectionContext::BoundingBox& a, const ISelectionContext::BoundingBox& b) const;
     // Draws the 3D measurement line and optional distance overlay.
+    void DrawDimensions3D(int width, int height);
     void DrawMeasureOverlay(const RenderSize& renderSize);
     // True once OpenGL/GLEW initialization has been performed
     bool m_glInitialized = false;

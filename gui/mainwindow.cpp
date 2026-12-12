@@ -414,6 +414,7 @@ EVT_MENU(ID_View_Viewport_Side, MainWindow::OnViewportSideView)
 EVT_MENU(ID_View_Viewport_SelectTool, MainWindow::OnViewportSelectTool)
 EVT_MENU(ID_View_Viewport_MeasureTool, MainWindow::OnViewportMeasureTool)
 EVT_MENU(ID_View_Viewport_GapMeasureTool, MainWindow::OnViewportGapMeasureTool)
+EVT_MENU(ID_View_Viewport_DimensionTool, MainWindow::OnViewportDimensionTool)
 EVT_MENU(ID_View_Viewport_AxisConstraint, MainWindow::OnViewportAxisConstraint)
 EVT_MENU(ID_View_Viewport_LeftDragMove, MainWindow::OnViewportLeftDragMove)
 EVT_MENU(ID_View_Viewport_LocalAxes, MainWindow::OnViewportLocalAxes)
@@ -1253,6 +1254,7 @@ void MainWindow::UpdateToolBarAvailability() {
                                    enableViewportTools);
     layoutViewsToolBar->EnableTool(ID_View_Viewport_MeasureTool,
                                    enableViewportTools);
+    layoutViewsToolBar->EnableTool(ID_View_Viewport_DimensionTool, enableViewportTools && paneShown("2DViewport"));
     layoutViewsToolBar->EnableTool(ID_View_Viewport_GapMeasureTool,
                                    enableViewportTools);
     layoutViewsToolBar->EnableTool(ID_View_Viewport_AxisConstraint,

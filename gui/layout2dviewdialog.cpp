@@ -330,6 +330,8 @@ void Layout2DViewDialog::OnViewportProperties(wxCommandEvent &) {
   const bool accepted = EditLayoutViewportProperties(this, *viewportDraft, originalVisual,
       [this](const layouts::Layout2DViewDefinition &candidate) {
         viewportDraft = candidate;
+        viewerPanel->SetShowDimensions(candidate.renderOptions.showDimensions);
+        if (renderPanel) renderPanel->ApplyConfig();
         UpdateEditorScaleMode();
       });
   if (!accepted) {

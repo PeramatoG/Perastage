@@ -197,11 +197,14 @@ void TestAmbiguousScaleReference() {
   auto &annotation = page.scaleAnnotations.emplace_back();
   annotation.id = 1;
   annotation.source.id = page.view2dViews.front().id;
+  page.view2dViews.front().renderOptions.showDimensions = false;
   auto raw = ToJson(page);
+
   auto duplicate = raw["view2dViews"].front();
   raw["view2dViews"].push_back(duplicate);
   LayoutDefinition restored;
   assert(FromJson(raw, restored, nullptr));
+  assert(!restored.view2dViews.front().renderOptions.showDimensions);
   const auto &item = restored.scaleAnnotations.front();
   assert(item.source == annotation.source && item.ambiguousSource);
   assert(ResolveScaleAnnotation(restored, item).status == ScaleStatus::AmbiguousViewport);

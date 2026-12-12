@@ -212,6 +212,42 @@ int main(int argc,char **argv) {
   assert(scaleStream.find(" re W n") != std::string::npos && !ink.textSizes.empty());
   assert(ink.images.empty());
 
+  auto dimensionViewport = view;
+  dimensionViewport.frame = {10, 20, 600, 240};
+  dimensionViewport.viewState.physicalMapping =
+      layouts::ResolvePhysicalViewport({50, 0, 0}, 600, 240);
+  dimensions::LinearDimension dimension;
+  dimension.kind = dimensions::Kind::Horizontal;
+  dimension.first = {-2.5, 0, 0};
+  dimension.second = {2.5, 0, 0};
+  dimensionViewport.dimensions = {dimension};
+  const auto dimensionsPath = dir / "dimensions.pdf";
+  auto hiddenViewport = dimensionViewport;
+  hiddenViewport.frame.y += 260;
+  hiddenViewport.dimensions.clear();
+  assert(ExportLayoutToPdf({dimensionViewport, hiddenViewport}, {}, {}, {}, {},
+                           scaleOptions, dimensionsPath).success);
+  std::ifstream dimensionsFile(dimensionsPath, std::ios::binary);
+  const std::string dimensionsBytes((std::istreambuf_iterator<char>(dimensionsFile)), {});
+  dimensionsFile.close();
+  const auto dimensionsStream = pdf_test::PageStream(dimensionsBytes, true);
+  const auto dimensionInk = Inspect(dimensionsStream);
+  const double baselineY = scaleOptions.pageHeightPt - 20 - 120 + 0.25 * expected / 5;
+  const auto hasVertex = [&](double x) {
+    return std::ranges::any_of(dimensionInk.points, [&](auto point) {
+      return std::abs(point.first - x) < 0.003 && std::abs(point.second - baselineY) < 0.003;
+    });
+  };
+  assert(hasVertex(310 - expected / 2) && hasVertex(310 + expected / 2));
+  assert(std::ranges::none_of(dimensionInk.points, [&](auto point) {
+    return std::abs(point.first - (310 - expected / 2)) < 0.003 &&
+           std::abs(point.second - (baselineY - 260)) < 0.003;
+  }));
+  assert(std::ranges::any_of(dimensionInk.textSizes, [](double size) {
+    return std::abs(size - 10.0) < 0.003;
+  }));
+  assert(dimensionsStream.find(" re W n") != std::string::npos && dimensionInk.images.empty());
+
   auto unresolved = scale;
   unresolved.mapping = {layouts::ScaleStatus::InvalidScale};
   unresolved.diagnostic = "The source scale is invalid.";

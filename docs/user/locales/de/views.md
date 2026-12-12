@@ -89,3 +89,11 @@ Referenz und Ebene sind zwei exklusive Symbolgruppen mit jeweils einer aktiven O
 Eine geänderte Ausrichtung erzeugt einen Rückgängig-Schritt; Wiederholung ohne Änderung erzeugt keinen Verlauf. Im Modus für geometrische Grenzen bricht fehlende physische Geometrie den gesamten Vorgang ab; die Diagnose nennt UUID/Ressource. Dummy-Kettenzüge ohne physische Geometrie können nicht anhand ihrer Ausdehnung ausgerichtet werden. Layout-Ausrichtung ist nicht enthalten.
 
 Wählen Sie **An geometrischen Grenzen ausrichten** (Standard) für physische Kanten und Mittelpunkte oder **An Einfügepunkten ausrichten** für Weltursprünge. Diese beiden Symbole schließen sich gegenseitig aus und gelten für alle Referenzen und Ebenen. Bei Erster/Letzter als Referenz und Einfügepunkten richten Links/Rechts/Horizontal zentrieren dieselbe horizontale Koordinate aus; Oben/Unten/Vertikal zentrieren die vertikale. Ausdehnung verwendet das Minimum/Maximum der Punkte oder deren Mitte zum Zentrieren. Gruppen verwenden ihren eigenen Weltursprung und verschieben ihre Nachkommen gemeinsam. Dieser Modus benötigt keine Geometrie und wird ausdrücklich gewählt; fehlende geometrische Grenzen werden niemals automatisch ersetzt.
+
+## Gespeicherte Bemaßungen
+
+Wähle in der 2D-Ansicht das Bemaßungswerkzeug und den Typ horizontal, vertikal oder ausgerichtet. Klicke zwei Punkte an, lege den Linienabstand mit dem Mauszeiger fest und bestätige mit einem Klick. Halte Strg gedrückt, um den Mittelpunkt eines Objekts zu fangen. Eine bestätigte temporäre Messung lässt sich in eine Bemaßung umwandeln. Esc bricht den Vorgang ab.
+
+Klicke bei aktivem Werkzeug auf eine Linie oder ihren Wert, um die Bemaßung zu bearbeiten oder zu löschen. Die Auswahl vorhandener Bemaßungen enthält auch ausgeblendete Einträge. Draufsicht, Vorderansicht und Seitenansicht messen in XY, XZ und YZ. Die Abstände werden projiziert. Die Weltkoordinaten der Endpunkte bleiben beim Verschieben oder Löschen von Objekten erhalten. Änderungen lassen sich rückgängig machen und wiederholen.
+
+Die Sichtbarkeit in der 2D-Ansicht ist von temporären Messungen unabhängig. Bemaßungen erscheinen auch in der 3D-Ansicht und bei aktivierter Anzeige im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.
