@@ -127,8 +127,8 @@ void MvrXchangeDialog::BuildLayout() {
   if (selectedInterfaceIndex == 0 && !settings_.selectedInterfaceId.empty()) {
     // Keep an unavailable saved interface selected until the user changes it.
     interfaces_.push_back({settings_.selectedInterfaceId, {}, {}, false, false});
-    interfaceChoice_->Append(wxString::FromUTF8(settings_.selectedInterfaceId) +
-                             " (" + _("Unavailable") + ")");
+    interfaceChoice_->Append(wxString::Format(
+        _("%s (%s)"), wxString::FromUTF8(settings_.selectedInterfaceId), _("Unavailable")));
     selectedInterfaceIndex = static_cast<int>(interfaces_.size());
   }
   interfaceChoice_->SetSelection(selectedInterfaceIndex);
