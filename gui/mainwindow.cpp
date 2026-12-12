@@ -1254,7 +1254,6 @@ void MainWindow::UpdateToolBarAvailability() {
                                    enableViewportTools);
     layoutViewsToolBar->EnableTool(ID_View_Viewport_MeasureTool,
                                    enableViewportTools);
-    layoutViewsToolBar->EnableTool(ID_View_Viewport_DimensionTool, enableViewportTools && paneShown("2DViewport"));
     layoutViewsToolBar->EnableTool(ID_View_Viewport_GapMeasureTool,
                                    enableViewportTools);
     layoutViewsToolBar->EnableTool(ID_View_Viewport_AxisConstraint,

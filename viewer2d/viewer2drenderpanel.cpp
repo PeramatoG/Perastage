@@ -20,6 +20,8 @@
 #include "configmanager.h"
 #include "layout_fixture_labels.h"
 #include "mainwindow.h"
+#include "mainwindow/ids/mainwindow_command_ids.h"
+#include "outline_icon.h"
 #include <algorithm>
 #include <array>
 #include <wx/settings.h>
@@ -56,7 +58,7 @@ float CurrentSpinDoubleValue(const wxSpinCtrlDouble *control) {
 
 Viewer2DRenderPanel *Viewer2DRenderPanel::s_instance = nullptr;
 
-Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent)
+Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent, bool allowDimensionEditing)
     : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                        wxVSCROLL) {
   SetInstance(this);
@@ -221,13 +223,28 @@ Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent)
   gridBox->Add(m_drawAbove, 0, wxALL, 5);
   sizer->Add(gridBox, 0, wxEXPAND | wxALL, 5);
 
-  m_showDimensions = new wxCheckBox(rulerBoxParent, wxID_ANY, _("Show Dimensions"));
+  m_showDimensions = new wxCheckBox(this, wxID_ANY, _("Show Dimensions"));
   m_showDimensions->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
     if (auto *panel = Viewer2DPanel::Instance())
       panel->SetShowDimensions(m_showDimensions->GetValue());
   });
   m_showDimensions->SetValue(!Viewer2DPanel::Instance() || Viewer2DPanel::Instance()->ShowDimensions());
-  rulerBox->Add(m_showDimensions, 0, wxALL, 5);
+  auto *dimensionRow = new wxBoxSizer(wxHORIZONTAL);
+  dimensionRow->Add(m_showDimensions, 1, wxALIGN_CENTER_VERTICAL);
+  if (allowDimensionEditing) {
+    auto *tool = gui::CreateOutlineAction(this, ID_View_Viewport_DimensionTool,
+        _("Dimension Tool"), "align-horizontal-space-between");
+    tool->SetToolTip(_("Create or edit dimensions"));
+    tool->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+      wxCommandEvent command(wxEVT_MENU, ID_View_Viewport_DimensionTool);
+      if (auto *window = MainWindow::Instance())
+        window->ProcessWindowEvent(command);
+      if (auto *panel = Viewer2DPanel::Instance())
+        m_showDimensions->SetValue(panel->ShowDimensions());
+    });
+    dimensionRow->Add(tool, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(4));
+  }
+  sizer->Add(dimensionRow, 0, wxEXPAND | wxALL, FromDIP(5));
   rulerBox->Add(m_showRuler, 0, wxALL, 5);
   auto *rulerAxisXSizer = new wxBoxSizer(wxHORIZONTAL);
   rulerAxisXSizer->Add(new wxStaticText(rulerBoxParent, wxID_ANY, _("X ruler")),

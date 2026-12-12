@@ -228,7 +228,7 @@ cannot be aligned by extents. Layout alignment is not included.
 
 ## Persistent dimensions
 
-In the 2D viewport, choose **Dimension Tool** and select Horizontal, Vertical or Aligned. Click two points, move the pointer to set the line offset, and click again to confirm. Hold Ctrl when clicking to snap an endpoint to the centre of a scene item. The tool also offers **Create Dimension from Measurement** after a centre or gap measurement has two committed points. Press Escape to cancel or choose **Select Tool** to return to scene selection.
+In **2D Render Options**, choose **Dimension Tool** next to **Show Dimensions** and select Horizontal, Vertical or Aligned. Click two points, move the pointer to set the line offset, and click again to confirm. Hold Ctrl when clicking to snap an endpoint to the centre of a scene item. The tool also offers **Create Dimension from Measurement** after a centre or gap measurement has two committed points. Press Escape to cancel or choose **Select Tool** to return to scene selection.
 
 With the Dimension Tool active, click a dimension line or its value to edit it. Use **Edit an existing dimension** to open hidden dimensions. The editor can change the endpoints, plane, type, offset, visibility, units, decimal places, text size, line width and colors. Each accepted creation, edit or deletion is one Undo step.
 

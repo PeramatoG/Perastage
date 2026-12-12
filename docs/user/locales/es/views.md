@@ -90,7 +90,7 @@ Elige **Alinear usando límites geométricos** (predeterminado) para alinear bor
 
 ## Cotas persistentes
 
-En la vista 2D, abre la herramienta de cotas y elige Horizontal, Vertical o Alineada. Haz clic en dos puntos, mueve el puntero para ajustar el desplazamiento y confirma con otro clic. Mantén Ctrl para ajustar un extremo al centro de un elemento. Puedes convertir una medición temporal confirmada en una cota. Pulsa Escape para cancelar.
+En **Opciones de renderizado 2D**, abre la herramienta de cotas junto a **Mostrar cotas** y elige Horizontal, Vertical o Alineada. Haz clic en dos puntos, mueve el puntero para ajustar el desplazamiento y confirma con otro clic. Mantén Ctrl para ajustar un extremo al centro de un elemento. Puedes convertir una medición temporal confirmada en una cota. Pulsa Escape para cancelar.
 
 Con la herramienta activa, haz clic en la línea o en el valor de una cota para editarla o eliminarla. El selector de cotas existentes también permite editar las ocultas. La vista superior mide XY, la frontal XZ y la lateral YZ. La distancia es proyectada. Los extremos fijos se mantienen al mover o eliminar los objetos de origen. Los cambios admiten Deshacer y Rehacer.
 

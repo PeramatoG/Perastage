@@ -92,7 +92,7 @@ Wählen Sie **An geometrischen Grenzen ausrichten** (Standard) für physische Ka
 
 ## Gespeicherte Bemaßungen
 
-Wähle in der 2D-Ansicht das Bemaßungswerkzeug und den Typ horizontal, vertikal oder ausgerichtet. Klicke zwei Punkte an, lege den Linienabstand mit dem Mauszeiger fest und bestätige mit einem Klick. Halte Strg gedrückt, um den Mittelpunkt eines Objekts zu fangen. Eine bestätigte temporäre Messung lässt sich in eine Bemaßung umwandeln. Esc bricht den Vorgang ab.
+Wähle in den 2D-Renderoptionen neben **Bemaßungen anzeigen** das Bemaßungswerkzeug und den Typ horizontal, vertikal oder ausgerichtet. Klicke zwei Punkte an, lege den Linienabstand mit dem Mauszeiger fest und bestätige mit einem Klick. Halte Strg gedrückt, um den Mittelpunkt eines Objekts zu fangen. Eine bestätigte temporäre Messung lässt sich in eine Bemaßung umwandeln. Esc bricht den Vorgang ab.
 
 Klicke bei aktivem Werkzeug auf eine Linie oder ihren Wert, um die Bemaßung zu bearbeiten oder zu löschen. Die Auswahl vorhandener Bemaßungen enthält auch ausgeblendete Einträge. Draufsicht, Vorderansicht und Seitenansicht messen in XY, XZ und YZ. Die Abstände werden projiziert. Die Weltkoordinaten der Endpunkte bleiben beim Verschieben oder Löschen von Objekten erhalten. Änderungen lassen sich rückgängig machen und wiederholen.
 

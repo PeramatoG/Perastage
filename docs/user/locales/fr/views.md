@@ -92,7 +92,7 @@ Choisissez **Aligner selon les limites géométriques** (par défaut) pour les b
 
 ## Cotes persistantes
 
-Dans la vue 2D, choisissez l’outil de cotation puis le type horizontal, vertical ou aligné. Cliquez deux points, déplacez le pointeur pour régler le décalage et cliquez pour confirmer. Maintenez Ctrl pour accrocher le centre d’un élément. Une mesure temporaire validée peut être convertie en cote. Échap annule l’opération.
+Dans les options de rendu 2D, choisissez l’outil de cotation à côté de l’option d’affichage des cotes puis le type horizontal, vertical ou aligné. Cliquez deux points, déplacez le pointeur pour régler le décalage et cliquez pour confirmer. Maintenez Ctrl pour accrocher le centre d’un élément. Une mesure temporaire validée peut être convertie en cote. Échap annule l’opération.
 
 Avec l’outil actif, cliquez sur le trait ou la valeur pour modifier ou supprimer une cote. Le sélecteur permet aussi d’accéder aux cotes masquées. Les plans XY, XZ et YZ correspondent aux vues de dessus, de face et de côté. La distance est projetée et les extrémités gardent leurs coordonnées lorsque les objets sont déplacés ou supprimés. Les modifications peuvent être annulées et rétablies.
 

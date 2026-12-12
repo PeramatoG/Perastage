@@ -55,7 +55,6 @@ void MainWindow::SyncViewportToolToggleState(bool measureEnabled, Viewer2DMeasur
     return;
   const bool dimensionsEnabled = viewport2DPanel && viewport2DPanel->IsDimensionToolEnabled();
   layoutViewsToolBar->ToggleTool(ID_View_Viewport_SelectTool, !measureEnabled && !dimensionsEnabled);
-  layoutViewsToolBar->ToggleTool(ID_View_Viewport_DimensionTool, dimensionsEnabled);
   layoutViewsToolBar->ToggleTool(
       ID_View_Viewport_MeasureTool,
       measureEnabled && mode == Viewer2DMeasureMode::CenterToCenter);

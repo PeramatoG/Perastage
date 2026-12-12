@@ -260,9 +260,6 @@ void MainWindow::CreateToolBars() {
       layoutViewsToolBar, ID_View_Viewport_GapMeasureTool, _("Gap Measure Tool"),
       "ruler-dimension-line", wxART_MISSING_IMAGE,
       _("Toggle edge-to-edge gap measure tool"), wxITEM_CHECK);
-  addToolWithDisabledIcon(layoutViewsToolBar, ID_View_Viewport_DimensionTool,
-                          _("Dimension Tool"), "align-horizontal-space-between",
-                          wxART_MISSING_IMAGE, _("Create or edit dimensions"), wxITEM_CHECK);
   addToolWithDisabledIcon(layoutViewsToolBar, ID_View_Viewport_AxisConstraint,
                           _("Axis Lock"), "move-3d", wxART_MISSING_IMAGE,
                           _("Toggle axis-constrained selection movement"),
