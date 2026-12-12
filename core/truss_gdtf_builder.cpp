@@ -17,6 +17,9 @@
  */
 #include "runtime_storage.h"
 #include "truss_gdtf_builder.h"
+#include "archive_entry_path.h"
+#include "archive_zip_transfer.h"
+#include "wx_path_utils.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_mutation_audit.h"
 #include "geometry_bounds_resolver.h"
@@ -183,75 +186,52 @@ static bool WriteZipFile(const fs::path &zipPath,
   return true;
 }
 
-static bool ReadZipEntryToString(wxZipInputStream &zip, std::string &out) {
-  out.clear();
-  char buf[4096];
-  while (true) {
-    zip.Read(buf, sizeof(buf));
-    size_t bytes = zip.LastRead();
-    if (bytes == 0)
-      break;
-    out.append(buf, bytes);
-  }
-  return true;
-}
-
-static bool ReadLegacyGtruss(const fs::path &gtrussPath, TrussSourceData &out,
-                             std::string *outError) {
-  wxFileInputStream input(gtrussPath.string());
+static bool ReadLegacyGtruss(const fs::path &gtrussPath, const fs::path &tempDir,
+                            TrussSourceData &out, std::string *outError) {
+  using namespace perastage::archive;
+  wxFileInputStream input(WxPathUtils::WxStringFromFilesystemPath(gtrussPath));
   if (!input.IsOk()) {
-    if (outError)
-      *outError = "Failed to open legacy truss archive";
+    if (outError) *outError = "Failed to open legacy truss archive";
     return false;
   }
+  zip::BoundedZip reader(input, GdtfLimits);
+  zip::DiskHeadroom disk(tempDir);
+  std::string metadata, geometryName, symbolName;
+  const auto fail = [&] {
+    if (outError)
+      *outError = zip::TransferMessage(reader.Good() ? zip::TransferStatus::WriteError : reader.Status());
+    return false;
+  };
 
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  std::string metadata;
-
-  fs::path tempDir = runtime_storage::GetPerastageOperationRoot() /
-                     ("gtruss-" + Slug(gtrussPath.stem().string(), "truss"));
-  std::error_code ec;
-  fs::create_directories(tempDir, ec);
-
-  std::string geometryName;
-  std::string symbolName;
-
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    const std::string entryName = entry->GetName().ToStdString();
-    if (entry->IsDir())
-      continue;
-
-    const fs::path entryPath = fs::path(entryName);
-    const std::string ext = entryPath.extension().string();
+  while (auto entry = reader.Next()) {
+    if (entry->IsDir()) continue;
+    const auto name = NormalizeEntrySeparators(entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8));
+    if (IsUnsafeNormalizedEntryPath(name)) {
+      if (outError) *outError = "Legacy truss archive contains an unsafe path.";
+      return false;
+    }
+    const auto entryPath = PathUtils::PathFromUtf8(name);
+    const auto ext = entryPath.extension().string();
     if (entryPath.filename() == "Truss.json") {
-      ReadZipEntryToString(zip, metadata);
+      metadata.clear();
+      if (!reader.Read([&](const char *bytes, std::size_t count) {
+        metadata.append(bytes, count);
+        return true;
+      }, 4 * MiB)) return fail();
       continue;
     }
-
-    if (ext == ".glb" || ext == ".3ds" || ext == ".svg") {
-      fs::path target = tempDir / entryPath.filename();
-      std::ofstream outFile(target, std::ios::binary);
-      if (!outFile.is_open()) {
-        if (outError)
-          *outError = "Failed to extract embedded model";
-        return false;
-      }
-      char buf[4096];
-      while (true) {
-        zip.Read(buf, sizeof(buf));
-        size_t bytes = zip.LastRead();
-        if (bytes == 0)
-          break;
-        outFile.write(buf, bytes);
-      }
-      if (ext == ".svg") {
-        symbolName = target.string();
-      } else {
-        geometryName = target.string();
-      }
-    }
+    if (ext != ".glb" && ext != ".3ds" && ext != ".svg") continue;
+    const auto target = tempDir / entryPath.filename();
+    if (!IsContainedExtractionPath(tempDir, target)) return fail();
+    std::error_code error;
+    if (fs::exists(target, error) || error) return fail();
+    std::ofstream outFile(target, std::ios::binary);
+    if (!outFile || !zip::TransferFile(reader, outFile, disk, [](const char *, std::size_t) {}))
+      return fail();
+    if (ext == ".svg") symbolName = target.string();
+    else geometryName = target.string();
   }
+  if (!reader.Good()) return fail();
 
   if (metadata.empty() || geometryName.empty()) {
     if (outError)
@@ -468,7 +448,12 @@ bool ConvertLegacyGtrussToGdtf(const fs::path &gtrussPath,
                                const fs::path &outGdtfPath,
                                std::string *outError) {
   TrussSourceData source;
-  if (!ReadLegacyGtruss(gtrussPath, source, outError))
+  runtime_storage::TemporaryWorkspace workspace("legacy-truss", false);
+  if (!workspace.IsValid()) {
+    if (outError) *outError = "Could not create legacy truss workspace.";
+    return false;
+  }
+  if (!ReadLegacyGtruss(gtrussPath, workspace.Path(), source, outError))
     return false;
   return BuildFromSourceData(source, outGdtfPath, outError);
 }

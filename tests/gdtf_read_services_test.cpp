@@ -628,6 +628,26 @@ static void TestUnicodeZipExtractionCompatibility(const fs::path &dir) {
   assert(fs::is_regular_file(extractedRoot / "description.xml"));
 }
 
+// A failed extraction removes its own outputs and preserves existing resources.
+static void TestExtractionRollback(const fs::path &dir) {
+  const auto source = dir / "extract_rollback.gdtf";
+  assert(WriteArchive(source, {{"description.xml", GdtfXml("")},
+                               {"models/block.glb", "replacement"}}));
+  const auto destination = dir / "extract_rollback";
+  fs::create_directories(destination / "models");
+  const auto existing = destination / "models" / "block.glb";
+  {
+    std::ofstream out(existing, std::ios::binary);
+    out << "existing";
+  }
+  const auto result = gdtf::ExtractGdtfArchive(source, destination);
+  assert(HasArchiveDiagnostic(result, gdtf::ArchiveDiagnosticCode::FilesystemError));
+  assert(!fs::exists(destination / "description.xml"));
+  std::ifstream previous(existing, std::ios::binary);
+  const std::string bytes{std::istreambuf_iterator<char>(previous), {}};
+  assert(bytes == "existing");
+}
+
 // Verifies real archive identity reaches the automatic download request.
 static void TestImportFixtureTypeIdPropagation(const fs::path &dir) {
   const fs::path archivePath = dir / "identity.gdtf";
@@ -671,6 +691,7 @@ int main() {
   TestUnicodeZipFilenameCompatibility(dir);
   TestUnicodeZipWriteMetadata(dir);
   TestUnicodeZipExtractionCompatibility(dir);
+  TestExtractionRollback(dir);
   TestImportFixtureTypeIdPropagation(dir);
 
   fs::remove_all(dir);

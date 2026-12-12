@@ -2,6 +2,7 @@
 #include "gdtf_archive_reader.h"
 
 #include "archive_entry_path.h"
+#include "archive_zip_transfer.h"
 #include "archive_zip_directory.h"
 #include "wx_path_utils.h"
 
@@ -50,9 +51,9 @@ bool IsAscii(const std::string &value) {
 }
 
 // Reads shared raw ZIP names while leaving GDTF compatibility policy local.
-std::vector<RawZipEntryName>
+perastage::archive::zip::DirectoryReadResult
 ReadRawCentralDirectoryNames(const std::filesystem::path &path) {
-  return perastage::archive::zip::ReadDirectory(path).entries;
+  return perastage::archive::zip::ReadDirectory(path);
 }
 
 // Decodes one raw ZIP entry name according to GDTF compatibility policy.
@@ -359,46 +360,32 @@ void SelectDescriptionCandidate(
                 "The GDTF archive does not contain description.xml.");
 }
 
-// Reads the current ZIP entry with a bounded byte limit.
-bool ReadCurrentEntry(wxZipInputStream &zipInput, std::string &out,
-                      std::uint64_t maxBytes) {
-  out.clear();
-  char buffer[4096];
-  std::uint64_t total = 0;
-  while (true) {
-    zipInput.Read(buffer, sizeof(buffer));
-    const size_t count = zipInput.LastRead();
-    if (count == 0)
-      break;
-    total += static_cast<std::uint64_t>(count);
-    if (total > maxBytes)
-      return false;
-    out.append(buffer, buffer + count);
-  }
-  return zipInput.GetLastError() == wxSTREAM_NO_ERROR ||
-         zipInput.GetLastError() == wxSTREAM_EOF;
+using namespace perastage::archive;
+using zip::BoundedZip;
+
+bool ReadCurrentEntry(BoundedZip &zip, std::string &out, std::uint64_t maxBytes) {
+  return zip.Read([&](const char *bytes, std::size_t count) {
+    out.append(bytes, count);
+    return true;
+  }, maxBytes);
 }
 
-// Copies the current ZIP entry to disk with a bounded write loop.
-bool WriteCurrentEntry(wxZipInputStream &zipInput,
-                       const std::filesystem::path &outPath) {
-  std::ofstream output(outPath, std::ios::binary);
-  if (!output.is_open())
-    return false;
-
-  char buffer[4096];
-  while (true) {
-    zipInput.Read(buffer, sizeof(buffer));
-    const size_t count = zipInput.LastRead();
-    if (count == 0)
-      break;
-    output.write(buffer, static_cast<std::streamsize>(count));
-    if (!output.good())
-      return false;
+// Owns only the files created by this extraction, leaving pre-existing data intact.
+class ExtractedFiles {
+public:
+  ~ExtractedFiles() {
+    if (committed_) return;
+    for (const auto &path : files_) {
+      std::error_code error;
+      std::filesystem::remove(path, error);
+    }
   }
-  return zipInput.GetLastError() == wxSTREAM_NO_ERROR ||
-         zipInput.GetLastError() == wxSTREAM_EOF;
-}
+  void Track(const std::filesystem::path &path) { files_.push_back(path); }
+  void Commit() { committed_ = true; }
+private:
+  std::vector<std::filesystem::path> files_;
+  bool committed_ = false;
+};
 } // namespace
 
 // Reports whether the archive read found one usable description.xml payload.
@@ -443,20 +430,25 @@ ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath) {
       return result;
     }
 
-    const std::vector<RawZipEntryName> rawNames =
-        ReadRawCentralDirectoryNames(sourcePath);
+    const auto directory = ReadRawCentralDirectoryNames(sourcePath);
+    const auto &rawNames = directory.entries;
+    if (directory.status == zip::DirectoryReadStatus::ResourceLimit) {
+      AddDiagnostic(result, ArchiveDiagnosticCode::EntryTooLarge, "GDTF directory exceeds the safe inventory limit.");
+      return result;
+    }
     if (!ValidateRawZipEntryNames(rawNames, result))
       return result;
-    wxZipInputStream zipInput(input);
-    std::unique_ptr<wxZipEntry> entry;
+    BoundedZip zipInput(input, GdtfLimits);
     size_t entryIndex = 0;
     std::vector<DescriptionCandidate> descriptionCandidates;
-    while ((entry.reset(zipInput.GetNextEntry())), entry) {
+    std::uint64_t retainedDescriptionBytes = 0;
+    while (auto entry = zipInput.Next()) {
       DecodedZipEntryName decodedName;
       if (entryIndex < rawNames.size()) {
         decodedName = DecodeZipEntryName(rawNames[entryIndex]);
       } else {
-        const wxScopedCharBuffer utf8 = entry->GetName().ToUTF8();
+        const auto logicalName = entry->GetName(wxPATH_UNIX);
+        const auto utf8 = logicalName.ToUTF8();
         decodedName.path = utf8 ? std::string(utf8.data()) : std::string();
       }
       ++entryIndex;
@@ -498,14 +490,20 @@ ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath) {
           continue;
         }
         std::string currentXml;
-        if (!ReadCurrentEntry(zipInput, currentXml, kMaxDescriptionXmlBytes)) {
+        if (!ReadCurrentEntry(zipInput, currentXml, kMaxDescriptionXmlBytes - retainedDescriptionBytes)) {
           AddDiagnostic(result, ArchiveDiagnosticCode::EntryReadFailed,
                         "Could not read description.xml from the GDTF archive.",
                         entryPath);
           continue;
         }
+        retainedDescriptionBytes += currentXml.size();
         descriptionCandidates.push_back({entryPath, std::move(currentXml)});
       }
+    }
+
+    if (!zipInput.Good()) {
+      AddDiagnostic(result, ArchiveDiagnosticCode::EntryReadFailed, zip::TransferMessage(zipInput.Status()));
+      return result;
     }
 
     if (result.utf8FlagMissingEntryCount > 0) {
@@ -581,8 +579,13 @@ GdtfResourceReadResult ReadGdtfArchiveResource(
     return result;
   }
   const std::vector<std::string> preferredPaths = BuildResourcePreferredPaths(normalizedRequest);
-  const std::vector<RawZipEntryName> rawNames =
-      ReadRawCentralDirectoryNames(sourcePath);
+  const auto directory = ReadRawCentralDirectoryNames(sourcePath);
+  const auto &rawNames = directory.entries;
+  if (directory.status == zip::DirectoryReadStatus::ResourceLimit) {
+    result.diagnostics.push_back({ArchiveDiagnosticCode::ResourceEntryTooLarge,
+                                  "GDTF directory exceeds the safe inventory limit.", normalizedRequest});
+    return result;
+  }
   for (const RawZipEntryName &rawName : rawNames) {
     if (!DecodeZipEntryName(rawName).failed)
       continue;
@@ -609,15 +612,15 @@ GdtfResourceReadResult ReadGdtfArchiveResource(
     lowerPreferredPaths.push_back(LowerAscii(path));
   struct Candidate { std::string path; bool exact = false; bool preferred = false; };
   std::vector<Candidate> candidates;
-  wxZipInputStream inventory(input);
-  std::unique_ptr<wxZipEntry> entry;
+  BoundedZip inventory(input, GdtfLimits);
   size_t entryIndex = 0;
-  while ((entry.reset(inventory.GetNextEntry())), entry) {
+  while (auto entry = inventory.Next()) {
     DecodedZipEntryName decodedName;
     if (entryIndex < rawNames.size())
       decodedName = DecodeZipEntryName(rawNames[entryIndex]);
     else {
-      const wxScopedCharBuffer utf8 = entry->GetName().ToUTF8();
+      const auto logicalName = entry->GetName(wxPATH_UNIX);
+      const auto utf8 = logicalName.ToUTF8();
       decodedName.path = utf8 ? std::string(utf8.data()) : std::string();
     }
     ++entryIndex;
@@ -632,6 +635,11 @@ GdtfResourceReadResult ReadGdtfArchiveResource(
     else if (preferred || lowerPath == lowerRequest || lowerFile == requestFile ||
              (!requestFile.empty() && lowerFile.rfind(requestFile + ".", 0) == 0))
       candidates.push_back({path, false, preferred});
+  }
+  if (!inventory.Good()) {
+    result.diagnostics.push_back({ArchiveDiagnosticCode::ResourceReadFailed,
+                                  zip::TransferMessage(inventory.Status()), normalizedRequest});
+    return result;
   }
   auto exact = std::find_if(candidates.begin(), candidates.end(), [](const Candidate &candidate) {
     return candidate.exact;
@@ -670,14 +678,15 @@ GdtfResourceReadResult ReadGdtfArchiveResource(
   wxFileInputStream dataInput(
       WxPathUtils::WxStringFromFilesystemPath(sourcePath));
   symbols::diagnostics::Count(symbols::diagnostics::Operation::ArchiveOpen);
-  wxZipInputStream zipInput(dataInput);
+  BoundedZip zipInput(dataInput, GdtfLimits);
   entryIndex = 0;
-  while ((entry.reset(zipInput.GetNextEntry())), entry) {
+  while (auto entry = zipInput.Next()) {
     DecodedZipEntryName decodedName;
     if (entryIndex < rawNames.size())
       decodedName = DecodeZipEntryName(rawNames[entryIndex]);
     else {
-      const wxScopedCharBuffer utf8 = entry->GetName().ToUTF8();
+      const auto logicalName = entry->GetName(wxPATH_UNIX);
+      const auto utf8 = logicalName.ToUTF8();
       decodedName.path = utf8 ? std::string(utf8.data()) : std::string();
     }
     ++entryIndex;
@@ -736,19 +745,25 @@ ExtractGdtfArchive(const std::filesystem::path &sourcePath,
       return result;
     }
 
-    const std::vector<RawZipEntryName> rawNames =
-        ReadRawCentralDirectoryNames(sourcePath);
+    const auto directory = ReadRawCentralDirectoryNames(sourcePath);
+    const auto &rawNames = directory.entries;
+    if (directory.status == zip::DirectoryReadStatus::ResourceLimit) {
+      AddDiagnostic(result, ArchiveDiagnosticCode::EntryTooLarge, "GDTF directory exceeds the safe inventory limit.");
+      return result;
+    }
     if (!ValidateRawZipEntryNames(rawNames, result))
       return result;
-    wxZipInputStream zipInput(input);
-    std::unique_ptr<wxZipEntry> entry;
+    BoundedZip zipInput(input, GdtfLimits);
+    zip::DiskHeadroom disk(destinationRoot);
+    ExtractedFiles extracted;
     size_t entryIndex = 0;
-    while ((entry.reset(zipInput.GetNextEntry())), entry) {
+    while (auto entry = zipInput.Next()) {
       DecodedZipEntryName decodedName;
       if (entryIndex < rawNames.size()) {
         decodedName = DecodeZipEntryName(rawNames[entryIndex]);
       } else {
-        const wxScopedCharBuffer utf8 = entry->GetName().ToUTF8();
+        const auto logicalName = entry->GetName(wxPATH_UNIX);
+        const auto utf8 = logicalName.ToUTF8();
         decodedName.path = utf8 ? std::string(utf8.data()) : std::string();
       }
       ++entryIndex;
@@ -789,51 +804,43 @@ ExtractGdtfArchive(const std::filesystem::path &sourcePath,
       const std::filesystem::path relative =
           std::filesystem::path(std::move(relativeUtf8));
       const std::filesystem::path destinationPath = destinationRoot / relative;
-      const std::filesystem::path normalizedRoot =
-          std::filesystem::weakly_canonical(destinationRoot, ec);
-      if (ec) {
-        AddDiagnostic(result, ArchiveDiagnosticCode::FilesystemError,
-                      "Could not resolve GDTF extraction directory.",
-                      entryPath);
+      if (!IsContainedExtractionPath(destinationRoot, destinationPath)) {
+        AddDiagnostic(result, ArchiveDiagnosticCode::UnsafeEntryPath,
+                      "The GDTF archive entry would extract outside the destination.", entryPath);
         return result;
       }
-      ec.clear();
 
-      if (entry->IsDir()) {
-        std::filesystem::create_directories(destinationPath, ec);
-        if (ec) {
-          AddDiagnostic(result, ArchiveDiagnosticCode::FilesystemError,
-                        "Could not create GDTF extraction subdirectory.",
-                        entryPath);
-        }
-        continue;
-      }
-
-      std::filesystem::create_directories(destinationPath.parent_path(), ec);
+      std::filesystem::create_directories(
+          entry->IsDir() ? destinationPath : destinationPath.parent_path(), ec);
       if (ec) {
         AddDiagnostic(result, ArchiveDiagnosticCode::FilesystemError,
-                      "Could not create GDTF extraction parent directory.",
-                      entryPath);
-        continue;
+                      "Could not create GDTF extraction directory.", entryPath);
+        return result;
+      }
+      if (entry->IsDir()) continue;
+      if (std::filesystem::exists(destinationPath, ec) || ec) {
+        AddDiagnostic(result, ArchiveDiagnosticCode::FilesystemError,
+                      "GDTF extraction destination already exists.", entryPath);
+        return result;
       }
 
-      const std::filesystem::path normalizedDestination =
-          std::filesystem::weakly_canonical(destinationPath.parent_path(), ec);
-      if (ec || normalizedDestination.native().rfind(normalizedRoot.native(),
-                                                     0) != 0) {
-        AddDiagnostic(
-            result, ArchiveDiagnosticCode::UnsafeEntryPath,
-            "The GDTF archive entry would extract outside the destination.",
-            entryPath);
-        continue;
-      }
-      ec.clear();
-
-      if (!WriteCurrentEntry(zipInput, destinationPath)) {
-        AddDiagnostic(result, ArchiveDiagnosticCode::EntryReadFailed,
-                      "Could not extract a GDTF archive entry.", entryPath);
+      extracted.Track(destinationPath);
+      std::ofstream output(destinationPath, std::ios::binary);
+      const auto limit = LowerAscii(ArchiveFileName(entryPath)) == "description.xml"
+                             ? GdtfXmlBytes : GdtfLimits.entryBytes;
+      if (!output || !zip::TransferFile(zipInput, output, disk, [](const char *, std::size_t) {}, limit)) {
+        const auto status = zipInput.Good() ? zip::TransferStatus::WriteError : zipInput.Status();
+        AddDiagnostic(result, ArchiveDiagnosticCode::EntryReadFailed, zip::TransferMessage(status), entryPath);
+        return result;
       }
     }
+    if (!zipInput.Good()) {
+      AddDiagnostic(result, ArchiveDiagnosticCode::EntryReadFailed, zip::TransferMessage(zipInput.Status()));
+      return result;
+    }
+    if (std::none_of(result.diagnostics.begin(), result.diagnostics.end(),
+                     [](const auto &diagnostic) { return IsFatalDiagnostic(diagnostic.code); }))
+      extracted.Commit();
 
     if (result.utf8FlagMissingEntryCount > 0) {
       AddDiagnostic(result, ArchiveDiagnosticCode::Utf8FallbackUsed,

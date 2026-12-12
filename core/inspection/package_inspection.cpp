@@ -83,6 +83,12 @@ bool ReadInventory(PackageInspectionResult &result, PackageInventory &inventory,
                   "The ZIP package directory could not be read.");
     return false;
   }
+  if (directory.status == archive::zip::DirectoryReadStatus::ResourceLimit) {
+    AddDiagnostic(result, DiagnosticSeverity::Fatal, DiagnosticDomain::Package,
+                  package_diagnostic_codes::UnsupportedZipStructure,
+                  "The ZIP package directory exceeds the safe inventory limit.");
+    return false;
+  }
   if (!directory.Success()) {
     AddDiagnostic(result, DiagnosticSeverity::Fatal, DiagnosticDomain::Package,
                   package_diagnostic_codes::UnsupportedZipStructure,

@@ -1,4 +1,9 @@
 #include "dictionary_bundle.h"
+#include "archive_entry_path.h"
+#include "archive_staging_directory.h"
+#include "project_archive_publication.h"
+#include "archive_zip_transfer.h"
+#include "wx_path_utils.h"
 #include "runtime_storage.h"
 #include "active_dictionary_storage.h"
 #include "gdtfdictionary.h"
@@ -10,6 +15,7 @@
 #include "projectutils.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <cstdint>
@@ -20,6 +26,7 @@
 #include <sstream>
 #include <system_error>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -41,15 +48,6 @@ struct AssetPayload {
   uintmax_t size = 0;
 };
 
-uint64_t HashBytesFnv1a64(const std::vector<unsigned char> &bytes) {
-  uint64_t hash = 1469598103934665603ull;
-  for (unsigned char value : bytes) {
-    hash ^= static_cast<uint64_t>(value);
-    hash *= 1099511628211ull;
-  }
-  return hash;
-}
-
 std::string ToLowerCopy(std::string value) {
   std::transform(
       value.begin(), value.end(), value.begin(),
@@ -57,31 +55,36 @@ std::string ToLowerCopy(std::string value) {
   return value;
 }
 
-std::string BuildChecksumLabel(const std::vector<unsigned char> &bytes) {
-  std::ostringstream oss;
-  oss << "fnv1a64:" << std::hex << std::setfill('0') << std::setw(16)
-      << HashBytesFnv1a64(bytes);
-  return oss.str();
+// Preserves the bundle checksum format while processing assets in fixed chunks.
+template <class Sink>
+bool StreamAsset(const fs::path &path, uintmax_t &size, std::string &checksum, Sink &&sink) {
+  std::error_code error;
+  if (!fs::is_regular_file(path, error) || error) return false;
+  std::ifstream input(path, std::ios::binary);
+  if (!input) return false;
+  std::array<char, 64 * 1024> buffer;
+  std::uint64_t hash = 1469598103934665603ull;
+  size = 0;
+  while (input.read(buffer.data(), buffer.size()) || input.gcount()) {
+    const auto count = static_cast<std::size_t>(input.gcount());
+    if (count > perastage::archive::MvrLimits.entryBytes - size ||
+        !sink(buffer.data(), count))
+      return false;
+    size += count;
+    for (std::size_t index = 0; index < count; ++index) {
+      hash ^= static_cast<unsigned char>(buffer[index]);
+      hash *= 1099511628211ull;
+    }
+  }
+  if (!input.eof() || input.bad()) return false;
+  std::ostringstream label;
+  label << "fnv1a64:" << std::hex << std::setfill('0') << std::setw(16) << hash;
+  checksum = label.str();
+  return true;
 }
 
-bool ReadFileBytes(const fs::path &path, std::vector<unsigned char> &outBytes) {
-  outBytes.clear();
-  std::ifstream in(path, std::ios::binary);
-  if (!in.is_open())
-    return false;
-
-  in.seekg(0, std::ios::end);
-  const std::streamoff length = in.tellg();
-  if (length < 0)
-    return false;
-  in.seekg(0, std::ios::beg);
-
-  outBytes.resize(static_cast<size_t>(length));
-  if (length == 0)
-    return true;
-
-  in.read(reinterpret_cast<char *>(outBytes.data()), length);
-  return in.good() || in.gcount() == length;
+bool InspectAsset(const fs::path &path, uintmax_t &size, std::string &checksum) {
+  return StreamAsset(path, size, checksum, [](const char *, std::size_t) { return true; });
 }
 
 std::string TypeToString(const Type type) {
@@ -104,38 +107,32 @@ bool IsZipByHeader(const fs::path &path) {
          sig[0] == 'P' && sig[1] == 'K';
 }
 
-bool ReadZipEntryBytes(wxZipInputStream &zip,
-                       std::vector<unsigned char> &outBytes) {
-  outBytes.clear();
-  unsigned char chunk[4096];
-  for (;;) {
-    zip.Read(chunk, sizeof(chunk));
-    const size_t readBytes = zip.LastRead();
-    if (readBytes == 0)
-      break;
-    outBytes.insert(outBytes.end(), chunk, chunk + readBytes);
-  }
-  return true;
+bool BeginZipEntry(wxZipOutputStream &zip, const std::string &name) {
+  auto *entry = new wxZipEntry();
+  entry->SetName(wxString::FromUTF8(name), wxPATH_UNIX);
+  entry->SetMethod(wxZIP_METHOD_DEFLATE);
+  return zip.PutNextEntry(entry);
 }
 
 bool WriteZipEntryFromBytes(wxZipOutputStream &zip,
                             const std::string &entryName,
                             const std::vector<unsigned char> &bytes) {
-  auto *entry = new wxZipEntry(entryName);
-  entry->SetMethod(wxZIP_METHOD_DEFLATE);
-  zip.PutNextEntry(entry);
-  if (!bytes.empty())
+  if (!BeginZipEntry(zip, entryName)) return false;
+  if (!bytes.empty()) {
     zip.Write(bytes.data(), bytes.size());
-  zip.CloseEntry();
-  return true;
+    if (zip.LastWrite() != bytes.size() || !zip.IsOk()) return false;
+  }
+  return zip.CloseEntry();
 }
 
-bool WriteZipEntryFromFile(wxZipOutputStream &zip, const std::string &entryName,
-                           const fs::path &sourcePath) {
-  std::vector<unsigned char> bytes;
-  if (!ReadFileBytes(sourcePath, bytes))
-    return false;
-  return WriteZipEntryFromBytes(zip, entryName, bytes);
+bool WriteZipAsset(wxZipOutputStream &zip, const AssetPayload &asset) {
+  if (!BeginZipEntry(zip, asset.archivePath)) return false;
+  uintmax_t size = 0;
+  std::string checksum;
+  return StreamAsset(asset.sourcePath, size, checksum, [&](const char *bytes, std::size_t count) {
+    zip.Write(bytes, count);
+    return zip.IsOk() && zip.LastWrite() == count;
+  }) && size == asset.size && checksum == asset.checksum && zip.CloseEntry();
 }
 
 std::string BaseNameForArchive(const fs::path &path, size_t fallbackIndex) {
@@ -188,17 +185,13 @@ nlohmann::json BuildFixturesEntriesJson(
       if (archiveIt == sourceToArchivePath.end()) {
         const std::string archivePath =
             "assets/" + BaseNameForArchive(sourcePath, assetIndex++);
-        std::vector<unsigned char> assetBytes;
-        if (!ReadFileBytes(sourcePath, assetBytes)) {
-          error = "Could not read fixture asset: " + entry.path;
-          return {};
-        }
-
         AssetPayload payload;
         payload.sourcePath = sourcePath;
         payload.archivePath = archivePath;
-        payload.checksum = BuildChecksumLabel(assetBytes);
-        payload.size = assetBytes.size();
+        if (!InspectAsset(sourcePath, payload.size, payload.checksum)) {
+          error = "Could not read fixture asset: " + entry.path;
+          return {};
+        }
         assets.push_back(payload);
         sourceToArchivePath[sourceKey] = archivePath;
         outputEntry["file"] = archivePath;
@@ -250,17 +243,13 @@ BuildTrussEntriesJson(const std::unordered_map<std::string, std::string> &dict,
     if (archiveIt == sourceToArchivePath.end()) {
       const std::string archivePath =
           "assets/" + BaseNameForArchive(sourcePath, assetIndex++);
-      std::vector<unsigned char> assetBytes;
-      if (!ReadFileBytes(sourcePath, assetBytes)) {
-        error = "Could not read truss asset: " + source;
-        return {};
-      }
-
       AssetPayload payload;
       payload.sourcePath = sourcePath;
       payload.archivePath = archivePath;
-      payload.checksum = BuildChecksumLabel(assetBytes);
-      payload.size = assetBytes.size();
+      if (!InspectAsset(sourcePath, payload.size, payload.checksum)) {
+        error = "Could not read truss asset: " + source;
+        return {};
+      }
       assets.push_back(payload);
       sourceToArchivePath[sourceKey] = archivePath;
       entries[name] = nlohmann::json{{"file", archivePath}};
@@ -276,7 +265,25 @@ bool WriteBundle(const fs::path &outputZipPath,
                  const std::string &dictionaryType,
                  const nlohmann::json &entries,
                  const std::vector<AssetPayload> &assets, std::string &error) {
-  wxFileOutputStream output(outputZipPath.string());
+  using namespace perastage::archive;
+  if (assets.size() > MvrLimits.entries - 2) {
+    error = "Dictionary bundle exceeds the archive entry limit.";
+    return false;
+  }
+  std::unordered_set<std::string> paths;
+  for (const auto &asset : assets) {
+    if (!paths.insert(ToLowerCopy(asset.archivePath)).second) {
+      error = "Dictionary bundle has conflicting archive asset names.";
+      return false;
+    }
+  }
+  StagingDirectory stage(outputZipPath.parent_path());
+  if (!stage.Valid()) {
+    error = "Could not create dictionary bundle staging directory.";
+    return false;
+  }
+  const auto temporary = stage.Path() / "dictionary.zip";
+  wxFileOutputStream output(WxPathUtils::WxStringFromFilesystemPath(temporary));
   if (!output.IsOk()) {
     error = "Could not create ZIP file";
     return false;
@@ -300,23 +307,35 @@ bool WriteBundle(const fs::path &outputZipPath,
 
   std::vector<unsigned char> manifestBytes;
   SerializeJsonToBytes(manifest, manifestBytes);
-  WriteZipEntryFromBytes(zip, "manifest.json", manifestBytes);
+  if (manifestBytes.size() > 64 * MiB ||
+      !WriteZipEntryFromBytes(zip, "manifest.json", manifestBytes)) {
+    error = "Could not write dictionary bundle manifest.";
+    return false;
+  }
 
   const nlohmann::json dictionaryRoot =
       DictionaryJsonContract::MakeRoot(dictionaryType, entries);
   std::vector<unsigned char> dictionaryBytes;
   SerializeJsonToBytes(dictionaryRoot, dictionaryBytes);
-  WriteZipEntryFromBytes(zip, "dictionary.json", dictionaryBytes);
+  if (dictionaryBytes.size() > 64 * MiB ||
+      !WriteZipEntryFromBytes(zip, "dictionary.json", dictionaryBytes)) {
+    error = "Could not write dictionary bundle metadata.";
+    return false;
+  }
 
+  std::uint64_t total = manifestBytes.size() + dictionaryBytes.size();
   for (const auto &asset : assets) {
-    if (!WriteZipEntryFromFile(zip, asset.archivePath, asset.sourcePath)) {
+    if (asset.size > MvrLimits.totalBytes - total || !WriteZipAsset(zip, asset)) {
       error = "Failed to pack asset into ZIP: " + asset.sourcePath.string();
       return false;
     }
+    total += asset.size;
   }
-
-  zip.Close();
-  return true;
+  if (!zip.Close() || !output.Close()) {
+    error = "Could not finalize dictionary bundle.";
+    return false;
+  }
+  return project_archive::Publish(temporary, outputZipPath, error);
 }
 
 
@@ -396,45 +415,41 @@ void RestoreBackup(const fs::path &backupPath, const fs::path &targetPath) {
 
 bool ExtractArchive(const fs::path &zipPath, const fs::path &destination,
                     std::string &error) {
-  wxFileInputStream input(zipPath.string());
+  using namespace perastage::archive;
+  wxFileInputStream input(WxPathUtils::WxStringFromFilesystemPath(zipPath));
   if (!input.IsOk()) {
     error = "Could not open ZIP file";
     return false;
   }
 
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    if (entry->IsDir())
-      continue;
-
-    const std::string entryName = entry->GetName().ToStdString();
-    if (!IsSafeArchivePath(entryName)) {
+  zip::BoundedZip reader(input, MvrLimits);
+  zip::DiskHeadroom disk(destination);
+  while (auto entry = reader.Next()) {
+    if (entry->IsDir()) continue;
+    const auto entryName = entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8);
+    const fs::path outPath = destination / PathUtils::PathFromUtf8(entryName);
+    if (!IsSafeArchivePath(entryName) || IsUnsafeNormalizedEntryPath(entryName) ||
+        !IsContainedExtractionPath(destination, outPath)) {
       error = "ZIP entry uses an unsafe path: " + entryName;
       return false;
     }
-    const fs::path outPath =
-        destination / PathUtils::PathFromUtf8(entryName);
     std::error_code ec;
     fs::create_directories(outPath.parent_path(), ec);
-
-    std::ofstream out(outPath, std::ios::binary);
-    if (!out.is_open()) {
-      error = "Could not write extracted file: " + outPath.string();
+    if (ec || fs::exists(outPath, ec) || ec) {
+      error = "Could not create ZIP destination: " + entryName;
       return false;
     }
 
-    char buffer[4096];
-    for (;;) {
-      zip.Read(buffer, sizeof(buffer));
-      const size_t bytes = zip.LastRead();
-      if (bytes == 0)
-        break;
-      out.write(buffer, static_cast<std::streamsize>(bytes));
+    std::ofstream out(outPath, std::ios::binary);
+    const auto limit = outPath.extension() == ".json" ? 64 * MiB : MvrLimits.entryBytes;
+    if (!out || !zip::TransferFile(reader, out, disk, [](const char *, std::size_t) {}, limit)) {
+      error = entryName + ": " + zip::TransferMessage(
+          reader.Good() ? zip::TransferStatus::WriteError : reader.Status());
+      return false;
     }
   }
-
-  return true;
+  if (!reader.Good()) error = zip::TransferMessage(reader.Status());
+  return reader.Good();
 }
 
 bool ReadJsonFile(const fs::path &path, nlohmann::json &outJson,
@@ -634,18 +649,16 @@ PreparedImport PrepareBundleImport(const std::string &importPath,
       continue;
     }
 
-    std::vector<unsigned char> bytes;
-    if (!ReadFileBytes(extractedPath, bytes)) {
-      result.errors.push_back("Could not read extracted bundle asset: " +
-                              archivePath);
+    uintmax_t size = 0;
+    std::string actualChecksum;
+    if (!InspectAsset(extractedPath, size, actualChecksum)) {
+      result.errors.push_back("Could not read extracted bundle asset: " + archivePath);
       continue;
     }
-    if (expectedSize != 0 && bytes.size() != expectedSize) {
+    if (expectedSize != 0 && size != expectedSize) {
       result.errors.push_back("Size mismatch for asset: " + archivePath);
       continue;
     }
-
-    const std::string actualChecksum = BuildChecksumLabel(bytes);
     if (actualChecksum != expectedChecksum) {
       result.errors.push_back("Checksum mismatch for asset: " + archivePath);
       continue;
@@ -703,6 +716,10 @@ PreparedImport PrepareBundleImport(const std::string &importPath,
     return result;
   }
   out << rewrittenRoot.dump(2);
+  if (!perastage::archive::zip::FinishOutput(out)) {
+    result.errors.push_back("Could not finalize rewritten dictionary snapshot.");
+    return result;
+  }
   result.rewritten_snapshot_path = rewrittenPath;
 
   return result;

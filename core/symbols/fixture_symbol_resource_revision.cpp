@@ -1,3 +1,4 @@
+#include "archive_zip_transfer.h"
 #include "symbols/fixture_symbol_operation_counters.h"
 #include "fixture_symbol_resource_revision.h"
 
@@ -190,40 +191,51 @@ ComputeGdtfSemanticFingerprintUncached(const std::string &path,
     return {};
   }
 
-  wxZipInputStream zip(input);
-  if (!zip.IsOk()) {
-    errorMessage = "Could not read GDTF archive for semantic fingerprinting.";
+  using namespace perastage::archive;
+  std::map<std::string, std::unique_ptr<wxZipEntry>> entries;
+  {
+    zip::BoundedZip inventory(input, GdtfLimits);
+    while (auto entry = inventory.Next()) {
+      if (entry->IsDir()) continue;
+      const auto name = NormalizeGdtfEntryPath(entry->GetName(wxPATH_UNIX).ToStdString());
+      if (IsSymbolRelevantGdtfEntry(name)) entries[name] = std::move(entry);
+    }
+    if (!inventory.Good()) {
+      errorMessage = zip::TransferMessage(inventory.Status());
+      return {};
+    }
+  }
+  if (!entries.contains("description.xml") || input.SeekI(0) == wxInvalidOffset) {
+    errorMessage = "Could not read the GDTF description for fingerprinting.";
     return {};
   }
 
-  std::vector<GdtfSemanticFingerprintEntry> entries;
-  while (true) {
-    std::unique_ptr<wxZipEntry> entry(zip.GetNextEntry());
-    if (!entry)
-      break;
-    if (entry->IsDir())
-      continue;
-    const std::string normalized =
-        NormalizeGdtfEntryPath(entry->GetName().ToStdString());
-    if (!IsSymbolRelevantGdtfEntry(normalized))
-      continue;
-
-    GdtfSemanticFingerprintEntry fingerprintEntry;
-    fingerprintEntry.normalizedPath = normalized;
-    std::array<char, 8192> buffer{};
-    while (true) {
-      zip.Read(buffer.data(), buffer.size());
-      const size_t count = zip.LastRead();
-      if (count == 0)
-        break;
-      const auto *begin = reinterpret_cast<const std::uint8_t *>(buffer.data());
-      fingerprintEntry.bytes.insert(fingerprintEntry.bytes.end(), begin,
-                                    begin + count);
+  symbols::diagnostics::Count(symbols::diagnostics::Operation::Fingerprint);
+  zip::BoundedZip reader(input, GdtfLimits);
+  std::uint64_t hash = 1469598103934665603ull, payloadSize = 0;
+  constexpr char version[] = "gdtf-symbol-fnv1a64-v1\n";
+  constexpr char separator = '\0';
+  UpdateFnv1a(hash, version, sizeof(version) - 1);
+  for (const auto &[name, entry] : entries) {
+    UpdateFnv1a(hash, name.data(), name.size());
+    UpdateFnv1a(hash, &separator, 1);
+    payloadSize += name.size();
+    if (!reader.OpenSelected(*entry) ||
+        !reader.Read([&](const char *bytes, std::size_t count) {
+          UpdateFnv1a(hash, bytes, count);
+          payloadSize += count;
+          return true;
+        }, name == "description.xml" ? GdtfXmlBytes : GdtfLimits.entryBytes)) {
+      errorMessage = zip::TransferMessage(reader.Status());
+      return {};
     }
-    entries.push_back(std::move(fingerprintEntry));
+    UpdateFnv1a(hash, &separator, 1);
   }
-
-  return ComputeGdtfSemanticFingerprintFromEntries(entries, errorMessage);
+  std::ostringstream result;
+  result << "gdtfsymfnv1a64v1:" << std::hex << std::setw(16) << std::setfill('0')
+         << hash << ":" << std::dec << entries.size() << ":" << payloadSize;
+  errorMessage.clear();
+  return result.str();
 }
 
 // Computes a memoized semantic GDTF content fingerprint for unchanged files.

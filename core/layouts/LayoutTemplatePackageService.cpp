@@ -7,6 +7,7 @@
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
  */
+#include "archive_zip_transfer.h"
 #include "LayoutTemplatePackageService.h"
 
 #include "LayoutImageResourceRegistry.h"
@@ -409,22 +410,6 @@ std::string PackageImagePath(const std::vector<std::uint8_t> &bytes,
   return name.str();
 }
 
-// Reads the current ZIP entry payload with a conservative size limit.
-bool ReadCurrentEntry(wxZipInputStream &zip, std::vector<std::uint8_t> &out,
-                      std::uintmax_t limit) {
-  char buffer[8192];
-  while (true) {
-    zip.Read(buffer, sizeof(buffer));
-    const size_t bytes = zip.LastRead();
-    if (bytes == 0)
-      break;
-    if (out.size() + bytes > limit)
-      return false;
-    out.insert(out.end(), buffer, buffer + bytes);
-  }
-  return true;
-}
-
 // Writes one byte payload to a ZIP package entry.
 bool WriteEntry(wxZipOutputStream &zip, const std::string &name,
                 const std::vector<std::uint8_t> &bytes) {
@@ -560,21 +545,15 @@ bool ReadAndValidatePortablePackage(const std::string &sourcePath,
       *error = "Could not open layout package.";
     return false;
   }
-  wxZipInputStream zip(input);
+  using namespace perastage::archive;
+  const auto maxPackageBytes = kMaxManifestBytes + kMaxLayoutBytes + kMaxTotalImageBytes;
+  zip::BoundedZip reader(input, {kMaxEntries, kMaxImageBytes, maxPackageBytes, maxPackageBytes});
   std::map<std::string, std::vector<std::uint8_t>> entries;
   std::set<std::string> fileEntries;
   std::set<std::string> directoryEntries;
-  std::unique_ptr<wxZipEntry> entry;
-  int count = 0;
   std::uintmax_t totalImages = 0;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
+  while (auto entry = reader.Next()) {
     const std::string name = GetCanonicalArchiveEntryName(*entry);
-    if (++count > kMaxEntries) {
-      if (error)
-        *error = "Layout package contains too many archive entries.";
-      return false;
-    }
-
     const bool isDirectory = entry->IsDir() || (!name.empty() && name.back() == '/');
     if (isDirectory) {
       std::string normalizedDirectory;
@@ -621,11 +600,14 @@ bool ReadAndValidatePortablePackage(const std::string &sourcePath,
     if (!isManifest && !isLayout && !isImage)
       continue;
     std::vector<std::uint8_t> bytes;
-    const auto limit = isManifest ? kMaxManifestBytes : isLayout ? kMaxLayoutBytes : kMaxImageBytes;
-    if (!ReadCurrentEntry(zip, bytes, limit)) {
+    const auto limit = isManifest ? kMaxManifestBytes : isLayout ? kMaxLayoutBytes
+        : std::min(kMaxImageBytes, kMaxTotalImageBytes - totalImages);
+    if (!reader.Read([&](const char *data, std::size_t count) {
+      bytes.insert(bytes.end(), data, data + count);
+      return true;
+    }, limit)) {
       if (error)
-        *error = "Layout package entry exceeds the supported size limit: " +
-                 QuoteEntryForError(name) + ".";
+        *error = std::string(zip::TransferMessage(reader.Status())) + " " + QuoteEntryForError(name);
       return false;
     }
     if (isImage) {
@@ -637,6 +619,10 @@ bool ReadAndValidatePortablePackage(const std::string &sourcePath,
       }
     }
     entries[name] = std::move(bytes);
+  }
+  if (!reader.Good()) {
+    if (error) *error = zip::TransferMessage(reader.Status());
+    return false;
   }
   auto manifestIt = entries.find(kManifestPath);
   if (manifestIt == entries.end()) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "archive_resource_limits.h"
 #include "layouts/LayoutImageResourceRegistry.h"
 
 #include <optional>
@@ -261,7 +262,8 @@ public:
                    const LoadConfigPayloadFn &loadConfig,
                    const LoadScenePayloadFn &loadScene,
                    const LoadProgressFn &progress = {},
-                   size_t sceneMemoryLimitBytes = 128 * 1024 * 1024);
+                   size_t sceneMemoryLimitBytes = 128 * 1024 * 1024,
+                   perastage::archive::Limits archiveLimits = perastage::archive::ProjectLimits);
   const std::vector<ArchiveResource> &GetLoadedArchiveResources() const;
   const project_cache::ValidationContext &GetLoadedCacheValidationContext()
       const;

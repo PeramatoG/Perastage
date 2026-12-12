@@ -354,6 +354,9 @@ add_library(perastage_archive_zip_directory STATIC
 )
 
 add_library(perastage_archive_zip_entry_reader STATIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/archive_resource_limits.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/archive_staging_directory.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/archive_zip_transfer.h
     ${CMAKE_CURRENT_SOURCE_DIR}/archive_zip_entry_reader.cpp
 )
 

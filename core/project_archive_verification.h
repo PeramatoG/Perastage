@@ -1,6 +1,8 @@
 /* This file is part of Perastage. */
 #pragma once
 
+#include "archive_zip_transfer.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -26,29 +28,25 @@ inline bool Verify(const std::filesystem::path &path, RequiredEntries expected) 
 #endif
   if (!input.IsOk())
     return false;
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  std::array<std::uint8_t, 64 * 1024> buffer{};
-  while ((entry.reset(zip.GetNextEntry()), entry)) {
+  using namespace perastage::archive;
+  zip::BoundedZip zip(input, ProjectLimits);
+  while (auto entry = zip.Next()) {
     const auto name = entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8);
     const auto found = expected.find(name);
-    if (found == expected.end())
-      continue;
+    if (found == expected.end()) continue;
     const auto &bytes = *found->second;
     std::size_t offset = 0;
-    while (offset < bytes.size()) {
-      const auto count = std::min(buffer.size(), bytes.size() - offset);
-      zip.Read(buffer.data(), count);
-      if (zip.LastRead() != count ||
-          !std::equal(buffer.data(), buffer.data() + count, bytes.data() + offset))
+    const bool match = zip.Read([&](const char *data, std::size_t count) {
+      const auto *begin = reinterpret_cast<const std::uint8_t *>(data);
+      if (count > bytes.size() - offset ||
+          !std::equal(begin, begin + count, bytes.data() + offset))
         return false;
       offset += count;
-    }
-    zip.Read(buffer.data(), 1);
-    if (zip.LastRead() != 0 || zip.GetLastError() == wxSTREAM_READ_ERROR)
-      return false;
+      return true;
+    }, bytes.size());
+    if (!match || offset != bytes.size()) return false;
     expected.erase(found);
   }
-  return expected.empty() && zip.Eof();
+  return expected.empty() && zip.Good();
 }
 } // namespace project_archive

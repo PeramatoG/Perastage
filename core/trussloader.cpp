@@ -17,6 +17,9 @@
  */
 #include "runtime_storage.h"
 #include "trussloader.h"
+#include "archive_entry_path.h"
+#include "archive_staging_directory.h"
+#include "archive_zip_transfer.h"
 #include "filesystem_path_utils.h"
 #include "wx_path_utils.h"
 
@@ -83,27 +86,6 @@ static bool ParseFloatAttr(tinyxml2::XMLElement *node, const char *name, float &
   return false;
 }
 
-// Checks whether a path is inside or equal to a normalized base path.
-static bool IsPathWithinBase(const fs::path &path, const fs::path &base) {
-  auto pathIt = path.begin();
-  auto baseIt = base.begin();
-  for (; baseIt != base.end(); ++baseIt, ++pathIt) {
-    if (pathIt == path.end() || *pathIt != *baseIt)
-      return false;
-  }
-  return true;
-}
-
-// Reports whether an archive entry name is absolute on supported path syntaxes.
-static bool IsAbsoluteArchiveEntryName(const std::string &entryName, const fs::path &entryPath) {
-  if (entryPath.is_absolute() || entryPath.has_root_name())
-    return true;
-  return entryName.size() >= 1 &&
-         (entryName[0] == '/' || entryName[0] == '\\' ||
-          (entryName.size() >= 2 && std::isalpha(static_cast<unsigned char>(entryName[0])) &&
-           entryName[1] == ':'));
-}
-
 // Writes a warning for an unsafe archive entry rejected during extraction.
 static void LogUnsafeArchiveEntry(const fs::path &archivePath, const std::string &entryName) {
   std::ostringstream msg;
@@ -117,20 +99,13 @@ static bool ResolveArchiveEntryTarget(const fs::path &archivePath,
                                       const fs::path &destinationRoot,
                                       const std::string &entryName,
                                       fs::path &target) {
-  fs::path entryPath = fs::path(entryName);
-  if (IsAbsoluteArchiveEntryName(entryName, entryPath)) {
+  const auto name = perastage::archive::NormalizeEntrySeparators(entryName);
+  if (perastage::archive::IsUnsafeNormalizedEntryPath(name)) {
     LogUnsafeArchiveEntry(archivePath, entryName);
     return false;
   }
-
-  entryPath = entryPath.lexically_normal();
-  if (entryPath.empty()) {
-    target.clear();
-    return true;
-  }
-
-  target = (destinationRoot / entryPath).lexically_normal();
-  if (!IsPathWithinBase(target, destinationRoot)) {
+  target = destinationRoot / FromUtf8String(name);
+  if (!perastage::archive::IsContainedExtractionPath(destinationRoot, target)) {
     LogUnsafeArchiveEntry(archivePath, entryName);
     return false;
   }
@@ -143,46 +118,24 @@ static bool ExtractArchive(const fs::path &archivePath, const fs::path &destinat
   if (!input.IsOk())
     return false;
 
-  std::error_code ec;
-  fs::create_directories(destination, ec);
-  fs::path destinationRoot = fs::weakly_canonical(destination, ec);
-  if (ec) {
-    ec.clear();
-    destinationRoot = fs::absolute(destination, ec);
-  }
-  if (ec)
-    return false;
-  destinationRoot = destinationRoot.lexically_normal();
-
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    const std::string entryName = entry->GetName().ToStdString();
+  using namespace perastage::archive;
+  zip::BoundedZip reader(input, GdtfLimits);
+  zip::DiskHeadroom disk(destination);
+  while (auto entry = reader.Next()) {
+    const std::string entryName = entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8);
     fs::path target;
-    if (!ResolveArchiveEntryTarget(archivePath, destinationRoot, entryName, target))
-      return false;
-    if (target.empty())
-      continue;
-    if (entry->IsDir()) {
-      wxFileName::Mkdir(WxPathUtils::WxStringFromFilesystemPath(target),
-                       wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
-      continue;
-    }
-    wxFileName::Mkdir(WxPathUtils::WxStringFromFilesystemPath(target.parent_path()),
-                     wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+    if (!ResolveArchiveEntryTarget(archivePath, destination, entryName, target)) return false;
+    std::error_code error;
+    fs::create_directories(entry->IsDir() ? target : target.parent_path(), error);
+    if (error) return false;
+    if (entry->IsDir()) continue;
+    if (fs::exists(target, error) || error) return false;
     std::ofstream out(target, std::ios::binary);
-    if (!out.is_open())
+    const auto limit = target.filename() == "description.xml" ? GdtfXmlBytes : GdtfLimits.entryBytes;
+    if (!out || !zip::TransferFile(reader, out, disk, [](const char *, std::size_t) {}, limit))
       return false;
-    char buf[4096];
-    while (true) {
-      zip.Read(buf, sizeof(buf));
-      size_t bytes = zip.LastRead();
-      if (bytes == 0)
-        break;
-      out.write(buf, bytes);
-    }
   }
-  return true;
+  return reader.Good();
 }
 
 
@@ -200,7 +153,7 @@ static std::string StableHashString(const std::string &text) {
 
 // Builds a stable extraction cache path for a GDTF archive.
 static fs::path BuildGdtfExtractionCacheDir(const fs::path &gdtfPath) {
-  std::string key = PathUtils::BuildFilesystemIdentityKey(gdtfPath);
+  std::string key = "complete-v2:" + PathUtils::BuildFilesystemIdentityKey(gdtfPath);
   std::error_code timeEc;
   const auto writeTime = fs::last_write_time(gdtfPath, timeEc);
   if (!timeEc)
@@ -277,15 +230,19 @@ bool LoadTrussGdtf(const std::string &gdtfPath, Truss &outTruss) {
 
   fs::path baseDir = BuildGdtfExtractionCacheDir(inputPath);
   std::error_code ec;
-  fs::create_directories(baseDir, ec);
-  fs::path descPath = baseDir / "description.xml";
-  if (!fs::exists(descPath)) {
-    if (!ExtractArchive(inputPath, baseDir))
+  const fs::path descPath = baseDir / "description.xml";
+  if (!fs::is_regular_file(descPath, ec)) {
+    ec.clear();
+    fs::create_directories(baseDir.parent_path(), ec);
+    if (ec) return false;
+    perastage::archive::StagingDirectory stage(baseDir.parent_path());
+    if (!stage.Valid() || !ExtractArchive(inputPath, stage.Path()) ||
+        !fs::is_regular_file(stage.Path() / "description.xml", ec) || ec)
       return false;
+    fs::rename(stage.Path(), baseDir, ec);
+    // A concurrent complete extraction can win publication of the cache key.
+    if (ec && !fs::is_regular_file(descPath)) return false;
   }
-
-  if (!fs::exists(descPath))
-    return false;
 
   tinyxml2::XMLDocument doc;
   if (doc.LoadFile(descPath.string().c_str()) != tinyxml2::XML_SUCCESS)

@@ -14,6 +14,7 @@ enum class DirectoryReadStatus : std::uint8_t {
   Malformed,
   MultiDiskUnsupported,
   Zip64Unsupported,
+  ResourceLimit,
 };
 
 // Preserves validated central-directory metadata and local-record identity.

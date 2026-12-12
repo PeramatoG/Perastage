@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -18,6 +19,7 @@
 #include "configmanager.h"
 #include "fixture_label_overrides.h"
 #include "gdtfdictionary.h"
+#include "gdtf_archive_reader.h"
 #include "inspection/mvr_inspection.h"
 #include "mvr_import_package.h"
 #include "mvr_import_project_application.h"
@@ -30,7 +32,7 @@ BuildArchive(const std::vector<std::pair<std::string, std::string>> &entries) {
   {
     wxZipOutputStream zip(memory);
     for (const auto &[name, payload] : entries) {
-      assert(zip.PutNextEntry(name));
+      assert(zip.PutNextEntry(wxString::FromUTF8(name)));
       zip.Write(payload.data(), payload.size());
     }
     zip.Close();
@@ -39,6 +41,25 @@ BuildArchive(const std::vector<std::pair<std::string, std::string>> &entries) {
   memory.CopyTo(bytes.data(), bytes.size());
   return bytes;
 }
+
+class NonSeekableArchiveInput final : public wxInputStream {
+public:
+  explicit NonSeekableArchiveInput(const std::vector<std::uint8_t> &bytes)
+      : bytes_(bytes) {}
+
+protected:
+  std::size_t OnSysRead(void *buffer, std::size_t count) override {
+    const auto copied = std::min(count, bytes_.size() - position_);
+    if (copied) std::memcpy(buffer, bytes_.data() + position_, copied);
+    position_ += copied;
+    m_lasterror = copied < count ? wxSTREAM_EOF : wxSTREAM_NO_ERROR;
+    return copied;
+  }
+
+private:
+  const std::vector<std::uint8_t> &bytes_;
+  std::size_t position_ = 0;
+};
 
 // Imports bytes through the isolated parse-only seam.
 static bool Import(const std::vector<std::uint8_t> &bytes,
@@ -124,6 +145,40 @@ static void TestPackageAcquisitionBoundary() {
   assert(diagnostics.size() == 1);
   assert(diagnostics.front().code == "case_colliding_mvr_archive_entry");
 
+  const auto inner = BuildArchive({{"description.xml",
+      "<GDTF><FixtureType Name=\"Nested\"/></GDTF>"}});
+  const std::u8string unicodeName = u8"\u00c9clairage.gdtf";
+  const auto nested = BuildArchive({{"GeneralSceneDescription.xml", xml},
+      {std::string(unicodeName.begin(), unicodeName.end()), std::string(inner.begin(), inner.end())}});
+  diagnostics.clear();
+  auto nestedPackage = mvr::AcquireImportPackage(nested, diagnostics, false);
+  assert(nestedPackage);
+  const auto asset = nestedPackage->rootPath / std::filesystem::path(unicodeName);
+  assert(gdtf::ReadGdtfArchive(asset).Success());
+  diagnostics.clear();
+  assert(!mvr::AcquireImportPackage(nested, diagnostics, false, {2, 1024, xml.size(), 1024}));
+  assert(!diagnostics.empty() && diagnostics.back().code == "mvr_archive_entry_failed");
+
+  NonSeekableArchiveInput streamingInput(nested);
+  assert(!streamingInput.IsSeekable());
+  diagnostics.clear();
+  auto streamed = mvr::AcquireImportPackage(streamingInput, diagnostics, false);
+  assert(streamed && gdtf::ReadGdtfArchive(
+      streamed->rootPath / std::filesystem::path(unicodeName)).Success());
+
+  const auto reserved = BuildArchive({{"GeneralSceneDescription.xml", xml},
+      {"AUX.gdtf", std::string(inner.begin(), inner.end())}});
+  diagnostics.clear();
+  auto reservedPackage = mvr::AcquireImportPackage(reserved, diagnostics, false);
+  assert(reservedPackage);
+  auto reservedPath = reservedPackage->rootPath / "AUX.gdtf";
+#ifdef _WIN32
+  const auto remap = reservedPackage->pathRemap.find("AUX.gdtf");
+  assert(remap != reservedPackage->pathRemap.end());
+  reservedPath = reservedPackage->rootPath / remap->second;
+#endif
+  assert(gdtf::ReadGdtfArchive(reservedPath).Success());
+
   const std::vector<std::uint8_t> invalidBytes = {'n', 'o', 't', 'z', 'i', 'p'};
   wxMemoryInputStream invalidInput(invalidBytes.data(), invalidBytes.size());
   diagnostics.clear();
@@ -168,6 +223,11 @@ static void TestParseOnlyAndFailureAtomicity() {
   assert(config.GetScene().provider == "Sentinel provider");
   assert(config.GetValue("mvr_application_sentinel") == "preserved");
   assert(viewer2d::LoadFixtureLabelOverrides(config).contains("old-fixture"));
+
+  auto truncated = bytes;
+  truncated.resize(truncated.size() - 10);
+  assert(!Import(truncated, result));
+  assert(config.GetScene().provider == "Sentinel provider");
 
   MvrImportOptions replaceOptions;
   replaceOptions.promptConflicts = false;
