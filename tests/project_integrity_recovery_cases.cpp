@@ -133,6 +133,7 @@ void CheckEmergencyRecovery(ConfigManager &cfg, const fs::path &dir,
   assert(layouts::LayoutManager::Get().AddLayout(layout));
   dimensions::Document drawing;
   dimensions::LinearDimension d;
+  d.layerUuid = layerdomain::DefaultLayerUuid();
   d.id = "8086e232-efc7-466a-b28e-76e25fa284c3";
   d.second = {2, 1, 0};
   drawing.records.push_back(d);

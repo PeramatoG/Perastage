@@ -16,6 +16,9 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mainwindow.h"
+#include "dimension_table.h"
+#include "viewer3dpanel.h"
+#include "dimensions/LinearDimension.h"
 #include "native_gui_publication.h"
 #include "main_toolbar_pane_policy.h"
 #include "startup_profile.h"
@@ -319,6 +322,16 @@ void MainWindow::SetupLayout() {
   auiManager = new wxAuiManager(this);
   Bind(wxEVT_AUI_PANE_CLOSE, &MainWindow::OnPaneClose, this);
 
+  Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+    auto &config = guiConfigServices->LegacyConfigManager();
+    config.SetValue(dimensions::kShowIn3DKey, event.IsChecked() ? "1" : "0");
+    config.SaveUserConfig();
+    if (viewportPanel) viewportPanel->Refresh();
+  }, ID_View_ShowDimensions3D);
+  Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+    event.Check(guiConfigServices->LegacyConfigManager().GetValue(dimensions::kShowIn3DKey) != "0");
+  }, ID_View_ShowDimensions3D);
+
   CreateToolBars();
 
   // Create notebook with data panels
@@ -347,6 +360,9 @@ void MainWindow::SetupLayout() {
   notebook->AddPage(sceneObjPanel, gui::scene_tables::Title(perastage::tables::Id::SceneObjects));
   for (const auto id : {perastage::tables::Id::FocusPoints, perastage::tables::Id::VideoDevices})
     notebook->AddPage(new gui::SceneEntityTable(*notebook, *guiConfigServices, id), gui::scene_tables::Title(id));
+
+  dimensionsTable = gui::CreateDimensionTable(*notebook, *guiConfigServices);
+  notebook->AddPage(dimensionsTable, _("Dimensions"));
 
   // Add notebook on the left so the viewport can occupy
   // the remaining (and larger) central area

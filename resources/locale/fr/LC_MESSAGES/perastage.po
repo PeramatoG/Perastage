@@ -8327,6 +8327,93 @@ msgstr "Y (m)"
 msgid "Z (m)"
 msgstr "Z (m)"
 
+#: gui/mainwindow_menu_builders.cpp:102
+msgid "Aligned Dimension"
+msgstr "Cote alignée"
+
+#: gui/mainwindow_menu.cpp:266
+msgid "Create a dimension"
+msgstr "Créer une cote"
+
+#: gui/dimension_properties.cpp:69 gui/dimension_properties.cpp:98
+msgid "Dimension"
+msgstr "Cote"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:119
+#, c-format
+msgid "Dimension %zu"
+msgstr "Cote %zu"
+
+#: core/tables/table_schema.cpp:330 gui/mainwindow_layout.cpp:364
+#: gui/mainwindow_menu_builders.cpp:114
+msgid "Dimensions"
+msgstr "Cotes"
+
+#: gui/dimension_properties.cpp:152
+#, c-format
+msgid "Dimensions (%zu)"
+msgstr "Cotes (%zu)"
+
+#: gui/dimension_properties.cpp:88 gui/dimension_properties.cpp:111
+msgid "End"
+msgstr "Fin"
+
+#: core/tables/table_schema.cpp:300 gui/dimension_properties.cpp:76
+msgid "First point X"
+msgstr "Premier point X"
+
+#: core/tables/table_schema.cpp:301 gui/dimension_properties.cpp:76
+msgid "First point Y"
+msgstr "Premier point Y"
+
+#: core/tables/table_schema.cpp:302 gui/dimension_properties.cpp:77
+msgid "First point Z"
+msgstr "Premier point Z"
+
+#: gui/mainwindow_menu_builders.cpp:100
+msgid "Horizontal Dimension"
+msgstr "Cote horizontale"
+
+#: core/tables/table_schema.cpp:306 gui/dimension_properties.cpp:79
+msgid "Line offset"
+msgstr "Décalage de la ligne"
+
+#: gui/mainwindow_menu_builders.cpp:104
+msgid "Manage Dimensions..."
+msgstr "Gérer les cotes..."
+
+#: gui/mainwindow_scene_properties.cpp:114
+msgid "Mixed selection"
+msgstr "Sélection mixte"
+
+#: gui/dimension_properties.cpp:63
+msgid "No Layer"
+msgstr "Sans calque"
+
+#: core/tables/table_schema.cpp:303 gui/dimension_properties.cpp:77
+msgid "Second point X"
+msgstr "Deuxième point X"
+
+#: core/tables/table_schema.cpp:304 gui/dimension_properties.cpp:78
+msgid "Second point Y"
+msgstr "Deuxième point Y"
+
+#: core/tables/table_schema.cpp:305 gui/dimension_properties.cpp:78
+msgid "Second point Z"
+msgstr "Deuxième point Z"
+
+#: gui/mainwindow_menu_builders.cpp:86
+msgid "Show Dimensions in 3D"
+msgstr "Afficher les cotes en 3D"
+
+#: core/tables/table_schema.cpp:315 gui/dimension_properties.cpp:88
+msgid "Text alignment"
+msgstr "Alignement du texte"
+
+#: gui/mainwindow_menu_builders.cpp:101
+msgid "Vertical Dimension"
+msgstr "Cote verticale"
+
 #~ msgid ""
 #~ "Clear Navigator visibility filters and the Summary fixture type filter"
 #~ msgstr ""

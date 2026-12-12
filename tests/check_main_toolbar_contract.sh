@@ -48,7 +48,7 @@ body = text[start:end]
 sections = [
     ("fileToolBar", "editToolBar", 7),
     ("editToolBar", "layoutViewsToolBar", 5),
-    ("layoutViewsToolBar", "toolsToolBar", 15),
+    ("layoutViewsToolBar", "toolsToolBar", 16),
     ("toolsToolBar", "layoutToolBar", 5),
     ("layoutToolBar", "UpdateToolBarAvailability();", 7),
 ]

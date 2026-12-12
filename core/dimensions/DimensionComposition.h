@@ -51,7 +51,12 @@ inline Plan Compose(const LinearDimension &d, const Measurement &m,
   const auto head = [&](Point tip, double sign, double side) {
     return Segment{tip, step(step(tip, m.direction, sign * arrow), m.normal, side * arrow * 0.4)};
   };
-  const Point centre{(a[0] + b[0]) / 2, (a[1] + b[1]) / 2};
+  double fraction = 0.5;
+  if (d.textAlignment != TextAlignment::Centre) {
+    const bool startAtFirst = sense > 0;
+    fraction = (d.textAlignment == TextAlignment::Start) == startAtFirst ? 0.0 : 1.0;
+  }
+  const Point centre{std::lerp(a[0], b[0], fraction), std::lerp(a[1], b[1], fraction)};
   const Point extent{text.size() * d.textSize * 0.32 / unitsPerMetre,
                      d.textSize * 0.65 / unitsPerMetre};
   const double margin = std::abs(m.normal[0]) * extent[0] +

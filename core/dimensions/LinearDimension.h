@@ -14,16 +14,22 @@ namespace dimensions {
 enum class Kind { Horizontal, Vertical, Aligned };
 enum class Plane { XY, XZ, YZ };
 enum class Units { Project, Metric, Imperial };
+enum class TextAlignment { Centre, Start, End };
 using World = std::array<double, 3>;
 using Point = std::array<double, 2>;
 using Color = std::array<unsigned char, 3>;
 
 inline constexpr char kProjectKey[] = "technical_dimensions";
+inline constexpr char kShowIn3DKey[] = "viewer3d_show_dimensions";
 inline constexpr int kMaxDimensions = 10000;
 inline constexpr double kCoordinateLimit = 1e7;
 
 struct LinearDimension {
   std::string id;
+  std::string name;
+  std::string layerUuid;
+  std::string font = "PerastageSans";
+  TextAlignment textAlignment = TextAlignment::Centre;
   Kind kind = Kind::Aligned;
   Plane plane = Plane::XY;
   World first{};
@@ -96,8 +102,15 @@ inline std::optional<Measurement> Measure(const LinearDimension &d) {
   return Measurement{a, b, direction, normal, onLine(a), onLine(b), metres};
 }
 
+inline std::array<Point, 3> Handles(const Measurement &m) {
+  return {m.first, m.second, Point{(m.lineFirst[0] + m.lineSecond[0]) / 2,
+                                  (m.lineFirst[1] + m.lineSecond[1]) / 2}};
+}
+
 inline bool Valid(const LinearDimension &d) {
-  return d.units >= Units::Project && d.units <= Units::Imperial &&
+  return d.name.size() <= 256 && d.font.size() <= 512 && d.layerUuid.size() <= 64 &&
+         d.textAlignment >= TextAlignment::Centre && d.textAlignment <= TextAlignment::End &&
+         d.units >= Units::Project && d.units <= Units::Imperial &&
          d.precision >= 0 && d.precision <= 6 &&
          d.textSize >= 3 && d.textSize <= 72 &&
          d.lineWidth >= 0.1 && d.lineWidth <= 10 && Measure(d).has_value();

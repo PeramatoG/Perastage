@@ -14,7 +14,8 @@ struct ViewFitResult {
 
 bool ComputeViewFit(const ISelectionContext &selectionContext, Viewer2DView view,
                     int viewportWidth, int viewportHeight,
-                    ViewFitResult &result);
+                    ViewFitResult &result,
+                    const Viewer3DBoundingBox *dimensionBounds = nullptr, bool dimensionsOnly = false);
 
 bool ComputeViewFitForBounds(const Viewer3DBoundingBox &bounds,
                              Viewer2DView view, int viewportWidth,

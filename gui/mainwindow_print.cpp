@@ -19,6 +19,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mainwindow.h"
+#include "dimension_project.h"
 #include "layout_scale_properties.h"
 #include "viewer2dstate.h"
 
@@ -195,9 +196,11 @@ void MainWindow::OnPrintViewer2D(wxCommandEvent &WXUNUSED(event)) {
                                 opts.printIncludeGrid);
   if (capture && viewport2DPanel && viewport2DPanel->ShowDimensions()) {
     const auto plane = viewer_common::DimensionPlane(static_cast<int>(capture->state.view));
+    const auto hidden = cfg.GetHiddenLayers();
     if (plane)
       for (const auto &d : viewer_common::DimensionSnapshot(cfg).records)
-        if (d.visible && d.plane == *plane) opts.dimensions.push_back(d);
+        if (d.visible && d.plane == *plane && !dimensions::LayerHidden(cfg.GetScene(), d, hidden))
+          opts.dimensions.push_back(d);
   }
   if (!capture || capture->buffer.commands.empty()) {
     SetPrintStatus(this, {});
@@ -455,10 +458,13 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
       data.zIndex = view.zIndex;
       data.drawFrame = view.drawFrame;
       data.appearance = view.appearance;
+      const std::unordered_set<std::string> hiddenLayers(view.layers.hiddenLayers.begin(), view.layers.hiddenLayers.end());
+      const auto hidden = layerdomain::ResolveLayerStateReferences(cfg.GetScene(), hiddenLayers);
       if (view.renderOptions.showDimensions)
         if (const auto plane = viewer_common::DimensionPlane(view.camera.view))
           for (const auto &d : viewer_common::DimensionSnapshot(cfg).records)
-            if (d.visible && d.plane == *plane) data.dimensions.push_back(d);
+            if (d.visible && d.plane == *plane && !dimensions::LayerHidden(cfg.GetScene(), d, hidden))
+              data.dimensions.push_back(d);
       data.symbolSnapshot = capturePanel->GetBottomSymbolCacheSnapshot();
       views.push_back(std::move(data));
     }

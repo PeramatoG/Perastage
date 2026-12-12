@@ -84,6 +84,7 @@
 #include "viewer2dpanel_helpers.h"
 #include "viewer2drenderpanel.h"
 #include "viewer2dviewfit.h"
+#include "../viewer_common/dimension_snapshot.h"
 #include "viewer3dpanel.h"
 #include "viewport_interaction_scope.h"
 #include <algorithm>
@@ -703,7 +704,15 @@ bool Viewer2DPanel::FitViewToScene() {
   int height = 0;
   GetClientSize(&width, &height);
   viewer2d::ViewFitResult fit;
-  if (!viewer2d::ComputeViewFit(m_controller, m_view, width, height, fit))
+  const auto plane = viewer_common::DimensionPlane(static_cast<int>(m_view));
+  auto &config = ConfigManager::Get();
+  const auto bounds = m_showDimensions && plane &&
+      (config.GetOrderedSelection().empty() || !config.GetSelectedDimensions().empty())
+      ? viewer_common::DimensionFitBounds<Viewer3DBoundingBox>(config, plane) : std::nullopt;
+  const bool dimensionsOnly = bounds && !config.GetSelectedDimensions().empty() &&
+      config.GetOrderedSelection().empty();
+  if (!viewer2d::ComputeViewFit(m_controller, m_view, width, height, fit,
+                               bounds ? &*bounds : nullptr, dimensionsOnly))
     return false;
 
   m_offsetX = fit.offsetXPixels;
@@ -3068,7 +3077,7 @@ void Viewer2DPanel::TrackHoverHitTestTelemetry(
 // rectangle selection.
 void Viewer2DPanel::OnMouseDown(wxMouseEvent &event) {
   m_hasLastMousePos = true;
-  if (event.LeftDown() && DimensionActive()) return;
+  if (event.LeftDown() && (DimensionActive() || BeginDimensionSelection(event))) return;
   if (event.MiddleDown()) {
     const wxPoint position = event.GetPosition();
     if (!m_interaction.BeginPan({position.x, position.y},
@@ -3233,7 +3242,8 @@ void Viewer2DPanel::OnMouseDClick(wxMouseEvent &event) {
 
 // Completes mouse-driven interaction and applies click or rectangle selections.
 void Viewer2DPanel::OnMouseUp(wxMouseEvent &event) {
-  if (event.LeftUp() && HandleDimensionPointer(event.GetPosition(), true)) return;
+  if (event.LeftUp() && (UpdateDimensionDrag(event.GetPosition(), true) ||
+                        HandleDimensionPointer(event.GetPosition(), true))) return;
   if (m_interaction.mode == DragMode::View &&
       (m_interaction.middleMousePanning ? event.MiddleUp() : event.LeftUp())) {
     if (m_interaction.draggedSincePress)
@@ -3433,8 +3443,15 @@ void Viewer2DPanel::OnMouseUp(wxMouseEvent &event) {
             {eligible, clickedKind, uuid, event.ShiftDown(),
              event.ControlDown(), scope == InteractionScope::CrossTable,
              CurrentSelectionBuckets()});
-    const bool selectionChanged =
-        ApplyClickSelectionDecision(selectionDecision);
+    const auto nativeSelection = cfg.GetSelectedDimensions();
+    const auto *main = MainWindow::Instance();
+    const bool preserveNative = main && main->CrossTableActionsEnabled() &&
+        (event.ControlDown() || event.ShiftDown());
+    const bool selectionChanged = ApplyClickSelectionDecision(selectionDecision);
+    if (!nativeSelection.empty()) {
+      if (preserveNative) cfg.SetSelectedDimensions(nativeSelection, true);
+      else cfg.SetSelectedDimensions({}, true);
+    }
     const bool highlightChanged =
         oldHasHover != m_hasHover || oldHoverUuid != m_hoverUuid;
     if (selectionChanged || highlightChanged)
@@ -3452,8 +3469,8 @@ void Viewer2DPanel::OnRightDown(wxMouseEvent &event) {
 
 void Viewer2DPanel::OnRightUp(wxMouseEvent &event) {
   m_contextClick.Move(event.GetX(), event.GetY());
-  if (!m_interaction.middleMousePanning && HandleDimensionPointer(event.GetPosition(), false)) return;
   const bool click = m_contextClick.Finish();
+  if (m_dimensionDrag) { CancelDimensionDrag(); return; }
   if (DimensionActive()) { ClearDimensionGesture(); return; }
   if (m_linePointSelectionSession.IsActive()) { CancelLinePointSelection(); return; }
   if (m_placementSession.IsActive()) { CancelContinuousPlacement(); return; }
@@ -3573,6 +3590,7 @@ void Viewer2DPanel::UpdateSelectionDragPointer(const wxPoint &pos) {
 
 // Handles pointer-following placement, selection movement, and view panning.
 void Viewer2DPanel::OnMouseMove(wxMouseEvent &event) {
+  if (UpdateDimensionDrag(event.GetPosition(), false)) return;
   performance::Scope pointerMetric(performance::Work::PlacementPointer,
       performance::PlacementEnabled() && (m_placementSession.IsActive() || m_interaction.mode == DragMode::Selection));
   m_contextClick.Move(event.GetX(), event.GetY());
@@ -3652,7 +3670,7 @@ void Viewer2DPanel::OnMouseMove(wxMouseEvent &event) {
 
 // Handles local keyboard shortcuts when the 2D viewport owns focus.
 void Viewer2DPanel::OnKeyDown(wxKeyEvent &event) {
-  if (event.GetKeyCode() == WXK_ESCAPE && DimensionActive()) { ClearDimensionGesture(); return; }
+  if (event.GetKeyCode() == WXK_ESCAPE && (m_dimensionDrag || DimensionActive())) { ClearDimensionGesture(); return; }
   if (event.GetKeyCode() == WXK_ESCAPE) m_contextClick.Cancel();
   if (m_linePointSelectionSession.IsActive() &&
       event.GetKeyCode() == WXK_ESCAPE) {

@@ -209,6 +209,8 @@ public:
 
     bool CommitFixtureLabelMutation(const std::optional<std::string> &metadata,
                                     const std::string &description);
+    std::vector<std::string> GetSelectedDimensions() const;
+    void SetSelectedDimensions(std::vector<std::string> ids, bool additiveAcrossTables = false);
     bool CommitDimensionMutation(const std::optional<std::string> &expected,
                                  const std::optional<std::string> &replacement,
                                  const std::string &description);
@@ -247,6 +249,8 @@ private:
     const void *previewOwner = nullptr;
     std::function<void()> cancelScenePreview;
     SelectionState selectionState;
+    std::vector<std::string> dimensionSelection;
+    std::size_t dimensionSelectionEpoch = 0;
     HistoryManager historyManager;
     LayerVisibilityState layerVisibilityState;
     bool WriteProject(const std::string &path, const std::string *recoveryIntendedPath);

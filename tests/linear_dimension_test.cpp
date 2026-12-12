@@ -2,6 +2,7 @@
 #include "dimensions/DimensionComposition.h"
 #include "dimensions/DimensionDocument.h"
 #include "dimensions/DimensionGesture.h"
+#include "dimensions/DimensionEdits.h"
 #include "layouts/PhysicalViewport.h"
 
 #include <cassert>
@@ -25,6 +26,21 @@ int main() {
       auto reverse = d;
       std::swap(reverse.first, reverse.second);
       assert(Measure(reverse)->lineFirst == m->lineSecond);
+      auto edited = reverse;
+      const auto original = edited;
+      const auto axes = Axes(d.plane);
+      assert(SetDistance(edited, m->metres * 2));
+      assert(edited.first == original.first && edited.second[axes.normal] == original.second[axes.normal]);
+      for (const int axis : {axes.horizontal, axes.vertical}) {
+        const double delta = original.second[axis] - original.first[axis];
+        const bool changed = (d.kind != Kind::Vertical && axis == axes.horizontal) ||
+                             (d.kind != Kind::Horizontal && axis == axes.vertical);
+        assert(std::abs(edited.second[axis] - original.first[axis] - (changed ? 2 : 1) * delta) < 1e-10);
+      }
+      assert(std::abs(Measure(edited)->metres - m->metres * 2) < 1e-10);
+      const auto valid = edited;
+      assert(!SetDistance(edited, 0) && !SetDistance(edited, std::numeric_limits<double>::infinity()));
+      assert(edited == valid);
       reverse.offset = -2.0;
       assert(Measure(reverse)->metres == m->metres);
     }
@@ -66,7 +82,47 @@ int main() {
   doc.retained.push_back({{"id", "unsupported"}, {"vendorData", 42}});
   const auto copy = Read(Write(doc));
   assert(copy.records == doc.records && copy.retained == doc.retained);
-  assert(!Read("{\"version\":2}").supported);
+  auto legacy = nlohmann::json::parse(Write(doc));
+  legacy["version"] = 1;
+  legacy["vendorDocument"] = {{"name", "future data"}};
+  legacy["records"][0]["futureField"] = {1, 2, 3};
+  for (const auto *key : {"layerUuid", "name", "font", "textAlignment"}) legacy["records"][0].erase(key);
+  auto migrated = Read(legacy.dump());
+  assert(migrated.records == doc.records);
+  migrated.records.front().name = "Cota lateral";
+  migrated.records.front().textAlignment = TextAlignment::End;
+  migrated.records.front().font = "system:Test";
+  migrated.records.front().layerUuid = "stable-layer-uuid";
+  const auto upgraded = nlohmann::json::parse(Write(migrated));
+  assert(upgraded["version"] == 2 && upgraded["vendorDocument"] == legacy["vendorDocument"]);
+  assert(upgraded["records"][0]["futureField"] == legacy["records"][0]["futureField"]);
+  assert(Read(upgraded.dump()).records == migrated.records);
+  assert(!Read("{\"version\":3,\"records\":[]}").supported);
+  auto batch = migrated;
+  auto other = batch.records.front();
+  other.id = "second";
+  batch.records.push_back(other);
+  const std::array ids{batch.records.front().id, other.id};
+  const auto beforeBatch = batch.records;
+  const auto edit = [](auto &record) { return SetDistance(record, 8); };
+  assert(!EditRecords(batch, ids, edit, [&](const auto &record) { return record.id != other.id; }));
+  assert(batch.records == beforeBatch);
+  assert(EditRecords(batch, ids, edit, [](const auto &) { return true; }));
+  assert(std::ranges::all_of(batch.records, [](const auto &record) { return Measure(record)->metres == 8; }));
+  const auto imperialDistance = ::Units::DistanceDisplayToMillimeters(
+      10.0, ::Units::DistanceUnitSystem::Imperial) / 1000.0;
+  assert(EditRecords(batch, ids, [&](auto &record) { return SetDistance(record, imperialDistance); },
+                     [](const auto &) { return true; }));
+  assert(std::ranges::all_of(batch.records, [](const auto &record) {
+    return std::abs(Measure(record)->metres - 3.048) < 1e-10;
+  }));
+  assert(EditRecords(batch, ids, [](auto &record) {
+    record.second[2] = 15;
+    return true;
+  }, [](const auto &) { return true; }));
+  assert(std::ranges::all_of(batch.records, [](const auto &record) {
+    return record.second[2] == 15 && std::abs(Measure(record)->metres - 3.048) < 1e-10;
+  }));
   d.second = {0, 0, 12};
   assert(!Valid(d));
   d.second[0] = std::numeric_limits<double>::infinity();

@@ -51,6 +51,7 @@
 #include "matrixutils.h"
 #include "scenedatamanager.h"
 #include "viewer3dcontroller.h"
+#include "overlay_text_font.h"
 // Include shared Matrix type used throughout models
 #include "bounds_cache_system.h"
 #include "consolepanel.h"
@@ -1931,12 +1932,10 @@ void Viewer3DController::DrawOverlayTextLabels(
     const std::vector<OverlayTextLabel> &labels, bool darkMode, bool outline) {
   if (!m_impl->vg || m_impl->font < 0 || labels.empty())
     return;
-
   GLint vp[4];
   glGetIntegerv(GL_VIEWPORT, vp);
   nvgBeginFrame(m_impl->vg, vp[2], vp[3], 1.0f);
   nvgSave(m_impl->vg);
-  nvgFontFaceId(m_impl->vg, m_impl->font);
 
   const NVGcolor textColor =
       darkMode ? nvgRGBAf(1.f, 1.f, 1.f, 1.f) : nvgRGBAf(0.f, 0.f, 0.f, 1.f);
@@ -1946,6 +1945,7 @@ void Viewer3DController::DrawOverlayTextLabels(
   for (const auto &label : labels) {
     if (label.text.empty())
       continue;
+    nvgFontFaceId(m_impl->vg, ResolveOverlayFont(*m_impl->vg, m_impl->font, label.fontReference));
     nvgFontSize(m_impl->vg, std::max(1.0f, label.fontSize));
     int align = (label.centerOnX ? NVG_ALIGN_CENTER : NVG_ALIGN_LEFT) |
                 (label.centerOnY ? NVG_ALIGN_MIDDLE : NVG_ALIGN_TOP);

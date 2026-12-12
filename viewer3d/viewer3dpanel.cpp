@@ -71,6 +71,7 @@
 #include "../gui/viewport_scene_editing.h"
 #include "viewer2dpanel.h"
 #include "viewer3dviewfit.h"
+#include "../viewer_common/dimension_snapshot.h"
 #include "viewer3d_render_style.h"
 #include "gl_state_guard.h"
 #include "navigation_diagnostics.h"
@@ -1866,6 +1867,7 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
             return;
         std::string uuid;
         const wxPoint pickPos = ToFramebufferPoint(this, event.GetPosition());
+        if (!m_measureState.enabled && SelectDimension3D(pickPos, event.ControlDown() || event.ShiftDown())) return;
         HoverTargetTable activeTable = ResolveActiveHoverTargetTable();
         if (IsCrossTableViewportActionsEnabled())
             activeTable = HoverTargetTable::Fixtures;
@@ -1940,7 +1942,10 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
             resolvedSelection.sceneObjects = viewer3d::interaction::ResolveClickedSelection(
                 cfg.GetSelectedSceneObjects(), clickedSelection.sceneObjects,
                 additive, addOnly);
+            const auto native = additive && IsCrossTableViewportActionsEnabled()
+                ? cfg.GetSelectedDimensions() : std::vector<std::string>{};
             ApplyObjectSelectionToUi(resolvedSelection, this);
+            if (!native.empty()) cfg.SetSelectedDimensions(native, true);
     } else {
             ClearAllObjectSelections();
         }
@@ -3520,7 +3525,14 @@ bool Viewer3DPanel::FrameSceneToFit() {
     int width = 0;
     int height = 0;
     GetClientSize(&width, &height);
-    if (!viewer3d::FrameSceneInCamera(m_controller, width, height, m_camera))
+    auto &config = ConfigManager::Get();
+    const auto bounds = config.GetValue(dimensions::kShowIn3DKey) != "0" &&
+        (config.GetOrderedSelection().empty() || !config.GetSelectedDimensions().empty())
+        ? viewer_common::DimensionFitBounds<Viewer3DBoundingBox>(config, std::nullopt) : std::nullopt;
+    const bool dimensionsOnly = bounds && !config.GetSelectedDimensions().empty() &&
+        config.GetOrderedSelection().empty();
+    if (!viewer3d::FrameSceneInCamera(m_controller, width, height, m_camera,
+                                      bounds ? &*bounds : nullptr, dimensionsOnly))
         return false;
 
     m_runtimeState.BeginInteraction(std::chrono::steady_clock::now());

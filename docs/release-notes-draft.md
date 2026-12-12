@@ -177,7 +177,7 @@ Maintenance rules for Codex and contributors:
 - Canonical MVR export by default, with compatibility output available through an explicit choice.
 - Easier platform downloads and installation guidance on the Perastage website.
 
-- Create persistent linear dimensions in Top, Front and Side views. PSTG projects retain the annotations, and compatible Layout views and vector PDFs can display them.
+- Create persistent linear dimensions with the 2D toolbar, select them in either viewer, and edit them through the Dimensions table or Object Properties. Use 2D handles or enter an exact distance. Layers and individual views control visibility. PSTG projects retain the annotations, and compatible Layout views and vector PDFs display them.
 
 ## MVR / GDTF
 

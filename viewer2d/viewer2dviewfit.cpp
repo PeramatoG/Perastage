@@ -77,7 +77,8 @@ namespace viewer2d {
 
 bool ComputeViewFit(const ISelectionContext &selectionContext, Viewer2DView view,
                     int viewportWidth, int viewportHeight,
-                    ViewFitResult &result) {
+                    ViewFitResult &result,
+                    const Viewer3DBoundingBox *dimensionBounds, bool dimensionsOnly) {
   if (viewportWidth <= 0 || viewportHeight <= 0)
     return false;
 
@@ -107,17 +108,20 @@ bool ComputeViewFit(const ISelectionContext &selectionContext, Viewer2DView view
   };
 
   const auto &selected = selectionContext.GetSelectedUuids();
-  if (!selected.empty()) {
+  if (!dimensionsOnly && !selected.empty()) {
     accumulateSelected(selectionContext.GetFixtureBoundsMap(), selected);
     accumulateSelected(selectionContext.GetTrussBoundsMap(), selected);
     accumulateSelected(selectionContext.GetObjectBoundsMap(), selected);
   }
 
-  if (!hasBounds) {
+  if (!dimensionsOnly && !hasBounds) {
     accumulateAll(selectionContext.GetFixtureBoundsMap());
     accumulateAll(selectionContext.GetTrussBoundsMap());
     accumulateAll(selectionContext.GetObjectBoundsMap());
   }
+
+  if (dimensionBounds)
+    ExpandProjectedBounds(*dimensionBounds, view, minA, maxA, minB, maxB);
 
   return ComputeProjectedViewFit(minA, maxA, minB, maxB, viewportWidth,
                                  viewportHeight, result);

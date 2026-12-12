@@ -92,8 +92,8 @@ Wählen Sie **An geometrischen Grenzen ausrichten** (Standard) für physische Ka
 
 ## Gespeicherte Bemaßungen
 
-Wähle in den 2D-Renderoptionen neben **Bemaßungen anzeigen** das Bemaßungswerkzeug und den Typ horizontal, vertikal oder ausgerichtet. Klicke zwei Punkte an, lege den Linienabstand mit dem Mauszeiger fest und bestätige mit einem Klick. Halte Strg gedrückt, um den Mittelpunkt eines Objekts zu fangen. Eine bestätigte temporäre Messung lässt sich in eine Bemaßung umwandeln. Esc bricht den Vorgang ab.
+Das **Bemaßungswerkzeug** befindet sich neben den Messwerkzeugen. Die Hauptschaltfläche verwendet den zuletzt gewählten Typ. Der Pfeil und **Werkzeuge → Bemaßungen** bieten horizontale, vertikale und ausgerichtete Bemaßungen, die Verwaltung der Tabelle und die Umwandlung einer bestätigten Messung. Klicke zwei Punkte an, lege den Linienabstand fest und bestätige. Halte Strg für den Objektmittelpunkt gedrückt. Esc bricht ab.
 
-Klicke bei aktivem Werkzeug auf eine Linie oder ihren Wert, um die Bemaßung zu bearbeiten oder zu löschen. Die Auswahl vorhandener Bemaßungen enthält auch ausgeblendete Einträge. Draufsicht, Vorderansicht und Seitenansicht messen in XY, XZ und YZ. Die Abstände werden projiziert. Die Weltkoordinaten der Endpunkte bleiben beim Verschieben oder Löschen von Objekten erhalten. Änderungen lassen sich rückgängig machen und wiederholen.
+In der Bemaßungstabelle sind auch ausgeblendete Einträge verfügbar. Bei aktiver Tabelle oder tabellenübergreifenden Aktionen sind Bemaßungen in 2D und 3D auswählbar. Ziehe die Griffe in 2D oder bearbeite die Koordinaten in den Objekteigenschaften. Ein neuer Abstand verschiebt nur den zweiten Punkt in der Messebene.
 
-Die Sichtbarkeit in der 2D-Ansicht ist von temporären Messungen unabhängig. Bemaßungen erscheinen auch in der 3D-Ansicht und bei aktivierter Anzeige im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.
+Neue Bemaßungen beginnen unter **Keine Ebene**. Weise sie in der Tabelle oder den Eigenschaften einer Ebene zu. Gesperrte Ebenen schützen vor Bearbeitung. Die Anzeige lässt sich getrennt für 2D, 3D und jeden Layout-Ansichtsbereich einstellen. Sichtbare Bemaßungen erscheinen im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.

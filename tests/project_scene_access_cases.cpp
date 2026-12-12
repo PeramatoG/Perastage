@@ -1,8 +1,9 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
-#include "dimensions/DimensionDocument.h"
+#include "dimension_project.h"
 #include "configmanager.h"
 #include "filesystem_path_utils.h"
 #include "layer_identity.h"
+#include "layer_service.h"
 #include "object_properties_preferences.h"
 #include "organization/scene_access_persistence.h"
 #include "organization/scene_motion_preview.h"
@@ -81,6 +82,7 @@ int RunProjectSceneAccessCases() {
 
   dimensions::Document drawing;
   dimensions::LinearDimension dimension;
+  dimension.layerUuid = layerdomain::DefaultLayerUuid();
   dimension.id = "8cf8a85f-6a94-47ec-85c3-b334643b72de";
   dimension.second = {5.123456789, 0.0, 0.0};
   drawing.records.push_back(dimension);
@@ -130,6 +132,14 @@ int RunProjectSceneAccessCases() {
   assert(cfg.GetScene().fixtures.contains(fixtureUuid));
   assert(cfg.GetSceneAccessFlags().locked.contains(target));
   assert(cfg.GetHiddenLayers().contains(layer));
+
+  const std::array selectedDimension{dimension.id};
+  cfg.SetSelectedDimensions({dimension.id});
+  assert(cfg.GetSelectedDimensions() == std::vector<std::string>{dimension.id});
+  assert(cfg.GetOrderedSelection().empty());
+  const auto changeDistance = [](auto &annotation) { return dimensions::SetDistance(annotation, 12); };
+  assert(!dimensions::EditProject(cfg, selectedDimension, changeDistance));
+  assert(cfg.GetValue(dimensions::kProjectKey) == drawingMetadata);
 
   cfg.SetHiddenFixtureTypes({"Fixture type filter"});
   assert(cfg.SetSceneAccess(access::EntireScene{}, access::Action::Show) == access::ChangeResult::Changed);
@@ -208,6 +218,40 @@ int RunProjectSceneAccessCases() {
   const auto epoch = cfg.GetSceneEpoch();
   cfg.Reset();
   assert(cfg.GetSceneEpoch() != epoch);
+  const auto annotationLayer = layerdomain::CreateLayer(cfg, "Technical");
+  assert(annotationLayer.status == layerdomain::LayerStatus::Success);
+  auto legacy = nlohmann::json::parse(drawingMetadata);
+  legacy["version"] = 1;
+  legacy["records"][0].erase("layerUuid");
+  assert(cfg.CommitDimensionMutation({}, legacy.dump(), "Import legacy drawing"));
+  const auto legacyPath = dir / "LegacyDimensions.pstg";
+  assert(cfg.SaveProject(PathUtils::PathToUtf8(legacyPath)));
+  assert(cfg.LoadProject(PathUtils::PathToUtf8(legacyPath)));
+  assert(!cfg.IsDirty());
+  const auto restored = dimensions::Read(cfg.GetValue(dimensions::kProjectKey));
+  assert(restored.records == drawing.records && restored.retained == drawing.retained);
+  assert(dimensions::EditProject(cfg, selectedDimension, [&](auto &record) {
+    record.layerUuid = annotationLayer.layerUuid;
+    return true;
+  }));
+  const auto assigned = dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).records.front();
+  assert(assigned.first == dimension.first && assigned.second == dimension.second);
+  const access::OrganizationReference newLayer{access::OrganizationKind::Layer, annotationLayer.layerUuid};
+  assert(cfg.SetSceneAccess(newLayer, access::Action::Hide) == access::ChangeResult::Changed);
+  assert(dimensions::LayerHidden(cfg.GetScene(), assigned, cfg.GetHiddenLayers()));
+  assert(!dimensions::EditProject(cfg, selectedDimension, changeDistance));
+  assert(cfg.SetSceneAccess(newLayer, access::Action::Show) == access::ChangeResult::Changed);
+  assert(cfg.SetSceneAccess(newLayer, access::Action::Lock) == access::ChangeResult::Changed);
+  assert(layerdomain::DeleteLayer(cfg, annotationLayer.layerUuid).status == layerdomain::LayerStatus::ValidationFailure);
+  assert(cfg.SetSceneAccess(newLayer, access::Action::Unlock) == access::ChangeResult::Changed);
+  assert(layerdomain::DeleteLayer(cfg, annotationLayer.layerUuid).status == layerdomain::LayerStatus::Success);
+  assert(dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).records.empty());
+  assert(cfg.Undo() == "delete layer");
+  assert(dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).records == std::vector{assigned});
+  assert(layerdomain::FindLayer(cfg.GetScene(), annotationLayer.layerUuid));
+  assert(cfg.Redo() == "delete layer");
+  assert(dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).retained == drawing.retained);
+  cfg.Reset();
   fs::remove_all(dir);
   return 0;
 }

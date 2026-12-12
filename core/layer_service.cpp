@@ -1,5 +1,6 @@
 #include "layer_identity.h"
 #include "layer_service.h"
+#include "dimensions/DimensionDocument.h"
 
 #include "configmanager.h"
 #include "utf8_utils.h"
@@ -218,6 +219,8 @@ LayerResult RenameLayer(ConfigManager &config, const std::string &uuid,
 LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   MvrScene &scene = config.GetScene();
   const auto name = FindLayerLabel(scene, uuid);
+  if (config.GetSceneAccessFlags().locked.contains({perastage::query::OrganizationKind::Layer, uuid}))
+    return {LayerStatus::ValidationFailure, "Layer is locked", uuid};
   if (!name)
     return {LayerStatus::NotFound, "Layer UUID was not found", uuid};
   if (uuid == DefaultLayerUuid())
@@ -238,6 +241,8 @@ LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   MigrateLayerMembership(scene);
   DeleteLayerContents(config, uuid);
   scene.layers.erase(uuid);
+  auto annotations = dimensions::Read(config.GetValue(dimensions::kProjectKey));
+  const auto deleted = std::erase_if(annotations.records, [&](const auto &d) { return d.layerUuid == uuid; });
   RefreshLayerLabels(scene);
   auto hidden = config.GetHiddenLayers();
   hidden.erase(uuid);
@@ -248,6 +253,10 @@ LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   result.changes.layerStructureChanged = true;
   result.changes.sceneContentChanged = true;
   result.changes.selectionChanged = true;
+  if (deleted) {
+    config.SetValue(dimensions::kProjectKey, dimensions::Write(annotations));
+    config.NotifyChange(ConfigManager::Change::Dimensions);
+  }
   config.NotifyChange(ConfigManager::Change::Scene);
   LogLayerAction("delete", result);
   return result;

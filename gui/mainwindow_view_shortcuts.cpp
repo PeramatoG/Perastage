@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include <wx/notebook.h>
 
 #include "viewer2dpanel.h"
 #include "viewer2drenderpanel.h"
@@ -177,9 +178,40 @@ void MainWindow::OnViewportMeasureTool(wxCommandEvent &WXUNUSED(event)) {
 }
 
 
-void MainWindow::OnViewportDimensionTool(wxCommandEvent &) {
+bool MainWindow::CanSelectDimensions() const {
+  return (notebook && notebook->GetCurrentPage() == dimensionsTable) || CrossTableActionsEnabled();
+}
+
+bool MainWindow::CrossTableActionsEnabled() const {
+  return GetDefaultGuiConfigServices().Preferences().GetValue(
+          viewport_interaction_scope::kCrossTableActionsConfigKey) == "1";
+}
+
+void MainWindow::ShowDimensionsTable() {
+  if (!notebook || !dimensionsTable) return;
+  auto &pane = auiManager->GetPane("DataNotebook");
+  if (pane.IsOk() && !pane.IsShown()) {
+    pane.Show();
+    auiManager->Update();
+  }
+  const int page = notebook->FindPage(dimensionsTable);
+  if (page != wxNOT_FOUND) notebook->SetSelection(page);
+}
+
+void MainWindow::OnViewportDimensionTool(wxCommandEvent &event) {
+  if (event.GetId() == ID_View_Viewport_DimManage) {
+    ShowDimensionsTable();
+    return;
+  }
+  if (!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) {
+    wxCommandEvent show(wxEVT_MENU, ID_View_Layout_2D);
+    ProcessWindowEvent(show);
+  }
   if (!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) return;
-  viewport2DPanel->ChooseDimensionTool();
+  std::optional<dimensions::Kind> kind;
+  if (event.GetId() >= ID_View_Viewport_DimHorizontal && event.GetId() <= ID_View_Viewport_DimAligned)
+    kind = static_cast<dimensions::Kind>(event.GetId() - ID_View_Viewport_DimHorizontal);
+  viewport2DPanel->ActivateDimensionTool(kind, event.GetId() == ID_View_Viewport_DimConvert);
   if (viewport2DPanel->IsDimensionToolEnabled() && viewportPanel)
     viewportPanel->SetMeasureToolEnabled(false);
   SyncViewportToolToggleState(

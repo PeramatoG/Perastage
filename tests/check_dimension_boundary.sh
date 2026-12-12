@@ -12,6 +12,9 @@ if rg -n 'technical_dimensions|DimensionDocument\.h' "$root/mvr"; then
   exit 1
 fi
 
-rg -q 'gui::CreateOutlineAction\(this, ID_View_Viewport_DimensionTool,' \
-  "$root/viewer2d/viewer2drenderpanel.cpp"
-rg -q 'new Viewer2DRenderPanel\(this, false\)' "$root/gui/layout2dviewdialog.cpp"
+rg -q 'SetToolDropDown\(ID_View_Viewport_DimensionTool, true\)' "$root/gui/mainwindow_menu.cpp"
+rg -q 'AppendSubMenu\(BuildDimensionsMenu\(' "$root/gui/mainwindow_menu_builders.cpp"
+if rg -q 'ID_View_Viewport_DimensionTool' "$root/viewer2d/viewer2drenderpanel.cpp"; then
+  echo "Rendering preferences must not contain dimension creation tools." >&2
+  exit 1
+fi

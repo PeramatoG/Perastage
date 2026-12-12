@@ -8328,6 +8328,93 @@ msgstr "Y (m)"
 msgid "Z (m)"
 msgstr "Z (m)"
 
+#: gui/mainwindow_menu_builders.cpp:102
+msgid "Aligned Dimension"
+msgstr "Ausgerichtete Bemaßung"
+
+#: gui/mainwindow_menu.cpp:266
+msgid "Create a dimension"
+msgstr "Bemaßung erstellen"
+
+#: gui/dimension_properties.cpp:69 gui/dimension_properties.cpp:98
+msgid "Dimension"
+msgstr "Bemaßung"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:119
+#, c-format
+msgid "Dimension %zu"
+msgstr "Bemaßung %zu"
+
+#: core/tables/table_schema.cpp:330 gui/mainwindow_layout.cpp:364
+#: gui/mainwindow_menu_builders.cpp:114
+msgid "Dimensions"
+msgstr "Bemaßungen"
+
+#: gui/dimension_properties.cpp:152
+#, c-format
+msgid "Dimensions (%zu)"
+msgstr "Bemaßungen (%zu)"
+
+#: gui/dimension_properties.cpp:88 gui/dimension_properties.cpp:111
+msgid "End"
+msgstr "Ende"
+
+#: core/tables/table_schema.cpp:300 gui/dimension_properties.cpp:76
+msgid "First point X"
+msgstr "Erster Punkt X"
+
+#: core/tables/table_schema.cpp:301 gui/dimension_properties.cpp:76
+msgid "First point Y"
+msgstr "Erster Punkt Y"
+
+#: core/tables/table_schema.cpp:302 gui/dimension_properties.cpp:77
+msgid "First point Z"
+msgstr "Erster Punkt Z"
+
+#: gui/mainwindow_menu_builders.cpp:100
+msgid "Horizontal Dimension"
+msgstr "Horizontale Bemaßung"
+
+#: core/tables/table_schema.cpp:306 gui/dimension_properties.cpp:79
+msgid "Line offset"
+msgstr "Linienversatz"
+
+#: gui/mainwindow_menu_builders.cpp:104
+msgid "Manage Dimensions..."
+msgstr "Bemaßungen verwalten..."
+
+#: gui/mainwindow_scene_properties.cpp:114
+msgid "Mixed selection"
+msgstr "Gemischte Auswahl"
+
+#: gui/dimension_properties.cpp:63
+msgid "No Layer"
+msgstr "Keine Ebene"
+
+#: core/tables/table_schema.cpp:303 gui/dimension_properties.cpp:77
+msgid "Second point X"
+msgstr "Zweiter Punkt X"
+
+#: core/tables/table_schema.cpp:304 gui/dimension_properties.cpp:78
+msgid "Second point Y"
+msgstr "Zweiter Punkt Y"
+
+#: core/tables/table_schema.cpp:305 gui/dimension_properties.cpp:78
+msgid "Second point Z"
+msgstr "Zweiter Punkt Z"
+
+#: gui/mainwindow_menu_builders.cpp:86
+msgid "Show Dimensions in 3D"
+msgstr "Bemaßungen in 3D anzeigen"
+
+#: core/tables/table_schema.cpp:315 gui/dimension_properties.cpp:88
+msgid "Text alignment"
+msgstr "Textausrichtung"
+
+#: gui/mainwindow_menu_builders.cpp:101
+msgid "Vertical Dimension"
+msgstr "Vertikale Bemaßung"
+
 #~ msgid ""
 #~ "Clear Navigator visibility filters and the Summary fixture type filter"
 #~ msgstr ""

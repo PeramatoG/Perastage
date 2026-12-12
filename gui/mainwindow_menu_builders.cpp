@@ -83,6 +83,7 @@ wxMenu *BuildViewMenu() {
   viewMenu->AppendCheckItem(ID_View_ToggleViewport, _("3D Viewport"));
   viewMenu->AppendCheckItem(ID_View_ToggleViewport2D, _("2D Viewport"));
   viewMenu->AppendCheckItem(ID_View_ToggleRender2D, _("2D Render Options"));
+  viewMenu->AppendCheckItem(ID_View_ShowDimensions3D, _("Show Dimensions in 3D"));
   viewMenu->AppendCheckItem(ID_View_ToggleLayers, _("Scene Navigator"));
   viewMenu->AppendCheckItem(ID_View_ToggleLayouts, _("Layouts"));
   viewMenu->AppendCheckItem(ID_View_ToggleSummary, _("Summary"));
@@ -92,9 +93,25 @@ wxMenu *BuildViewMenu() {
   return viewMenu;
 }
 
+} // namespace
+
+wxMenu *BuildDimensionsMenu() {
+  auto *menu = new wxMenu();
+  menu->Append(ID_View_Viewport_DimHorizontal, _("Horizontal Dimension"));
+  menu->Append(ID_View_Viewport_DimVertical, _("Vertical Dimension"));
+  menu->Append(ID_View_Viewport_DimAligned, _("Aligned Dimension"));
+  menu->AppendSeparator();
+  menu->Append(ID_View_Viewport_DimManage, _("Manage Dimensions..."));
+  menu->Append(ID_View_Viewport_DimConvert, _("Create Dimension from Measurement"));
+  return menu;
+}
+
+namespace {
+
 // Builds the Tools menu and adds feature-flagged utility entries.
 wxMenu *BuildToolsMenu() {
   wxMenu *toolsMenu = new wxMenu();
+  toolsMenu->AppendSubMenu(BuildDimensionsMenu(), _("Dimensions"));
   toolsMenu->Append(ID_Tools_DownloadGdtf, _("Download GDTF fixture..."));
   toolsMenu->Append(ID_Tools_EditDictionaries, _("Edit dictionaries..."));
   toolsMenu->Append(ID_Tools_OpenUserLibraryFolder,

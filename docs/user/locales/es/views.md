@@ -90,8 +90,8 @@ Elige **Alinear usando límites geométricos** (predeterminado) para alinear bor
 
 ## Cotas persistentes
 
-En **Opciones de renderizado 2D**, abre la herramienta de cotas junto a **Mostrar cotas** y elige Horizontal, Vertical o Alineada. Haz clic en dos puntos, mueve el puntero para ajustar el desplazamiento y confirma con otro clic. Mantén Ctrl para ajustar un extremo al centro de un elemento. Puedes convertir una medición temporal confirmada en una cota. Pulsa Escape para cancelar.
+Abre **Herramienta de cotas** junto a las herramientas de medición. El botón principal reutiliza el último tipo, que inicialmente es Alineada. La flecha y **Herramientas → Cotas** permiten elegir Horizontal, Vertical o Alineada, gestionar cotas o convertir una medición confirmada. Haz clic en ambos extremos, desplaza la línea y confirma con otro clic. Mantén Ctrl para ajustar un extremo al centro de un objeto. Pulsa Escape para cancelar.
 
-Con la herramienta activa, haz clic en la línea o en el valor de una cota para editarla o eliminarla. El selector de cotas existentes también permite editar las ocultas. La vista superior mide XY, la frontal XZ y la lateral YZ. La distancia es proyectada. Los extremos fijos se mantienen al mover o eliminar los objetos de origen. Los cambios admiten Deshacer y Rehacer.
+Usa **Gestionar cotas…** para abrir la tabla, incluidas las cotas ocultas. Con esa pestaña activa o con las acciones entre tablas habilitadas, puedes seleccionar cotas en 2D y 3D. En 2D, arrastra los extremos o el controlador central. En 3D, edita las coordenadas en **Propiedades del objeto**. Al editar la distancia se conserva el punto A y se ajusta el B. Puedes copiar, pegar, duplicar, eliminar y deshacer los cambios.
 
-La visibilidad en 2D se controla de forma independiente de las mediciones temporales. Las cotas aparecen también en 3D y en el PDF vectorial cuando están activadas. Se guardan en PSTG y quedan fuera del intercambio MVR.
+Las cotas nuevas van a **Sin capa** y se pueden reasignar desde la tabla o las propiedades. Las capas bloqueadas protegen la edición. Controla la visibilidad por separado en 2D, en **Ver → Mostrar cotas en 3D** y en las propiedades de cada vista de Layout. Las cotas visibles se incluyen en el PDF correspondiente. Se guardan en PSTG y quedan fuera del intercambio MVR.

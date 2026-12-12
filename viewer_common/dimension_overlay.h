@@ -2,6 +2,7 @@
 #pragma once
 
 #include "dimension_snapshot.h"
+#include "dimension_project.h"
 #include <span>
 
 #ifdef __APPLE__
@@ -21,7 +22,8 @@ template <typename Label, typename Controller, typename Projection>
 void DrawDimensionOverlay(Controller &controller,
                           const std::vector<DimensionOverlayItem> &items,
                           int width, int height, double pointPixels,
-                          Projection project) {
+                          Projection project,
+                          std::span<const std::string> selected = {}, bool handles = false) {
   if (items.empty()) return;
   struct Stroke {
     std::array<dimensions::Segment, 7> lines;
@@ -49,7 +51,7 @@ void DrawDimensionOverlay(Controller &controller,
         (*anchor)[1] >= -extent && (*anchor)[1] <= height + extent) {
       labels.push_back({static_cast<float>((*anchor)[0]), static_cast<float>((*anchor)[1]),
           plan.text, true, true, static_cast<float>(d.textSize * pointPixels), true,
-          d.textColor[0] / 255.0f, d.textColor[1] / 255.0f, d.textColor[2] / 255.0f});
+          d.textColor[0] / 255.0f, d.textColor[1] / 255.0f, d.textColor[2] / 255.0f, 0.0f, d.font});
     }
   }
   glPushAttrib(GL_ENABLE_BIT | GL_LINE_BIT | GL_CURRENT_BIT);
@@ -66,13 +68,32 @@ void DrawDimensionOverlay(Controller &controller,
     const auto &stroke = strokes[index];
     if (!stroke.count) continue;
     glLineWidth(static_cast<float>(std::max(1.0, items[index].dimension.lineWidth * pointPixels)));
-    glColor3ubv(items[index].dimension.lineColor.data());
+    const auto &d = items[index].dimension;
+    const bool highlight = std::ranges::find(selected, d.id) != selected.end();
+    if (highlight) glColor3ub(0, 130, 245);
+    else glColor3ubv(d.lineColor.data());
     glBegin(GL_LINES);
     for (const auto &line : std::span(stroke.lines).first(stroke.count)) {
       glVertex2dv(line.first.data());
       glVertex2dv(line.second.data());
     }
     glEnd();
+    if (highlight && handles) {
+      const auto measured = dimensions::Measure(d);
+      if (!measured) continue;
+      const double radius = 3.5 * pointPixels;
+      glBegin(GL_QUADS);
+      for (const auto &handle : dimensions::Handles(*measured)) {
+        if (const auto point = project(d, handle)) {
+          const auto [x, y] = *point;
+          glVertex2d(x - radius, y - radius);
+          glVertex2d(x + radius, y - radius);
+          glVertex2d(x + radius, y + radius);
+          glVertex2d(x - radius, y + radius);
+        }
+      }
+      glEnd();
+    }
   }
   glPopMatrix();
   glMatrixMode(GL_PROJECTION);
@@ -113,6 +134,18 @@ inline const std::vector<DimensionOverlayItem> &DimensionPlans(
         AppendDimensionOverlay(cache.items, d, unitsPerMetre, units);
   }
   return cache.items;
+}
+
+inline std::vector<DimensionOverlayItem> VisibleDimensionPlans(
+    const ConfigManager &config, const std::vector<DimensionOverlayItem> &plans,
+    const std::string &excluded = {}) {
+  const auto hidden = config.GetHiddenLayers();
+  std::vector<DimensionOverlayItem> visible;
+  visible.reserve(plans.size());
+  for (const auto &item : plans)
+    if (item.dimension.id != excluded && !dimensions::LayerHidden(config.GetScene(), item.dimension, hidden))
+      visible.push_back(item);
+  return visible;
 }
 
 } // namespace viewer_common

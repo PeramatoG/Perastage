@@ -5225,6 +5225,14 @@ if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
         SKIP_RETURN_CODE 77 TIMEOUT 180 RESOURCE_LOCK native_layout_alignment)
     set_perastage_test_labels(NativeLayoutAlignmentSmoke LAYER standard-strict DOMAINS layout gui project)
     set_library_env(NativeLayoutAlignmentSmoke)
+    add_test(NAME NativeDimensionsSmoke
+        COMMAND "${PERASTAGE_XVFB_RUN}" -a -s "-screen 0 1600x1000x24"
+        "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_dimensions_smoke.py"
+        --app "$<TARGET_FILE:${PROJECT_NAME}>")
+    set_tests_properties(NativeDimensionsSmoke PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 120 RESOURCE_LOCK native_layout_alignment)
+    set_perastage_test_labels(NativeDimensionsSmoke LAYER standard-strict DOMAINS gui project viewer2d)
+    set_library_env(NativeDimensionsSmoke)
 endif()
 
 add_bash_policy_test(ViewportContextMenuBoundary

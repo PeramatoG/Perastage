@@ -92,8 +92,16 @@ void MainWindow::CreateLayoutProperties() {
       .CloseButton(true).Floatable(true).Resizable(true).Hide());
   layoutViewerPanel->SetLayoutSelectionHandler([this] { RefreshLayoutProperties(); });
   layoutPropertiesSubscription = guiConfigServices->LegacyConfigManager().SubscribeChanges(
-      [this](ConfigManager::Change change) {
+      [this, hadDimensions = false](ConfigManager::Change change) mutable {
         if (change == ConfigManager::Change::LayoutDocument) RefreshLayoutProperties();
+        if (change == ConfigManager::Change::Selection) {
+          const bool hasDimensions = !guiConfigServices->LegacyConfigManager().GetSelectedDimensions().empty();
+          if (hasDimensions || hadDimensions) {
+            if (viewportPanel) viewportPanel->Refresh();
+            if (viewport2DPanel) viewport2DPanel->Refresh();
+          }
+          hadDimensions = hasDimensions;
+        }
         if (change == ConfigManager::Change::Dimensions) {
           if (layoutViewerPanel) layoutViewerPanel->Refresh();
           if (viewportPanel) viewportPanel->Refresh();

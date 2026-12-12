@@ -8034,20 +8034,8 @@ msgstr ""
 msgid "Aligned"
 msgstr ""
 
-#: viewer2d/viewer2dpanel_dimensions.cpp:208
-msgid "Choose a dimension"
-msgstr ""
-
-#: viewer2d/viewer2dpanel_dimensions.cpp:196
-msgid "Choose a dimension type"
-msgstr ""
-
 #: viewer2d/viewer2dpanel_dimensions.cpp:193
 msgid "Create Dimension from Measurement"
-msgstr ""
-
-#: gui/mainwindow_menu.cpp:265
-msgid "Create or edit dimensions"
 msgstr ""
 
 #: viewer2d/viewer2dpanel_dimensions.cpp:91
@@ -8063,24 +8051,12 @@ msgstr ""
 msgid "Dimension Tool"
 msgstr ""
 
-#: viewer2d/viewer2dpanel_dimensions.cpp:191
-msgid "Edit an existing dimension"
-msgstr ""
-
-#: viewer2d/viewer2dpanel_dimensions.cpp:79
-msgid "First point"
-msgstr ""
-
 #: viewer2d/viewer2dpanel_dimensions.cpp:27
 msgid "Horizontal"
 msgstr ""
 
 #: viewer2d/viewer2dpanel_dimensions.cpp:100
 msgid "Line color"
-msgstr ""
-
-#: viewer2d/viewer2dpanel_dimensions.cpp:82
-msgid "Line offset (m)"
 msgstr ""
 
 #: viewer2d/viewer2dpanel_dimensions.cpp:93
@@ -8093,10 +8069,6 @@ msgstr ""
 
 #: viewer2d/viewer2dpanel_dimensions.cpp:65
 msgid "Plane"
-msgstr ""
-
-#: viewer2d/viewer2dpanel_dimensions.cpp:79
-msgid "Second point"
 msgstr ""
 
 #: gui/layout_viewport_properties.cpp:98 viewer2d/viewer2drenderpanel.cpp:224
@@ -8115,14 +8087,89 @@ msgstr ""
 msgid "Vertical"
 msgstr ""
 
-#: viewer2d/viewer2dpanel_dimensions.cpp:74
-msgid "X (m)"
+#: gui/mainwindow_menu_builders.cpp:102
+msgid "Aligned Dimension"
 msgstr ""
 
-#: viewer2d/viewer2dpanel_dimensions.cpp:74
-msgid "Y (m)"
+#: gui/mainwindow_menu.cpp:266
+msgid "Create a dimension"
 msgstr ""
 
-#: viewer2d/viewer2dpanel_dimensions.cpp:74
-msgid "Z (m)"
+#: gui/dimension_properties.cpp:69 gui/dimension_properties.cpp:98
+msgid "Dimension"
+msgstr ""
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:119
+#, c-format
+msgid "Dimension %zu"
+msgstr ""
+
+#: core/tables/table_schema.cpp:330 gui/mainwindow_layout.cpp:364
+#: gui/mainwindow_menu_builders.cpp:114
+msgid "Dimensions"
+msgstr ""
+
+#: gui/dimension_properties.cpp:152
+#, c-format
+msgid "Dimensions (%zu)"
+msgstr ""
+
+#: gui/dimension_properties.cpp:88 gui/dimension_properties.cpp:111
+msgid "End"
+msgstr ""
+
+#: core/tables/table_schema.cpp:300 gui/dimension_properties.cpp:76
+msgid "First point X"
+msgstr ""
+
+#: core/tables/table_schema.cpp:301 gui/dimension_properties.cpp:76
+msgid "First point Y"
+msgstr ""
+
+#: core/tables/table_schema.cpp:302 gui/dimension_properties.cpp:77
+msgid "First point Z"
+msgstr ""
+
+#: gui/mainwindow_menu_builders.cpp:100
+msgid "Horizontal Dimension"
+msgstr ""
+
+#: core/tables/table_schema.cpp:306 gui/dimension_properties.cpp:79
+msgid "Line offset"
+msgstr ""
+
+#: gui/mainwindow_menu_builders.cpp:104
+msgid "Manage Dimensions..."
+msgstr ""
+
+#: gui/mainwindow_scene_properties.cpp:114
+msgid "Mixed selection"
+msgstr ""
+
+#: gui/dimension_properties.cpp:63
+msgid "No Layer"
+msgstr ""
+
+#: core/tables/table_schema.cpp:303 gui/dimension_properties.cpp:77
+msgid "Second point X"
+msgstr ""
+
+#: core/tables/table_schema.cpp:304 gui/dimension_properties.cpp:78
+msgid "Second point Y"
+msgstr ""
+
+#: core/tables/table_schema.cpp:305 gui/dimension_properties.cpp:78
+msgid "Second point Z"
+msgstr ""
+
+#: gui/mainwindow_menu_builders.cpp:86
+msgid "Show Dimensions in 3D"
+msgstr ""
+
+#: core/tables/table_schema.cpp:315 gui/dimension_properties.cpp:88
+msgid "Text alignment"
+msgstr ""
+
+#: gui/mainwindow_menu_builders.cpp:101
+msgid "Vertical Dimension"
 msgstr ""

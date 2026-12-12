@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "mainwindow.h"
+#include "dimension_properties.h"
 
 #include "command/command_mutation_transaction.h"
 #include "configmanager.h"
@@ -31,14 +32,14 @@ using namespace object_properties_preferences;
 constexpr auto kPane = "ObjectProperties";
 
 struct Stamp {
-  std::size_t epoch, scene, selection, access;
+  std::size_t epoch, scene, selection, access, dimensions;
   gui::sceneproperties::DisplayUnits units;
   bool operator==(const Stamp &) const = default;
 };
 
 Stamp CurrentStamp(const ConfigManager &config) {
   return {config.GetSceneEpoch(), config.GetRenderRevision(), config.GetSelectionRevision(),
-          config.GetSceneAccessRevision(),
+          config.GetSceneAccessRevision(), config.GetSelectedDimensions().empty() ? 0 : config.CaptureDirtyState().revision,
           {Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system")),
            Units::ParseWeightUnitSystem(config.GetValue("ui_weight_unit_system"))}};
 }
@@ -61,6 +62,7 @@ std::vector<scene_identity::ObjectReference> Selection(ConfigManager &config) {
 struct PanelState {
   std::optional<Stamp> stamp;
   object_properties::Projection projection;
+  std::vector<std::string> dimensions;
   gui::properties::Sheet sheet;
   std::unordered_map<std::string, bool> collapsed;
 };
@@ -106,6 +108,20 @@ void MainWindow::CreateObjectProperties() {
     const auto stamp = CurrentStamp(config);
     if (state->stamp == stamp) return state->sheet;
     const auto selected = Selection(config);
+    const auto native = config.GetSelectedDimensions();
+    if (!native.empty()) {
+      auto sheet = selected.empty() ? gui::dimension_properties::Read(config, native)
+                                   : gui::properties::Sheet{0, _("Mixed selection")};
+      sheet.generation = state->sheet.generation + static_cast<std::size_t>(
+          !state->stamp || state->stamp->epoch != stamp.epoch || state->dimensions != native);
+      state->dimensions = native;
+      state->projection = {};
+      state->stamp = stamp;
+      state->sheet = std::move(sheet);
+      return state->sheet;
+    }
+    const bool leftDimensions = !state->dimensions.empty();
+    state->dimensions.clear();
     auto projection = object_properties::Inspect(config.GetScene(), selected,
         config.GetSceneAccessIndex(), gui::sceneproperties::CachedFootprints(config.GetScene()));
     auto sheet = gui::sceneproperties::Build(config.GetScene(), projection, config.GetSceneAccessFlags(), stamp.units);
@@ -118,7 +134,7 @@ void MainWindow::CreateObjectProperties() {
         if (pose) gui::sceneproperties::AppendFocusPose(sheet, *pose, fixture->second.focus);
       }
     }
-    const bool identityChanged = !state->stamp || state->stamp->epoch != stamp.epoch ||
+    const bool identityChanged = leftDimensions || !state->stamp || state->stamp->epoch != stamp.epoch ||
                                  state->projection.selection != projection.selection;
     sheet.generation = state->sheet.generation + static_cast<std::size_t>(identityChanged);
     for (auto &section : sheet.sections)
@@ -130,6 +146,10 @@ void MainWindow::CreateObjectProperties() {
   };
   auto commit = [this, state, isCurrent, &config](int id, const gui::properties::Value &value) {
     if (!isCurrent()) return false;
+    if (!state->dimensions.empty()) {
+      if (!config.GetOrderedSelection().empty()) return false;
+      return gui::dimension_properties::Apply(config, state->dimensions, id, value);
+    }
     const auto &targets = state->projection.selection;
     if (targets.empty() || config.GetSceneAccessIndex().Validate(targets, false, false)) return false;
     if (id == gui::sceneproperties::kEditVideoSources && targets.size() == 1) {
@@ -243,7 +263,7 @@ void MainWindow::CreateObjectProperties() {
       .MinSize(FromDIP(wxSize(218, 145))).CloseButton(true).Resizable(true).Floatable(true).Hide());
   objectPropertiesSubscription_ = config.SubscribeChanges([this](ConfigManager::Change change) {
     if (change == ConfigManager::Change::Scene || change == ConfigManager::Change::Selection ||
-        change == ConfigManager::Change::SceneAccess || change == ConfigManager::Change::Preferences)
+        change == ConfigManager::Change::Dimensions || change == ConfigManager::Change::SceneAccess || change == ConfigManager::Change::Preferences)
       RefreshObjectProperties();
   });
 }

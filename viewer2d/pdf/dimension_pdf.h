@@ -29,7 +29,7 @@ inline std::string RenderDimensions(
     for (const auto &line : plan.segments)
       AppendLine(stream, state, formatter, paper(line.first), paper(line.second), stroke);
     CanvasTextStyle style;
-    style.fontFamily = "PerastageSans";
+    style.fontFamily = d.font;
     style.fontSize = static_cast<float>(d.textSize);
     style.hAlign = CanvasTextStyle::HorizontalAlign::Center;
     style.vAlign = CanvasTextStyle::VerticalAlign::Middle;

@@ -92,8 +92,8 @@ Choisissez **Aligner selon les limites géométriques** (par défaut) pour les b
 
 ## Cotes persistantes
 
-Dans les options de rendu 2D, choisissez l’outil de cotation à côté de l’option d’affichage des cotes puis le type horizontal, vertical ou aligné. Cliquez deux points, déplacez le pointeur pour régler le décalage et cliquez pour confirmer. Maintenez Ctrl pour accrocher le centre d’un élément. Une mesure temporaire validée peut être convertie en cote. Échap annule l’opération.
+L’**Outil de cotation** se trouve à côté des outils de mesure. Le bouton principal réutilise le dernier type. La flèche et **Outils → Cotes** proposent les types horizontal, vertical et aligné, la gestion des cotes et la conversion d’une mesure validée. Cliquez sur les deux extrémités, ajustez le décalage puis cliquez pour confirmer. Maintenez Ctrl pour accrocher le centre d’un objet. Échap annule l’opération.
 
-Avec l’outil actif, cliquez sur le trait ou la valeur pour modifier ou supprimer une cote. Le sélecteur permet aussi d’accéder aux cotes masquées. Les plans XY, XZ et YZ correspondent aux vues de dessus, de face et de côté. La distance est projetée et les extrémités gardent leurs coordonnées lorsque les objets sont déplacés ou supprimés. Les modifications peuvent être annulées et rétablies.
+La table inclut les cotes masquées. Lorsque cet onglet est actif ou que les actions intertables sont activées, les cotes sont sélectionnables en 2D et en 3D. Glissez les poignées en 2D ou modifiez les coordonnées dans les propriétés de l’objet. La modification de la distance déplace le second point dans le plan de mesure.
 
-L’affichage en 2D est indépendant des mesures temporaires. Les cotes figurent aussi en 3D et dans le PDF vectoriel lorsque leur affichage est activé. Elles sont enregistrées dans le PSTG et exclues de l’échange MVR.
+Les nouvelles cotes sont créées dans **Sans calque**. Affectez-les à un calque dans la table ou dans les propriétés. Les calques verrouillés empêchent les modifications. Gérez la visibilité séparément en 2D, en 3D et dans chaque fenêtre de mise en page. Les cotes visibles sont incluses dans les PDF vectoriels. Le PSTG enregistre les cotes et l’échange MVR les omet.

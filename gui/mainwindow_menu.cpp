@@ -22,6 +22,7 @@
 #include "gdtf_share_download_workflow.h"
 #include "scene_navigator_actions.h"
 #include "mainwindow.h"
+#include "dimension_project.h"
 #include "services/window_tasks.h"
 #include "mainwindow/controllers/mainwindow_io_controller.h"
 #include "mainwindow_menu_builders.h"
@@ -260,6 +261,18 @@ void MainWindow::CreateToolBars() {
       layoutViewsToolBar, ID_View_Viewport_GapMeasureTool, _("Gap Measure Tool"),
       "ruler-dimension-line", wxART_MISSING_IMAGE,
       _("Toggle edge-to-edge gap measure tool"), wxITEM_CHECK);
+  addToolWithDisabledIcon(layoutViewsToolBar, ID_View_Viewport_DimensionTool,
+                          _("Dimension Tool"), "dimension-linear",
+                          wxART_MISSING_IMAGE, _("Create a dimension"), wxITEM_NORMAL);
+  layoutViewsToolBar->SetToolDropDown(ID_View_Viewport_DimensionTool, true);
+  layoutViewsToolBar->Bind(wxEVT_AUITOOLBAR_TOOL_DROPDOWN, [this](wxAuiToolBarEvent &event) {
+    if (!event.IsDropDownClicked()) {
+      event.Skip();
+      return;
+    }
+    std::unique_ptr<wxMenu> menu(BuildDimensionsMenu());
+    layoutViewsToolBar->PopupMenu(menu.get(), event.GetItemRect().GetBottomLeft());
+  }, ID_View_Viewport_DimensionTool);
   addToolWithDisabledIcon(layoutViewsToolBar, ID_View_Viewport_AxisConstraint,
                           _("Axis Lock"), "move-3d", wxART_MISSING_IMAGE,
                           _("Toggle axis-constrained selection movement"),
@@ -1443,6 +1456,12 @@ void MainWindow::OnDelete(wxCommandEvent &WXUNUSED(event)) {
 
   if (layoutModeActive) {
     if (!layout2DViewEditing && layoutViewerPanel) layoutViewerPanel->DeleteSelectedElement();
+    return;
+  }
+
+  const auto nativeSelection = cfg.GetSelectedDimensions();
+  if (!nativeSelection.empty()) {
+    if (cfg.GetOrderedSelection().empty()) dimensions::DeleteProject(cfg, nativeSelection);
     return;
   }
 

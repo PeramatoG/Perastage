@@ -8,3 +8,5 @@ enum class FeatureFlag;
 
 // Builds the complete main window menu bar structure with all top-level menus.
 wxMenuBar *BuildMainWindowMenuBar();
+
+wxMenu *BuildDimensionsMenu();

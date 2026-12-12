@@ -58,7 +58,7 @@ float CurrentSpinDoubleValue(const wxSpinCtrlDouble *control) {
 
 Viewer2DRenderPanel *Viewer2DRenderPanel::s_instance = nullptr;
 
-Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent, bool allowDimensionEditing)
+Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent)
     : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                        wxVSCROLL) {
   SetInstance(this);
@@ -229,22 +229,7 @@ Viewer2DRenderPanel::Viewer2DRenderPanel(wxWindow *parent, bool allowDimensionEd
       panel->SetShowDimensions(m_showDimensions->GetValue());
   });
   m_showDimensions->SetValue(!Viewer2DPanel::Instance() || Viewer2DPanel::Instance()->ShowDimensions());
-  auto *dimensionRow = new wxBoxSizer(wxHORIZONTAL);
-  dimensionRow->Add(m_showDimensions, 1, wxALIGN_CENTER_VERTICAL);
-  if (allowDimensionEditing) {
-    auto *tool = gui::CreateOutlineAction(this, ID_View_Viewport_DimensionTool,
-        _("Dimension Tool"), "align-horizontal-space-between");
-    tool->SetToolTip(_("Create or edit dimensions"));
-    tool->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
-      wxCommandEvent command(wxEVT_MENU, ID_View_Viewport_DimensionTool);
-      if (auto *window = MainWindow::Instance())
-        window->ProcessWindowEvent(command);
-      if (auto *panel = Viewer2DPanel::Instance())
-        m_showDimensions->SetValue(panel->ShowDimensions());
-    });
-    dimensionRow->Add(tool, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(4));
-  }
-  sizer->Add(dimensionRow, 0, wxEXPAND | wxALL, FromDIP(5));
+  sizer->Add(m_showDimensions, 0, wxALL, FromDIP(5));
   rulerBox->Add(m_showRuler, 0, wxALL, 5);
   auto *rulerAxisXSizer = new wxBoxSizer(wxHORIZONTAL);
   rulerAxisXSizer->Add(new wxStaticText(rulerBoxParent, wxID_ANY, _("X ruler")),

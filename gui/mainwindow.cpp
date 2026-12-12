@@ -415,6 +415,7 @@ EVT_MENU(ID_View_Viewport_SelectTool, MainWindow::OnViewportSelectTool)
 EVT_MENU(ID_View_Viewport_MeasureTool, MainWindow::OnViewportMeasureTool)
 EVT_MENU(ID_View_Viewport_GapMeasureTool, MainWindow::OnViewportGapMeasureTool)
 EVT_MENU(ID_View_Viewport_DimensionTool, MainWindow::OnViewportDimensionTool)
+EVT_MENU_RANGE(ID_View_Viewport_DimHorizontal, ID_View_Viewport_DimConvert, MainWindow::OnViewportDimensionTool)
 EVT_MENU(ID_View_Viewport_AxisConstraint, MainWindow::OnViewportAxisConstraint)
 EVT_MENU(ID_View_Viewport_LeftDragMove, MainWindow::OnViewportLeftDragMove)
 EVT_MENU(ID_View_Viewport_LocalAxes, MainWindow::OnViewportLocalAxes)
@@ -1250,6 +1251,8 @@ void MainWindow::UpdateToolBarAvailability() {
   }
 
   if (layoutViewsToolBar) {
+    layoutViewsToolBar->EnableTool(ID_View_Viewport_DimensionTool,
+                                   enableViewportTools && viewport2DPanel && viewport2DPanel->IsShown());
     layoutViewsToolBar->EnableTool(ID_View_Viewport_SelectTool,
                                    enableViewportTools);
     layoutViewsToolBar->EnableTool(ID_View_Viewport_MeasureTool,
@@ -1686,9 +1689,17 @@ void MainWindow::OnPreferencesApplied(wxCommandEvent &event) {
 }
 
 void MainWindow::OnNotebookPageChanged(wxBookCtrlEvent &event) {
-  if (const auto index = event.GetSelection(); notebook && index >= 0)
-    if (auto *entities = dynamic_cast<gui::SceneEntityTable *>(notebook->GetPage(index)))
+  if (const auto index = event.GetSelection(); notebook && index >= 0) {
+    auto *page = notebook->GetPage(index);
+    if (auto *entities = dynamic_cast<gui::SceneEntityTable *>(page))
       entities->RefreshOnActivate();
+    if (page == dimensionsTable && viewportPanel) viewportPanel->Refresh();
+    const auto oldIndex = event.GetOldSelection();
+    if (page != dimensionsTable && oldIndex >= 0 &&
+        static_cast<std::size_t>(oldIndex) < notebook->GetPageCount() &&
+        notebook->GetPage(oldIndex) == dimensionsTable && !CrossTableActionsEnabled())
+      guiConfigServices->LegacyConfigManager().SetSelectedDimensions({}, true);
+  }
   RefreshSummary();
   event.Skip();
 }

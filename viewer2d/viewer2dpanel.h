@@ -214,7 +214,7 @@ public:
   void SetCursorWorldPositionCallback(CursorWorldPositionCallback callback);
   void SetRenderOverrides(
       const std::optional<Viewer2DRenderOverrides> &overrides);
-  void ChooseDimensionTool();
+  void ActivateDimensionTool(std::optional<dimensions::Kind> kind, bool convert);
   bool IsDimensionToolEnabled() const { return m_dimensionKind.has_value(); }
   void ClearDimensionGesture(bool disable = true);
   void SetShowDimensions(bool show);
@@ -446,10 +446,22 @@ private:
   bool m_enableSelection = true;
   bool DimensionActive();
   std::optional<std::array<float, 3>> DimensionSnapPoint(const wxPoint &, int width, int height);
+  bool BeginDimensionSelection(wxMouseEvent &event);
+  bool UpdateDimensionDrag(const wxPoint &position, bool finish);
+  void CancelDimensionDrag();
   bool HandleDimensionPointer(const wxPoint &position, bool click);
   void DrawDimensions(int width, int height, bool interactive);
   bool m_showDimensions = true;
   std::optional<dimensions::Kind> m_dimensionKind;
+  enum class DimensionHandle { First, Second, Offset, Body };
+  struct DimensionDrag {
+    dimensions::LinearDimension original, draft;
+    dimensions::Point start;
+    std::size_t epoch;
+    DimensionHandle handle;
+  };
+  std::optional<DimensionDrag> m_dimensionDrag;
+  dimensions::Kind m_lastDimensionKind = dimensions::Kind::Aligned;
   dimensions::Gesture m_dimensionGesture;
   std::size_t m_dimensionEpoch = 0;
   Viewer2DMeasureToolState m_measureToolState;
