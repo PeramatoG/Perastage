@@ -1,4 +1,5 @@
 #include "project_fixture_gdtf_consolidator.h"
+#include "archive_zip_transfer.h"
 
 #include "filesystem_path_utils.h"
 #include "symbols/project_fixture_symbol_migration.h"
@@ -176,48 +177,67 @@ std::string ComputeBaseGdtfFingerprint(const std::string &path,
     errorMessage = "Could not open project GDTF.";
     return {};
   }
-  wxZipInputStream zip(input);
-  std::map<std::string, std::vector<unsigned char>> entries;
-  std::unique_ptr<wxZipEntry> entry;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    if (entry->IsDir())
-      continue;
-    std::vector<unsigned char> bytes;
-    std::array<char, 8192> buffer{};
-    while (true) {
-      zip.Read(buffer.data(), buffer.size());
-      const size_t count = zip.LastRead();
-      if (!count)
-        break;
-      bytes.insert(bytes.end(), buffer.begin(), buffer.begin() + count);
+  using namespace perastage::archive;
+  std::map<std::string, std::unique_ptr<wxZipEntry>> entries;
+  {
+    zip::BoundedZip inventory(input, GdtfLimits);
+    while (auto entry = inventory.Next()) {
+      if (entry->IsDir()) continue;
+      const auto name = NormalizeEntryPath(entry->GetName(wxPATH_UNIX).ToStdString());
+      entries[name] = std::move(entry);
     }
-    entries[NormalizeEntryPath(entry->GetName().ToStdString())] =
-        std::move(bytes);
+    if (!inventory.Good()) {
+      errorMessage = zip::TransferMessage(inventory.Status());
+      return {};
+    }
   }
-  auto description = entries.find("description.xml");
+  const auto description = entries.find("description.xml");
   if (description == entries.end()) {
     errorMessage = "Project GDTF has no description.xml.";
     return {};
   }
+  if (input.SeekI(0) == wxInvalidOffset) {
+    errorMessage = "Could not rewind project GDTF.";
+    return {};
+  }
+  zip::BoundedZip payload(input, GdtfLimits);
+  std::vector<unsigned char> descriptionBytes;
+  if (!payload.OpenSelected(*description->second) ||
+      !payload.Read([&](const char *bytes, std::size_t count) {
+        descriptionBytes.insert(descriptionBytes.end(), bytes, bytes + count);
+        return true;
+      }, GdtfXmlBytes)) {
+    errorMessage = zip::TransferMessage(payload.Status());
+    return {};
+  }
   std::set<std::string> derivedEntries;
-  if (!NormalizeDescription(description->second, inspection, derivedEntries,
-                            errorMessage))
+  if (!NormalizeDescription(descriptionBytes, inspection, derivedEntries, errorMessage))
     return {};
   for (const std::string &derived : derivedEntries)
-    entries.erase(derived);
+    if (derived != "description.xml") entries.erase(derived);
 
   std::uint64_t hash = 1469598103934665603ull;
   constexpr char version[] = "gdtf-base-fnv1a64-v2\n";
   UpdateHash(hash, version, sizeof(version) - 1);
   std::uint64_t payloadSize = 0;
-  for (const auto &[name, bytes] : entries) {
+  for (const auto &[name, entry] : entries) {
     UpdateHash(hash, name.data(), name.size());
     const char separator = '\0';
     UpdateHash(hash, &separator, 1);
-    if (!bytes.empty())
-      UpdateHash(hash, bytes.data(), bytes.size());
+    payloadSize += name.size();
+    if (name == "description.xml") {
+      UpdateHash(hash, descriptionBytes.data(), descriptionBytes.size());
+      payloadSize += descriptionBytes.size();
+    } else if (!payload.OpenSelected(*entry) ||
+               !payload.Read([&](const char *bytes, std::size_t count) {
+                 UpdateHash(hash, bytes, count);
+                 payloadSize += count;
+                 return true;
+               })) {
+      errorMessage = zip::TransferMessage(payload.Status());
+      return {};
+    }
     UpdateHash(hash, &separator, 1);
-    payloadSize += name.size() + bytes.size();
   }
   std::ostringstream result;
   result << "gdtfbasefnv1a64v2:" << std::hex << std::setw(16)

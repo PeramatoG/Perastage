@@ -1,6 +1,8 @@
 #include "symbols/fixture_symbol_operation_counters.h"
 #include "layer_identity.h"
 #include "configservices.h"
+#include "archive_entry_path.h"
+#include "archive_zip_transfer.h"
 #include "project_archive_publication.h"
 #include "project_archive_verification.h"
 #include "project_recovery.h"
@@ -143,8 +145,10 @@ bool LooksLikeJsonFile(const std::string &path) {
   std::ifstream file(PathFromUtf8(path), std::ios::binary);
   if (!file.is_open())
     return false;
+  std::uint64_t remaining = perastage::archive::ProjectLimits.retainedBytes;
   char ch = '\0';
-  while (file.get(ch)) {
+  while (remaining && file.get(ch)) {
+    --remaining;
     if (!std::isspace(static_cast<unsigned char>(ch)))
       return ch == '{' || ch == '[';
   }
@@ -162,48 +166,28 @@ int SelectZipCompressionMethod(const std::string &entryName, size_t payloadSize)
 
 // Returns true when a ZIP entry name is a packaged layout image resource.
 bool IsLayoutImageResourceEntry(const std::string &entryName) {
-  const std::string normalized = fs::path(entryName).generic_string();
-  return normalized.rfind("resources/layout_images/", 0) == 0;
+  return entryName.starts_with("resources/layout_images/");
 }
 
-// Rejects archive paths that could escape the project resource extraction directory.
-bool IsSafeArchiveRelativePath(const std::string &entryName) {
-  if (entryName.empty() || entryName.find('\\') != std::string::npos ||
-      (entryName.size() >= 2 && entryName[1] == ':'))
-    return false;
-  const fs::path path(entryName);
-  if (path.empty() || path.is_absolute())
-    return false;
-  for (const auto &part : path) {
-    if (part == "..")
-      return false;
-  }
-  return true;
+// Rejects archive paths that could escape the project resource directory.
+bool IsSafeArchiveRelativePath(const std::string &name) {
+  return name.find('\\') == std::string::npos &&
+         !perastage::archive::IsUnsafeNormalizedEntryPath(name);
 }
 
-// Reads the active ZIP entry payload into the requested output file path.
-bool ExtractCurrentZipEntry(
-    wxZipInputStream &zip, const fs::path &outPath,
-    project_cache::FingerprintAccumulator *fingerprint = nullptr) {
-  std::error_code ec;
-  fs::create_directories(outPath.parent_path(), ec);
-  if (ec)
-    return false;
-
-  std::ofstream out(outPath, std::ios::binary);
-  if (!out.is_open())
-    return false;
-  char buf[4096];
-  while (true) {
-    zip.Read(buf, sizeof(buf));
-    const size_t bytes = zip.LastRead();
-    if (bytes == 0)
-      break;
-    if (fingerprint)
-      fingerprint->Update(buf, bytes);
-    out.write(buf, bytes);
-  }
-  return out.good();
+bool ExtractCurrentZipEntry(perastage::archive::zip::BoundedZip &zip,
+                            perastage::archive::zip::DiskHeadroom &disk,
+                            const fs::path &root, const fs::path &path,
+                            project_cache::FingerprintAccumulator *fingerprint = nullptr) {
+  if (!perastage::archive::IsContainedExtractionPath(root, path)) return false;
+  std::error_code error;
+  fs::create_directories(path.parent_path(), error);
+  if (error || fs::exists(path, error) || error) return false;
+  std::ofstream out(path, std::ios::binary);
+  return out && perastage::archive::zip::TransferFile(
+      zip, out, disk, [&](const char *bytes, std::size_t count) {
+        if (fingerprint) fingerprint->Update(bytes, count);
+      });
 }
 
 // Writes one project resource payload to a ZIP entry with the selected compression method.
@@ -233,7 +217,7 @@ bool WriteFileBytes(const fs::path &path,
   if (!out.is_open())
     return false;
   out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
-  return out.good();
+  return perastage::archive::zip::FinishOutput(out);
 }
 
 // Logs a project save failure with a consistent stage and optional entry name.
@@ -1067,8 +1051,11 @@ bool ProjectSession::LoadProject(const std::string &path,
                                  const LoadProgressFn &progress) {
   if (!loadConfig || !loadScene)
     return false;
-  if (LooksLikeJsonFile(path))
-    return loadConfig(path);
+  if (LooksLikeJsonFile(path)) {
+    std::error_code error;
+    const auto bytes = fs::file_size(PathFromUtf8(path), error);
+    return !error && bytes <= perastage::archive::ProjectLimits.retainedBytes && loadConfig(path);
+  }
   TempDir adapterDir("psp_legacy_");
   if (!adapterDir.Valid())
     return false;
@@ -1096,7 +1083,9 @@ bool ProjectSession::LoadProject(const std::string &path,
                                  const LoadConfigPayloadFn &loadConfig,
                                  const LoadScenePayloadFn &loadScene,
                                  const LoadProgressFn &progress,
-                                 size_t sceneMemoryLimitBytes) {
+                                 size_t sceneMemoryLimitBytes,
+                                 perastage::archive::Limits archiveLimits) {
+  using namespace perastage::archive;
   if (!loadConfig || !loadScene)
     return false;
   ProjectResourceLoadTransaction loadTransaction(
@@ -1139,8 +1128,13 @@ bool ProjectSession::LoadProject(const std::string &path,
         return false;
       ProjectConfigPayload payload;
       payload.logicalName = fs::path(path).filename().string();
-      payload.bytes.assign(std::istreambuf_iterator<char>(configIn),
-                           std::istreambuf_iterator<char>());
+      std::array<char, 8192> buffer;
+      while (configIn.read(buffer.data(), buffer.size()) || configIn.gcount()) {
+        const auto count = static_cast<std::size_t>(configIn.gcount());
+        if (count > archiveLimits.retainedBytes - payload.bytes.size()) return false;
+        payload.bytes.insert(payload.bytes.end(), buffer.data(), buffer.data() + count);
+      }
+      if (!configIn.eof() || configIn.bad()) return false;
       const bool loaded = loadConfig(payload);
       if (loaded)
         fixtureSymbols.Clear();
@@ -1152,7 +1146,7 @@ bool ProjectSession::LoadProject(const std::string &path,
   if (startupMetrics) {
     ++startupMetrics->archiveTraversals;
   }
-  wxZipInputStream zip(in);
+  zip::BoundedZip reader(in, archiveLimits);
 
   TempDir tempDir("psp_");
   if (!tempDir.Valid())
@@ -1161,7 +1155,8 @@ bool ProjectSession::LoadProject(const std::string &path,
     return false;
   const fs::path resourceDir = PathFromUtf8(extractedResourceDirectory);
 
-  std::unique_ptr<wxZipEntry> entry;
+  zip::DiskHeadroom disk(resourceDir);
+  zip::DiskHeadroom spillDisk(tempDir.Path());
   ProjectConfigPayload configPayload;
   ProjectScenePayload scenePayload;
   bool hasMvrSceneXml = false;
@@ -1169,10 +1164,21 @@ bool ProjectSession::LoadProject(const std::string &path,
   size_t transferredCacheBytes = 0;
   size_t transferredSymbolBytes = 0;
 
-  while ((entry.reset(zip.GetNextEntry())), entry) {
+  while (auto entry = reader.Next()) {
     if (entry->IsDir())
       continue;
     const auto entryName = entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8);
+    const auto failEntry = [&] {
+      const auto status = reader.Good() ? zip::TransferStatus::WriteError : reader.Status();
+      Logger::Instance().Log(Logger::Level::Error, entryName + ": " + zip::TransferMessage(status));
+      return false;
+    };
+    const auto readBytes = [&](std::vector<std::uint8_t> &bytes, std::uint64_t cap) {
+      return reader.Read([&](const char *data, std::size_t count) {
+        bytes.insert(bytes.end(), data, data + count);
+        return true;
+      }, cap);
+    };
     const auto baseName = ToLowerCopy(entryName.substr(entryName.find_last_of('/') + 1));
     const bool recoveryScene = entryName == project_recovery::kSceneEntry;
     const bool projectConfig = baseName == "config.json" || entryName == project_recovery::kConfigEntry;
@@ -1181,61 +1187,44 @@ bool ProjectSession::LoadProject(const std::string &path,
         const auto relative = entryName.substr(project_recovery::kAssetRoot.size());
         const auto asset = PathUtils::ResolveSceneResourcePath(
             relative, resourceDir / "recovery" / "assets");
-        if (asset.empty() || !ExtractCurrentZipEntry(zip, asset))
-          return false;
+        if (asset.empty() || !ExtractCurrentZipEntry(reader, disk, resourceDir, asset))
+          return failEntry();
       }
       if (baseName == "generalscenedescription.xml")
         hasMvrSceneXml = true;
-      if (IsLayoutImageResourceEntry(entryName) &&
-          IsSafeArchiveRelativePath(entryName)) {
+      if (IsLayoutImageResourceEntry(entryName)) {
+        if (!IsSafeArchiveRelativePath(entryName)) return failEntry();
         project_cache::FingerprintAccumulator resourceFingerprint;
-        if (!ExtractCurrentZipEntry(zip, resourceDir / fs::path(entryName),
-                                    &resourceFingerprint))
-          return false;
+        if (!ExtractCurrentZipEntry(reader, disk, resourceDir,
+                                    resourceDir / PathFromUtf8(entryName), &resourceFingerprint))
+          return failEntry();
         layoutResourceFingerprints.push_back(
             {fs::path(entryName).generic_string(),
              resourceFingerprint.Finish()});
       } else if (entryName.starts_with(symbols::kProjectFixtureSymbolResourceRoot)) {
         if (!IsSafeArchiveRelativePath(entryName))
           return false;
-        constexpr size_t kMaxSymbolEntryBytes = 16 * 1024 * 1024;
-        constexpr size_t kMaxSymbolArchiveBytes = 128 * 1024 * 1024;
+        constexpr std::size_t maxEntry = 16 * MiB;
+        constexpr std::size_t maxSymbols = 128 * MiB;
         std::vector<std::uint8_t> bytes;
-        std::array<char, 4096> buffer{};
-        while (true) {
-          zip.Read(buffer.data(), buffer.size());
-          const size_t count = zip.LastRead();
-          if (count == 0)
-            break;
-          if (bytes.size() + count > kMaxSymbolEntryBytes ||
-              transferredSymbolBytes + bytes.size() + count > kMaxSymbolArchiveBytes)
-            return false;
-          bytes.insert(bytes.end(), buffer.begin(), buffer.begin() + count);
-        }
+        if (!readBytes(bytes, std::min(maxEntry, maxSymbols - transferredSymbolBytes)))
+          return failEntry();
         transferredSymbolBytes += bytes.size();
         loadedArchiveResources.push_back({entryName, std::move(bytes), true});
-      } else if (entryName.rfind("resources/layout_view_cache/", 0) == 0 &&
+      } else if (entryName.starts_with("resources/layout_view_cache/") &&
                  IsSafeArchiveRelativePath(entryName)) {
-        constexpr size_t kMaxTransferredCacheEntryBytes = 8 * 1024 * 1024;
+        constexpr std::size_t maxEntry = 8 * MiB;
+        constexpr std::size_t maxCache = 24 * MiB;
         std::vector<std::uint8_t> bytes;
-        std::array<char, 4096> buffer{};
-        bool entryOversized = false;
-        while (true) {
-          zip.Read(buffer.data(), buffer.size());
-          const size_t count = zip.LastRead();
-          if (count == 0)
-            break;
-          if (!entryOversized &&
-              bytes.size() + count <= kMaxTransferredCacheEntryBytes) {
-            bytes.insert(bytes.end(), buffer.begin(), buffer.begin() + count);
-          } else {
-            entryOversized = true;
-          }
-        }
-        constexpr size_t kMaxTransferredCacheBytes = 24 * 1024 * 1024;
-        if (!entryOversized &&
-            transferredCacheBytes + bytes.size() <=
-                kMaxTransferredCacheBytes) {
+        const bool cacheRead = [&] {
+          wxLogNull discardOptionalCacheDiagnostics;
+          const auto cap = std::min<std::uint64_t>(
+              {maxEntry, maxCache - transferredCacheBytes, reader.Remaining()});
+          const auto size = entry->GetSize();
+          if (size >= 0 && static_cast<std::uint64_t>(size) > cap) return false;
+          return readBytes(bytes, cap);
+        }();
+        if (cacheRead) {
           transferredCacheBytes += bytes.size();
           loadedArchiveResources.push_back({entryName, std::move(bytes)});
           if (startupMetrics) {
@@ -1243,64 +1232,54 @@ bool ProjectSession::LoadProject(const std::string &path,
             startupMetrics->cacheBytesTransferred +=
                 loadedArchiveResources.back().bytes.size();
           }
-        } else if (startupMetrics) {
-          ++startupMetrics->cacheEntriesRejected;
+        } else {
+          if (!reader.Good() && !reader.IgnoreOptionalFailure()) return failEntry();
+          if (startupMetrics) ++startupMetrics->cacheEntriesRejected;
         }
       }
       continue;
     }
 
-    std::array<char, 64 * 1024> payloadBuffer{};
     if (projectConfig) {
       if (!configPayload.logicalName.empty())
         return false;
       configPayload.logicalName = entryName == project_recovery::kConfigEntry
                                       ? entryName : "config.json";
       configPayload.resourceRoot = Utf8StringFromPath(resourceDir);
-      while (true) {
-        zip.Read(payloadBuffer.data(), payloadBuffer.size());
-        const size_t count = zip.LastRead();
-        if (count == 0)
-          break;
-        configPayload.bytes.insert(configPayload.bytes.end(),
-                                   payloadBuffer.begin(),
-                                   payloadBuffer.begin() + count);
-      }
+      if (!readBytes(configPayload.bytes, archiveLimits.retainedBytes))
+        return failEntry();
     } else {
       if (!scenePayload.logicalName.empty())
         return false;
       scenePayload.logicalName = recoveryScene ? entryName : "scene.mvr";
       scenePayload.resourceRoot = Utf8StringFromPath(resourceDir);
       std::ofstream spill;
-      while (true) {
-        zip.Read(payloadBuffer.data(), payloadBuffer.size());
-        const size_t count = zip.LastRead();
-        if (count == 0)
-          break;
-        if (!spill.is_open() &&
-            scenePayload.bytes.size() + count > sceneMemoryLimitBytes) {
+      const auto memoryLimit = std::min<std::uint64_t>(
+          sceneMemoryLimitBytes, archiveLimits.retainedBytes);
+      const bool complete = reader.Read([&](const char *data, std::size_t count) {
+        if (!spill.is_open() && count > memoryLimit - scenePayload.bytes.size()) {
           const fs::path spillPath = tempDir.Path() / "scene.mvr";
           spill.open(spillPath, std::ios::binary | std::ios::trunc);
-          if (!spill.is_open())
-            return false;
+          if (!spill || !spillDisk.Reserve(scenePayload.bytes.size())) return false;
           if (!scenePayload.bytes.empty())
             spill.write(reinterpret_cast<const char *>(scenePayload.bytes.data()),
-                        scenePayload.bytes.size());
-          scenePayload.bytes.clear();
+                        static_cast<std::streamsize>(scenePayload.bytes.size()));
+          std::vector<std::uint8_t>{}.swap(scenePayload.bytes);
           scenePayload.spillPath = Utf8StringFromPath(spillPath);
         }
-        if (spill.is_open())
-          spill.write(payloadBuffer.data(), count);
-        else
-          scenePayload.bytes.insert(scenePayload.bytes.end(),
-                                    payloadBuffer.begin(),
-                                    payloadBuffer.begin() + count);
-        if (startupMetrics)
-          startupMetrics->sceneMvrBytes += count;
-        scenePackageFingerprint.Update(payloadBuffer.data(), count);
-      }
-      if (spill.is_open() && !spill.good())
-        return false;
+        if (spill.is_open()) {
+          if (!spill || !spillDisk.Reserve(count)) return false;
+          spill.write(data, static_cast<std::streamsize>(count));
+          if (!spill) return false;
+        } else {
+          scenePayload.bytes.insert(scenePayload.bytes.end(), data, data + count);
+        }
+        if (startupMetrics) startupMetrics->sceneMvrBytes += count;
+        scenePackageFingerprint.Update(data, count);
+        return true;
+      });
+      const bool finalized = !spill.is_open() || zip::FinishOutput(spill);
+      if (!complete || !finalized) return failEntry();
       if (startupMetrics) {
         if (scenePayload.IsMemoryBacked())
           ++startupMetrics->sceneMvrMemoryRestores;
@@ -1316,6 +1295,14 @@ bool ProjectSession::LoadProject(const std::string &path,
     reportProgress("Extracting project package...", extractedRelevantEntries,
                    2);
   }
+
+  if (!reader.Good()) {
+    Logger::Instance().Log(Logger::Level::Error, zip::TransferMessage(reader.Status()));
+    return false;
+  }
+  if ((!configPayload.logicalName.empty() && configPayload.bytes.empty()) ||
+      (!scenePayload.logicalName.empty() && scenePayload.bytes.empty() && scenePayload.spillPath.empty()))
+    return false;
 
   if (!scenePayload.bytes.empty() || !scenePayload.spillPath.empty()) {
     loadedCacheValidationContext.scenePackageFingerprint =
@@ -1346,6 +1333,14 @@ bool ProjectSession::LoadProject(const std::string &path,
   if (recovery != (configPayload.logicalName == project_recovery::kConfigEntry) ||
       (recovery && configPayload.bytes.empty()))
     return false;
+  if (!configPayload.bytes.empty()) {
+    const auto patchStartedAt = std::chrono::steady_clock::now();
+    if (!PatchProjectResourcePaths(configPayload.bytes, resourceDir)) return false;
+    if (startupMetrics)
+      startupMetrics->projectConfigPatchMs =
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now() - patchStartedAt).count();
+  }
   bool ok = true;
   if (!scenePayload.bytes.empty() || !scenePayload.spillPath.empty()) {
     reportProgress("Importing project scene...");
@@ -1363,15 +1358,7 @@ bool ProjectSession::LoadProject(const std::string &path,
     ok &= sceneOk;
   }
   if (!configPayload.bytes.empty()) {
-    const auto patchStartedAt = std::chrono::steady_clock::now();
-    if (!PatchProjectResourcePaths(configPayload.bytes, resourceDir))
-      return false;
-    if (startupMetrics) {
-      startupMetrics->projectConfigPatchMs =
-          std::chrono::duration_cast<std::chrono::milliseconds>(
-              std::chrono::steady_clock::now() - patchStartedAt).count();
-      ++startupMetrics->configMemoryLoads;
-    }
+    if (startupMetrics) ++startupMetrics->configMemoryLoads;
     reportProgress("Loading project configuration...");
     const bool configOk = loadConfig(configPayload);
     if (!configOk) {

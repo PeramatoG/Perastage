@@ -1,5 +1,8 @@
 # Perastage 1.8.0
 
+- Imports and project loads detect incomplete archive resources before applying
+  changes. Layout previews can regenerate when a saved preview cache fails validation.
+
 - Perastage can close safely during update checks and PDF generation. PDF exports
   finish writing before replacing an existing file.
 

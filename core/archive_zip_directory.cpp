@@ -1,5 +1,6 @@
 #include "symbols/fixture_symbol_operation_counters.h"
 #include "archive_zip_directory.h"
+#include "archive_resource_limits.h"
 
 #include <algorithm>
 #include <array>
@@ -118,11 +119,10 @@ bool IsValidUtf8(const std::string &text) {
   return true;
 }
 
-// Reads bounded directory metadata from an owned byte view.
-DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
-  if (input.size() < 22)
-    return Fail(DirectoryReadStatus::Malformed);
-  const std::uint64_t fileSize = input.size();
+namespace {
+template <class Input>
+DirectoryReadResult ReadDirectoryFrom(Input &input, std::uint64_t fileSize) {
+  if (fileSize < 22) return Fail(DirectoryReadStatus::Malformed);
   const std::size_t tailSize = static_cast<std::size_t>(
       std::min<std::uint64_t>(fileSize, kMaximumEocdSize));
   std::vector<unsigned char> tail(tailSize);
@@ -145,6 +145,8 @@ DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
       centralSize == kZip64Uint32Sentinel ||
       centralOffset == kZip64Uint32Sentinel)
     return Fail(DirectoryReadStatus::Zip64Unsupported);
+  if (centralSize > 64 * MiB)
+    return Fail(DirectoryReadStatus::ResourceLimit);
   const std::uint64_t eocdFileOffset = fileSize - tailSize + *eocdOffset;
   if (centralOffset > fileSize || centralSize > fileSize - centralOffset ||
       static_cast<std::uint64_t>(centralOffset) + centralSize != eocdFileOffset)
@@ -152,6 +154,7 @@ DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
 
   DirectoryReadResult result{DirectoryReadStatus::Success, {}};
   result.entries.reserve(entryCount);
+  std::uint64_t nameBytes = 0;
   std::uint64_t cursor = centralOffset;
   const std::uint64_t centralEnd = cursor + centralSize;
   for (std::uint16_t index = 0; index < entryCount; ++index) {
@@ -161,6 +164,7 @@ DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
         ReadLe32(central.data()) != kCentralDirectorySignature)
       return Fail(DirectoryReadStatus::Malformed);
     const std::uint16_t flags = ReadLe16(central.data() + 8);
+    const std::uint32_t compressedSize = ReadLe32(central.data() + 20);
     const std::uint32_t uncompressedSize = ReadLe32(central.data() + 24);
     const std::uint16_t nameLength = ReadLe16(central.data() + 28);
     const std::uint16_t extraLength = ReadLe16(central.data() + 30);
@@ -171,10 +175,14 @@ DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
         46ULL + nameLength + extraLength + commentLength;
     if (startDisk != 0)
       return Fail(DirectoryReadStatus::MultiDiskUnsupported);
-    if (uncompressedSize == kZip64Uint32Sentinel)
+    if (compressedSize == kZip64Uint32Sentinel ||
+        uncompressedSize == kZip64Uint32Sentinel)
       return Fail(DirectoryReadStatus::Zip64Unsupported);
     if (nameLength == 0 || recordSize > centralEnd - cursor)
       return Fail(DirectoryReadStatus::Malformed);
+    if (nameLength > 32 * MiB - nameBytes)
+      return Fail(DirectoryReadStatus::ResourceLimit);
+    nameBytes += nameLength;
     std::string centralName(nameLength, '\0');
     if (!ReadBytes(input, cursor + 46, centralName.data(), nameLength))
       return Fail(DirectoryReadStatus::Malformed);
@@ -189,7 +197,7 @@ DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
       return Fail(DirectoryReadStatus::Malformed);
     const std::uint16_t localNameLength = ReadLe16(local.data() + 26);
     const std::uint16_t localExtraLength = ReadLe16(local.data() + 28);
-    if (30ULL + localNameLength + localExtraLength >
+    if (30ULL + localNameLength + localExtraLength + compressedSize >
         centralOffset - localOffset)
       return Fail(DirectoryReadStatus::Malformed);
     std::string localName(localNameLength, '\0');
@@ -208,6 +216,12 @@ DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
   return result;
 }
 
+} // namespace
+
+DirectoryReadResult ReadDirectory(std::span<const std::uint8_t> input) {
+  return ReadDirectoryFrom(input, input.size());
+}
+
 // Reads bounded, structurally validated classic-ZIP central-directory metadata.
 DirectoryReadResult ReadDirectory(const std::filesystem::path &archivePath) {
   std::ifstream input(archivePath, std::ios::binary);
@@ -218,90 +232,7 @@ DirectoryReadResult ReadDirectory(const std::filesystem::path &archivePath) {
   const std::streamoff endPosition = input.tellg();
   if (endPosition < 22)
     return Fail(DirectoryReadStatus::Malformed);
-  const std::uint64_t fileSize = static_cast<std::uint64_t>(endPosition);
-  const std::size_t tailSize = static_cast<std::size_t>(
-      std::min<std::uint64_t>(fileSize, kMaximumEocdSize));
-  std::vector<unsigned char> tail(tailSize);
-  if (!ReadBytes(input, fileSize - tailSize, tail.data(), tail.size()))
-    return Fail(DirectoryReadStatus::Malformed);
-
-  const std::optional<std::size_t> eocdOffset = FindEndOfCentralDirectory(tail);
-  if (!eocdOffset)
-    return Fail(DirectoryReadStatus::Malformed);
-  const unsigned char *eocd = tail.data() + *eocdOffset;
-  const std::uint16_t disk = ReadLe16(eocd + 4);
-  const std::uint16_t centralDisk = ReadLe16(eocd + 6);
-  const std::uint16_t entriesOnDisk = ReadLe16(eocd + 8);
-  const std::uint16_t entryCount = ReadLe16(eocd + 10);
-  const std::uint32_t centralSize = ReadLe32(eocd + 12);
-  const std::uint32_t centralOffset = ReadLe32(eocd + 16);
-  if (disk != 0 || centralDisk != 0 || entriesOnDisk != entryCount)
-    return Fail(DirectoryReadStatus::MultiDiskUnsupported);
-  if (entryCount == kZip64Uint16Sentinel ||
-      centralSize == kZip64Uint32Sentinel ||
-      centralOffset == kZip64Uint32Sentinel)
-    return Fail(DirectoryReadStatus::Zip64Unsupported);
-  const std::uint64_t eocdFileOffset = fileSize - tailSize + *eocdOffset;
-  if (centralOffset > fileSize || centralSize > fileSize - centralOffset ||
-      static_cast<std::uint64_t>(centralOffset) + centralSize != eocdFileOffset)
-    return Fail(DirectoryReadStatus::Malformed);
-
-  DirectoryReadResult result{DirectoryReadStatus::Success, {}};
-  result.entries.reserve(entryCount);
-  std::uint64_t cursor = centralOffset;
-  const std::uint64_t centralEnd = cursor + centralSize;
-  for (std::uint16_t index = 0; index < entryCount; ++index) {
-    std::array<unsigned char, 46> central{};
-    if (cursor > centralEnd || centralEnd - cursor < central.size() ||
-        !ReadBytes(input, cursor, central.data(), central.size()) ||
-        ReadLe32(central.data()) != kCentralDirectorySignature)
-      return Fail(DirectoryReadStatus::Malformed);
-    const std::uint16_t flags = ReadLe16(central.data() + 8);
-    const std::uint32_t uncompressedSize = ReadLe32(central.data() + 24);
-    const std::uint16_t nameLength = ReadLe16(central.data() + 28);
-    const std::uint16_t extraLength = ReadLe16(central.data() + 30);
-    const std::uint16_t commentLength = ReadLe16(central.data() + 32);
-    const std::uint16_t startDisk = ReadLe16(central.data() + 34);
-    const std::uint32_t localOffset = ReadLe32(central.data() + 42);
-    const std::uint64_t recordSize =
-        46ULL + nameLength + extraLength + commentLength;
-    if (startDisk != 0)
-      return Fail(DirectoryReadStatus::MultiDiskUnsupported);
-    if (uncompressedSize == kZip64Uint32Sentinel)
-      return Fail(DirectoryReadStatus::Zip64Unsupported);
-    if (nameLength == 0 || recordSize > centralEnd - cursor)
-      return Fail(DirectoryReadStatus::Malformed);
-    std::string centralName(nameLength, '\0');
-    if (!ReadBytes(input, cursor + 46, centralName.data(), nameLength))
-      return Fail(DirectoryReadStatus::Malformed);
-
-    std::array<unsigned char, 30> local{};
-    if (localOffset == kZip64Uint32Sentinel)
-      return Fail(DirectoryReadStatus::Zip64Unsupported);
-    if (localOffset >= centralOffset ||
-        centralOffset - localOffset < local.size() ||
-        !ReadBytes(input, localOffset, local.data(), local.size()) ||
-        ReadLe32(local.data()) != kLocalHeaderSignature)
-      return Fail(DirectoryReadStatus::Malformed);
-    const std::uint16_t localNameLength = ReadLe16(local.data() + 26);
-    const std::uint16_t localExtraLength = ReadLe16(local.data() + 28);
-    if (30ULL + localNameLength + localExtraLength >
-        centralOffset - localOffset)
-      return Fail(DirectoryReadStatus::Malformed);
-    std::string localName(localNameLength, '\0');
-    if (!ReadBytes(input, static_cast<std::uint64_t>(localOffset) + 30,
-                   localName.data(), localNameLength) ||
-        localName != centralName)
-      return Fail(DirectoryReadStatus::Malformed);
-
-    const bool directory = !centralName.empty() && centralName.back() == '/';
-    result.entries.push_back({std::move(centralName), (flags & (1U << 11)) != 0,
-                              uncompressedSize, localOffset, directory});
-    cursor += recordSize;
-  }
-  if (cursor != centralEnd)
-    return Fail(DirectoryReadStatus::Malformed);
-  return result;
+  return ReadDirectoryFrom(input, static_cast<std::uint64_t>(endPosition));
 }
 
 } // namespace perastage::archive::zip

@@ -1,4 +1,5 @@
 #include "gdtf_fixture_category.h"
+#include "archive_zip_transfer.h"
 
 #include <algorithm>
 #include <cctype>
@@ -61,23 +62,17 @@ bool ReadDescriptionXmlFromGdtf(const std::string &gdtfPath, std::string &xmlOut
   if (!input.IsOk())
     return false;
 
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    const std::string name = ToLowerCopy(entry->GetName().ToStdString());
-    if (name != "description.xml")
+  using namespace perastage::archive;
+  zip::BoundedZip reader(input, GdtfLimits);
+  while (auto entry = reader.Next()) {
+    if (entry->IsDir() || ToLowerCopy(entry->GetName(wxPATH_UNIX).ToStdString()) != "description.xml")
       continue;
-
-    std::ostringstream buffer;
-    char chunk[4096];
-    while (true) {
-      zip.Read(chunk, sizeof(chunk));
-      const size_t bytes = zip.LastRead();
-      if (bytes == 0)
-        break;
-      buffer.write(chunk, static_cast<std::streamsize>(bytes));
-    }
-    xmlOut = buffer.str();
+    std::string xml;
+    if (!reader.Read([&](const char *bytes, std::size_t count) {
+      xml.append(bytes, count);
+      return true;
+    }, GdtfXmlBytes)) return false;
+    xmlOut = std::move(xml);
     return !xmlOut.empty();
   }
 

@@ -1,5 +1,9 @@
 #include "wx_path_utils.h"
 #include "gdtf_canonicalizer.h"
+#include "archive_staging_directory.h"
+#include "archive_zip_transfer.h"
+#include "project_archive_publication.h"
+#include "runtime_storage.h"
 
 #include "gdtf_mutation_audit.h"
 #include "gdtf_fixture_type_vocabulary.h"
@@ -27,6 +31,7 @@ struct ZipEntryData {
   std::string name;
   std::string bytes;
   bool canonicalName = true;
+  fs::path staged;
 };
 
 // Returns a lowercase copy for case-insensitive comparisons.
@@ -54,46 +59,66 @@ std::string ArchiveFileName(const std::string &value) {
   return slash == std::string::npos ? normalized : normalized.substr(slash + 1);
 }
 
-// Reads the current ZIP entry into memory.
-bool ReadCurrentZipEntry(wxZipInputStream &zip, std::string &out) {
-  out.clear();
-  char buffer[4096];
-  while (true) {
-    zip.Read(buffer, sizeof(buffer));
-    const size_t read = zip.LastRead();
-    if (read == 0)
-      break;
-    out.append(buffer, read);
-  }
-  return true;
-}
+using namespace perastage::archive;
 
-// Reads all non-directory entries from a ZIP archive.
-bool ReadZipEntries(const fs::path &path, std::vector<ZipEntryData> &entries,
-                    Result &result) {
+// Keeps XML and small resources in memory and streams large assets to a
+// workspace. Every entry is validated before an output archive can publish.
+bool ReadZipEntries(const fs::path &path, const fs::path &staging,
+                    std::vector<ZipEntryData> &entries, Result &result,
+                    bool stageResources = true) {
   wxFileInputStream input(WxPathUtils::WxStringFromFilesystemPath(path));
   if (!input.IsOk()) {
     result.errors.push_back("Could not open GDTF archive: " + path.string());
     return false;
   }
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    if (entry->IsDir())
-      continue;
+  zip::BoundedZip reader(input, GdtfLimits);
+  zip::DiskHeadroom disk(staging);
+  std::uint64_t retained = 0;
+  while (auto entry = reader.Next()) {
+    if (entry->IsDir()) continue;
     ZipEntryData data;
-    // Compare ZIP logical names, not Windows-native path presentation.
-    const std::string originalName = entry->GetName(wxPATH_UNIX).ToStdString();
+    const auto logicalName = entry->GetName(wxPATH_UNIX);
+    const auto name = logicalName.ToUTF8();
+    const std::string originalName = name ? std::string(name.data(), name.length()) : std::string();
     data.name = NormalizeArchivePath(originalName);
     data.canonicalName = data.name == originalName;
-    ReadCurrentZipEntry(zip, data.bytes);
+    const bool description = Lower(ArchiveFileName(data.name)) == "description.xml";
+    const auto available = GdtfLimits.retainedBytes - retained;
+    const auto inMemory = description ? std::min(GdtfXmlBytes, available)
+        : std::min(16 * MiB, available - std::min(GdtfXmlBytes, available));
+    std::ofstream spool;
+    const auto read = reader.Read([&](const char *bytes, std::size_t count) {
+      if (!description && !stageResources) return true;
+      if (!description && !spool.is_open() && count > inMemory - data.bytes.size()) {
+        data.staged = staging / std::to_string(entries.size());
+        spool.open(data.staged, std::ios::binary);
+        if (!spool || !disk.Reserve(data.bytes.size())) return false;
+        spool.write(data.bytes.data(), static_cast<std::streamsize>(data.bytes.size()));
+        std::string{}.swap(data.bytes);
+      }
+      if (!spool.is_open()) {
+        data.bytes.append(bytes, count);
+        return true;
+      }
+      if (!spool || !disk.Reserve(count)) return false;
+      spool.write(bytes, static_cast<std::streamsize>(count));
+      return static_cast<bool>(spool);
+    }, description ? inMemory : GdtfLimits.entryBytes);
+    const bool finalized = !spool.is_open() || zip::FinishOutput(spool);
+    if (!read || !finalized) {
+      const auto status = reader.Good() ? zip::TransferStatus::WriteError : reader.Status();
+      result.errors.push_back(data.name + ": " + zip::TransferMessage(status));
+      return false;
+    }
+    retained += data.bytes.size();
     entries.push_back(std::move(data));
   }
-  return true;
+  if (!reader.Good()) result.errors.push_back(zip::TransferMessage(reader.Status()));
+  return reader.Good();
 }
 
 // Writes all entries to a ZIP archive in stable path order.
-bool WriteZipEntries(const fs::path &path, std::vector<ZipEntryData> entries,
+bool WriteZipEntries(const fs::path &destination, std::vector<ZipEntryData> &entries,
                      Result &result) {
   std::stable_sort(entries.begin(), entries.end(), [](const auto &a, const auto &b) {
     if (a.name == "description.xml")
@@ -103,6 +128,12 @@ bool WriteZipEntries(const fs::path &path, std::vector<ZipEntryData> entries,
     return a.name < b.name;
   });
 
+  StagingDirectory staging(destination.parent_path());
+  if (!staging.Valid()) {
+    result.errors.push_back("Could not create GDTF publication staging directory.");
+    return false;
+  }
+  const auto path = staging.Path() / "archive.gdtf";
   wxFileOutputStream output(WxPathUtils::WxStringFromFilesystemPath(path));
   if (!output.IsOk()) {
     result.errors.push_back("Could not create canonical GDTF archive: " +
@@ -121,8 +152,18 @@ bool WriteZipEntries(const fs::path &path, std::vector<ZipEntryData> entries,
                               data.name);
       return false;
     }
-    if (!data.bytes.empty())
+    if (!data.staged.empty()) {
+      std::ifstream input(data.staged, std::ios::binary);
+      std::array<char, 64 * 1024> buffer;
+      while (zip.IsOk() && (input.read(buffer.data(), buffer.size()) || input.gcount()))
+        zip.Write(buffer.data(), static_cast<std::size_t>(input.gcount()));
+      if (!input.eof() || input.bad()) {
+        result.errors.push_back("Could not read staged GDTF resource: " + data.name);
+        return false;
+      }
+    } else if (!data.bytes.empty()) {
       zip.Write(data.bytes.data(), data.bytes.size());
+    }
     if (!zip.IsOk() || !zip.CloseEntry()) {
       result.errors.push_back("Could not write GDTF archive entry: " +
                               data.name);
@@ -132,6 +173,11 @@ bool WriteZipEntries(const fs::path &path, std::vector<ZipEntryData> entries,
   if (!zip.Close() || !output.Close()) {
     result.errors.push_back("Could not finalize GDTF archive: " +
                             path.string());
+    return false;
+  }
+  std::string error;
+  if (!project_archive::Publish(path, destination, error)) {
+    result.errors.push_back("Could not publish GDTF archive: " + error);
     return false;
   }
   return true;
@@ -400,8 +446,13 @@ Result ValidateDescription(const tinyxml2::XMLDocument &doc, const Options &opti
 Result CanonicalizeArchive(const fs::path &sourcePath, const fs::path &destinationPath,
                            const Options &options) {
   Result result;
+  runtime_storage::TemporaryWorkspace staging("gdtf-canonical", false);
   std::vector<ZipEntryData> entries;
-  if (!ReadZipEntries(sourcePath, entries, result))
+  if (!staging.IsValid()) {
+    result.errors.push_back("Could not create GDTF workspace.");
+    return result;
+  }
+  if (!ReadZipEntries(sourcePath, staging.Path(), entries, result))
     return result;
   auto descIt = std::find_if(entries.begin(), entries.end(), [](const ZipEntryData &entry) {
     return Lower(ArchiveFileName(entry.name)) == "description.xml";
@@ -430,11 +481,26 @@ Result CanonicalizeArchive(const fs::path &sourcePath, const fs::path &destinati
     // Keep unchanged authored archives intact during project/MVR packaging.
     std::error_code comparisonError;
     std::error_code copyError;
-    if (!fs::equivalent(sourcePath, destinationPath, comparisonError))
-      fs::copy_file(sourcePath, destinationPath, fs::copy_options::overwrite_existing, copyError);
-    if (copyError) {
-      AddError(result, options, "Could not preserve the unchanged GDTF archive: " + copyError.message());
-      return result;
+    if (!fs::equivalent(sourcePath, destinationPath, comparisonError)) {
+      StagingDirectory publication(destinationPath.parent_path());
+      if (!publication.Valid()) {
+        AddError(result, options, "Could not create GDTF publication staging directory.");
+        return result;
+      }
+      const auto copy = publication.Path() / "archive.gdtf";
+      zip::DiskHeadroom disk(publication.Path());
+      const auto sourceBytes = fs::file_size(sourcePath, copyError);
+      if (copyError || !disk.Reserve(sourceBytes)) {
+        AddError(result, options, "Could not reserve space to preserve the unchanged GDTF archive.");
+        return result;
+      }
+      fs::copy_file(sourcePath, copy, copyError);
+      std::string publicationError;
+      if (copyError || !project_archive::Publish(copy, destinationPath, publicationError)) {
+        AddError(result, options, "Could not preserve the unchanged GDTF archive: " +
+                 (copyError ? copyError.message() : publicationError));
+        return result;
+      }
     }
     result.success = true;
     return result;
@@ -458,8 +524,13 @@ Result RewriteArchiveResources(const fs::path &sourcePath,
                                const std::vector<ResourceMutation> &resources,
                                const DescriptionMutator &mutator) {
   Result result;
+  runtime_storage::TemporaryWorkspace staging("gdtf-canonical", false);
   std::vector<ZipEntryData> entries;
-  if (!ReadZipEntries(sourcePath, entries, result))
+  if (!staging.IsValid()) {
+    result.errors.push_back("Could not create GDTF workspace.");
+    return result;
+  }
+  if (!ReadZipEntries(sourcePath, staging.Path(), entries, result))
     return result;
   auto description =
       std::find_if(entries.begin(), entries.end(), [](const ZipEntryData &entry) {
@@ -506,7 +577,7 @@ Result RewriteArchiveResources(const fs::path &sourcePath,
 Result ValidateArchive(const fs::path &sourcePath, const Options &options) {
   Result result;
   std::vector<ZipEntryData> entries;
-  if (!ReadZipEntries(sourcePath, entries, result))
+  if (!ReadZipEntries(sourcePath, {}, entries, result, false))
     return result;
   auto descIt = std::find_if(entries.begin(), entries.end(), [](const ZipEntryData &entry) {
     return Lower(ArchiveFileName(entry.name)) == "description.xml";

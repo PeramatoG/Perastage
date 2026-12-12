@@ -10,6 +10,7 @@
 #pragma once
 
 #include "mvr_import_types.h"
+#include "archive_resource_limits.h"
 #include "runtime_storage.h"
 
 #include <cstdint>
@@ -38,18 +39,21 @@ std::string NormalizeImportArchivePath(const std::string &archivePath);
 std::optional<ImportPackage>
 AcquireImportPackage(wxInputStream &input,
                      std::vector<MvrImportDiagnostic> &diagnostics,
-                     bool logActivity = true);
+                     bool logActivity = true,
+                     perastage::archive::Limits limits = perastage::archive::MvrLimits);
 
 // Safely extracts owned MVR bytes without exposing wxWidgets stream types.
 std::optional<ImportPackage>
 AcquireImportPackage(const std::vector<std::uint8_t> &bytes,
                      std::vector<MvrImportDiagnostic> &diagnostics,
-                     bool logActivity = true);
+                     bool logActivity = true,
+                     perastage::archive::Limits limits = perastage::archive::MvrLimits);
 
 // Safely extracts an MVR filesystem package through the existing stream reader.
 std::optional<ImportPackage>
 AcquireImportPackage(const std::filesystem::path &path,
                      std::vector<MvrImportDiagnostic> &diagnostics,
-                     bool logActivity = true);
+                     bool logActivity = true,
+                     perastage::archive::Limits limits = perastage::archive::MvrLimits);
 
 } // namespace mvr

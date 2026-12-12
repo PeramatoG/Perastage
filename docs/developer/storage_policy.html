@@ -71,6 +71,105 @@ for schema, binding, exact-byte persistence, and transactional load validation.<
 <p>Each new session directory contains a Perastage marker file. Stale cleanup removes only marked session directories below the Perastage runtime root and never scans or deletes outside that root. Legacy direct children of the system temporary directory with broad prefixes such as <code>ps_</code> or <code>GDTF_</code> are not deleted automatically because those names are too generic; they may be reported for manual review. Unambiguous future legacy cleanup must require exact Perastage-owned patterns, age checks, containment checks, and link-safety checks.</p>
 <h2 id="archive-extraction-security">Archive extraction security</h2>
 <p>ZIP-derived workflows must use the shared safe archive extraction policy where compatible. Extraction rejects empty names when inappropriate, absolute paths, drive/root escape forms, <code>..</code> components, unsafe normalized destinations, and entries that exceed documented count or size limits. Incomplete workspaces remain operation-owned and are removed automatically on failure.</p>
+<h3 id="archive-read-budgets">Archive read budgets</h3>
+<p>The standard C++ budget counts entries and decompressed bytes. The wx ZIP
+adapter applies it before bytes reach a parser, a retained buffer or an output
+file. Header sizes can reject a read early. Observed stream bytes are the
+authority for accounting. Full entry reads check the central-directory size
+and require wx ZIP&#39;s local length and CRC checks to complete. Directory reads
+check the entry count and terminal record.</p>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th align="right">Entries</th>
+<th align="right">Bytes per entry</th>
+<th align="right">Total decompressed bytes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MVR import and dictionary bundles</td>
+<td align="right">100,000</td>
+<td align="right">8 GiB</td>
+<td align="right">64 GiB</td>
+</tr>
+<tr>
+<td>PSTG and project recovery</td>
+<td align="right">100,000</td>
+<td align="right">64 GiB</td>
+<td align="right">96 GiB</td>
+</tr>
+<tr>
+<td>GDTF and legacy truss archives</td>
+<td align="right">16,000</td>
+<td align="right">512 MiB</td>
+<td align="right">4 GiB</td>
+</tr>
+<tr>
+<td>Portable Layout templates</td>
+<td align="right">4,096</td>
+<td align="right">64 MiB image</td>
+<td align="right">256 MiB images plus layout and manifest</td>
+</tr>
+</tbody></table>
+<p>The profiles use binary units. Scene XML is capped at 128 MiB, GDTF
+description XML at 64 MiB, and project configuration at 128 MiB. Layout
+templates retain the 64 KiB manifest and 16 MiB layout caps. Truss JSON
+is capped at 4 MiB, and dictionary bundle JSON entries at 64 MiB. Raw classic
+ZIP inventory is capped at 64 MiB of central-directory records and 32 MiB of
+entry names. The seekable reader also caps name bytes and allows up to 64 MiB
+of container overhead above the decompressed byte budget.</p>
+<p>PSTG keeps the established 128 MiB scene spill threshold, 16 MiB/128 MiB
+symbol entry/aggregate limits, and 8 MiB/24 MiB derived cache limits.
+GDTF canonicalization keeps at most 512 MiB of archive payload in memory,
+reserves space for XML and spills large resources to an operation workspace.
+Fingerprinting reads resources in canonical order and hashes chunks directly.
+These are payload limits. XML, images, scene data, allocator capacity and
+renderer resources contribute separate process memory costs.</p>
+<p>The MVR and PSTG limits leave room for multi-gigabyte scene packages with
+embedded models and textures. A PSTG can hold the embedded MVR alongside
+Layout and recovery resources. Typical assets stay below these ceilings.
+Archive code can supply a typed finite profile where a caller needs a
+different bound. Defaults have no GUI setting. Streaming output checks
+available filesystem space, leaves 128 MiB of headroom and checks write,
+flush and close results. The filesystem can still report an error if another
+process uses the available space during extraction.</p>
+<p>wxWidgets 3.2 seeks between central-directory entries on seekable inputs.
+Skipping a directory, unsupported resource or unsafe entry in that mode
+counts its header and reads no payload. Inspector prefix reads count the
+actual prefix. Non-seekable MVR inputs are spooled to a bounded operation
+workspace before ZIP processing, so implicit entry closing cannot decompress
+unbudgeted data. PSTG, MVR and embedded GDTF each have a separate bounded
+pass. Embedded archive readers are invoked for supported resources at known
+layers. This policy does not accumulate a single budget across deferred
+per-fixture loads or later renderer requests.</p>
+<h3 id="failure-and-preservation">Failure and preservation</h3>
+<p>MVR registers a resource only after its entry and output file complete. GDTF
+rewrites and truss cache extraction publish from staging. PSTG rejects damaged
+authoritative payloads before invoking scene or configuration callbacks.
+Failed acquisition leaves active project resources and the prior destination
+under their existing owners. Derived Layout caches may be discarded and
+regenerated. Embedded models, symbols, Layout source data and recovery
+payloads remain authoritative.</p>
+<p>Dictionary bundle extraction and portable Layout import use the same transfer
+checks with their existing transaction and validation rules. Inspector keeps
+its raw ZIP name validation and format-specific payload caps. Downloaded
+GDTF and received MVR packages use the same local readers. Network transfer
+limits, destination disk quotas imposed by the operating system, and model
+decoder memory are owned by their respective layers.</p>
+<h3 id="native-verification">Native verification</h3>
+<ol>
+<li>Open a representative PSTG containing a large MVR, images, authoritative
+symbols and Layout preview caches. Compare UUIDs, hierarchy, fixture
+resources, Unicode names and layouts after Save As and reopening.</li>
+<li>Open or merge an incomplete copy of an MVR while another project is active.
+Check the diagnostic, then save and reopen the original active project.</li>
+<li>Remove a disposable Layout cache from a test copy of a project. Reopen
+and check that Layout regenerates it and that embedded symbols remain.</li>
+<li>Import a legacy GDTF with valid Unicode names, replace a fixture resource,
+and export a new MVR. Check the original asset and exported resource
+contents independently.</li>
+</ol>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

@@ -1,4 +1,5 @@
 #include "configservices.h"
+#include "project_recovery.h"
 #include "startup_profile.h"
 
 #include <cassert>
@@ -100,6 +101,47 @@ int main() {
   assert(memoryMetrics->sceneMvrMemoryRestores == 1);
   assert(memoryMetrics->sceneMvrTempFallbacks == 0);
   assert(memoryMetrics->configMemoryLoads == 1);
+
+  // Archive rejection must happen before callbacks replace the editable scene.
+  const auto previousSceneFingerprint =
+      memorySession.GetLoadedCacheValidationContext().scenePackageFingerprint;
+  bool invokedAfterRejection = false;
+  assert(!memorySession.LoadProject(
+      projectPath.string(),
+      [&](const ProjectSession::ProjectConfigPayload &) {
+        invokedAfterRejection = true;
+        return true;
+      },
+      [&](const ProjectSession::ProjectScenePayload &) {
+        invokedAfterRejection = true;
+        return true;
+      },
+      {}, 2, {10, 64, 5, 64}));
+  assert(!invokedAfterRejection);
+  assert(memorySession.GetLoadedCacheValidationContext().scenePackageFingerprint == previousSceneFingerprint);
+
+  const auto serializeConfig = [](std::vector<std::uint8_t> &out) {
+    out = {'{', '}'};
+    return true;
+  };
+  const auto serializeScene = [](std::vector<std::uint8_t> &out) {
+    out = {'P', 'K', 'S'};
+    return true;
+  };
+  for (const bool recovery : {false, true}) {
+    const auto destination = tempDir / (recovery ? "after_failure.recovery.pstg"
+                                                  : "after_failure.pstg");
+    assert(memorySession.SaveProject(destination.string(), serializeConfig,
+                                     serializeScene, {}, recovery));
+    ProjectSession restored;
+    assert(restored.LoadProject(destination.string(),
+        [&](const ProjectSession::ProjectConfigPayload &payload) {
+          return payload.logicalName == (recovery ? project_recovery::kConfigEntry : "config.json");
+        },
+        [&](const ProjectSession::ProjectScenePayload &payload) {
+          return payload.logicalName == (recovery ? project_recovery::kSceneEntry : "scene.mvr");
+        }));
+  }
 
   auto fallbackMetrics = std::make_shared<startup::Metrics>();
   ProjectSession fallbackSession;

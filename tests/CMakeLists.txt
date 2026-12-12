@@ -5273,3 +5273,13 @@ target_compile_features(background_tasks_test PRIVATE cxx_std_20)
 target_link_libraries(background_tasks_test PRIVATE Threads::Threads)
 add_test(NAME BackgroundTasksLifecycle COMMAND background_tasks_test)
 set_tests_properties(BackgroundTasksLifecycle PROPERTIES TIMEOUT 20)
+
+add_executable(archive_safety_test archive_safety_test.cpp)
+target_include_directories(archive_safety_test PRIVATE ../core)
+target_link_libraries(archive_safety_test PRIVATE ${wxWidgets_LIBRARIES})
+target_compile_features(archive_safety_test PRIVATE cxx_std_20)
+add_test(NAME ArchiveSafety COMMAND archive_safety_test)
+set_tests_properties(ArchiveSafety PROPERTIES LABELS "zip;core" TIMEOUT 20)
+add_bash_policy_test(ArchiveSafetyBoundary
+                     "${CMAKE_CURRENT_SOURCE_DIR}/check_archive_safety_boundary.sh"
+                     LABELS architecture core mvr zip)

@@ -1,4 +1,7 @@
 #include "dictionary_bundle.h"
+#include "archive_entry_path.h"
+#include "archive_zip_transfer.h"
+#include "wx_path_utils.h"
 #include "runtime_storage.h"
 #include "active_dictionary_storage.h"
 #include "gdtfdictionary.h"
@@ -396,45 +399,41 @@ void RestoreBackup(const fs::path &backupPath, const fs::path &targetPath) {
 
 bool ExtractArchive(const fs::path &zipPath, const fs::path &destination,
                     std::string &error) {
-  wxFileInputStream input(zipPath.string());
+  using namespace perastage::archive;
+  wxFileInputStream input(WxPathUtils::WxStringFromFilesystemPath(zipPath));
   if (!input.IsOk()) {
     error = "Could not open ZIP file";
     return false;
   }
 
-  wxZipInputStream zip(input);
-  std::unique_ptr<wxZipEntry> entry;
-  while ((entry.reset(zip.GetNextEntry())), entry) {
-    if (entry->IsDir())
-      continue;
-
-    const std::string entryName = entry->GetName().ToStdString();
-    if (!IsSafeArchivePath(entryName)) {
+  zip::BoundedZip reader(input, MvrLimits);
+  zip::DiskHeadroom disk(destination);
+  while (auto entry = reader.Next()) {
+    if (entry->IsDir()) continue;
+    const auto entryName = entry->GetName(wxPATH_UNIX).ToStdString(wxConvUTF8);
+    const fs::path outPath = destination / PathUtils::PathFromUtf8(entryName);
+    if (!IsSafeArchivePath(entryName) || IsUnsafeNormalizedEntryPath(entryName) ||
+        !IsContainedExtractionPath(destination, outPath)) {
       error = "ZIP entry uses an unsafe path: " + entryName;
       return false;
     }
-    const fs::path outPath =
-        destination / PathUtils::PathFromUtf8(entryName);
     std::error_code ec;
     fs::create_directories(outPath.parent_path(), ec);
-
-    std::ofstream out(outPath, std::ios::binary);
-    if (!out.is_open()) {
-      error = "Could not write extracted file: " + outPath.string();
+    if (ec || fs::exists(outPath, ec) || ec) {
+      error = "Could not create ZIP destination: " + entryName;
       return false;
     }
 
-    char buffer[4096];
-    for (;;) {
-      zip.Read(buffer, sizeof(buffer));
-      const size_t bytes = zip.LastRead();
-      if (bytes == 0)
-        break;
-      out.write(buffer, static_cast<std::streamsize>(bytes));
+    std::ofstream out(outPath, std::ios::binary);
+    const auto limit = outPath.extension() == ".json" ? 64 * MiB : MvrLimits.entryBytes;
+    if (!out || !zip::TransferFile(reader, out, disk, [](const char *, std::size_t) {}, limit)) {
+      error = entryName + ": " + zip::TransferMessage(
+          reader.Good() ? zip::TransferStatus::WriteError : reader.Status());
+      return false;
     }
   }
-
-  return true;
+  if (!reader.Good()) error = zip::TransferMessage(reader.Status());
+  return reader.Good();
 }
 
 bool ReadJsonFile(const fs::path &path, nlohmann::json &outJson,

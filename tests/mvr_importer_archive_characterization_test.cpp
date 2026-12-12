@@ -18,6 +18,7 @@
 #include "configmanager.h"
 #include "fixture_label_overrides.h"
 #include "gdtfdictionary.h"
+#include "gdtf_archive_reader.h"
 #include "inspection/mvr_inspection.h"
 #include "mvr_import_package.h"
 #include "mvr_import_project_application.h"
@@ -30,7 +31,7 @@ BuildArchive(const std::vector<std::pair<std::string, std::string>> &entries) {
   {
     wxZipOutputStream zip(memory);
     for (const auto &[name, payload] : entries) {
-      assert(zip.PutNextEntry(name));
+      assert(zip.PutNextEntry(wxString::FromUTF8(name)));
       zip.Write(payload.data(), payload.size());
     }
     zip.Close();
@@ -124,6 +125,19 @@ static void TestPackageAcquisitionBoundary() {
   assert(diagnostics.size() == 1);
   assert(diagnostics.front().code == "case_colliding_mvr_archive_entry");
 
+  const auto inner = BuildArchive({{"description.xml",
+      "<GDTF><FixtureType Name=\"Nested\"/></GDTF>"}});
+  const auto nested = BuildArchive({{"GeneralSceneDescription.xml", xml},
+      {"Éclairage.gdtf", std::string(inner.begin(), inner.end())}});
+  diagnostics.clear();
+  auto nestedPackage = mvr::AcquireImportPackage(nested, diagnostics, false);
+  assert(nestedPackage);
+  const auto asset = nestedPackage->rootPath / std::filesystem::path(u8"Éclairage.gdtf");
+  assert(gdtf::ReadGdtfArchive(asset).Success());
+  diagnostics.clear();
+  assert(!mvr::AcquireImportPackage(nested, diagnostics, false, {2, 1024, xml.size(), 1024}));
+  assert(!diagnostics.empty() && diagnostics.back().code == "mvr_archive_entry_failed");
+
   const std::vector<std::uint8_t> invalidBytes = {'n', 'o', 't', 'z', 'i', 'p'};
   wxMemoryInputStream invalidInput(invalidBytes.data(), invalidBytes.size());
   diagnostics.clear();
@@ -168,6 +182,11 @@ static void TestParseOnlyAndFailureAtomicity() {
   assert(config.GetScene().provider == "Sentinel provider");
   assert(config.GetValue("mvr_application_sentinel") == "preserved");
   assert(viewer2d::LoadFixtureLabelOverrides(config).contains("old-fixture"));
+
+  auto truncated = bytes;
+  truncated.resize(truncated.size() - 10);
+  assert(!Import(truncated, result));
+  assert(config.GetScene().provider == "Sentinel provider");
 
   MvrImportOptions replaceOptions;
   replaceOptions.promptConflicts = false;
