@@ -179,6 +179,7 @@ vcpkg install mdns:x64-osx
 <h2 id="settings">Settings</h2>
 <p>Perastage persists the station name, group name, station UUID, and optional port. The default station name is <code>Perastage</code>, the default group name is <code>Default</code>, and the station UUID is generated once when no saved UUID exists.</p>
 <h2 id="limitations">Limitations</h2>
+<p>Manual requests and publisher exports still run from the dialog. A slow transfer with ongoing progress can keep the dialog occupied until it completes or reaches its deadline.</p>
 <ul>
 <li>TCP Mode publisher/server only.</li>
 <li>Manual publishing only; scene edits and saves do not publish automatically.</li>

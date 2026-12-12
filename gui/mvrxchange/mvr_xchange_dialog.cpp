@@ -124,6 +124,13 @@ void MvrXchangeDialog::BuildLayout() {
     interfaceChoice_->Append(wxString::FromUTF8(FormatMvrXchangeNetworkInterface(interfaces_[i])));
     if (!settings_.selectedInterfaceId.empty() && (settings_.selectedInterfaceId == interfaces_[i].id || settings_.selectedInterfaceId == interfaces_[i].ipv4Address)) selectedInterfaceIndex = static_cast<int>(i + 1);
   }
+  if (selectedInterfaceIndex == 0 && !settings_.selectedInterfaceId.empty()) {
+    // Keep an unavailable saved interface selected until the user changes it.
+    interfaces_.push_back({settings_.selectedInterfaceId, {}, {}, false, false});
+    interfaceChoice_->Append(wxString::FromUTF8(settings_.selectedInterfaceId) +
+                             " (" + _("Unavailable") + ")");
+    selectedInterfaceIndex = static_cast<int>(interfaces_.size());
+  }
   interfaceChoice_->SetSelection(selectedInterfaceIndex);
   auto *statusRow = new wxBoxSizer(wxHORIZONTAL);
   statusRow->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Status:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);

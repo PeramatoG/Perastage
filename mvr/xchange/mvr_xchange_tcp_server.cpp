@@ -71,18 +71,14 @@ bool MvrXchangeTcpServer::Start(const MvrXchangeSettings &settings, CommitResolv
     Stop();
     return false;
   }
-#ifdef _WIN32
-  constexpr int reuse = SO_EXCLUSIVEADDRUSE;
-#else
-  constexpr int reuse = SO_REUSEADDR;
-#endif
+  // Allow a fixed port to be restarted while previous connections finish closing.
   const int enabled = 1;
   sockaddr_in address{};
   address.sin_family = AF_INET;
   address.sin_port = htons(static_cast<std::uint16_t>(settings.port));
   SocketLength length = sizeof(address);
   if (!ConfigureSocket(listenFd_) ||
-      setsockopt(listenFd_, SOL_SOCKET, reuse, reinterpret_cast<const char *>(&enabled), sizeof(enabled)) != 0 ||
+      setsockopt(listenFd_, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&enabled), sizeof(enabled)) != 0 ||
       inet_pton(AF_INET, boundAddress_.c_str(), &address.sin_addr) != 1 ||
       bind(listenFd_, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0 ||
       listen(listenFd_, 8) != 0 ||

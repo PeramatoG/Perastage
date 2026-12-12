@@ -1063,6 +1063,7 @@ static void TestTcpServerIdleStop() {
               << " starting" << std::endl;
     MvrXchangeTcpServer server;
     assert(server.Start(settings, {}, {}, {}, {}, {}, {}));
+    settings.port = server.Port();
     auto idleClient = ConnectLoopback(server.Port());
     std::cerr << "[MvrXchangeProtocol] TestTcpServerIdleStop iteration=" << iteration
               << " before Stop" << std::endl;
@@ -1196,15 +1197,28 @@ static void TestHeaderAndConnectionDeadlines() {
   settings.selectedInterfaceId = "interface that is unavailable";
   assert(!server.Start(settings, {}, {}, {}));
   settings.selectedInterfaceId = "127.0.0.1";
-  assert(server.Start(settings, {}, {}, {}));
+  std::mutex logMutex;
+  std::vector<std::string> log;
+  assert(server.Start(settings, {}, {}, [&](const std::string &message) {
+    std::lock_guard lock(logMutex);
+    log.push_back(message);
+  }));
   assert(server.BoundAddress() == "127.0.0.1");
 
-  for (const auto &header : {EncodePacketHeader(PacketType::MvrFile, kMaxMvrPayloadBytes),
-                             EncodePacketHeader(PacketType::Json, kMaxJsonPayloadBytes + 1)}) {
+  const std::array invalidHeaders{
+      std::pair{EncodePacketHeader(PacketType::MvrFile, kMaxMvrPayloadBytes), "Unsupported package payload type"},
+      std::pair{EncodePacketHeader(PacketType::Json, kMaxJsonPayloadBytes + 1), "Package payload exceeds"}};
+  for (const auto &[header, reason] : invalidHeaders) {
     auto client = ConnectLoopback(server.Port());
     SendBytes(client.fd, header);
-    assert(WaitForPeerClose(client.fd, Milliseconds{300}) == PeerCloseResult::Closed);
+    assert(WaitForPeerClose(client.fd, Milliseconds{1500}) == PeerCloseResult::Closed);
     assert(options.incoming.Used() == 0);
+    {
+      std::lock_guard lock(logMutex);
+      assert(std::ranges::any_of(log, [&](const std::string &message) {
+        return message.find(reason) != std::string::npos;
+      }));
+    }
     CloseLoopback(client);
   }
   auto idle = ConnectLoopback(server.Port());

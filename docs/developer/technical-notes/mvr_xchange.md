@@ -151,6 +151,8 @@ Perastage persists the station name, group name, station UUID, and optional port
 
 ## Limitations
 
+Manual requests and publisher exports still run from the dialog. A slow transfer with ongoing progress can keep the dialog occupied until it completes or reaches its deadline.
+
 - TCP Mode publisher/server only.
 - Manual publishing only; scene edits and saves do not publish automatically.
 - WebSocket Mode is not implemented.
