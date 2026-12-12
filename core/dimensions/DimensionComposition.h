@@ -13,6 +13,7 @@ struct Segment { Point first, second; };
 struct Plan {
   std::array<Segment, 7> segments;
   Point textAnchor;
+  Point textHalfExtent;
   std::string text;
 };
 
@@ -50,9 +51,13 @@ inline Plan Compose(const LinearDimension &d, const Measurement &m,
     return Segment{tip, step(step(tip, m.direction, sign * arrow), m.normal, side * arrow * 0.4)};
   };
   const Point centre{(a[0] + b[0]) / 2, (a[1] + b[1]) / 2};
+  const Point extent{text.size() * d.textSize * 0.32 / unitsPerMetre,
+                     d.textSize * 0.65 / unitsPerMetre};
+  const double margin = std::abs(m.normal[0]) * extent[0] +
+                        std::abs(m.normal[1]) * extent[1] + 2 / unitsPerMetre;
   return {{Segment{a, b}, extension(m.first, a), extension(m.second, b),
            head(a, sense, 1), head(a, sense, -1), head(b, -sense, 1), head(b, -sense, -1)},
-          {centre[0], centre[1] + (d.textSize * 0.5 + 2) / unitsPerMetre},
+          step(centre, m.normal, margin), extent,
           std::move(text)};
 }
 

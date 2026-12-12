@@ -275,14 +275,15 @@ bool Viewer2DPanel::HandleDimensionPointer(const wxPoint &position, bool click) 
     if (!wxGetKeyState(WXK_SHIFT)) {
       const auto &items = viewer_common::DimensionPlans(
           viewer_common::DimensionSnapshot(config), plane, scale / dpi, units);
-      for (const auto &[d, plan] : items) {
+      for (const auto &item : items) {
+        const auto &plan = item.plan;
         const auto text = screen(plan.textAnchor);
-        if ((std::abs(text[0] - target[0]) <= d.textSize * plan.text.size() * dpi * 0.32 &&
-             std::abs(text[1] - target[1]) <= d.textSize * dpi * 0.65) ||
+        if ((std::abs(text[0] - target[0]) <= plan.textHalfExtent[0] * scale &&
+             std::abs(text[1] - target[1]) <= plan.textHalfExtent[1] * scale) ||
             std::ranges::any_of(plan.segments, [&](const auto &line) {
               return ScreenDistance(target, {screen(line.first), screen(line.second)}) <= 5 * dpi;
             })) {
-          EditDimension(*this, d);
+          EditDimension(*this, item.dimension);
           RequestRepaint();
           return true;
         }

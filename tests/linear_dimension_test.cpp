@@ -41,6 +41,12 @@ int main() {
   const auto plan = Compose(d, *Measure(d), paper.pointsPerMeter, metric);
   const auto a = plan.segments[0].first, b = plan.segments[0].second;
   assert(std::abs((b[0] - a[0]) * paper.pointsPerMeter * 25.4 / 72 - 100) < 1e-9);
+  auto vertical = d;
+  vertical.kind = Kind::Vertical;
+  vertical.second = {0, 5, 0};
+  const auto verticalPlan = Compose(vertical, *Measure(vertical), paper.pointsPerMeter, metric);
+  assert(verticalPlan.segments.front().first[0] - verticalPlan.textAnchor[0] >
+         verticalPlan.textHalfExtent[0]);
   Gesture gesture;
   gesture.Begin(Kind::Horizontal, Plane::XY, {0, 0, 0});
   assert(!gesture.SetSecondPoint({0, 0, 5}));
