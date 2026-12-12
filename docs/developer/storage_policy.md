@@ -113,7 +113,9 @@ regenerated. Embedded models, symbols, Layout source data and recovery
 payloads remain authoritative.
 
 Dictionary bundle extraction and portable Layout import use the same transfer
-checks with their existing transaction and validation rules. Inspector keeps
+checks with their existing transaction and validation rules. Dictionary bundle
+publication streams assets, verifies the existing checksums and replaces the
+destination after successful ZIP finalization. Inspector keeps
 its raw ZIP name validation and format-specific payload caps. Downloaded
 GDTF and received MVR packages use the same local readers. Network transfer
 limits, destination disk quotas imposed by the operating system, and model

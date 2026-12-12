@@ -1665,6 +1665,7 @@ add_executable(active_dictionary_workflow_test
                ../core/projectutils.cpp
                ../core/library/library_bootstrap.cpp
                ../core/gdtfdictionary.cpp
+               ../core/dictionary_bundle.cpp
                ../core/layouts/LayoutManager.cpp
                ../core/layouts/LayoutImageResourceRegistry.cpp
                ../core/layouts/LayoutDefaultsLoader.cpp
@@ -1682,6 +1683,7 @@ target_include_directories(active_dictionary_workflow_test PRIVATE
 target_link_libraries(active_dictionary_workflow_test PRIVATE
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME ActiveDictionaryWorkflow COMMAND active_dictionary_workflow_test)
+add_test(NAME DictionaryArchiveSafety COMMAND active_dictionary_workflow_test --archive-only)
 
 add_executable(layout_template_serializer_test
                layout_template_serializer_test.cpp layout_physical_viewport_model_test.cpp

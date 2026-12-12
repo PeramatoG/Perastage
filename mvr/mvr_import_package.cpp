@@ -133,7 +133,7 @@ bool ExtractArchive(wxInputStream &input, runtime_storage::TemporaryWorkspace &w
     fs::path fullPath = destination / relativeEntryPath;
 
     const bool longPath = IsPathLikelyTooLong(fullPath);
-    if (entry->IsDir() && (longPath || fullPath.lexically_normal() == destination)) continue;
+    if (entry->IsDir() && (longPath || relativeEntryPath.lexically_normal() == ".")) continue;
     if (!longPath && !IsContainedExtractionPath(destination, fullPath)) {
       diagnostics.push_back({"unsafe_mvr_destination", "Rejected unsafe MVR destination: " + entryName});
       return false;

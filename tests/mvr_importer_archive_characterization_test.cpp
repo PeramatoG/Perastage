@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -40,6 +41,25 @@ BuildArchive(const std::vector<std::pair<std::string, std::string>> &entries) {
   memory.CopyTo(bytes.data(), bytes.size());
   return bytes;
 }
+
+class NonSeekableArchiveInput final : public wxInputStream {
+public:
+  explicit NonSeekableArchiveInput(const std::vector<std::uint8_t> &bytes)
+      : bytes_(bytes) {}
+
+protected:
+  std::size_t OnSysRead(void *buffer, std::size_t count) override {
+    const auto copied = std::min(count, bytes_.size() - position_);
+    if (copied) std::memcpy(buffer, bytes_.data() + position_, copied);
+    position_ += copied;
+    m_lasterror = copied < count ? wxSTREAM_EOF : wxSTREAM_NO_ERROR;
+    return copied;
+  }
+
+private:
+  const std::vector<std::uint8_t> &bytes_;
+  std::size_t position_ = 0;
+};
 
 // Imports bytes through the isolated parse-only seam.
 static bool Import(const std::vector<std::uint8_t> &bytes,
@@ -137,6 +157,13 @@ static void TestPackageAcquisitionBoundary() {
   diagnostics.clear();
   assert(!mvr::AcquireImportPackage(nested, diagnostics, false, {2, 1024, xml.size(), 1024}));
   assert(!diagnostics.empty() && diagnostics.back().code == "mvr_archive_entry_failed");
+
+  NonSeekableArchiveInput streamingInput(nested);
+  assert(!streamingInput.IsSeekable());
+  diagnostics.clear();
+  auto streamed = mvr::AcquireImportPackage(streamingInput, diagnostics, false);
+  assert(streamed && gdtf::ReadGdtfArchive(
+      streamed->rootPath / std::filesystem::path(u8"Éclairage.gdtf")).Success());
 
   const std::vector<std::uint8_t> invalidBytes = {'n', 'o', 't', 'z', 'i', 'p'};
   wxMemoryInputStream invalidInput(invalidBytes.data(), invalidBytes.size());

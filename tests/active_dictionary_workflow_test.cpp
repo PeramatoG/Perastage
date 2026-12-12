@@ -6,11 +6,14 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 
 #include <wx/init.h>
 
 #include "configmanager.h"
 #include "dictionary_json_contract.h"
+#include "dictionary_bundle.h"
 #include "filesystem_path_utils.h"
 #include "gdtfdictionary.h"
 #include "json.hpp"
@@ -109,18 +112,41 @@ void VerifyActiveDictionaryWorkflows(const fs::path &root) {
   assert(TrussDictionary::GetActiveDictionaryFilePath() == defaultTruss.string());
 }
 
+void VerifyBundleArchiveSafety(const fs::path &root) {
+  const auto asset = root / "fixture.gdtf";
+  WriteFile(asset, std::string(65537, 'a'));
+  GdtfDictionary::Entry record;
+  record.path = asset.string();
+  record.mode = "Mode 1";
+  const std::unordered_map<std::string, GdtfDictionary::Entry> fixtures{{"Fixture", record}};
+  const auto destination = root / "dictionary.zip";
+  std::string error;
+  assert(DictionaryBundle::ExportFixturesBundle(fixtures, destination.string(), error));
+  assert(DictionaryBundle::ValidateBundleFile(destination.string(),
+      DictionaryBundle::Type::Fixtures, error));
+
+  const auto previous = root / "existing.zip";
+  WriteFile(previous / "sentinel.txt", "keep");
+  assert(!DictionaryBundle::ExportFixturesBundle(fixtures, previous.string(), error));
+  assert(fs::is_regular_file(previous / "sentinel.txt"));
+  assert(DictionaryBundle::ValidateBundleFile(destination.string(),
+      DictionaryBundle::Type::Fixtures, error));
+}
 } // namespace
 
 // Runs active dictionary workflow regression checks.
-int main() {
+int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
 
-  const fs::path tempRoot = fs::temp_directory_path() /
-                            PathUtils::PathFromUtf8("perastage_active_dictionary_workflow_test");
+  const bool archiveOnly = argc == 2 && std::string_view(argv[1]) == "--archive-only";
+  const auto tempRoot = fs::temp_directory_path() /
+      (archiveOnly ? "perastage_dictionary_archive_safety_test"
+                   : "perastage_active_dictionary_workflow_test");
   std::error_code ec;
   fs::remove_all(tempRoot, ec);
-  VerifyActiveDictionaryWorkflows(tempRoot);
+  if (archiveOnly) VerifyBundleArchiveSafety(tempRoot);
+  else VerifyActiveDictionaryWorkflows(tempRoot);
   fs::remove_all(tempRoot, ec);
   return 0;
 }
