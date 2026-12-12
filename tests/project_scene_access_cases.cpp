@@ -242,7 +242,8 @@ int RunProjectSceneAccessCases() {
   assert(!dimensions::EditProject(cfg, selectedDimension, changeDistance));
   assert(cfg.SetSceneAccess(newLayer, access::Action::Show) == access::ChangeResult::Changed);
   assert(cfg.SetSceneAccess(newLayer, access::Action::Lock) == access::ChangeResult::Changed);
-  assert(layerdomain::DeleteLayer(cfg, annotationLayer.layerUuid).status == layerdomain::LayerStatus::ValidationFailure);
+  assert(!dimensions::Editable(cfg, assigned));
+  assert(!dimensions::DeleteProject(cfg, selectedDimension));
   assert(cfg.SetSceneAccess(newLayer, access::Action::Unlock) == access::ChangeResult::Changed);
   assert(layerdomain::DeleteLayer(cfg, annotationLayer.layerUuid).status == layerdomain::LayerStatus::Success);
   assert(dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).records.empty());

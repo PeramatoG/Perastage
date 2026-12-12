@@ -219,8 +219,6 @@ LayerResult RenameLayer(ConfigManager &config, const std::string &uuid,
 LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   MvrScene &scene = config.GetScene();
   const auto name = FindLayerLabel(scene, uuid);
-  if (config.GetSceneAccessFlags().locked.contains({perastage::query::OrganizationKind::Layer, uuid}))
-    return {LayerStatus::ValidationFailure, "Layer is locked", uuid};
   if (!name)
     return {LayerStatus::NotFound, "Layer UUID was not found", uuid};
   if (uuid == DefaultLayerUuid())
