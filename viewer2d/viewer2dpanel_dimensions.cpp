@@ -1,3 +1,4 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
 #include "viewer2dpanel.h"
 
 #include "configmanager.h"

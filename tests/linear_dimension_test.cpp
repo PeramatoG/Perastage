@@ -1,3 +1,4 @@
+// This file is part of Perastage. License: GPL-3.0-or-later.
 #include "dimensions/DimensionComposition.h"
 #include "dimensions/DimensionDocument.h"
 #include "dimensions/DimensionGesture.h"
