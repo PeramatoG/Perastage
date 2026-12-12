@@ -1,6 +1,10 @@
 /*
  * This file is part of Perastage.
  */
+#include "xchange/mvr_xchange_import.h"
+#include "mvr_export_transport.h"
+#include "filesystem_path_utils.h"
+#include "runtime_storage.h"
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -185,6 +189,20 @@ static void TestPackageAcquisitionBoundary() {
   assert(!mvr::AcquireImportPackage(invalidInput, diagnostics));
 }
 
+static void TestPublicationBufferLimit() {
+  const auto writer = [](const std::string &path) {
+    std::ofstream output(PathUtils::PathFromUtf8(path), std::ios::binary);
+    output << "mvr";
+    output.close();
+    return !output.fail();
+  };
+  std::vector<std::uint8_t> bytes;
+  assert(!mvr_export_transport::WriteToBuffer(writer, bytes, 2).success);
+  assert(bytes.empty() && bytes.capacity() == 0);
+  assert(mvr_export_transport::WriteToBuffer(writer, bytes, 3).success);
+  assert((bytes == std::vector<std::uint8_t>{'m', 'v', 'r'}));
+}
+
 // Verifies parse-only and failed imports cannot mutate the active project.
 static void TestParseOnlyAndFailureAtomicity() {
   ConfigManager &config = ConfigManager::Get();
@@ -233,7 +251,17 @@ static void TestParseOnlyAndFailureAtomicity() {
   replaceOptions.promptConflicts = false;
   replaceOptions.applyDictionary = false;
   replaceOptions.allowDummyFallback = false;
+  runtime_storage::TemporaryWorkspace received("mvr-xchange-regression");
+  assert(received.IsValid());
+  const auto fileName = std::filesystem::path(std::u8string(u8"escena-á.mvr"));
+  assert(mvr::xchange::StageReceivedMvr(received.Path(), fileName, truncated));
+  assert(!mvr::xchange::StageReceivedMvr(received.Path(), "../escape.mvr", bytes));
   MvrImporter importer;
+  assert(!importer.ImportFromFile(PathUtils::PathToUtf8(received.Path() / fileName), result,
+                                  MvrImportMode::ReplaceProject, replaceOptions));
+  assert(config.GetScene().provider == "Sentinel provider");
+  assert(config.GetValue("mvr_application_sentinel") == "preserved");
+  assert(viewer2d::LoadFixtureLabelOverrides(config).contains("old-fixture"));
   assert(importer.ImportFromBuffer(bytes, result, MvrImportMode::ReplaceProject,
                                    replaceOptions));
   assert(result.scene.provider == "Imported provider");
@@ -487,6 +515,7 @@ int main(int argc, char **argv) {
     TestPackageAcquisitionBoundary();
   else if (scenario == "application") {
     TestParseOnlyAndFailureAtomicity();
+    TestPublicationBufferLimit();
     TestExternalImportResetSemantics();
     TestProjectApplicationBoundary();
     TestFileAndBufferRegistrationParity();

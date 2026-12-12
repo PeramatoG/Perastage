@@ -85,8 +85,9 @@ MvrXchangeNetworkInterface SelectMvrXchangeNetworkInterface(const std::string &s
   const auto interfaces = ListMvrXchangeNetworkInterfaces();
   if (!selectedId.empty()) {
     for (const auto &iface : interfaces) {
-      if (iface.id == selectedId || iface.ipv4Address == selectedId) return iface;
+      if (iface.isUp && (iface.id == selectedId || iface.ipv4Address == selectedId)) return iface;
     }
+    return {};
   }
   for (const auto &iface : interfaces) {
     if (iface.isUp && !iface.isLoopback) return iface;

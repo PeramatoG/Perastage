@@ -1,7 +1,8 @@
 #include "mvr_xchange_dialog.h"
 #include "runtime_storage.h"
 #include "../mainwindow.h"
-#include <wx/app.h>
+#include "xchange/mvr_xchange_import.h"
+#include "filesystem_path_utils.h"
 #include <wx/clipbrd.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
@@ -9,8 +10,8 @@
 #include <wx/statbox.h>
 #include <wx/stattext.h>
 #include <wx/settings.h>
-#include <wx/thread.h>
-#include <fstream>
+
+
 
 namespace {
 
@@ -59,23 +60,6 @@ wxString RequestedMvrFileName(const std::string &fileName, const std::string &fi
   return filename.GetFullName();
 }
 
-// Creates a unique temporary path that preserves the advertised MVR filename.
-struct RequestedMvrTempPath {
-  runtime_storage::TemporaryWorkspace workspace{"mvr-xchange-receive"};
-  wxString filePath;
-};
-
-// Creates an operation-scoped temporary path that preserves the advertised MVR filename.
-RequestedMvrTempPath CreateRequestedMvrTempPath(const std::string &fileName, const std::string &fileUuid) {
-  RequestedMvrTempPath temp;
-  if (!temp.workspace.IsValid())
-    return temp;
-  wxFileName requestedFile(wxString::FromUTF8(temp.workspace.Path().string()),
-                           RequestedMvrFileName(fileName, fileUuid));
-  temp.filePath = requestedFile.GetFullPath();
-  return temp;
-}
-
 } // namespace
 
 // Creates the MVR-xchange dialog and loads persisted settings.
@@ -83,14 +67,13 @@ MvrXchangeDialog::MvrXchangeDialog(wxWindow *parent)
     : wxDialog(parent, wxID_ANY, "MVR-xchange", wxDefaultPosition,
                wxSize(1150, 850), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       settings_(LoadMvrXchangeSettings()), service_(std::make_unique<MvrXchangeService>()) {
-  std::weak_ptr<bool> weakLifetime = lifetimeToken_;
-  service_->SetLogCallback([this, weakLifetime](const std::string &message) {
-    wxTheApp->CallAfter([this, weakLifetime, message] {
-      if (weakLifetime.expired() || shuttingDown_) return;
-      AppendLog(wxString::FromUTF8(message));
-      RefreshState();
-    });
+  service_->SetLogCallback([this](const std::string &message) {
+    std::lock_guard lock(pendingLogsMutex_);
+    if (pendingLogs_.size() == 128) pendingLogs_.pop_front();
+    pendingLogs_.push_back(message.substr(0, 2048));
   });
+  Bind(wxEVT_TIMER, &MvrXchangeDialog::FlushLogs, this, logTimer_.GetId());
+  logTimer_.Start(100);
   BuildLayout();
   RefreshState();
 }
@@ -98,7 +81,7 @@ MvrXchangeDialog::MvrXchangeDialog(wxWindow *parent)
 // Detaches callbacks and stops the service before dialog controls are destroyed.
 MvrXchangeDialog::~MvrXchangeDialog() {
   shuttingDown_ = true;
-  lifetimeToken_.reset();
+  logTimer_.Stop();
   if (service_) {
     service_->SetLogCallback(nullptr);
     service_->Stop();
@@ -140,6 +123,13 @@ void MvrXchangeDialog::BuildLayout() {
   for (std::size_t i = 0; i < interfaces_.size(); ++i) {
     interfaceChoice_->Append(wxString::FromUTF8(FormatMvrXchangeNetworkInterface(interfaces_[i])));
     if (!settings_.selectedInterfaceId.empty() && (settings_.selectedInterfaceId == interfaces_[i].id || settings_.selectedInterfaceId == interfaces_[i].ipv4Address)) selectedInterfaceIndex = static_cast<int>(i + 1);
+  }
+  if (selectedInterfaceIndex == 0 && !settings_.selectedInterfaceId.empty()) {
+    // Keep an unavailable saved interface selected until the user changes it.
+    interfaces_.push_back({settings_.selectedInterfaceId, {}, {}, false, false});
+    interfaceChoice_->Append(wxString::Format(
+        _("%s (%s)"), wxString::FromUTF8(settings_.selectedInterfaceId), _("Unavailable")));
+    selectedInterfaceIndex = static_cast<int>(interfaces_.size());
   }
   interfaceChoice_->SetSelection(selectedInterfaceIndex);
   auto *statusRow = new wxBoxSizer(wxHORIZONTAL);
@@ -314,11 +304,27 @@ void MvrXchangeDialog::ApplyConsoleLogStyle() {
   logCtrl_->SetDefaultStyle(wxTextAttr(consoleText, *wxBLACK, consoleFont));
 }
 
+void MvrXchangeDialog::FlushLogs(wxTimerEvent &) {
+  std::deque<std::string> logs;
+  {
+    std::lock_guard lock(pendingLogsMutex_);
+    logs.swap(pendingLogs_);
+  }
+  if (logs.empty()) return;
+  wxString batch;
+  for (const auto &message : logs) batch += wxString::FromUTF8(message) + "\n";
+  AppendLog(batch);
+  RefreshState();
+}
+
 // Appends a status line to the dialog log area.
 void MvrXchangeDialog::AppendLog(const wxString &message) {
   if (shuttingDown_ || IsBeingDeleted() || !logCtrl_) return;
   ApplyConsoleLogStyle();
-  logCtrl_->AppendText(message + "\n");
+  if (logCtrl_->GetLastPosition() > 256 * 1024)
+    logCtrl_->Remove(0, logCtrl_->GetLastPosition() - 128 * 1024);
+  logCtrl_->AppendText(message);
+  if (!message.EndsWith("\n")) logCtrl_->AppendText("\n");
 }
 
 // Starts the MVR-xchange publisher with the current dialog settings.
@@ -356,7 +362,7 @@ void MvrXchangeDialog::OnRequest(wxCommandEvent &) {
     return;
   }
   auto commit = service_->RequestRemoteCommit(selectedFile->stationUuid, selectedFile->fileUuid);
-  if (!commit || commit->payload.empty()) {
+  if (!commit || commit->payload.Bytes().empty()) {
     AppendLog(wxString("MVR-xchange request failed for FileUUID=") + wxString::FromUTF8(selectedFile->fileUuid) + ".");
     RefreshState();
     return;
@@ -388,22 +394,18 @@ std::optional<MvrXchangeDialog::AvailableMvrFile> MvrXchangeDialog::SelectedAvai
 
 // Writes a requested MVR payload to a temporary file and runs the normal import choice flow.
 bool MvrXchangeDialog::ImportRequestedCommit(const AvailableMvrFile &file, const MvrXchangeCommit &commit) {
-  auto tempPath = CreateRequestedMvrTempPath(file.fileName, file.fileUuid);
-  if (tempPath.filePath.empty()) {
-    AppendLog("MVR-xchange could not create a temporary folder for the requested MVR payload.");
-    return false;
-  }
-
-  std::ofstream out(tempPath.filePath.ToStdString(), std::ios::binary);
-  out.write(reinterpret_cast<const char *>(commit.payload.data()), static_cast<std::streamsize>(commit.payload.size()));
-  out.close();
-  if (!out) {
+  runtime_storage::TemporaryWorkspace workspace("mvr-xchange-receive");
+  const auto fileName = PathUtils::PathFromUtf8(
+      std::string(RequestedMvrFileName(file.fileName, file.fileUuid).ToUTF8()));
+  if (!workspace.IsValid() ||
+      !mvr::xchange::StageReceivedMvr(workspace.Path(), fileName, commit.payload.Bytes())) {
     AppendLog("MVR-xchange could not write the requested MVR payload to a temporary file.");
     return false;
   }
+  const auto utf8Path = PathUtils::PathToUtf8(workspace.Path() / fileName);
   if (auto *mainWindow = dynamic_cast<MainWindow *>(GetParent())) {
     AppendLog(wxString("Importing requested MVR-xchange file ") + wxString::FromUTF8(file.fileUuid) + ".");
-    return mainWindow->ImportMvrWithUserChoice(tempPath.filePath.ToStdString());
+    return mainWindow->ImportMvrWithUserChoice(utf8Path);
   }
   return false;
 }

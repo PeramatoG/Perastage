@@ -68,7 +68,12 @@ void AppendCommitsFromJsonArray(const nlohmann::json &array, std::vector<MvrXcha
   if (!array.is_array()) return;
   std::set<std::string> identities;
   for (const auto &entry : array) {
-    if (!entry.is_object()) { MvrXchangeCommit invalid; invalid.metadataValid = false; commits.push_back(std::move(invalid)); continue; }
+    if (!entry.is_object()) {
+      MvrXchangeCommit invalid;
+      invalid.metadataValid = false;
+      commits.push_back(std::move(invalid));
+      return;
+    }
     auto commit = CommitFromJson(entry);
     const std::string identity = commit.fileUuid + "\n" + commit.stationUuid;
     if (identities.insert(identity).second) commits.push_back(std::move(commit));
@@ -126,10 +131,31 @@ void ParseRequestSourceStations(const nlohmann::json &json, Message &message, co
 
 }
 
+namespace {
+struct JsonComplexityLimit {};
+
+std::optional<nlohmann::json> ParseControlJson(const std::string &text) {
+  constexpr int maxDepth = 32;
+  constexpr std::size_t maxEvents = 65536;
+  std::size_t events = 0;
+  try {
+    auto json = nlohmann::json::parse(text, [&](int depth, auto, auto &) {
+      if (depth > maxDepth || ++events > maxEvents) throw JsonComplexityLimit{};
+      return true;
+    }, false);
+    if (!json.is_object()) return std::nullopt;
+    return json;
+  } catch (const JsonComplexityLimit &) {
+    return std::nullopt;
+  }
+}
+} // namespace
+
 // Parses a JSON message body into the common fields used by the TCP server.
 std::optional<Message> ParseMessage(const std::string &jsonText) {
-  const nlohmann::json json = nlohmann::json::parse(jsonText, nullptr, false);
-  if (json.is_discarded() || !json.is_object()) return std::nullopt;
+  const auto parsed = ParseControlJson(jsonText);
+  if (!parsed) return std::nullopt;
+  const auto &json = *parsed;
   Message msg;
   const auto setStructuralError = [&](const std::string &error) { if (msg.structuralError.empty()) msg.structuralError = error; };
   msg.type = JsonStringValue(json, "Type");
@@ -187,6 +213,8 @@ std::string ValidateMessage(const Message &message) {
   if (!message.structuralError.empty()) return message.structuralError;
   if (message.type == "MVR_JOIN" || message.type == "MVR_JOIN_RET") {
     if (message.stationUuid.empty()) return message.type + " is missing a valid StationUUID.";
+    if (message.stationName.size() > 4096 || message.provider.size() > 4096)
+      return message.type + " exceeds the station metadata limit.";
     if (message.stationName.empty()) return message.type + " is missing StationName.";
     // Some implementations follow the adjusted MVR 1.6 JOIN_RET example, which omits Provider despite Table 69.
     if (message.type == "MVR_JOIN" && message.provider.empty()) return message.type + " is missing Provider.";

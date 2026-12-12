@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,7 @@ struct Result {
 using FileWriter = std::function<bool(const std::string &)>;
 
 // Writes an archive to temporary storage and returns its bytes.
-Result WriteToBuffer(const FileWriter &writer, std::vector<uint8_t> &outBytes);
+Result WriteToBuffer(const FileWriter &writer, std::vector<uint8_t> &outBytes,
+                     std::uintmax_t maxBytes = std::numeric_limits<std::uintmax_t>::max());
 
 } // namespace mvr_export_transport

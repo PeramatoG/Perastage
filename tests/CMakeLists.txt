@@ -710,6 +710,7 @@ if(BASH_EXECUTABLE)
     add_bash_policy_test(MvrImportReferenceResolverBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_import_reference_resolver_boundary.sh)
     add_bash_policy_test(MvrImportProjectApplicationBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_import_project_application_boundary.sh)
     add_bash_policy_test(MvrExportResourceBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_export_resource_boundary.sh)
+    add_bash_policy_test(MvrXchangeTransportBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_xchange_transport_boundary.sh)
     add_bash_policy_test(MvrExportArchiveBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_export_archive_boundary.sh)
     add_bash_policy_test(OpenGLLifecycleCentralized ${CMAKE_CURRENT_SOURCE_DIR}/check_opengl_lifecycle_centralized.sh)
     add_bash_policy_test(ViewerSceneReplacementLifecycle ${CMAKE_CURRENT_SOURCE_DIR}/check_viewer_scene_replacement_lifecycle.sh)
@@ -2597,6 +2598,7 @@ set_library_env(MvrExporterCompliance)
 
 add_executable(mvr_importer_archive_characterization_test
                mvr_importer_archive_characterization_test.cpp
+               ../mvr/xchange/mvr_xchange_import.cpp
                build_info_stub.cpp
  ../core/configservices.cpp
  ../core/library/library_bootstrap.cpp
@@ -3701,6 +3703,7 @@ add_executable(mvr_xchange_protocol_test
     ../mvr/xchange/mvr_xchange_packet.cpp
     ../mvr/xchange/mvr_xchange_publication_policy.cpp
     ../mvr/xchange/mvr_xchange_tcp_client.cpp
+    ../mvr/xchange/mvr_xchange_transport.cpp
     ../mvr/xchange/mvr_xchange_tcp_server.cpp
 )
 target_include_directories(mvr_xchange_protocol_test PRIVATE ${CMAKE_SOURCE_DIR}/mvr ${CMAKE_SOURCE_DIR}/third_party)

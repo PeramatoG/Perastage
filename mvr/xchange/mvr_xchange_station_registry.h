@@ -22,6 +22,7 @@ public:
   bool IsOwnStation(const MvrXchangeRemoteStation &station) const;
 
 private:
+  bool MakeRoomForStation();
   std::vector<MvrXchangeRemoteStation>::iterator FindStation(const MvrXchangeRemoteStation &station);
   void MergeProvisionalDuplicates(std::string stationUuid);
   std::string localStationUuid_;

@@ -18,6 +18,7 @@
 class MvrXchangeService {
 public:
   using LogCallback = std::function<void(const std::string &)>;
+  ~MvrXchangeService();
   bool Start(const MvrXchangeSettings &settings);
   void Stop();
   bool IsRunning() const;
@@ -32,7 +33,7 @@ public:
 
 private:
   std::optional<MvrXchangeCommit> ResolveRequest(const std::string &fileUuid) const;
-  void HandleIncomingJoin(const MvrXchangeRemoteStation &station);
+  std::string HandleIncomingJoin(MvrXchangeRemoteStation station);
   std::string HandleIncomingLeave(const std::string &stationUuid);
   std::string HandleIncomingCommit(const MvrXchangeCommit &commit);
   void ReconcileDiscoveredStations(bool requestQuery);
@@ -51,6 +52,7 @@ private:
   MvrXchangeTcpClient tcpClient_;
   std::atomic<bool> discoveryStopRequested_{false};
   std::thread discoveryThread_;
+  mutable std::mutex logCallbackMutex_;
   LogCallback logCallback_;
   mutable std::mutex mutex_;
   std::mutex discoveryMutex_;

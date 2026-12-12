@@ -1,5 +1,8 @@
 #pragma once
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <optional>
 #include <string>
 #include <vector>
@@ -13,6 +16,22 @@ constexpr std::uint32_t kMaxPackageCount = 1024;
 constexpr std::size_t kMaxBufferedInputBytes = kMaxMvrPayloadBytes + kPacketHeaderBytes * kMaxPackageCount;
 
 enum class PacketType : uint32_t { Json = 0, MvrFile = 1 };
+
+constexpr std::size_t PayloadLimit(PacketType type) {
+  return type == PacketType::Json ? kMaxJsonPayloadBytes : kMaxMvrPayloadBytes;
+}
+
+using PacketHeaderBytes = std::array<std::uint8_t, kPacketHeaderBytes>;
+struct PacketHeader {
+  PacketType type = PacketType::Json;
+  std::uint32_t number = 0;
+  std::uint32_t count = 1;
+  std::size_t length = 0;
+};
+
+PacketHeaderBytes EncodePacketHeader(PacketType type, std::size_t length);
+bool DecodePacketHeader(std::span<const std::uint8_t, kPacketHeaderBytes> bytes,
+                        bool allowFiles, PacketHeader &header, std::string &error);
 
 struct Packet {
   PacketType type = PacketType::Json;
