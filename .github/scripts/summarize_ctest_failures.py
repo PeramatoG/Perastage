@@ -183,8 +183,17 @@ def main() -> int:
     parser.add_argument("--log")
     parser.add_argument("--last-tests-failed")
     parser.add_argument("--output", required=True)
+    parser.add_argument("--annotate", action="store_true")
     args = parser.parse_args()
-    write_csv(Path(args.output), summarize(args))
+    failures = summarize(args)
+    write_csv(Path(args.output), failures)
+    if args.annotate:
+        failed = set(read_last_failed(Path(args.last_tests_failed) if args.last_tests_failed else None))
+        selected = [failure for failure in failures if failure.test in failed]
+        for failure in selected[:10]:
+            detail = f"{failure.test}: {failure.first_failure_line}"
+            escaped = detail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print(f"::error title=CTest failure ({args.platform})::{escaped}")
     return 0
 
 

@@ -41,6 +41,14 @@ Cancellation requested by runner
 6:BlockTimeout
 ''')
     subprocess.run([sys.executable, str(TOOL), '--platform', 'linux', '--junit', str(junit), '--log', str(log), '--last-tests-failed', str(last), '--output', str(out)], check=True)
+    annotations = subprocess.run(
+        [sys.executable, str(TOOL), '--platform', 'linux', '--junit', str(junit),
+         '--log', str(log), '--last-tests-failed', str(last), '--output', str(out),
+         '--annotate'],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    assert '::error title=CTest failure (linux)::Aborted: Assertion failed in child' in annotations
+    assert 'CancelledTest' not in annotations
     rows = list(csv.DictReader(out.open()))
     names = {row['test'] for row in rows}
     assert {'NormalFailed', 'Aborted', 'TimedOut', 'SegfaultTest', 'LaunchFailure', 'CancelledTest', 'BlockTimeout'} <= names, rows

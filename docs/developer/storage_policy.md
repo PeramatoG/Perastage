@@ -92,7 +92,7 @@ available filesystem space, leaves 128 MiB of headroom and checks write,
 flush and close results. The filesystem can still report an error if another
 process uses the available space during extraction.
 
-wxWidgets 3.2 seeks between central-directory entries on seekable inputs.
+wxWidgets seeks between central-directory entries on seekable inputs.
 Skipping a directory, unsupported resource or unsafe entry in that mode
 counts its header and reads no payload. Inspector prefix reads count the
 actual prefix. Non-seekable MVR inputs are spooled to a bounded operation

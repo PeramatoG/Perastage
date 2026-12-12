@@ -1185,9 +1185,9 @@ bool ProjectSession::LoadProject(const std::string &path,
     if (!projectConfig && baseName != "scene.mvr" && !recoveryScene) {
       if (entryName.starts_with(project_recovery::kAssetRoot)) {
         const auto relative = entryName.substr(project_recovery::kAssetRoot.size());
-        const auto asset = PathUtils::ResolveSceneResourcePath(
-            relative, resourceDir / "recovery" / "assets");
-        if (asset.empty() || !ExtractCurrentZipEntry(reader, disk, resourceDir, asset))
+        if (!IsSafeArchiveRelativePath(relative)) return failEntry();
+        const auto asset = resourceDir / "recovery" / "assets" / PathFromUtf8(relative);
+        if (!ExtractCurrentZipEntry(reader, disk, resourceDir, asset))
           return failEntry();
       }
       if (baseName == "generalscenedescription.xml")

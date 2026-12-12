@@ -147,12 +147,13 @@ static void TestPackageAcquisitionBoundary() {
 
   const auto inner = BuildArchive({{"description.xml",
       "<GDTF><FixtureType Name=\"Nested\"/></GDTF>"}});
+  const std::u8string unicodeName = u8"\u00c9clairage.gdtf";
   const auto nested = BuildArchive({{"GeneralSceneDescription.xml", xml},
-      {"Éclairage.gdtf", std::string(inner.begin(), inner.end())}});
+      {std::string(unicodeName.begin(), unicodeName.end()), std::string(inner.begin(), inner.end())}});
   diagnostics.clear();
   auto nestedPackage = mvr::AcquireImportPackage(nested, diagnostics, false);
   assert(nestedPackage);
-  const auto asset = nestedPackage->rootPath / std::filesystem::path(u8"Éclairage.gdtf");
+  const auto asset = nestedPackage->rootPath / std::filesystem::path(unicodeName);
   assert(gdtf::ReadGdtfArchive(asset).Success());
   diagnostics.clear();
   assert(!mvr::AcquireImportPackage(nested, diagnostics, false, {2, 1024, xml.size(), 1024}));
@@ -163,7 +164,20 @@ static void TestPackageAcquisitionBoundary() {
   diagnostics.clear();
   auto streamed = mvr::AcquireImportPackage(streamingInput, diagnostics, false);
   assert(streamed && gdtf::ReadGdtfArchive(
-      streamed->rootPath / std::filesystem::path(u8"Éclairage.gdtf")).Success());
+      streamed->rootPath / std::filesystem::path(unicodeName)).Success());
+
+  const auto reserved = BuildArchive({{"GeneralSceneDescription.xml", xml},
+      {"AUX.gdtf", std::string(inner.begin(), inner.end())}});
+  diagnostics.clear();
+  auto reservedPackage = mvr::AcquireImportPackage(reserved, diagnostics, false);
+  assert(reservedPackage);
+  auto reservedPath = reservedPackage->rootPath / "AUX.gdtf";
+#ifdef _WIN32
+  const auto remap = reservedPackage->pathRemap.find("AUX.gdtf");
+  assert(remap != reservedPackage->pathRemap.end());
+  reservedPath = reservedPackage->rootPath / remap->second;
+#endif
+  assert(gdtf::ReadGdtfArchive(reservedPath).Success());
 
   const std::vector<std::uint8_t> invalidBytes = {'n', 'o', 't', 'z', 'i', 'p'};
   wxMemoryInputStream invalidInput(invalidBytes.data(), invalidBytes.size());

@@ -76,6 +76,20 @@ bool IsPathLikelyTooLong(const fs::path &path) {
 #endif
 }
 
+// Keep portable archive identities while avoiding host-reserved names.
+bool NeedsPathRemap(const fs::path &target, const fs::path &relative) {
+#ifdef _WIN32
+  if (std::ranges::any_of(relative, [](const fs::path &part) {
+        return !part.empty() && part != "." &&
+               perastage::archive::IsWindowsDeviceOrAlias(part);
+      }))
+    return true;
+#else
+  (void)relative;
+#endif
+  return IsPathLikelyTooLong(target);
+}
+
 // Folds only ASCII uppercase characters for platform-neutral archive identity.
 std::string FoldArchiveIdentityAscii(std::string text) {
   for (char &ch : text) {
@@ -132,9 +146,9 @@ bool ExtractArchive(wxInputStream &input, runtime_storage::TemporaryWorkspace &w
     }
     fs::path fullPath = destination / relativeEntryPath;
 
-    const bool longPath = IsPathLikelyTooLong(fullPath);
-    if (entry->IsDir() && (longPath || relativeEntryPath.lexically_normal() == ".")) continue;
-    if (!longPath && !IsContainedExtractionPath(destination, fullPath)) {
+    const bool needsRemap = NeedsPathRemap(fullPath, relativeEntryPath);
+    if (entry->IsDir() && (needsRemap || relativeEntryPath.lexically_normal() == ".")) continue;
+    if (!needsRemap && !IsContainedExtractionPath(destination, fullPath)) {
       diagnostics.push_back({"unsafe_mvr_destination", "Rejected unsafe MVR destination: " + entryName});
       return false;
     }
@@ -184,7 +198,7 @@ bool ExtractArchive(wxInputStream &input, runtime_storage::TemporaryWorkspace &w
     }
     identityByFoldedKey.emplace(foldedIdentity, archiveIdentity);
 
-    if (!longPath) {
+    if (!needsRemap) {
       std::error_code error;
       fs::create_directories(fullPath.parent_path(), error);
       if (error) {
@@ -205,7 +219,7 @@ bool ExtractArchive(wxInputStream &input, runtime_storage::TemporaryWorkspace &w
 
     std::ofstream output;
     bool remapped = false;
-    if (!longPath)
+    if (!needsRemap)
       output = tryOpenOutput(fullPath);
 
     if (!output.is_open()) {
@@ -252,7 +266,7 @@ bool ExtractArchive(wxInputStream &input, runtime_storage::TemporaryWorkspace &w
     if (remapped) {
       const std::string remappedPath = pathRemap[normalizedEntryName];
       std::ostringstream warning;
-      warning << "MVR extraction remapped long path entry. entry='" << entryName
+      warning << "MVR extraction remapped host-incompatible entry. entry='" << entryName
               << "', remapped='" << remappedPath
               << "', originalLength=" << fullPathLength;
       if (logActivity)
