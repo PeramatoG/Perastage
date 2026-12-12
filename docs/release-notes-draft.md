@@ -179,6 +179,8 @@ Maintenance rules for Codex and contributors:
 
 ## MVR / GDTF
 
+- MVR-xchange releases stalled connections and handles interrupted transfers without importing an incomplete scene. An explicit network interface selection now also limits the TCP listener to that address.
+
 - GDTF catalog loading handles unavailable and invalid ratings without repeated conversion exceptions, improving stability during profile resolution.
 
 - Preserve imported Truss and SceneObject model geometry when Symbol instances

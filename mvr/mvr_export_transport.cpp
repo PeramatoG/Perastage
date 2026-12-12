@@ -10,6 +10,7 @@
 #include "mvr_export_transport.h"
 
 #include "runtime_storage.h"
+#include "filesystem_path_utils.h"
 
 #include <filesystem>
 #include <fstream>
@@ -18,7 +19,8 @@ namespace mvr_export_transport {
 namespace fs = std::filesystem;
 
 // Writes an archive to temporary storage and returns its bytes.
-Result WriteToBuffer(const FileWriter &writer, std::vector<uint8_t> &outBytes) {
+Result WriteToBuffer(const FileWriter &writer, std::vector<uint8_t> &outBytes,
+                     std::uintmax_t maxBytes) {
   outBytes.clear();
   runtime_storage::TemporaryWorkspace workspace("mvr-export-buffer");
   if (!workspace.IsValid())
@@ -26,7 +28,8 @@ Result WriteToBuffer(const FileWriter &writer, std::vector<uint8_t> &outBytes) {
             "MVR export could not create its temporary archive workspace."};
 
   const fs::path archivePath = workspace.Path() / "export-buffer.mvr";
-  if (!writer(archivePath.string()))
+  const auto utf8Path = PathUtils::PathToUtf8(archivePath);
+  if (!writer(utf8Path))
     return {false, true};
 
   std::error_code error;
@@ -35,29 +38,25 @@ Result WriteToBuffer(const FileWriter &writer, std::vector<uint8_t> &outBytes) {
                         : 0;
   if (error || size == 0)
     return {false, false, "ReadBufferArchive", "export-buffer.mvr",
-            archivePath.string(),
+            utf8Path,
             "MVR export-to-buffer produced an empty or unreadable file '" +
-                archivePath.string() + "' size=" + std::to_string(size)};
+                utf8Path + "' size=" + std::to_string(size)};
+
+  if (size > maxBytes || size > outBytes.max_size() ||
+      size > static_cast<std::uintmax_t>(std::numeric_limits<std::streamsize>::max()))
+    return {false, false, "ReadBufferArchive", "export-buffer.mvr", utf8Path,
+            "The exported MVR exceeds the memory publishing limit."};
 
   std::ifstream input(archivePath, std::ios::binary);
   if (!input.is_open())
     return {false, false, "ReadBufferArchive", "export-buffer.mvr",
-            archivePath.string(),
-            "MVR export-to-buffer could not open " + archivePath.string()};
-  input.seekg(0, std::ios::end);
-  const std::streampos readSize = input.tellg();
-  input.seekg(0, std::ios::beg);
-  if (readSize <= 0)
+            utf8Path, "MVR export-to-buffer could not open " + utf8Path};
+  outBytes.resize(static_cast<std::size_t>(size));
+  if (!input.read(reinterpret_cast<char *>(outBytes.data()), static_cast<std::streamsize>(size))) {
+    outBytes.clear();
     return {false, false, "ReadBufferArchive", "export-buffer.mvr",
-            archivePath.string(),
-            "MVR export-to-buffer read zero bytes from " + archivePath.string()};
-  outBytes.resize(static_cast<size_t>(readSize));
-  input.read(reinterpret_cast<char *>(outBytes.data()), readSize);
-  if ((!input.good() && !input.eof()) || outBytes.empty())
-    return {false, false, "ReadBufferArchive", "export-buffer.mvr",
-            archivePath.string(),
-            "MVR export-to-buffer failed to read payload from " +
-                archivePath.string()};
+            utf8Path, "MVR export-to-buffer failed to read payload from " + utf8Path};
+  }
   return {true};
 }
 

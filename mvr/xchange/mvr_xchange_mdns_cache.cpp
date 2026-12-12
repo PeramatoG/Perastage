@@ -7,6 +7,8 @@
 
 namespace mvr::xchange {
 namespace {
+constexpr std::size_t kMaxCachedRecords = 4096;
+constexpr std::size_t kMaxTxtBytes = 4096;
 
 // Returns a stable identity for replacement of one cached DNS resource record.
 std::string RecordIdentity(const DnsRecord &record) {
@@ -42,10 +44,17 @@ void MdnsRecordCache::Apply(DnsRecord record) {
   const std::uint64_t expiry = record.lastSeenMonotonicMs > std::numeric_limits<std::uint64_t>::max() - ttlMs
                                    ? std::numeric_limits<std::uint64_t>::max()
                                    : record.lastSeenMonotonicMs + ttlMs;
-  if (existing == records_.end()) records_.push_back({std::move(record), expiry});
-  else {
-    if (record.type == DnsRecordType::Txt && record.ttlSeconds != 0)
-      record.text.insert(existing->record.text.begin(), existing->record.text.end());
+  if (existing != records_.end() && record.type == DnsRecordType::Txt && record.ttlSeconds != 0)
+    record.text.insert(existing->record.text.begin(), existing->record.text.end());
+  std::size_t textBytes = 0;
+  for (const auto &[key, value] : record.text) {
+    textBytes += sizeof(key) + sizeof(value) + key.size() + value.size();
+    if (textBytes > kMaxTxtBytes) return;
+  }
+  if (existing == records_.end()) {
+    if (records_.size() >= kMaxCachedRecords) Expire(record.lastSeenMonotonicMs);
+    if (records_.size() < kMaxCachedRecords) records_.push_back({std::move(record), expiry});
+  } else {
     existing->record = std::move(record);
     existing->expiryMonotonicMs = expiry;
   }

@@ -296,9 +296,9 @@ static void AppendDnsRecord(std::vector<std::uint8_t> &out, const std::string &o
 // Verifies bounded commit history and latest commit lookup behavior.
 static void TestCommitStore() {
   MvrXchangeCommitStore store(2);
-  MvrXchangeCommit first{"11111111-1111-1111-1111-111111111111", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "one.mvr", {}, {}, {1}, 0, false, 0, 0, {}, true};
-  MvrXchangeCommit second{"22222222-2222-2222-2222-222222222222", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "two.mvr", {}, {}, {2, 3}, 0, false, 0, 0, {}, true};
-  MvrXchangeCommit third{"33333333-3333-3333-3333-333333333333", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "three.mvr", {}, {}, {4}, 0, false, 0, 0, {}, true};
+  MvrXchangeCommit first{"11111111-1111-1111-1111-111111111111", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "one.mvr", {}, {}, mvr::xchange::Payload({1}), 0, false, 0, 0, {}, true};
+  MvrXchangeCommit second{"22222222-2222-2222-2222-222222222222", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "two.mvr", {}, {}, mvr::xchange::Payload({2, 3}), 0, false, 0, 0, {}, true};
+  MvrXchangeCommit third{"33333333-3333-3333-3333-333333333333", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "three.mvr", {}, {}, mvr::xchange::Payload({4}), 0, false, 0, 0, {}, true};
   store.Add(first);
   store.Add(second);
   store.Add(third);
@@ -333,7 +333,7 @@ static void TestMessages() {
   assert(!mvr::xchange::ParseMessage("not json"));
   assert(!mvr::xchange::ParseMessage("[]"));
 
-  MvrXchangeCommit commit{"ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB", "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", "scene.mvr", "Manual", {}, {1, 2, 3}, 0, false, 0, 0, {}, true};
+  MvrXchangeCommit commit{"ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB", "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", "scene.mvr", "Manual", {}, mvr::xchange::Payload({1, 2, 3}), 0, false, 0, 0, {}, true};
   const auto commitJson = nlohmann::json::parse(mvr::xchange::BuildCommit(commit));
   assert(commitJson["Type"] == "MVR_COMMIT");
   assert(commitJson["verMajor"] == 1);
@@ -366,7 +366,7 @@ static void TestMessages() {
   assert(parsedJoin->verMajor == 1);
   assert(parsedJoin->verMinor == 6);
   assert(parsedJoin->commits.size() == 1);
-  assert(parsedJoin->commits[0].payload.empty());
+  assert(parsedJoin->commits[0].payload.Bytes().empty());
   assert(parsedJoin->commits[0].declaredFileSize == 3);
   assert(mvr::xchange::ValidateMessage(*parsedJoin).empty());
 
@@ -485,7 +485,7 @@ static void TestInventoryCompatibility() {
   auto empty = mvr::xchange::ParseMessage(R"({"Type":"MVR_JOIN","Provider":"Peer","StationName":"Peer","StationUUID":"22222222-2222-2222-2222-222222222222","Commits":[]})");
   assert(empty && empty->inventoryPresence == mvr::xchange::InventoryPresence::PresentEmpty);
   auto files = mvr::xchange::ParseMessage(std::string(R"({"Type":"MVR_JOIN","Provider":"Peer","StationName":"Peer","StationUUID":"22222222-2222-2222-2222-222222222222","Files":[)") + entry + "]}");
-  assert(files && files->commits.size() == 1 && files->commits[0].payload.empty());
+  assert(files && files->commits.size() == 1 && files->commits[0].payload.Bytes().empty());
   auto both = mvr::xchange::ParseMessage(std::string(R"({"Type":"MVR_JOIN","Provider":"Peer","StationName":"Peer","StationUUID":"22222222-2222-2222-2222-222222222222","Commits":[)") + entry + R"(],"Files":[)" + entry + "]}");
   assert(both && both->commits.size() == 1);
   assert(both->commits[0].fileName == "scene.mvr" && both->commits[0].comment == "remote");
@@ -771,7 +771,7 @@ static void TestStationRegistry() {
   incoming.verMajor = 1;
   incoming.verMinor = 6;
   incoming.inventorySpecified = true;
-  incoming.commits.push_back({"cccccccc-dddd-eeee-ffff-000000000000", "bbbbbbbb-cccc-dddd-eeee-ffffffffffff", "remote.mvr", {}, {}, {1}, 0, false, 0, 0, {}, true});
+  incoming.commits.push_back({"cccccccc-dddd-eeee-ffff-000000000000", "bbbbbbbb-cccc-dddd-eeee-ffffffffffff", "remote.mvr", {}, {}, mvr::xchange::Payload({1}), 0, false, 0, 0, {}, true});
   assert(registry.UpsertIncomingJoin(incoming));
   assert(registry.List().size() == 1);
   assert(registry.List()[0].incomingJoined);
@@ -794,7 +794,7 @@ static void TestStationRegistry() {
   update.declaredFileSize = 42;
   update.declaredFileSizeSpecified = true;
   assert(registry.ApplyCommit(update));
-  assert(registry.List()[0].commits.size() == 1 && registry.List()[0].commits[0].payload.empty());
+  assert(registry.List()[0].commits.size() == 1 && registry.List()[0].commits[0].payload.Bytes().empty());
   assert(registry.ApplyCommit(update));
   assert(registry.List()[0].commits.size() == 1);
 
@@ -911,19 +911,20 @@ static void TestNetworkInterfaces() {
 static void TestTcpTransactions() {
   const std::string localUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   const std::string remoteUuid = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff";
-  MvrXchangeCommit available{"11111111-2222-3333-4444-555555555555", localUuid, "scene.mvr", {}, {}, {'m', 'v', 'r'}, 0, false, 0, 0, {}, true};
+  MvrXchangeCommit available{"11111111-2222-3333-4444-555555555555", localUuid, "scene.mvr", {}, {}, mvr::xchange::Payload({'m', 'v', 'r'}), 0, false, 0, 0, {}, true};
   MvrXchangeSettings settings;
   settings.stationName = "Server";
   settings.stationUuid = localUuid;
   settings.port = 0;
-  int joins = 0;
-  int commits = 0;
+  std::atomic<int> joins{0};
+  std::atomic<int> commits{0};
   std::string leftStation;
+  std::mutex leftStationMutex;
   MvrXchangeTcpServer server;
   assert(server.Start(settings,
                       [&](const std::string &fileUuid) { return fileUuid.empty() || fileUuid == available.fileUuid ? std::optional<MvrXchangeCommit>(available) : std::nullopt; },
                       [&] { return std::vector<MvrXchangeCommit>{available}; }, {},
-                      [&](const MvrXchangeRemoteStation &) { ++joins; }, [&](const std::string &uuid) { leftStation = uuid; return std::string{}; },
+                      [&](const MvrXchangeRemoteStation &) { ++joins; return std::string{}; }, [&](const std::string &uuid) { std::lock_guard lock(leftStationMutex); leftStation = uuid; return std::string{}; },
                       [&](const MvrXchangeCommit &) { ++commits; return std::string{}; }));
   MvrXchangeRemoteStation endpoint;
   endpoint.stationName = "Server";
@@ -949,14 +950,17 @@ static void TestTcpTransactions() {
   endpoint.commits[0].declaredFileSizeSpecified = true;
   std::vector<std::string> requestLogs;
   const auto requested = client.RequestCommit(endpoint, available.fileUuid, localUuid, [&](const std::string &message) { requestLogs.push_back(message); });
-  assert(requested && requested->payload == available.payload);
+  assert(requested && std::ranges::equal(requested->payload.Bytes(), available.payload.Bytes()));
   assert(std::find(requestLogs.begin(), requestLogs.end(),
                    "MVR-xchange requesting FileUUID=" + available.fileUuid + " from StationUUID=" + localUuid + ".") != requestLogs.end());
   assert(std::none_of(requestLogs.begin(), requestLogs.end(), [&](const std::string &message) {
     return message.find("from StationUUID=" + remoteUuid) != std::string::npos;
   }));
   assert(client.SendLeave(endpoint, remoteUuid, {}));
-  assert(leftStation == remoteUuid);
+  {
+    std::lock_guard lock(leftStationMutex);
+    assert(leftStation == remoteUuid);
+  }
   const auto stopStarted = std::chrono::steady_clock::now();
   server.Stop();
   assert(std::chrono::steady_clock::now() - stopStarted < std::chrono::seconds(2));
@@ -966,18 +970,18 @@ static void TestTcpTransactions() {
 static void TestPersistentTcpConnection() {
   const std::string localUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   const std::string peerUuid = "11111111-2222-3333-4444-555555555555";
-  MvrXchangeCommit available{"abcdefab-cdef-abcd-efab-cdefabcdefab", localUuid, "persistent.mvr", {}, {}, {'m', 'v', 'r'}, 0, false, 0, 0, {}, true};
+  MvrXchangeCommit available{"abcdefab-cdef-abcd-efab-cdefabcdefab", localUuid, "persistent.mvr", {}, {}, mvr::xchange::Payload({'m', 'v', 'r'}), 0, false, 0, 0, {}, true};
   MvrXchangeSettings settings;
   settings.stationName = "Persistent server";
   settings.stationUuid = localUuid;
-  int joins = 0;
-  int commits = 0;
-  int leaves = 0;
+  std::atomic<int> joins{0};
+  std::atomic<int> commits{0};
+  std::atomic<int> leaves{0};
   MvrXchangeTcpServer server;
   assert(server.Start(settings,
                       [&](const std::string &fileUuid) { return fileUuid == available.fileUuid ? std::optional<MvrXchangeCommit>(available) : std::nullopt; },
                       [&] { return std::vector<MvrXchangeCommit>{available}; }, {},
-                      [&](const MvrXchangeRemoteStation &) { ++joins; },
+                      [&](const MvrXchangeRemoteStation &) { ++joins; return std::string{}; },
                       [&](const std::string &uuid) { ++leaves; return uuid == peerUuid ? std::string{} : "Unexpected station."; },
                       [&](const MvrXchangeCommit &) { ++commits; return std::string{}; }));
 
@@ -1008,7 +1012,7 @@ static void TestPersistentTcpConnection() {
 
   SendPersistentJson(persistentPeer, mvr::xchange::BuildRequest(available.fileUuid, {localUuid}));
   packet = ReceivePersistentPacket(persistentPeer);
-  assert(packet.type == mvr::xchange::PacketType::MvrFile && packet.payload == available.payload);
+  assert(packet.type == mvr::xchange::PacketType::MvrFile && std::ranges::equal(packet.payload, available.payload.Bytes()));
   SendPersistentJson(persistentPeer, mvr::xchange::BuildLeave(peerUuid));
   packet = ReceivePersistentPacket(persistentPeer);
   auto leaveRet = mvr::xchange::ParseMessage(std::string(packet.payload.begin(), packet.payload.end()));
@@ -1142,6 +1146,199 @@ static void TestTcpTypedErrorResponses() {
   server.Stop();
 }
 
+static void SendBytes(std::intptr_t fd, std::span<const std::uint8_t> bytes) {
+  while (!bytes.empty()) {
+    const auto count = send(fd, reinterpret_cast<const char *>(bytes.data()),
+                            static_cast<int>(bytes.size()), 0);
+    assert(count > 0);
+    bytes = bytes.subspan(static_cast<std::size_t>(count));
+  }
+}
+
+struct TestTcpPair {
+  mvr::xchange::OwnedSocket listener{static_cast<std::intptr_t>(socket(AF_INET, SOCK_STREAM, 0))};
+  LoopbackConnection client;
+  mvr::xchange::Socket accepted = mvr::xchange::kInvalidSocket;
+
+  TestTcpPair() {
+    using namespace mvr::xchange;
+    assert(listener.Get() != kInvalidSocket && ConfigureSocket(listener.Get()));
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    assert(bind(listener.Get(), reinterpret_cast<sockaddr *>(&address), sizeof(address)) == 0);
+    assert(listen(listener.Get(), 1) == 0);
+#ifdef _WIN32
+    int length = sizeof(address);
+#else
+    socklen_t length = sizeof(address);
+#endif
+    assert(getsockname(listener.Get(), reinterpret_cast<sockaddr *>(&address), &length) == 0);
+    client = ConnectLoopback(ntohs(address.sin_port));
+    assert(WaitForListener(listener.Get(), Milliseconds{2000}));
+    accepted = static_cast<Socket>(accept(listener.Get(), nullptr, nullptr));
+    assert(accepted != kInvalidSocket && ConfigureSocket(accepted));
+  }
+
+  ~TestTcpPair() {
+    mvr::xchange::CloseSocket(accepted);
+    if (client.fd != mvr::xchange::kInvalidSocket) CloseLoopback(client);
+  }
+};
+
+static void TestHeaderAndConnectionDeadlines() {
+  using namespace mvr::xchange;
+  MvrXchangeTcpServer::Options options;
+  options.receive = {Milliseconds{600}, Milliseconds{100}, Milliseconds{200}, Milliseconds{200}};
+  options.incoming = ByteBudget(64);
+  MvrXchangeTcpServer server(options);
+  MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "interface that is unavailable";
+  assert(!server.Start(settings, {}, {}, {}));
+  settings.selectedInterfaceId = "127.0.0.1";
+  assert(server.Start(settings, {}, {}, {}));
+  assert(server.BoundAddress() == "127.0.0.1");
+
+  for (const auto &header : {EncodePacketHeader(PacketType::MvrFile, kMaxMvrPayloadBytes),
+                             EncodePacketHeader(PacketType::Json, kMaxJsonPayloadBytes + 1)}) {
+    auto client = ConnectLoopback(server.Port());
+    SendBytes(client.fd, header);
+    assert(WaitForPeerClose(client.fd, Milliseconds{300}) == PeerCloseResult::Closed);
+    assert(options.incoming.Used() == 0);
+    CloseLoopback(client);
+  }
+  auto idle = ConnectLoopback(server.Port());
+  auto incomplete = ConnectLoopback(server.Port());
+  const auto json = EncodePacketHeader(PacketType::Json, 32);
+  SendBytes(incomplete.fd, json);
+  assert(WaitForPeerClose(incomplete.fd, Milliseconds{1500}) == PeerCloseResult::Closed);
+  assert(WaitForPeerClose(idle.fd, Milliseconds{1500}) == PeerCloseResult::Closed);
+  assert(options.incoming.Used() == 0);
+  CloseLoopback(idle);
+  CloseLoopback(incomplete);
+  server.Stop();
+}
+
+static void TestMultipartReceiveBudget() {
+  using namespace mvr::xchange;
+  const ByteBudget budget(8);
+  std::string error;
+  TestTcpPair first;
+  auto part = EncodePacket(PacketType::MvrFile, {1, 2, 3});
+  part[15] = 2;
+  SendBytes(first.client.fd, std::span(part).first(7));
+  SendBytes(first.client.fd, std::span(part).subspan(7));
+  part[11] = 1;
+  SendBytes(first.client.fd, part);
+  auto message = ReceiveFramedMessage(first.accepted, true, budget, {}, error);
+  const std::array<std::uint8_t, 6> expected{1, 2, 3, 1, 2, 3};
+  // Multipart reallocation accounts for old and new storage during copying.
+  assert(!message && error.find("budget") != std::string::npos && budget.Used() == 0);
+
+  const ByteBudget sufficient(9);
+  TestTcpPair second;
+  part[11] = 0;
+  SendBytes(second.client.fd, part);
+  part[11] = 1;
+  SendBytes(second.client.fd, part);
+  message = ReceiveFramedMessage(second.accepted, true, sufficient, {}, error);
+  assert(message && std::ranges::equal(message->payload.Bytes(), expected));
+  auto retained = message->payload;
+  message.reset();
+  assert(sufficient.Used() == 6);
+
+  TestTcpPair third;
+  SendBytes(third.client.fd, EncodePacket(PacketType::MvrFile, {1, 2, 3, 4}));
+  assert(!ReceiveFramedMessage(third.accepted, true, sufficient, {}, error));
+  assert(sufficient.Used() == 6);
+  retained = {};
+  assert(sufficient.Used() == 0);
+
+  TestTcpPair interrupted;
+  SendBytes(interrupted.client.fd, EncodePacketHeader(PacketType::MvrFile, 4));
+  CloseLoopback(interrupted.client);
+  assert(!ReceiveFramedMessage(interrupted.accepted, true, sufficient, {}, error));
+  assert(sufficient.Used() == 0);
+}
+
+static void TestWriteInterruptedByPeer() {
+  using namespace mvr::xchange;
+  for (const auto type : {PacketType::Json, PacketType::MvrFile}) {
+    TestTcpPair pair;
+    const int smallBuffer = 4096;
+    assert(setsockopt(pair.accepted, SOL_SOCKET, SO_SNDBUF,
+                      reinterpret_cast<const char *>(&smallBuffer), sizeof(smallBuffer)) == 0);
+    assert(setsockopt(pair.client.fd, SOL_SOCKET, SO_RCVBUF,
+                      reinterpret_cast<const char *>(&smallBuffer), sizeof(smallBuffer)) == 0);
+    const std::vector<std::uint8_t> bytes(512 * 1024, 'x');
+    TransferTiming timing;
+    timing.progress = Milliseconds{1500};
+    std::string error;
+    bool sent = false;
+    std::thread sender([&] { sent = SendFramedMessage(pair.accepted, type, bytes, timing, error); });
+    std::array<char, 64> delivered{};
+    RequireSocketReadable(pair.client.fd, "Partial MVR-xchange delivery");
+    assert(recv(pair.client.fd, delivered.data(), static_cast<int>(delivered.size()), 0) > 0);
+    const linger reset{1, 0};
+    assert(setsockopt(pair.client.fd, SOL_SOCKET, SO_LINGER,
+                      reinterpret_cast<const char *>(&reset), sizeof(reset)) == 0);
+    CloseLoopback(pair.client);
+    sender.join();
+    assert(!sent && error.find("while sending") != std::string::npos);
+    assert(!SendFramedMessage(pair.accepted, type, bytes, timing, error));
+  }
+}
+
+static void TestControlJsonComplexity() {
+  using mvr::xchange::ParseMessage;
+  const std::string request = R"({"Type":"MVR_REQUEST","Optional":)";
+  assert(!ParseMessage(request + std::string(40, '[') + "0" + std::string(40, ']') + "}"));
+  std::string manyValues;
+  for (int i = 0; i < 65536; ++i) manyValues += "0,";
+  assert(!ParseMessage(request + "[" + manyValues + "0]}"));
+  assert(ParseMessage(request + "[1,2,3]}"));
+}
+
+static void TestFileSendBudgetAndFailure() {
+  using namespace mvr::xchange;
+  MvrXchangeTcpServer::Options options;
+  options.outgoing = ByteBudget(4);
+  MvrXchangeCommit commit;
+  commit.payload = Payload({1, 2, 3});
+  MvrXchangeSettings settings;
+  MvrXchangeTcpServer server(options);
+  assert(server.Start(settings, [&](const std::string &) { return std::optional(commit); }, {}, {}));
+  auto reserved = options.outgoing.TryReserve(3);
+  assert(reserved);
+  const auto json = BuildRequest("", {});
+  const auto response = ParseMessage(ExchangeRawJson(server.Port(), json));
+  assert(response && response->type == "MVR_REQUEST_RET" && !response->ok);
+  assert(response->text.find("busy") != std::string::npos);
+  reserved = {};
+  auto client = ConnectLoopback(server.Port());
+  SendPersistentJson(client, json);
+  const auto reply = ReceivePersistentPacket(client);
+  assert(reply.type == PacketType::MvrFile && std::ranges::equal(reply.payload, commit.payload.Bytes()));
+  server.Stop();
+  assert(options.outgoing.Used() == 0);
+  CloseLoopback(client);
+
+  const std::string uuid = "11111111-2222-3333-4444-555555555555";
+  settings.stationUuid = uuid;
+  settings.stationName = "Budget server";
+  MvrXchangeRemoteStation endpoint;
+  endpoint.ipAddress = "127.0.0.1";
+  assert(server.Start(settings, [&](const std::string &) { return std::optional(commit); }, {}, {}));
+  endpoint.port = server.Port();
+  endpoint.commits.push_back(commit);
+  endpoint.commits.back().fileUuid = uuid;
+  endpoint.commits.back().declaredFileSize = 4;
+  endpoint.commits.back().declaredFileSizeSpecified = true;
+  MvrXchangeTcpClient outgoing;
+  assert(!outgoing.RequestCommit(endpoint, uuid, uuid, {}));
+  server.Stop();
+}
+
 // Runs one internal protocol test with flushed begin and end diagnostics.
 template <typename TestFunction>
 static void RunNamedTest(const char *name, TestFunction testFunction) {
@@ -1175,5 +1372,10 @@ int main() {
   RunNamedTest("TestTcpServerIdleStop", TestTcpServerIdleStop);
   RunNamedTest("TestPersistentConnectionLimit", TestPersistentConnectionLimit);
   RunNamedTest("TestTcpTypedErrorResponses", TestTcpTypedErrorResponses);
+  RunNamedTest("TestHeaderAndConnectionDeadlines", TestHeaderAndConnectionDeadlines);
+  RunNamedTest("TestMultipartReceiveBudget", TestMultipartReceiveBudget);
+  RunNamedTest("TestWriteInterruptedByPeer", TestWriteInterruptedByPeer);
+  RunNamedTest("TestControlJsonComplexity", TestControlJsonComplexity);
+  RunNamedTest("TestFileSendBudgetAndFailure", TestFileSendBudgetAndFailure);
   return 0;
 }

@@ -3,6 +3,32 @@
 #include <algorithm>
 #include "mvr_xchange_dns_names.h"
 
+namespace {
+constexpr std::size_t kMaxStations = 64;
+constexpr std::size_t kMaxInventoryBytes = 512 * 1024;
+constexpr std::size_t kMaxInventoryEntries = 512;
+
+std::size_t MetadataBytes(const MvrXchangeCommit &commit) {
+  std::size_t bytes = sizeof(commit) + commit.fileUuid.size() + commit.stationUuid.size() +
+                      commit.fileName.size() + commit.comment.size() + commit.timestampUtc.size();
+  for (const auto &uuid : commit.forStationsUuid) bytes += sizeof(uuid) + uuid.size();
+  return bytes;
+}
+
+void TrimInventory(std::vector<MvrXchangeCommit> &commits) {
+  std::size_t bytes = 0;
+  auto it = commits.rbegin();
+  for (; it != commits.rend(); ++it) {
+    const auto entry = MetadataBytes(*it);
+    if (entry > kMaxInventoryBytes - bytes ||
+        static_cast<std::size_t>(it - commits.rbegin()) == kMaxInventoryEntries)
+      break;
+    bytes += entry;
+  }
+  commits.erase(commits.begin(), it.base());
+}
+} // namespace
+
 // Stores the local station identity so registry updates can ignore self records.
 void MvrXchangeStationRegistry::SetLocalIdentity(const std::string &stationUuid, const std::string &serviceInstanceName,
                                                  const std::string &localIpAddress, int localPort) {
@@ -19,7 +45,11 @@ bool MvrXchangeStationRegistry::UpsertDiscovered(MvrXchangeRemoteStation station
   station.stationUuid = CanonicalizeUuid(station.stationUuid);
   if (IsOwnStation(station)) return false;
   auto it = FindStation(station);
-  if (it == stations_.end()) { stations_.push_back(std::move(station)); return true; }
+  if (it == stations_.end()) {
+    if (!MakeRoomForStation()) return false;
+    stations_.push_back(std::move(station));
+    return true;
+  }
   it->discovered = true;
   if (!station.stationUuid.empty()) it->stationUuid = station.stationUuid;
   if (!station.stationName.empty()) it->stationName = station.stationName;
@@ -41,7 +71,9 @@ void MvrXchangeStationRegistry::ReconcileDiscovered(const std::vector<MvrXchange
     if (known.discovered) previouslyDiscovered.push_back(!known.stationUuid.empty() ? known.stationUuid : known.normalizedDnsIdentity);
     known.discovered = false;
   }
-  for (const auto &station : stations) UpsertDiscovered(station);
+  for (const auto &station : stations) {
+    if (FindStation(station) != stations_.end()) UpsertDiscovered(station);
+  }
   for (auto &known : stations_) {
     const std::string identity = !known.stationUuid.empty() ? known.stationUuid : known.normalizedDnsIdentity;
     if (!known.discovered && std::find(previouslyDiscovered.begin(), previouslyDiscovered.end(), identity) != previouslyDiscovered.end()) {
@@ -49,16 +81,24 @@ void MvrXchangeStationRegistry::ReconcileDiscovered(const std::vector<MvrXchange
       known.outgoingJoined = false;
     }
   }
+  for (const auto &station : stations) {
+    if (FindStation(station) == stations_.end()) UpsertDiscovered(station);
+  }
 }
 
 // Inserts or updates a station that sent an incoming MVR_JOIN.
 bool MvrXchangeStationRegistry::UpsertIncomingJoin(MvrXchangeRemoteStation station) {
+  TrimInventory(station.commits);
   station.incomingJoined = true;
   station.left = false;
   station.stationUuid = CanonicalizeUuid(station.stationUuid);
   if (IsOwnStation(station)) return false;
   auto it = FindStation(station);
-  if (it == stations_.end()) { stations_.push_back(std::move(station)); return true; }
+  if (it == stations_.end()) {
+    if (!MakeRoomForStation()) return false;
+    stations_.push_back(std::move(station));
+    return true;
+  }
   it->incomingJoined = true;
   if (!station.stationUuid.empty()) it->stationUuid = station.stationUuid;
   if (!station.stationName.empty()) it->stationName = station.stationName;
@@ -66,7 +106,7 @@ bool MvrXchangeStationRegistry::UpsertIncomingJoin(MvrXchangeRemoteStation stati
   it->verMajor = station.verMajor;
   it->verMinor = station.verMinor;
   it->left = false;
-  if (station.inventorySpecified) it->commits = station.commits;
+  if (station.inventorySpecified) it->commits = std::move(station.commits);
   if (!station.ipAddress.empty()) it->ipAddress = station.ipAddress;
   if (station.port > 0) it->port = station.port;
   if (!it->stationUuid.empty()) MergeProvisionalDuplicates(it->stationUuid);
@@ -98,7 +138,14 @@ bool MvrXchangeStationRegistry::UpsertOutgoingJoin(MvrXchangeRemoteStation stati
   station.stationUuid = CanonicalizeUuid(station.stationUuid);
   if (IsOwnStation(station)) return false;
   auto it = FindStation(station);
-  if (it == stations_.end()) { station.outgoingJoined = true; station.left = false; stations_.push_back(std::move(station)); return true; }
+  TrimInventory(station.commits);
+  if (it == stations_.end()) {
+    if (!MakeRoomForStation()) return false;
+    station.outgoingJoined = true;
+    station.left = false;
+    stations_.push_back(std::move(station));
+    return true;
+  }
   if (it->left) return false;
   it->outgoingJoined = true;
   it->left = false;
@@ -107,7 +154,7 @@ bool MvrXchangeStationRegistry::UpsertOutgoingJoin(MvrXchangeRemoteStation stati
   if (!station.provider.empty()) it->provider = station.provider;
   it->verMajor = station.verMajor;
   it->verMinor = station.verMinor;
-  if (station.inventorySpecified) it->commits = station.commits;
+  if (station.inventorySpecified) it->commits = std::move(station.commits);
   if (!station.ipAddress.empty()) it->ipAddress = station.ipAddress;
   if (station.port > 0) it->port = station.port;
   return true;
@@ -133,7 +180,8 @@ bool MvrXchangeStationRegistry::ShouldInitiateOutgoingJoin(const MvrXchangeRemot
   key.stationUuid = CanonicalizeUuid(key.stationUuid);
   if (IsOwnStation(key)) return false;
   auto it = FindStation(key);
-  return it == stations_.end() || (!it->left && !it->incomingJoined && !it->outgoingJoined);
+  if (it == stations_.end()) return stations_.size() < kMaxStations;
+  return (!it->left && !it->incomingJoined && !it->outgoingJoined);
 }
 
 // Marks a station as explicitly departed until a later JOIN succeeds.
@@ -152,12 +200,16 @@ bool MvrXchangeStationRegistry::ApplyCommit(const MvrXchangeCommit &commit) {
   auto station = std::find_if(stations_.begin(), stations_.end(), [&](const auto &known) {
     return known.stationUuid == CanonicalizeUuid(commit.stationUuid) && !known.left && (known.incomingJoined || known.outgoingJoined);
   });
-  if (station == stations_.end()) return false;
+  if (station == stations_.end() || MetadataBytes(commit) > kMaxInventoryBytes) return false;
   auto existing = std::find_if(station->commits.begin(), station->commits.end(), [&](const auto &known) {
     return known.fileUuid == CanonicalizeUuid(commit.fileUuid) && known.stationUuid == CanonicalizeUuid(commit.stationUuid);
   });
   if (existing == station->commits.end()) station->commits.push_back(commit);
-  else *existing = commit;
+  else {
+    *existing = commit;
+    std::rotate(existing, std::next(existing), station->commits.end());
+  }
+  TrimInventory(station->commits);
   station->inventorySpecified = true;
   return true;
 }
@@ -199,4 +251,14 @@ std::vector<MvrXchangeRemoteStation>::iterator MvrXchangeStationRegistry::FindSt
     return identitiesCompatible && ((!station.serviceInstanceName.empty() && mvr::xchange::DnsNamesEqual(existing.serviceInstanceName, station.serviceInstanceName)) ||
            (!station.ipAddress.empty() && station.port > 0 && existing.ipAddress == station.ipAddress && existing.port == station.port));
   });
+}
+
+bool MvrXchangeStationRegistry::MakeRoomForStation() {
+  if (stations_.size() < kMaxStations) return true;
+  const auto inactive = std::find_if(stations_.begin(), stations_.end(), [](const auto &station) {
+    return !station.discovered && !station.incomingJoined && !station.outgoingJoined;
+  });
+  if (inactive == stations_.end()) return false;
+  stations_.erase(inactive);
+  return true;
 }

@@ -1,7 +1,9 @@
 #include "mvr_xchange_mdns_discovery.h"
+#include "mvr_xchange_transport.h"
 #include "mvr_xchange_dns_names.h"
 #include "mvr_xchange_network_interfaces.h"
 #include "../../core/uuidutils.h"
+#include <system_error>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -146,7 +148,12 @@ bool MvrXchangeMdnsDiscovery::Start(const MvrXchangeSettings &settings, const st
   }
   running_ = true;
   queryRequested_ = true;
-  worker_ = std::thread(&MvrXchangeMdnsDiscovery::Run, this);
+  try {
+    worker_ = std::thread(&MvrXchangeMdnsDiscovery::Run, this);
+  } catch (const std::system_error &) {
+    Stop();
+    return false;
+  }
   return true;
 #endif
 }
@@ -191,8 +198,8 @@ bool MvrXchangeMdnsDiscovery::OpenSocket() {
   SOCKET fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (fd == INVALID_SOCKET) return false;
 #else
-  int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-  if (fd < 0) return false;
+  const auto fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (static_cast<std::intptr_t>(fd) == mvr::xchange::kInvalidSocket) return false;
 #endif
   int enabled = 1;
   if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&enabled), sizeof(enabled)) != 0) { CloseSocket(fd); return false; }
@@ -207,7 +214,10 @@ bool MvrXchangeMdnsDiscovery::OpenSocket() {
   const auto selected = SelectMvrXchangeNetworkInterface(settings_.selectedInterfaceId);
   ip_mreq membership{};
   inet_pton(AF_INET, "224.0.0.251", &membership.imr_multiaddr);
-  inet_pton(AF_INET, selected.ipv4Address.c_str(), &membership.imr_interface);
+  if (inet_pton(AF_INET, selected.ipv4Address.c_str(), &membership.imr_interface) != 1) {
+    CloseSocket(fd);
+    return false;
+  }
   if (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, reinterpret_cast<const char *>(&membership), sizeof(membership)) != 0) { CloseSocket(fd); return false; }
   setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, reinterpret_cast<const char *>(&membership.imr_interface), sizeof(membership.imr_interface));
   socket_ = static_cast<std::intptr_t>(fd);
@@ -225,19 +235,8 @@ void MvrXchangeMdnsDiscovery::Run() {
       nextQuery = now + std::chrono::seconds(initial ? kInitialQueryIntervalSeconds : kSteadyQueryIntervalSeconds);
       initial = false;
     }
-    fd_set readSet;
-    FD_ZERO(&readSet);
-    const auto fd = socket_;
-    if (fd < 0) break;
-#ifdef _WIN32
-    const SOCKET nativeFd = static_cast<SOCKET>(fd);
-#else
-    const int nativeFd = static_cast<int>(fd);
-#endif
-    FD_SET(nativeFd, &readSet);
-    timeval timeout{};
-    timeout.tv_usec = 200000;
-    if (select(static_cast<int>(nativeFd) + 1, &readSet, nullptr, nullptr, &timeout) > 0 && FD_ISSET(nativeFd, &readSet)) ReceiveDatagram();
+    if (mvr::xchange::WaitForListener(socket_, mvr::xchange::Milliseconds{200}) && running_)
+      ReceiveDatagram();
     std::lock_guard lock(mutex_);
     cache_.Expire(MonotonicMilliseconds());
   }

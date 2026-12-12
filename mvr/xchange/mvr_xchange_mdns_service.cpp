@@ -1,8 +1,10 @@
 #include "mvr_xchange_mdns_service.h"
+#include "mvr_xchange_transport.h"
 #include "mvr_xchange_dns_names.h"
 #include "mvr_xchange_network_interfaces.h"
 #include "../../core/uuidutils.h"
 #include "../../core/logger.h"
+#include <system_error>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -179,6 +181,11 @@ bool MvrXchangeMdnsService::Start(const MvrXchangeSettings &settings, int port) 
   hostName_ = mvr::xchange::BuildMvrXchangeHostName(LocalHostName(), stationUuid_);
   qualifiedHostName_ = hostName_ + ".local.";
   const auto selectedInterface = SelectMvrXchangeNetworkInterface(settings.selectedInterfaceId);
+  if (selectedInterface.ipv4Address.empty()) {
+    lastError_ = "MVR-xchange mDNS could not use the selected interface.";
+    Stop();
+    return false;
+  }
   advertisedIpAddress_ = selectedInterface.ipv4Address;
   selectedInterfaceDescription_ = FormatMvrXchangeNetworkInterface(selectedInterface);
   groupServiceName_ = mvr::xchange::BuildMvrXchangeGroupServiceName(settings.groupName);
@@ -198,7 +205,13 @@ bool MvrXchangeMdnsService::Start(const MvrXchangeSettings &settings, int port) 
   stopRequested_ = false;
   running_ = true;
   Announce(false);
-  worker_ = std::thread(&MvrXchangeMdnsService::Run, this);
+  try {
+    worker_ = std::thread(&MvrXchangeMdnsService::Run, this);
+  } catch (const std::system_error &) {
+    lastError_ = "MVR-xchange could not start the mDNS advertisement worker.";
+    Stop();
+    return false;
+  }
   Logger::Instance().Log(Logger::Level::Info, "MVR-xchange mDNS advertised via mdns: service=" + ServiceType() +
                          " group=" + GroupServiceName() +
                          " instance=" + ServiceInstanceName() +
@@ -292,13 +305,7 @@ void MvrXchangeMdnsService::Run() {
   while (!stopRequested_) {
     const int sock = socket_;
     if (sock < 0) break;
-    fd_set readfs;
-    FD_ZERO(&readfs);
-    FD_SET(sock, &readfs);
-    timeval timeout{};
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 200000;
-    if (select(sock + 1, &readfs, nullptr, nullptr, &timeout) > 0 && FD_ISSET(sock, &readfs))
+    if (mvr::xchange::WaitForListener(sock, mvr::xchange::Milliseconds{200}) && !stopRequested_)
       mdns_socket_listen(sock, buffer.data(), buffer.size(), MdnsCallback, this);
   }
 #endif

@@ -4,7 +4,8 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <atomic>
+#include <deque>
+#include <mutex>
 #include <wx/button.h>
 #include <wx/choice.h>
 #include <wx/dataview.h>
@@ -12,6 +13,7 @@
 #include <wx/event.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
+#include <wx/timer.h>
 
 class MvrXchangeDialog : public wxDialog {
 public:
@@ -33,6 +35,7 @@ private:
   void RefreshStations(const std::vector<MvrXchangeRemoteStation> &stations);
   void RefreshAvailableFiles(const std::vector<MvrXchangeRemoteStation> &stations);
   void ApplyConsoleLogStyle();
+  void FlushLogs(wxTimerEvent &event);
   void AppendLog(const wxString &message);
   void OnStart(wxCommandEvent &event);
   void OnStop(wxCommandEvent &event);
@@ -46,8 +49,10 @@ private:
 
   MvrXchangeSettings settings_;
   std::unique_ptr<MvrXchangeService> service_;
-  std::shared_ptr<bool> lifetimeToken_ = std::make_shared<bool>(true);
-  std::atomic<bool> shuttingDown_{false};
+  wxTimer logTimer_{this};
+  std::mutex pendingLogsMutex_;
+  std::deque<std::string> pendingLogs_;
+  bool shuttingDown_ = false;
   wxStaticText *statusText_ = nullptr;
   wxStaticText *remoteStationsText_ = nullptr;
   wxDataViewListCtrl *stationsList_ = nullptr;

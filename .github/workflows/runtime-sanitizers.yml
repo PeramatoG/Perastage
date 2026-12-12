@@ -63,11 +63,11 @@ jobs:
         run: |
           cmake --build build/runtime-sanitizers --parallel 2 --target \
             background_tasks_test inspector_async_worker_test pdf_writer_test \
-            layout_legend_pdf_test layout_page_mapping_pdf_test
+            layout_legend_pdf_test layout_page_mapping_pdf_test mvr_xchange_protocol_test
       - name: Run targeted regression tests
         run: |
           ctest --test-dir build/runtime-sanitizers --output-on-failure --no-tests=error \
-            -R '^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf)$'
+            -R '^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf|MvrXchangeProtocol)$'
       - name: Upload diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v7

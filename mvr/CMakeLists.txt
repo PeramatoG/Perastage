@@ -157,6 +157,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mvrexporter_application.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_commit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_dns_names.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_import.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_mdns_discovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_mdns_cache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_mdns_service.cpp
@@ -164,6 +165,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_remote_station.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_station_registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_tcp_client.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_transport.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_message.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_packet.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/xchange/mvr_xchange_publication_policy.cpp
