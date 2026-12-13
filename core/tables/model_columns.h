@@ -29,6 +29,7 @@ enum class Column : int {
   Class,
   Group,
   FocusPoint,
+  Function,
   Count
 };
 } // namespace FixtureTableColumns

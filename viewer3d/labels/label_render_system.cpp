@@ -509,19 +509,18 @@ void LabelRenderSystem::DrawFixtureLabels(
     if (!ProjectLabelAnchor(projection, anchor[0], anchor[1], anchor[2], x, y))
       continue;
 
+    const auto &overrides = GetCachedFixtureLabelOverrides(GetFixtureLayoutCacheState(this), cfg);
+    viewer2d::ResolvedFields styles;
+    for (int i = 0; i < fixture_labels::count; ++i)
+      styles[i] = viewer2d::ResolveFieldStyle(cfg, overrides, uuid, 0, i);
+    styles[0].visible = showName;
+    styles[1].visible = showId;
+    styles[2].visible = showDmx;
     wxString label;
-    if (showName)
-      label = f.instanceName.empty() ? wxString::FromUTF8(uuid)
-                                     : wxString::FromUTF8(f.instanceName);
-    if (showId) {
-      if (!label.empty())
-        label += "\n";
-      label += "ID: " + wxString::Format("%d", f.fixtureId);
-    }
-    if (showDmx && !f.address.empty()) {
-      if (!label.empty())
-        label += "\n";
-      label += wxString::FromUTF8(f.address);
+    for (const auto &value : viewer2d::ResolveLabelValues(cfg, f, styles)) {
+      if (value.empty()) continue;
+      if (!label.empty()) label += "\n";
+      label += wxString::FromUTF8(value);
     }
     if (label.empty())
       continue;

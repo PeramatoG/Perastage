@@ -23,7 +23,7 @@ void FixtureLabelEditor::OnPreviewDrag(label_preview::DragPhase phase,
   const auto ids = scope_->GetSelection() == 0
       ? std::vector<std::string>{viewer2d::kLabelDefaultsKey} : selection_;
   for (const auto &id : ids)
-    draft_[id].fieldStyles[view_->GetSelection()][fields_->GetSelection()] = style;
+    draft_[id].fieldStyles[view_->GetSelection()][SelectedField()] = style;
   changed_ = true;
   LoadField();
 }

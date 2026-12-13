@@ -117,7 +117,7 @@ void FixtureLabelPreview::Paint(wxPaintEvent &) {
   if (!lockedScale_) lockedScale_ = scale;
   previewTransform_={size.x/2.0,size.y/2.0,scale};
   DrawSymbol(scale);
-  if((hover_ || drag_.Active()) && composition_.fields[activeField_]){
+  if((hover_ || drag_.Active()) && size_t(activeField_) < composition_.fields.size() && composition_.fields[activeField_]){
     const auto &b=composition_.fields[activeField_]->bounds;
     const auto p=previewTransform_.ToScreen(b.minX,b.maxY);
     nvgBeginPath(vg_);nvgRect(vg_,p.x-2,p.y-2,(b.maxX-b.minX)*scale+4,(b.maxY-b.minY)*scale+4);

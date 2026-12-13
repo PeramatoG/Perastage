@@ -1,7 +1,7 @@
 #include "fixture_label_preview.h"
 
 void FixtureLabelPreview::SetActiveField(int field) {
-  field = std::clamp(field, 0, 2);
+  field = std::clamp(field, 0, fixture_labels::count - 1);
   if (field == activeField_) return;
   CancelDrag();
   activeField_ = field;
@@ -13,7 +13,7 @@ void FixtureLabelPreview::SetDarkBackground(bool dark) {
   Refresh(false);
 }
 bool FixtureLabelPreview::HitSelected(const wxPoint &pointer) const {
-  return composition_.fields[activeField_] &&
+  return size_t(activeField_) < composition_.fields.size() && composition_.fields[activeField_] &&
       previewTransform_.Hit(composition_.fields[activeField_]->bounds,
                             {static_cast<double>(pointer.x), static_cast<double>(pointer.y)});
 }

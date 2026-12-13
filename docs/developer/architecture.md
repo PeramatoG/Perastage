@@ -925,3 +925,21 @@ have typed ordered source and projection records. File sources participate in
 resource packaging and merge remapping. External input names remain metadata.
 The MVR source-structure service remains authoritative for retained video
 subtrees and authored geometry provenance. See the [PR8 audit](../audits/additional-mvr-entities.md).
+
+### Dynamic fixture labels
+
+Core owns the fixture field registry, semantic values and authoritative identities.
+The editor maps checklist rows to fields. Orientation rows store sparse overrides.
+Versions 1–4 map Name, ID and Address explicitly. Version 5 stores one object
+per orientation keyed by stable identifiers. Unknown object records pass through
+unchanged. Legacy-only documents retain positional output. Project metadata and
+Layout profiles share this codec, including history, clipboard and template paths.
+No label appearance is written into GDTF.
+
+Composition compares enabled strings, effective styles, font catalog and bounds.
+Profile metadata uses the shared GDTF profile reader on demand, checking file
+stamp and size on scene revision changes and clearing on project replacement.
+Perspective highlight uses top-view extensions and the original three visibility
+switches with screen-facing text. Orthographic captures shape text before export.
+Layout content filters run before composition. A hidden focus target still supplies
+its name. Weight has no explicit zero marker and is omitted at zero.

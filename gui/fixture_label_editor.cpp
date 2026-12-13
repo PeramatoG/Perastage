@@ -15,6 +15,7 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
     : wxDialog(parent, wxID_ANY, _("Fixture Label Editor"), wxDefaultPosition,
                wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER), cfg_(cfg),
       draft_(session ? session->draft : viewer2d::LoadFixtureLabelOverrides(cfg)), selection_(session && session->fixtureSelection ? *session->fixtureSelection : cfg.GetSelectedFixtures()) {
+  sceneEpoch_ = cfg.GetSceneEpoch();
   if (session) session_ = *session;
   if (!selection_.empty() && cfg.GetScene().fixtures.contains(selection_.front()))
     fixture_ = cfg.GetScene().fixtures.at(selection_.front());
@@ -38,8 +39,18 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   header->Add(scope_, 1, wxRIGHT, 8); header->Add(view_, 0);
   outer->Add(header, 0, wxEXPAND | wxALL, 10);
   auto *body = new wxBoxSizer(wxHORIZONTAL);
-  fields_ = new wxListBox(this, wxID_ANY, wxDefaultPosition, wxSize(130, -1),
-                        wxArrayString{_("Fixture Name"), _("Fixture ID"), _("DMX Address")});
+  fields_ = new wxCheckListBox(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(228, 300)));
+  fields_->SetName("fixtureLabelFields");
+  using fixture_labels::Section;
+  const wxString sections[] = {_("Identity"), _("DMX"), _("Organization"), _("Technical")};
+  for (auto section : {Section::Identity, Section::Dmx, Section::Organization, Section::Technical}) {
+    for (const auto &definition : fixture_labels::registry) {
+      if (definition.section != section) continue;
+      fieldIds_.push_back(fixture_labels::Index(definition.field));
+      fields_->Append(wxString::Format(_("%s / %s"), sections[static_cast<int>(section)],
+                       wxGetTranslation(wxString::FromUTF8(definition.label))));
+    }
+  }
   fields_->SetSelection(0); body->Add(fields_, 0, wxEXPAND | wxRIGHT, 10);
   auto *properties = new wxFlexGridSizer(2, 6, 8); properties->AddGrowableCol(1);
   const auto row = [&](const wxString &label, wxWindow *control) {
@@ -108,6 +119,15 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   outer->Add(buttons, 0, wxEXPAND | wxALL, 10); SetSizerAndFit(outer);
   SetMinSize(wxSize(850,600)); SetSize(wxSize(930,650)); CentreOnParent();
   for (auto *choice : {scope_, view_}) choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { preview_->CancelDrag(); preview_->ResetFit(); LoadField(); });
+  fields_->Bind(wxEVT_CHECKLISTBOX, [this](wxCommandEvent &event) {
+    if (loading_) return;
+    const bool checked = fields_->IsChecked(event.GetInt());
+    preview_->CancelDrag();
+    fields_->SetSelection(event.GetInt());
+    LoadField();
+    visible_->SetValue(checked);
+    StoreField(visible_);
+  });
   fields_->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { preview_->CancelDrag(); LoadField(); });
   background->Bind(wxEVT_CHOICE,[this,background](wxCommandEvent &){ preview_->SetDarkBackground(background->GetSelection()==1); });
   for (auto *choice : {anchor_,align_}) choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &event) { StoreField(event.GetEventObject()); event.Skip(); });
@@ -122,7 +142,7 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   outlineColor_->Bind(wxEVT_COLOURPICKER_CHANGED, [this](wxColourPickerEvent &event) { StoreField(event.GetEventObject()); });
   preview_->SetDragCallback([this](auto phase,const auto &style){ OnPreviewDrag(phase,style); });
   Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Apply(); }, wxID_APPLY);
-  Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Apply(); if (session_) session_->commit(draft_); if(IsModal())EndModal(wxID_OK);else Hide(); }, wxID_OK);
+  Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Apply(); if (session_ && Current()) session_->commit(draft_); if(IsModal())EndModal(wxID_OK);else Hide(); }, wxID_OK);
   Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { family_->CancelBrowsing(); preview_->CancelDrag(); if(IsModal())EndModal(wxID_CANCEL);else Hide(); }, wxID_CANCEL);
   Bind(wxEVT_CLOSE_WINDOW,[this](wxCloseEvent &e){family_->CancelBrowsing();preview_->CancelDrag();e.Skip();});
   reset->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Reset(); });
@@ -139,7 +159,12 @@ std::string FixtureLabelEditor::ScopeUuid() const {
 }
 void FixtureLabelEditor::LoadField() {
   loading_ = true;
-  const auto s = preview_->ResolveEditingStyle(EffectiveDraft(), ScopeUuid(), view_->GetSelection(), fields_->GetSelection());
+  const auto effective = EffectiveDraft();
+  const auto scope = ScopeUuid();
+  const int orientation = view_->GetSelection();
+  for (size_t i = 0; i < fieldIds_.size(); ++i)
+    fields_->Check(i, viewer2d::ResolveFieldStyle(cfg_, effective, scope, orientation, fieldIds_[i]).visible);
+  const auto s = preview_->ResolveEditingStyle(effective, scope, orientation, SelectedField());
   family_->SetFaceStyle(s.bold, s.italic);
   family_->SelectFamily(s.fontFamily);
   visible_->SetValue(s.visible); bold_->SetValue(s.bold); italic_->SetValue(s.italic); size_->SetValue(s.size);
@@ -158,8 +183,10 @@ void FixtureLabelEditor::StoreField(wxObject *source) {
       std::abs(x)>100 || std::abs(y)>100 || !outlineWidth_->GetTextValue().ToDouble(&width) ||
       !std::isfinite(width) || width<0 || width>1) return;
   const auto ids = scope_->GetSelection() == 0 ? std::vector<std::string>{viewer2d::kLabelDefaultsKey} : selection_;
+  const auto effective = EffectiveDraft();
+  if (source == visible_) fields_->Check(fields_->GetSelection(), visible_->GetValue());
   for (const auto &id : ids) {
-    auto s = preview_->ResolveEditingStyle(EffectiveDraft(), id, view_->GetSelection(), fields_->GetSelection());
+    auto s = preview_->ResolveEditingStyle(effective, id, view_->GetSelection(), SelectedField());
     if (source == visible_) s.visible = visible_->GetValue();
     if (source == bold_) s.bold = bold_->GetValue();
     if (source == italic_) s.italic = italic_->GetValue();
@@ -178,7 +205,7 @@ void FixtureLabelEditor::StoreField(wxObject *source) {
       const auto ink = outlineColor_->GetColour();
       s.outlineColor = {ink.Red()/255.f,ink.Green()/255.f,ink.Blue()/255.f};
     }
-    draft_[id].fieldStyles[view_->GetSelection()][fields_->GetSelection()] = s;
+    draft_[id].fieldStyles[view_->GetSelection()][SelectedField()] = s;
   }
   outlineColor_->Enable(outline_->GetValue()); outlineWidth_->Enable(outline_->GetValue());
   family_->SetFaceStyle(bold_->GetValue(), italic_->GetValue());
@@ -192,7 +219,7 @@ void FixtureLabelEditor::RefreshPreview(std::optional<std::string_view> family) 
     if (const auto it = effective.find(key); it != effective.end()) preview.emplace(*it);
   }
   if (family) {
-    const int view = view_->GetSelection(), field = fields_->GetSelection();
+    const int view = view_->GetSelection(), field = SelectedField();
     const auto scope = ScopeUuid();
     auto style = preview_->ResolveEditingStyle(effective, scope, view, field);
     if (style.fontFamily != *family) {
@@ -200,10 +227,18 @@ void FixtureLabelEditor::RefreshPreview(std::optional<std::string_view> family) 
       preview[scope].fieldStyles[view][field] = std::move(style);
     }
   }
-  preview_->SetActiveField(fields_->GetSelection());
+  preview_->SetActiveField(SelectedField());
   preview_->SetContent(fixture_, view_->GetSelection(), preview);
 }
+bool FixtureLabelEditor::Current() const {
+  if (sceneEpoch_ != cfg_.GetSceneEpoch()) return false;
+  if (!session_ && scope_->GetSelection() == 1 && selection_ != cfg_.GetSelectedFixtures()) return false;
+  return std::ranges::all_of(selection_, [this](const auto &id) {
+    return cfg_.GetScene().fixtures.contains(id);
+  });
+}
 void FixtureLabelEditor::Apply() {
+  if (!Current()) return;
   family_->CancelBrowsing();
   preview_->CancelDrag();
   if (!changed_) return;

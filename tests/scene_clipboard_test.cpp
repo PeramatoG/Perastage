@@ -13,6 +13,7 @@ int main() {
   fixture.fixtureIdText = "LX-42";
   fixture.address = "2.101";
   fixture.focus = "shared-focus";
+  fixture.function = "Fill";
   fixture.transform.o = {1000.0f, 2000.0f, 3000.0f};
   scene.fixtures.emplace(fixture.uuid, fixture);
   Support support;
@@ -41,7 +42,8 @@ int main() {
   selection.SetSelectedSupports({support.uuid});
   selection.SetSelectedTrusses({truss.uuid});
   selection.SetSelectedSceneObjects({object.uuid});
-  std::unordered_map<std::string, std::string> labels{{fixture.uuid, "{\"x\":4}"}};
+  const std::string style = R"({"presentation":{"version":5,"fields":[{"function":{"xMetres":4}},{},{}]}})";
+  std::unordered_map<std::string, std::string> labels{{fixture.uuid, style}};
   scene_clipboard::Service clipboard;
   assert(clipboard.Capture(scene, selection, 8, labels));
   const auto pasted = clipboard.Paste(scene, 8, &labels);
@@ -60,7 +62,7 @@ int main() {
   const auto &newTruss = scene.trusses.at(pasted.uuidRemap.at(truss.uuid));
   assert(newTruss.sourceSymdefUuid == "shared-symdef" && newTruss.lengthMm == 3000.0f);
   assert(scene.sceneObjects.at(pasted.uuidRemap.at(object.uuid)).fixtureIdText == "OBJ-7");
-  assert(labels.at(newFixture.uuid) == "{\"x\":4}" && !clipboard.CanPaste(9));
+  assert(newFixture.function == "Fill" && labels.at(newFixture.uuid) == style && !clipboard.CanPaste(9));
   const auto repeatedPaste = clipboard.Paste(scene, 8, &labels);
   assert(repeatedPaste.changed && repeatedPaste.nodes.size() == 4);
   for (const auto &[sourceUuid, repeatedUuid] : repeatedPaste.uuidRemap) {

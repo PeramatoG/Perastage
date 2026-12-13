@@ -118,7 +118,7 @@ void DrawComposedFixtureLabels(ISelectionContext &controller, int width, int hei
         controller.GetCaptureCanvas()->SetSourceKey("label:" + uuid);
 
       performance::Scope culling(performance::Work::View2DLabelCull, profile);
-      std::array<bool, 3> visibleFields{};
+      std::array<bool, fixture_labels::count> visibleFields{};
       bool anyVisible = false;
       for (std::size_t fieldIndex = 0; fieldIndex < layout.fields.size(); ++fieldIndex) {
         const auto &field = layout.fields[fieldIndex];

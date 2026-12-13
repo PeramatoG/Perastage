@@ -1297,6 +1297,7 @@ add_bash_policy_test(LayoutLabelPresentationBoundary
 add_executable(fixture_label_overrides_reconcile_test
                fixture_label_overrides_reconcile_test.cpp
                layout_fixture_label_presentation_test.cpp
+               ../core/units/units.cpp
                ../core/layouts/LayoutLabelCommands.cpp
                ../viewer2d/fixture_label_presentation.cpp
                ../viewer2d/interaction/viewer2d_navigation_policy.cpp
@@ -1321,7 +1322,7 @@ add_executable(fixture_label_overrides_reconcile_test
                mvr_io_stubs.cpp)
 target_include_directories(fixture_label_overrides_reconcile_test PRIVATE
                            . ../core ../third_party)
-target_link_libraries(fixture_label_overrides_reconcile_test PRIVATE
+target_link_libraries(fixture_label_overrides_reconcile_test PRIVATE perastage_gdtf_resolution_resources
                       ${wxWidgets_LIBRARIES} perastage_typography)
 add_test(NAME FixtureLabelOverridesReconcile
          COMMAND fixture_label_overrides_reconcile_test)

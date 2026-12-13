@@ -459,6 +459,7 @@ void FixtureTablePanel::ReloadData() {
     const auto focus = objects.find(fixture->focus);
     row.push_back(focus != objects.end() && focus->second.kind == SceneObjectKind::FocusPoint
         ? wxString::FromUTF8(focus->second.name) : wxString::FromUTF8(fixture->focus));
+    row.push_back(wxString::FromUTF8(fixture->function));
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     rowUuids.push_back(uuid);
@@ -1201,7 +1202,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   PropagateTypeValues(selections, col);
   const SceneDataUpdateType updateType = UpdateTypeForColumn(col);
   RestoreTableSelection(selectedUuids);
-  if (col == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name)) {
+  if (*namedColumn == EditColumn::Function || *namedColumn == EditColumn::Name) {
     std::vector<int> selectedRows;
     selectedRows.reserve(selections.size());
     for (const auto &it : selections) {
@@ -1210,8 +1211,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         selectedRows.push_back(r);
     }
     ConfigManagerSceneAdapter adapter;
-    FixtureTableEditService::ApplyNameChanges(adapter, table, rowUuids,
-                                              selectedRows, true);
+    FixtureTableEditService::ApplyTextChanges(adapter, table, rowUuids, selectedRows, *namedColumn);
   } else {
     UpdateSceneData(true, updateType, nullptr, col);
   }

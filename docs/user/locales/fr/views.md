@@ -97,3 +97,11 @@ L’**Outil de cotation** se trouve à côté des outils de mesure. Le bouton pr
 La table inclut les cotes masquées. Lorsque cet onglet est actif ou que les actions intertables sont activées, les cotes sont sélectionnables en 2D et en 3D. Glissez les poignées en 2D ou modifiez les coordonnées dans les propriétés de l’objet. La modification de la distance déplace le second point dans le plan de mesure.
 
 Les nouvelles cotes sont créées dans **Sans calque**. Affectez-les à un calque dans la table ou dans les propriétés. Les calques verrouillés empêchent les modifications. Gérez la visibilité séparément en 2D, en 3D et dans chaque fenêtre de mise en page. Les cotes visibles sont incluses dans les PDF vectoriels. Le PSTG enregistre les cotes et l’échange MVR les omet.
+
+## Étiquettes dynamiques des projecteurs
+
+Dans l’éditeur, choisissez le projet ou la sélection et la vue de dessus, de face ou de côté. Cochez un champ et sélectionnez sa ligne pour régler la police, le contour et la position. Faites-le glisser dans l’aperçu. Les nouveaux champs sont masqués par défaut et les valeurs manquantes sont omises.
+
+Les champs comprennent le nom, l’ID numérique, l’ID MVR original, le numéro d’unité, le type, le fabricant, la catégorie, l’adresse, le mode et l’empreinte du premier bloc DMX, le calque, la classe, le groupe direct, la position, le point de focus, la fonction, le filtre de couleur, le poids et la puissance. Modifiez la fonction dans Propriétés ou dans la colonne facultative des projecteurs. Le filtre indique la couleur MVR hexadécimale, indépendante de la couleur du plan, sans référence de gélatine.
+
+Dans une mise en page, le profil remplace les réglages du projet, puis viennent la vue et le projecteur de cette vue. Les nouveaux champs nécessitent la version 5 du format de présentation.

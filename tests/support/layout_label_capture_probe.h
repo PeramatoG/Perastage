@@ -55,13 +55,16 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
   auto &fixture = cfg.GetScene().fixtures.begin()->second;
   struct RestoreName {
     ConfigManager &config;
-    std::string uuid, original;
+    std::string uuid, original, purpose;
     ~RestoreName() {
       auto &fixtures = config.GetScene().fixtures;
-      if (auto found = fixtures.find(uuid); found != fixtures.end())
+      if (auto found = fixtures.find(uuid); found != fixtures.end()) {
         found->second.instanceName = original;
+        found->second.function = purpose;
+      }
     }
-  } restoreName{cfg, fixture.uuid, fixture.instanceName};
+  } restoreName{cfg, fixture.uuid, fixture.instanceName, fixture.function};
+  fixture.function = "KeyLight";
   const std::string bidiName = "Lamp24 مرحبا Rack12 שלום x́ ffi";
   fixture.instanceName = bidiName;
   MvrExporter exporter;
@@ -83,6 +86,9 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
   a.scaleMode=layouts::ViewportScaleMode::Fixed; a.physicalScale=layouts::PhysicalViewport{100,0,0};
   auto b=a; b.id=2; b.frame.x=240; b.physicalScale->denominator=25;
   for (int f=0; f<3; ++f) { auto s=field; s.size=.12f; s.x=-.6f; s.y-=.6f*f; s.visible=true; s.fontFamily="Source Sans 3"; b.labelPresentation.fields[0][f]=s; }
+  auto purpose = field;
+  purpose.y = -1;
+  b.labelPresentation.fields[0][fixture_labels::Index(fixture_labels::Field::Function)] = purpose;
   page.view2dViews={a,b};
   // Add profiles and assignments through one real document transaction.
   page.view2dViews[0].labelPresentation={}; page.view2dViews[1].labelPresentation={};
@@ -120,6 +126,7 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
   std::string visual;
   for (const auto &glyph : tb)
     if (!glyph.style.clusterContinuation) visual += glyph.text;
+  require(visual.find("KeyLight") != std::string::npos, "Local function label missing from captured glyphs");
   require(visual.find("Lamp24 ابحرمRack12 םולשx́ ffi") != std::string::npos,
           "Captured Layout lost the mixed-direction fixture name or its clusters");
   require(std::abs(ta.front().style.fontSize-.22)<1e-5 && std::abs(tb.front().style.fontSize-.12)<1e-5,"Captured viewport font sizes disagree");

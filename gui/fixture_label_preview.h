@@ -49,7 +49,7 @@ private:
   std::optional<typography::FontPair> fonts_;
   wxString error_;
   viewer2d::FixtureLabelComposition composition_;
-  std::array<viewer2d::LabelFieldStyle,3> displayedStyles_;
+  viewer2d::ResolvedFields displayedStyles_;
   label_preview::Transform previewTransform_{0,0,0};
   label_preview::Point symbolAnchor_;
   label_preview::Drag drag_;

@@ -18,6 +18,7 @@
 #include "layouts/LayoutContentJson.h"
 #include "FixtureLabelPresentationSerialization.h"
 #include "fixture_label_composition.h"
+#include "fixture_identifier_values.h"
 #include "projectutils.h"
 #include "LayoutManager.h"
 #include "layoutviewerpanel.h"
@@ -84,6 +85,16 @@ size_t HashFixtureValue(const Fixture &fixture) {
   HashCombine(hash, std::hash<std::string>{}(fixture.gdtfMode));
   HashCombine(hash, std::hash<std::string>{}(symbols::BuildProjectFixtureSymbolSource(fixture)));
   HashCombine(hash, std::hash<std::string>{}(fixture.visualColorHex));
+  for (const auto *value : {&fixture.address, &fixture.focus, &fixture.function,
+                            &fixture.category, &fixture.mvrFixtureColorHex})
+    HashCombine(hash, std::hash<std::string>{}(*value));
+  HashCombine(hash, std::hash<std::string>{}(fixture_identity::Resolve(fixture).text));
+  HashCombine(hash, fixture.fixtureId);
+  HashCombine(hash, fixture.unitNumber);
+  HashCombine(hash, fixture.identifierSource && fixture.identifierSource->unitNumberPresent);
+  HashCombineFloat(hash, fixture.weightKg);
+  HashCombineFloat(hash, fixture.powerConsumptionW);
+  HashCombine(hash, fixture.HasPlanningPower());
   HashCombine(hash, HashMatrixValue(fixture.transform));
   return hash;
 }
@@ -134,13 +145,21 @@ size_t LayoutViewerPanel::ComputeSceneContentHash() const {
   size_t hash = std::hash<std::string>{}(
       GetDefaultGuiConfigServices().LegacyConfigManager().GetValue("label_fixture_overrides").value_or(""));
   HashCombine(hash, std::hash<int>{}(kLayoutFixtureSymbolProjectionVersion));
-  HashCombine(hash, HashSceneMapWithValues(scene.groupObjects, [](const auto &) { return 0u; }));
+  HashCombine(hash, HashSceneMapWithValues(scene.groupObjects, [](const auto &group) { return std::hash<std::string>{}(group.name); }));
   for (const auto &[id, name] : scene.positions) {
     HashCombine(hash, std::hash<std::string>{}(id));
     HashCombine(hash, std::hash<std::string>{}(name));
   }
-  for (const auto &[id, definition] : scene.classes)
+  for (const auto &[id, definition] : scene.classes) {
     HashCombine(hash, std::hash<std::string>{}(id));
+    HashCombine(hash, std::hash<std::string>{}(definition.name.value_or("")));
+  }
+  for (const auto &[id, layer] : scene.layers) {
+    HashCombine(hash, std::hash<std::string>{}(id));
+    HashCombine(hash, std::hash<std::string>{}(layer.name));
+  }
+  HashCombine(hash, static_cast<size_t>(Units::ParseWeightUnitSystem(
+      GetDefaultGuiConfigServices().LegacyConfigManager().GetValue("ui_weight_unit_system"))));
   HashCombine(hash, HashSceneMapWithValues(scene.fixtures, HashFixtureValue));
   HashCombine(hash, HashSceneMapWithValues(scene.trusses, HashTrussValue));
   HashCombine(hash,

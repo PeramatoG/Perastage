@@ -41,6 +41,8 @@ void RunLayoutFixtureLabelPresentationTests() {
   layouts::FixtureLabelStyleProfile profile{"stable-id", "Compact", {}};
   auto compact=base; compact.size=.1f; compact.x=.4f;
   profile.fields[0][0]=compact;
+  const auto purpose = fixture_labels::Index(fixture_labels::Field::Function);
+  profile.fields[1][purpose] = compact;
   layouts::FixtureLabelProfiles profiles{{profile.id,profile}};
   a.labelPresentation.profileId=profile.id;
   cfg.ClearHistory(); cfg.MarkSaved();
@@ -56,6 +58,7 @@ void RunLayoutFixtureLabelPresentationTests() {
   const auto otherBefore=layouts::ToJson(other);
   const auto resolve=[&](const auto &view) { return viewer2d::BuildLabelPresentationContext(cfg,view.labelPresentation,manager.GetLayouts().labelProfiles); };
   assert(resolve(a)->styles.at(fixture.uuid).fieldStyles[0][0]==compact);
+  assert(resolve(a)->styles.at(fixture.uuid).fieldStyles[1][purpose] == compact);
   assert(resolve(b)->styles.at(fixture.uuid).fieldStyles[0][0]==compact);
   profiles.at(profile.id).name="Renamed";
   profiles.at(profile.id).fields[0][0]->size=.15f;

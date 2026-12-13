@@ -12,6 +12,7 @@ FixtureTablePanel::SceneDataUpdateType UpdateTypeForColumnImpl(int column) {
   using Column = FixtureTableColumns::Column;
   switch (*namedColumn) {
   case Column::Name:
+  case Column::Function:
     return SceneDataUpdateType::kVisualLabelOnly;
   case Column::Universe:
   case Column::Channel:

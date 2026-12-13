@@ -15,11 +15,19 @@ size_t ScalarBytes(uint32_t codepoint) {
 FixtureLabelComposition ComposeResolvedFixtureLabels(
     const std::array<LabelFieldStyle, 3> &resolved, const Fixture &fixture,
     const LabelBounds &bounds, const typography::FontPair &fonts) {
-  FixtureLabelComposition out;
-  const std::array<std::string, 3> values{
+
+  LabelValues values{
     WrapFixtureLabelName(fixture.instanceName.empty() ? fixture.uuid : fixture.instanceName),
     "ID: " + std::to_string(fixture.fixtureId), fixture.address};
-  for (int f = 0; f < 3; ++f) {
+  ResolvedFields all;
+  std::copy(resolved.begin(), resolved.end(), all.begin());
+  return ComposeLabelValues(all, values, bounds, fonts);
+}
+
+FixtureLabelComposition ComposeLabelValues(const ResolvedFields &resolved,
+    const LabelValues &values, const LabelBounds &bounds, const typography::FontPair &fonts) {
+  FixtureLabelComposition out;
+  for (int f = 0; f < fixture_labels::count; ++f) {
     const auto &style = resolved[f];
     if (!style.visible || values[f].empty()) continue;
     typography::TextStyle textStyle;
@@ -103,6 +111,7 @@ FixtureLabelComposition ComposeResolvedFixtureLabels(
       const auto &box = composed.bounds;
       field.bounds = {x + style.x + box.left - stroke, y + style.y + box.bottom - stroke,
                       x + style.x + box.right + stroke, y + style.y + box.top + stroke};
+      if (out.fields.size() <= size_t(f)) out.fields.resize(f + 1);
       out.fields[f] = field;
     }
   }

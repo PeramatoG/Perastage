@@ -87,9 +87,11 @@ bool FixtureLabelOverride::HasAnyValue() const {
       return v.has_value();
     });
   };
-  for (const auto &view : fieldStyles)
-    for (const auto &field : view)
+  for (const auto &view : fieldStyles) {
+    if (!view.unknown.empty()) return true;
+    for (const auto &[index, field] : view.authored)
       if (field) return true;
+  }
   return hasAnyArrayValue(showLabelName) || hasAnyArrayValue(showLabelId) ||
          hasAnyArrayValue(showLabelDmx) ||
          hasAnyArrayValue(labelOffsetDistance) ||

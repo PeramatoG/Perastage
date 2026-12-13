@@ -53,6 +53,7 @@ struct PendingTarget {
   std::optional<std::pair<int, double>> rotation;
   bool moved = false;
   unsigned fields = 0;
+  std::optional<std::string> function;
 };
 } // namespace
 
@@ -68,7 +69,10 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     const bool rename = edit.property == "object.name";
     const auto axis = TranslationAxis(edit.property);
     const auto rotation = RotationComponent(edit.property);
-    if (!rename && !axis && !rotation)
+    const bool function = edit.property == "fixture.function";
+    if (function && edit.target.kind != scene_identity::ObjectKind::Fixture)
+      return {PropertyStatus::NotApplicable, index};
+    if (!rename && !function && !axis && !rotation)
       return {FindProperty(edit.property) ? PropertyStatus::Unsupported
                                           : PropertyStatus::UnknownProperty, index};
     if (edit.target.kind == scene_identity::ObjectKind::Group)
@@ -81,16 +85,18 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     if (inserted)
       changes.push_back({&edit.target, *target, {}, {}});
     auto &candidate = changes[entry->second];
-    const unsigned bit = rename ? 1u : rotation ? 16u : 2u << *axis;
+    const unsigned bit = function ? 32u : rename ? 1u : rotation ? 16u : 2u << *axis;
     if (candidate.fields & bit)
       return {PropertyStatus::Invalid, index};
     candidate.fields |= bit;
 
-    if (rename) {
+    if (rename || function) {
       const auto *name = std::get_if<std::string>(&edit.value);
       if (!name || name->find('\0') != std::string::npos || !IsValidUtf8(*name))
         return {PropertyStatus::Invalid, index};
-      if (*name != *target->name)
+      if (function) {
+        if (*name != scene.fixtures.at(edit.target.uuid).function) candidate.function = *name;
+      } else if (*name != *target->name)
         candidate.name = *name;
       continue;
     }
@@ -116,7 +122,7 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
 
   PropertyEditResult result;
   for (const auto &candidate : changes) {
-    if (!candidate.name && !candidate.moved && !candidate.rotation)
+    if (!candidate.name && !candidate.function && !candidate.moved && !candidate.rotation)
       continue;
     if (const auto *project =
             std::get_if<std::reference_wrapper<const scene_access::Index>>(&access)) {
@@ -138,6 +144,8 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     return result;
   beforeChange();
   for (auto &candidate : changes) {
+    if (candidate.function)
+      scene.fixtures.at(candidate.reference->uuid).function = std::move(*candidate.function);
     if (candidate.name)
       *candidate.target.name = std::move(*candidate.name);
     if (candidate.moved || candidate.rotation) {

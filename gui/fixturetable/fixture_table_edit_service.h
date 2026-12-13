@@ -4,6 +4,7 @@
 #include "properties/scene_property_edits.h"
 
 #include "mvrscene.h"
+#include "tables/model_columns.h"
 #include "scene_object_identity.h"
 #include "units/units.h"
 #include <span>
@@ -67,10 +68,10 @@ void UpdateFullRowData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                        perastage::organization::PositionKeys *changedWeightPositions = nullptr,
                        bool logChanges = true, int editedColumn = -1);
 
-void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
+void ApplyTextChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,
                       const std::vector<int> &selectedRows,
-                      bool logChanges = true);
+                      FixtureTableColumns::Column field, bool logChanges = true);
 
 void LogUpdatedFixtures(
     const MvrScene &scene,

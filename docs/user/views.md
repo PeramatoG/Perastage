@@ -168,7 +168,24 @@ See [Shortcuts and Command Bar](shortcuts-and-command-bar.md) for keyboard, mous
 
 ## Fixture labels
 
-Open **Edit Fixture Labels...** in the 2D View settings panel. Choose **Project defaults** or **Selected project fixtures**, then select Fixture Name, Fixture ID or DMX Address and Top, Front or Side. The preview uses a resolved project/GDTF symbol when available; a marked placeholder appears otherwise. For multiple fixtures, the preview shows the first fixture and edits affect the whole selection.
+Open **Edit Fixture Labels...** in the 2D View settings panel. Choose **Project defaults** or **Selected project fixtures**, then choose Top, Front or Side and check the fields you need. The preview uses a resolved project/GDTF symbol when available; a marked placeholder appears otherwise. For multiple fixtures, the preview shows the first fixture and edits affect the whole selection.
+
+The list groups fields by identity (name, Fixture ID, MVR Fixture ID, unit number,
+type, manufacturer, category), DMX (address, mode, footprint), organization
+(layer, class, immediate group, hang position, focus point) and technical data
+(function, color filter, weight and power). Only the three original fields inherit
+legacy visibility. Select a row to style it and check the box to display it.
+Missing values leave no text. A linked Focus Point can be hidden and still named.
+
+Fixture ID keeps the numeric selection ID. MVR Fixture ID shows the source text.
+Footprint uses the validated primary break of the selected mode. **Function**
+is editable for unlocked fixtures in Properties and as an optional Fixtures
+column. Color Filter shows the authored MVR color in hex, independent of the
+plan color. It does not identify a commercial gel.
+
+Layout profiles override project styles. A viewport can override the profile and
+then override individual fixtures. New fields require a version 5 presentation
+reader. Keep a backup before using extended styles with older releases.
 
 Each field supports visibility, Regular or Bold in PerastageSans, Noto Serif, Source Sans 3 or Noto Sans Mono, fractional scene-metre sizes, color, a symbol-bound anchor, alignment and numeric X/Y offsets. Each field has an independent outline switch, color and thickness in scene metres; preview, viewer and PDF use the same positioned glyphs. The on-screen halo and PDF outline follow those glyphs. New styles default to a 0.004 m radius. On screen this maps to a one-framebuffer-pixel halo, independent of zoom; larger values proportionally increase its screen weight. The editor preview uses the same pixel policy, including high-DPI conversion. PDF keeps the authored physical radius in scene metres. Saved thickness values are retained. Fixture names keep the traditional break after every two space-delimited words, including after moving or styling the Name field; this compatibility rule is currently fixed. Changing only an ink property preserves the displayed position and the full stored offset precision. Positive Y moves upward. Drag the selected text in the preview to position it; Escape cancels the gesture. The preview scale stays fixed while editing; changing view/scope, resizing or resetting refits the preview. White/dark backgrounds affect only the preview, with display-only light contours on dark backgrounds. **Apply** updates the visible 2D viewport while the dialog stays open and commits one Undo step; **OK** applies and closes; **Cancel** discards edits since the last Apply. **Reset to Default** clears the current scope's overrides: selected fixtures inherit project defaults, while project defaults return to the existing legacy configuration. Apply the reset to keep it.
 

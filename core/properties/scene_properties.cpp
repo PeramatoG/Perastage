@@ -32,6 +32,7 @@ constexpr PropertyDescriptor kProperties[] = {
     Provided({"object.uuid", "UUID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
     Provided({"video.edit_status", "Status", VT::Text, D::None, C::Identity, P::Computed, A::ReadOnly, O}),
     {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
+    {"fixture.function", "Function", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, F, true, {}, true},
     {"fixture.focus.reference", "Focus Point", VT::Text, D::None,
      C::Organization, P::Mvr, A::Specialized, F, true},
     {"object.standard_type", "Type", VT::Text, D::None,
@@ -182,6 +183,7 @@ template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
       return {PropertyStatus::Value, std::string(MvrSceneObjectType(row.kind))};
   }
   if constexpr (std::is_same_v<Entity, Fixture>) {
+    if (id == "fixture.function") return {PropertyStatus::Value, row.function};
     if (id == "fixture.focus.reference") {
       if (row.focus.empty()) return {PropertyStatus::Missing};
       const auto point = scene.sceneObjects.find(row.focus);
