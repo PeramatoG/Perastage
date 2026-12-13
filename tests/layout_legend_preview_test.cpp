@@ -127,6 +127,15 @@ int main(int argc, char **argv) {
     for (int n : {0, 1, 3, 5, 20, 100}) for (int width : {120,180,300,600}) {
       auto rows = items;
       rows.resize(n, items[0]);
+      legend.options = {};
+      if (width == 600 && n == 3) {
+        legend.options.mode = legend.options.manufacturer = legend.options.total = true;
+        legend.options.quantity = false;
+        legend.options.textSize = 4;
+        legend.options.rowHeight = 18;
+        rows[0].manufacturer = "Maker";
+        rows[0].mode = "Basic";
+      }
       auto resources = viewer2d::ResolveLegendComposition(rows, nullptr,
           [](const std::string &key, const std::string &, SymbolViewKind view) {
             // Keep caller-owned handles alive across composition.
@@ -135,6 +144,7 @@ int main(int argc, char **argv) {
             return handles.back().get();
           });
       resources.input.width=width; resources.input.height=100;
+      resources.input.options = legend.options;
       const auto pdfPlan = ComposeLegend(resources.input, {bundled.regular,bundled.bold});
       if (n == 3 && width == 180) {
         assert((pdfPlan.rows[0].nameLines == std::array<std::string,2>{"Exterior","Linear-1200 Graze"}));
@@ -142,6 +152,12 @@ int main(int argc, char **argv) {
         assert((pdfPlan.rows[2].nameLines == std::array<std::string,2>{"Martin Atomic","3000 LED"}));
       }
       LayoutLegendExportData pdfLegend; pdfLegend.frame={0,0,width,100}; pdfLegend.items=rows;
+      pdfLegend.options = legend.options;
+      if (legend.options.total) {
+        assert(pdfPlan.text.back().text == "Total: 369");
+        assert(pdfPlan.countColumn.width == 0 && pdfPlan.rowHeight == 18);
+        assert(std::ranges::any_of(pdfPlan.text, [](const auto &line) { return line.text == "Maker"; }));
+      }
       for (const double scale : {0.5,1.0,2.0}) {
         std::ostringstream stream;
         LegendCompositionPlan rendered;

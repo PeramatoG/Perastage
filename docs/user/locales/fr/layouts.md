@@ -155,3 +155,13 @@ complète de l’appareil dans son orientation de référence.
 ### Cotes dans une vue
 
 Activez l’affichage des cotes dans les propriétés de chaque vue. Les vues de dessus, de face et de côté affichent respectivement les plans XY, XZ et YZ. L’échelle change la taille imprimée. La valeur mesurée reste identique. Le PDF inclut les cotes visibles sous forme vectorielle et le modèle conserve le réglage de visibilité.
+
+## Filtres de contenu et légendes dynamiques
+
+Sélectionnez une vue 2D et ouvrez **Filtres de contenu** dans Propriétés ou dans l’éditeur 2D. Les entrées cochées sont incluses. Recherchez une entrée, incluez ou excluez toute une catégorie ou réinitialisez les filtres. Validez dans l’éditeur. Toute exclusion par calque, classe, groupe, position d’accroche, type de projecteur ou catégorie masque les objets concernés. Les groupes incluent leurs descendants. Les objets verrouillés restent admissibles. Les cotes suivent leur visibilité, leur calque et leur catégorie.
+
+Choisissez **Projet entier** (ancien comportement), **Vue liée** ou **Filtres personnalisés**. Une seule vue sélectionnée lors de la création devient la source. Une légende liée compte les projecteurs filtrés même hors cadre. Les filtres personnalisés sont propres à la légende. Les nouveaux objets sont inclus sauf exclusion. Un résultat vide reste vide. Si la vue manque, choisissez une autre source. Les références absentes sont ignorées et conservées jusqu’au cochage ou à la réinitialisation.
+
+Affichez la quantité, le fabricant, le mode DMX et le total des lignes activées, même rognées. Un tiret indique des valeurs mixtes ou un nombre de canaux par appareil inconnu. Taille du texte et hauteur des lignes sont en points, zéro active le réglage automatique. PSTG et modèles conservent les réglages. Le PDF suit l’aperçu et le MVR conserve la scène entière.
+
+Sélectionnez une vue et sa légende et choisissez **Dupliquer** pour lier les copies. La copie d’une légende seule conserve son lien.

@@ -41,3 +41,9 @@ bool ResolveFixtureGdtfDeterministic(const Fixture &fixture, const MvrScene &,
 namespace symbols {
 std::string BuildProjectFixtureSymbolSource(const Fixture &) { return {}; }
 }
+
+#include "gdtf_metadata_summary.h"
+bool LoadGdtfMetadataSummary(const std::string &path, GdtfMetadataSummary &summary) {
+  summary.manufacturer = path;
+  return true;
+}

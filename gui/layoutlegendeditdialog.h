@@ -29,9 +29,10 @@ namespace gui { class DocumentFontChoice; }
 class LayoutLegendEditDialog : public wxDialog {
 public:
   LayoutLegendEditDialog(
-      wxWindow *parent, const layouts::LayoutLegendDefinition &legend,
+      wxWindow *parent, const layouts::LayoutDefinition &page, const layouts::LayoutLegendDefinition &legend,
       const std::vector<SharedLayoutLegendItem> &availableItems);
 
+  const layouts::LegendOptions &Options() const { return options_; }
   bool GetShowChannelColumn() const;
   std::vector<layouts::LayoutLegendDefinition::ItemSettings> GetItemSettings()
       const;
@@ -39,6 +40,7 @@ public:
   std::string GetFontFamily() const;
 
 private:
+  layouts::LegendOptions options_;
   gui::DocumentFontChoice *fontChoice_ = nullptr;
   struct RowData {
     std::string typeName;
@@ -47,6 +49,7 @@ private:
     bool showFrontSymbol = true;
     bool showSideSymbol = false;
     std::string customName;
+    bool operator==(const RowData &) const = default;
   };
 
   void PopulateGrid();
@@ -54,6 +57,8 @@ private:
   void SaveFromGrid();
 
   std::vector<RowData> rows_;
+  std::vector<RowData> initialRows_;
+  size_t authoredRows_ = 0;
   wxGrid *grid_ = nullptr;
   wxCheckBox *showChannelColumnCheck_ = nullptr;
 };

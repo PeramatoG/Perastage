@@ -58,10 +58,15 @@ static LegendCompositionPlan ComposeGeometry(const LegendCompositionInput &in,
   }
   const double gap = Nonnegative(in.style.columnGap);
   const double separator = Nonnegative(in.style.separatorGap);
-  const double totalRows = static_cast<double>(visible.size()) + 1;
+  const auto &options = in.options;
+  const bool diagnostic = visible.size() == 1 && in.rows[visible.front()].diagnostic;
+  const bool total = options.total && !diagnostic;
+  const double totalRows = static_cast<double>(visible.size()) + 1 + total;
   const double availableHeight = Nonnegative(plan.clip.height - separator);
-  const double candidateRowHeight = availableHeight / totalRows;
+  const double candidateRowHeight = options.rowHeight > 0
+      ? std::min(options.rowHeight, availableHeight / totalRows) : availableHeight / totalRows;
   double fontSize = std::clamp(candidateRowHeight - 2, 6.0, 14.0) * kFontScale;
+  if (options.textSize > 0) fontSize = options.textSize;
   auto measure = [&](std::string_view text, double size, TextRole role) {
     auto extent = metrics(text, size, role);
     extent.width = Nonnegative(extent.width);
@@ -89,6 +94,7 @@ static LegendCompositionPlan ComposeGeometry(const LegendCompositionInput &in,
   }
   if (in.showChannelColumn) channelWidth += width("0");
 
+  if (!options.quantity) countWidth = 0;
   const double fontScale = std::clamp(fontSize / (14 * kFontScale), 0.0, 1.0);
   const double symbolSize = std::max(4.0, 44.0 * fontScale);
   const double maxColumn = std::max(4.0, symbolSize * 1.45 * 2 / 5);
@@ -123,12 +129,23 @@ static LegendCompositionPlan ComposeGeometry(const LegendCompositionInput &in,
     x += w + (view < lastSymbolColumn ? symbolGap : 0);
   }
   plan.countColumn = {x + gap, countWidth};
-  plan.typeColumn.x = plan.countColumn.x + countWidth + gap;
+  plan.typeColumn.x = plan.countColumn.x + countWidth + (options.quantity ? gap : 0);
   plan.channelColumn = {in.showChannelColumn
       ? std::max(plan.clip.width - channelWidth, plan.typeColumn.x + gap)
       : plan.clip.width, channelWidth};
   plan.typeColumn.width = Nonnegative(plan.channelColumn.x - plan.typeColumn.x -
                                       (in.showChannelColumn ? gap : 0));
+  LegendColumn manufacturer, mode;
+  int remaining = 1 + int(options.manufacturer) + int(options.mode);
+  auto reserve = [&](LegendColumn &column, const char *heading, auto member) {
+    double desired = measure(heading, fontSize, TextRole::Bold).width;
+    for (auto i : visible) desired = std::max(desired, width(in.rows[i].*member));
+    column.width = std::min(desired, plan.typeColumn.width / remaining--);
+    plan.typeColumn.width = Nonnegative(plan.typeColumn.width - column.width - gap);
+    column.x = plan.typeColumn.x + plan.typeColumn.width + gap;
+  };
+  if (options.mode) reserve(mode, "Mode", &LegendCompositionRow::mode);
+  if (options.manufacturer) reserve(manufacturer, "Manufacturer", &LegendCompositionRow::manufacturer);
   plan.separatorStart = {outerMargin, plan.rowHeight};
   plan.separatorEnd = {plan.clip.width, plan.rowHeight};
   const double singleOffset = Nonnegative((plan.rowHeight - extent.height) / 2);
@@ -141,9 +158,17 @@ static LegendCompositionPlan ComposeGeometry(const LegendCompositionInput &in,
     plan.text.back().clip = {tx, ty, Nonnegative(maxWidth), measured.height};
     plan.overflow = plan.overflow || overflow;
   };
-  append("Count", TextRole::Bold, plan.countColumn.x, singleOffset, countWidth);
+  if (diagnostic) {
+    append(in.rows[visible.front()].name, TextRole::Normal, 0, singleOffset, plan.clip.width);
+    return plan;
+  }
+  if (options.mode) append("Mode", TextRole::Bold, mode.x, singleOffset, mode.width);
+  if (options.manufacturer)
+    append("Manufacturer", TextRole::Bold, manufacturer.x, singleOffset, manufacturer.width);
+  if (options.quantity) append("Count", TextRole::Bold, plan.countColumn.x, singleOffset, countWidth);
   append("Type", TextRole::Bold, plan.typeColumn.x, singleOffset, plan.typeColumn.width);
   if (in.showChannelColumn) append("Ch", TextRole::Bold, plan.channelColumn.x, singleOffset, channelWidth);
+  long long quantity = 0;
   double y = plan.rowHeight + separator;
   for (const auto i : visible) {
     if (y + plan.rowHeight > plan.clip.height + 1e-6) { ++plan.clippedRows; continue; }
@@ -152,7 +177,11 @@ static LegendCompositionPlan ComposeGeometry(const LegendCompositionInput &in,
         [&](const auto &name, double available) { return firstBreak(name, fontSize, available); });
     const bool twoLines = !lines[1].empty();
     const auto firstText = plan.text.size();
-    append(row.count, TextRole::Normal, plan.countColumn.x, y + singleOffset, countWidth);
+    quantity += row.quantity;
+    if (options.mode) append(row.mode, TextRole::Normal, mode.x, y + singleOffset, mode.width);
+    if (options.manufacturer)
+      append(row.manufacturer, TextRole::Normal, manufacturer.x, y + singleOffset, manufacturer.width);
+    if (options.quantity) append(row.count, TextRole::Normal, plan.countColumn.x, y + singleOffset, countWidth);
     append(lines[0], TextRole::Normal, plan.typeColumn.x, y + (twoLines ? typeOffset : singleOffset), plan.typeColumn.width);
     if (twoLines) append(lines[1], TextRole::Normal, plan.typeColumn.x,
         y + typeOffset + extent.height + separator, plan.typeColumn.width);
@@ -182,6 +211,9 @@ static LegendCompositionPlan ComposeGeometry(const LegendCompositionInput &in,
     }
     y += plan.rowHeight;
   }
+  if (total)
+    append("Total: " + std::to_string(quantity), TextRole::Bold, outerMargin,
+           y + singleOffset, plan.clip.width - outerMargin);
   plan.overflow |= plan.clippedRows > 0;
   return plan;
 }

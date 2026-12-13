@@ -54,6 +54,52 @@ bool LayoutManager::TranslateElements(const std::string &name,
     return layouts::TranslateElements(page, refs, dx, dy);
   }, "move layout elements", error);
 }
+std::vector<LayoutElementRef> LayoutManager::DuplicateViewsAndLegends(
+    const std::string &name, const std::vector<LayoutElementRef> &refs) {
+  std::vector<LayoutElementRef> copies;
+  if (refs.empty()) return copies;
+  const bool committed = ApplyMutation("duplicate layout views and legends",
+      [&](LayoutCollection &candidate) {
+    for (auto &page : candidate.Items()) {
+      if (page.name != name) continue;
+      const auto original = page;
+      const auto firstLegend = page.legendViews.size();
+      for (auto ref : refs) {
+        bool added = false;
+        VisitElement(original, ref, [&](const auto &item) {
+          using T = std::decay_t<decltype(item)>;
+          if constexpr (std::is_same_v<T, Layout2DViewDefinition> ||
+                        std::is_same_v<T, LayoutLegendDefinition>) {
+            auto copy = item;
+            copy.id = copy.zIndex = 0;
+            copy.frame.x += 10;
+            copy.frame.y += 10;
+            if constexpr (std::is_same_v<T, Layout2DViewDefinition>) {
+              added = candidate.UpdateLayout2DView(name, copy);
+              if (added) copies.push_back({ref.kind, page.view2dViews.back().id});
+            } else {
+              added = candidate.UpdateLayoutLegend(name, copy);
+              if (added) copies.push_back({ref.kind, page.legendViews.back().id});
+            }
+          }
+        });
+        if (!added) return false;
+      }
+      // Resolve after allocation so selection order cannot affect the link.
+      for (auto i = firstLegend; i < page.legendViews.size(); ++i) {
+        auto &options = page.legendViews[i].options;
+        if (options.ambiguous) continue;
+        const auto it = std::ranges::find(refs, options.viewport);
+        if (it != refs.end()) options.viewport = copies[it - refs.begin()];
+      }
+      return true;
+    }
+    return false;
+  }, true, true);
+  if (!committed) copies.clear();
+  return copies;
+}
+
 bool LayoutManager::DeleteElements(const std::string &name,
     const std::vector<LayoutElementRef> &refs, std::string *error) {
   return EditElements(name, [&](const auto &page) {

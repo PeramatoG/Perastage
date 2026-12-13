@@ -48,6 +48,7 @@ void EnsureUniqueViewIds(LayoutDefinition &layout) {
         nextId = std::max(nextId, view.id == std::numeric_limits<int>::max() ? 1 : view.id + 1);
     }
   }
+  for (const auto &legend : layout.legendViews) used.insert(legend.options.viewport.id);
   for (const auto &annotation : layout.scaleAnnotations)
     if (annotation.source.id > 0) used.insert(annotation.source.id);
   for (auto &view : layout.view2dViews) {

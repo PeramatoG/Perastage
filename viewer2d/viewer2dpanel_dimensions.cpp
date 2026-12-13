@@ -1,4 +1,5 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "layouts/LayoutVisibility.h"
 #include "viewer2dpanel.h"
 
 #include "configmanager.h"
@@ -133,7 +134,7 @@ bool Viewer2DPanel::HandleDimensionPointer(const wxPoint &position, bool click) 
 
 void Viewer2DPanel::DrawDimensions(int width, int height, bool interactive) {
   const auto plane = viewer_common::DimensionPlane(static_cast<int>(m_view));
-  if (!m_showDimensions || !plane) return;
+  if (!m_showDimensions || m_hideLayoutDimensions || !plane) return;
   const auto &config = ConfigManager::Get();
   const auto &document = viewer_common::DimensionSnapshot(config);
   const bool hasPreview = interactive && DimensionActive() && m_dimensionGesture.CurrentStage() != Stage::FirstPoint;
@@ -286,4 +287,15 @@ void Viewer2DPanel::CancelDimensionDrag() {
   m_dimensionDrag.reset();
   m_mouseCapture.Release("dimension-drag");
   RequestRepaint();
+}
+
+void Viewer2DPanel::ApplyLayoutContent(const layouts::LayoutContentFilter &filter,
+                                       const ConfigManager &config) {
+  m_hideLayoutDimensions = filter.Hides("Dimension");
+  // The scoped viewer state already owns the live layer and type controls.
+  auto extra = filter;
+  extra.hiddenLayers.clear();
+  extra.hiddenFixtureTypes.clear();
+  auto visibility = layouts::ResolveContent(config.GetScene(), extra);
+  m_controller.SetSceneVisibilityProvider([visibility] { return visibility; });
 }

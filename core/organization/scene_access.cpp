@@ -274,6 +274,16 @@ Index::Index(const MvrScene &scene, const Flags &flags,
   }
 }
 
+void HiddenObjects::Exclude(MvrNodeType type, const std::string &uuid) {
+  switch (type) {
+  case MvrNodeType::Fixture: fixtures_.insert(uuid); break;
+  case MvrNodeType::Truss: trusses_.insert(uuid); break;
+  case MvrNodeType::Support: supports_.insert(uuid); break;
+  case MvrNodeType::SceneObject: objects_.insert(uuid); break;
+  case MvrNodeType::GroupObject: groups_.insert(uuid); break;
+  }
+}
+
 bool HiddenObjects::Contains(MvrNodeType type, const std::string &uuid) const {
   switch (type) {
   case MvrNodeType::Fixture: return fixtures_.contains(uuid);

@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "layouts/LayoutContentJson.h"
 #include "FixtureLabelPresentationSerialization.h"
 #include "fixture_label_composition.h"
 #include "projectutils.h"
@@ -62,6 +63,7 @@ size_t HashMatrixValue(const Matrix &matrix) {
 // Hashes a scene object and its nested geometry data.
 size_t HashSceneObjectValue(const SceneObject &object) {
   size_t hash = std::hash<std::string>{}(object.layer);
+  HashCombine(hash, static_cast<size_t>(object.kind));
   HashCombine(hash, std::hash<std::string>{}(object.name));
   HashCombine(hash, std::hash<std::string>{}(object.modelFile));
   HashCombine(hash, HashMatrixValue(object.transform));
@@ -112,6 +114,13 @@ size_t HashSceneMapWithValues(const TMap &items, ValueHasher hasher) {
   for (const auto &[uuid, value] : items) {
     size_t entryHash = std::hash<std::string>{}(uuid);
     HashCombine(entryHash, hasher(value));
+    HashCombine(entryHash, std::hash<std::string>{}(value.layerUuid));
+    HashCombine(entryHash, std::hash<std::string>{}(value.parentGroupUuid));
+    HashCombine(entryHash, std::hash<std::string>{}(value.classing));
+    if constexpr (requires { value.positionName; }) {
+      HashCombine(entryHash, std::hash<std::string>{}(value.position));
+      HashCombine(entryHash, std::hash<std::string>{}(value.positionName));
+    }
     aggregate ^= entryHash + 0x9e3779b9 + (aggregate << 6) + (aggregate >> 2);
   }
   return aggregate;
@@ -125,6 +134,13 @@ size_t LayoutViewerPanel::ComputeSceneContentHash() const {
   size_t hash = std::hash<std::string>{}(
       GetDefaultGuiConfigServices().LegacyConfigManager().GetValue("label_fixture_overrides").value_or(""));
   HashCombine(hash, std::hash<int>{}(kLayoutFixtureSymbolProjectionVersion));
+  HashCombine(hash, HashSceneMapWithValues(scene.groupObjects, [](const auto &) { return 0u; }));
+  for (const auto &[id, name] : scene.positions) {
+    HashCombine(hash, std::hash<std::string>{}(id));
+    HashCombine(hash, std::hash<std::string>{}(name));
+  }
+  for (const auto &[id, definition] : scene.classes)
+    HashCombine(hash, std::hash<std::string>{}(id));
   HashCombine(hash, HashSceneMapWithValues(scene.fixtures, HashFixtureValue));
   HashCombine(hash, HashSceneMapWithValues(scene.trusses, HashTrussValue));
   HashCombine(hash,
@@ -206,10 +222,7 @@ size_t LayoutViewerPanel::HashViewContent(
   for (float angle : view.renderOptions.labelOffsetAngle)
     HashCombineFloat(seed, angle);
 
-  for (const auto &hiddenLayer : view.layers.hiddenLayers)
-    HashCombine(seed, std::hash<std::string>{}(hiddenLayer));
-  for (const auto &hiddenFixtureType : view.layers.hiddenFixtureTypes)
-    HashCombine(seed, std::hash<std::string>{}(hiddenFixtureType));
+  HashCombine(seed, std::hash<std::string>{}(layouts::FilterJson(view.layers).dump()));
   return seed;
 }
 
@@ -388,6 +401,7 @@ void LayoutViewerPanel::CheckTypographyRefresh() {
 
 // Invalidates render data after scene content changes and queues a rebuild.
 void LayoutViewerPanel::RefreshAfterSceneContentUpdate() {
+  legendPopulations_.clear();
   legendDataDirty_ = true;
   RefreshLegendData();
   viewRenderVersion++;

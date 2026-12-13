@@ -19,6 +19,8 @@
 #include "layoutviewerpanel_helpers.h"
 #include "LayoutManager.h"
 #include "editable_focus_utils.h"
+#include <wx/menu.h>
+#include <algorithm>
 #include <wx/log.h>
 
 void LayoutViewerPanel::OnLeftDown(wxMouseEvent &event) {
@@ -116,6 +118,26 @@ void LayoutViewerPanel::OnLeftDClick(wxMouseEvent &event) {
   event.Skip();
 }
 
+void LayoutViewerPanel::AppendDuplicateContent(wxMenu &menu) {
+  if (!std::ranges::all_of(SelectedElements(), [](auto ref) {
+        return ref.kind == layouts::LayoutElementKind::Legend ||
+               ref.kind == layouts::LayoutElementKind::View2D;
+      })) return;
+  const auto id = wxWindow::NewControlId();
+  menu.Append(id, _("Duplicate"));
+  menu.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+    auto &manager = layouts::LayoutManager::Get();
+    const auto copies = manager.DuplicateViewsAndLegends(currentLayout.name, SelectedElements());
+    if (copies.empty()) return;
+    for (const auto &page : manager.GetLayouts().Items())
+      if (page.name == currentLayout.name) {
+        SetLayoutDefinition(page);
+        selectionState_.Replace(copies);
+        break;
+      }
+  }, id);
+}
+
 bool LayoutViewerPanel::DeleteSelectedElement() {
   if (selectionState_.Ordered().empty()) return false;
   CancelFrameGesture();
@@ -126,6 +148,8 @@ bool LayoutViewerPanel::DeleteSelectedElement() {
     return false;
   }
   ReloadDocumentPlacement();
+  legendDataDirty_ = true;
+  RefreshLegendData();
   return true;
 }
 

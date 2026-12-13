@@ -155,3 +155,13 @@ die vollständige Gerätegeometrie in der geräteeigenen Ausrichtung.
 ### Bemaßungen in Ansichtsfenstern
 
 Aktiviere die Bemaßungen in den Eigenschaften des jeweiligen Ansichtsfensters. Draufsicht, Vorderansicht und Seitenansicht zeigen XY, XZ und YZ. Der Maßstab ändert die Abmessung auf dem Papier. Der Messwert bleibt gleich. Sichtbare Bemaßungen werden als Vektoren im PDF ausgegeben. Vorlagen speichern die Sichtbarkeitseinstellung.
+
+## Inhaltsfilter und dynamische Legenden
+
+Wählen Sie eine 2D-Ansicht und öffnen Sie **Inhaltsfilter** in den Eigenschaften oder im 2D-Editor. Markierte Einträge werden einbezogen. Sie können suchen, alle Einträge einer Kategorie ein- oder ausschließen und die Filter zurücksetzen. Bestätigen Sie den Entwurf im Editor. Jeder Ausschluss nach Ebene, Klasse, Gruppe, Hängeposition, Gerätetyp oder Kategorie blendet passende Objekte aus. Gruppen umfassen Untergruppen. Gesperrte Objekte bleiben sichtbar, sofern sie die Filter erfüllen. Für Maße gelten Sichtbarkeit, Ebene und Kategorie.
+
+Wählen Sie **Gesamtes Projekt** (bisheriger Standard), **Verknüpfte Ansicht** oder **Eigene Filter**. Eine einzelne ausgewählte Ansicht wird beim Erstellen verknüpft. Die Legende zählt passende Geräte auch außerhalb des Bildausschnitts. Eigene Filter gelten nur für diese Legende. Neue Objekte erscheinen, sofern sie nicht ausgeschlossen sind. Leere Ergebnisse bleiben leer. Fehlt die Ansicht, wählen Sie eine andere Quelle. Fehlende Verweise bleiben ohne Wirkung erhalten, bis Sie sie markieren oder zurücksetzen.
+
+Anzahl, Hersteller, DMX-Modus und Gesamtanzahl sind optional. Ein Strich kennzeichnet gemischte Werte oder eine unbekannte Kanalzahl pro Gerät. Die Summe umfasst alle aktivierten Zeilen, auch abgeschnittene. Schriftgröße und Zeilenhöhe verwenden Punkte, bei null erfolgt die Anpassung automatisch. PSTG und Vorlagen speichern die Einstellungen. Das PDF entspricht der Vorschau und MVR behält die gesamte Szene.
+
+Wählen Sie eine Ansicht und ihre Legende zusammen aus und klicken Sie auf **Duplizieren**, um die Kopien zu verknüpfen. Eine einzeln kopierte Legende behält ihre Verknüpfung.

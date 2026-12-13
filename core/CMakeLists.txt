@@ -747,6 +747,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 add_library(perastage_scene_organization STATIC
     organization/scene_organization.cpp
+    layouts/LayoutVisibility.cpp
     organization/scene_access.cpp
     organization/scene_access_persistence.cpp
     organization/scene_motion_preview.cpp

@@ -7,6 +7,9 @@
 #include "LayoutScaleComposition.h"
 #include "viewer2dstate.h"
 #include "editable_focus_utils.h"
+#include "uuidutils.h"
+#include "layouts/LayoutVisibility.h"
+#include "layout_content_dialog.h"
 #include "layerpanel.h"
 #include "summarypanel.h"
 #include "viewer2dpanel.h"
@@ -36,6 +39,21 @@ bool IsFitViewShortcut(const wxKeyEvent &event) {
 
 } // namespace
 
+namespace {
+void MergeVisibility(layouts::LayoutContentFilter &draft,
+                     const layouts::LayoutContentFilter &current, const MvrScene &scene) {
+  const auto resolved = layouts::ResolveContentLayers(scene, draft);
+  if (!std::ranges::is_permutation(resolved, current.hiddenLayers)) {
+    auto layers = current.hiddenLayers;
+    for (const auto &id : draft.hiddenLayers)
+      if (!scene.layers.contains(id) && IsValidUuid(id)) layers.push_back(id);
+    draft.hiddenLayers = std::move(layers);
+  }
+  if (!std::ranges::is_permutation(draft.hiddenFixtureTypes, current.hiddenFixtureTypes))
+    draft.hiddenFixtureTypes = current.hiddenFixtureTypes;
+}
+} // namespace
+
 // Builds the modal editor for a layout 2D view.
 Layout2DViewDialog::Layout2DViewDialog(wxWindow *parent,
                                        ConfigManager *visibilityConfig,
@@ -59,6 +77,22 @@ Layout2DViewDialog::Layout2DViewDialog(wxWindow *parent,
   summaryPanel->SetMinSize(wxSize(290, 220));
 
   auto *rightColumnSizer = new wxBoxSizer(wxVERTICAL);
+  auto *filters = new wxButton(this, wxID_ANY, _("Content filters"));
+  rightColumnSizer->Add(filters, 0, wxBOTTOM, 8);
+  filters->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+    if (!viewportDraft || !config) return;
+    auto draft = viewportDraft->layers;
+    const auto current = viewer2d::CaptureState(viewerPanel, *config);
+    MergeVisibility(draft, current.layers, config->GetScene());
+    if (!EditLayoutContent(this, config->GetScene(), draft)) return;
+    viewportDraft->layers = draft;
+    config->SetHiddenLayers(layouts::ResolveContentLayers(config->GetScene(), draft));
+    config->SetHiddenFixtureTypes({draft.hiddenFixtureTypes.begin(), draft.hiddenFixtureTypes.end()});
+    viewerPanel->ApplyLayoutContent(draft, *config);
+    layerPanel->ReloadLayers();
+    summaryPanel->ShowFixtureSummary();
+    viewerPanel->Refresh();
+  });
   rightColumnSizer->Add(layerPanel, 1, wxEXPAND | wxBOTTOM, 8);
   rightColumnSizer->Add(summaryPanel, 1, wxEXPAND);
 
@@ -253,6 +287,9 @@ void Layout2DViewDialog::ApplyViewportProperties(layouts::Layout2DViewDefinition
     view.renderOptions = viewportDraft->renderOptions;
     view.layers = viewportDraft->layers;
   }
+  auto filters = viewportDraft->layers;
+  if (config) MergeVisibility(filters, view.layers, config->GetScene());
+  view.layers = std::move(filters);
   view.frame = viewportDraft->frame;
   view.frameResidual = viewportDraft->frameResidual;
   view.scaleMode = viewportDraft->scaleMode;

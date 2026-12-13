@@ -45,6 +45,7 @@ struct Viewer2DState {
   layouts::Layout2DViewRenderOptions renderOptions;
   layouts::Layout2DViewLayers layers;
   layouts::FixtureLabelPresentation labelPresentation;
+  bool layoutContent = false;
 };
 
 bool IsViewer2DUserPreferenceConfigKey(std::string_view key);

@@ -17,42 +17,41 @@
  */
 #include "layoutlegenditems.h"
 #include "filesystem_path_utils.h"
-#include "fixture_visual_color.h"
 
 #include <filesystem>
 #include <map>
 
 #include <wx/filename.h>
 
+#include "layouts/LegendPopulation.h"
+#include "gdtf_metadata_summary.h"
+#include <wx/intl.h>
 #include "configmanager.h"
 #include "fixtures/fixture_gdtf_resolution.h"
 #include "gdtfloader.h"
 #include "guiconfigservices.h"
 #include "legendutils.h"
 
-namespace {
-struct LegendAggregate {
-  int count = 0;
-  std::optional<int> channelCount;
-  bool mixedChannels = false;
-  std::string symbolKey;
-  std::string persistentSymbolIdentity;
-  std::string gdtfPath;
-  std::vector<FixtureVisualColorResult> colors;
-};
-} // namespace
-
 // Builds grouped layout legend entries with counts, channels, symbols, and
 // colors.
 std::vector<SharedLayoutLegendItem> BuildSharedLayoutLegendItems() {
-  std::map<std::string, LegendAggregate> aggregates;
-  const auto &fixtures =
-      GetDefaultGuiConfigServices().LegacyConfigManager().GetScene().fixtures;
-  const std::string &basePath =
-      GetDefaultGuiConfigServices().LegacyConfigManager().GetScene().basePath;
+  static const layouts::LayoutContentFilter all;
+  return BuildLegendPopulation(GetDefaultGuiConfigServices().LegacyConfigManager().GetScene(), &all, false);
+}
 
-  for (const auto &[uuid, fixture] : fixtures) {
-    (void)uuid;
+std::vector<SharedLayoutLegendItem> BuildLegendPopulation(
+    const MvrScene &scene, const layouts::LayoutContentFilter *filter,
+    bool includeManufacturer) {
+  if (!filter) {
+    SharedLayoutLegendItem missing;
+    missing.typeName = _("Source viewport is missing").ToStdString(wxConvUTF8);
+    missing.diagnostic = true;
+    return {missing};
+  }
+  std::map<std::string, std::string> manufacturers;
+  std::map<std::pair<std::string, std::string>, int> channels;
+  const auto &basePath = scene.basePath;
+  auto items = layouts::AggregateLegend(scene, *filter, [&](const Fixture &fixture) {
     std::string typeName = fixture.typeName;
     std::string fullPath;
     if (!fixture.gdtfSpec.empty()) {
@@ -74,60 +73,35 @@ std::vector<SharedLayoutLegendItem> BuildSharedLayoutLegendItems() {
     if (typeName.empty())
       typeName = "Unknown";
 
-    int chCount = GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
+    auto [channel, fresh] = channels.try_emplace({fullPath, fixture.gdtfMode});
+    if (fresh) channel->second = GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
+    const int chCount = channel->second;
     const std::string symbolKey = BuildFixtureSymbolKey(fixture, basePath);
     const std::string persistentSymbolIdentity =
         BuildFixturePersistentSymbolIdentity(fixture);
-    MvrScene scene;
-    scene.basePath = basePath;
     gui::fixtures::FixtureGdtfResolution resolution;
     std::string resolutionError;
     gui::fixtures::ResolveFixtureGdtfDeterministic(fixture, scene, resolution,
                                                    resolutionError,
                                                    "build-layout-legend-items");
 
-    LegendAggregate &agg = aggregates[typeName];
-    agg.count += 1;
-    if (chCount >= 0) {
-      if (!agg.channelCount.has_value()) {
-        agg.channelCount = chCount;
-      } else if (agg.channelCount.value() != chCount) {
-        agg.mixedChannels = true;
+    std::string manufacturer;
+    if (includeManufacturer) {
+      auto [it, inserted] = manufacturers.try_emplace(resolution.selectedPath);
+      if (inserted && !it->first.empty()) {
+        GdtfMetadataSummary summary;
+        if (LoadGdtfMetadataSummary(it->first, summary)) it->second = summary.manufacturer;
       }
+      manufacturer = it->second;
     }
-
-    // Select a deterministic semantic representative for mixed fixture variants.
-    if (agg.persistentSymbolIdentity.empty() ||
-        persistentSymbolIdentity < agg.persistentSymbolIdentity) {
-      agg.persistentSymbolIdentity = persistentSymbolIdentity;
-      agg.gdtfPath = resolution.selectedPath;
-      agg.symbolKey = symbolKey;
-    }
-
-    agg.colors.push_back(ResolveFixturePresentationColor(fixture));
-  }
-
-  std::vector<SharedLayoutLegendItem> items;
-  items.reserve(aggregates.size());
-  for (const auto &[typeName, agg] : aggregates) {
-    SharedLayoutLegendItem item;
-    item.typeName = typeName;
-    item.count = agg.count;
-    if (agg.channelCount.has_value() && !agg.mixedChannels)
-      item.channelCount = agg.channelCount;
-    item.symbolKey = agg.symbolKey;
-    item.persistentSymbolIdentity = agg.persistentSymbolIdentity;
-    item.gdtfPath = agg.gdtfPath;
-    const FixtureVisualColorAggregate color =
-        AggregateFixtureVisualColors(agg.colors);
-    if (!color.mixed)
-      item.symbolFillHex = color.colorHex;
-    items.push_back(item);
-  }
+    return layouts::LegendFixtureData{typeName, symbolKey, persistentSymbolIdentity,
+                                      resolution.selectedPath, manufacturer, chCount};
+  });
 
   if (items.empty()) {
     SharedLayoutLegendItem item;
-    item.typeName = "No fixtures";
+    item.typeName = _("No fixtures").ToStdString(wxConvUTF8);
+    item.diagnostic = true;
     item.count = 0;
     items.push_back(item);
   }

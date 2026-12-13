@@ -468,6 +468,7 @@ wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
   input.width = logicalSize.GetWidth() > 0 ? logicalSize.GetWidth() : size.GetWidth() / renderZoom;
   input.height = logicalSize.GetHeight() > 0 ? logicalSize.GetHeight() : size.GetHeight() / renderZoom;
   input.showChannelColumn = legend.showChannelColumn;
+  input.options = legend.options;
   const typography::FontPair fonts(ProjectUtils::GetResourceRoot(), legend.fontFamily);
   const auto plan = ComposeLegend(input, {fonts.regular, fonts.bold, fonts.catalog.get(), legend.fontFamily});
   if (composedPlan) *composedPlan = plan;

@@ -159,6 +159,30 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
     } else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
       auto candidate = item;
       if (property == ChannelColumn && flag) candidate.showChannelColumn = *flag;
+      else if (property == Quantity && flag) candidate.options.quantity = *flag;
+      else if (property == Manufacturer && flag) candidate.options.manufacturer = *flag;
+      else if (property == ModeColumn && flag) candidate.options.mode = *flag;
+      else if (property == Total && flag) candidate.options.total = *flag;
+      else if (property == Population) {
+        const auto *choice = std::get_if<Choice>(&value);
+        if (!choice || choice->selected < 0) return;
+        auto &options = candidate.options;
+        if (choice->selected == 0) options.source = layouts::LegendSource::Project;
+        else if (choice->selected == 1) options.source = layouts::LegendSource::Custom;
+        else {
+          const auto index = static_cast<size_t>(choice->selected - 2);
+          if (index >= page->view2dViews.size()) return;
+          options.source = layouts::LegendSource::Viewport;
+          options.viewport.id = page->view2dViews[index].id;
+          options.ambiguous = false;
+        }
+      } else if (property == LegendSize || property == RowHeight) {
+        const auto *number = std::get_if<double>(&value);
+        if (!number || !std::isfinite(*number) || (*number != 0 && *number < 1) ||
+            *number > (property == LegendSize ? 72 : 500)) return;
+        if (property == LegendSize) candidate.options.textSize = *number;
+        else candidate.options.rowHeight = *number;
+      }
       else if (property == Font && font) candidate.fontFamily = font->reference;
       else return;
       applied = manager.UpdateLayoutLegend(context.page, candidate);

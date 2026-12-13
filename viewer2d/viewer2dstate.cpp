@@ -17,6 +17,7 @@
  */
 #include "viewer2dstate.h"
 
+#include "layouts/LayoutVisibility.h"
 #include "configmanager.h"
 #include "preference_draft.h"
 #include "viewer2dpanel.h"
@@ -241,13 +242,14 @@ void ApplyState(Viewer2DPanel *panel, Viewer2DRenderPanel *renderPanel,
 
   std::unordered_set<std::string> hidden(state.layers.hiddenLayers.begin(),
                                          state.layers.hiddenLayers.end());
-  cfg.SetHiddenLayers(hidden);
+  cfg.SetHiddenLayers(state.layoutContent ? layouts::ResolveContentLayers(cfg.GetScene(), state.layers) : hidden);
   std::unordered_set<std::string> hiddenFixtureTypes(
       state.layers.hiddenFixtureTypes.begin(),
       state.layers.hiddenFixtureTypes.end());
   cfg.SetHiddenFixtureTypes(hiddenFixtureTypes);
 
   if (panel) {
+    if (state.layoutContent) panel->ApplyLayoutContent(state.layers, cfg);
     panel->SetShowDimensions(state.renderOptions.showDimensions);
     panel->ApplyFixtureLabelPresentation(state.labelPresentation, cfg);
   }
@@ -341,6 +343,7 @@ void ScopedViewer2DState::Restore() {
       restoreRenderPanel_ ? restoreRenderPanel_.get()
                           : applyRenderPanel_.get();
 
+  if (applyPanel_ && !restorePanel_) applyPanel_->ApplyLayoutContent({}, *cfg_);
   ApplyScopedState(targetPanel, targetRenderPanel, *cfg_, previousState_,
                    persistCameraToConfig_);
   restored_ = true;
@@ -352,6 +355,7 @@ Viewer2DState FromLayoutDefinition(const layouts::Layout2DViewDefinition &view) 
   state.camera = view.camera;
   state.renderOptions = view.renderOptions;
   state.layers = view.layers;
+  state.layoutContent = true;
   state.labelPresentation = view.labelPresentation;
   return state;
 }

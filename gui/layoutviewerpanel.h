@@ -216,6 +216,7 @@ private:
 
   void DrawScaleAnnotation(int id);
   void RemoveStaleScaleTextures();
+  void AppendDuplicateContent(wxMenu &menu);
   void DrawSelectionHandles(const wxRect &frameRect) const;
   void DrawElementOutline(const wxRect &frameRect,
                           const layouts::LayoutElementAppearance &appearance,
@@ -431,6 +432,13 @@ private:
   std::unordered_map<int, ScaleTexture> scaleTextures_;
   std::unordered_map<int, TextCache> textCaches_;
   std::unordered_map<int, ImageCache> imageCaches_;
+  struct LegendPopulation {
+    size_t epoch, revision;
+    layouts::LayoutContentFilter filter;
+    bool manufacturer;
+    std::vector<layouts::LegendSourceItem> items;
+  };
+  mutable std::unordered_map<int, LegendPopulation> legendPopulations_;
   std::vector<LegendItem> legendItems_;
   size_t legendDataHash = 0;
   bool legendDataDirty_ = true;

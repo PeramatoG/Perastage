@@ -140,7 +140,7 @@ outline can be changed independently. Each accepted change can be undone.</p>
 </tr>
 </tbody></table>
 <p>Edit each element&#39;s available settings to choose content and presentation. Check scene data in the <a href="views.html">views and tables</a> before producing documentation.</p>
-<p>Legends group fixture types across the whole scene. Edit a legend to reorder or hide types, set custom names, choose Bottom/Front/Side symbols, and show or hide the channel column. Enabled Side symbols are included in the vector PDF when a corresponding symbol is available. Oversized symbols are clipped to their column and row; very small frames can hide rows.</p>
+<p>Edit a legend to reorder or hide types, set custom names, choose Bottom/Front/Side symbols, and show or hide the channel column. Enabled Side symbols are included in the vector PDF when a corresponding symbol is available. Oversized symbols are clipped to their column and row; very small frames can hide rows.</p>
 <h2 id="arrange-and-edit">Arrange and edit</h2>
 <p>Click a frame to select it. <strong>Ctrl + click</strong> toggles an element and <strong>Shift + click</strong>
 adds one. <strong>Shift + drag</strong> on empty page space adds every intersecting frame;
@@ -370,6 +370,11 @@ projection of the full fixture geometry. Legend views use fixture-relative
 orientation, independent of how each fixture is aimed in the scene.</p>
 <h3 id="dimensions-in-a-viewport">Dimensions in a viewport</h3>
 <p>Select <strong>Show Dimensions</strong> in the viewport properties to display the project&#39;s confirmed dimensions. Top displays XY, Front displays XZ, and Side displays YZ. Each viewport controls visibility independently of the standalone viewer. Fixed and free viewport scales change the space occupied by the geometry on paper. The measurement stays in scene units. Layout PDFs include vector dimensions, and portable Layout templates retain the visibility setting.</p>
+<h2 id="content-filters-and-dynamic-legends">Content filters and dynamic legends</h2>
+<p>Select a 2D view and choose <strong>Content filters</strong> in Properties or in the 2D editor. Checked entries are included. Search the list, include or exclude a category’s entries, or reset all filters. Confirm the editor to keep the draft. A hidden layer, class, group, hang position, fixture type or object category excludes matching objects. Group exclusions include descendants. Locked items can still appear. Dimensions follow their own visibility, layer and category.</p>
+<p>Edit a legend and choose <strong>Entire project</strong> (the default for older legends), <strong>Linked viewport</strong> or <strong>Custom filters</strong>. Adding a legend with one view selected links it to that view. Linked counts follow the view’s filters even outside the camera crop. Custom filters belong only to that legend. New objects appear unless excluded. An empty result stays empty. Choose another source if a view goes missing. Missing organization IDs have no effect and remain listed until checked or reset.</p>
+<p>Show quantity, manufacturer, DMX mode and total as needed. A dash indicates mixed values or unavailable per-fixture channel counts. The total counts fixtures in enabled rows, including rows clipped by the frame. Text size and row height use points, with zero for automatic fitting. PSTG and Layout templates retain these settings. PDF uses the same content as preview. Standard MVR export keeps the complete scene.</p>
+<p>Select a view and its legend together and choose <strong>Duplicate</strong> to link the copies. Duplicating only a legend keeps its existing link.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

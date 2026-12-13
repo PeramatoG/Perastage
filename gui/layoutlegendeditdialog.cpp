@@ -18,6 +18,10 @@
 #include "layoutlegendeditdialog.h"
 #include "document_font_choice.h"
 
+#include "layout_content_dialog.h"
+#include "configmanager.h"
+#include "guiconfigservices.h"
+#include <wx/spinctrl.h>
 #include <unordered_map>
 
 namespace {
@@ -39,33 +43,93 @@ wxString BoolCellValue(bool value) {
 }
 
 LayoutLegendEditDialog::LayoutLegendEditDialog(
-    wxWindow *parent, const layouts::LayoutLegendDefinition &legend,
+    wxWindow *parent, const layouts::LayoutDefinition &page, const layouts::LayoutLegendDefinition &legend,
     const std::vector<SharedLayoutLegendItem> &availableItems)
-    : wxDialog(parent, wxID_ANY, "Edit Legend", wxDefaultPosition,
+    : wxDialog(parent, wxID_ANY, _("Edit Legend"), wxDefaultPosition,
                wxSize(860, 520), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER) {
-  std::unordered_map<std::string, layouts::LayoutLegendDefinition::ItemSettings>
-      existingByType;
-  existingByType.reserve(legend.itemSettings.size());
+  options_ = legend.options;
+  // Retain unavailable rows, manual order and overrides across source edits.
+  std::unordered_map<std::string, bool> seen;
   for (const auto &item : legend.itemSettings) {
-    existingByType[item.typeName] = item;
+    rows_.push_back({item.typeName, item.visible, item.showBottomSymbol,
+                     item.showFrontSymbol, item.showSideSymbol, item.customName});
+    seen[item.typeName] = true;
   }
+  for (const auto &item : availableItems)
+    if (!item.diagnostic && !seen.contains(item.typeName))
+      rows_.push_back({item.typeName});
 
-  rows_.reserve(availableItems.size());
-  for (const auto &item : availableItems) {
-    RowData row;
-    row.typeName = item.typeName;
-    if (const auto it = existingByType.find(item.typeName);
-        it != existingByType.end()) {
-      row.visible = it->second.visible;
-      row.showBottomSymbol = it->second.showBottomSymbol;
-      row.showFrontSymbol = it->second.showFrontSymbol;
-      row.showSideSymbol = it->second.showSideSymbol;
-      row.customName = it->second.customName;
-    }
-    rows_.push_back(std::move(row));
+  initialRows_ = rows_;
+  authoredRows_ = legend.itemSettings.size();
+  auto *mainSizer = new wxBoxSizer(wxVERTICAL);
+  auto *sources = new wxBoxSizer(wxHORIZONTAL);
+  auto *source = new wxChoice(this, wxID_ANY);
+  source->Append(_("Entire project"));
+  source->Append(_("Linked viewport"));
+  source->Append(_("Custom filters"));
+  if (options_.source == layouts::LegendSource::Unknown)
+    source->Append(_("Unknown source"));
+  source->SetSelection(static_cast<int>(options_.source));
+  auto *views = new wxChoice(this, wxID_ANY);
+  views->Append(options_.viewport.id > 0 ? _("Source viewport is missing") : _("Choose a 2D viewport"));
+  views->SetSelection(0);
+  std::vector<int> ids{0};
+  for (const auto &view : page.view2dViews) {
+    const int index = views->Append(wxString::Format(_("2D View #%d"), view.id));
+    ids.push_back(view.id);
+    if (!options_.ambiguous && view.id == options_.viewport.id) views->SetSelection(index);
   }
+  auto *filters = new wxButton(this, wxID_ANY, _("Content filters"));
+  auto sync = [this, source, views, filters] {
+    options_.source = static_cast<layouts::LegendSource>(source->GetSelection());
+    views->Enable(options_.source == layouts::LegendSource::Viewport);
+    filters->Enable(options_.source == layouts::LegendSource::Custom);
+  };
+  sync();
+  source->Bind(wxEVT_CHOICE, [sync](wxCommandEvent &) { sync(); });
+  views->Bind(wxEVT_CHOICE, [this, ids](wxCommandEvent &event) {
+    options_.viewport.id = ids.at(event.GetSelection());
+    options_.ambiguous = false;
+  });
+  filters->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+    EditLayoutContent(this, GetDefaultGuiConfigServices().LegacyConfigManager().GetScene(),
+                      options_.filter);
+  });
+  sources->Add(source, 1, wxRIGHT, 8);
+  sources->Add(views, 1, wxRIGHT, 8);
+  sources->Add(filters);
+  mainSizer->Add(sources, 0, wxEXPAND | wxALL, 10);
 
-  wxBoxSizer *mainSizer = new wxBoxSizer(wxVERTICAL);
+  auto *columns = new wxBoxSizer(wxHORIZONTAL);
+  auto column = [&](const wxString &name, bool layouts::LegendOptions::*field) {
+    auto *check = new wxCheckBox(this, wxID_ANY, name);
+    check->SetValue(options_.*field);
+    check->Bind(wxEVT_CHECKBOX, [this, field](wxCommandEvent &event) {
+      options_.*field = event.IsChecked();
+    });
+    columns->Add(check, 0, wxRIGHT, 12);
+  };
+  column(_("Quantity"), &layouts::LegendOptions::quantity);
+  column(_("Manufacturer"), &layouts::LegendOptions::manufacturer);
+  column(_("DMX mode"), &layouts::LegendOptions::mode);
+  column(_("Total quantity"), &layouts::LegendOptions::total);
+  mainSizer->Add(columns, 0, wxLEFT | wxRIGHT, 10);
+  auto *sizes = new wxBoxSizer(wxHORIZONTAL);
+  auto size = [&](const wxString &name, double layouts::LegendOptions::*field, int limit) {
+    sizes->Add(new wxStaticText(this, wxID_ANY, name), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+    auto *spin = new wxSpinCtrlDouble(this, wxID_ANY, {}, wxDefaultPosition,
+        FromDIP(wxSize(84, -1)), wxSP_ARROW_KEYS, 0, limit, options_.*field, 1);
+    spin->SetDigits(1);
+    sizes->Add(spin, 0, wxRIGHT, 12);
+    Bind(wxEVT_BUTTON, [this, spin, field](wxCommandEvent &event) {
+      options_.*field = spin->GetValue() < 1 ? 0 : spin->GetValue();
+      event.Skip();
+    }, wxID_OK);
+  };
+  size(_("Text size (pt)"), &layouts::LegendOptions::textSize, 72);
+  size(_("Row height (pt)"), &layouts::LegendOptions::rowHeight, 500);
+  sizes->Add(new wxStaticText(this, wxID_ANY, _("0 = automatic")), 0, wxALIGN_CENTER_VERTICAL);
+  mainSizer->Add(sizes, 0, wxALL, 10);
   fontChoice_ = new gui::DocumentFontChoice(this, legend.fontFamily);
   mainSizer->Add(gui::DocumentFontRow(this, fontChoice_), 0, wxEXPAND | wxALL, 10);
 
@@ -141,6 +205,7 @@ LayoutLegendEditDialog::GetItemSettings() const {
     item.customName = row.customName;
     settings.push_back(std::move(item));
   }
+  if (rows_ == initialRows_) settings.resize(authoredRows_);
   return settings;
 }
 

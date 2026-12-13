@@ -13,6 +13,8 @@ struct LegendSourceItem {
   std::string persistentSymbolIdentity;
   std::string gdtfPath;
   std::optional<std::string> symbolFillHex;
+  std::string manufacturer, mode;
+  bool diagnostic = false;
 };
 struct LegendResolvedItem : LegendSourceItem {
   std::string displayName;

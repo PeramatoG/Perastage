@@ -328,6 +328,8 @@ void LayoutViewerPanel::OnDeleteView(wxCommandEvent &) {
     ClearCachedTexture(cacheIt->second);
     viewCaches_.erase(cacheIt);
   }
+  legendDataDirty_ = true;
+  RefreshLegendData();
   Refresh();
 }
 

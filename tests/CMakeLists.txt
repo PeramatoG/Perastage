@@ -1241,7 +1241,7 @@ add_executable(layout_legend_history_test layout_legend_history_test.cpp
     ../core/logger.cpp ../models/mvrscene.cpp mvr_io_stubs.cpp)
 target_include_directories(layout_legend_history_test PRIVATE . ../core ../gui ../third_party
     ../viewer2d ../viewer3d ../viewer_common ../core/print)
-target_link_libraries(layout_legend_history_test PRIVATE ${wxWidgets_LIBRARIES} perastage_mvr_core_support)
+target_link_libraries(layout_legend_history_test PRIVATE perastage_scene_organization ${wxWidgets_LIBRARIES} perastage_mvr_core_support)
 add_test(NAME LayoutLegendHistory COMMAND layout_legend_history_test)
 
 add_executable(layout_document_edit_test layout_document_edit_test.cpp
@@ -1258,7 +1258,7 @@ add_executable(layout_document_edit_test layout_document_edit_test.cpp
     ../core/logger.cpp ../models/mvrscene.cpp mvr_io_stubs.cpp)
 target_include_directories(layout_document_edit_test PRIVATE . ../core ../gui ../third_party
     ../viewer2d ../viewer3d ../viewer_common ../core/print)
-target_link_libraries(layout_document_edit_test PRIVATE ${wxWidgets_LIBRARIES} perastage_mvr_core_support)
+target_link_libraries(layout_document_edit_test PRIVATE perastage_scene_organization ${wxWidgets_LIBRARIES} perastage_mvr_core_support)
 add_test(NAME LayoutDocumentEdit COMMAND layout_document_edit_test)
 set_perastage_test_labels(LayoutDocumentEdit LAYER standard-strict DOMAINS layout project geometry gui)
 add_bash_policy_test(LayoutDocumentAlignmentBoundary
@@ -1284,6 +1284,8 @@ target_link_libraries(layout_legend_preview_test PRIVATE perastage_legend_compos
 if(TARGET ZLIB::ZLIB)
     target_link_libraries(layout_legend_preview_test PRIVATE ZLIB::ZLIB)
 endif()
+add_bash_policy_test(LayoutContentBoundary
+    ${CMAKE_CURRENT_SOURCE_DIR}/check_layout_content_boundary.sh LABELS "architecture;layout")
 add_bash_policy_test(LegendCompositionBoundary
     ${CMAKE_CURRENT_SOURCE_DIR}/check_legend_composition_boundary.sh
     LABELS "architecture;layout;pdf")
