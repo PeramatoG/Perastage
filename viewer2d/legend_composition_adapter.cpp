@@ -64,6 +64,10 @@ LegendCompositionResources ResolveLegendComposition(
     row.name = item.displayName;
     row.count = std::to_string(item.count);
     row.channels = item.channelCount ? std::to_string(*item.channelCount) : "-";
+    row.quantity = item.count;
+    row.manufacturer = item.manufacturer;
+    row.mode = item.mode;
+    row.diagnostic = item.diagnostic;
     const std::array<bool, 3> enabled = {
         item.showBottomSymbol, item.showFrontSymbol, item.showSideSymbol};
     for (std::size_t view = 0; view < 3; ++view) {

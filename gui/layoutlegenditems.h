@@ -22,3 +22,7 @@
 using SharedLayoutLegendItem = layouts::LegendSourceItem;
 
 std::vector<SharedLayoutLegendItem> BuildSharedLayoutLegendItems();
+class MvrScene;
+std::vector<SharedLayoutLegendItem> BuildLegendPopulation(
+    const MvrScene &scene, const layouts::LayoutContentFilter *filter,
+    bool includeManufacturer);

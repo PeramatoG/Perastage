@@ -905,6 +905,7 @@ void MainWindow::OnLayoutAdd2DView(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   viewer2d::Viewer2DState baseState =
       viewer2d::CaptureState(viewport2DPanel, cfg);
+  baseState.layers = {};
   viewer2d::ApplyEditorRenderOptions(baseState, cfg);
   layouts::Layout2DViewFrame frame = BuildDefaultLayout2DFrame(*layout);
   layouts::Layout2DViewDefinition view =
@@ -939,6 +940,13 @@ void MainWindow::OnLayoutAddLegend(wxCommandEvent &WXUNUSED(event)) {
 
   layouts::LayoutLegendDefinition legend;
   legend.frame = BuildDefaultLayoutLegendFrame(*layout);
+  if (layoutViewerPanel && layoutViewerPanel->SelectedElementCount() == 1) {
+    auto selected = layoutViewerPanel->SelectedElements().front();
+    if (selected.kind == layouts::LayoutElementKind::View2D) {
+      legend.options.source = layouts::LegendSource::Viewport;
+      legend.options.viewport = selected;
+    }
+  }
 
   layouts::LayoutManager::Get().UpdateLayoutLegend(activeLayoutName, legend);
 

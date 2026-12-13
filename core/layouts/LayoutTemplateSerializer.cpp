@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "FixtureLabelPresentationSerialization.h"
+#include "LayoutContentJson.h"
 #include "LayoutTemplateSerializer.h"
 #include "LayoutScaleComposition.h"
 
@@ -200,8 +201,7 @@ nlohmann::json ToJson(const Layout2DViewDefinition &view) {
          return renderOptions;
        }()},
       {"layers",
-       {{"hiddenLayers", layers.hiddenLayers},
-        {"hiddenFixtureTypes", layers.hiddenFixtureTypes}}},
+       FilterJson(layers)},
   };
   if (view.scaleMode == ViewportScaleMode::Free && !view.physicalScale &&
       view.frameResidual.x == 0 && view.frameResidual.y == 0 &&
@@ -236,6 +236,7 @@ nlohmann::json ToJson(const LayoutLegendDefinition &legend) {
             {"height", frame.height}}},
           {"showChannelColumn", legend.showChannelColumn},
           {"itemSettings", std::move(itemSettings)}};
+  if (legend.options != LegendOptions{}) data["options"] = OptionsJson(legend.options);
   if (!legend.fontFamily.empty()) data["fontFamily"] = legend.fontFamily;
   WriteAppearance(data, legend.appearance);
   return data;
@@ -500,6 +501,7 @@ void ReadLayers(const nlohmann::json &obj, Layout2DViewLayers &layers,
                 const ParseContext &ctx) {
   layers.hiddenLayers.clear();
   layers.hiddenFixtureTypes.clear();
+  ReadFilter(obj, layers, true);
 
   if (auto it = obj.find("hiddenLayers"); it != obj.end()) {
     if (!it->is_array()) {
@@ -527,8 +529,6 @@ void ReadLayers(const nlohmann::json &obj, Layout2DViewLayers &layers,
         if (!entry.is_string())
           continue;
         std::string typeName = entry.get<std::string>();
-        if (typeName.empty())
-          continue;
         if (dedupe.insert(typeName).second)
           layers.hiddenFixtureTypes.push_back(std::move(typeName));
       }
@@ -614,6 +614,7 @@ bool ParseLayoutLegend(const nlohmann::json &value, LayoutLegendDefinition &out,
   auto frameIt = value.find("frame");
   if (frameIt != value.end() && frameIt->is_object())
     ReadFrame(*frameIt, out.frame, ctx);
+  if (value.contains("options")) ReadOptions(value["options"], out.options);
   if (auto channelIt = value.find("showChannelColumn");
       channelIt != value.end() && channelIt->is_boolean()) {
     out.showChannelColumn = channelIt->get<bool>();
@@ -971,6 +972,17 @@ static bool ParseLayoutJson(const nlohmann::json &value, LayoutDefinition &out,
                       rootCtx, ParseLayoutImage);
     ParseElementArray(value, "scaleAnnotations", out.scaleAnnotations, nullptr, hasZIndex,
                       rootCtx, ParseScaleAnnotation);
+    for (auto &legend : out.legendViews) {
+      auto &options = legend.options;
+      if (options.viewport.id <= 0) continue;
+      const auto views = value.find("view2dViews");
+      if (views != value.end() && views->is_array() &&
+          std::ranges::count_if(*views, [&](const auto &entry) {
+            return entry.is_object() && entry.contains("id") && entry["id"] == options.viewport.id;
+          }) > 1)
+        options.ambiguous = true;
+      if (out.view2dViews.empty() && value.contains("view2dState")) options.ambiguous = true;
+    }
     // A legacy implicit view or a duplicated imported ID is not a trusted target.
     for (auto &item : out.scaleAnnotations) {
       const auto views = value.find("view2dViews");

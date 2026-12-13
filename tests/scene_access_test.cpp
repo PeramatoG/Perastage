@@ -1,4 +1,5 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "layouts/LayoutVisibility.h"
 #include "layer_identity.h"
 #include "organization/scene_access.h"
 #include "organization/scene_access_persistence.h"
@@ -43,6 +44,48 @@ void CheckPolicy() {
   sibling.uuid = fixture;
   sibling.layerUuid = layer;
   sibling.parentGroupUuid = root;
+
+  {
+    layouts::LayoutContentFilter filters;
+    assert(!layouts::ResolveContent(scene, filters));
+    filters.groups = {root};
+    auto hidden = layouts::ResolveContent(scene, filters);
+    assert(hidden->Contains(MvrNodeType::Support, support));
+    assert(hidden->Contains(MvrNodeType::Fixture, fixture));
+    filters.groups.clear();
+    filters.positions = {position};
+    filters.classes = {Id("missing")};
+    hidden = layouts::ResolveContent(scene, filters);
+    assert(hidden->Contains(MvrNodeType::Support, support));
+    assert(!hidden->Contains(MvrNodeType::Fixture, fixture));
+    filters.positions.clear();
+    filters.classes = {family};
+    assert(layouts::ResolveContent(scene, filters)->Contains(MvrNodeType::Fixture, fixture));
+    filters.classes.clear();
+    filters.hiddenLayers = {layer};
+    assert(layouts::ResolveContent(scene, filters)->Contains(MvrNodeType::Support, support));
+    filters.hiddenLayers.clear();
+    filters.positions = {""};
+    filters.categories = {"Dimension", "VideoScreen"};
+    auto copy = scene;
+    copy.positions[Id("other")] = "Rig";
+    copy.sceneObjects["video"].kind = SceneObjectKind::VideoScreen;
+    copy.sceneObjects["focus"].kind = SceneObjectKind::FocusPoint;
+    copy.fixtures["other"].position = Id("other");
+    copy.fixtures["legacy"].positionName = "Old";
+    filters.legacyPositions = {"Old"};
+    hidden = layouts::ResolveContent(copy, filters);
+    assert(hidden->Contains(MvrNodeType::Fixture, fixture));
+    assert(hidden->Contains(MvrNodeType::Fixture, "legacy"));
+    assert(!hidden->Contains(MvrNodeType::Fixture, "other"));
+    assert(hidden->Contains(MvrNodeType::SceneObject, "video"));
+    assert(!hidden->Contains(MvrNodeType::SceneObject, "focus"));
+    assert(filters.Hides("Dimension"));
+    filters.positions = {position};
+    hidden = layouts::ResolveContent(copy, filters);
+    assert(hidden->Contains(MvrNodeType::Support, support));
+    assert(!hidden->Contains(MvrNodeType::Fixture, "other"));
+  }
 
   const OrganizationReference classScope{OrganizationKind::Class, family};
   const OrganizationReference positionScope{OrganizationKind::Position, position};

@@ -49,5 +49,19 @@ int main() {
   assert(layouts::FromTemplateDocument(saved, reopened, &error));
   page = reopened.front();
   assert(!refresh() && layouts::ToTemplateDocument(reopened) == saved);
+  assert(page.legendViews[0].options.source == layouts::LegendSource::Project);
+  page.view2dViews.resize(2);
+  for (auto &view : page.view2dViews) view.id = 8;
+  page.legendViews[0].options.source = layouts::LegendSource::Viewport;
+  page.legendViews[0].options.viewport.id = 8;
+  auto ambiguous = layouts::ToJson(page);
+  assert(layouts::FromJson(ambiguous, page, &error));
+  assert(page.legendViews[0].options.ambiguous);
+  page.view2dViews.resize(1);
+  assert(!layouts::LegendFilter(page, page.legendViews[0].options));
+  ambiguous["legendViews"][0]["options"]["source"] = "future";
+  assert(layouts::FromJson(ambiguous, page, &error));
+  assert(!layouts::LegendFilter(page, page.legendViews[0].options));
+  assert(layouts::ToJson(page)["legendViews"][0]["options"]["source"] == "future");
   assert(page.textViews[0].text == "Overlap" && page.textViews[0].zIndex == 10);
 }

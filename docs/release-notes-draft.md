@@ -1,5 +1,9 @@
 # Perastage 1.8.0
 
+- Filter each Layout view independently by layer, class, group, hang position,
+  fixture type and category. Link fixture legends to a view or use custom
+  filters. Add manufacturer, DMX mode and total quantities in preview and PDF.
+
 - Imports and project loads detect incomplete archive resources before applying
   changes. Layout previews can regenerate when a saved preview cache fails validation.
 

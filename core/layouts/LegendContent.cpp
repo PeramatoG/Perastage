@@ -7,6 +7,12 @@ namespace layouts {
 std::vector<LegendResolvedItem> ResolveLegendItems(
     const std::vector<LegendSourceItem> &source,
     const LayoutLegendDefinition *legend) {
+  if (source.size() == 1 && source.front().diagnostic) {
+    LegendResolvedItem message;
+    static_cast<LegendSourceItem &>(message) = source.front();
+    message.displayName = message.typeName;
+    return {message};
+  }
   std::unordered_map<std::string, LayoutLegendDefinition::ItemSettings> settingsByType;
   if (legend) {
     for (const auto &settings : legend->itemSettings)

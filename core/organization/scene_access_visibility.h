@@ -15,6 +15,7 @@ class Index;
 // explicit scope. Document filters and fixture-type filters stay independent.
 class HiddenObjects {
 public:
+  void Exclude(MvrNodeType type, const std::string &uuid);
   bool Contains(MvrNodeType type, const std::string &uuid) const;
   bool Empty() const;
   bool operator==(const HiddenObjects &) const = default;

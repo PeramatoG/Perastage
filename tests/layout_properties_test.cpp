@@ -61,6 +61,20 @@ void TestModelAndTypography() {
         snapshot.sections[2].rows.end(), [](const auto &row) { return row.id == BackgroundColor; });
     assert(hasBackground == (ref == K::Legend || ref == K::EventTable || ref == K::Text));
   }
+  {
+    auto &options = page.legendViews.front().options;
+    const Context context{page.name, {{K::Legend, 0}}, 12};
+    options.source = layouts::LegendSource::Custom;
+    const auto custom = Build(&page, context);
+    assert(FindRow(custom, Content).editable && FindRow(custom, Total).editable);
+    assert(std::get<gui::properties::Choice>(FindRow(custom, Population).value).selected == 1);
+    options.source = layouts::LegendSource::Viewport;
+    options.viewport.id = 42;
+    const auto missing = Build(&page, context);
+    const auto &choice = std::get<gui::properties::Choice>(FindRow(missing, Population).value);
+    assert(choice.options.at(choice.selected) == "Source viewport is missing");
+    options = {};
+  }
   auto &text = page.textViews.front();
   text.text = "Producción\n第二行";
   text.frame = {72, 14, 220, 100};

@@ -106,6 +106,7 @@ bool LayoutCollection::UpdateLayout2DView(const std::string &name,
           unavailable.insert(entry.id);
         }
         for (const auto &scale : layout.scaleAnnotations) unavailable.insert(scale.source.id);
+        for (const auto &legend : layout.legendViews) unavailable.insert(legend.options.viewport.id);
         int nextId = maximum == std::numeric_limits<int>::max() ? 1 : maximum + 1;
         while (unavailable.contains(nextId)) {
           if (nextId == std::numeric_limits<int>::max()) nextId = 1;
@@ -124,6 +125,9 @@ bool LayoutCollection::UpdateLayout2DView(const std::string &name,
         }
       }
       if (!replaced) {
+        if (std::ranges::any_of(layout.legendViews, [&](const auto &item) {
+              return item.options.viewport.id == updatedView.id;
+            })) return false;
         if (std::ranges::any_of(layout.scaleAnnotations, [&](const auto &item) {
               return item.source.id == updatedView.id;
             })) return false;

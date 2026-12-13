@@ -82,11 +82,61 @@ int main() {
   source = BuildSharedLayoutLegendItems();
   assert(!source[0].channelCount); // Mixed DMX footprints do not claim one count.
   assert(source[0].persistentSymbolIdentity == BuildFixturePersistentSymbolIdentity(first));
+  {
+    auto scene = cfg.GetScene();
+    scene.classes["omitted"] = {};
+    scene.fixtures.at("two").classing = "omitted";
+    scene.fixtures.at("two").gdtfSpec = "different.gdtf";
+    scene.fixtures.at("one").automaticVisualColorHex = "#102030";
+    layouts::LayoutDefinition sheet;
+    layouts::LayoutLegendDefinition linked;
+    auto &view = sheet.view2dViews.emplace_back();
+    view.id = 7;
+    view.layers.classes = {"omitted"};
+    linked.options.source = layouts::LegendSource::Viewport;
+    linked.options.viewport.id = 7;
+    const auto population = [&] {
+      return BuildLegendPopulation(scene, layouts::LegendFilter(sheet, linked.options), true);
+    };
+    auto rows = population();
+    assert(rows.size() == 1 && rows[0].count == 1 && rows[0].channelCount == 16);
+    assert(rows[0].mode == "16" && rows[0].manufacturer == first.gdtfSpec);
+    assert(rows[0].symbolFillHex == "#102030");
+    view.camera.zoom = 12;
+    assert(population()[0].count == 1);
+    view.layers = {};
+    assert(population()[0].count == 2 && population()[0].mode == "-");
+    auto saved = view;
+    sheet.view2dViews.clear();
+    assert(population()[0].diagnostic);
+    sheet.view2dViews.push_back(saved);
+    assert(population()[0].count == 2);
+    linked.options.source = layouts::LegendSource::Custom;
+    linked.options.filter.categories = {"Fixture"};
+    assert(population()[0].diagnostic && sheet.view2dViews[0].layers.categories.empty());
+    linked.options.source = layouts::LegendSource::Project;
+    assert(population()[0].count == 2);
+  }
   Fixture wash = first; wash.uuid = "three"; wash.typeName = "Wash"; wash.gdtfMode = "0";
   cfg.GetScene().fixtures[wash.uuid] = wash;
   source = BuildSharedLayoutLegendItems();
   assert(source.size() == 2 && source[1].typeName == "Wash" && source[1].channelCount == 0);
   cfg.GetScene().fixtures.clear();
+  {
+    layouts::Layout2DViewDefinition capture;
+    capture.layers.classes = {"excluded"};
+    capture.layers.hiddenFixtureTypes = {"Spot"};
+    cfg.SetHiddenFixtureTypes({"Wash"});
+    cfg.MarkSaved();
+    {
+      const auto input = viewer2d::FromLayoutDefinition(capture);
+      assert(input.layoutContent && input.layers == capture.layers);
+      viewer2d::ScopedViewer2DState guard(nullptr, nullptr, cfg, input, nullptr, nullptr, false);
+      assert(cfg.GetHiddenFixtureTypes().contains("Spot"));
+    }
+    assert(cfg.GetHiddenFixtureTypes().contains("Wash") && !cfg.IsDirty());
+    cfg.Reset();
+  }
   auto &manager = layouts::LayoutManager::Get();
   const auto dir = std::filesystem::temp_directory_path() /
       ("legend-history-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -121,12 +171,20 @@ int main() {
   assert(!cfg.IsDirty() && !cfg.CanUndo());
   auto cancelled = a; cancelled.itemSettings[0].visible = true;
   assert(cfg.GetValue("layouts_collection") == before); // Unpublished draft.
+  a.options.source = layouts::LegendSource::Viewport;
+  a.options.viewport.id = view.id;
+  a.options.mode = a.options.manufacturer = a.options.total = true;
+  a.options.rowHeight = 16;
+  a.options.textSize = 5.5;
   a.showChannelColumn = false; a.itemSettings[1].showSideSymbol = false;
   assert(manager.UpdateLayoutLegend(page.name, a));
   const auto after = cfg.GetValue("layouts_collection");
   assert(after != before && cfg.IsDirty() && cfg.CanUndo());
   cfg.Undo(); assert(cfg.GetValue("layouts_collection") == before);
   cfg.Redo(); assert(cfg.GetValue("layouts_collection") == after);
+  b.options.source = layouts::LegendSource::Custom;
+  b.options.filter.groups = {"unresolved-group"};
+  b.options.filter.legacyPositions = {"Old"};
   b.itemSettings[0].visible = true;
   assert(manager.UpdateLayoutLegend(page.name, b));
   const auto tableAHash = gui::EventTableContentHash(table);
@@ -171,6 +229,9 @@ int main() {
   cfg.Redo(); assert(cfg.GetValue("layouts_collection") == afterText);
 
   const auto beforePhysical=cfg.GetValue("layouts_collection");
+  view.layers.classes = {"family", ""};
+  view.layers.positions = {"unknown"};
+  view.layers.categories = {"Dimension", "Fixture"};
   view.scaleMode=layouts::ViewportScaleMode::Fixed;
   view.physicalScale=layouts::PhysicalViewport{50,2,-3};
   layouts::SetViewportFrame(view,{17.123,29.456,101.234,73.345});
@@ -206,6 +267,9 @@ int main() {
   assert(manager.ExportLayoutTemplate(page.name, package.string(), &error));
   layouts::LayoutTemplateImportResult imported;
   assert(layouts::LayoutTemplatePackageService::ImportFile(package.string(), imported, &error));
+  assert(imported.layout.legendViews[0].options == a.options);
+  assert(imported.layout.legendViews[1].options == b.options);
+  assert(*layouts::LegendFilter(imported.layout, a.options) == view.layers);
   assert(imported.layout.legendViews[0].itemSettings[1].customName == "Side A");
   assert(!imported.layout.legendViews[0].showChannelColumn);
   assert(imported.layout.legendViews[1].itemSettings[0].visible);

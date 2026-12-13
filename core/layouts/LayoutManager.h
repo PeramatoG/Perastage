@@ -37,6 +37,8 @@ public:
       bool origins = false, std::string *error = nullptr);
   bool TranslateElements(const std::string &name, const std::vector<LayoutElementRef> &refs,
       double dx, double dy, std::string *error = nullptr);
+  std::vector<LayoutElementRef> DuplicateViewsAndLegends(
+      const std::string &name, const std::vector<LayoutElementRef> &refs);
   bool DeleteElements(const std::string &name, const std::vector<LayoutElementRef> &refs,
       std::string *error = nullptr);
   bool SetElementFrame(const std::string &page, LayoutElementRef element,

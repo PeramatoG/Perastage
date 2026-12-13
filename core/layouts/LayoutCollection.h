@@ -17,6 +17,7 @@
  */
 #pragma once
 
+#include "LayoutContent.h"
 #include "LayoutElementAppearance.h"
 #include "LayoutScaleAnnotation.h"
 
@@ -73,11 +74,6 @@ struct Layout2DViewRenderOptions {
   float labelFontSizeDmx = 4.0f;
   std::array<float, 3> labelOffsetDistance = {0.5f, 0.5f, 0.5f};
   std::array<float, 3> labelOffsetAngle = {180.0f, 180.0f, 180.0f};
-};
-
-struct Layout2DViewLayers {
-  std::vector<std::string> hiddenLayers;
-  std::vector<std::string> hiddenFixtureTypes;
 };
 
 struct Layout2DViewDefinition {
@@ -143,6 +139,7 @@ struct LayoutLegendDefinition {
   std::vector<ItemSettings> itemSettings;
   std::string fontFamily;
   LayoutElementAppearance appearance;
+  LegendOptions options;
 };
 
 struct LayoutEventTableDefinition {
@@ -190,6 +187,23 @@ struct LayoutDefinition {
   std::vector<LayoutImageDefinition> imageViews;
   std::vector<LayoutScaleAnnotation> scaleAnnotations;
 };
+
+inline const LayoutContentFilter *LegendFilter(const LayoutDefinition &page,
+                                                const LegendOptions &options) {
+  static const LayoutContentFilter project;
+  if (options.source == LegendSource::Project) return &project;
+  if (options.source == LegendSource::Custom) return &options.filter;
+  if (options.source != LegendSource::Viewport || options.ambiguous ||
+      options.viewport.kind != LayoutElementKind::View2D || options.viewport.id <= 0)
+    return nullptr;
+  const LayoutContentFilter *result = nullptr;
+  for (const auto &view : page.view2dViews)
+    if (view.id == options.viewport.id) {
+      if (result) return nullptr;
+      result = &view.layers;
+    }
+  return result;
+}
 
 class LayoutCollection {
 public:

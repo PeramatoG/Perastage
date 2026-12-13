@@ -12,3 +12,4 @@ void Viewer2DRenderPanel::ApplyConfig() { throw std::logic_error("Unexpected pan
 void Viewer2DPanel::ApplyFixtureLabelPresentation(const layouts::FixtureLabelPresentation &, const ConfigManager &) { throw std::logic_error("Unexpected panel access"); }
 
 void Viewer2DPanel::SetShowDimensions(bool show) { m_showDimensions = show; }
+void Viewer2DPanel::ApplyLayoutContent(const layouts::LayoutContentFilter &, const ConfigManager &) { throw std::logic_error("Unexpected panel access"); }

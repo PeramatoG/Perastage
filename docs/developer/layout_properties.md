@@ -148,3 +148,37 @@ editing available through Object Properties.
 Future work includes chain and baseline dimensions, associative references to
 scene UUIDs, angular and radial dimensions, configurable arrow styles, reusable
 dimension styles, and contextual Render Options in Object Properties.
+
+## Layout content and legend populations
+
+Each viewport owns a LayoutContentFilter in its existing layers field.
+LegendOptions selects project, custom or one page-local View2D reference.
+LegendFilter returns a valid empty filter for the whole project and a null
+pointer for an unresolved source. A valid filter may exclude every fixture.
+Both cases have dedicated message rows. Neither triggers a project-wide retry.
+
+ResolveContent builds a scene_access::Index with hidden scopes only. This
+retains inherited group visibility and ignores locks and standalone display
+flags. Direct unassigned keys are empty strings in the relevant typed list.
+PositionIndex resolves legacy names. A legacy label exclusion is only active
+while that label is unresolved and unambiguous. UUID exclusions remain dormant
+when missing, including after portable import. Older layer names retain the
+existing legacy resolver. The scoped 2D adapter continues to supply the live
+layer and fixture type controls. Its additional immutable visibility snapshot
+covers organization and categories. Native dimensions have separate layer,
+category and Show Dimensions checks.
+
+AggregateLegend accepts a const scene, filter and metadata resolver. It tests
+eligibility before requesting any resource. Per-legend population snapshots
+depend on scene epoch, render revision, filter and manufacturer demand.
+Composition applies row order, custom names, visibility and symbols afterward.
+The mode and manufacturer columns use a dash for disagreements and leave
+uniformly unavailable values blank. The channel column reports one fixture's
+footprint. LegendComposition assigns text and symbol slots in paper points
+for both output adapters. PDF receives owned rows and options before dispatch.
+
+The LayoutManager transaction duplicates selected views and legends together.
+It remaps references after allocating all copies and reserves missing view IDs
+during creation and normalization. A page copy retains its local IDs.
+Undo restores the original relationships. PSTG metadata and template JSON
+own these fields independently of canonical MVR scene publication.

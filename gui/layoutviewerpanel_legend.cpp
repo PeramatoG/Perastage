@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "layouts/LayoutContentJson.h"
 #include "layoutviewerpanel.h"
 
 #include <algorithm>
@@ -171,16 +172,19 @@ void LayoutViewerPanel::OnEditLegend(wxCommandEvent &) {
   if (!legend)
     return;
 
-  const std::vector<SharedLayoutLegendItem> availableItems =
-      BuildSharedLayoutLegendItems();
-  LayoutLegendEditDialog dialog(this, *legend, availableItems);
-  if (dialog.ShowModal() != wxID_OK)
-    return;
+  const auto revision = layouts::LayoutManager::Get().Revision();
+  auto candidate = *legend;
+  const auto pageName = currentLayout.name;
+  LayoutLegendEditDialog dialog(this, currentLayout, candidate, BuildSharedLayoutLegendItems());
+  if (dialog.ShowModal() != wxID_OK || layouts::LayoutManager::Get().Revision() != revision ||
+      currentLayout.name != pageName) return;
 
-  legend->showChannelColumn = dialog.GetShowChannelColumn();
-  legend->fontFamily = dialog.GetFontFamily();
-  legend->itemSettings = dialog.GetItemSettings();
-  layouts::LayoutManager::Get().UpdateLayoutLegend(currentLayout.name, *legend);
+  candidate.options = dialog.Options();
+  candidate.showChannelColumn = dialog.GetShowChannelColumn();
+  candidate.fontFamily = dialog.GetFontFamily();
+  candidate.itemSettings = dialog.GetItemSettings();
+  if (!layouts::LayoutManager::Get().UpdateLayoutLegend(currentLayout.name, candidate)) return;
+  ReloadDocumentPlacement();
   legendDataDirty_ = true;
   RefreshLegendData();
   RequestRenderRebuild();
@@ -276,7 +280,19 @@ void LayoutViewerPanel::RefreshLegendData() {
 std::vector<LayoutViewerPanel::LegendItem> LayoutViewerPanel::BuildLegendItems(
     const layouts::LayoutLegendDefinition *legend) const {
   if (!legend) legend = GetSelectedLegend();
-  return layouts::ResolveLegendItems(BuildSharedLayoutLegendItems(), legend);
+  if (!legend) return {};
+  const auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  const auto *filter = layouts::LegendFilter(currentLayout, legend->options);
+  if (!filter)
+    return layouts::ResolveLegendItems(BuildLegendPopulation(cfg.GetScene(), nullptr, false), legend);
+  auto &cache = legendPopulations_[legend->id];
+  if (cache.items.empty() || cache.epoch != cfg.GetSceneEpoch() ||
+      cache.revision != cfg.GetRenderRevision() || cache.filter != *filter ||
+      cache.manufacturer != legend->options.manufacturer) {
+    cache = {cfg.GetSceneEpoch(), cfg.GetRenderRevision(), *filter, legend->options.manufacturer,
+             BuildLegendPopulation(cfg.GetScene(), filter, legend->options.manufacturer)};
+  }
+  return layouts::ResolveLegendItems(cache.items, legend);
 }
 
 // Hashes the ordered semantic inputs that determine a Legend raster.
@@ -298,6 +314,9 @@ size_t LayoutViewerPanel::HashLegendItems(
   for (const auto &item : items) {
     appendString(item.typeName);
     appendString(item.displayName);
+    appendString(item.mode);
+    appendString(item.manufacturer);
+    appendInt(item.diagnostic);
     appendInt(item.count);
     appendInt(item.channelCount.value_or(-1));
     appendString(item.persistentSymbolIdentity);
@@ -309,6 +328,7 @@ size_t LayoutViewerPanel::HashLegendItems(
   if (!legend)
     legend = GetSelectedLegend();
   if (legend) appendString(legend->fontFamily);
+  if (legend) appendString(layouts::OptionsJson(legend->options).dump());
   appendInt((legend && legend->showChannelColumn) ? 1 : 0);
   if (legend) {
     if (!legend->appearance.solidBackground.value_or(true)) appendString("transparent");

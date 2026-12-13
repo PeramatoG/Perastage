@@ -102,6 +102,7 @@ struct LayoutLegendExportData {
   std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot = nullptr;
   std::string fontFamily;
   layouts::LayoutElementAppearance appearance;
+  layouts::LegendOptions options;
 };
 
 struct LayoutEventTableExportData {

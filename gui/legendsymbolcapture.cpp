@@ -2,6 +2,7 @@
 
 #include <unordered_set>
 
+#include "preference_draft.h"
 #include "configmanager.h"
 #include "viewer2dpanel.h"
 
@@ -58,6 +59,16 @@ std::shared_ptr<const SymbolDefinitionSnapshot>
 CaptureLegendSymbolSnapshot(Viewer2DPanel *capturePanel, ConfigManager &cfg,
                             bool requireTopAndFrontViews) {
   ScopedHiddenLayersClear hiddenLayersGuard(cfg);
+  ScopedPreferenceDraft draft(&cfg, [](std::string_view key) {
+    return key == "view_hidden_fixture_types";
+  });
+  const auto previous = cfg.GetHiddenFixtureTypes();
+  struct RestoreTypes {
+    ConfigManager &cfg;
+    const std::unordered_set<std::string> &types;
+    ~RestoreTypes() { if (!types.empty()) cfg.SetHiddenFixtureTypes(types); }
+  } restore{cfg, previous};
+  if (!previous.empty()) cfg.SetHiddenFixtureTypes({});
   return CaptureLegendSymbolSnapshotWithAllLayers(capturePanel,
                                                   requireTopAndFrontViews);
 }

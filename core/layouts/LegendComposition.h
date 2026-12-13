@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LayoutContent.h"
 #include "DocumentComposition.h"
 #include "typography/composition.h"
 
@@ -25,6 +26,9 @@ struct LegendCompositionRow {
   std::string channels = "-";
   bool visible = true;
   std::array<LegendSymbolGeometry, 3> symbols;
+  std::string manufacturer, mode;
+  int quantity = 0;
+  bool diagnostic = false;
 };
 
 // Canonical point-space geometry; rendering targets never select a profile.
@@ -45,6 +49,7 @@ struct LegendCompositionInput {
   bool showChannelColumn = true;
   std::vector<LegendCompositionRow> rows;
   LegendStyle style;
+  LegendOptions options;
 };
 struct LegendColumn {
   double x = 0;

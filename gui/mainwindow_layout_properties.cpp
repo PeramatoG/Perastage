@@ -5,6 +5,8 @@
 #include "configmanager.h"
 #include "guiconfigservices.h"
 #include "layout_properties_provider.h"
+#include <algorithm>
+#include "layout_content_dialog.h"
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
 #include "viewer2dpanel.h"
@@ -43,6 +45,34 @@ void MainWindow::CreateLayoutProperties() {
     using namespace gui::layoutproperties;
     const auto property = static_cast<Property>(id);
     if (property == Advanced) return layoutViewerPanel->EditSelectedProperties();
+    if (property == Content) {
+      if (context.selection.size() == 1 && context.selection.front().kind == layouts::LayoutElementKind::Legend) {
+        const auto *page = FindPage(Manager().GetLayouts(), context.page);
+        if (!page) return false;
+        const auto item = std::ranges::find(page->legendViews, context.selection.front().id,
+                                            &layouts::LayoutLegendDefinition::id);
+        if (item == page->legendViews.end() || item->options.source != layouts::LegendSource::Custom)
+          return false;
+        auto draft = *item;
+        if (!EditLayoutContent(this, guiConfigServices->LegacyConfigManager().GetScene(), draft.options.filter) ||
+            Manager().Revision() != context.revision || !Manager().UpdateLayoutLegend(context.page, draft))
+          return false;
+        if (const auto *updated = FindPage(Manager().GetLayouts(), context.page))
+          layoutViewerPanel->SetLayoutDefinition(*updated);
+        return true;
+      }
+      if (context.selection.size() != 1 || context.selection.front().kind != layouts::LayoutElementKind::View2D)
+        return false;
+      auto *selected = layoutViewerPanel->GetEditableView();
+      if (!selected || selected->id != context.selection.front().id) return false;
+      auto draft = *selected;
+      if (!EditLayoutContent(this, guiConfigServices->LegacyConfigManager().GetScene(), draft.layers) ||
+          Manager().Revision() != context.revision || !Manager().UpdateLayout2DView(context.page, draft))
+        return false;
+      if (const auto *page = FindPage(Manager().GetLayouts(), context.page))
+        layoutViewerPanel->SetLayoutDefinition(*page);
+      return true;
+    }
     if (!Edit(Manager(), context, property, value)) return false;
     if (context.revision == Manager().Revision()) return true;
 

@@ -56,6 +56,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include "layouts/LayoutContent.h"
 #include "dimensions/DimensionGesture.h"
 #include <optional>
 #include <string>
@@ -102,6 +103,7 @@ public:
   layouts::FixtureLabelPresentation labelPresentation;
   std::optional<std::vector<std::string>> layoutFixtureLabelSelection;
   std::optional<std::string> PickFixtureForLayoutLabels(const wxPoint &position);
+  void ApplyLayoutContent(const layouts::LayoutContentFilter &, const ConfigManager &);
   void UseSceneVisibility(ConfigManager &project);
   void SetLayoutFixtureLabelSelection(std::vector<std::string> selection);
   void ApplyFixtureLabelPresentation(const layouts::FixtureLabelPresentation &, const ConfigManager &);
@@ -451,6 +453,7 @@ private:
   void CancelDimensionDrag();
   bool HandleDimensionPointer(const wxPoint &position, bool click);
   void DrawDimensions(int width, int height, bool interactive);
+  bool m_hideLayoutDimensions = false;
   bool m_showDimensions = true;
   std::optional<dimensions::Kind> m_dimensionKind;
   enum class DimensionHandle { First, Second, Offset, Body };

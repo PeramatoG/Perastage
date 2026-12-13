@@ -98,6 +98,7 @@ void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
                 (bounds.minY + bounds.maxY) / 2);
     }
   }
+  rows.push_back({Content, _("Content filters"), Action{"pencil"}, true});
   rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}, true});
 }
 
@@ -218,11 +219,36 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     else if constexpr (std::is_same_v<T, layouts::Layout2DViewDefinition>)
       AddViewport(sheet, item, context.units);
     else if constexpr (std::is_same_v<T, layouts::LayoutLegendDefinition>) {
+      const auto &options = item.options;
+      Choice source{{_("Entire project"), _("Custom filters")}, 0};
+      if (options.source == layouts::LegendSource::Custom) source.selected = 1;
+      for (const auto &view : page->view2dViews) {
+        if (options.source == layouts::LegendSource::Viewport && options.viewport.id == view.id)
+          source.selected = static_cast<int>(source.options.size());
+        source.options.push_back(wxString::Format(_("2D View #%d"), view.id));
+      }
+      if (!layouts::LegendFilter(*page, options)) {
+        source.selected = static_cast<int>(source.options.size());
+        source.options.push_back(options.source == layouts::LegendSource::Unknown
+            ? _("Unknown source") : _("Source viewport is missing"));
+      }
       sheet.sections.push_back({_("Legend"), {
+          {Population, _("Content source"), source, true},
+          {Quantity, _("Quantity"), options.quantity, true},
+          {Manufacturer, _("Manufacturer"), options.manufacturer, true},
+          {ModeColumn, _("DMX mode"), options.mode, true},
+          {Total, _("Total quantity"), options.total, true},
           {ChannelColumn, _("Show channel column"), item.showChannelColumn, true},
           {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},
+          {LegendSize, _("Text size (pt)"), options.textSize, true, false,
+              {.decimals = 1, .characters = 6, .minimum = 0, .maximum = 72}},
+          {RowHeight, _("Row height (pt)"), options.rowHeight, true, false,
+              {.decimals = 1, .characters = 6, .minimum = 0, .maximum = 500}},
+          {Info, _("0 = automatic"), wxString{}},
           {Advanced, _("Edit Legend and Symbols..."), Action{"pencil"}, true},
       }});
+      if (options.source == layouts::LegendSource::Custom)
+        sheet.sections.back().rows.push_back({Content, _("Content filters"), Action{"pencil"}, true});
     } else if constexpr (std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
       sheet.sections.push_back({_("Event Table"), {
           {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},

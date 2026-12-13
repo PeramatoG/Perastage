@@ -41,6 +41,7 @@ LegendPdfRenderResult RenderLegendPdf(std::ostringstream &out,
   input.width = legend.frame.width;
   input.height = legend.frame.height;
   input.showChannelColumn = legend.showChannelColumn;
+  input.options = legend.options;
   const typography::TtfFontMetrics empty;
   const auto plan = ComposeLegend(input, {empty, empty, &ink.Catalog(), legend.fontFamily, typography::FontUsage::Pdf});
   if (composedPlan) *composedPlan = plan;

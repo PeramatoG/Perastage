@@ -153,3 +153,13 @@ La orientación de la leyenda se define respecto a la luminaria.
 ### Cotas en una vista
 
 Activa **Mostrar cotas** en las propiedades de cada vista. La vista superior muestra XY, la frontal XZ y la lateral YZ. La escala cambia el tamaño en papel y conserva el valor medido. Las cotas visibles se incluyen en el PDF vectorial. Las plantillas conservan el ajuste de visibilidad.
+
+## Filtros de contenido y leyendas dinámicas
+
+Selecciona una vista 2D y abre **Filtros de contenido** desde Propiedades o el editor 2D. Las entradas marcadas se incluyen. Puedes buscar, incluir o excluir todas las entradas de una categoría y restablecer los filtros. Confirma el editor para guardar el borrador. Basta con excluir una capa, clase, grupo, posición de montaje, tipo de luminaria o categoría para ocultar sus elementos. Los grupos incluyen sus descendientes. Los elementos bloqueados pueden verse. Las cotas dependen de su visibilidad, capa y categoría.
+
+Al editar una leyenda elige **Proyecto completo** (valor anterior), **Vista vinculada** o **Filtros personalizados**. Si seleccionas una sola vista al crear la leyenda, queda vinculada. El recuento incluye las luminarias que pasan los filtros aunque queden fuera del encuadre. Los filtros personalizados solo afectan a esa leyenda. Se incluyen los elementos nuevos salvo exclusión. Un resultado vacío se mantiene vacío. Si falta la vista, elige otro origen. Las referencias ausentes se ignoran y se conservan hasta que las marques o restablezcas los filtros.
+
+Puedes mostrar cantidad, fabricante, modo DMX y total. Un guion indica valores mixtos o canales por luminaria desconocidos. El total suma las filas habilitadas, incluso las recortadas. El tamaño del texto y la altura de fila se expresan en puntos. Cero activa el ajuste automático. PSTG y las plantillas conservan los ajustes. El PDF usa el contenido de la vista previa y el MVR conserva toda la escena.
+
+Selecciona una vista y su leyenda y elige **Duplicar** para vincular las copias. Si duplicas solo la leyenda, conserva su vínculo.

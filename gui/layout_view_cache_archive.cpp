@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "layouts/LayoutContentJson.h"
 #include "layout_view_cache_archive.h"
 #include "filesystem_path_utils.h"
 #include "layoutviewerpanel.h"
@@ -252,6 +253,7 @@ ViewDefinitionToHashJson(const layouts::Layout2DViewDefinition &view) {
       {"renderMode", view.renderOptions.renderMode},
       {"darkMode", view.renderOptions.darkMode},
       {"forceBottomViewForTopFixtures", forceBottom},
+      {"showDimensions", view.renderOptions.showDimensions},
       {"showGrid", view.renderOptions.showGrid},
       {"gridStyle", view.renderOptions.gridStyle},
       {"gridColorR", view.renderOptions.gridColorR},
@@ -271,8 +273,7 @@ ViewDefinitionToHashJson(const layouts::Layout2DViewDefinition &view) {
       {"labelFontSizeDmx", view.renderOptions.labelFontSizeDmx},
       {"labelOffsetDistance", view.renderOptions.labelOffsetDistance},
       {"labelOffsetAngle", view.renderOptions.labelOffsetAngle}};
-  json["layers"] = {{"hiddenLayers", view.layers.hiddenLayers},
-                    {"hiddenFixtureTypes", view.layers.hiddenFixtureTypes}};
+  json["layers"] = layouts::FilterJson(view.layers);
   return json;
 }
 
@@ -308,9 +309,26 @@ nlohmann::json SceneToHashJson(const MvrScene &scene) {
       geometries.push_back(
           {geometry.modelFile, MatrixToJson(geometry.localTransform)});
     }
-    objects.push_back({uuid, object.layerUuid, object.name, object.modelFile,
+    objects.push_back({uuid, object.layerUuid, object.name, object.modelFile, object.kind,
                        MatrixToJson(object.transform), geometries});
   }
+  auto membership = [&](const auto &objects) {
+    for (const auto &[id, object] : objects) {
+      auto &values = json["membership"][id];
+      values = {object.parentGroupUuid, object.classing, object.layerUuid};
+      if constexpr (requires { object.positionName; }) {
+        values.push_back(object.position);
+        values.push_back(object.positionName);
+      }
+    }
+  };
+  membership(scene.fixtures);
+  membership(scene.trusses);
+  membership(scene.supports);
+  membership(scene.groupObjects);
+  membership(scene.sceneObjects);
+  json["positions"] = scene.positions;
+  for (const auto &[id, definition] : scene.classes) json["classes"][id] = true;
   json["fixtures"] = fixtures;
   json["trusses"] = trusses;
   json["supports"] = supports;
@@ -852,6 +870,7 @@ LayoutViewerPanel::CollectPersistentViewCacheResources(
         {"viewId", view.id},
         {"viewHash", StableJsonHash(ViewDefinitionToHashJson(view))}};
     bool includeReplay = cache.hasCapture && cache.hasRenderState &&
+                         cache.captureContentHash == HashViewContent(view) &&
                          cache.hasCaptureContentHash &&
                          !cache.buffer.commands.empty();
     std::shared_ptr<const SymbolDefinitionSnapshot> cacheSymbols;

@@ -179,8 +179,7 @@ bool AreEqual(const layouts::Layout2DViewRenderOptions &lhs,
 
 bool AreEqual(const layouts::Layout2DViewLayers &lhs,
               const layouts::Layout2DViewLayers &rhs) {
-  return lhs.hiddenLayers == rhs.hiddenLayers &&
-         lhs.hiddenFixtureTypes == rhs.hiddenFixtureTypes;
+  return lhs == rhs;
 }
 
 bool AreEqual(const layouts::Layout2DViewDefinition &lhs,
@@ -1286,6 +1285,7 @@ void LayoutViewerPanel::OnRightUp(wxMouseEvent &event) {
   if (SelectedElementCount() > 1) {
     wxMenu menu;
     const int id = wxWindow::NewControlId();
+    AppendDuplicateContent(menu);
     menu.Append(id, _("Delete"));
     menu.Bind(wxEVT_MENU, [this](wxCommandEvent &) { DeleteSelectedElement(); }, id);
     PopupMenu(&menu, pos);
@@ -1305,6 +1305,7 @@ void LayoutViewerPanel::OnRightUp(wxMouseEvent &event) {
     AppendLayoutFixtureLabelMenu(menu, *this, currentLayout.name, selectionState_.Current().id);
     menu.AppendCheckItem(kToggleViewFrameMenuId,
                          layoutviewerpanel::BuildShowBorderMenuLabel());
+    AppendDuplicateContent(menu);
     menu.Append(kDeleteMenuId, layoutviewerpanel::BuildDeleteViewMenuLabel());
     if (const auto *view = GetEditableView()) menu.Check(kToggleViewFrameMenuId, view->drawFrame);
     menu.AppendSeparator();
@@ -1315,6 +1316,7 @@ void LayoutViewerPanel::OnRightUp(wxMouseEvent &event) {
   } else if (selectionState_.Current().kind == LayoutElementKind::Legend) {
     menu.Append(kEditLegendMenuId,
                 layoutviewerpanel::BuildEditLegendMenuLabel());
+    AppendDuplicateContent(menu);
     menu.Append(kDeleteLegendMenuId,
                 layoutviewerpanel::BuildDeleteLegendMenuLabel());
     menu.AppendSeparator();
@@ -2407,6 +2409,7 @@ void LayoutViewerPanel::ClearCachedTexture() {
     ClearCachedTexture(entry.second);
   }
   legendCaches_.clear();
+  legendPopulations_.clear();
   for (auto &entry : eventTableCaches_) {
     ClearCachedTexture(entry.second);
   }

@@ -45,6 +45,7 @@
 #include "scene_table_columns.h"
 #include "layouttextutils.h"
 #include "layout_image_export.h"
+#include "layouts/LayoutVisibility.h"
 #include "layouts/PageOutputMapping.h"
 #include "layout_viewport_adapter.h"
 #include "ui_render_size.h"
@@ -70,11 +71,6 @@ void SetPrintStatus(MainWindow *window, const wxString &message) {
   if (!window || !window->GetStatusBar())
     return;
   window->SetStatusText(message, 0);
-}
-
-std::vector<LayoutLegendItem> BuildLayoutLegendItems(
-    const layouts::LayoutLegendDefinition *legend) {
-  return layouts::ResolveLegendItems(BuildSharedLayoutLegendItems(), legend);
 }
 
 struct CapturedPdfView {
@@ -368,7 +364,10 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
   layoutImages.reserve(layout->imageViews.size());
   for (const auto &legend : layout->legendViews) {
     LayoutLegendExportData legendData;
-    legendData.items = BuildLayoutLegendItems(&legend);
+    legendData.options = legend.options;
+    legendData.items = layouts::ResolveLegendItems(BuildLegendPopulation(
+        cfg.GetScene(), layouts::LegendFilter(*layout, legend.options),
+        legend.options.manufacturer), &legend);
     legendData.zIndex = legend.zIndex;
     legendData.showChannelColumn = legend.showChannelColumn;
     legendData.frame = legend.frame;
@@ -458,9 +457,8 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
       data.zIndex = view.zIndex;
       data.drawFrame = view.drawFrame;
       data.appearance = view.appearance;
-      const std::unordered_set<std::string> hiddenLayers(view.layers.hiddenLayers.begin(), view.layers.hiddenLayers.end());
-      const auto hidden = layerdomain::ResolveLayerStateReferences(cfg.GetScene(), hiddenLayers);
-      if (view.renderOptions.showDimensions)
+      const auto hidden = layouts::ResolveContentLayers(cfg.GetScene(), view.layers);
+      if (view.renderOptions.showDimensions && !view.layers.Hides("Dimension"))
         if (const auto plane = viewer_common::DimensionPlane(view.camera.view))
           for (const auto &d : viewer_common::DimensionSnapshot(cfg).records)
             if (d.visible && d.plane == *plane && !dimensions::LayerHidden(cfg.GetScene(), d, hidden))

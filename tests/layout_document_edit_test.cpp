@@ -163,6 +163,30 @@ int main() {
     for (const auto &p : manager.GetLayouts().Items()) if(p.name==page.name) return p;
     std::abort();
   };
+  {
+    auto linked = current().legendViews.front();
+    linked.options.source = LegendSource::Viewport;
+    linked.options.viewport = {K::View2D, 1};
+    assert(manager.UpdateLayoutLegend(page.name, linked));
+    auto copies = manager.DuplicateViewsAndLegends(page.name, {{K::Legend, linked.id}, {K::View2D, 1}});
+    assert(copies.size() == 2 && copies[1].id != 1);
+    assert(current().legendViews.back().options.viewport == copies[1]);
+    cfg.Undo();
+    assert(current().legendViews.size() == page.legendViews.size());
+    cfg.Redo();
+    assert(current().legendViews.back().options.viewport == copies[1]);
+    cfg.Undo();
+    assert(manager.RemoveLayout2DView(page.name, 1));
+    assert(!LegendFilter(current(), linked.options));
+    auto replacement = page.view2dViews.front();
+    replacement.id = 0;
+    assert(manager.UpdateLayout2DView(page.name, replacement));
+    assert(!LegendFilter(current(), linked.options));
+    cfg.Undo();
+    cfg.Undo();
+    assert(LegendFilter(current(), linked.options));
+    cfg.Undo();
+  }
   const auto original=current();
   const auto imageResource=original.imageViews[0].projectResourcePath;
   std::vector<std::uint8_t> imageBytes;
