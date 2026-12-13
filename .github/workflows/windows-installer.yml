@@ -109,6 +109,10 @@ jobs:
             git clone https://github.com/microsoft/vcpkg.git $vcpkgDir
             git -C $vcpkgDir checkout --force $env:VCPKG_BASELINE
           }
+          New-Item -ItemType Directory -Path $env:VCPKG_DOWNLOADS  -Force | Out-Null
+          New-Item -ItemType Directory -Path $env:VCPKG_INSTALLED   -Force | Out-Null
+          New-Item -ItemType Directory -Path $env:VCPKG_PACKAGES    -Force | Out-Null
+          New-Item -ItemType Directory -Path $env:VCPKG_BINARY_CACHE -Force | Out-Null
           & "$vcpkgDir\bootstrap-vcpkg.bat" -disableMetrics
 
       # ── 4. Install vcpkg packages (skipped automatically when cache hits) ───
@@ -125,10 +129,6 @@ jobs:
       - name: Install vcpkg packages
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path $env:VCPKG_DOWNLOADS  -Force | Out-Null
-          New-Item -ItemType Directory -Path $env:VCPKG_INSTALLED   -Force | Out-Null
-          New-Item -ItemType Directory -Path $env:VCPKG_PACKAGES    -Force | Out-Null
-          New-Item -ItemType Directory -Path $env:VCPKG_BINARY_CACHE -Force | Out-Null
 
           # The wrapper forwards --x-install-root, --x-packages-root, and --downloads-root to vcpkg.
           python .github/scripts/vcpkg_install_retry.py --vcpkg "$env:VCPKG_ROOT\vcpkg.exe" --triplet x64-windows --manifest-root "$env:GITHUB_WORKSPACE" `

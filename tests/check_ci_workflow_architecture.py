@@ -42,6 +42,22 @@ all_workflows = {path.name: path.read_text() for path in workflow_paths}
 
 # Core/MVR coverage runs the complete Linux test suite and needs its runtime locales.
 coverage = all_workflows['core-mvr-coverage.yml']
+for workflow, command, prefix in [
+    ('core-mvr-coverage.yml', 'mkdir -p', '$'),
+    ('windows-installer.yml', 'New-Item -ItemType Directory', '$env:'),
+]:
+    text = all_workflows[workflow]
+    first_use = min(text.index(marker) for marker in (
+        'bootstrap-vcpkg.', 'vcpkg_install_retry.py', 'setup_vcpkg_github_packages.py'
+    ) if marker in text)
+    lines = text[:first_use].splitlines()
+    for path in ('VCPKG_DOWNLOADS', 'VCPKG_INSTALLED', 'VCPKG_PACKAGES', 'VCPKG_BINARY_CACHE'):
+        assert any(line.strip().startswith(command) and prefix + path in line
+                   and (prefix == '$' or '-Force' in line) for line in lines), (
+            f'{workflow} must create {path} before bootstrap even with a cold cache')
+    assert any('mkdir -p "$CI_LOG_DIR"' in line for line in lines)
+    assert text.count('actions/cache/restore@v5') == text.count('actions/cache/save@v5') == 2
+
 coverage_preflight = coverage[
     coverage.index('      - name: Validate Linux test tools and locale'):
     coverage.index('      - name: Read pinned vcpkg baseline')
