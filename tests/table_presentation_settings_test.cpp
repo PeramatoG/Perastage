@@ -8,7 +8,7 @@
 using namespace perastage::tables;
 
 int main() {
-  assert(Registry().size() == 9);
+  assert(Registry().size() == 10);
   for (const auto &schema : Registry()) {
     std::unordered_set<std::string_view> ids;
     const auto factory = FactoryPresets(schema);

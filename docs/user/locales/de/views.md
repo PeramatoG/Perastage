@@ -89,3 +89,11 @@ Referenz und Ebene sind zwei exklusive Symbolgruppen mit jeweils einer aktiven O
 Eine geänderte Ausrichtung erzeugt einen Rückgängig-Schritt; Wiederholung ohne Änderung erzeugt keinen Verlauf. Im Modus für geometrische Grenzen bricht fehlende physische Geometrie den gesamten Vorgang ab; die Diagnose nennt UUID/Ressource. Dummy-Kettenzüge ohne physische Geometrie können nicht anhand ihrer Ausdehnung ausgerichtet werden. Layout-Ausrichtung ist nicht enthalten.
 
 Wählen Sie **An geometrischen Grenzen ausrichten** (Standard) für physische Kanten und Mittelpunkte oder **An Einfügepunkten ausrichten** für Weltursprünge. Diese beiden Symbole schließen sich gegenseitig aus und gelten für alle Referenzen und Ebenen. Bei Erster/Letzter als Referenz und Einfügepunkten richten Links/Rechts/Horizontal zentrieren dieselbe horizontale Koordinate aus; Oben/Unten/Vertikal zentrieren die vertikale. Ausdehnung verwendet das Minimum/Maximum der Punkte oder deren Mitte zum Zentrieren. Gruppen verwenden ihren eigenen Weltursprung und verschieben ihre Nachkommen gemeinsam. Dieser Modus benötigt keine Geometrie und wird ausdrücklich gewählt; fehlende geometrische Grenzen werden niemals automatisch ersetzt.
+
+## Gespeicherte Bemaßungen
+
+Das **Bemaßungswerkzeug** befindet sich neben den Messwerkzeugen. Die Hauptschaltfläche verwendet den zuletzt gewählten Typ. Der Pfeil und **Werkzeuge → Bemaßungen** bieten horizontale, vertikale und ausgerichtete Bemaßungen, die Verwaltung der Tabelle und die Umwandlung einer bestätigten Messung. Klicke zwei Punkte an, lege den Linienabstand fest und bestätige. Halte Strg für den Objektmittelpunkt gedrückt. Esc bricht ab.
+
+In der Bemaßungstabelle sind auch ausgeblendete Einträge verfügbar. Bei aktiver Tabelle oder tabellenübergreifenden Aktionen sind Bemaßungen in 2D und 3D auswählbar. Ziehe die Griffe in 2D oder bearbeite die Koordinaten in den Objekteigenschaften. Ein neuer Abstand verschiebt nur den zweiten Punkt in der Messebene.
+
+Neue Bemaßungen beginnen unter **Keine Ebene**. Weise sie in der Tabelle oder den Eigenschaften einer Ebene zu. Gesperrte Ebenen schützen vor Bearbeitung. Die Anzeige lässt sich getrennt für 2D, 3D und jeden Layout-Ansichtsbereich einstellen. Sichtbare Bemaßungen erscheinen im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.

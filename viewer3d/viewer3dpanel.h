@@ -336,6 +336,16 @@ private:
     std::pair<std::array<float, 3>, std::array<float, 3>> ComputeNearestBoundsPoints(
         const ISelectionContext::BoundingBox& a, const ISelectionContext::BoundingBox& b) const;
     // Draws the 3D measurement line and optional distance overlay.
+    void DrawDimensions3D(int width, int height);
+    bool SelectDimension3D(const wxPoint &pixel, bool additive);
+    struct DimensionScreenHit {
+        std::string id;
+        std::array<std::array<double, 4>, 7> segments{};
+        std::size_t count = 0;
+        std::optional<std::array<double, 4>> textBounds;
+    };
+    std::vector<DimensionScreenHit> m_dimensionHits;
+    std::size_t m_dimensionHitEpoch = 0, m_dimensionHitRevision = 0;
     void DrawMeasureOverlay(const RenderSize& renderSize);
     // True once OpenGL/GLEW initialization has been performed
     bool m_glInitialized = false;

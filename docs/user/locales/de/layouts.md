@@ -151,3 +151,7 @@ Beim Öffnen einer PSTG-Datei verwendet Layouts gültige Vorschaubilder und
 erstellt fehlende oder veraltete Bilder neu. Legenden bevorzugen
 Projektsymbole, setzen geeignete GDTF-Zeichnungen zusammen oder projizieren
 die vollständige Gerätegeometrie in der geräteeigenen Ausrichtung.
+
+### Bemaßungen in Ansichtsfenstern
+
+Aktiviere die Bemaßungen in den Eigenschaften des jeweiligen Ansichtsfensters. Draufsicht, Vorderansicht und Seitenansicht zeigen XY, XZ und YZ. Der Maßstab ändert die Abmessung auf dem Papier. Der Messwert bleibt gleich. Sichtbare Bemaßungen werden als Vektoren im PDF ausgegeben. Vorlagen speichern die Sichtbarkeitseinstellung.

@@ -28,7 +28,8 @@ namespace viewer3d {
 
 bool FrameSceneInCamera(const ISelectionContext &selectionContext,
                         int viewportWidth, int viewportHeight,
-                        Viewer3DCamera &camera) {
+                        Viewer3DCamera &camera,
+                    const Viewer3DBoundingBox *dimensionBounds, bool dimensionsOnly) {
   if (viewportWidth <= 0 || viewportHeight <= 0)
     return false;
 
@@ -71,16 +72,26 @@ bool FrameSceneInCamera(const ISelectionContext &selectionContext,
   };
 
   const auto &selected = selectionContext.GetSelectedUuids();
-  if (!selected.empty()) {
+  if (!dimensionsOnly && !selected.empty()) {
     accumulateSelected(selectionContext.GetFixtureBoundsMap(), selected);
     accumulateSelected(selectionContext.GetTrussBoundsMap(), selected);
     accumulateSelected(selectionContext.GetObjectBoundsMap(), selected);
   }
 
-  if (!hasBounds) {
+  if (!dimensionsOnly && !hasBounds) {
     accumulateAll(selectionContext.GetFixtureBoundsMap());
     accumulateAll(selectionContext.GetTrussBoundsMap());
     accumulateAll(selectionContext.GetObjectBoundsMap());
+  }
+
+  if (dimensionBounds) {
+    const auto &bounds = *dimensionBounds;
+    minX = std::min(minX, bounds.min[0]);
+    minY = std::min(minY, bounds.min[1]);
+    minZ = std::min(minZ, bounds.min[2]);
+    maxX = std::max(maxX, bounds.max[0]);
+    maxY = std::max(maxY, bounds.max[1]);
+    maxZ = std::max(maxZ, bounds.max[2]);
   }
 
   if (minX > maxX || minY > maxY || minZ > maxZ)

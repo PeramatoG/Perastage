@@ -185,13 +185,13 @@ def only_positions(before, after):
     assert a == b, 'A non-position document property changed'
 
 
-# The seven-tool Layout bar leaves Alignment on the same row of the fixed
+# The Layout bar and viewport split button leave Alignment on the same row of the fixed
 # 1600x1000 test display. Use the same targets after switching workspaces.
 ALIGNMENT_TOOLS = {
-    'first': (1105, 66),
-    'last': (1129, 66),
-    'top': (1300, 66),
-    'left': (1348, 66),
+    'first': (1143, 66),
+    'last': (1167, 66),
+    'top': (1338, 66),
+    'left': (1386, 66),
 }
 
 

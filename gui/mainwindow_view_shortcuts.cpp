@@ -1,5 +1,8 @@
 #include "mainwindow.h"
+#include <wx/notebook.h>
 
+#include "configmanager.h"
+#include "dimensions/LinearDimension.h"
 #include "viewer2dpanel.h"
 #include "viewer2drenderpanel.h"
 #include "viewer3dpanel.h"
@@ -53,7 +56,8 @@ void MainWindow::OnViewportSideView(wxCommandEvent &WXUNUSED(event)) {
 void MainWindow::SyncViewportToolToggleState(bool measureEnabled, Viewer2DMeasureMode mode) {
   if (!layoutViewsToolBar)
     return;
-  layoutViewsToolBar->ToggleTool(ID_View_Viewport_SelectTool, !measureEnabled);
+  const bool dimensionsEnabled = viewport2DPanel && viewport2DPanel->IsDimensionToolEnabled();
+  layoutViewsToolBar->ToggleTool(ID_View_Viewport_SelectTool, !measureEnabled && !dimensionsEnabled);
   layoutViewsToolBar->ToggleTool(
       ID_View_Viewport_MeasureTool,
       measureEnabled && mode == Viewer2DMeasureMode::CenterToCenter);
@@ -175,6 +179,57 @@ void MainWindow::OnViewportMeasureTool(wxCommandEvent &WXUNUSED(event)) {
   SyncViewportToolToggleState(enableMeasure, Viewer2DMeasureMode::CenterToCenter);
 }
 
+
+bool MainWindow::CanSelectDimensions() const {
+  return (notebook && notebook->GetCurrentPage() == dimensionsTable) || CrossTableActionsEnabled();
+}
+
+bool MainWindow::CrossTableActionsEnabled() const {
+  return GetDefaultGuiConfigServices().Preferences().GetValue(
+          viewport_interaction_scope::kCrossTableActionsConfigKey) == "1";
+}
+
+void MainWindow::ShowDimensionsTable() {
+  if (!notebook || !dimensionsTable) return;
+  auto &pane = auiManager->GetPane("DataNotebook");
+  if (pane.IsOk() && !pane.IsShown()) {
+    pane.Show();
+    auiManager->Update();
+  }
+  const int page = notebook->FindPage(dimensionsTable);
+  if (page != wxNOT_FOUND) notebook->SetSelection(page);
+}
+
+void MainWindow::OnViewportDimensionTool(wxCommandEvent &event) {
+  if (event.GetId() == ID_View_Viewport_DimManage) {
+    ShowDimensionsTable();
+    return;
+  }
+  if (!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) {
+    wxCommandEvent show(wxEVT_MENU, ID_View_Layout_2D);
+    ProcessWindowEvent(show);
+  }
+  if (!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) return;
+  std::optional<dimensions::Kind> kind;
+  if (event.GetId() >= ID_View_Viewport_DimHorizontal && event.GetId() <= ID_View_Viewport_DimAligned)
+    kind = static_cast<dimensions::Kind>(event.GetId() - ID_View_Viewport_DimHorizontal);
+  viewport2DPanel->ActivateDimensionTool(kind, event.GetId() == ID_View_Viewport_DimConvert);
+  if (viewport2DPanel->IsDimensionToolEnabled() && viewportPanel)
+    viewportPanel->SetMeasureToolEnabled(false);
+  SyncViewportToolToggleState(
+      viewport2DPanel->IsMeasureToolEnabled(), viewport2DPanel->GetMeasureToolMode());
+}
+
+void MainWindow::OnShowDimensions3D(wxCommandEvent &event) {
+  auto &config = guiConfigServices->LegacyConfigManager();
+  config.SetValue(dimensions::kShowIn3DKey, event.IsChecked() ? "1" : "0");
+  config.SaveUserConfig();
+  if (viewportPanel) viewportPanel->Refresh();
+}
+
+void MainWindow::OnUpdateShowDimensions3D(wxUpdateUIEvent &event) {
+  event.Check(guiConfigServices->LegacyConfigManager().GetValue(dimensions::kShowIn3DKey) != "0");
+}
 
 // Enables or disables the viewport gap measure tool and syncs toolbar toggle state.
 void MainWindow::OnViewportGapMeasureTool(wxCommandEvent &WXUNUSED(event)) {

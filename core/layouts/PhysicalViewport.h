@@ -17,6 +17,8 @@
  */
 #pragma once
 
+#include "OrthographicBasis.h"
+
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -51,7 +53,7 @@ inline void ValidateViewportFrame(const ViewportFramePoints &f) {
       f.width < 1.0 || f.height < 1.0 || f.width > 200000 || f.height > 200000)
     throw std::invalid_argument("Frame positions must be within +/-200000 pt and sizes between 1 and 200000 pt.");
 }
-inline double ViewportHorizontalSign(int orientation) { return orientation == 2 || orientation == 3 ? -1.0 : 1.0; }
+inline double ViewportHorizontalSign(int orientation) { return GetOrthographicBasis(orientation).horizontalSign; }
 inline PhysicalViewportMapping ResolvePhysicalViewport(
     const PhysicalViewport &v, double widthPt, double heightPt, int orientation = 0) {
   ValidatePhysicalViewport(v);

@@ -225,3 +225,13 @@ One changed alignment is one Undo step. Repeating an already satisfied operation
 creates no history. In geometric-bounds mode, missing physical geometry cancels
 the entire operation; see diagnostics for the affected UUID/resource. Dummy hoists without physical geometry
 cannot be aligned by extents. Layout alignment is not included.
+
+## Persistent dimensions
+
+Open **Dimension Tool** beside the two measurement tools in the 2D toolbar. The main button uses the last type, initially Aligned. Its arrow and **Tools → Dimensions** offer Horizontal, Vertical and Aligned dimensions, **Manage Dimensions…**, and **Create Dimension from Measurement**. Click the two endpoints, move to set the line offset, and click to confirm. Hold Ctrl when placing endpoints to snap to a scene item’s centre. Press Escape to cancel.
+
+Use **Manage Dimensions…** to open the Dimensions table, including hidden entries. Select a row or pick the visible annotation in either viewer while the Dimensions tab is active or Cross-table Actions is enabled. In 2D, drag either endpoint handle, move the dimension line with the centre handle, or drag from the text or an extension line to move the entire annotation. In 3D, select an annotation and edit its coordinates in **Object Properties**. Entering a measured distance keeps the first point and adjusts the second within the measurement plane. Coordinates and appearance can also be edited in the table or Properties. Mixed values are shown explicitly. Copy, paste, duplicate and delete support native dimension selections, with one Undo step per accepted change.
+
+Top measures XY, Front measures XZ, and Side measures YZ. Horizontal and vertical dimensions use one axis. Aligned dimensions use the projected distance between both points. Moving or deleting an object used for snapping leaves the endpoints in place.
+
+New dimensions belong to **No Layer**. Reassign them in the table or Object Properties. Locked layers protect edits. Toggle dimension rendering independently through **Show Dimensions** in 2D, **View → Show Dimensions in 3D**, and each Layout viewport. Visible dimensions are included in applicable vector PDFs, and PSTG saves the annotations with the project. MVR exchange omits them.

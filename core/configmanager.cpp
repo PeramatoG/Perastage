@@ -15,6 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "dimensions/DimensionDocument.h"
+#include "dimensions/LinearDimension.h"
 #include "layer_identity.h"
 #include "configmanager.h"
 #include "object_properties_preferences.h"
@@ -346,7 +348,8 @@ void ConfigManager::SetValue(const std::string &key, const std::string &value) {
   preferencesStore.SetValue(key, value);
   auto next = preferencesStore.GetValue(key);
   if (prev == next || key == perastage::tables::kPresentationPreferenceKey ||
-      key == kSceneNavigatorTabKey || object_properties_preferences::IsPersonal(key))
+      key == kSceneNavigatorTabKey || key == dimensions::kShowIn3DKey ||
+      object_properties_preferences::IsPersonal(key))
     return;
   if (perastage::focus::IsPersonal(key)) {
     if (key != perastage::focus::kLines && !suppressRevision)
@@ -535,7 +538,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedFixtures() const {
 }
 
 void ConfigManager::SetSelectedFixtures(const std::vector<std::string> &uuids) {
-  if (selectionState.GetSelectedFixtures() == uuids &&
+  const bool hadDimensions = !dimensionSelection.empty();
+  dimensionSelection.clear();
+  if (!hadDimensions && selectionState.GetSelectedFixtures() == uuids &&
       selectionState.GetSelectedGroupObjects().empty())
     return;
   selectionState.SetSelectedGroupObjects({});
@@ -548,7 +553,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedTrusses() const {
 }
 
 void ConfigManager::SetSelectedTrusses(const std::vector<std::string> &uuids) {
-  if (selectionState.GetSelectedTrusses() == uuids &&
+  const bool hadDimensions = !dimensionSelection.empty();
+  dimensionSelection.clear();
+  if (!hadDimensions && selectionState.GetSelectedTrusses() == uuids &&
       selectionState.GetSelectedGroupObjects().empty())
     return;
   selectionState.SetSelectedGroupObjects({});
@@ -561,7 +568,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedSupports() const {
 }
 
 void ConfigManager::SetSelectedSupports(const std::vector<std::string> &uuids) {
-  if (selectionState.GetSelectedSupports() == uuids &&
+  const bool hadDimensions = !dimensionSelection.empty();
+  dimensionSelection.clear();
+  if (!hadDimensions && selectionState.GetSelectedSupports() == uuids &&
       selectionState.GetSelectedGroupObjects().empty())
     return;
   selectionState.SetSelectedGroupObjects({});
@@ -575,7 +584,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedSceneObjects() const {
 
 void ConfigManager::SetSelectedSceneObjects(
     const std::vector<std::string> &uuids) {
-  if (selectionState.GetSelectedSceneObjects() == uuids &&
+  const bool hadDimensions = !dimensionSelection.empty();
+  dimensionSelection.clear();
+  if (!hadDimensions && selectionState.GetSelectedSceneObjects() == uuids &&
       selectionState.GetSelectedGroupObjects().empty())
     return;
   selectionState.SetSelectedGroupObjects({});
@@ -588,17 +599,21 @@ const std::vector<std::string> &ConfigManager::GetSelectedGroupObjects() const {
 }
 
 void ConfigManager::SetSelectedGroupObjects(const std::vector<std::string> &uuids) {
-  if (selectionState.GetSelectedGroupObjects() == uuids) return;
+  const bool hadDimensions = !dimensionSelection.empty();
+  dimensionSelection.clear();
+  if (!hadDimensions && selectionState.GetSelectedGroupObjects() == uuids) return;
   selectionState.SetSelectedGroupObjects(uuids);
   NotifyChange(Change::Selection);
 }
 
 // Shared synchronization replaces membership atomically without clearing direct groups.
 void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &selection) {
+  const bool hadDimensions = !dimensionSelection.empty();
+  dimensionSelection.clear();
   const bool changed = GetSelectedFixtures() != selection.fixtures ||
       GetSelectedTrusses() != selection.trusses || GetSelectedSupports() != selection.supports ||
       GetSelectedSceneObjects() != selection.sceneObjects || GetSelectedGroupObjects() != selection.groupObjects;
-  if (!changed) return;
+  if (!changed && !hadDimensions) return;
   selectionState.SetSelectedFixtures(selection.fixtures);
   selectionState.SetSelectedTrusses(selection.trusses);
   selectionState.SetSelectedSupports(selection.supports);
@@ -620,6 +635,7 @@ void KeepPersonalPresentation(UserPreferencesStore &destination,
   };
   preserve(perastage::tables::kPresentationPreferenceKey);
   preserve(kSceneNavigatorTabKey);
+  preserve(dimensions::kShowIn3DKey);
   for (auto *key : perastage::focus::kPersonalKeys) preserve(key);
 }
 } // namespace
@@ -778,6 +794,7 @@ bool ConfigManager::WriteProject(const std::string &path,
         serializationSnapshot.RemoveKey(object_properties_preferences::kPaneLayout);
         serializationSnapshot.RemoveKey(object_properties_preferences::kCollapsed);
         serializationSnapshot.RemoveKey(kSceneNavigatorTabKey);
+        serializationSnapshot.RemoveKey(dimensions::kShowIn3DKey);
         for (auto *key : perastage::focus::kPersonalKeys) serializationSnapshot.RemoveKey(key);
         serializationSnapshot.RemoveKey(perastage::tables::kPresentationPreferenceKey);
         if (auto perspective = serializationSnapshot.GetValue("layout_perspective"))
@@ -1034,6 +1051,18 @@ bool ConfigManager::LoadProject(const std::string &path,
   if (ok) {
     openedRecoveryProject = recovered;
     ++sceneEpoch;
+    dimensionSelection.clear();
+    const auto annotationMetadata = GetValue(dimensions::kProjectKey);
+    auto annotations = dimensions::Read(annotationMetadata);
+    bool migrated = false;
+    for (auto &annotation : annotations.records) {
+      if (layerdomain::FindLayer(GetScene(), annotation.layerUuid)) continue;
+      if (!annotation.layerUuid.empty())
+        Logger::Instance().Log(Logger::Level::Warn, "A technical dimension referenced a missing layer. It was moved to No Layer.");
+      annotation.layerUuid = layerdomain::DefaultLayerUuid();
+      migrated = true;
+    }
+    if (migrated) preferencesStore.SetValue(dimensions::kProjectKey, dimensions::Write(annotations));
     if (!recovered) {
       fixture_power::RestoreOverrides(GetScene(), GetValue(fixture_power::kProjectKey).value_or("{}"));
       const auto normalization =
@@ -1107,6 +1136,7 @@ void ConfigManager::SetStartupMetrics(
 void ConfigManager::Reset() {
   CancelScenePreview();
   ++sceneEpoch;
+  dimensionSelection.clear();
   openedRecoveryProject = false;
   lastProjectSaveOutcome = {};
   RevisionGuard guard(*this);
@@ -1116,6 +1146,7 @@ void ConfigManager::Reset() {
   const auto objectPropertiesPaneLayout = GetValue(object_properties_preferences::kPaneLayout);
   const auto objectPropertiesCollapsed = GetValue(object_properties_preferences::kCollapsed);
   const auto navigatorTab = GetValue(kSceneNavigatorTabKey);
+  const auto showDimensions3D = GetValue(dimensions::kShowIn3DKey);
   constexpr auto tableKey = perastage::tables::kPresentationPreferenceKey;
   const auto tablePresentation = GetValue(tableKey);
   std::array<std::optional<std::string>, perastage::focus::kPersonalKeys.size()> focusPreferences;
@@ -1126,6 +1157,7 @@ void ConfigManager::Reset() {
     if (focusPreferences[i]) preferencesStore.SetValue(perastage::focus::kPersonalKeys[i], *focusPreferences[i]);
   if (tablePresentation) preferencesStore.SetValue(tableKey, *tablePresentation);
   if (navigatorTab) preferencesStore.SetValue(kSceneNavigatorTabKey, *navigatorTab);
+  if (showDimensions3D) preferencesStore.SetValue(dimensions::kShowIn3DKey, *showDimensions3D);
   if (layoutWorkspace) preferencesStore.SetValue("ui_layout_mode_perspective", *layoutWorkspace);
   if (layoutProperties) preferencesStore.SetValue("ui_layout_properties_visible", *layoutProperties);
   if (objectPropertiesVisible) preferencesStore.SetValue(object_properties_preferences::kVisible, *objectPropertiesVisible);
@@ -1160,11 +1192,15 @@ std::string ConfigManager::GetUserConfigFile() {
 }
 
 bool ConfigManager::LoadUserConfig() {
-  return preferencesStore.LoadUserConfig();
+  const bool loaded = preferencesStore.LoadUserConfig();
+  preferencesStore.RemoveKey(dimensions::kProjectKey);
+  return loaded;
 }
 
 bool ConfigManager::SaveUserConfig() const {
-  return preferencesStore.SaveUserConfig();
+  auto userPreferences = preferencesStore;
+  userPreferences.RemoveKey(dimensions::kProjectKey);
+  return userPreferences.SaveUserConfig();
 }
 
 void ConfigManager::PushUndoState(const std::string &description) {
@@ -1181,7 +1217,8 @@ void ConfigManager::PushUndoHistory(const std::string &description,
                                GetValue(project_identity::kFixtureLabelOverridesConfigKey),
                                &GetProjectFixtureSymbols(),
                                &layouts::LayoutImageResourceRegistry::Get(),
-                               GetValue(RiggingExtraWeightSettings::ConfigKey()), access);
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()), access,
+                               GetValue(dimensions::kProjectKey));
 }
 
 // Commits an explicitly captured pre-mutation state to project history.
@@ -1194,7 +1231,8 @@ void ConfigManager::PushUndoSnapshot(
                                &layerVisibilityState, fixtureLabelOverrides,
                                &GetProjectFixtureSymbols(),
                                &layouts::LayoutImageResourceRegistry::Get(),
-                               GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
+                               GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences(),
+      GetValue(dimensions::kProjectKey));
   projectSession.Touch();
 }
 
@@ -1212,7 +1250,8 @@ void ConfigManager::CommitLayoutMutation(
         &layerVisibilityState,
         GetValue(project_identity::kFixtureLabelOverridesConfigKey),
         &GetProjectFixtureSymbols(), &departingResources,
-        GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
+        GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences(),
+      GetValue(dimensions::kProjectKey));
   }
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) {
@@ -1232,9 +1271,54 @@ bool ConfigManager::CommitFixtureLabelMutation(
       GetScene(), selectionState, description, GetValue(kLayoutsConfigKey),
       &layerVisibilityState, previous, &GetProjectFixtureSymbols(),
       &layouts::LayoutImageResourceRegistry::Get(),
-      GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences());
+      GetValue(RiggingExtraWeightSettings::ConfigKey()), CaptureSceneAccessPreferences(),
+      GetValue(dimensions::kProjectKey));
   preferencesStore = std::move(preparedPreferences);
   if (!suppressRevision) projectSession.TouchPresentation();
+  return true;
+}
+
+std::vector<std::string> ConfigManager::GetSelectedDimensions() const {
+  if (dimensionSelection.empty() || dimensionSelectionEpoch != GetSceneEpoch()) return {};
+  struct Cache {
+    const ConfigManager *owner = nullptr;
+    std::size_t epoch = 0, projectRevision = 0, selectionRevision = 0;
+    std::vector<std::string> valid;
+  };
+  static thread_local Cache cache;
+  const auto revision = CaptureDirtyState().revision;
+  if (cache.owner != this || cache.epoch != GetSceneEpoch() || cache.projectRevision != revision ||
+      cache.selectionRevision != GetSelectionRevision()) {
+    cache = {this, GetSceneEpoch(), revision, GetSelectionRevision(), dimensionSelection};
+    const auto document = dimensions::Read(GetValue(dimensions::kProjectKey));
+    std::erase_if(cache.valid, [&](const auto &id) {
+      return std::ranges::find(document.records, id, &dimensions::LinearDimension::id) == document.records.end();
+    });
+  }
+  return cache.valid;
+}
+
+void ConfigManager::SetSelectedDimensions(std::vector<std::string> ids, bool additiveAcrossTables) {
+  const bool clearScene = !ids.empty() && !additiveAcrossTables && !GetOrderedSelection().empty();
+  if (clearScene) selectionState.Clear();
+  if (!clearScene && dimensionSelectionEpoch == GetSceneEpoch() && dimensionSelection == ids) return;
+  dimensionSelectionEpoch = GetSceneEpoch();
+  dimensionSelection = std::move(ids);
+  NotifyChange(Change::Selection);
+}
+
+bool ConfigManager::CommitDimensionMutation(
+    const std::optional<std::string> &expected,
+    const std::optional<std::string> &replacement, const std::string &description) {
+  if (expected == replacement || GetValue(dimensions::kProjectKey) != expected)
+    return false;
+  auto prepared = preferencesStore;
+  if (replacement) prepared.SetValue(dimensions::kProjectKey, *replacement);
+  else prepared.RemoveKey(dimensions::kProjectKey);
+  PushUndoHistory(description, CaptureSceneAccessPreferences());
+  preferencesStore = std::move(prepared);
+  projectSession.TouchPresentation();
+  NotifyChange(Change::Dimensions);
   return true;
 }
 
@@ -1253,11 +1337,15 @@ std::string ConfigManager::Undo() {
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
   auto sceneAccess = CaptureSceneAccessPreferences();
+  auto annotationMetadata = GetValue(dimensions::kProjectKey);
   std::string action =
       historyManager.Undo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess);
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess,
+                          &annotationMetadata);
+  if (annotationMetadata) preferencesStore.SetValue(dimensions::kProjectKey, *annotationMetadata);
+  else preferencesStore.RemoveKey(dimensions::kProjectKey);
   RestoreSceneAccessPreferences(sceneAccess);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,
@@ -1289,11 +1377,15 @@ std::string ConfigManager::Redo() {
       GetValue(project_identity::kFixtureLabelOverridesConfigKey);
   auto riggingExtraWeights = GetValue(RiggingExtraWeightSettings::ConfigKey());
   auto sceneAccess = CaptureSceneAccessPreferences();
+  auto annotationMetadata = GetValue(dimensions::kProjectKey);
   std::string action =
       historyManager.Redo(projectSession.GetScene(), selectionState,
                           &layoutsCollection, &layerVisibilityState,
                           &fixtureLabelOverrides, &GetProjectFixtureSymbols(),
-                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess);
+                          &layouts::LayoutImageResourceRegistry::Get(), &riggingExtraWeights, &sceneAccess,
+                          &annotationMetadata);
+  if (annotationMetadata) preferencesStore.SetValue(dimensions::kProjectKey, *annotationMetadata);
+  else preferencesStore.RemoveKey(dimensions::kProjectKey);
   RestoreSceneAccessPreferences(sceneAccess);
   if (fixtureLabelOverrides)
     SetValue(project_identity::kFixtureLabelOverridesConfigKey,

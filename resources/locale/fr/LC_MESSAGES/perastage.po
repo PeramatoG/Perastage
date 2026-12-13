@@ -8230,6 +8230,190 @@ msgstr "Impossible d’enregistrer l’image PNG."
 msgid "Measure: %s"
 msgstr "Mesure : %s"
 
+#: viewer2d/viewer2dpanel_dimensions.cpp:29
+msgid "Aligned"
+msgstr "Alignée"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Choose a dimension"
+msgstr "Choisir une cote"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:196
+msgid "Choose a dimension type"
+msgstr "Choisir un type de cote"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:193
+msgid "Create Dimension from Measurement"
+msgstr "Créer une cote à partir de la mesure"
+
+#: gui/mainwindow_menu.cpp:265
+msgid "Create or edit dimensions"
+msgstr "Créer ou modifier des cotes"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:91
+msgid "Decimal places"
+msgstr "Décimales"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:50
+msgid "Dimension Properties"
+msgstr "Propriétés de la cote"
+
+#: gui/mainwindow_menu.cpp:264 viewer2d/viewer2dpanel_dimensions.cpp:196
+#: viewer2d/viewer2dpanel_dimensions.cpp:208
+msgid "Dimension Tool"
+msgstr "Outil de cotation"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:191
+msgid "Edit an existing dimension"
+msgstr "Modifier une cote existante"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "First point"
+msgstr "Premier point"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:27
+msgid "Horizontal"
+msgstr "Horizontale"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:100
+msgid "Line color"
+msgstr "Couleur du trait"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:82
+msgid "Line offset (m)"
+msgstr "Décalage de la ligne (m)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:93
+msgid "Line width (pt)"
+msgstr "Épaisseur du trait (pt)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:102
+msgid "Measured distance"
+msgstr "Distance mesurée"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:65
+msgid "Plane"
+msgstr "Plan"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:79
+msgid "Second point"
+msgstr "Deuxième point"
+
+#: gui/layout_viewport_properties.cpp:98 viewer2d/viewer2drenderpanel.cpp:224
+msgid "Show Dimensions"
+msgstr "Afficher les cotes"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:99
+msgid "Text color"
+msgstr "Couleur du texte"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:92
+msgid "Text size (pt)"
+msgstr "Taille du texte (pt)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:28
+msgid "Vertical"
+msgstr "Verticale"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "X (m)"
+msgstr "X (m)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Y (m)"
+msgstr "Y (m)"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:74
+msgid "Z (m)"
+msgstr "Z (m)"
+
+#: gui/mainwindow_menu_builders.cpp:102
+msgid "Aligned Dimension"
+msgstr "Cote alignée"
+
+#: gui/mainwindow_menu.cpp:266
+msgid "Create a dimension"
+msgstr "Créer une cote"
+
+#: gui/dimension_properties.cpp:69 gui/dimension_properties.cpp:98
+msgid "Dimension"
+msgstr "Cote"
+
+#: viewer2d/viewer2dpanel_dimensions.cpp:119
+#, c-format
+msgid "Dimension %zu"
+msgstr "Cote %zu"
+
+#: core/tables/table_schema.cpp:330 gui/mainwindow_layout.cpp:364
+#: gui/mainwindow_menu_builders.cpp:114
+msgid "Dimensions"
+msgstr "Cotes"
+
+#: gui/dimension_properties.cpp:152
+#, c-format
+msgid "Dimensions (%zu)"
+msgstr "Cotes (%zu)"
+
+#: gui/dimension_properties.cpp:88 gui/dimension_properties.cpp:111
+msgid "End"
+msgstr "Fin"
+
+#: core/tables/table_schema.cpp:300 gui/dimension_properties.cpp:76
+msgid "First point X"
+msgstr "Premier point X"
+
+#: core/tables/table_schema.cpp:301 gui/dimension_properties.cpp:76
+msgid "First point Y"
+msgstr "Premier point Y"
+
+#: core/tables/table_schema.cpp:302 gui/dimension_properties.cpp:77
+msgid "First point Z"
+msgstr "Premier point Z"
+
+#: gui/mainwindow_menu_builders.cpp:100
+msgid "Horizontal Dimension"
+msgstr "Cote horizontale"
+
+#: core/tables/table_schema.cpp:306 gui/dimension_properties.cpp:79
+msgid "Line offset"
+msgstr "Décalage de la ligne"
+
+#: gui/mainwindow_menu_builders.cpp:104
+msgid "Manage Dimensions..."
+msgstr "Gérer les cotes..."
+
+#: gui/mainwindow_scene_properties.cpp:114
+msgid "Mixed selection"
+msgstr "Sélection mixte"
+
+#: gui/dimension_properties.cpp:63
+msgid "No Layer"
+msgstr "Sans calque"
+
+#: core/tables/table_schema.cpp:303 gui/dimension_properties.cpp:77
+msgid "Second point X"
+msgstr "Deuxième point X"
+
+#: core/tables/table_schema.cpp:304 gui/dimension_properties.cpp:78
+msgid "Second point Y"
+msgstr "Deuxième point Y"
+
+#: core/tables/table_schema.cpp:305 gui/dimension_properties.cpp:78
+msgid "Second point Z"
+msgstr "Deuxième point Z"
+
+#: gui/mainwindow_menu_builders.cpp:86
+msgid "Show Dimensions in 3D"
+msgstr "Afficher les cotes en 3D"
+
+#: core/tables/table_schema.cpp:315 gui/dimension_properties.cpp:88
+msgid "Text alignment"
+msgstr "Alignement du texte"
+
+#: gui/mainwindow_menu_builders.cpp:101
+msgid "Vertical Dimension"
+msgstr "Cote verticale"
+
 #~ msgid ""
 #~ "Clear Navigator visibility filters and the Summary fixture type filter"
 #~ msgstr ""

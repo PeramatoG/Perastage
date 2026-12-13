@@ -167,6 +167,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_scene_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_standard_scene_entities.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_entity_table.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/dimension_table.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/dimension_properties.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/video_device_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_properties_provider.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/scene_focus_properties.cpp

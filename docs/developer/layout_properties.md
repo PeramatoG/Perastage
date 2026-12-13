@@ -117,3 +117,34 @@ view after returning from 2D and after saving and reopening. In a separate
 copy, remove the cached viewport raster entry from the PSTG ZIP and repeat.
 Keep `scene.mvr` and the authored Layout configuration intact. Export the
 page at document size and compare the fixture silhouettes with the preview.
+
+### Project dimensions
+
+The PSTG configuration key `technical_dimensions` owns versioned dimension records. World endpoints use double-precision metres. The dimension history field travels with all scene and Layout undo snapshots. User preferences and canonical MVR exclude this key. Unsupported records are retained in native data and reported when omitted from drawing.
+
+`core/dimensions` derives geometry in signed plane metres. Each renderer supplies its presentation scale to resolve extension spacing, arrow size and text margin. No output adapter changes the world distance. Layout captures fingerprint visible dimensions per plane and honor the viewport's independent render option. PDF options own dimension snapshots before the worker starts. Portable Layout templates carry the viewport option and exclude project records.
+
+## Native scene dimensions
+
+Persistent dimensions are native annotations stored as versioned PSTG metadata.
+The MVR scene identity, serializers and transform-target APIs remain dedicated
+to exchange entities. The native table uses the existing presentation schema
+and stores a stable annotation UUID for each row. The same mutation validates
+table edits, Object Properties edits and 2D drag commits. Layer access is checked
+on both the original and the proposed annotation before publishing a batch.
+
+Version 1 annotations acquire a stable No Layer reference when loaded. Version
+2 retains unrecognized document fields, extra fields on supported records and
+unsupported records. An unsupported document version is preserved without native
+edits. New annotations use No Layer until the application provides a unified
+active-layer policy. A future MVR UserData extension would require a separately
+documented interoperability agreement.
+
+Viewer and Layout drawing use the shared dimension composition. Layout preview
+and PDF apply the selected viewport's layer filters. Selection and 2D gesture
+previews are transient. The 3D viewer supports selection, with endpoint and line
+editing available through Object Properties.
+
+Future work includes chain and baseline dimensions, associative references to
+scene UUIDs, angular and radial dimensions, configurable arrow styles, reusable
+dimension styles, and contextual Render Options in Object Properties.

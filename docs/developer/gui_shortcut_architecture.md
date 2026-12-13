@@ -314,3 +314,5 @@ While the font popup owns focus, Up and Down move the preview highlight and
 skip category headings. Enter confirms the highlighted family and Escape
 closes the popup without confirming. The search field retains normal text
 editing shortcuts. These bindings apply only inside the picker.
+
+The 2D Dimension Tool consumes its own pointer clicks and Escape while active. Ctrl on an endpoint click requests an object-centre pick, and Shift on the first click bypasses dimension hit testing. Standard scene selection takes over when the tool is left.

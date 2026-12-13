@@ -122,6 +122,7 @@ Viewer2DState CaptureState(const Viewer2DPanel *panel,
   Viewer2DState state;
   if (panel) {
     state.labelPresentation = panel->labelPresentation;
+    state.renderOptions.showDimensions = panel->ShowDimensions();
     const auto viewState = panel->GetViewState();
     state.camera.offsetPixelsX = viewState.offsetPixelsX;
     state.camera.offsetPixelsY = viewState.offsetPixelsY;
@@ -247,6 +248,7 @@ void ApplyState(Viewer2DPanel *panel, Viewer2DRenderPanel *renderPanel,
   cfg.SetHiddenFixtureTypes(hiddenFixtureTypes);
 
   if (panel) {
+    panel->SetShowDimensions(state.renderOptions.showDimensions);
     panel->ApplyFixtureLabelPresentation(state.labelPresentation, cfg);
   }
   if (panel && updatePanels) {

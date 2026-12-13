@@ -1,5 +1,7 @@
 #include "scene_navigator_actions.h"
 #include "mainwindow.h"
+#include "dimension_project.h"
+#include "uuidutils.h"
 
 #include "configmanager.h"
 #include "organization/continuous_placement_scene.h"
@@ -196,14 +198,20 @@ void MainWindow::OnCopy(wxCommandEvent &event) {
     event.Skip();
     return;
   }
+  if (!guiConfigServices->LegacyConfigManager().GetSelectedDimensions().empty()) {
+    CopyNativeDimensions();
+    return;
+  }
   if (CopySceneSelection() && consolePanel)
     consolePanel->AppendMessage("Copied selected scene elements");
 }
 
 bool MainWindow::CopySceneSelection() {
   const auto &config = guiConfigServices->LegacyConfigManager();
-  return sceneClipboard.Capture(config.GetScene(), BuildSelection(config),
-                                sceneClipboardEpoch, ReadFixtureLabelOverrides(config));
+  if (!sceneClipboard.Capture(config.GetScene(), BuildSelection(config), sceneClipboardEpoch,
+                              ReadFixtureLabelOverrides(config))) return false;
+  dimensionClipboard.reset();
+  return true;
 }
 
 bool MainWindow::IsScenePlacementActive() const {
@@ -212,6 +220,10 @@ bool MainWindow::IsScenePlacementActive() const {
 }
 
 void MainWindow::DuplicateSceneSelection(bool in3D) {
+  if (!guiConfigServices->LegacyConfigManager().GetSelectedDimensions().empty()) {
+    if (!IsScenePlacementActive() && CopyNativeDimensions()) PasteNativeDimensions();
+    return;
+  }
   if (!IsScenePlacementActive() && CopySceneSelection())
     PasteSceneClipboard(in3D);
 }
@@ -223,6 +235,13 @@ void MainWindow::OnCut(wxCommandEvent &event) {
     return;
   }
   ConfigManager &config = guiConfigServices->LegacyConfigManager();
+  const auto dimensions = config.GetSelectedDimensions();
+  if (!dimensions.empty()) {
+    const auto previous = dimensionClipboard;
+    if (CopyNativeDimensions() && !::dimensions::DeleteProject(config, dimensions))
+      dimensionClipboard = previous;
+    return;
+  }
   SelectionState selection = BuildSelection(config);
   auto overrides = ReadFixtureLabelOverrides(config);
   scene_clipboard::Service candidate;
@@ -256,8 +275,53 @@ void MainWindow::OnPaste(wxCommandEvent &event) {
     event.Skip();
     return;
   }
-  if (!IsScenePlacementActive())
-    PasteSceneClipboard();
+  if (IsScenePlacementActive()) return;
+  if (dimensionClipboard) {
+    PasteNativeDimensions();
+    return;
+  }
+  PasteSceneClipboard();
+}
+
+bool MainWindow::CopyNativeDimensions() {
+  auto &config = guiConfigServices->LegacyConfigManager();
+  if (!config.GetOrderedSelection().empty()) return false;
+  const auto ids = config.GetSelectedDimensions();
+  const auto source = dimensions::Read(config.GetValue(dimensions::kProjectKey));
+  dimensions::Document payload;
+  for (const auto &record : source.records) {
+    if (std::ranges::find(ids, record.id) == ids.end()) continue;
+    payload.records.push_back(record);
+    if (const auto extra = source.recordExtensions.find(record.id); extra != source.recordExtensions.end())
+      payload.recordExtensions.emplace(extra->first, extra->second);
+  }
+  if (payload.records.empty()) return false;
+  dimensionClipboard = dimensions::Write(payload);
+  return true;
+}
+
+bool MainWindow::PasteNativeDimensions() {
+  auto &config = guiConfigServices->LegacyConfigManager();
+  const auto expected = config.GetValue(dimensions::kProjectKey);
+  auto destination = dimensions::Read(expected);
+  auto payload = dimensions::Read(dimensionClipboard);
+  if (!destination.supported || payload.records.empty() ||
+      destination.records.size() + payload.records.size() > dimensions::kMaxDimensions) return false;
+  std::vector<std::string> selected;
+  for (auto &record : payload.records) {
+    record.layerUuid = dimensions::EffectiveLayer(config.GetScene(), record);
+    if (!dimensions::Editable(config, record)) return false;
+    const auto originalId = record.id;
+    record.id = GenerateUuid();
+    if (const auto extra = payload.recordExtensions.find(originalId); extra != payload.recordExtensions.end())
+      destination.recordExtensions.emplace(record.id, extra->second);
+    selected.push_back(record.id);
+    destination.records.push_back(std::move(record));
+  }
+  if (!config.CommitDimensionMutation(expected, dimensions::Write(destination), "Paste dimensions")) return false;
+  if (!config.GetOrderedSelection().empty()) RefreshAfterToolSelectionUpdate({});
+  config.SetSelectedDimensions(std::move(selected));
+  return true;
 }
 
 // Pastes clipboard values into the current scene and selects the new instances.

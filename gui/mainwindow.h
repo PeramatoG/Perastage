@@ -114,6 +114,9 @@ public:
   void FocusPositionTool();
   void DuplicateSceneSelection(bool in3D);
   bool ApplyShortcutDecision(const gui::ShortcutExecutionDecision &decision);
+  bool CanSelectDimensions() const;
+  bool CrossTableActionsEnabled() const;
+  void ShowDimensionsTable();
   void SyncViewportToolToggleState(bool measureEnabled, Viewer2DMeasureMode mode = Viewer2DMeasureMode::CenterToCenter);
   void SyncAxisConstraintToolToggleState();
   void SyncLeftDragMoveToolToggleState();
@@ -304,6 +307,10 @@ private:
   void OnViewportSideView(wxCommandEvent &event);
   void OnViewportSelectTool(wxCommandEvent &event);
   void OnViewportMeasureTool(wxCommandEvent &event);
+  void OnViewportDimensionTool(wxCommandEvent &event);
+  void OnShowDimensions3D(wxCommandEvent &event);
+  void OnUpdateShowDimensions3D(wxUpdateUIEvent &event);
+  class wxPanel *dimensionsTable = nullptr;
   void OnViewportGapMeasureTool(wxCommandEvent &event);
   void OnViewportMagnet(wxCommandEvent &event);
   void OnViewportCrossTableActions(wxCommandEvent &event);
@@ -317,6 +324,9 @@ private:
   void OnCopy(wxCommandEvent &event);
   void OnPaste(wxCommandEvent &event);
   bool CopySceneSelection();
+  bool CopyNativeDimensions();
+  bool PasteNativeDimensions();
+  std::optional<std::string> dimensionClipboard;
   bool IsScenePlacementActive() const;
   void PasteSceneClipboard(std::optional<bool> target3D = std::nullopt);
   void InvalidateSceneClipboard();

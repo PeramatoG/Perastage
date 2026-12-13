@@ -1,5 +1,6 @@
 #include "layer_identity.h"
 #include "layer_service.h"
+#include "dimensions/DimensionDocument.h"
 
 #include "configmanager.h"
 #include "utf8_utils.h"
@@ -238,6 +239,8 @@ LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   MigrateLayerMembership(scene);
   DeleteLayerContents(config, uuid);
   scene.layers.erase(uuid);
+  auto annotations = dimensions::Read(config.GetValue(dimensions::kProjectKey));
+  const auto deleted = std::erase_if(annotations.records, [&](const auto &d) { return d.layerUuid == uuid; });
   RefreshLayerLabels(scene);
   auto hidden = config.GetHiddenLayers();
   hidden.erase(uuid);
@@ -248,6 +251,10 @@ LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
   result.changes.layerStructureChanged = true;
   result.changes.sceneContentChanged = true;
   result.changes.selectionChanged = true;
+  if (deleted) {
+    config.SetValue(dimensions::kProjectKey, dimensions::Write(annotations));
+    config.NotifyChange(ConfigManager::Change::Dimensions);
+  }
   config.NotifyChange(ConfigManager::Change::Scene);
   LogLayerAction("delete", result);
   return result;

@@ -234,6 +234,19 @@ void CheckTransforms(wxWindow *parent) {
   assert(gui::FormatTableAngle(-0.02) == gui::FormatTableAngle(0.0));
 }
 
+static void CheckRendererMode(const perastage::tables::Schema &schema,
+                              const perastage::tables::Column &binding,
+                              const wxDataViewColumn &column) {
+  using namespace perastage::tables;
+  auto expected = wxDATAVIEW_CELL_INERT;
+  if (binding.role == Role::Toggle)
+    expected = wxDATAVIEW_CELL_ACTIVATABLE;
+  else if (schema.id == Id::Dimensions && binding.role == Role::Text &&
+           binding.edit == Edit::Direct)
+    expected = wxDATAVIEW_CELL_EDITABLE;
+  assert(column.GetRenderer()->GetMode() == expected);
+}
+
 void CheckSchemaColumns(wxWindow *parent) {
   using namespace perastage::tables;
   for (const auto &schema : Registry()) {
@@ -251,10 +264,7 @@ void CheckSchemaColumns(wxWindow *parent) {
         assert(column->GetTitle().EndsWith("(ft)"));
       if (binding.suffix == Suffix::Mass)
         assert(column->GetTitle().EndsWith("(lb)"));
-      if (binding.role == Role::Toggle)
-        assert(column->GetRenderer()->GetMode() == wxDATAVIEW_CELL_ACTIVATABLE);
-      else
-        assert(column->GetRenderer()->GetMode() == wxDATAVIEW_CELL_INERT);
+      CheckRendererMode(schema, binding, *column);
     }
   }
 }
@@ -331,6 +341,7 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
     auto *view = ColumnUtils::FindModelColumn(*table, field->modelIndex);
     assert(view && view->IsHidden() == !column.visible);
     assert(view->GetTitle() == labels[field->modelIndex]);
+    CheckRendererMode(schema, *field, *view);
   }
   if (initialSort) {
     assert(table->GetSortingColumn() &&

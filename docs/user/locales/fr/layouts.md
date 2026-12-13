@@ -151,3 +151,7 @@ hors de la scène MVR standard.
 images manquantes ou obsolètes. Les légendes privilégient les symboles du
 projet, assemblent les dessins GDTF compatibles ou projettent la géométrie
 complète de l’appareil dans son orientation de référence.
+
+### Cotes dans une vue
+
+Activez l’affichage des cotes dans les propriétés de chaque vue. Les vues de dessus, de face et de côté affichent respectivement les plans XY, XZ et YZ. L’échelle change la taille imprimée. La valeur mesurée reste identique. Le PDF inclut les cotes visibles sous forme vectorielle et le modèle conserve le réglage de visibilité.

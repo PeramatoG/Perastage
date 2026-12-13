@@ -16,6 +16,8 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mainwindow.h"
+#include "dimension_table.h"
+#include "viewer3dpanel.h"
 #include "native_gui_publication.h"
 #include "main_toolbar_pane_policy.h"
 #include "startup_profile.h"
@@ -347,6 +349,9 @@ void MainWindow::SetupLayout() {
   notebook->AddPage(sceneObjPanel, gui::scene_tables::Title(perastage::tables::Id::SceneObjects));
   for (const auto id : {perastage::tables::Id::FocusPoints, perastage::tables::Id::VideoDevices})
     notebook->AddPage(new gui::SceneEntityTable(*notebook, *guiConfigServices, id), gui::scene_tables::Title(id));
+
+  dimensionsTable = gui::CreateDimensionTable(*notebook, *guiConfigServices);
+  notebook->AddPage(dimensionsTable, _("Dimensions"));
 
   // Add notebook on the left so the viewport can occupy
   // the remaining (and larger) central area
@@ -699,6 +704,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
   if (preset.name == "inspector_view")
     ActivateInspectorIfVisible();
 
+  if (layoutModeActive != layoutMode && viewport2DPanel) viewport2DPanel->ClearDimensionGesture();
   layoutModeActive = layoutMode;
   RefreshLayoutProperties();
 

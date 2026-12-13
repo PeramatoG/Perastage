@@ -5,6 +5,7 @@
 #include "layer_identity.h"
 #include "mvrexporter.h"
 #include "project_recovery.h"
+#include "dimensions/DimensionDocument.h"
 #include "scene_transform_integrity.h"
 #include "support/gdtf_test_fixture_builder.h"
 #include "support/zip_test_utils.h"
@@ -130,6 +131,13 @@ void CheckEmergencyRecovery(ConfigManager &cfg, const fs::path &dir,
   layouts::LayoutDefinition layout;
   layout.name = "Recovery draft";
   assert(layouts::LayoutManager::Get().AddLayout(layout));
+  dimensions::Document drawing;
+  dimensions::LinearDimension d;
+  d.layerUuid = layerdomain::DefaultLayerUuid();
+  d.id = "8086e232-efc7-466a-b28e-76e25fa284c3";
+  d.second = {2, 1, 0};
+  drawing.records.push_back(d);
+  assert(cfg.CommitDimensionMutation({}, dimensions::Write(drawing), "Create dimension"));
   cfg.SetValue("integrity_test_metadata", "Preserve newest metadata");
   cfg.MarkDirty();
   const auto dirty = cfg.CaptureDirtyState();
@@ -163,6 +171,7 @@ void CheckEmergencyRecovery(ConfigManager &cfg, const fs::path &dir,
   assert(newest.gdtfSpec == edit.gdtfSpec && newest.dmxAddresses == edit.dmxAddresses);
   assert(newest.parentGroupUuid == edit.parentGroupUuid);
   assert(cfg.GetValue("integrity_test_metadata") == "Preserve newest metadata");
+  assert(dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).records == drawing.records);
   assert(std::ranges::any_of(layouts::LayoutManager::Get().GetLayouts().Items(),
       [&](const auto &restoredLayout) { return restoredLayout.name == layout.name; }));
   const auto recoveredGdtf = PathUtils::ResolveSceneResourcePath(

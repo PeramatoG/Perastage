@@ -69,6 +69,7 @@ struct OverlayTextLabel {
   float colorG = 0.0f;
   float colorB = 0.0f;
   float rotationDegrees = 0.0f;
+  std::string fontReference;
 };
 
 namespace perastage::focus { struct Pose; }

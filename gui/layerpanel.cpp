@@ -19,6 +19,7 @@
 #include "dataview_item_identity.h"
 #include "layer_identity.h"
 #include "layerpanel.h"
+#include "dimensions/DimensionDocument.h"
 #include "access_toggle_renderer.h"
 #include "colorstore.h"
 #include "scene_navigator_actions.h"
@@ -474,6 +475,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
         return;
     const auto epoch = configManager->GetSceneEpoch();
     const auto revision = configManager->GetRenderRevision();
+    const auto dimensionMetadata = configManager->GetValue(dimensions::kProjectKey);
+    const auto annotations = dimensions::Read(dimensionMetadata);
     if (uuid == layerdomain::DefaultLayerUuid())
     {
         wxMessageBox(_("Cannot delete default layer."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
@@ -491,7 +494,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
     };
     empty = !(contains(scene.fixtures) || contains(scene.trusses) ||
               contains(scene.sceneObjects) || contains(scene.supports) ||
-              contains(scene.groupObjects));
+              contains(scene.groupObjects) ||
+              std::ranges::any_of(annotations.records, [&](const auto &d) { return d.layerUuid == uuid; }));
 
     if (!empty)
     {
@@ -501,7 +505,8 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
             return;
     }
 
-    if (configManager->GetSceneEpoch() != epoch || configManager->GetRenderRevision() != revision)
+    if (configManager->GetSceneEpoch() != epoch || configManager->GetRenderRevision() != revision ||
+        configManager->GetValue(dimensions::kProjectKey) != dimensionMetadata)
         return;
     if (scene.layers.find(uuid) == scene.layers.end()) {
         wxMessageBox(_("Layer no longer exists."), _("Delete Layer"), wxOK | wxICON_ERROR, this);

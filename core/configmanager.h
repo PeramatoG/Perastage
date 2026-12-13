@@ -44,7 +44,7 @@ public:
     static ConfigManager& Get();
 
     // TransformPreview updates live coordinates without requesting scene reconciliation.
-    enum class Change { Scene, Selection, Preferences, TransformPreview, LayoutDocument, SceneAccess };
+    enum class Change { Scene, Selection, Preferences, TransformPreview, LayoutDocument, SceneAccess, Dimensions };
     using ChangeListener = std::function<void(Change)>;
     std::size_t SubscribeChanges(ChangeListener listener) {
         const auto id = ++nextListenerId;
@@ -209,6 +209,11 @@ public:
 
     bool CommitFixtureLabelMutation(const std::optional<std::string> &metadata,
                                     const std::string &description);
+    std::vector<std::string> GetSelectedDimensions() const;
+    void SetSelectedDimensions(std::vector<std::string> ids, bool additiveAcrossTables = false);
+    bool CommitDimensionMutation(const std::optional<std::string> &expected,
+                                 const std::optional<std::string> &replacement,
+                                 const std::string &description);
     bool CanUndo() const;
     bool CanRedo() const;
     std::string Undo();
@@ -244,6 +249,8 @@ private:
     const void *previewOwner = nullptr;
     std::function<void()> cancelScenePreview;
     SelectionState selectionState;
+    std::vector<std::string> dimensionSelection;
+    std::size_t dimensionSelectionEpoch = 0;
     HistoryManager historyManager;
     LayerVisibilityState layerVisibilityState;
     bool WriteProject(const std::string &path, const std::string *recoveryIntendedPath);

@@ -1,6 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "tables/table_schema.h"
 #include "tables/model_columns.h"
+#include "dimensions/DimensionFields.h"
 
 #include <algorithm>
 #include <array>
@@ -282,6 +283,40 @@ constexpr Column kVideoDevices[] = {
 constexpr std::array<std::string_view, 2> kFocusEssential{"object.name", "focus.link_count"};
 constexpr std::array<std::string_view, 3> kVideoEssential{"object.name", "object.standard_type", "video.edit_status"};
 
+constexpr Column DimensionColumn(dimensions::fields::Field field, const char *id,
+                                 const char *label, bool visible, bool numeric) {
+  using namespace dimensions::fields;
+  const auto edit = numeric || field == Name ? Edit::Direct : Edit::ReadOnly;
+  return WithVisibility(Bind(field, id, label, 110, numeric ? Sort::Decimal : Sort::NaturalText,
+                             Suffix::None, Role::Text, edit, Source::Session), visible);
+}
+using F = dimensions::fields::Field;
+constexpr Column kDimensions[] = {
+  DimensionColumn(F::Name, "dimension.name", TableLabel("Name"), true, false),
+  DimensionColumn(F::Layer, "dimension.layer", TableLabel("Layer"), true, false),
+  DimensionColumn(F::Kind, "dimension.type", TableLabel("Type"), true, false),
+  DimensionColumn(F::Plane, "dimension.plane", TableLabel("Plane"), false, false),
+  DimensionColumn(F::Distance, "dimension.distance", TableLabel("Measured distance"), true, true),
+  DimensionColumn(F::AX, "dimension.ax", TableLabel("First point X"), false, true),
+  DimensionColumn(F::AY, "dimension.ay", TableLabel("First point Y"), false, true),
+  DimensionColumn(F::AZ, "dimension.az", TableLabel("First point Z"), false, true),
+  DimensionColumn(F::BX, "dimension.bx", TableLabel("Second point X"), false, true),
+  DimensionColumn(F::BY, "dimension.by", TableLabel("Second point Y"), false, true),
+  DimensionColumn(F::BZ, "dimension.bz", TableLabel("Second point Z"), false, true),
+  DimensionColumn(F::Offset, "dimension.offset", TableLabel("Line offset"), false, true),
+  DimensionColumn(F::Units, "dimension.units", TableLabel("Units"), false, false),
+  DimensionColumn(F::Precision, "dimension.precision", TableLabel("Decimal places"), false, true),
+  DimensionColumn(F::Visible, "dimension.visible", TableLabel("Visible"), false, false),
+  DimensionColumn(F::Font, "dimension.font", TableLabel("Font family"), false, false),
+  DimensionColumn(F::TextSize, "dimension.size", TableLabel("Text size (pt)"), false, true),
+  DimensionColumn(F::TextColor, "dimension.text_color", TableLabel("Text color"), false, false),
+  DimensionColumn(F::LineWidth, "dimension.width", TableLabel("Line width (pt)"), false, true),
+  DimensionColumn(F::LineColor, "dimension.line_color", TableLabel("Line color"), true, false),
+  DimensionColumn(F::Alignment, "dimension.alignment", TableLabel("Text alignment"), false, false),
+  DimensionColumn(F::Uuid, "dimension.uuid", TableLabel("UUID"), false, false),
+};
+static_assert(Complete<F>(kDimensions));
+
 constexpr Schema kTables[] = {
     {Id::Fixtures, "fixtures", TableLabel("Fixtures"), Row::Fixture, kFixture, true},
     {Id::Trusses, "trusses", TableLabel("Trusses"), Row::Truss, kTruss, true},
@@ -292,6 +327,7 @@ constexpr Schema kTables[] = {
     {Id::Positions, "positions", TableLabel("Hang Positions"), Row::Position, kPositions, false, kPositionsEssential},
     {Id::FocusPoints, "focus_points", TableLabel("Focus Points"), Row::SceneObject, kFocusPoints, false, kFocusEssential},
     {Id::VideoDevices, "video_devices", TableLabel("Video"), Row::SceneObject, kVideoDevices, false, kVideoEssential},
+    {Id::Dimensions, "dimensions", TableLabel("Dimensions"), Row::Dimension, kDimensions, false},
 };
 } // namespace
 

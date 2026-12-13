@@ -712,6 +712,7 @@ if(BASH_EXECUTABLE)
     add_bash_policy_test(MvrExportResourceBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_export_resource_boundary.sh)
     add_bash_policy_test(MvrXchangeTransportBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_xchange_transport_boundary.sh)
     add_bash_policy_test(MvrExportArchiveBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_mvr_export_archive_boundary.sh)
+    add_bash_policy_test(DimensionBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_dimension_boundary.sh)
     add_bash_policy_test(OpenGLLifecycleCentralized ${CMAKE_CURRENT_SOURCE_DIR}/check_opengl_lifecycle_centralized.sh)
     add_bash_policy_test(ViewerSceneReplacementLifecycle ${CMAKE_CURRENT_SOURCE_DIR}/check_viewer_scene_replacement_lifecycle.sh)
     add_bash_policy_test(Viewer3DInteractionPolicyBoundary ${CMAKE_CURRENT_SOURCE_DIR}/check_viewer3d_interaction_policy_boundary.sh)
@@ -1191,6 +1192,7 @@ add_executable(layout_legend_pdf_test
     layout_legend_pdf_test.cpp layout_legend_pdf_resources_stub.cpp
     ../viewer2d/fixture_label_glyphs.cpp
     ../viewer2d/pdf/layout_pdf_text_renderer.cpp
+    ../core/units/units.cpp
     ../viewer2d/pdf/layout_pdf_exporter.cpp
     ../viewer2d/pdf/layout_pdf_event_table_renderer.cpp
     ../viewer2d/pdf/layout_pdf_legend_renderer.cpp
@@ -5023,6 +5025,7 @@ add_executable(layout_page_mapping_pdf_test
     layout_page_mapping_pdf_test.cpp layout_physical_viewport_pdf_test.cpp layout_legend_pdf_resources_stub.cpp
     ../core/print/PageSetup.cpp
     ../viewer2d/pdf/layout_pdf_text_renderer.cpp
+    ../core/units/units.cpp
     ../viewer2d/pdf/layout_pdf_exporter.cpp
     ../viewer2d/pdf/layout_pdf_event_table_renderer.cpp
     ../viewer2d/pdf/layout_pdf_legend_renderer.cpp
@@ -5222,6 +5225,14 @@ if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
         SKIP_RETURN_CODE 77 TIMEOUT 180 RESOURCE_LOCK native_layout_alignment)
     set_perastage_test_labels(NativeLayoutAlignmentSmoke LAYER standard-strict DOMAINS layout gui project)
     set_library_env(NativeLayoutAlignmentSmoke)
+    add_test(NAME NativeDimensionsSmoke
+        COMMAND "${PERASTAGE_XVFB_RUN}" -a -s "-screen 0 1600x1000x24"
+        "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/native_dimensions_smoke.py"
+        --app "$<TARGET_FILE:${PROJECT_NAME}>")
+    set_tests_properties(NativeDimensionsSmoke PROPERTIES
+        SKIP_RETURN_CODE 77 TIMEOUT 120 RESOURCE_LOCK native_layout_alignment)
+    set_perastage_test_labels(NativeDimensionsSmoke LAYER standard-strict DOMAINS gui project viewer2d)
+    set_library_env(NativeDimensionsSmoke)
 endif()
 
 add_bash_policy_test(ViewportContextMenuBoundary
@@ -5288,3 +5299,7 @@ set_tests_properties(ArchiveSafety PROPERTIES LABELS "zip;core" TIMEOUT 20)
 add_bash_policy_test(ArchiveSafetyBoundary
                      "${CMAKE_CURRENT_SOURCE_DIR}/check_archive_safety_boundary.sh"
                      LABELS architecture core mvr zip)
+
+add_executable(linear_dimension_test linear_dimension_test.cpp ../core/units/units.cpp)
+target_include_directories(linear_dimension_test PRIVATE ../core ../third_party)
+add_test(NAME LinearDimension COMMAND linear_dimension_test)

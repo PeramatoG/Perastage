@@ -89,3 +89,11 @@ La référence et le plan utilisent deux groupes d’icônes exclusifs, avec une
 Un alignement modifié crée une étape Annuler ; le répéter sans changement ne crée pas d’historique. En mode limites géométriques, une géométrie physique manquante annule toute l’opération ; les diagnostics identifient l’UUID/la ressource. Les palans fictifs sans géométrie physique ne peuvent pas être alignés par étendue. L’alignement Layout n’est pas inclus.
 
 Choisissez **Aligner selon les limites géométriques** (par défaut) pour les bords et centres physiques, ou **Aligner selon les points d’insertion** pour les origines mondiales. Ces deux icônes sont exclusives et fonctionnent avec toutes les références et tous les plans. Avec une référence Premier/Dernier et les points, Gauche/Droite/Centrer horizontalement alignent la même coordonnée horizontale ; Haut/Bas/Centrer verticalement, la verticale. Étendue utilise le minimum/maximum des points ou leur milieu pour centrer. Un groupe utilise sa propre origine mondiale et déplace ensemble ses descendants. Ce mode ne nécessite aucune géométrie et constitue un choix explicite, jamais un remplacement automatique des limites manquantes.
+
+## Cotes persistantes
+
+L’**Outil de cotation** se trouve à côté des outils de mesure. Le bouton principal réutilise le dernier type. La flèche et **Outils → Cotes** proposent les types horizontal, vertical et aligné, la gestion des cotes et la conversion d’une mesure validée. Cliquez sur les deux extrémités, ajustez le décalage puis cliquez pour confirmer. Maintenez Ctrl pour accrocher le centre d’un objet. Échap annule l’opération.
+
+La table inclut les cotes masquées. Lorsque cet onglet est actif ou que les actions intertables sont activées, les cotes sont sélectionnables en 2D et en 3D. Glissez les poignées en 2D ou modifiez les coordonnées dans les propriétés de l’objet. La modification de la distance déplace le second point dans le plan de mesure.
+
+Les nouvelles cotes sont créées dans **Sans calque**. Affectez-les à un calque dans la table ou dans les propriétés. Les calques verrouillés empêchent les modifications. Gérez la visibilité séparément en 2D, en 3D et dans chaque fenêtre de mise en page. Les cotes visibles sont incluses dans les PDF vectoriels. Le PSTG enregistre les cotes et l’échange MVR les omet.
