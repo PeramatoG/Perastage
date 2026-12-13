@@ -49,7 +49,8 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
   case Role::Text:
     if (!schema.exportable && !layerTable)
       renderer = new wxDataViewTextRenderer("string",
-          column.edit == Edit::Direct ? wxDATAVIEW_CELL_EDITABLE : wxDATAVIEW_CELL_INERT);
+          schema.row == Row::Dimension && column.edit == Edit::Direct
+              ? wxDATAVIEW_CELL_EDITABLE : wxDATAVIEW_CELL_INERT);
     else
       renderer = new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT, alignment);
     break;

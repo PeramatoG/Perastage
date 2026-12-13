@@ -308,6 +308,8 @@ private:
   void OnViewportSelectTool(wxCommandEvent &event);
   void OnViewportMeasureTool(wxCommandEvent &event);
   void OnViewportDimensionTool(wxCommandEvent &event);
+  void OnShowDimensions3D(wxCommandEvent &event);
+  void OnUpdateShowDimensions3D(wxUpdateUIEvent &event);
   class wxPanel *dimensionsTable = nullptr;
   void OnViewportGapMeasureTool(wxCommandEvent &event);
   void OnViewportMagnet(wxCommandEvent &event);

@@ -18,7 +18,6 @@
 #include "mainwindow.h"
 #include "dimension_table.h"
 #include "viewer3dpanel.h"
-#include "dimensions/LinearDimension.h"
 #include "native_gui_publication.h"
 #include "main_toolbar_pane_policy.h"
 #include "startup_profile.h"
@@ -321,16 +320,6 @@ void MainWindow::SetupLayout() {
   // Initialize AUI manager for dynamic pane layout
   auiManager = new wxAuiManager(this);
   Bind(wxEVT_AUI_PANE_CLOSE, &MainWindow::OnPaneClose, this);
-
-  Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
-    auto &config = guiConfigServices->LegacyConfigManager();
-    config.SetValue(dimensions::kShowIn3DKey, event.IsChecked() ? "1" : "0");
-    config.SaveUserConfig();
-    if (viewportPanel) viewportPanel->Refresh();
-  }, ID_View_ShowDimensions3D);
-  Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
-    event.Check(guiConfigServices->LegacyConfigManager().GetValue(dimensions::kShowIn3DKey) != "0");
-  }, ID_View_ShowDimensions3D);
 
   CreateToolBars();
 

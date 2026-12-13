@@ -1,6 +1,8 @@
 #include "mainwindow.h"
 #include <wx/notebook.h>
 
+#include "configmanager.h"
+#include "dimensions/LinearDimension.h"
 #include "viewer2dpanel.h"
 #include "viewer2drenderpanel.h"
 #include "viewer3dpanel.h"
@@ -216,6 +218,17 @@ void MainWindow::OnViewportDimensionTool(wxCommandEvent &event) {
     viewportPanel->SetMeasureToolEnabled(false);
   SyncViewportToolToggleState(
       viewport2DPanel->IsMeasureToolEnabled(), viewport2DPanel->GetMeasureToolMode());
+}
+
+void MainWindow::OnShowDimensions3D(wxCommandEvent &event) {
+  auto &config = guiConfigServices->LegacyConfigManager();
+  config.SetValue(dimensions::kShowIn3DKey, event.IsChecked() ? "1" : "0");
+  config.SaveUserConfig();
+  if (viewportPanel) viewportPanel->Refresh();
+}
+
+void MainWindow::OnUpdateShowDimensions3D(wxUpdateUIEvent &event) {
+  event.Check(guiConfigServices->LegacyConfigManager().GetValue(dimensions::kShowIn3DKey) != "0");
 }
 
 // Enables or disables the viewport gap measure tool and syncs toolbar toggle state.
