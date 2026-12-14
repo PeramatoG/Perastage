@@ -668,9 +668,14 @@ void UpdateFullRowData(
                       changedWeightPositions, logChanges, editedColumn);
 }
 
-void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
+void ApplyTextChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,
-                      const std::vector<int> &selectedRows, bool logChanges) {
+                      const std::vector<int> &selectedRows, FixtureTableColumns::Column field,
+                      bool logChanges) {
+  using FixtureTableColumns::Column;
+  if (field != Column::Function && field != Column::Name) return;
+  const bool function = field == Column::Function;
+  const auto column = FixtureTableColumns::ToIndex(field);
 
   auto &scene = adapter.GetScene();
   SceneUpdateTracking tracking;
@@ -683,9 +688,9 @@ void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
       return;
 
     wxVariant value;
-    table->GetValue(value, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
+    table->GetValue(value, row, column);
     edits.push_back({{perastage::scene_identity::ObjectKind::Fixture, rowUuids[row]},
-                     "object.name", std::string(value.GetString().ToUTF8())});
+                     function ? "fixture.function" : "object.name", std::string(value.GetString().ToUTF8())});
   }
   const auto result = ApplyPropertyEdits(scene, edits, adapter.GetPropertyEditAccess(), [&] {
     PushUndoIfNeeded(adapter, tracking);
@@ -694,8 +699,8 @@ void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     for (const int row : selectedRows) {
       const auto fixture = scene.fixtures.find(rowUuids[row]);
       if (fixture != scene.fixtures.end())
-        table->SetValue(wxString::FromUTF8(fixture->second.instanceName), row,
-                        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name));
+        table->SetValue(wxString::FromUTF8(function ? fixture->second.function : fixture->second.instanceName), row,
+                        column);
     }
     return;
   }

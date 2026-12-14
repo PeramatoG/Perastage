@@ -16,6 +16,10 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "layouts/LayoutContentJson.h"
+#include "layouts/FixtureLabelPresentationSerialization.h"
+#include "fixture_label_composition.h"
+#include "fixture_identifier_values.h"
+#include "LayoutManager.h"
 #include "layout_view_cache_archive.h"
 #include "filesystem_path_utils.h"
 #include "layoutviewerpanel.h"
@@ -236,6 +240,14 @@ nlohmann::json
 ViewDefinitionToHashJson(const layouts::Layout2DViewDefinition &view) {
   nlohmann::json json;
   json["id"] = view.id;
+  const auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  json["labelRevision"] = viewer2d::kFixtureLabelCompositionRevision;
+  json["labelSettings"] = cfg.GetValue("label_fixture_overrides").value_or("");
+  json["labelUnits"] = cfg.GetValue("ui_weight_unit_system").value_or("");
+  json["labelPresentation"] = layouts::LabelPresentationJson(view.labelPresentation);
+  const auto &profiles = layouts::LayoutManager::Get().GetLayouts().labelProfiles;
+  if (auto it = profiles.find(view.labelPresentation.profileId); it != profiles.end())
+    json["labelProfile"] = layouts::LabelFieldsJson(it->second.fields);
   json["viewportMode"] = static_cast<int>(view.scaleMode);
   if (view.physicalScale) json["physicalScale"] = {view.physicalScale->denominator,
       view.physicalScale->centerX, view.physicalScale->centerY};
@@ -285,7 +297,11 @@ nlohmann::json SceneToHashJson(const MvrScene &scene) {
            scene.fixtures.begin(), scene.fixtures.end())) {
     fixtures.push_back({uuid, fixture.layerUuid, fixture.instanceName,
                         fixture.typeName, fixture.gdtfSpec, fixture.gdtfMode,
-                        fixture.visualColorHex,
+                        fixture.visualColorHex, fixture.fixtureId, fixture.address,
+                        fixture_identity::Resolve(fixture).text, fixture.unitNumber,
+                        fixture.identifierSource && fixture.identifierSource->unitNumberPresent,
+                        fixture.focus, fixture.category, fixture.function, fixture.mvrFixtureColorHex,
+                        fixture.weightKg, fixture.HasPlanningPower(), fixture.powerConsumptionW,
                         MatrixToJson(fixture.transform)});
   }
   auto trusses = nlohmann::json::array();
@@ -328,7 +344,9 @@ nlohmann::json SceneToHashJson(const MvrScene &scene) {
   membership(scene.groupObjects);
   membership(scene.sceneObjects);
   json["positions"] = scene.positions;
-  for (const auto &[id, definition] : scene.classes) json["classes"][id] = true;
+  for (const auto &[id, definition] : scene.classes) json["classes"][id] = definition.name.value_or("");
+  for (const auto &[id, group] : scene.groupObjects) json["groups"][id] = group.name;
+  for (const auto &[id, layer] : scene.layers) json["layerNames"][id] = layer.name;
   json["fixtures"] = fixtures;
   json["trusses"] = trusses;
   json["supports"] = supports;
@@ -435,6 +453,10 @@ nlohmann::json TextStyleToJson(const CanvasTextStyle &style) {
           {"outlineWidth", style.outlineWidth},
           {"hAlign", static_cast<int>(style.hAlign)},
           {"vAlign", static_cast<int>(style.vAlign)}};
+  if (style.rotation.Active()) {
+    data["rotationCos"] = style.rotation.c;
+    data["rotationSin"] = style.rotation.s;
+  }
   if (style.source) {
     const auto &source = *style.source;
     data["source"] = {{"text", source.text}, {"family", source.family}, {"x", source.anchorOffsetX},
@@ -450,6 +472,7 @@ CanvasTextStyle TextStyleFromJson(const nlohmann::json &json) {
   if (!json.is_object())
     return style;
   style.fontFamily = json.value("fontFamily", std::string{});
+  style.rotation = {json.value("rotationCos", 1.), json.value("rotationSin", 0.)};
   style.fontResource = json.value("fontResource", std::string{});
   style.glyphId = json.value("glyphId", uint16_t{});
   style.clusterContinuation = json.value("clusterContinuation", false);

@@ -3,6 +3,8 @@
 #include "typography/text_outline.h"
 #include "fixture_label_keys.h"
 #include <array>
+#include <map>
+#include "../core/fixture_label_fields.h"
 #include <optional>
 
 namespace viewer2d {
@@ -20,7 +22,25 @@ struct LabelFieldStyle {
   int alignment = 1;
   float x = 0, y = 0;
   std::string fontFamily; // Empty retains the historical default.
+  double rotationDegrees = 0;
   bool operator==(const LabelFieldStyle &) const = default;
 };
-using LabelFieldStyles = std::array<std::array<std::optional<LabelFieldStyle>, 3>, 3>;
+struct LabelOrientation {
+  std::map<int, std::optional<LabelFieldStyle>> authored;
+  std::map<std::string, std::string> unknown;
+  auto &operator[](int field) { return authored[field]; }
+  const std::optional<LabelFieldStyle> &operator[](int field) const {
+    static const std::optional<LabelFieldStyle> absent;
+    const auto it = authored.find(field);
+    return it == authored.end() ? absent : it->second;
+  }
+  bool operator==(const LabelOrientation &) const = default;
+};
+using LabelFieldStyles = std::array<LabelOrientation, 4>;
+using ResolvedFields = std::array<LabelFieldStyle, fixture_labels::count>;
+inline void OverlayFields(LabelFieldStyles &to, const LabelFieldStyles &from) {
+  for (size_t v = 0; v < from.size(); ++v)
+    for (const auto &[field, style] : from[v].authored)
+      if (style) to[v][field] = style;
+}
 } // namespace viewer2d

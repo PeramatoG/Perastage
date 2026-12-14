@@ -7,6 +7,16 @@
 
 namespace viewer2d {
 namespace {
+LabelBounds Envelope(double x, double y, LabelRotation r, LabelBounds b) {
+  const double cx = (b.minX + b.maxX)/2, cy = (b.minY + b.maxY)/2;
+  const double w = (b.maxX - b.minX)/2, h = (b.maxY - b.minY)/2;
+  const double dx = std::abs(r.c)*w + std::abs(r.s)*h;
+  const double dy = std::abs(r.s)*w + std::abs(r.c)*h;
+  x += r.X(cx, cy);
+  y += r.Y(cx, cy);
+  return {x-dx, y-dy, x+dx, y+dy};
+}
+
 size_t ScalarBytes(uint32_t codepoint) {
   return codepoint < 0x80 ? 1 : codepoint < 0x800 ? 2 : codepoint < 0x10000 ? 3 : 4;
 }
@@ -15,11 +25,19 @@ size_t ScalarBytes(uint32_t codepoint) {
 FixtureLabelComposition ComposeResolvedFixtureLabels(
     const std::array<LabelFieldStyle, 3> &resolved, const Fixture &fixture,
     const LabelBounds &bounds, const typography::FontPair &fonts) {
-  FixtureLabelComposition out;
-  const std::array<std::string, 3> values{
+
+  LabelValues values{
     WrapFixtureLabelName(fixture.instanceName.empty() ? fixture.uuid : fixture.instanceName),
     "ID: " + std::to_string(fixture.fixtureId), fixture.address};
-  for (int f = 0; f < 3; ++f) {
+  ResolvedFields all;
+  std::copy(resolved.begin(), resolved.end(), all.begin());
+  return ComposeLabelValues(all, values, bounds, fonts);
+}
+
+FixtureLabelComposition ComposeLabelValues(const ResolvedFields &resolved,
+    const LabelValues &values, const LabelBounds &bounds, const typography::FontPair &fonts) {
+  FixtureLabelComposition out;
+  for (int f = 0; f < fixture_labels::count; ++f) {
     const auto &style = resolved[f];
     if (!style.visible || values[f].empty()) continue;
     typography::TextStyle textStyle;
@@ -40,6 +58,9 @@ FixtureLabelComposition ComposeResolvedFixtureLabels(
     if (style.anchor == 3) x = bounds.minX;
     if (style.anchor == 4) x = bounds.maxX;
     FixtureLabelComposition::Field field;
+    field.anchorX = x + style.x;
+    field.anchorY = y + style.y;
+    const auto r = field.rotation = LabelRotation::FromDegrees(style.rotationDegrees);
     field.first = out.text.size();
     for (const auto &g : composed.glyphs) {
       CanvasTextStyle canvas;
@@ -48,6 +69,7 @@ FixtureLabelComposition ComposeResolvedFixtureLabels(
           !g.clusterContinuation && g.text.size() == ScalarBytes(g.codepoint) &&
           face->metrics.GlyphFor(g.codepoint) == g.glyphId)
         canvas.fontFamily = face->bold ? "perastage-sans-bold" : "perastage-sans";
+      canvas.rotation = r;
       canvas.fontSize = textStyle.size;
       canvas.ascent = composed.ascent; canvas.descent = composed.descent;
       canvas.lineHeight = composed.lineHeight;
@@ -66,8 +88,8 @@ FixtureLabelComposition ComposeResolvedFixtureLabels(
           out.diagnostics.push_back(diagnostic);
         canvas.fontFamily.clear();
       }
-      const float glyphX = static_cast<float>(x + style.x + g.x);
-      const float glyphY = static_cast<float>(y + style.y + g.baseline);
+      const float glyphX = static_cast<float>(field.anchorX + r.X(g.x, g.baseline));
+      const float glyphY = static_cast<float>(field.anchorY + r.Y(g.x, g.baseline));
       // The label anchors are mirrored in Bottom view, but the glyphs face
       // the reader. Use both horizontal bearings for conservative culling.
       double bearing = std::max(std::abs(g.ink.left), std::abs(g.ink.right));
@@ -79,8 +101,7 @@ FixtureLabelComposition ComposeResolvedFixtureLabels(
         bottom = std::min(bottom, metrics.yMin * scale);
         top = std::max(top, metrics.yMax * scale);
       }
-      const LabelBounds ink{glyphX - bearing, glyphY + bottom,
-                            glyphX + bearing, glyphY + top};
+      const auto ink = Envelope(glyphX, glyphY, r, {-bearing, bottom, bearing, top});
       auto &envelope = field.inkBounds;
       if (field.count) {
         envelope = {std::min(envelope.minX, ink.minX), std::min(envelope.minY, ink.minY),
@@ -101,8 +122,12 @@ FixtureLabelComposition ComposeResolvedFixtureLabels(
       }
       const auto stroke = style.outlineEnabled ? style.outlineWidth : 0;
       const auto &box = composed.bounds;
-      field.bounds = {x + style.x + box.left - stroke, y + style.y + box.bottom - stroke,
+      field.localBounds = {box.left - stroke, box.bottom - stroke, box.right + stroke, box.top + stroke};
+      if (r.Active())
+        field.bounds = Envelope(field.anchorX, field.anchorY, r, field.localBounds);
+      else field.bounds = {x + style.x + box.left - stroke, y + style.y + box.bottom - stroke,
                       x + style.x + box.right + stroke, y + style.y + box.top + stroke};
+      if (out.fields.size() <= size_t(f)) out.fields.resize(f + 1);
       out.fields[f] = field;
     }
   }

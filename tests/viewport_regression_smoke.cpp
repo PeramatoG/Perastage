@@ -751,7 +751,22 @@ class ViewportSmoke : public wxApp {
     Require(preview->GetComposition().fields[0]->bounds==bounds,"Background changed text geometry");
     Choice("fixtureLabelPreviewBackground",0);preview->Update();glGetFloatv(GL_COLOR_CLEAR_VALUE,clear);
     Require(clear[0]==1 && cfg.CaptureDirtyState().revision==before.revision,"Preview background mutated the project");
+    auto *automatic = dynamic_cast<wxCheckBox *>(editor_->FindWindowByName("fixtureLabelAutoZoom",editor_));
+    Require(automatic && automatic->GetValue(), "Automatic preview framing must start enabled");
+    const auto initial = preview->GetPreviewTransform();
+    wxMouseEvent wheel(wxEVT_MOUSEWHEEL);
+    wheel.m_wheelDelta = 120;
+    wheel.m_wheelRotation = -120;
+    wheel.SetPosition(wxPoint(80,90));
+    preview->GetEventHandler()->ProcessEvent(wheel);
+    preview->Update();
+    const auto zoomed = preview->GetPreviewTransform();
+    Pointer(*preview,wxEVT_MIDDLE_DOWN,{80,90});
+    Pointer(*preview,wxEVT_MIDDLE_UP,{85,97});
     const auto transform=preview->GetPreviewTransform();
+    Require(std::abs(transform.centerX-zoomed.centerX-5)<1e-6 &&
+            std::abs(transform.centerY-zoomed.centerY-7)<1e-6, "Preview pan lost the final sample");
+    Require(!automatic->GetValue() && transform.scale < initial.scale, "Manual preview zoom failed");
     auto *initialX=dynamic_cast<wxSpinCtrlDouble *>(editor_->FindWindowByName("fixtureLabelOffsetX",editor_));
     Require(initialX,"Initial offset control missing");
     // Compare against the stored precision, not the already rounded control text.
@@ -763,6 +778,17 @@ class ViewportSmoke : public wxApp {
     Button(wxID_APPLY);
     Require(cfg.CaptureDirtyState().revision==before.revision,"Click without movement created history");
     // The first unrelated edit must adopt the baseline already shown in preview.
+    auto *rotation = dynamic_cast<wxSpinCtrlDouble *>(editor_->FindWindowByName("fixtureLabelRotation",editor_));
+    Require(rotation, "Missing rotation control");
+    for (double angle : {405.,0.}) {
+      rotation->SetValue(angle);
+      wxCommandEvent enter(wxEVT_TEXT_ENTER,rotation->GetId());
+      enter.SetEventObject(rotation);
+      rotation->GetEventHandler()->ProcessEvent(enter);
+      Require(rotation->GetValue() == viewer2d::NormalizeDegrees(angle), "Enter did not normalize degrees");
+      Require(editor_->IsModal() && preview->GetComposition().fields[0]->rotation.Active() == (angle != 0),
+              "Enter did not commit rotation to the open draft");
+    }
     const auto originalText=preview->GetComposition().text;
     auto *outlineWidth=dynamic_cast<wxSpinCtrlDouble *>(editor_->FindWindowByName("fixtureLabelOutlineWidth",editor_));
     auto *offsetY=dynamic_cast<wxSpinCtrlDouble *>(editor_->FindWindowByName("fixtureLabelOffsetY",editor_));
@@ -810,7 +836,14 @@ class ViewportSmoke : public wxApp {
     Require(!preview->IsDragging() && !wxWindow::GetCapture(),"Capture loss left an active drag");
     Require(x->GetValue()==committedX && y->GetValue()==committedY,"Capture loss retained draft movement");
     Require(!wxWindow::GetCapture() && cfg.CaptureDirtyState().revision==before.revision,"Drag committed before Apply");
-    Choice("fixtureLabelView",1);Choice("fixtureLabelView",2);Choice("fixtureLabelView",0);
+    Choice("fixtureLabelView",1);Choice("fixtureLabelView",2);Choice("fixtureLabelView",3);Choice("fixtureLabelView",0);
+    preview->Update();
+    Require(preview->GetPreviewTransform().scale == transform.scale, "Manual zoom lost on view change");
+    automatic->SetValue(true);
+    wxCommandEvent enable(wxEVT_CHECKBOX,automatic->GetId());
+    enable.SetEventObject(automatic);
+    automatic->GetEventHandler()->ProcessEvent(enable);
+    preview->Update();
     Require(preview->GetComposition().fields[0]->bounds==moved,"View change lost the dragged draft offset");
     Bold();
   }

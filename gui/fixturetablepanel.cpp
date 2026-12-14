@@ -29,6 +29,9 @@
 #include "configmanager.h"
 #include "consolepanel.h"
 #include "fixtureeditdialog.h"
+#include "fixture_label_access.h"
+#include "layout_fixture_labels.h"
+#include <wx/menu.h>
 #include "fixturetable/fixture_table_columns.h"
 #include "localized_unit_labels.h"
 #include "fixturetable/fixture_table_edit_service.h"
@@ -459,6 +462,7 @@ void FixtureTablePanel::ReloadData() {
     const auto focus = objects.find(fixture->focus);
     row.push_back(focus != objects.end() && focus->second.kind == SceneObjectKind::FocusPoint
         ? wxString::FromUTF8(focus->second.name) : wxString::FromUTF8(fixture->focus));
+    row.push_back(wxString::FromUTF8(fixture->function));
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     rowUuids.push_back(uuid);
@@ -1201,7 +1205,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   PropagateTypeValues(selections, col);
   const SceneDataUpdateType updateType = UpdateTypeForColumn(col);
   RestoreTableSelection(selectedUuids);
-  if (col == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Name)) {
+  if (*namedColumn == EditColumn::Function || *namedColumn == EditColumn::Name) {
     std::vector<int> selectedRows;
     selectedRows.reserve(selections.size());
     for (const auto &it : selections) {
@@ -1210,8 +1214,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         selectedRows.push_back(r);
     }
     ConfigManagerSceneAdapter adapter;
-    FixtureTableEditService::ApplyNameChanges(adapter, table, rowUuids,
-                                              selectedRows, true);
+    FixtureTableEditService::ApplyTextChanges(adapter, table, rowUuids, selectedRows, *namedColumn);
   } else {
     UpdateSceneData(true, updateType, nullptr, col);
   }
@@ -1416,6 +1419,30 @@ void FixtureTablePanel::OnItemActivated(wxDataViewEvent &event) {
   int r = table->ItemToRow(item);
   if (r == wxNOT_FOUND)
     return;
+
+  if (event.GetEventType() == wxEVT_DATAVIEW_ITEM_CONTEXT_MENU) {
+    const auto uuid = UuidForItem(item);
+    const auto generation = identityIndex.Generation();
+    if (uuid.empty()) return;
+    if (!table->IsSelected(item)) SelectByUuid({uuid}, false);
+    SyncSelectionFromTable();
+    auto &config = guiConfigServices->LegacyConfigManager();
+    const auto selection = config.GetSelectedFixtures();
+    wxMenu menu;
+    const auto edit = menu.Append(wxID_ANY, _("Edit Fixture..."))->GetId();
+    if (gui::CanEditFixtureLabels(config, selection))
+      menu.Append(wxID_ANY, _("Edit Fixture Labels..."));
+    const int action = GetPopupMenuSelectionFromUser(menu);
+    if (action == wxID_NONE || generation != identityIndex.Generation() ||
+        UuidForItem(item) != uuid) return;
+    if (action != edit) {
+      if (selection == config.GetSelectedFixtures() && gui::CanEditFixtureLabels(config, selection))
+        EditPanelFixtureLabels(this, nullptr, 0);
+      return;
+    }
+    r = table->ItemToRow(item);
+    if (r == wxNOT_FOUND) return;
+  }
 
   struct Viewer3DModalGuard {
     explicit Viewer3DModalGuard(Viewer3DPanel *panel) : panel(panel) {

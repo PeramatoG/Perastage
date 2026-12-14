@@ -196,6 +196,16 @@ void AppendText(std::ostringstream &out, const FloatFormatter &fmt,
                 const CanvasTextStyle &style, double scale,
                 PdfUnicodeFonts *fonts, typography::TextInkPass pass) {
   if (!fonts) return;
+  if (const auto r = style.rotation; r.Active()) {
+    out << "q " << fmt.Format(r.c) << ' ' << fmt.Format(r.s) << ' '
+        << fmt.Format(-r.s) << ' ' << fmt.Format(r.c) << ' '
+        << fmt.Format(pos.x) << ' ' << fmt.Format(pos.y) << " cm\n";
+    auto local = style;
+    local.rotation = {};
+    AppendText(out, fmt, {0, 0}, cmd, local, scale, fonts, pass);
+    out << "Q\n";
+    return;
+  }
   auto &ink = *fonts;
   const auto size = style.fontSize * scale;
   if (style.IsComposedGlyph()) {

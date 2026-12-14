@@ -67,6 +67,7 @@ void CheckProperties() {
   assert(fixtures.selection == std::vector<ObjectReference>({first, second}));
   assert(Get(fixtures, "object.name").availability == Availability::Value);
   assert(Get(fixtures, "class.reference").availability == Availability::Mixed);
+  assert(Get(fixtures, "fixture.function").editable);
   assert(Get(fixtures, "transform.position.x").editable);
   assert(!Get(fixtures, "transform.rotation.yaw").editable);
   const auto one = Inspect(scene, std::span(&first, 1), access);
@@ -106,6 +107,7 @@ void CheckProperties() {
   const auto protectedSheet = Inspect(scene, selected, restricted);
   assert(protectedSheet.protectedCount == 1 && protectedSheet.hiddenCount == 1);
   assert(!Get(protectedSheet, "object.name").editable);
+  assert(!Get(protectedSheet, "fixture.function").editable);
   const query::PropertyEdit batch[] = {{first, "object.name", std::string("Name")},
                                        {second, "object.name", std::string("Name")}};
   int history = 0;

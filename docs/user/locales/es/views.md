@@ -95,3 +95,13 @@ Abre **Herramienta de cotas** junto a las herramientas de medición. El botón p
 Usa **Gestionar cotas…** para abrir la tabla, incluidas las cotas ocultas. Con esa pestaña activa o con las acciones entre tablas habilitadas, puedes seleccionar cotas en 2D y 3D. En 2D, arrastra los extremos o el controlador central. En 3D, edita las coordenadas en **Propiedades del objeto**. Al editar la distancia se conserva el punto A y se ajusta el B. Puedes copiar, pegar, duplicar, eliminar y deshacer los cambios.
 
 Las cotas nuevas van a **Sin capa** y se pueden reasignar desde la tabla o las propiedades. Las capas bloqueadas protegen la edición. Controla la visibilidad por separado en 2D, en **Ver → Mostrar cotas en 3D** y en las propiedades de cada vista de Layout. Las cotas visibles se incluyen en el PDF correspondiente. Se guardan en PSTG y quedan fuera del intercambio MVR.
+
+## Etiquetas dinámicas de luminarias
+
+En el editor de etiquetas, elige los valores del proyecto o la selección y la vista superior, frontal, lateral o inferior. Marca cada campo y selecciona su fila para ajustar fuente, contorno y posición. Puedes arrastrarlo en la vista previa. Los campos nuevos empiezan ocultos y se omiten los valores ausentes.
+
+Puedes mostrar nombre, ID numérico, ID MVR original, número de unidad, tipo, fabricante, categoría, dirección DMX, modo, ocupación del primer bloque DMX, capa, clase, grupo inmediato, posición, punto de enfoque, función, filtro de color, peso y consumo. Edita **Función** en Propiedades o en la columna opcional de luminarias. El filtro muestra el color MVR en hexadecimal, independiente del color del plano, sin identificar gelatinas comerciales.
+
+En Layout prevalece el perfil sobre el proyecto, después la vista y finalmente la luminaria de esa vista. Los campos nuevos requieren un lector de presentación versión 5.
+
+Haz clic derecho en una luminaria de la vista 2D, 3D o la tabla para editar las etiquetas. Intro confirma el valor sin cerrar el editor. La rotación de cada campo se mide en grados positivos en sentido antihorario alrededor de su anclaje. El zoom automático incluye todos los textos. La rueda y el arrastre con el botón central lo desactivan sin modificar las posiciones. Usa **Ajustar vista** una vez o reactiva **Zoom automático**.

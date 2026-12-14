@@ -114,7 +114,8 @@ private:
     }
     choice->SetSelection(selected);
     bool local = !view.labelPresentation.fixtures.empty();
-    for (const auto &orientation : view.labelPresentation.fields) for (const auto &field : orientation) local |= field.has_value();
+    for (const auto &orientation : view.labelPresentation.fields)
+      for (const auto &[index, field] : orientation.authored) local |= field.has_value();
     localStatus->SetLabel(local ? _("Viewport-local adjustments are active.") : wxString());
   }
   void Create(bool duplicate) {
@@ -131,7 +132,9 @@ private:
       const typography::FontPair fonts(ProjectUtils::GetResourceRoot());
       for (int v=0; v<3; ++v) {
         const auto styles=viewer2d::ResolveEditableFieldStyles(Config(), all, viewer2d::kLabelDefaultsKey, v, fonts);
-        for (int f=0; f<3; ++f) profile.fields[v][f]=styles[f];
+        for (int f=0; f<fixture_labels::count; ++f)
+          if (f < 3 || viewer2d::HasFieldPresentation(all, viewer2d::kLabelDefaultsKey, v, f))
+            profile.fields[v][f]=styles[f];
       }
     }
     if (!duplicate) view.labelPresentation.fields={};

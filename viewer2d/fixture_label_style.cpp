@@ -4,11 +4,30 @@
 namespace viewer2d {
 LabelFieldStyle ResolveFieldStyle(const ConfigManager &cfg,
     const FixtureLabelOverrideMap &all, const std::string &uuid, int view, int field) {
-  view = std::clamp(view, 0, 2); field = std::clamp(field, 0, 2);
+  view = std::clamp(view, 0, 3); field = std::clamp(field, 0, fixture_labels::count - 1);
   const auto it = all.find(uuid);
   const auto *legacy = it == all.end() ? nullptr : &it->second;
   if (legacy && legacy->fieldStyles[view][field]) return *legacy->fieldStyles[view][field];
   const auto defaults = all.find(kLabelDefaultsKey);
+  if (view == 3) {
+    if (defaults != all.end() && defaults->second.fieldStyles[view][field])
+      return *defaults->second.fieldStyles[view][field];
+    view = 2; // Historical Bottom presentations used Side styles.
+    if (legacy && legacy->fieldStyles[view][field]) return *legacy->fieldStyles[view][field];
+  }
+  if (field >= int(fixture_labels::legacy.size())) {
+    if (defaults != all.end() && defaults->second.fieldStyles[view][field])
+      return *defaults->second.fieldStyles[view][field];
+    LabelFieldStyle initial;
+    initial.visible = false;
+    initial.anchor = 2;
+    initial.y = -(field - 2) * initial.size * 1.25f;
+    if (cfg.GetFloat("view2d_dark_mode") != 0) {
+      initial.color = {1,1,1};
+      initial.outlineColor = {0,0,0};
+    }
+    return initial;
+  }
   FixtureLabelOverride inherited = legacy ? *legacy : FixtureLabelOverride{};
   if (defaults != all.end()) {
     const auto inherit = [](auto &value, const auto &fallback) { if (!value) value = fallback; };

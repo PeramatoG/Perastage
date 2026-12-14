@@ -15,4 +15,10 @@ for dimension in 2d 3d; do
         exit 1
     fi
 done
+for adapter in gui/viewport_context_menu.cpp gui/fixturetablepanel.cpp gui/layout_fixture_label_selection.cpp; do
+    rg -q 'CanEditFixtureLabels' "$adapter"
+    rg -q 'EditPanelFixtureLabels' "$adapter"
+done
+rg -q 'panel->GetView' gui/viewport_context_menu.cpp
+rg -q 'panel.layoutFixtureLabelSelection' gui/layout_fixture_label_selection.cpp
 echo "Viewport context menu ownership boundary passed."

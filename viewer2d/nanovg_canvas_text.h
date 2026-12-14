@@ -65,6 +65,11 @@ inline void DrawCanvasText(NVGcontext *vg, const TextCommand &text,
   if (!style.glyphOutline) return;
   const double em = style.fontSize * scenePixelsPerUnit;
   nvgSave(vg);
+  if (const auto r = style.rotation; r.Active()) {
+    nvgTranslate(vg, x, y);
+    nvgTransform(vg, r.c, -r.s, r.s, r.c, 0, 0);
+    x = y = 0;
+  }
   const int font = style.IsComposedGlyph() && (style.glyphId == 0 || style.codepoint == '\t')
       ? -1 : (resolvedFont ? *resolvedFont : nvgFindFont(vg, style.fontFamily.c_str()));
   nvgTextLetterSpacing(vg, 0);

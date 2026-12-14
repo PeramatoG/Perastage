@@ -118,7 +118,7 @@ void DrawComposedFixtureLabels(ISelectionContext &controller, int width, int hei
         controller.GetCaptureCanvas()->SetSourceKey("label:" + uuid);
 
       performance::Scope culling(performance::Work::View2DLabelCull, profile);
-      std::array<bool, 3> visibleFields{};
+      std::array<bool, fixture_labels::count> visibleFields{};
       bool anyVisible = false;
       for (std::size_t fieldIndex = 0; fieldIndex < layout.fields.size(); ++fieldIndex) {
         const auto &field = layout.fields[fieldIndex];
@@ -126,9 +126,11 @@ void DrawComposedFixtureLabels(ISelectionContext &controller, int width, int hei
           continue;
         const auto outline = layout.text[field->first].style.outlineWidth;
         // Cover the rasterizer's pixel rounding and the screen-space halo.
-        const double padding = 3.0 + typography::ScreenOutlineStrokeWidth(outline) * 0.5;
+        const double padding = 3.0 + typography::ScreenOutlineStrokeWidth(outline) * 0.5 *
+            (std::abs(field->rotation.c) + std::abs(field->rotation.s));
         const bool visible = !cullOffscreen || !projection ||
-            projection->IntersectsViewport(field->inkBounds, padding, width, height);
+            projection->IntersectsViewport(field->ProjectedInk(projection->scaleX),
+                                           padding, width, height);
         visibleFields[fieldIndex] = visible;
         anyVisible |= visible;
       }
@@ -147,7 +149,7 @@ void DrawComposedFixtureLabels(ISelectionContext &controller, int width, int hei
         const auto &field = *layout.fields[fieldIndex];
         for (std::size_t i = field.first; i < field.first + field.count; ++i) {
           const auto &text = layout.text[i];
-          screenPositions[i] = projection->Project(text.x, text.y);
+          screenPositions[i] = projection->Project(field.ProjectedX(text.x, projection->scaleX), text.y);
         }
       }
 

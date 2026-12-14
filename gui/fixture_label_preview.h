@@ -18,7 +18,9 @@ public:
   void SetActiveField(int field);
   void SetDarkBackground(bool dark);
   void CancelDrag();
-  void ResetFit() { lockedScale_.reset(); Refresh(false); }
+  void SetAutoZoom(bool enabled) { autoZoom_ = enabled; Refresh(false); }
+  void FitView() { fitOnce_ = true; Refresh(false); }
+  void OnManualNavigation(std::function<void()> callback) { manual_ = std::move(callback); }
   using DragCallback = std::function<void(label_preview::DragPhase, const viewer2d::LabelFieldStyle &)>;
   void SetDragCallback(DragCallback callback) { dragCallback_ = std::move(callback); }
   const viewer2d::FixtureLabelComposition &GetComposition() const { return composition_; }
@@ -29,6 +31,9 @@ public:
 private:
   void Paint(wxPaintEvent &);
   void RebuildComposition();
+  void BindNavigation();
+  void UpdateSymbolBounds();
+  label_preview::Point SymbolPoint(const PerastageSvgPoint &) const;
   void DrawSymbol(double scale);
   void MouseDown(wxMouseEvent &);
   void MouseMove(wxMouseEvent &);
@@ -49,13 +54,16 @@ private:
   std::optional<typography::FontPair> fonts_;
   wxString error_;
   viewer2d::FixtureLabelComposition composition_;
-  std::array<viewer2d::LabelFieldStyle,3> displayedStyles_;
+  viewer2d::ResolvedFields displayedStyles_;
   label_preview::Transform previewTransform_{0,0,0};
   label_preview::Point symbolAnchor_;
   label_preview::Drag drag_;
   ui::MouseCaptureOwner mouseCapture_;
   DragCallback dragCallback_;
-  std::optional<double> lockedScale_;
+  viewer2d::LabelBounds fitBounds_;
+  std::optional<wxPoint> pan_;
+  std::function<void()> manual_;
+  bool autoZoom_ = true, fitOnce_ = false;
   int activeField_ = 0;
   bool darkBackground_ = false, hover_ = false;
   size_t symbolRevision_ = 0;

@@ -44,16 +44,13 @@ FixtureLabelOverrideMap OverlayLabelPresentation(const FixtureLabelOverrideMap &
     if (!profiles.contains(p.profileId)) throw std::invalid_argument("Missing fixture label style profile: " + p.profileId);
     fields = profiles.at(p.profileId).fields;
   }
-  const auto overlay = [](LabelFieldStyles &to, const LabelFieldStyles &from) {
-    for (int v=0; v<3; ++v) for (int f=0; f<3; ++f) if (from[v][f]) to[v][f] = from[v][f];
-  };
-  overlay(fields, p.fields);
+  viewer2d::OverlayFields(fields, p.fields);
   // Apply viewport fields to existing fixture records, then fixture-local fields.
-  for (auto &[id, entry] : result) overlay(entry.fieldStyles, fields);
-  overlay(result[kLabelDefaultsKey].fieldStyles, fields);
+  for (auto &[id, entry] : result) viewer2d::OverlayFields(entry.fieldStyles, fields);
+  viewer2d::OverlayFields(result[kLabelDefaultsKey].fieldStyles, fields);
   for (const auto &[id, local] : p.fixtures) {
-    overlay(result[id].fieldStyles, fields);
-    overlay(result[id].fieldStyles, local);
+    viewer2d::OverlayFields(result[id].fieldStyles, fields);
+    viewer2d::OverlayFields(result[id].fieldStyles, local);
   }
   return result;
 }

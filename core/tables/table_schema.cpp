@@ -96,6 +96,8 @@ constexpr Column kFixture[] = {
     GroupColumn<FixtureField>(),
     WithVisibility(Bind(FixtureField::FocusPoint, "fixture.focus.reference", TableLabel("Focus Point"),
                         135, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), false),
+    WithVisibility(Bind(FixtureField::Function, "fixture.function", TableLabel("Function"),
+                        150, Sort::NaturalText, Suffix::None, Role::Text, Edit::Direct), false),
 };
 static_assert(Complete<FixtureField>(kFixture));
 

@@ -17,6 +17,10 @@
  */
 #include "layout_fixture_label_selection.h"
 #include "viewer2dpanel.h"
+#include "fixture_label_access.h"
+#include "layout_fixture_labels.h"
+#include "../viewer_common/context_menu_model.h"
+#include <wx/menu.h>
 #include "configmanager.h"
 #include <algorithm>
 #include <memory>
@@ -24,6 +28,28 @@
 // Local label targets never publish scene selection, transforms, or history.
 void InstallLayoutFixtureLabelSelection(Viewer2DPanel &panel, const ConfigManager *cfg) {
   panel.SetLayoutFixtureLabelSelection(cfg ? cfg->GetSelectedFixtures() : std::vector<std::string>{});
+  auto click = std::make_shared<viewport_context::ClickGesture>();
+  panel.Bind(wxEVT_RIGHT_DOWN, [click](wxMouseEvent &event) {
+    click->Begin(event.GetX(), event.GetY());
+    event.Skip();
+  });
+  panel.Bind(wxEVT_RIGHT_UP, [click, &panel, cfg](wxMouseEvent &event) {
+    event.Skip();
+    click->Move(event.GetX(), event.GetY());
+    if (!click->Finish() || !cfg || !panel.GetLayoutEditOverlaySize()) return;
+    const auto hit = panel.PickFixtureForLayoutLabels(event.GetPosition());
+    if (!hit) return;
+    auto ids = panel.layoutFixtureLabelSelection.value_or(std::vector<std::string>{});
+    if (std::find(ids.begin(), ids.end(), *hit) == ids.end()) {
+      ids = {*hit};
+      panel.SetLayoutFixtureLabelSelection(ids);
+    }
+    if (!gui::CanEditFixtureLabels(*cfg, ids)) return;
+    wxMenu menu;
+    menu.Append(wxID_EDIT, _("Edit Fixture Labels..."));
+    if (panel.GetPopupMenuSelectionFromUser(menu, event.GetPosition()) == wxID_EDIT)
+      EditPanelFixtureLabels(&panel, &panel, static_cast<int>(panel.GetView()));
+  });
   auto press = std::make_shared<std::optional<wxPoint>>();
   panel.Bind(wxEVT_LEFT_DOWN, [press](wxMouseEvent &event) {
     *press = event.GetPosition();

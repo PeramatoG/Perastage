@@ -278,6 +278,14 @@ int main() {
     }
   }
   assert(typography::ScreenOutlineStrokeWidth(.004,0)==0);
+  auto rotated = outlined;
+  rotated.style.rotation = viewer2d::LabelRotation::FromDegrees(90);
+  std::ostringstream rotatedPdf;
+  layout_pdf_internal::AppendText(rotatedPdf,fmt,{1,2},rotated,rotated.style,20,&catalog);
+  const auto content = rotatedPdf.str();
+  assert(content.starts_with("q 0.000000 1.000000 -1.000000 0.000000 1.000000 2.000000 cm"));
+  assert(content.find("S\nQ\n") != std::string::npos && content.find(" Tm") != std::string::npos);
+  assert(content.ends_with("Q\n"));
   std::ostringstream outlinedPdf;
   layout_pdf_internal::AppendText(outlinedPdf,fmt,{1,2},outlined,outlined.style,20,&catalog);
   const auto output = outlinedPdf.str();

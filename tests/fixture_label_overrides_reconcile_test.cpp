@@ -1,3 +1,6 @@
+#include <wx/init.h>
+#include "support/dynamic_fixture_labels.h"
+#include "support/fixture_label_rotation.h"
 #include "typography/composition.h"
 #include "../viewer2d/interaction/viewer2d_navigation_policy.h"
 #include "../viewer2d/render/fixture_label_screen_projection.h"
@@ -107,6 +110,7 @@ void CheckProjectionAndCulling(const viewer2d::FixtureLabelComposition::Field &f
 } // namespace
 
 int main() {
+  wxInitializer initializer; assert(initializer.IsOk());
   ConfigManager &cfg = ConfigManager::Get();
   cfg.Reset();
   CheckCameraPersistence(cfg);
@@ -166,6 +170,9 @@ int main() {
   assert(!viewer2d::HasFieldPresentation(viewer2d::LoadFixtureLabelOverrides(cfg), validFixture.uuid, 0, 0));
   cfg.Undo(); assert(cfg.GetValue("label_fixture_overrides") == applied);
   const typography::FontPair fonts(PERASTAGE_TEST_RESOURCE_DIR);
+  CheckDynamicLabels(cfg, fonts);
+  CheckLabelRotation(cfg, fonts);
+  BenchmarkDynamicLabels(cfg, fonts);
   validFixture.instanceName = "Éclairage Süd"; validFixture.fixtureId = 42; validFixture.address = "3.157";
   for (int f = 1; f < 3; ++f) draft[validFixture.uuid].fieldStyles[0][f] = style;
   const viewer2d::LabelBounds bounds{-.1,-.2,.1,.2};
@@ -380,7 +387,7 @@ int main() {
   const auto layoutAfter = cfg.GetValue("layouts_collection");
   const auto labelsBefore = cfg.GetValue("label_fixture_overrides");
   auto changedStyles = remappedStyles;
-  changedStyles.at(remapped).fieldStyles[0][0]->x += .5f;
+  changedStyles.at(remapped).fieldStyles[0][0]->rotationDegrees = -32.5;
   assert(viewer2d::CommitFixtureLabelStyles(cfg, changedStyles));
   const auto labelsAfter = cfg.GetValue("label_fixture_overrides");
   cfg.Undo(); assert(cfg.GetValue("layouts_collection") == layoutAfter);

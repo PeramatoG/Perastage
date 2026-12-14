@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "label_rotation.h"
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -85,6 +86,7 @@ struct CanvasTextStyle {
       HorizontalAlign::Left;
   enum class VerticalAlign { Baseline, Middle, Top, Bottom } vAlign =
       VerticalAlign::Baseline;
+  viewer2d::LabelRotation rotation;
 };
 
 // Represents an orthographic transform used by the 2D viewer to convert from

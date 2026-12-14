@@ -97,3 +97,13 @@ Das **Bemaßungswerkzeug** befindet sich neben den Messwerkzeugen. Die Hauptscha
 In der Bemaßungstabelle sind auch ausgeblendete Einträge verfügbar. Bei aktiver Tabelle oder tabellenübergreifenden Aktionen sind Bemaßungen in 2D und 3D auswählbar. Ziehe die Griffe in 2D oder bearbeite die Koordinaten in den Objekteigenschaften. Ein neuer Abstand verschiebt nur den zweiten Punkt in der Messebene.
 
 Neue Bemaßungen beginnen unter **Keine Ebene**. Weise sie in der Tabelle oder den Eigenschaften einer Ebene zu. Gesperrte Ebenen schützen vor Bearbeitung. Die Anzeige lässt sich getrennt für 2D, 3D und jeden Layout-Ansichtsbereich einstellen. Sichtbare Bemaßungen erscheinen im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.
+
+## Dynamische Gerätebeschriftungen
+
+Wählen Sie im Editor Projekt oder Auswahl und die Ansicht von oben, vorne, der Seite oder unten. Aktivieren Sie das Feld und wählen Sie die Zeile für Schrift, Kontur und Position aus. Ziehen Sie den Text in der Vorschau. Neue Felder sind zunächst ausgeblendet. Fehlende Werte bleiben leer.
+
+Verfügbar sind Name, numerische ID, ursprüngliche MVR-ID, Gerätenummer, Typ, Hersteller, Kategorie, Adresse, Modus und Belegung des ersten DMX-Blocks, Ebene, Klasse, direkte Gruppe, Position, Fokuspunkt, Funktion, Farbfilter, Gewicht und Leistungsaufnahme. Bearbeiten Sie die Funktion in den Eigenschaften oder der optionalen Gerätespalte. Der Farbfilter zeigt die MVR-Farbe als Hexwert unabhängig von der Planfarbe an und bestimmt keine Filterfolie.
+
+Im Layout gilt zuerst das Projekt, dann das Profil, danach die Ansicht und zuletzt das Gerät in der Ansicht. Neue Felder erfordern Version 5 des Präsentationsformats.
+
+Klicken Sie in 2D, 3D oder der Tabelle mit der rechten Maustaste auf ein Gerät, um Beschriftungen zu bearbeiten. Die Eingabetaste übernimmt Zahlen, ohne den Editor zu schließen. Positive Winkel drehen jedes Feld gegen den Uhrzeigersinn um seinen Anker. Der automatische Zoom erfasst alle Texte. Mausrad und Ziehen mit der mittleren Taste deaktivieren ihn, ohne Positionen zu ändern. Verwenden Sie **Ansicht einpassen** einmalig oder aktivieren Sie **Automatischer Zoom** erneut.

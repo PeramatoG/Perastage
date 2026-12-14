@@ -18,7 +18,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 10> sizes{24, 19, 20, 11, 4, 5, 5, 13, 18, 22};
+  constexpr std::array<std::size_t, 10> sizes{25, 19, 20, 11, 4, 5, 5, 13, 18, 22};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -177,6 +177,16 @@ void CheckProtectedPropertyBatch() {
       PropertyEdit{{ObjectKind::Fixture, "locked"}, "transform.position.x", 123.45}};
   int undoCount = 0;
   const auto snapshot = [&] { ++undoCount; };
+  const std::array purposes{
+      PropertyEdit{{ObjectKind::Fixture, "unlocked"}, "fixture.function", std::string("Key")},
+      PropertyEdit{{ObjectKind::Fixture, "locked"}, "fixture.function", std::string("Fill")}};
+  assert(ApplyPropertyEdits(scene, purposes, std::cref(protectedProject), snapshot).status == PropertyStatus::AccessDenied);
+  assert(scene.fixtures.at("unlocked").function.empty() && undoCount == 0);
+  assert(ApplyPropertyEdits(scene, purposes, StandalonePropertyDocument{}, snapshot).affected.size() == 2);
+  assert(scene.fixtures.at("locked").function == "Fill" && undoCount == 1);
+  assert(ApplyPropertyEdits(scene, purposes, StandalonePropertyDocument{}, snapshot).affected.empty());
+  assert(undoCount == 1);
+  undoCount = 0;
   const auto rejection = ApplyPropertyEdits(scene, batch, std::cref(protectedProject), snapshot);
   assert(rejection.status == PropertyStatus::AccessDenied);
   assert(rejection.rejectedEdit == 1 && rejection.accessRejection->scope == scope);

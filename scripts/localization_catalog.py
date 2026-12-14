@@ -109,6 +109,7 @@ def xgettext_command(output: Path, tools: Tools) -> list[str]:
         "--keyword=wxGetTranslation",
         "--keyword=wxTRANSLATE",
         "--keyword=TableLabel",
+        "--keyword=FixtureLabelTitle",
         "--keyword=wxPLURAL:1,2",
         "--add-comments=TRANSLATORS:",
         "--package-name=Perastage",

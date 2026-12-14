@@ -19,14 +19,11 @@
 viewer2d::FixtureLabelOverrideMap FixtureLabelEditor::EffectiveDraft() const {
   if (!session_) return draft_;
   auto effective = session_->inherited;
-  const auto overlay = [](auto &to, const auto &from) {
-    for (int v=0; v<3; ++v) for (int f=0; f<3; ++f) if (from[v][f]) to[v][f] = from[v][f];
-  };
   if (const auto it = draft_.find(viewer2d::kLabelDefaultsKey); it != draft_.end()) {
-    for (auto &[id, entry] : effective) overlay(entry.fieldStyles, it->second.fieldStyles);
-    overlay(effective[viewer2d::kLabelDefaultsKey].fieldStyles, it->second.fieldStyles);
+    for (auto &[id, entry] : effective) viewer2d::OverlayFields(entry.fieldStyles, it->second.fieldStyles);
+    viewer2d::OverlayFields(effective[viewer2d::kLabelDefaultsKey].fieldStyles, it->second.fieldStyles);
   }
   for (const auto &[id, entry] : draft_) if (id != viewer2d::kLabelDefaultsKey)
-    overlay(effective[id].fieldStyles, entry.fieldStyles);
+    viewer2d::OverlayFields(effective[id].fieldStyles, entry.fieldStyles);
   return effective;
 }

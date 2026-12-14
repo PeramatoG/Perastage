@@ -64,6 +64,7 @@ void CheckNormalRepair(ConfigManager &cfg, const fs::path &gdtf, const fs::path 
                           : "uuid_" + std::to_string(900 + i);
     fixture.instanceName = "Fixture " + std::to_string(i + 1);
     fixture.fixtureId = i + 1;
+    fixture.function = "Front light";
     fixture.layerUuid = otherLayerId;
     fixture.parentGroupUuid = nestedId;
     fixture.gdtfSpec = PathToUtf8(gdtf);
@@ -89,6 +90,9 @@ void CheckNormalRepair(ConfigManager &cfg, const fs::path &gdtf, const fs::path 
   assert(!scene_transform_integrity::ValidateAndRepair(invalid).success);
   cfg.MarkDirty();
 
+  const auto labelId = DeriveDeterministicUuid("integrity:first");
+  const auto label = R"({"presentation":{"version":5,"fields":[{"function":{"visible":true}},{},{}]}})";
+  cfg.SetValue("label_fixture_overrides", "{\"" + labelId + "\":" + label + "}");
   assert(cfg.SaveProject(PathToUtf8(target)));
   assert(cfg.GetLastProjectSaveOutcome().status == ProjectSaveStatus::SavedWithRepairs);
   assert(scene.fixtures.contains("uuid_907"));
@@ -96,6 +100,8 @@ void CheckNormalRepair(ConfigManager &cfg, const fs::path &gdtf, const fs::path 
   assert(!cfg.IsDirty());
 
   assert(cfg.LoadProject(PathToUtf8(target)));
+  assert(cfg.GetValue("label_fixture_overrides").value_or("").find("function") != std::string::npos);
+  assert(scene.fixtures.at(labelId).function == "Front light");
   assert(scene.fixtures.size() == 8);
   assert(scene.groupObjects.at(nestedId).children.size() == 8);
   assert(scene.groupObjects.at(nestedId).layerUuid == layerId);
@@ -165,6 +171,7 @@ void CheckEmergencyRecovery(ConfigManager &cfg, const fs::path &dir,
   cfg.Reset();
   assert(cfg.LoadProject(outcome.recoveryPath));
   assert(cfg.IsOpenedRecoveryProject() && cfg.IsDirty());
+  assert(cfg.GetValue("label_fixture_overrides").value_or("").find("function") != std::string::npos);
   const auto &restored = cfg.GetScene();
   const auto &newest = restored.fixtures.at(edit.uuid);
   assert(newest.instanceName == edit.instanceName && newest.transform.o == edit.transform.o);
