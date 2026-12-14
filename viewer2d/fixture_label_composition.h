@@ -5,7 +5,7 @@
 
 namespace viewer2d {
 // Included in persisted Layout capture hashes when typography semantics change.
-inline constexpr int kFixtureLabelCompositionRevision = 5;
+inline constexpr int kFixtureLabelCompositionRevision = 6;
 struct LabelBounds {
   double minX = 0, minY = 0, maxX = 0, maxY = 0;
   bool operator==(const LabelBounds &) const = default;
@@ -15,6 +15,27 @@ struct FixtureLabelComposition {
     size_t first = 0, count = 0;
     LabelBounds bounds;
     LabelBounds inkBounds;
+    LabelBounds localBounds;
+    double anchorX = 0, anchorY = 0;
+    LabelRotation rotation;
+    // A mirrored camera reverses anchors, but the rotated baseline faces the reader.
+    double ProjectedX(double x, double scaleX) const {
+      return scaleX < 0 && rotation.Active() ? 2*anchorX - x : x;
+    }
+    LabelBounds ProjectedInk(double scaleX) const {
+      if (scaleX >= 0 || !rotation.Active()) return inkBounds;
+      return {ProjectedX(inkBounds.maxX, scaleX), inkBounds.minY,
+              ProjectedX(inkBounds.minX, scaleX), inkBounds.maxY};
+    }
+    bool Contains(double x, double y) const {
+      if (!rotation.Active())
+        return x >= bounds.minX && x <= bounds.maxX && y >= bounds.minY && y <= bounds.maxY;
+      const LabelRotation inverse{rotation.c, -rotation.s};
+      const double u = inverse.X(x-anchorX, y-anchorY);
+      const double v = inverse.Y(x-anchorX, y-anchorY);
+      return u >= localBounds.minX && u <= localBounds.maxX &&
+             v >= localBounds.minY && v <= localBounds.maxY;
+    }
   };
   std::vector<std::optional<Field>> fields{fixture_labels::legacy.size()};
   std::vector<TextCommand> text;

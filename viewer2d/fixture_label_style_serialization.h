@@ -1,4 +1,5 @@
 #pragma once
+#include "label_rotation.h"
 #include "fixture_label_style.h"
 #include "json.hpp"
 #include <algorithm>
@@ -12,7 +13,7 @@ inline void ReadFieldStyles(const nlohmann::json &json, LabelFieldStyles &styles
   if (version == it->end() || !version->is_number_integer() || (*version != 1 && *version != 2 && *version != 3 && *version != 4 && *version != 5)) return;
   auto a = it->find("fields");
   if (a == it->end() || !a->is_array()) return;
-  for (size_t v = 0; v < 3 && v < a->size(); ++v) {
+  for (size_t v = 0; v < (*version == 5 ? styles.size() : 3) && v < a->size(); ++v) {
     const auto &row = (*a)[v];
     if (*version == 5 ? !row.is_object() : !row.is_array()) continue;
     size_t index = 0;
@@ -31,6 +32,8 @@ inline void ReadFieldStyles(const nlohmann::json &json, LabelFieldStyles &styles
         s.visible = j.value("visible", true); s.bold = j.value("bold", false);
         if (*version >= 3) s.fontFamily = j.value("fontFamily", std::string{});
         if (*version >= 4) s.italic = j.value("italic", false);
+        if (*version >= 5 && j.contains("rotationDegrees") && j["rotationDegrees"].is_number())
+          s.rotationDegrees = NormalizeDegrees(j["rotationDegrees"].get<double>());
         s.size = j.value("sizeMetres", 0.12f);
         s.x = j.value("xMetres", 0.f); s.y = j.value("yMetres", 0.f);
         s.anchor = j.value("anchor", 1); s.alignment = j.value("alignment", 1);
@@ -55,13 +58,17 @@ inline void ReadFieldStyles(const nlohmann::json &json, LabelFieldStyles &styles
 inline void WriteFieldStyles(nlohmann::json &json, const LabelFieldStyles &styles) {
   nlohmann::json a = nlohmann::json::array();
   bool any = false, hasFont = false, hasItalic = false;
-  bool keyed = false;
+  const auto &bottom = styles.back();
+  const bool hasBottom = !bottom.unknown.empty() || std::ranges::any_of(
+      bottom.authored, [](const auto &entry) { return entry.second.has_value(); });
+  bool keyed = hasBottom;
   for (const auto &view : styles) {
     keyed |= !view.unknown.empty();
     for (const auto &[field, style] : view.authored)
-      keyed |= field >= int(fixture_labels::legacy.size()) && style.has_value();
+      keyed |= style && (field >= int(fixture_labels::legacy.size()) || NormalizeDegrees(style->rotationDegrees) != 0);
   }
-  for (const auto &view : styles) {
+  for (size_t v = 0; v < (hasBottom ? styles.size() : 3); ++v) {
+    const auto &view = styles[v];
     nlohmann::json row = keyed ? nlohmann::json::object() : nlohmann::json::array();
     for (const auto &[key, value] : view.unknown) {
       row[key] = nlohmann::json::parse(value);
@@ -76,6 +83,8 @@ inline void WriteFieldStyles(nlohmann::json &json, const LabelFieldStyles &style
         {"alignment", s->alignment}, {"color", s->color},
         {"outlineEnabled", s->outlineEnabled}, {"outlineColor", s->outlineColor},
         {"outlineWidthMetres", s->outlineWidth}};
+      if (const auto degrees = NormalizeDegrees(s->rotationDegrees); degrees != 0)
+        record["rotationDegrees"] = degrees;
       if (!s->fontFamily.empty()) {
         record["fontFamily"] = s->fontFamily;
         hasFont = true;

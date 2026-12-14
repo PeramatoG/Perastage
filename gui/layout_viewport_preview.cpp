@@ -98,7 +98,11 @@ public:
     source_ = t.source;
     const auto add = [&](const typography::GlyphOutline &outline, double x, double y) {
       if (outline.path.empty()) return;
-      text_.push_back({gui::BuildDocumentGlyphPath(gc_, outline, x, y, t.fontSizePx),
+      const auto r = t.style.rotation;
+      auto path = gui::BuildDocumentGlyphPath(gc_, outline, r.Active() ? 0 : x,
+                                             r.Active() ? 0 : y, t.fontSizePx);
+      if (r.Active()) path.Transform(gc_.CreateMatrix(r.c, -r.s, r.s, r.c, x, y));
+      text_.push_back({path,
                        Color(t.style.color), Color(t.style.outlineColor), t.outlineWidthPx});
     };
     if (t.style.source)

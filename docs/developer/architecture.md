@@ -815,8 +815,8 @@ and legacy settings into one immutable context per configured viewport. Missing
 fields inherit; complete field styles are the atomic unit. Precedence is local
 fixture field, local viewport field, profile field, project fixture override,
 project default, then legacy configuration. No configuration returns no context
-and preserves existing legacy resolution. Bottom continues using the clamped Side
-style key with Top-plane projection, without changing GDTF orientations.
+and preserves existing legacy resolution. Bottom uses the XY plane and inherits Side
+per field when the optional fourth keyed orientation is absent.
 
 The panel/controller owns the immutable render context; applying and restoring
 viewer state never substitutes the authoritative project override map. Existing
@@ -932,7 +932,7 @@ Core owns the fixture field registry, semantic values and authoritative identiti
 The editor maps checklist rows to fields. Orientation rows store sparse overrides.
 Versions 1–4 map Name, ID and Address explicitly. Version 5 stores one object
 per orientation keyed by stable identifiers. Unknown object records pass through
-unchanged. Legacy-only documents retain positional output. Project metadata and
+unchanged. Unrotated legacy fields retain positional output. Project metadata and
 Layout profiles share this codec, including history, clipboard and template paths.
 No label appearance is written into GDTF.
 
@@ -943,3 +943,16 @@ Perspective highlight uses top-view extensions and the original three visibility
 switches with screen-facing text. Orthographic captures shape text before export.
 Layout content filters run before composition. A hidden focus target still supplies
 its name. Weight has no explicit zero marker and is omitted at zero.
+
+Keyed v5 records optionally store `rotationDegrees` normalized to [−180, 180).
+Zero preserves the original glyph positions. Composition rotates glyph origins
+about the offset anchor in the Y-up drawing plane and carries the same basis
+in each canvas command. Screen adapters reverse the Y convention. A mirrored
+horizontal camera axis reflects the anchor while keeping rotated type readable.
+The PDF graphics matrix encloses both outline paths and selectable text.
+Perspective highlights keep their fixed pixel size and use Top angles.
+The SVG symbol exporter has no fixture text layer.
+
+Preview navigation stays in logical pixels and never enters the style key.
+Auto Zoom includes projected symbol contours and composed bounds. The frozen
+drag transform maps back to scene metres, with inverse rotation for hit testing.

@@ -48,6 +48,7 @@ private:
   wxColourPickerCtrl *color_ = nullptr;
   wxCheckBox *outline_ = nullptr;
   wxColourPickerCtrl *outlineColor_ = nullptr;
+  wxSpinCtrlDouble *rotation_ = nullptr;
   wxSpinCtrlDouble *outlineWidth_ = nullptr;
   FixtureLabelPreview *preview_ = nullptr;
   bool loading_ = false, changed_ = false;

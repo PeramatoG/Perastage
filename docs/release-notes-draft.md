@@ -3,6 +3,9 @@
 - Choose from 19 fixture label fields, including MVR Fixture ID, hang position,
   focus, DMX mode and technical data. Edit Function in Properties or the optional
   Fixtures column. Additional fields start hidden.
+- Right-click fixtures in either viewer or the table to edit labels. Rotate
+  fields independently, press Enter to preview numbers, and use Auto Zoom,
+  Fit View, the wheel or middle-button panning to position long labels.
 
 - Filter each Layout view independently by layer, class, group, hang position,
   fixture type and category. Link fixture legends to a view or use custom

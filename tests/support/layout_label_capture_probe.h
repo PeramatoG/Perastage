@@ -74,6 +74,7 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
   require(tests::zip::ReadEntry(beforeMvr,"GeneralSceneDescription.xml",&beforeXml),"Missing baseline scene XML");
   layouts::FixtureLabelStyleProfile profile{"native-style","Native shared style",{}};
   viewer2d::LabelFieldStyle field; field.size=.22f; field.x=.8f; field.y=.3f;
+  field.rotationDegrees = 45;
   field.fontFamily = "Noto Serif";
   field.color={.1f,.2f,.9f}; field.outlineColor={.9f,.7f,.1f}; field.outlineWidth=.02f;
   for (int v=0; v<3; ++v) for (int f=0; f<3; ++f) {
@@ -134,6 +135,8 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
           ta.front().style.fontResource != tb.front().style.fontResource &&
           ta.front().style.fontResource == tc.front().style.fontResource,
           "Resolved fonts crossed Layout viewport scopes");
+  require(ta.front().style.rotation.Active() && tb.front().style.rotation.Active() &&
+          ta.front().style.rotation.s == tc.front().style.rotation.s, "Capture lost rotation");
   require(ta.front().style.color.b==field.color[2] && ta.front().style.outlineColor.r==field.outlineColor[0],"Capture lost ink colors");
   require(std::abs(ta.front().style.outlineWidth-.02)<1e-5,"Capture lost outline width");
   require(cfg.GetValue("label_fixture_overrides")==projectLabels,"Capture mutated project overrides");
@@ -163,6 +166,7 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
   const auto pdf=scratch/"scoped-layout-labels.pdf";
   require(ExportLayoutToPdf({first,second},{},{},{},{},options,pdf).success,"Scoped vector PDF export failed");
   std::ifstream pdfFile(pdf,std::ios::binary); const std::string bytes((std::istreambuf_iterator<char>(pdfFile)),{});
+  require(bytes.find("0.707 0.707 -0.707 0.707")!=std::string::npos,"Missing vector label rotation");
   require(bytes.find("%PDF-")==0 && bytes.find("0.100 0.200 0.900 rg")!=std::string::npos,"PDF did not retain captured label color");
   require(bytes.find("/BaseFont /NotoSerif-Regular") != std::string::npos &&
           bytes.find("/BaseFont /SourceSans3-Regular") != std::string::npos,
@@ -180,6 +184,8 @@ inline void CheckLayoutLabelCapture(MainWindow &window, const std::filesystem::p
   std::string imported;
   require(manager.ImportLayoutTemplate((scratch/"labels.pslayout").string(),"Imported labels",&imported,&error),"Portable style import failed");
   require(manager.GetLayouts().labelProfiles.contains(profile.id+"-2"),"Portable style ID collision was not remapped");
+  require(manager.GetLayouts().labelProfiles.at(profile.id+"-2").fields == profile.fields,
+          "Portable template lost label settings");
   require(window.LoadProjectFromPath((scratch/"label-profiles.pstg").string(),false),"Scoped PSTG reopen failed");
   require(manager.GetLayouts().labelProfiles.at(profile.id).fields==profile.fields,"PSTG lost profile fields");
   require(cfg.GetScene().fixtures.at(restoreName.uuid).instanceName == bidiName,

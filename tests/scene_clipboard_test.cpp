@@ -42,7 +42,7 @@ int main() {
   selection.SetSelectedSupports({support.uuid});
   selection.SetSelectedTrusses({truss.uuid});
   selection.SetSelectedSceneObjects({object.uuid});
-  const std::string style = R"({"presentation":{"version":5,"fields":[{"function":{"xMetres":4}},{},{}]}})";
+  const std::string style = R"({"presentation":{"version":5,"fields":[{"function":{"xMetres":4,"rotationDegrees":-12.5}},{},{}]}})";
   std::unordered_map<std::string, std::string> labels{{fixture.uuid, style}};
   scene_clipboard::Service clipboard;
   assert(clipboard.Capture(scene, selection, 8, labels));
@@ -64,6 +64,7 @@ int main() {
   assert(scene.sceneObjects.at(pasted.uuidRemap.at(object.uuid)).fixtureIdText == "OBJ-7");
   assert(newFixture.function == "Fill" && labels.at(newFixture.uuid) == style && !clipboard.CanPaste(9));
   const auto repeatedPaste = clipboard.Paste(scene, 8, &labels);
+  assert(labels.at(repeatedPaste.uuidRemap.at(fixture.uuid)) == style);
   assert(repeatedPaste.changed && repeatedPaste.nodes.size() == 4);
   for (const auto &[sourceUuid, repeatedUuid] : repeatedPaste.uuidRemap) {
     assert(IsValidUuid(repeatedUuid));

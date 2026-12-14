@@ -29,14 +29,15 @@ FixtureLabelPreview::FixtureLabelPreview(wxWindow *parent, ConfigManager &cfg, w
   const auto root = ProjectUtils::GetResourceRoot();
   try { fonts_.emplace(root); }
   catch (const std::exception &) { error_ = _("Bundled label fonts are unavailable."); }
+  BindNavigation();
   Bind(wxEVT_PAINT, &FixtureLabelPreview::Paint, this);
-  Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { CancelDrag(); lockedScale_.reset(); Refresh(false); e.Skip(); });
+  Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { CancelDrag(); Refresh(false); e.Skip(); });
   Bind(wxEVT_LEFT_DOWN, &FixtureLabelPreview::MouseDown, this);
   Bind(wxEVT_MOTION, &FixtureLabelPreview::MouseMove, this);
   Bind(wxEVT_LEFT_UP, &FixtureLabelPreview::MouseUp, this);
   Bind(wxEVT_MOUSE_CAPTURE_LOST, &FixtureLabelPreview::CaptureLost, this);
   Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
-    if (e.GetKeyCode() == WXK_ESCAPE && drag_.Active()) CancelDrag(); else e.Skip();
+    if (e.GetKeyCode() == WXK_ESCAPE && (drag_.Active() || pan_)) CancelDrag(); else e.Skip();
   });
 }
 FixtureLabelPreview::~FixtureLabelPreview() {
@@ -49,7 +50,7 @@ void FixtureLabelPreview::SetContent(const Fixture &fixture, int view,
   const bool resourceChanged = fixture_.uuid != fixture.uuid || fixture_.gdtfSpec != fixture.gdtfSpec || fixture_.gdtfMode != fixture.gdtfMode;
   const bool geometryChanged = resourceChanged || view_ != view || symbolRevision_ != cfg_.GetRenderRevision() ||
       fixture_.transform.u != fixture.transform.u || fixture_.transform.v != fixture.transform.v || fixture_.transform.w != fixture.transform.w;
-  if (view_ != view) { CancelDrag(); lockedScale_.reset(); }
+  if (view_ != view) { CancelDrag(); }
   fixture_ = fixture; styles_ = styles; view_ = view;
   if (!geometryChanged) { RebuildComposition(); Refresh(false); return; }
   symbolRevision_ = cfg_.GetRenderRevision();
@@ -74,12 +75,13 @@ void FixtureLabelPreview::SetContent(const Fixture &fixture, int view,
       p[axis] = ((corner & (1 << axis)) ? physicalBounds_.max[axis] : physicalBounds_.min[axis]) / 1000;
     const auto world = TransformPoint(local,p);
     const double x = view == 2 ? -world[1] : world[0];
-    const double y = view == 0 ? world[1] : world[2];
+    const double y = (view == 0 || view == 3) ? world[1] : world[2];
     if (first) { bounds_ = {x,y,x,y}; first = false; }
     else { bounds_.minX = std::min(bounds_.minX,x); bounds_.minY = std::min(bounds_.minY,y);
            bounds_.maxX = std::max(bounds_.maxX,x); bounds_.maxY = std::max(bounds_.maxY,y); }
   }
   symbol_ = symbol_cache::LoadUsableFixtureSymbol(source, kind);
+  UpdateSymbolBounds();
   RebuildComposition(); Refresh(false);
 }
 void FixtureLabelPreview::Paint(wxPaintEvent &) {
@@ -106,22 +108,24 @@ void FixtureLabelPreview::Paint(wxPaintEvent &) {
   glClear(GL_COLOR_BUFFER_BIT | GL_STENCIL_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glDisable(GL_DEPTH_TEST);
   nvgBeginFrame(vg_,size.x,size.y,ratio); nvgScissor(vg_,0,0,size.x,size.y);
-  double extentX=std::max(.5,std::max(std::abs(bounds_.minX),std::abs(bounds_.maxX)));
-  double extentY=std::max(.5,std::max(std::abs(bounds_.minY),std::abs(bounds_.maxY)));
-  for(const auto &field:composition_.fields)if(field){
-    extentX=std::max({extentX,std::abs(field->bounds.minX),std::abs(field->bounds.maxX)});
-    extentY=std::max({extentY,std::abs(field->bounds.minY),std::abs(field->bounds.maxY)});
+  if (!drag_.Active() && (autoZoom_ || fitOnce_ || previewTransform_.scale <= 0)) {
+    previewTransform_ = label_preview::Fit(fitBounds_, composition_, size.x, size.y, FromDIP(16), ratio);
+    fitOnce_ = false;
   }
-  const double scale=lockedScale_.value_or(std::min(std::max(1,size.x-30)/(extentX*2),std::max(1,size.y-30)/(extentY*2)));
-  // Property edits keep the same visual frame; view/scope/resize explicitly refit.
-  if (!lockedScale_) lockedScale_ = scale;
-  previewTransform_={size.x/2.0,size.y/2.0,scale};
+  const double scale = previewTransform_.scale;
   DrawSymbol(scale);
-  if((hover_ || drag_.Active()) && size_t(activeField_) < composition_.fields.size() && composition_.fields[activeField_]){
-    const auto &b=composition_.fields[activeField_]->bounds;
-    const auto p=previewTransform_.ToScreen(b.minX,b.maxY);
-    nvgBeginPath(vg_);nvgRect(vg_,p.x-2,p.y-2,(b.maxX-b.minX)*scale+4,(b.maxY-b.minY)*scale+4);
-    nvgStrokeColor(vg_,nvgRGB(45,140,255));nvgStrokeWidth(vg_,drag_.Active()?2:1);nvgStroke(vg_);
+  if ((hover_ || drag_.Active()) && size_t(activeField_) < composition_.fields.size() &&
+      composition_.fields[activeField_]) {
+    const auto &field = *composition_.fields[activeField_];
+    const auto &b = field.localBounds;
+    const auto p = previewTransform_.ToScreen(field.anchorX, field.anchorY);
+    const auto r = field.rotation;
+    nvgSave(vg_);
+    nvgTranslate(vg_, p.x, p.y);
+    nvgTransform(vg_, r.c, -r.s, r.s, r.c, 0, 0);
+    nvgBeginPath(vg_);
+    nvgRect(vg_,b.minX*scale-2,-b.maxY*scale-2,(b.maxX-b.minX)*scale+4,(b.maxY-b.minY)*scale+4);
+    nvgStrokeColor(vg_,nvgRGB(45,140,255));nvgStrokeWidth(vg_,drag_.Active()?2:1);nvgStroke(vg_); nvgRestore(vg_);
   }
   const auto rasterScale = viewer2d::PrepareDefaultLabelAtlas(vg_, *fonts_, ratio);
   // Finish every halo before any fill so adjacent glyphs cannot erase each other.

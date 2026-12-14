@@ -10,10 +10,8 @@ void FixtureLabelPreview::DrawSymbol(double scale) {
     if (points.empty()) return;
     bool first = true;
     for (const auto &v : points) {
-      const double x = (v.x + symbol_->offsetXmm - symbolAnchor_.x) / 1000;
-      const double y = (v.y + symbol_->offsetYmm - symbolAnchor_.y) / 1000;
-      const auto p = previewTransform_.ToScreen(symbolTransform_.a * x + symbolTransform_.c * y,
-                                               symbolTransform_.b * x + symbolTransform_.d * y);
+      const auto point = SymbolPoint(v);
+      const auto p = previewTransform_.ToScreen(point.x, point.y);
       if (first) {
         nvgMoveTo(vg_, p.x, p.y);
         first = false;

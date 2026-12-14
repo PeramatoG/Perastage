@@ -12,6 +12,7 @@ Input FixtureInput() {
   Input input;
   input.hit = {Kind::Fixture, "fixture-a"};
   input.capabilities = {true, true, true, true, true, true, true, true, true, true, true, true};
+  input.capabilities.editLabels = true;
   return input;
 }
 void TestClickedIdentityAndChronology() {
@@ -20,11 +21,15 @@ void TestClickedIdentityAndChronology() {
   assert(model.replaceSelection);
   assert(model.selection == std::vector<Target>{input.hit});
   assert(Has(model, Action::EditFixture) && Has(model, Action::EditPatch));
+  assert(Has(model, Action::EditLabels));
+  input.capabilities.editLabels = false;
+  assert(!Has(Build(input), Action::EditLabels));
+  input.capabilities.editLabels = true;
   assert(Has(model, Action::Duplicate));
   assert(!Has(model, Action::EditTruss) && !Has(model, Action::EditPrimitive));
   input.selection = {{Kind::Truss, "truss-b"}, input.hit, {Kind::Fixture, "fixture-c"}};
   model = Build(input);
-  assert(!model.replaceSelection);
+  assert(!model.replaceSelection && Has(model, Action::EditLabels));
   assert(model.selection == input.selection);
   assert(Has(model, Action::Group) && Has(model, Action::Duplicate) && Has(model, Action::Delete));
   assert(Build(input).actions == model.actions);
@@ -46,7 +51,7 @@ void TestCategoriesAndCapabilities() {
     assert(Has(model, Action::EditPrimitive) == (kind == Kind::SceneObject));
     assert(Has(model, Action::ConvertToTruss) == (kind == Kind::SceneObject));
     assert(Has(model, Action::PositionTool));
-    assert(!Has(model, Action::EditFixture));
+    assert(!Has(model, Action::EditFixture) && !Has(model, Action::EditLabels));
   }
   input.hit = {Kind::SceneObject, "non-primitive"};
   input.capabilities.editPrimitive = false;

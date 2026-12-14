@@ -390,6 +390,46 @@ void DrawText2D(NVGcontext *vg, int font, const std::string &text, int x, int y,
   nvgEndFrame(vg);
 }
 
+// Perspective highlights stay in screen pixels. Stack rotated Top fields by
+// their projected height so one field cannot obscure the next one.
+void DrawRotatedHighlight(NVGcontext *vg, int font, int x, int y,
+                          const viewer2d::LabelValues &values,
+                          const viewer2d::ResolvedFields &styles) {
+  if (!vg || font < 0) return;
+  GLint viewport[4];
+  glGetIntegerv(GL_VIEWPORT, viewport);
+  nvgBeginFrame(vg, viewport[2], viewport[3], 1.f);
+  nvgSave(vg);
+  nvgFontSize(vg, LABEL_FONT_SIZE_3D);
+  nvgFontFaceId(vg, font);
+  nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_TOP);
+  float top = y;
+  for (size_t i = 0; i < values.size(); ++i) {
+    if (values[i].empty()) continue;
+    const auto r = viewer2d::LabelRotation::FromDegrees(styles[i].rotationDegrees);
+    float box[4];
+    nvgTextBoxBounds(vg, 0, 0, LABEL_MAX_WIDTH, values[i].c_str(), nullptr, box);
+    const float w = box[2]-box[0]+8, h = box[3]-box[1]+8;
+    const float height = std::abs(r.s)*w + std::abs(r.c)*h;
+    nvgSave(vg);
+    nvgTranslate(vg, x, top+height/2);
+    nvgTransform(vg, r.c, -r.s, r.s, r.c, 0, 0);
+    nvgBeginPath(vg);
+    nvgRect(vg, -w/2, -h/2, w, h);
+    nvgFillColor(vg, nvgRGBAf(0,0,0,.6f));
+    nvgFill(vg);
+    nvgStrokeColor(vg, nvgRGBAf(1,1,1,.8f));
+    nvgStroke(vg);
+    nvgFillColor(vg, nvgRGB(255,255,255));
+    nvgTextBox(vg, -(box[0]+box[2])/2, -(box[1]+box[3])/2, LABEL_MAX_WIDTH,
+               values[i].c_str(), nullptr);
+    nvgRestore(vg);
+    top += height+2;
+  }
+  nvgRestore(vg);
+  nvgEndFrame(vg);
+}
+
 void DrawLabelLines2D(NVGcontext *vg, const std::vector<LabelLine2D> &lines,
                       int x, int y, int horizontalAlign = NVG_ALIGN_CENTER,
                       NVGcolor textColor = nvgRGBAf(1.f, 1.f, 1.f, 1.f),
@@ -516,8 +556,17 @@ void LabelRenderSystem::DrawFixtureLabels(
     styles[0].visible = showName;
     styles[1].visible = showId;
     styles[2].visible = showDmx;
+    const auto values = viewer2d::ResolveLabelValues(cfg, f, styles);
+    bool rotated = false;
+    for (size_t i = 0; i < values.size(); ++i)
+      rotated |= !values[i].empty() && styles[i].rotationDegrees != 0;
+    if (rotated) {
+      DrawRotatedHighlight(m_controller.GetNanoVGContext(), m_controller.GetLabelFont(),
+                           x, y, values, styles);
+      continue;
+    }
     wxString label;
-    for (const auto &value : viewer2d::ResolveLabelValues(cfg, f, styles)) {
+    for (const auto &value : values) {
       if (value.empty()) continue;
       if (!label.empty()) label += "\n";
       label += wxString::FromUTF8(value);

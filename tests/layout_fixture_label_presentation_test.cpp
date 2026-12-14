@@ -39,7 +39,7 @@ void RunLayoutFixtureLabelPresentationTests() {
   auto b=a; b.id=2;
   page.view2dViews={a,b}; assert(manager.AddLayout(page));
   layouts::FixtureLabelStyleProfile profile{"stable-id", "Compact", {}};
-  auto compact=base; compact.size=.1f; compact.x=.4f;
+  auto compact=base; compact.size=.1f; compact.x=.4f; compact.rotationDegrees=-27.5;
   profile.fields[0][0]=compact;
   const auto purpose = fixture_labels::Index(fixture_labels::Field::Function);
   profile.fields[1][purpose] = compact;
@@ -81,7 +81,7 @@ void RunLayoutFixtureLabelPresentationTests() {
   assert(manager.CommitLabelPresentation(page.name,b,profiles));
   assert(resolve(a)->styles.at(fixture.uuid).fieldStyles[0][0]->visible);
   assert(!resolve(b)->styles.at(fixture.uuid).fieldStyles[0][0]->visible);
-  auto local=custom; local.visible=true; local.x=3;
+  auto local=custom; local.visible=true; local.x=3; local.rotationDegrees=93.25;
   b.labelPresentation.fixtures[fixture.uuid][0][0]=local;
   assert(manager.CommitLabelPresentation(page.name,b,profiles));
   assert(resolve(b)->styles.at(fixture.uuid).fieldStyles[0][0]==local);

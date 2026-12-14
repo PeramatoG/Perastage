@@ -98,8 +98,10 @@ Las cotas nuevas van a **Sin capa** y se pueden reasignar desde la tabla o las p
 
 ## Etiquetas dinámicas de luminarias
 
-En el editor de etiquetas, elige los valores del proyecto o la selección y la vista superior, frontal o lateral. Marca cada campo y selecciona su fila para ajustar fuente, contorno y posición. Puedes arrastrarlo en la vista previa. Los campos nuevos empiezan ocultos y se omiten los valores ausentes.
+En el editor de etiquetas, elige los valores del proyecto o la selección y la vista superior, frontal, lateral o inferior. Marca cada campo y selecciona su fila para ajustar fuente, contorno y posición. Puedes arrastrarlo en la vista previa. Los campos nuevos empiezan ocultos y se omiten los valores ausentes.
 
 Puedes mostrar nombre, ID numérico, ID MVR original, número de unidad, tipo, fabricante, categoría, dirección DMX, modo, ocupación del primer bloque DMX, capa, clase, grupo inmediato, posición, punto de enfoque, función, filtro de color, peso y consumo. Edita **Función** en Propiedades o en la columna opcional de luminarias. El filtro muestra el color MVR en hexadecimal, independiente del color del plano, sin identificar gelatinas comerciales.
 
 En Layout prevalece el perfil sobre el proyecto, después la vista y finalmente la luminaria de esa vista. Los campos nuevos requieren un lector de presentación versión 5.
+
+Haz clic derecho en una luminaria de la vista 2D, 3D o la tabla para editar las etiquetas. Intro confirma el valor sin cerrar el editor. La rotación de cada campo se mide en grados positivos en sentido antihorario alrededor de su anclaje. El zoom automático incluye todos los textos. La rueda y el arrastre con el botón central lo desactivan sin modificar las posiciones. Usa **Ajustar vista** una vez o reactiva **Zoom automático**.

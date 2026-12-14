@@ -453,6 +453,10 @@ nlohmann::json TextStyleToJson(const CanvasTextStyle &style) {
           {"outlineWidth", style.outlineWidth},
           {"hAlign", static_cast<int>(style.hAlign)},
           {"vAlign", static_cast<int>(style.vAlign)}};
+  if (style.rotation.Active()) {
+    data["rotationCos"] = style.rotation.c;
+    data["rotationSin"] = style.rotation.s;
+  }
   if (style.source) {
     const auto &source = *style.source;
     data["source"] = {{"text", source.text}, {"family", source.family}, {"x", source.anchorOffsetX},
@@ -468,6 +472,7 @@ CanvasTextStyle TextStyleFromJson(const nlohmann::json &json) {
   if (!json.is_object())
     return style;
   style.fontFamily = json.value("fontFamily", std::string{});
+  style.rotation = {json.value("rotationCos", 1.), json.value("rotationSin", 0.)};
   style.fontResource = json.value("fontResource", std::string{});
   style.glyphId = json.value("glyphId", uint16_t{});
   style.clusterContinuation = json.value("clusterContinuation", false);

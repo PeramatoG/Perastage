@@ -10,12 +10,12 @@
 namespace viewer2d {
 bool HasFieldPresentation(const FixtureLabelOverrideMap &all,
     const std::string &uuid, int view, int field) {
-  view = std::clamp(view, 0, 2);
+  view = std::clamp(view, 0, 3);
   for (const auto &key : {uuid, std::string(kLabelDefaultsKey)}) {
     auto it = all.find(key);
     if (it != all.end() && it->second.fieldStyles[view][field]) return true;
   }
-  return false;
+  return view == 3 && HasFieldPresentation(all, uuid, 2, field);
 }
 namespace {
 struct StyleInputs {
@@ -32,7 +32,8 @@ bool IsFullyAuthored(const StyleInputs &inputs) {
 StyleInputs ResolveStyleInputs(const ConfigManager &cfg,
     const FixtureLabelOverrideMap &all, const std::string &uuid, int view) {
   StyleInputs inputs;
-  view = std::clamp(view, 0, 2);
+  view = std::clamp(view, 0, 3);
+  if (view == 3) inputs.authored = ResolveStyleInputs(cfg, all, uuid, 2).authored;
   for (const auto &key : {std::string(kLabelDefaultsKey), uuid})
     if (auto it = all.find(key); it != all.end())
       for (const auto &[field, style] : it->second.fieldStyles[view].authored)

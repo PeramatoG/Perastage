@@ -4,11 +4,17 @@
 namespace viewer2d {
 LabelFieldStyle ResolveFieldStyle(const ConfigManager &cfg,
     const FixtureLabelOverrideMap &all, const std::string &uuid, int view, int field) {
-  view = std::clamp(view, 0, 2); field = std::clamp(field, 0, fixture_labels::count - 1);
+  view = std::clamp(view, 0, 3); field = std::clamp(field, 0, fixture_labels::count - 1);
   const auto it = all.find(uuid);
   const auto *legacy = it == all.end() ? nullptr : &it->second;
   if (legacy && legacy->fieldStyles[view][field]) return *legacy->fieldStyles[view][field];
   const auto defaults = all.find(kLabelDefaultsKey);
+  if (view == 3) {
+    if (defaults != all.end() && defaults->second.fieldStyles[view][field])
+      return *defaults->second.fieldStyles[view][field];
+    view = 2; // Historical Bottom presentations used Side styles.
+    if (legacy && legacy->fieldStyles[view][field]) return *legacy->fieldStyles[view][field];
+  }
   if (field >= int(fixture_labels::legacy.size())) {
     if (defaults != all.end() && defaults->second.fieldStyles[view][field])
       return *defaults->second.fieldStyles[view][field];

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 22:42+0100\n"
+"POT-Creation-Date: 2026-12-14 07:31+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -68,13 +68,13 @@ msgstr "制造商"
 
 #: core/fixture_label_fields.h:29 core/tables/table_schema.cpp:90
 #: gui/dictionaryeditdialog.cpp:519 gui/dictionaryeditdialog.cpp:2236
-#: gui/fixturetablepanel.cpp:873
+#: gui/fixturetablepanel.cpp:876
 msgid "Category"
 msgstr "类别"
 
 #: core/fixture_label_fields.h:30 gui/dictionaryeditdialog.cpp:1537
 #: gui/dictionaryeditdialog.cpp:2220 gui/dictionaryeditdialog.cpp:2296
-#: gui/fixturetablepanel.cpp:721
+#: gui/fixturetablepanel.cpp:724
 msgid "DMX Mode"
 msgstr "DMX 模式"
 
@@ -87,7 +87,7 @@ msgstr "DMX 通道数"
 #: core/tables/table_schema.cpp:184 core/tables/table_schema.cpp:208
 #: core/tables/table_schema.cpp:253 core/tables/table_schema.cpp:268
 #: core/tables/table_schema.cpp:298 gui/dimension_properties.cpp:76
-#: gui/dimension_table.cpp:97 gui/fixturetablepanel.cpp:765
+#: gui/dimension_table.cpp:97 gui/fixturetablepanel.cpp:768
 #: gui/scene_properties_provider.cpp:41 gui/sceneobjecttablepanel.cpp:415
 #: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
 msgid "Layer"
@@ -99,7 +99,7 @@ msgstr "图层"
 msgid "Class"
 msgstr "类别"
 
-#: core/fixture_label_fields.h:34 gui/viewport_context_menu.cpp:140
+#: core/fixture_label_fields.h:34 gui/viewport_context_menu.cpp:144
 msgid "Group"
 msgstr "编组"
 
@@ -155,12 +155,12 @@ msgstr "几何体"
 
 #: core/tables/table_presets.cpp:67 core/tables/table_presets.cpp:73
 #: core/tables/table_presets.cpp:79 core/tables/table_presets.cpp:85
-#: core/tables/table_presets.cpp:91 gui/fixture_label_editor.cpp:45
+#: core/tables/table_presets.cpp:91 gui/fixture_label_editor.cpp:48
 #: gui/scene_properties_provider.cpp:193 gui/table_presentation_editor.cpp:35
 msgid "Organization"
 msgstr "组织"
 
-#: core/tables/table_presets.cpp:68 gui/fixture_label_editor.cpp:45
+#: core/tables/table_presets.cpp:68 gui/fixture_label_editor.cpp:48
 #: gui/table_presentation_editor.cpp:39
 msgid "Technical"
 msgstr "技术"
@@ -350,7 +350,7 @@ msgstr "可见"
 msgid "Editable"
 msgstr "可编辑"
 
-#: core/tables/table_schema.cpp:210 gui/fixture_label_editor.cpp:77
+#: core/tables/table_schema.cpp:210 gui/fixture_label_editor.cpp:80
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:65 gui/layout_scale_properties.h:79
@@ -438,7 +438,7 @@ msgid "Decimal places"
 msgstr "小数位数"
 
 #: core/tables/table_schema.cpp:312 gui/dimension_properties.cpp:87
-#: gui/document_font_choice.cpp:114 gui/fixture_label_editor.cpp:63
+#: gui/document_font_choice.cpp:114 gui/fixture_label_editor.cpp:66
 #: gui/layout_properties_provider.cpp:56 gui/layout_properties_provider.cpp:242
 #: gui/layout_properties_provider.cpp:254 gui/layout_scale_properties.h:76
 #: gui/layouttextdialog.cpp:138 gui/layouttextdialog.cpp:159
@@ -950,7 +950,7 @@ msgstr "添加"
 #: gui/layoutviewerpanel.cpp:1289 gui/layoutviewerpanel.cpp:1371
 #: gui/scene_entity_table.cpp:98 gui/scene_entity_table.cpp:294
 #: gui/scene_navigator_definitions.cpp:57 gui/table_presentation_editor.cpp:156
-#: gui/video_device_dialog.cpp:171 gui/viewport_context_menu.cpp:143
+#: gui/video_device_dialog.cpp:171 gui/viewport_context_menu.cpp:147
 msgid "Delete"
 msgstr "删除"
 
@@ -1272,14 +1272,14 @@ msgstr ""
 "\n"
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
-#: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:544
+#: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:547
 #: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:981
 #: gui/mainwindow_menu.cpp:1004
 msgid "Select GDTF file"
 msgstr "选择 GDTF 文件"
 
 #: gui/dictionaryeditdialog.cpp:1537 gui/dictionaryeditdialog.cpp:2220
-#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:721
+#: gui/dictionaryeditdialog.cpp:2296 gui/fixturetablepanel.cpp:724
 msgid "Select DMX mode"
 msgstr "选择 DMX 模式"
 
@@ -1540,7 +1540,7 @@ msgstr ""
 "桁架字典恢复为默认值.\n"
 "\n"
 
-#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:873
+#: gui/dictionaryeditdialog.cpp:2236 gui/fixturetablepanel.cpp:876
 msgid "Select category"
 msgstr "选择类别"
 
@@ -1594,7 +1594,7 @@ msgid "Appearance"
 msgstr "外观"
 
 #: gui/dimension_properties.cpp:92 gui/dimension_properties.cpp:115
-#: gui/fixture_label_editor.cpp:84 gui/fixture_label_editor.cpp:86
+#: gui/fixture_label_editor.cpp:87 gui/fixture_label_editor.cpp:89
 msgid "Center"
 msgstr "居中"
 
@@ -1656,7 +1656,7 @@ msgstr "已安装的字体。可嵌入 PDF。导出前请检查其许可证。"
 msgid "Included portable font. PDF embedding is available."
 msgstr "随附的便携字体。可嵌入 PDF。"
 
-#: gui/document_font_choice.cpp:117 gui/fixture_label_editor.cpp:111
+#: gui/document_font_choice.cpp:117 gui/fixture_label_editor.cpp:132
 #: gui/layouttextdialog.cpp:219
 msgid "Refresh fonts"
 msgstr "刷新字体"
@@ -1734,174 +1734,186 @@ msgstr "放置："
 msgid "The selection contains protected scene elements."
 msgstr "所选内容包含受保护的场景元素。"
 
-#: gui/fixture_label_editor.cpp:15 gui/layout_fixture_labels.cpp:92
+#: gui/fixture_label_editor.cpp:17 gui/layout_fixture_labels.cpp:92
 #: gui/layout_fixture_labels.cpp:170
 msgid "Fixture Label Editor"
 msgstr "灯具标签编辑器"
 
-#: gui/fixture_label_editor.cpp:30
-#: tests/support/fixture_label_composition_parity_probe.h:46
+#: gui/fixture_label_editor.cpp:33
+#: tests/support/fixture_label_composition_parity_probe.h:62
 msgid "Project defaults"
 msgstr "项目默认值"
 
 #
-#: gui/fixture_label_editor.cpp:32
-#: tests/support/fixture_label_composition_parity_probe.h:46
+#: gui/fixture_label_editor.cpp:35
+#: tests/support/fixture_label_composition_parity_probe.h:62
 msgid "Selected project fixtures"
 msgstr "选中的项目灯具"
 
-#: gui/fixture_label_editor.cpp:36 gui/fixture_label_editor.cpp:84
+#: gui/fixture_label_editor.cpp:39 gui/fixture_label_editor.cpp:87
 #: gui/gdtf/fixture_symbol_comparison_panel.cpp:55
 #: gui/layout_properties_provider.cpp:70 gui/layout_scale_properties.h:20
 #: viewer2d/viewer2drenderpanel.cpp:86
 msgid "Top"
 msgstr "顶视图"
 
-#: gui/fixture_label_editor.cpp:36
+#: gui/fixture_label_editor.cpp:39
 #: gui/gdtf/fixture_symbol_comparison_panel.cpp:56
 #: gui/layout_properties_provider.cpp:70 gui/layout_scale_properties.h:20
 #: viewer2d/viewer2drenderpanel.cpp:86
 msgid "Front"
 msgstr "前视图"
 
-#: gui/fixture_label_editor.cpp:36
+#: gui/fixture_label_editor.cpp:39
 #: gui/gdtf/fixture_symbol_comparison_panel.cpp:57
 #: gui/layout_properties_provider.cpp:70 gui/layout_scale_properties.h:20
 #: viewer2d/viewer2drenderpanel.cpp:86
 msgid "Side"
 msgstr "侧视图"
 
-#: gui/fixture_label_editor.cpp:45 gui/table_presentation_editor.cpp:34
-msgid "Identity"
-msgstr "标识"
-
-#: gui/fixture_label_editor.cpp:45
-msgid "DMX"
-msgstr "DMX"
-
-#: gui/fixture_label_editor.cpp:50 gui/mvr_gdtf_resolution_dialog.cpp:285
-#, c-format
-msgid "%s / %s"
-msgstr "%s / %s"
-
-#: gui/fixture_label_editor.cpp:60
-msgid "Show field"
-msgstr "显示字段"
-
-#: gui/fixture_label_editor.cpp:60
-msgid "Visibility"
-msgstr "可见性"
-
-#: gui/fixture_label_editor.cpp:66 gui/layout_properties_provider.cpp:61
-msgid "Bold"
-msgstr "粗体"
-
-#: gui/fixture_label_editor.cpp:67 gui/layout_properties_provider.cpp:62
-msgid "Italic"
-msgstr "斜体"
-
-#: gui/fixture_label_editor.cpp:71
-msgid "Style"
-msgstr "样式"
-
-#: gui/fixture_label_editor.cpp:76
-msgid "Size (m)"
-msgstr "大小（m）"
-
-#: gui/fixture_label_editor.cpp:78
-msgid "Enabled"
-msgstr "启用"
-
-#: gui/fixture_label_editor.cpp:78
-msgid "Outline"
-msgstr "描边"
-
-#: gui/fixture_label_editor.cpp:79 gui/layout_properties_provider.cpp:120
-msgid "Outline color"
-msgstr "描边颜色"
-
-#: gui/fixture_label_editor.cpp:80
-msgid "Outline thickness (m)"
-msgstr "描边粗细（m）"
-
-#: gui/fixture_label_editor.cpp:84
+#: gui/fixture_label_editor.cpp:39 gui/fixture_label_editor.cpp:87
 #: gui/gdtf/fixture_symbol_comparison_panel.cpp:59
 #: gui/layout_properties_provider.cpp:70 gui/layout_scale_properties.h:20
 msgid "Bottom"
 msgstr "底部"
 
-#: gui/fixture_label_editor.cpp:84 gui/fixture_label_editor.cpp:86
+#: gui/fixture_label_editor.cpp:48 gui/table_presentation_editor.cpp:34
+msgid "Identity"
+msgstr "标识"
+
+#: gui/fixture_label_editor.cpp:48
+msgid "DMX"
+msgstr "DMX"
+
+#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:285
+#, c-format
+msgid "%s / %s"
+msgstr "%s / %s"
+
+#: gui/fixture_label_editor.cpp:63
+msgid "Show field"
+msgstr "显示字段"
+
+#: gui/fixture_label_editor.cpp:63
+msgid "Visibility"
+msgstr "可见性"
+
+#: gui/fixture_label_editor.cpp:69 gui/layout_properties_provider.cpp:61
+msgid "Bold"
+msgstr "粗体"
+
+#: gui/fixture_label_editor.cpp:70 gui/layout_properties_provider.cpp:62
+msgid "Italic"
+msgstr "斜体"
+
+#: gui/fixture_label_editor.cpp:74
+msgid "Style"
+msgstr "样式"
+
+#: gui/fixture_label_editor.cpp:79
+msgid "Size (m)"
+msgstr "大小（m）"
+
+#: gui/fixture_label_editor.cpp:81
+msgid "Enabled"
+msgstr "启用"
+
+#: gui/fixture_label_editor.cpp:81
+msgid "Outline"
+msgstr "描边"
+
+#: gui/fixture_label_editor.cpp:82 gui/layout_properties_provider.cpp:120
+msgid "Outline color"
+msgstr "描边颜色"
+
+#: gui/fixture_label_editor.cpp:83
+msgid "Outline thickness (m)"
+msgstr "描边粗细（m）"
+
+#: gui/fixture_label_editor.cpp:87 gui/fixture_label_editor.cpp:89
 msgid "Left"
 msgstr "左"
 
-#: gui/fixture_label_editor.cpp:84 gui/fixture_label_editor.cpp:86
+#: gui/fixture_label_editor.cpp:87 gui/fixture_label_editor.cpp:89
 msgid "Right"
 msgstr "右"
 
-#: gui/fixture_label_editor.cpp:84
+#: gui/fixture_label_editor.cpp:87
 msgid "Anchor"
 msgstr "锚点"
 
-#: gui/fixture_label_editor.cpp:86 gui/layout_properties_provider.cpp:63
+#: gui/fixture_label_editor.cpp:89 gui/layout_properties_provider.cpp:63
 #: gui/layout_properties_provider.cpp:199 gui/mainwindow_alignment.cpp:198
 msgid "Alignment"
 msgstr "对齐"
 
-#: gui/fixture_label_editor.cpp:87
+#: gui/fixture_label_editor.cpp:90
 msgid "X offset (m)"
 msgstr "X 偏移（m）"
 
-#: gui/fixture_label_editor.cpp:88
+#: gui/fixture_label_editor.cpp:91
 msgid "Y offset (m)"
 msgstr "Y 偏移（m）"
 
-#: gui/fixture_label_editor.cpp:93
+#: gui/fixture_label_editor.cpp:94
+msgid "Rotation (deg)"
+msgstr "旋转 (°)"
+
+#: gui/fixture_label_editor.cpp:99
 msgid "Preview background"
 msgstr "预览背景"
 
-#: gui/fixture_label_editor.cpp:94
+#: gui/fixture_label_editor.cpp:100
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:44
-#: gui/viewport_context_menu.cpp:209 viewer2d/viewer2drenderpanel.cpp:67
+#: gui/viewport_context_menu.cpp:213 viewer2d/viewer2drenderpanel.cpp:67
 msgid "White"
 msgstr "白色"
 
-#: gui/fixture_label_editor.cpp:94
+#: gui/fixture_label_editor.cpp:100
 msgid "Dark"
 msgstr "深色"
 
-#: gui/fixture_label_editor.cpp:102
+#: gui/fixture_label_editor.cpp:107
+msgid "Auto Zoom"
+msgstr "自动缩放"
+
+#: gui/fixture_label_editor.cpp:110
+msgid "Fit View"
+msgstr "适合窗口"
+
+#: gui/fixture_label_editor.cpp:123
 msgid "Drag the selected field in the preview."
 msgstr "在预览中拖动选中的字段。"
 
-#: gui/fixture_label_editor.cpp:106
+#: gui/fixture_label_editor.cpp:127
 msgid ""
 "Sizes and offsets use scene metres. PDF export reports installed fonts that "
 "require substitution."
 msgstr "尺寸和偏移以场景中的米为单位。导出 PDF 时会报告需要替换的已安装字体。"
 
-#: gui/fixture_label_editor.cpp:109
+#: gui/fixture_label_editor.cpp:130
 msgid "Reset to Default"
 msgstr "重置为默认值"
 
 #: gui/fixture_label_preview.cpp:31
-#: viewer3d/labels/composed_fixture_labels.cpp:202
+#: viewer3d/labels/composed_fixture_labels.cpp:204
 msgid "Bundled label fonts are unavailable."
 msgstr "内置标签字体不可用。"
 
-#: gui/fixture_label_preview.cpp:91 gui/fixture_label_preview.cpp:97
+#: gui/fixture_label_preview.cpp:93 gui/fixture_label_preview.cpp:99
 #: gui/gdtf/fixture_symbol_comparison_panel.cpp:137
 msgid "Present; preview unavailable"
 msgstr "存在；预览不可用"
 
-#: gui/fixture_label_preview.cpp:135
+#: gui/fixture_label_preview.cpp:139
 msgid "Dark preview: symbol contours are lightened for display only."
 msgstr "深色预览：符号轮廓仅为显示而调亮。"
 
-#: gui/fixture_label_preview.cpp:136
+#: gui/fixture_label_preview.cpp:140
 msgid "Preview uses the first fixture in this scope."
 msgstr "预览使用此范围内的第一个灯具。"
 
-#: gui/fixture_label_preview.cpp:136
+#: gui/fixture_label_preview.cpp:140
 msgid "Symbol unavailable"
 msgstr "符号不可用"
 
@@ -1958,17 +1970,17 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "编辑 DMX 配接"
 
-#: gui/fixturetablepanel.cpp:765 gui/sceneobjecttablepanel.cpp:415
+#: gui/fixturetablepanel.cpp:768 gui/sceneobjecttablepanel.cpp:415
 #: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
 msgid "Select layer"
 msgstr "选择图层"
 
-#: gui/fixturetablepanel.cpp:1002 gui/sceneobjecttablepanel.cpp:493
+#: gui/fixturetablepanel.cpp:1005 gui/sceneobjecttablepanel.cpp:493
 #: gui/supporttablepanel.cpp:834 gui/trusstablepanel.cpp:648
 msgid "Edit value:"
 msgstr "编辑值："
 
-#: gui/fixturetablepanel.cpp:1073 gui/fixturetablepanel.cpp:1078
+#: gui/fixturetablepanel.cpp:1076 gui/fixturetablepanel.cpp:1081
 #: gui/scene_table_properties.cpp:147 gui/sceneobjecttablepanel.cpp:556
 #: gui/sceneobjecttablepanel.cpp:561 gui/supporttablepanel.cpp:902
 #: gui/supporttablepanel.cpp:907 gui/trusstablepanel.cpp:722
@@ -1976,10 +1988,10 @@ msgstr "编辑值："
 msgid "Invalid numeric value"
 msgstr "无效的数值"
 
-#: gui/fixturetablepanel.cpp:1073 gui/fixturetablepanel.cpp:1078
-#: gui/fixturetablepanel.cpp:1085 gui/fixturetablepanel.cpp:1091
-#: gui/fixturetablepanel.cpp:1099 gui/fixturetablepanel.cpp:1105
-#: gui/fixturetablepanel.cpp:1129 gui/fixturetablepanel.cpp:1136
+#: gui/fixturetablepanel.cpp:1076 gui/fixturetablepanel.cpp:1081
+#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1094
+#: gui/fixturetablepanel.cpp:1102 gui/fixturetablepanel.cpp:1108
+#: gui/fixturetablepanel.cpp:1132 gui/fixturetablepanel.cpp:1139
 #: gui/gdtf_share_download_workflow.cpp:477
 #: gui/gdtf_share_download_workflow.cpp:481
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
@@ -2004,8 +2016,8 @@ msgstr "无效的数值"
 msgid "Error"
 msgstr "错误"
 
-#: gui/fixturetablepanel.cpp:1085 gui/fixturetablepanel.cpp:1099
-#: gui/fixturetablepanel.cpp:1129 gui/fixturetablepanel.cpp:1136
+#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1102
+#: gui/fixturetablepanel.cpp:1132 gui/fixturetablepanel.cpp:1139
 #: gui/scene_properties_provider.cpp:78 gui/scene_table_properties.cpp:147
 #: gui/sceneobjecttablepanel.cpp:567 gui/sceneobjecttablepanel.cpp:574
 #: gui/supporttablepanel.cpp:913 gui/supporttablepanel.cpp:920
@@ -2013,9 +2025,18 @@ msgstr "错误"
 msgid "Invalid value"
 msgstr "无效值"
 
-#: gui/fixturetablepanel.cpp:1091 gui/fixturetablepanel.cpp:1105
+#: gui/fixturetablepanel.cpp:1094 gui/fixturetablepanel.cpp:1108
 msgid "Channel out of range (1-512)"
 msgstr "通道超出范围（1-512）"
+
+#: gui/fixturetablepanel.cpp:1432 gui/viewport_context_menu.cpp:135
+msgid "Edit Fixture..."
+msgstr "编辑灯具..."
+
+#: gui/fixturetablepanel.cpp:1434 gui/layout_fixture_label_selection.cpp:49
+#: gui/viewport_context_menu.cpp:136 viewer2d/viewer2drenderpanel.cpp:254
+msgid "Edit Fixture Labels..."
+msgstr "编辑灯具标签..."
 
 #: gui/fixturetablepanel_patch_diagnostics.cpp:46
 msgid "Invalid DMX start address. The channel must be between 1 and 512."
@@ -3989,7 +4010,7 @@ msgid "Document preview"
 msgstr "文档预览"
 
 #: gui/layoutviewerpanel_interaction.cpp:127
-#: gui/table_presentation_editor.cpp:153 gui/viewport_context_menu.cpp:142
+#: gui/table_presentation_editor.cpp:153 gui/viewport_context_menu.cpp:146
 msgid "Duplicate"
 msgstr "复制"
 
@@ -5309,7 +5330,7 @@ msgid "Layout Mode View"
 msgstr "布局模式视图"
 
 #: gui/mainwindow_menu_builders.cpp:79 gui/mainwindow_position_tool.cpp:20
-#: gui/positiontoolpanel.cpp:230 gui/viewport_context_menu.cpp:139
+#: gui/positiontoolpanel.cpp:230 gui/viewport_context_menu.cpp:143
 msgid "Position Tool"
 msgstr "位置工具"
 
@@ -6778,7 +6799,7 @@ msgstr "低"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:21
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:41
-#: gui/viewport_context_menu.cpp:205
+#: gui/viewport_context_menu.cpp:209
 msgid "Standard"
 msgstr "标准"
 
@@ -6804,32 +6825,32 @@ msgid "Render mode"
 msgstr "渲染模式"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:46
-#: gui/viewport_context_menu.cpp:206
+#: gui/viewport_context_menu.cpp:210
 msgid "Sketch mode"
 msgstr "草图模式"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:48
-#: gui/viewport_context_menu.cpp:207
+#: gui/viewport_context_menu.cpp:211
 msgid "Textured"
 msgstr "纹理"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:50
-#: gui/viewport_context_menu.cpp:208 viewer2d/viewer2drenderpanel.cpp:67
+#: gui/viewport_context_menu.cpp:212 viewer2d/viewer2drenderpanel.cpp:67
 msgid "Wireframe"
 msgstr "线框"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:52
-#: gui/viewport_context_menu.cpp:210 viewer2d/viewer2drenderpanel.cpp:67
+#: gui/viewport_context_menu.cpp:214 viewer2d/viewer2drenderpanel.cpp:67
 msgid "By device type"
 msgstr "按设备类型"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:54
-#: gui/viewport_context_menu.cpp:211 viewer2d/viewer2drenderpanel.cpp:68
+#: gui/viewport_context_menu.cpp:215 viewer2d/viewer2drenderpanel.cpp:68
 msgid "By layer"
 msgstr "按图层"
 
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:56
-#: gui/viewport_context_menu.cpp:212 viewer2d/viewer2drenderpanel.cpp:68
+#: gui/viewport_context_menu.cpp:216 viewer2d/viewer2drenderpanel.cpp:68
 msgid "By universe"
 msgstr "按 DMX 域"
 
@@ -7589,7 +7610,7 @@ msgid "Group Scene Selection"
 msgstr "对场景选择分组"
 
 #: gui/scene_navigator_groups.cpp:62 gui/scene_navigator_groups.cpp:387
-#: gui/scene_navigator_groups.cpp:396 gui/viewport_context_menu.cpp:141
+#: gui/scene_navigator_groups.cpp:396 gui/viewport_context_menu.cpp:145
 msgid "Ungroup"
 msgstr "取消编组"
 
@@ -8302,63 +8323,59 @@ msgstr[0] "正在为导航准备场景：剩余 %zu 项"
 msgid "Scene loaded. Some resources are unavailable; see Console."
 msgstr "场景已加载。部分资源不可用；请查看控制台。"
 
-#: gui/viewport_context_menu.cpp:132
-msgid "Edit Fixture..."
-msgstr "编辑灯具..."
-
-#: gui/viewport_context_menu.cpp:133
+#: gui/viewport_context_menu.cpp:137
 msgid "Edit DMX Patch..."
 msgstr "编辑 DMX 配接..."
 
-#: gui/viewport_context_menu.cpp:134
+#: gui/viewport_context_menu.cpp:138
 msgid "Edit Truss..."
 msgstr "编辑桁架..."
 
-#: gui/viewport_context_menu.cpp:135
+#: gui/viewport_context_menu.cpp:139
 msgid "Edit Object..."
 msgstr "编辑对象..."
 
-#: gui/viewport_context_menu.cpp:136
+#: gui/viewport_context_menu.cpp:140
 msgid "Convert to Truss"
 msgstr "转换为电动葫芦"
 
-#: gui/viewport_context_menu.cpp:137
+#: gui/viewport_context_menu.cpp:141
 msgid "Select Similar by Type"
 msgstr "选择相同类型的元素"
 
-#: gui/viewport_context_menu.cpp:138
+#: gui/viewport_context_menu.cpp:142
 msgid "Select Similar by Position"
 msgstr "选择相同吊挂位置的元素"
 
-#: gui/viewport_context_menu.cpp:189
+#: gui/viewport_context_menu.cpp:193
 msgid "All fixtures"
 msgstr "所有灯具"
 
-#: gui/viewport_context_menu.cpp:189
+#: gui/viewport_context_menu.cpp:193
 msgid "All trusses"
 msgstr "所有桁架"
 
-#: gui/viewport_context_menu.cpp:194
+#: gui/viewport_context_menu.cpp:198
 msgid "Select by fixture type"
 msgstr "按灯具类型选择"
 
-#: gui/viewport_context_menu.cpp:194
+#: gui/viewport_context_menu.cpp:198
 msgid "Select by model"
 msgstr "按型号选择"
 
-#: gui/viewport_context_menu.cpp:197
+#: gui/viewport_context_menu.cpp:201
 msgid "No position"
 msgstr "位置"
 
-#: gui/viewport_context_menu.cpp:199
+#: gui/viewport_context_menu.cpp:203
 msgid "Select by position"
 msgstr "选择"
 
-#: gui/viewport_context_menu.cpp:223
+#: gui/viewport_context_menu.cpp:227
 msgid "Render style"
 msgstr "渲染模式"
 
-#: gui/viewport_context_menu.cpp:273
+#: gui/viewport_context_menu.cpp:278
 msgid "Export image..."
 msgstr "导出灯具..."
 
@@ -8513,10 +8530,6 @@ msgstr "Y标尺"
 msgid "Z ruler"
 msgstr "Z尺"
 
-#: viewer2d/viewer2drenderpanel.cpp:254
-msgid "Edit Fixture Labels..."
-msgstr "编辑灯具标签..."
-
 #: viewer3d/viewer3dpanel.cpp:1328
 msgid "Cannot export while the 3D viewer is hidden."
 msgstr "3D 查看器隐藏时无法导出。"
@@ -8543,6 +8556,9 @@ msgstr "保存 PNG 图像失败。"
 #, c-format
 msgid "Measure: %s"
 msgstr "测量：%s"
+
+#~ msgid "Rotation (°)"
+#~ msgstr "旋转 (°)"
 
 #~ msgid "Choose a dimension"
 #~ msgstr "选择尺寸标注"

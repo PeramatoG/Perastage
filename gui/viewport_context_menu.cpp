@@ -6,6 +6,9 @@
 #include "viewport_context_menu.h"
 #include "configmanager.h"
 #include "fixturetablepanel.h"
+#include "fixture_label_access.h"
+#include "layout_fixture_labels.h"
+#include "viewer2dpanel.h"
 #include "guiconfigservices.h"
 #include "mainwindow.h"
 #include "mainwindow/ids/mainwindow_command_ids.h"
@@ -130,6 +133,7 @@ void Dispatch(int id, const std::string &uuid = {}) {
 wxString Label(Action action) {
   switch (action) {
   case Action::EditFixture: return _("Edit Fixture...");
+  case Action::EditLabels: return _("Edit Fixture Labels...");
   case Action::EditPatch: return _("Edit DMX Patch...");
   case Action::EditTruss: return _("Edit Truss...");
   case Action::EditPrimitive: return _("Edit Object...");
@@ -248,6 +252,7 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
   const auto &effective = alreadySelected || uuid.empty() ? current : clicked;
   auto &c = input.capabilities;
   c.editFixture = FixtureTablePanel::Instance(); c.editPatch = true;
+  c.editLabels = input.hit.kind == Kind::Fixture && CanEditFixtureLabels(config, effective.fixtures);
   c.editTruss = TrussTablePanel::Instance();
   if (input.hit.kind == Kind::SceneObject) {
     const auto &object = scene.sceneObjects.at(uuid);
@@ -274,6 +279,13 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
     menu.Add(menu.root, Label(action), [&, action] {
       switch (action) {
       case Action::EditFixture: FixtureTablePanel::Instance()->EditByUuid(uuid); break;
+      case Action::EditLabels: {
+        auto *panel = dynamic_cast<Viewer2DPanel *>(&window);
+        if (effective.fixtures == config.GetSelectedFixtures() &&
+            CanEditFixtureLabels(config, effective.fixtures))
+          EditPanelFixtureLabels(&window, panel, panel ? static_cast<int>(panel->GetView()) : 0);
+        break;
+      }
       case Action::EditPatch: EditFixturePatch(&window, uuid); break;
       case Action::EditTruss: TrussTablePanel::Instance()->EditByUuid(uuid); break;
       case Action::EditPrimitive:

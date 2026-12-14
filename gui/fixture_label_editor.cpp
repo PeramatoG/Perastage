@@ -1,4 +1,6 @@
 #include "fixture_label_editor.h"
+#include "fixture_label_access.h"
+#include <wx/utils.h>
 #include "fixture_label_preview.h"
 #include "document_font_choice.h"
 #include "viewer2dpanel.h"
@@ -17,6 +19,7 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
       draft_(session ? session->draft : viewer2d::LoadFixtureLabelOverrides(cfg)), selection_(session && session->fixtureSelection ? *session->fixtureSelection : cfg.GetSelectedFixtures()) {
   sceneEpoch_ = cfg.GetSceneEpoch();
   if (session) session_ = *session;
+  if (!gui::CanEditFixtureLabels(cfg, selection_)) selection_.clear();
   if (!selection_.empty() && cfg.GetScene().fixtures.contains(selection_.front()))
     fixture_ = cfg.GetScene().fixtures.at(selection_.front());
   else if (!cfg.GetScene().fixtures.empty()) {
@@ -33,8 +36,8 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   scope_->SetName("fixtureLabelScope");
   scope_->SetSelection(!selection_.empty() && (!session || session->fixtureSelection) ? 1 : 0);
   view_ = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-                       wxArrayString{_("Top"), _("Front"), _("Side")});
-  view_->SetSelection(std::clamp(initialView, 0, 2));
+                       wxArrayString{_("Top"), _("Front"), _("Side"), _("Bottom")});
+  view_->SetSelection(std::clamp(initialView, 0, 3));
   view_->SetName("fixtureLabelView");
   header->Add(scope_, 1, wxRIGHT, 8); header->Add(view_, 0);
   outer->Add(header, 0, wxEXPAND | wxALL, 10);
@@ -70,7 +73,7 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   styles->SetSizerAndFit(styleRow);
   row(_("Style"), styles);
   const auto spin = [&](double min, double max, double step) {
-    auto *s = new wxSpinCtrlDouble(this, wxID_ANY, "", wxDefaultPosition, wxSize(100,-1), wxSP_ARROW_KEYS);
+    auto *s = new wxSpinCtrlDouble(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(100,-1)), wxSP_ARROW_KEYS | wxTE_PROCESS_ENTER);
     s->SetRange(min,max); s->SetIncrement(step); s->SetDigits(3); return s;
   };
   size_ = spin(0.004, 4, 0.01); row(_("Size (m)"), size_);
@@ -86,6 +89,9 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
     wxArrayString{_("Left"), _("Center"), _("Right")}); row(_("Alignment"), align_);
   x_ = spin(-100,100,0.01); row(_("X offset (m)"), x_);
   y_ = spin(-100,100,0.01); row(_("Y offset (m)"), y_);
+  rotation_ = spin(-1.e12, 1.e12, 1);
+  rotation_->SetName("fixtureLabelRotation");
+  row(_("Rotation (deg)"), rotation_);
   x_->SetName("fixtureLabelOffsetX"); y_->SetName("fixtureLabelOffsetY");
   body->Add(properties, 0, wxRIGHT, 10);
   auto *previewBox = new wxBoxSizer(wxVERTICAL);
@@ -97,6 +103,21 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   previewBox->Add(backgroundRow,0,wxEXPAND | wxBOTTOM,6);
   auto *previewStatus = new wxStaticText(this, wxID_ANY, wxString(), wxDefaultPosition, wxSize(290,48));
   preview_ = new FixtureLabelPreview(this, cfg, *previewStatus);
+  auto *navigation = new wxBoxSizer(wxHORIZONTAL);
+  auto *automatic = new wxCheckBox(this, wxID_ANY, _("Auto Zoom"));
+  automatic->SetName("fixtureLabelAutoZoom");
+  automatic->SetValue(true);
+  auto *fit = new wxButton(this, wxID_ANY, _("Fit View"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+  fit->SetName("fixtureLabelFit");
+  navigation->Add(automatic, 0, wxALIGN_CENTER_VERTICAL);
+  navigation->AddStretchSpacer();
+  navigation->Add(fit);
+  previewBox->Add(navigation, 0, wxEXPAND | wxBOTTOM, 4);
+  automatic->Bind(wxEVT_CHECKBOX, [this, automatic](wxCommandEvent &) {
+    preview_->SetAutoZoom(automatic->GetValue());
+  });
+  preview_->OnManualNavigation([automatic] { automatic->SetValue(false); });
+  fit->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { preview_->FitView(); });
   previewBox->Add(preview_, 1, wxEXPAND);
   previewBox->Add(previewStatus, 0, wxEXPAND | wxTOP, 6);
   previewBox->Add(new wxStaticText(this,wxID_ANY,_("Drag the selected field in the preview.")),0,wxTOP,4);
@@ -117,8 +138,12 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   buttons->AddStretchSpacer();
   buttons->Add(CreateButtonSizer(wxAPPLY | wxOK | wxCANCEL));
   outer->Add(buttons, 0, wxEXPAND | wxALL, 10); SetSizerAndFit(outer);
-  SetMinSize(wxSize(850,600)); SetSize(wxSize(930,650)); CentreOnParent();
-  for (auto *choice : {scope_, view_}) choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { preview_->CancelDrag(); preview_->ResetFit(); LoadField(); });
+  auto preferred = FromDIP(wxSize(960,650));
+  preferred.IncTo(GetSize());
+  preferred.DecTo(wxGetClientDisplayRect().GetSize());
+  SetSize(preferred);
+  CentreOnParent();
+  for (auto *choice : {scope_, view_}) choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { preview_->CancelDrag(); LoadField(); });
   fields_->Bind(wxEVT_CHECKLISTBOX, [this](wxCommandEvent &event) {
     if (loading_) return;
     const bool checked = fields_->IsChecked(event.GetInt());
@@ -134,7 +159,22 @@ FixtureLabelEditor::FixtureLabelEditor(wxWindow *parent, ConfigManager &cfg, int
   family_->SetPreviewHandler([this](auto family) { RefreshPreview(family); });
   family_->SetCommitHandler([this] { StoreField(family_); });
   for (auto *check : {visible_,bold_,italic_,outline_}) check->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &event) { StoreField(event.GetEventObject()); });
-  for (auto *s : {size_,x_,y_,outlineWidth_}) {
+  for (auto *s : {size_,x_,y_,outlineWidth_,rotation_}) {
+    const auto confirm = [this,s] {
+      StoreField(s);
+      double angle;
+      if (s == rotation_ && s->GetTextValue().ToDouble(&angle) && std::isfinite(angle)) {
+        loading_ = true;
+        s->SetValue(viewer2d::NormalizeDegrees(angle));
+        loading_ = false;
+      }
+    };
+    s->Bind(wxEVT_TEXT_ENTER, [confirm](wxCommandEvent &) { confirm(); });
+    s->Bind(wxEVT_CHAR_HOOK, [confirm](wxKeyEvent &event) {
+      if (event.GetKeyCode() == WXK_RETURN || event.GetKeyCode() == WXK_NUMPAD_ENTER)
+        confirm();
+      else event.Skip();
+    });
     s->Bind(wxEVT_SPINCTRLDOUBLE, [this](wxSpinDoubleEvent &event) { StoreField(event.GetEventObject()); });
     s->Bind(wxEVT_TEXT, [this](wxCommandEvent &event) { StoreField(event.GetEventObject()); });
   }
@@ -168,6 +208,7 @@ void FixtureLabelEditor::LoadField() {
   family_->SetFaceStyle(s.bold, s.italic);
   family_->SelectFamily(s.fontFamily);
   visible_->SetValue(s.visible); bold_->SetValue(s.bold); italic_->SetValue(s.italic); size_->SetValue(s.size);
+  rotation_->SetValue(s.rotationDegrees);
   x_->SetValue(s.x); y_->SetValue(s.y); anchor_->SetSelection(s.anchor); align_->SetSelection(s.alignment);
   color_->SetColour(wxColour(s.color[0]*255,s.color[1]*255,s.color[2]*255));
   outline_->SetValue(s.outlineEnabled); outlineWidth_->SetValue(s.outlineWidth);
@@ -177,7 +218,8 @@ void FixtureLabelEditor::LoadField() {
 }
 void FixtureLabelEditor::StoreField(wxObject *source) {
   if (loading_) return;
-  double size, x, y, width;
+  double size, x, y, width, rotation;
+  if (!rotation_->GetTextValue().ToDouble(&rotation) || !std::isfinite(rotation)) return;
   if (!size_->GetTextValue().ToDouble(&size) || !x_->GetTextValue().ToDouble(&x) ||
       !y_->GetTextValue().ToDouble(&y) || !std::isfinite(size) || !std::isfinite(x) || !std::isfinite(y) || size < .004 || size > 4 ||
       std::abs(x)>100 || std::abs(y)>100 || !outlineWidth_->GetTextValue().ToDouble(&width) ||
@@ -192,6 +234,7 @@ void FixtureLabelEditor::StoreField(wxObject *source) {
     if (source == italic_) s.italic = italic_->GetValue();
     if (source == family_) s.fontFamily = family_->GetReference();
     if (source == size_) s.size = size;
+    if (source == rotation_) s.rotationDegrees = viewer2d::NormalizeDegrees(rotation);
     if (source == x_) s.x = x;
     if (source == y_) s.y = y;
     if (source == anchor_) s.anchor = anchor_->GetSelection();
@@ -233,9 +276,7 @@ void FixtureLabelEditor::RefreshPreview(std::optional<std::string_view> family) 
 bool FixtureLabelEditor::Current() const {
   if (sceneEpoch_ != cfg_.GetSceneEpoch()) return false;
   if (!session_ && scope_->GetSelection() == 1 && selection_ != cfg_.GetSelectedFixtures()) return false;
-  return std::ranges::all_of(selection_, [this](const auto &id) {
-    return cfg_.GetScene().fixtures.contains(id);
-  });
+  return selection_.empty() || gui::CanEditFixtureLabels(cfg_, selection_);
 }
 void FixtureLabelEditor::Apply() {
   if (!Current()) return;
@@ -249,7 +290,7 @@ void FixtureLabelEditor::Apply() {
   changed_ = false;
 }
 void FixtureLabelEditor::Reset() {
-  preview_->CancelDrag(); preview_->ResetFit();
+  preview_->CancelDrag();
   const auto ids = scope_->GetSelection() == 0 ? std::vector<std::string>{viewer2d::kLabelDefaultsKey} : selection_;
   for (const auto &id : ids) draft_.erase(id);
   changed_ = true; LoadField();

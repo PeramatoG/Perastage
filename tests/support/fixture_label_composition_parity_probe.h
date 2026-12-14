@@ -17,6 +17,7 @@
  */
 #pragma once
 #include "fixture_label_preview.h"
+#include "fixture_label_presentation.h"
 #include "viewer2dpdfexporter.h"
 
 // Compare actual viewer/capture commands with the actual editor composition for
@@ -31,11 +32,26 @@ inline void CheckFixtureLabelCompositionParity(MainWindow &window,const std::fil
   fixture.instanceName=bidi ? "Lamp24 مرحبا Rack12 שלום x́ ffi" : "MAC Quantum Profile"; fixture.fixtureId=204; fixture.address="3.94";
   fixture.transform.o={0,0,0};
   cfg.GetScene().fixtures.emplace(fixture.uuid,fixture);
+  cfg.InvalidateScenePreviewRenderData();
   struct Restore {
     ConfigManager &cfg; Viewer2DPanel &panel; std::string uuid;
-    ~Restore() { cfg.GetScene().fixtures.erase(uuid); panel.UpdateScene(true); }
+    ~Restore() {
+      panel.SetFixtureLabelPresentationContext({});
+      cfg.GetScene().fixtures.erase(uuid);
+      cfg.InvalidateScenePreviewRenderData();
+      panel.UpdateScene(true);
+    }
   } restore{cfg,*panel,fixture.uuid};
   panel->UpdateScene(true); panel->Update();
+  auto styles = viewer2d::LoadFixtureLabelOverrides(cfg);
+  if (bidi) {
+    auto field = viewer2d::ResolveFieldStyle(cfg, styles, fixture.uuid, 0, 0);
+    field.rotationDegrees = -32.5;
+    styles[fixture.uuid].fieldStyles[0][0] = field;
+    auto context = std::make_shared<viewer2d::FixtureLabelPresentationContext>();
+    context->styles = styles;
+    panel->SetFixtureLabelPresentationContext(context);
+  }
   CommandBuffer captured; Viewer2DViewState capturedState;
   panel->CaptureFrameNow([&](CommandBuffer data,Viewer2DViewState state){captured=std::move(data);capturedState=state;});
   std::vector<TextCommand> actual;
@@ -44,17 +60,20 @@ inline void CheckFixtureLabelCompositionParity(MainWindow &window,const std::fil
       if (const auto *text=std::get_if<TextCommand>(&captured.commands[i])) actual.push_back(*text);
   if (actual.empty()) throw std::runtime_error("Inherited fixture was omitted from canonical viewer capture");
   FixtureLabelEditSession session{_("Project defaults"),_("Selected project fixtures"),
-      viewer2d::LoadFixtureLabelOverrides(cfg),{},[](const auto &){},std::vector<std::string>{fixture.uuid}};
+      styles,{},[](const auto &){},std::vector<std::string>{fixture.uuid}};
   FixtureLabelEditor editor(&window,cfg,0,&session); editor.Show();
   FixtureLabelPreview *preview=nullptr;
   for (auto *child:editor.GetChildren()) if (auto *candidate=dynamic_cast<FixtureLabelPreview *>(child)) preview=candidate;
   if (!preview) throw std::runtime_error("Missing actual editor preview");
   preview->Update(); const auto &expected=preview->GetComposition();
   if (actual.size()!=expected.text.size()) throw std::runtime_error("Viewer/editor inherited glyph counts differ");
+  if (bidi && !actual.front().style.rotation.Active())
+    throw std::runtime_error("Viewer lost the rotated bilingual field");
   std::string name;
   for (size_t i=0;i<actual.size();++i) {
     const auto &a=actual[i], &b=expected.text[i]; if (!a.style.clusterContinuation) name+=a.text;
     if (a.style.clusterContinuation!=b.style.clusterContinuation || a.text!=b.text || a.style.fontResource!=b.style.fontResource || a.style.glyphId!=b.style.glyphId ||
+        a.style.rotation.c != b.style.rotation.c || a.style.rotation.s != b.style.rotation.s ||
         std::abs(a.style.fontSize-b.style.fontSize)>1e-6 ||
         std::abs(a.x-b.x)>1e-5 || std::abs(a.y-b.y)>1e-5 ||
         std::abs(a.style.lineHeight-b.style.lineHeight)>1e-6 ||
