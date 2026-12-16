@@ -139,6 +139,18 @@ jobs:
             git -C "$VCPKG_ROOT" checkout --force "$VCPKG_BASELINE"
           fi
           "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          # The pinned libmount port's edge mirror can return 404.
+          name=util-linux-2.41.3.tar.xz
+          sha=3d299f0e05a4c982a04dbcbaaeff1222152feedf51c56c5dbdeb75999c68269d652a994f5cdf4c1ee42bb7b28475dd0792192c299fd9bc3b45198c5b153dad00
+          if [[ ! -f "$VCPKG_DOWNLOADS/$name" ]] && grep -q "$sha" "$VCPKG_ROOT/ports/libmount/portfile.cmake"; then
+            tmp=$(mktemp "$VCPKG_DOWNLOADS/libmount.XXXXXX")
+            if curl -fsSL --retry 2 --max-time 90 -o "$tmp" "https://www.kernel.org/pub/linux/utils/util-linux/v2.41/$name"; then
+              echo "$sha  $tmp" | sha512sum -c -
+              mv "$tmp" "$VCPKG_DOWNLOADS/$name"
+            else
+              rm -f "$tmp"
+            fi
+          fi
 
       - name: Install vcpkg packages
         run: |
