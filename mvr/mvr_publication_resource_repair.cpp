@@ -121,6 +121,11 @@ void RepairResources(MvrScene &scene, const std::filesystem::path &fallback,
   std::filesystem::path generated;
   for (auto &[id, fixture] : scene.fixtures) {
     auto spec = fixture.gdtfSpec;
+    // Recover an embedded original before substituting a provisional profile.
+    if (spec.empty() && !fixture.originalMvrGdtfSpec.empty() &&
+        !FailedResourceReference(scene, id, fixture.originalMvrGdtfSpec) &&
+        !modesFor(Path(scene, fixture.originalMvrGdtfSpec)).empty())
+      spec = fixture.originalMvrGdtfSpec;
     const auto exact = Path(scene, spec);
     if (!spec.empty() && !exact.empty() &&
         !FailedResourceReference(scene, id, spec) &&

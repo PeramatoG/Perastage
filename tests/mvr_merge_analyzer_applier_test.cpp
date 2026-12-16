@@ -355,7 +355,7 @@ static void VerifyImportedResourcesAreRewrittenIntoTargetBasePath() {
   WriteGdtfFile(importedBase / "truss" / "symbol.3ds", "incoming symbol");
   WriteGdtfFile(importedBase / "truss" / "model.gtruss",
                 "incoming truss model");
-  WriteGdtfFile(importedBase / "truss" / "aux.gdtf", "incoming truss aux");
+  WriteGdtfFile(importedBase / "truss" / "truss-aux.gdtf", "incoming truss aux");
   WriteGdtfFile(importedBase / "objects" / "object.3ds", "incoming object");
   WriteGdtfFile(importedBase / "objects" / "geometry.3ds", "incoming geometry");
   WriteGdtfFile(importedBase / "supports" / "hoist.gdtf",
@@ -384,7 +384,7 @@ static void VerifyImportedResourcesAreRewrittenIntoTargetBasePath() {
   truss.gdtfSpec = "truss/type.gdtf";
   truss.symbolFile = "truss/symbol.3ds";
   truss.modelFile = "truss/model.gtruss";
-  truss.perastageAuxGdtfArchivePath = "truss/aux.gdtf";
+  truss.perastageAuxGdtfArchivePath = "truss/truss-aux.gdtf";
   imported.trusses[truss.uuid] = truss;
 
   SceneObject object;

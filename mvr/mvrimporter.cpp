@@ -29,6 +29,7 @@
 #include "mvr_scene_node_reader.h"
 #ifdef PERASTAGE_ENABLE_MVR_GDTF_DOWNLOAD_API
 #include "../gui/mvr_gdtf_resolution_workflow.h"
+#include "file_import_utils.h"
 #endif
 #include "dummyprofilelibrary.h"
 #include "gdtfdictionary.h"
@@ -538,6 +539,7 @@ static void ApplyApplicationDictionaryMappings(
         if (!choices.empty()) {
           std::unordered_map<std::string, std::string> selectedPathByType;
           std::unordered_map<std::string, std::string> selectedModeByType;
+          std::unordered_map<std::string, std::string> confirmed;
           std::map<std::pair<std::string, std::string>,
                    std::pair<std::string, std::string>> perMode;
           std::vector<GdtfConflict> downloadRequests;
@@ -590,6 +592,15 @@ static void ApplyApplicationDictionaryMappings(
               if (!resolution.applied.path.empty()) {
                 selectedPathByType[type] = resolution.applied.path;
                 selectedModeByType[type] = resolution.applied.mode;
+                using namespace gdtf_resolution;
+                if (resolution.origin == SelectionOrigin::User &&
+                    (resolution.status == Status::Local || resolution.status == Status::Downloaded ||
+                     resolution.status == Status::Reused || resolution.status == Status::Identical) &&
+                    !resolution.applied.mode.empty() && resolution.perImportedMode.empty()) {
+                  if (auto hash = FileImportUtils::ComputeFileSha256(
+                          PathUtils::PathFromUtf8(resolution.applied.path)))
+                    confirmed[type] = *hash;
+                }
               } else {
                 selectedPathByType.erase(type);
                 selectedModeByType.erase(type);
@@ -649,6 +660,11 @@ static void ApplyApplicationDictionaryMappings(
               if (selectedModeIt != selectedModeByType.end()) {
                 if (!selectedModeIt->second.empty())
                   f.gdtfMode = selectedModeIt->second;
+                if (const auto match = confirmed.find(typeKey); match != confirmed.end()) {
+                  f.confirmedProfileHash = match->second;
+                  f.confirmedProfileType = typeKey;
+                  f.confirmedProfileMode = f.gdtfMode;
+                }
                 continue;
               }
               const auto &dictEntry = getDictionaryEntryCached(typeKey);
@@ -768,7 +784,7 @@ LogApplicationGdtfResolutionSummary(const MvrImportResult &result,
 
 // Applies application-only category, mode, and default-layer enrichment.
 static void
-ApplyApplicationSceneEnrichment(MvrImportResult &result,
+ApplyApplicationSceneEnrichment(MvrImportResult &result, bool applyDictionary,
                                 mvr::MvrImportResourceResolver &resources,
                                 MvrImporter::ProgressCallback progress) {
   std::unordered_map<std::string, mvr::SceneReadCachedCategory> byType;
@@ -785,7 +801,7 @@ ApplyApplicationSceneEnrichment(MvrImportResult &result,
     (void)uuid;
     const std::string key =
         !fixture.typeName.empty() ? fixture.typeName : fixture.gdtfSpec;
-    if (fixture.category.empty() && !fixture.typeName.empty()) {
+    if (applyDictionary && fixture.category.empty() && !fixture.typeName.empty()) {
       const auto &entry = resources.DictionaryEntry(fixture.typeName);
       if (entry)
         fixture.category =
@@ -801,7 +817,8 @@ ApplyApplicationSceneEnrichment(MvrImportResult &result,
       fixture.categorySource = cached.source;
       fixture.categorySourceReason = cached.reason;
     }
-    if (fixture.category.empty() && !fixture.gdtfSpec.empty()) {
+    if (fixture.category.empty() && (!fixture.gdtfSpec.empty() ||
+                                     !fixture.originalMvrGdtfSpec.empty())) {
       const std::string resolved = resources.ResolveGdtfPath(fixture.gdtfSpec);
       auto [it, inserted] = byResolvedPath.try_emplace(resolved);
       if (inserted) {
@@ -1110,7 +1127,7 @@ bool MvrImporter::ImportFromStreamIntoResult(
     }
     importResult.diagnostics.push_back({"gdtf_retention_failed", retentionDiagnostic});
   }
-  ApplyApplicationSceneEnrichment(importResult, resources, progressCallback);
+  ApplyApplicationSceneEnrichment(importResult, options.applyDictionary, resources, progressCallback);
   LogApplicationGdtfResolutionSummary(importResult, originalAvailable, options);
   PersistManualFixtureCategories(importResult);
 

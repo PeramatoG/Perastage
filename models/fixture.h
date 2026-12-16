@@ -46,6 +46,8 @@ struct Fixture {
     std::string gdtfSpec;         // GDTF file name
     // Explicit PSTG-only definition binding; never serialized into scene.mvr.
     std::string projectSymbolDefinitionId;
+  // Session-only evidence. Never serialize this into project or MVR metadata.
+  std::string confirmedProfileHash, confirmedProfileMode, confirmedProfileType;
   std::string originalMvrGdtfSpec; // Original MVR GDTF archive reference
                                    // preserved for safe restore/export
     std::string gdtfMode;         // GDTF mode name (optional)
