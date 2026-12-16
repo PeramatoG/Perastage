@@ -318,6 +318,8 @@ const std::vector<std::string> &GetPreferencesDialogConfigKeys() {
   static const std::vector<std::string> kKeys = {
       "rider_autopatch",         "rider_layer_mode",
       "ui_distance_unit_system", "ui_weight_unit_system",
+      "gdtf_match_revision", "gdtf_match_acceptance", "gdtf_match_review",
+      "gdtf_match_detail", "gdtf_match_remember",
       "app_update_startup_mode", "viewer3d_render_style", "gdtf_mutation_policy",
       model_detail::kDetailConfigKey, model_detail::kMovingProxyConfigKey,
       "viewer3d_invert_orbit",   "viewer3d_invert_orbit_horizontal",

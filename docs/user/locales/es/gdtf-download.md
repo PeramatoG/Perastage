@@ -2,6 +2,10 @@
 
 Utiliza **Tools → Download GDTF** para buscar y descargar perfiles de luminarias de GDTF Share. Cargar el catálogo en línea y descargar perfiles requiere una cuenta de GDTF Share y conexión a Internet.
 
+En **Preferencias → GDTF** puedes elegir la prioridad de las revisiones, la precisión de las coincidencias, la revisión y el nivel de detalle. Se prefiere la última revisión compatible. El filtro de fabricante excluye los perfiles de procedencia desconocida. El mismo número de canales no garantiza la compatibilidad del modo. La caché temporal se puede consultar sin conexión durante menos de 24 horas. Los perfiles de proyectos y bibliotecas no caducan.
+
+Al guardar el proyecto se recuerdan por defecto las sustituciones validadas y confirmadas explícitamente para un único modo. Se respetan las asignaciones existentes del diccionario. Puedes desactivar esta opción. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Buscar un perfil
 
 1. Abre **Tools → Download GDTF**. Si hay un catálogo en caché válido, se abre inmediatamente; en caso contrario, inicia sesión para cargarlo. Cancelar este inicio de sesión cancela la operación.
@@ -11,7 +15,7 @@ Utiliza **Tools → Download GDTF** para buscar y descargar perfiles de luminari
 
 ## Consulta en caché y sin conexión
 
-Un catálogo reciente se reutiliza durante una hora. Los datos antiguos se actualizan en segundo plano mientras puedes seguir consultándolos; si falla la actualización, los resultados en caché siguen disponibles. La consulta en caché funciona sin conexión y sin iniciar sesión. Las descargas requieren autenticación en línea y esperan a que termine una actualización en curso.
+Un catálogo reciente se reutiliza durante dos horas. Los datos antiguos se actualizan en segundo plano mientras puedes seguir consultándolos; si falla la actualización, los resultados en caché siguen disponibles. La consulta en caché funciona sin conexión y sin iniciar sesión. Las descargas requieren autenticación en línea y esperan a que termine una actualización en curso.
 
 Una descarga fallida o cancelada conserva el perfil que ya exista en el destino.
 

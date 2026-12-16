@@ -22,3 +22,9 @@ if rg -n 'ParseCatalog|GetCatalog|DownloadRevision|gdtf_archive_reader' \
   echo "Catalog details must consume metadata without downloads or archive reads." >&2
   exit 1
 fi
+if [[ ! -s "$root/resources/logos/gdtf_logo.svg" ]] ||
+   ! grep -q 'resources/logos/gdtf_logo.svg' "$root/gui/about_dialog.cpp" ||
+   ! grep -q 'Powered by GDTF' "$root/gui/about_dialog.cpp"; then
+  echo "Missing offline GDTF attribution." >&2
+  exit 1
+fi

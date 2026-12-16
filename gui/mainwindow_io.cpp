@@ -56,6 +56,8 @@
 #include "fixturetablepanel.h"
 #include "gdtf_mutation_audit.h"
 #include "gdtfdictionary.h"
+#include "gdtf_resolution_resources.h"
+#include "gdtf_matching_policy.h"
 #include "gdtfloader.h"
 #include "supporttablepanel.h"
 #include "scene_table_columns.h"
@@ -250,6 +252,43 @@ void MainWindow::OnLoad(wxCommandEvent &event) {
   (void)OpenProjectAtRuntime(Utf8StringFromPath(selectedPath));
 }
 
+// A library failure must never change the outcome of an already committed save.
+static void RememberSavedProfiles(ConfigManager &cfg) {
+  try {
+    if (cfg.GetLastProjectSaveOutcome().status != ProjectSaveStatus::Saved ||
+        !mvr::gdtf_catalog_matcher::ReadPolicy(cfg).remember)
+      return;
+    const auto &scene = cfg.GetScene();
+    std::unordered_map<std::string, GdtfDictionary::Entry> choices;
+    for (const auto &[id, fixture] : scene.fixtures) {
+      if (fixture.confirmedProfileHash.empty() || fixture.gdtfSpec.empty() ||
+          fixture.confirmedProfileType != fixture.typeName ||
+          fixture.confirmedProfileMode != fixture.gdtfMode || fixture.gdtfMode == "Provisional")
+        continue;
+      auto [it, inserted] = choices.try_emplace(fixture.typeName);
+      auto &entry = it->second;
+      if (!inserted) {
+        if (entry.mode != fixture.gdtfMode || entry.sha256 != fixture.confirmedProfileHash)
+          entry.path.clear();
+        continue;
+      }
+      const auto path = PathUtils::ResolveSceneResourcePath(
+          fixture.gdtfSpec, PathUtils::PathFromUtf8(scene.basePath));
+      const auto profile = gdtf_resolution::ReadProfile(path);
+      if (!profile.usable || !gdtf_resolution::HasMode(profile, fixture.gdtfMode))
+        continue;
+      entry.path = PathUtils::PathToUtf8(path);
+      entry.sha256 = fixture.confirmedProfileHash;
+      entry.mode = fixture.gdtfMode;
+    }
+    std::erase_if(choices, [](const auto &item) { return item.second.path.empty(); });
+    if (GdtfDictionary::RememberConfirmed(choices))
+      return;
+  } catch (const std::exception &) {
+  }
+  diagnostics::DiagnosticLogger::Warning("Could not remember confirmed GDTF mappings");
+}
+
 bool MainWindow::OpenProjectAtRuntime(const std::string &path) {
   if (!CanProcessExternalOpenPath() || IsStartupInitializationPending() ||
       startupDeferredOpenInProgress ||
@@ -355,6 +394,7 @@ void MainWindow::OnSave(wxCommandEvent &event) {
     diagnostics::DiagnosticLogger::Info(
         "Project save completed: " +
         diagnostics::DiagnosticLogger::FileNameOnly(currentProjectPath));
+    RememberSavedProfiles(cfg);
     ProjectUtils::SaveLastProjectPath(currentProjectPath);
     if (GetStatusBar() && cfg.GetLastProjectSaveOutcome().status == ProjectSaveStatus::SavedWithRepairs)
       SetStatusText(_("Project saved with scene repairs. Reopen the saved project to use the repaired scene."), 0);
@@ -430,6 +470,7 @@ void MainWindow::OnSaveAs(wxCommandEvent &event) {
     diagnostics::DiagnosticLogger::Info(
         "Project save-as completed: " +
         diagnostics::DiagnosticLogger::FileNameOnly(currentProjectPath));
+    RememberSavedProfiles(cfg);
     ProjectUtils::SaveLastProjectPath(currentProjectPath);
     if (GetStatusBar() && cfg.GetLastProjectSaveOutcome().status == ProjectSaveStatus::SavedWithRepairs)
       SetStatusText(_("Project saved with scene repairs. Reopen the saved project to use the repaired scene."), 0);

@@ -37,11 +37,12 @@ RiderFixtureResolutionDialog::RiderFixtureResolutionDialog(
     OnlineCatalogLoader onlineCatalogLoaderIn,
     std::optional<CredentialStore::Credentials> initialCredentials,
     CredentialRequester credentialRequesterIn,
-    CredentialPersistCallback credentialPersistCallbackIn)
+    CredentialPersistCallback credentialPersistCallbackIn,
+    mvr::gdtf_catalog_matcher::MatchingPolicy policy)
     : wxDialog(parent, wxID_ANY, _("Resolve fixture types"), wxDefaultPosition,
                wxSize(1160, 680),
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-      analysis(std::move(analysisIn)),
+      matchingPolicy(policy), analysis(std::move(analysisIn)),
       dictionary(std::move(dictionaryIn)),
       cachedCatalogLoader(std::move(cachedCatalogLoaderIn)),
       onlineCatalogLoader(std::move(onlineCatalogLoaderIn)),
@@ -312,13 +313,13 @@ void RiderFixtureResolutionDialog::OnValueChanged(wxDataViewEvent &event) {
     rider_fixture_resolution::Service::SetCreate(item, value.GetBool());
     if (item.create)
       rider_fixture_resolution::Service::ResolveItem(item, dictionary,
-                                                      catalogEntries);
+                                                      catalogEntries, nullptr, matchingPolicy);
   } else if (ColumnUtils::ModelIndex(event) == 1) {
     const std::string edited =
         mvr::gdtf_catalog_matcher::TrimFixtureIdentity(value.GetString().ToStdString());
     item.effectiveFixtureType = edited.empty() ? item.originalFixtureType : edited;
     rider_fixture_resolution::Service::ResolveItem(item, dictionary,
-                                                    catalogEntries);
+                                                    catalogEntries, nullptr, matchingPolicy);
   }
   UpdateRow(*analysisIndex);
   RefreshSelectionControls();
@@ -404,12 +405,14 @@ void RiderFixtureResolutionDialog::OnDialogShown(wxShowEvent &event) {
       rider_fixture_resolution::Analysis matches;
       matches.items.resize(analysisItemCount);
       size_t automaticMatches = 0;
+      const mvr::gdtf_catalog_matcher::CatalogIndex index(loaded->entries, [&] { return stopToken.stop_requested(); });
+      mvr::gdtf_catalog_matcher::CatalogSearch search(index);
       for (size_t targetIndex = 0; targetIndex < targets.size(); ++targetIndex) {
         if (stopToken.stop_requested() || shuttingDown.load())
           return;
         const auto &target = targets[targetIndex];
         auto one = rider_fixture_resolution::Service::Analyze(
-            {target.request}, {}, loaded->entries);
+            {target.request}, {}, loaded->entries, {}, &search, matchingPolicy);
         if (one.items.front().origin ==
             rider_fixture_resolution::ResolutionOrigin::AutomaticMatch)
           ++automaticMatches;
@@ -513,12 +516,14 @@ void RiderFixtureResolutionDialog::StartOnlineCatalogWorker(
       rider_fixture_resolution::Analysis matches;
       matches.items.resize(analysisItemCount);
       size_t automaticMatches = 0;
+      const mvr::gdtf_catalog_matcher::CatalogIndex index(catalog.entries, [&] { return stopToken.stop_requested(); });
+      mvr::gdtf_catalog_matcher::CatalogSearch search(index);
       for (size_t targetIndex = 0; targetIndex < targets.size(); ++targetIndex) {
         if (stopToken.stop_requested() || shuttingDown.load())
           return;
         const auto &target = targets[targetIndex];
         auto one = rider_fixture_resolution::Service::Analyze(
-            {target.request}, {}, catalog.entries);
+            {target.request}, {}, catalog.entries, {}, &search, matchingPolicy);
         if (one.items.front().origin ==
             rider_fixture_resolution::ResolutionOrigin::AutomaticMatch)
           ++automaticMatches;
@@ -638,9 +643,11 @@ void RiderFixtureResolutionDialog::ApplyCatalog(const CatalogData &catalog) {
     matched = *catalog.matches;
   } else {
     matched.items.resize(analysis.items.size());
+    const mvr::gdtf_catalog_matcher::CatalogIndex index(catalogEntries);
+    mvr::gdtf_catalog_matcher::CatalogSearch search(index);
     for (const auto &target : BuildCatalogMatchTargets()) {
       auto one = rider_fixture_resolution::Service::Analyze(
-          {target.request}, {}, catalogEntries);
+          {target.request}, {}, catalogEntries, {}, &search, matchingPolicy);
       matched.items[target.analysisIndex] = std::move(one.items.front());
     }
   }

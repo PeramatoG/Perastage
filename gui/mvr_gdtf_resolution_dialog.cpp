@@ -86,8 +86,8 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
   Bind(EVT_MVR_GDTF_ANALYSIS, [this](wxThreadEvent &event) {
     if (stop)
       return;
-    auto progress = event.GetPayload<AnalysisProgress>();
-    if (progress.ready) {
+    auto batch = event.GetPayload<std::vector<AnalysisProgress>>();
+    for (auto &progress : batch) {
       rows[progress.row].resolution = std::move(progress.resolution);
       rows[progress.row].evidence = std::move(progress.evidence);
       if (rows[progress.row].resolution.selected.source == Source::Catalog) {
@@ -95,8 +95,9 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
         rows[progress.row].catalogProposalPending = true;
       }
       profileLabels.insert(progress.profileLabels.begin(), progress.profileLabels.end());
-      RefreshRows();
     }
+    const auto &progress = batch.back();
+    RefreshRows(batch.front().row, progress.row + 1);
     SetWorkPhase(wxString::Format(_("Analyzing GDTF candidates: %s (%zu/%zu)"),
         wxString::FromUTF8(rows[progress.row].request.type), progress.row + 1, rows.size()));
     determinateProgress = true;
@@ -108,9 +109,9 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
     if (stop)
       return;
     const auto bytes = event.GetPayload<std::pair<long long, long long>>();
-    for (auto &row : rows)
-      if (row.resolution.status == Status::Downloading)
-        Progress(row.request.type) = {bytes.first, bytes.second};
+    if (activeDownload >= rows.size())
+      return;
+    Progress(rows[activeDownload].request.type) = {bytes.first, bytes.second};
     RefreshBytesSummary();
     SetWorkPhase(wxString::Format(_("%lld / %lld bytes"), bytes.first, bytes.second));
     determinateProgress = bytes.second > 0;
@@ -190,7 +191,7 @@ void MvrGdtfResolutionDialog::SetWorkPhase(const wxString &label) {
 
 void MvrGdtfResolutionDialog::SetBusy(bool value) {
   busy = value;
-  const bool pending = std::any_of(rows.begin(), rows.end(), [](const Row &row) {
+  const bool pending = !busy && std::any_of(rows.begin(), rows.end(), [](const Row &row) {
     return row.resolution.status == Status::Pending || row.resolution.status == Status::ModeRequired;
   });
   finished = !busy && !pending;
@@ -199,8 +200,8 @@ void MvrGdtfResolutionDialog::SetBusy(bool value) {
   RefreshSelection();
 }
 
-void MvrGdtfResolutionDialog::RefreshRows() {
-  for (std::size_t i = 0; i < rows.size(); ++i) {
+void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
+  for (std::size_t i = begin; i < std::min(end, rows.size()); ++i) {
     const auto &result = rows[i].resolution;
     const auto &choice = result.selected;
     std::string label = choice.revisionId;
@@ -249,6 +250,8 @@ void MvrGdtfResolutionDialog::RefreshRows() {
                                rows[i].replacement.has_value() || rows[i].catalogProposal.has_value()},
                             selectedSource, !busy && !stop);
   }
+  if (end != SIZE_MAX)
+    return;
   int applied = 0, review = 0, fallback = 0;
   for (const auto &row : rows) {
     const auto &result = row.resolution;
@@ -287,6 +290,14 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
     }
     if (modes.empty())
       modes = _("Mode and channel metadata unavailable");
+    if (row.evidence.policy.detail != mvr::gdtf_catalog_matcher::Detail::Compact) {
+      modes += " / " + (candidate.uploader == "Manuf." ? _("Manufacturer") :
+                        candidate.uploader == "User" ? _("User") : _("Unknown"));
+      for (const auto &field : {candidate.creator, candidate.modified, candidate.rating})
+        if (!field.empty())
+          modes += " / " + wxString::FromUTF8(field);
+      modes += " / " + (candidate.automaticSafe ? _("Safe automatic match") : _("Review required"));
+    }
     candidates->Append(wxString::Format(_("%s / %s / revision %s / %s / %s"),
         wxString::FromUTF8(candidate.manufacturer), wxString::FromUTF8(candidate.fixtureName),
         wxString::FromUTF8(candidate.rid), wxString::FromUTF8(candidate.revision), modes));

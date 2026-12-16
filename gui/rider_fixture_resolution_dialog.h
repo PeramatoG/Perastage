@@ -63,12 +63,14 @@ public:
       CatalogLoader cachedCatalogLoader, OnlineCatalogLoader onlineCatalogLoader,
       std::optional<CredentialStore::Credentials> initialCredentials,
       CredentialRequester credentialRequester,
-      CredentialPersistCallback credentialPersistCallback);
+      CredentialPersistCallback credentialPersistCallback,
+      mvr::gdtf_catalog_matcher::MatchingPolicy policy = {});
   ~RiderFixtureResolutionDialog() override;
 
   rider_fixture_resolution::Analysis TakeAnalysis();
 
 private:
+  const mvr::gdtf_catalog_matcher::MatchingPolicy matchingPolicy;
   void BuildLayout();
   void PopulateTable();
   void UpdateRow(size_t analysisIndex);

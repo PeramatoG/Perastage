@@ -227,3 +227,34 @@ prevents an automatic suggestion based on the first instance from silently
 rewriting other instances' modes. Address spacing is kept separate from verified GDTF footprint evidence.
 
 OK retries failed catalog rows; users can instead select MVR and accept that source. An authentication cancellation or failure stops pending attempts as one batch, retaining every valid fallback and completed result without repeating the sign-in dialog for each row.
+
+## Indexed analysis and confirmation
+
+Each MVR queue and Rider analysis borrows a frozen entry vector for one index.
+Buckets preserve individual revisions and manufacturer evidence. A narrow
+lookup feeds the same ranking code as exhaustive evaluation. Inconclusive
+lookups retry against the snapshot. A bounded consumer-local cache keys on the
+complete request, including policy and imported modes. No result survives
+replacement of the index. Search stays serial to avoid thread fan-out. MVR
+analysis publishes up to 16 rows per batch and throttles transfer progress.
+Package validation is still required for every application of a downloaded RID.
+
+Share reports manufacturer uploads as `Manuf.`. The creator is independent.
+Only model and mode evidence can justify a safe automatic proposal. Revision
+priority breaks ties. The catalog normally refreshes after two hours. Offline
+fallback expires at 24 hours. The cache is separate from project and library
+storage. The About dialog loads the bundled GDTF logo offline.
+
+Explicit single-mode choices carry session-only hash, type and mode evidence.
+A successful unrepaired GUI save validates the current binding, then copies
+the matching bytes into active dictionary storage with rename-on-conflict.
+Existing bindings and ambiguous multi-mode choices are skipped. A failed
+library write does not invalidate the project. Recovery writes do not learn.
+
+For manual checks, cancel during analysis and download, switch between the
+original and downloaded profile, then save and reopen the project. Verify the
+selected mode, network geometry, address breaks and original symbols. Check
+that an unavailable network resource cannot silently lose its assignments.
+Open Preferences with a large cache and inspect the `preferences` wx trace.
+Switch pages and close during statistics or login. Verify that unopened
+credential controls never write to the secure store.

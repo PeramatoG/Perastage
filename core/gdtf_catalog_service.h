@@ -50,12 +50,12 @@ public:
 
   static bool IsCatalogStale(const GdtfCatalogSnapshot &snapshot,
                              const std::string &nowUtcIso,
-                             long long refreshThresholdSeconds = 3600);
+                             long long refreshThresholdSeconds = 7200);
   static long long CacheAgeSeconds(const GdtfCatalogSnapshot &snapshot,
                                    const std::string &nowUtcIso);
 
   GdtfCatalogRefreshResult
   RefreshCatalogIfStale(const RefreshCatalogFn &refreshCatalogFn,
                         const std::string &nowUtcIso,
-                        long long refreshThresholdSeconds = 3600) const;
+                        long long refreshThresholdSeconds = 7200) const;
 };

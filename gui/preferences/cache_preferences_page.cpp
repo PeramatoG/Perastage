@@ -42,12 +42,15 @@ void CachePreferencesPage::LoadPreferences(const IGuiPreferencesService &) {
 void CachePreferencesPage::ApplyPreferences(IGuiPreferencesService &) {}
 
 void CachePreferencesPage::RefreshSize() {
-  const auto statistics = CacheService::GetStatistics();
-  const auto size = wxFileName::GetHumanReadableSize(wxULongLong(statistics.bytes));
-  sizeLabel->SetLabel(wxString::Format(
-      statistics.Succeeded() ? _("Total cache size: %s")
-                             : _("Total cache size: %s (some files could not be read)"), size));
-  Layout();
+  task.StartTask([root = AppPaths::GetCacheRoot()](const std::function<bool()> &stop) {
+    return CacheService::GetStatistics(root, stop);
+  }, [this](const CacheService::Result &statistics) {
+    const auto size = wxFileName::GetHumanReadableSize(wxULongLong(statistics.bytes));
+    sizeLabel->SetLabel(wxString::Format(
+        statistics.Succeeded() ? _("Total cache size: %s")
+                               : _("Total cache size: %s (some files could not be read)"), size));
+    Layout();
+  });
 }
 
 void CachePreferencesPage::ClearCache() {
@@ -55,6 +58,7 @@ void CachePreferencesPage::ClearCache() {
           _("Clear all Perastage caches? Geometry will be regenerated and the GDTF catalog will be downloaded again when online. Your settings, libraries and projects will be preserved."),
           _("Clear Cache"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES)
     return;
+  task.Cancel();
   const auto result = CacheService::Clear();
   RefreshSize();
   if (!result.Succeeded()) {

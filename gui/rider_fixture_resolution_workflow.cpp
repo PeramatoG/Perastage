@@ -1,4 +1,5 @@
 #include "rider_fixture_resolution_workflow.h"
+#include "../core/configmanager.h"
 
 #include "rider_fixture_resolution_dialog.h"
 #include "logindialog.h"
@@ -143,10 +144,11 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       -> std::optional<RiderFixtureResolutionDialog::CatalogData> {
     GdtfCatalogService catalogService;
     const auto cacheStarted = std::chrono::steady_clock::now();
-    const auto catalog = catalogService.GetParsedCatalogSnapshot();
+    auto catalog = catalogService.GetParsedCatalogSnapshot();
     const auto cacheReadMs = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - cacheStarted).count();
-    if (!catalog)
+    if (!catalog || GdtfCatalogService::CacheAgeSeconds(
+          catalog->snapshot, wxDateTime::UNow().FormatISOCombined(' ').ToStdString()) >= 86400)
       return std::nullopt;
     diagnostics::DiagnosticLogger::Info(
         "Rider fixture preflight catalog: catalog_cache_read_ms=" +
@@ -154,7 +156,7 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
         std::to_string(catalog->parsed.parseMs) + " entries=" +
         std::to_string(catalog->parsed.usableEntryCount));
     return RiderFixtureResolutionDialog::CatalogData{
-        catalog->snapshot, catalog->parsed.entries,
+        std::move(catalog->snapshot), std::move(catalog->parsed.entries),
         RiderFixtureResolutionDialog::CatalogSource::Cached};
   };
 
@@ -264,7 +266,8 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
   RiderFixtureResolutionDialog dialog(parent, std::move(analysis), dictionary,
                                       loadCachedCatalog, loadOnlineCatalog,
                                       credentials, requestCatalogCredentials,
-                                      persistCatalogCredentials);
+                                      persistCatalogCredentials,
+                                      mvr::gdtf_catalog_matcher::ReadPolicy(configManager));
   if (dialog.ShowModal() != wxID_OK)
     return PreflightResult::Cancelled;
   analysis = dialog.TakeAnalysis();

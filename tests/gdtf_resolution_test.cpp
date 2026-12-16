@@ -1,4 +1,5 @@
 #include "gdtf_resolution.h"
+#include "gdtf_catalog_index.h"
 #include "gdtf_patch_evidence.h"
 #include "gdtf_import_matching.h"
 #include <algorithm>
@@ -175,7 +176,49 @@ static void ExplicitDownloadIntent() {
        {"b", "Other", "Beam 200", {{"Standard",16}}, 1, 1}}).downloadRid);
 }
 
+static void IndexedPolicy() {
+  using namespace catalog;
+  std::vector<GdtfCatalogEntry> entries = {
+      {"official", "Martin", "MAC Aura XB", {{"Standard", 16}}, 2, 4},
+      {"latest", "Martin", "MAC Aura XB", {{"Standard", 16}}, 3, 2},
+      {"rated", "Martin", "MAC Aura XB", {{"Standard", 16}}, 1, 5},
+      {"wrong", "Martin", "MAC Aura XB (IP65)", {{"Standard", 16}}, 6, 5}};
+  entries[0].uploader = "Manuf.";
+  entries[1].uploader = "User";
+  entries[2].uploader = "Martin";
+  entries[3].uploader = "Manuf.";
+  auto req = Request("MAC Aura XB", "Martin");
+  const CatalogIndex index(entries);
+  CatalogSearch search(index);
+  assert(search.Rank(req).recommendedRid == "latest");
+  for (auto priority : {RevisionPriority::ManufacturerFirst, RevisionPriority::ManufacturerOnly,
+                        RevisionPriority::Rating}) {
+    req.policy.priority = priority;
+    const auto result = search.Rank(req);
+    assert(result.recommendedRid == RankDownloadCandidates(req, entries).recommendedRid);
+    assert(result.recommendedRid == (priority == RevisionPriority::Rating ? "rated" : "official"));
+  }
+  req.policy.review = Review::Always;
+  assert(!search.Rank(req).downloadRid && !search.Rank(req).recommendedRid);
+  assert(ComputeNumericTokenCompatibility(BuildCanonicalFixtureModel("Beam 200 IP65"),
+      BuildCanonicalFixtureModel("Beam 300 IP65")) == NumericTokenCompatibility::Different);
+
+  std::vector<GdtfCatalogEntry> large;
+  for (int i = 0; i < 14000; ++i)
+    large.emplace_back(std::to_string(i), "Acme", "Luminaire " + std::to_string(1000 + i / 7),
+                       std::vector<GdtfCatalogModeCandidate>{{"Standard", 16}}, i, 3);
+  const CatalogIndex snapshot(large);
+  CatalogSearch batch(snapshot);
+  for (int i = 0; i < 200; ++i) {
+    auto query = Request("Luminaire " + std::to_string(1000 + i), "Acme");
+    assert(snapshot.Lookup(query).size() == 7);
+    assert(batch.Rank(query).recommendedRid == std::to_string(i * 7 + 6));
+    assert(batch.Rank(query).recommendedRid == std::to_string(i * 7 + 6));
+  }
+}
+
 int main() {
+  IndexedPolicy();
   const auto family = catalog::RankDownloadCandidates(
       Request("Mini_B_Extended_RGBW_16B", "Clay_Paky"),
       {{"mini", "Clay Paky", "Mini B", {{"Standard", 16}}, 1, 1}});

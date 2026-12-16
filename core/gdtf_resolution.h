@@ -60,7 +60,8 @@ Resolution Analyze(const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request
                    std::vector<Choice> resources, const Choice &fallback,
                    std::optional<Choice> explicitChoice = {},
                    std::function<bool()> canceled = {},
-                   CatalogIntent intent = CatalogIntent::SafeAutomatic);
+                   CatalogIntent intent = CatalogIntent::SafeAutomatic,
+                   std::optional<mvr::gdtf_catalog_matcher::CandidateRanking> ranked = {});
 bool Select(Resolution &resolution, const Choice &choice,
             SelectionOrigin origin = SelectionOrigin::User);
 bool Complete(Resolution &resolution, const Choice &attempt,

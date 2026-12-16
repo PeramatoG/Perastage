@@ -2,6 +2,10 @@
 
 Utilisez **Tools → Download GDTF** pour rechercher et télécharger des profils de projecteurs depuis GDTF Share. Le chargement du catalogue en ligne et les téléchargements nécessitent un compte GDTF Share et une connexion Internet.
 
+Dans **Préférences → GDTF**, choisissez la priorité des révisions, la correspondance, la vérification et le niveau de détail. La dernière révision compatible est privilégiée. Le filtre fabricant exclut les sources inconnues. Un même nombre de canaux ne garantit pas la compatibilité des modes. Le catalogue temporaire reste accessible hors ligne pendant moins de 24 heures. Les profils des projets et bibliothèques restent disponibles.
+
+Par défaut, le dictionnaire mémorise les remplacements validés et explicitement confirmés pour un seul mode à l’enregistrement du projet. Les associations existantes sont conservées. Vous pouvez désactiver cette option. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Trouver un profil
 
 1. Ouvrez **Tools → Download GDTF**. Un catalogue en cache utilisable s’ouvre immédiatement ; sinon, connectez-vous pour charger le catalogue. Annuler la connexion initiale annule l’opération.
@@ -11,7 +15,7 @@ Utilisez **Tools → Download GDTF** pour rechercher et télécharger des profil
 
 ## Navigation en cache et hors ligne
 
-Un catalogue récent est réutilisé pendant une heure. Un cache ancien est actualisé en arrière-plan, sans interrompre la consultation ; un échec d’actualisation conserve les résultats en cache. La consultation du cache fonctionne hors ligne sans connexion au compte. Les téléchargements nécessitent une authentification en ligne et attendent la fin d’une actualisation active.
+Un catalogue récent est réutilisé pendant deux heures. Un cache ancien est actualisé en arrière-plan, sans interrompre la consultation ; un échec d’actualisation conserve les résultats en cache. La consultation du cache fonctionne hors ligne sans connexion au compte. Les téléchargements nécessitent une authentification en ligne et attendent la fin d’une actualisation active.
 
 Un téléchargement échoué ou annulé conserve le profil de destination existant.
 

@@ -42,8 +42,14 @@ Analysis Service::Analyze(
     const std::vector<RiderImporter::FixtureTypeRequest> &requests,
     const std::unordered_map<std::string, GdtfDictionary::Entry> &dictionary,
     const std::vector<GdtfCatalogEntry> &catalog,
-    ProgressCallback progress) {
+    ProgressCallback progress, CatalogSearch *shared, MatchingPolicy policy) {
   Analysis result;
+  std::optional<CatalogIndex> index;
+  std::optional<CatalogSearch> search;
+  if (!shared && !catalog.empty()) {
+    index.emplace(catalog);
+    shared = &search.emplace(*index);
+  }
   result.items.reserve(requests.size());
   size_t automaticMatches = 0;
   size_t processed = 0;
@@ -52,7 +58,7 @@ Analysis Service::Analyze(
     item.request = request;
     item.originalFixtureType = request.typeName;
     item.effectiveFixtureType = request.typeName;
-    ResolveItem(item, dictionary, catalog);
+    ResolveItem(item, dictionary, catalog, shared, policy);
     if (item.origin == ResolutionOrigin::AutomaticMatch)
       ++automaticMatches;
     result.items.push_back(std::move(item));
@@ -164,7 +170,8 @@ Service::BuildCatalogMatchTargets(const Analysis &analysis) {
 void Service::ResolveItem(
     Item &item,
     const std::unordered_map<std::string, GdtfDictionary::Entry> &dictionary,
-    const std::vector<GdtfCatalogEntry> &catalog) {
+    const std::vector<GdtfCatalogEntry> &catalog, CatalogSearch *search,
+    MatchingPolicy policy) {
     item.dictionaryEntry = GdtfDictionary::FindInLoadedDictionary(
         dictionary, item.effectiveFixtureType);
     item.suggestedEntry.reset();
@@ -182,12 +189,13 @@ void Service::ResolveItem(
     item.originalDictionaryMode.clear();
 
     GdtfDownloadRequest matchRequest;
+    matchRequest.policy = policy;
     matchRequest.authoritativeFixtureNames.push_back(item.effectiveFixtureType);
     matchRequest.displayTypeKey = item.effectiveFixtureType;
-    const GdtfDownloadMatch match = SelectBestDownloadMatch(matchRequest, catalog);
-    const GdtfCatalogEntry *entry = match.found
-                                        ? FindRevision(catalog, match.rid)
-                                        : nullptr;
+    const auto ranked = search ? search->Rank(matchRequest)
+                               : RankDownloadCandidates(matchRequest, catalog);
+    const auto *entry = ranked.candidates.empty() || !ranked.candidates.front().modelSafe ? nullptr :
+        search ? search->Revision(ranked.candidates.front().rid) : FindRevision(catalog, ranked.candidates.front().rid);
     if (!entry) {
       item.state = State::Unresolved;
       item.origin = ResolutionOrigin::GenericFallback;
@@ -199,7 +207,11 @@ void Service::ResolveItem(
     const NumericTokenCompatibility numeric = ComputeNumericTokenCompatibility(
         BuildCanonicalFixtureModel(entry->fixtureName, entry->manufacturer),
         BuildCanonicalFixtureModel(item.effectiveFixtureType));
-    if (numeric == NumericTokenCompatibility::Different) {
+    if (!ranked.downloadRid) {
+      item.origin = ResolutionOrigin::GenericFallback;
+      item.state = State::Suggested;
+      item.details = "Review the proposed profile before applying it";
+    } else if (numeric == NumericTokenCompatibility::Different) {
       item.state = State::Unresolved;
       item.origin = ResolutionOrigin::GenericFallback;
       item.details = "Conflicting numeric model identity; generic will be used unless changed";

@@ -53,6 +53,8 @@ void RunGdtfShareDownloadWorkflow(
   bool initialLoginAttempted = false;
   GdtfCatalogRefreshResult catalogResult;
   auto cachedCatalog = catalogService.GetParsedCatalogSnapshot();
+  if (cachedCatalog && GdtfCatalogService::CacheAgeSeconds(cachedCatalog->snapshot, nowUtc) >= 86400)
+    cachedCatalog.reset();
   const bool refreshCachedCatalog = cachedCatalog &&
       GdtfCatalogService::IsCatalogStale(cachedCatalog->snapshot, nowUtc);
   if (cachedCatalog) {

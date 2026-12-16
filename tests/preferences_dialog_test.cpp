@@ -355,12 +355,19 @@ int main(int argc, char **argv) {
     assert(book->GetPageText(7) == "Viewer");
     assert(book->GetPageText(10) == "Focus Points");
     assert(book->GetPageText(11) == "Formats");
-    assert(preferencesTestCredentialLoads == 1);
+    assert(preferencesTestCredentialLoads == 0);
     auto cacheFields = FindControls<wxTextCtrl>(Page(book, "Cache"));
     assert(cacheFields.size() == 1 && !cacheFields[0]->IsEditable());
     auto *cachePage = Page(book, "Cache");
     auto cacheButtons = FindControls<wxButton>(cachePage);
     auto *sizeLabel = FindControls<wxStaticText>(cachePage).at(1);
+    auto waitForSize = [&](const wxString &previous) {
+      const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+      while (sizeLabel->GetLabel() == previous && std::chrono::steady_clock::now() < limit)
+        wxTheApp->Yield();
+      assert(sizeLabel->GetLabel() != previous);
+    };
+    waitForSize({});
     const auto initialCacheSize = sizeLabel->GetLabel();
     assert(cacheButtons.size() == 2);
     auto clearCache = [&] {
@@ -373,7 +380,7 @@ int main(int argc, char **argv) {
     clearCache();
     assert(notices.cacheNotices == 2 && !std::filesystem::exists(cachedFile));
     assert(CacheService::GetStatistics().bytes == 0);
-    assert(sizeLabel->GetLabel() != initialCacheSize);
+    waitForSize(initialCacheSize);
     assert(preferences.saves == 0 && preferences.values == originalValues);
     auto riderChecks = FindControls<wxCheckBox>(Page(book, "Rider Import"));
     assert(!riderChecks.at(0)->GetValue());
@@ -399,7 +406,11 @@ int main(int argc, char **argv) {
     }
     auto updatesChoice = FindControls<wxChoice>(Page(book, "Updates")).at(0);
     assert(updatesChoice->GetSelection() == 1);
-    assert(FindControls<wxChoice>(Page(book, "GDTF")).empty());
+    const auto matching = FindControls<wxChoice>(Page(book, "GDTF"));
+    assert(matching.size() == 4 && matching[0]->GetSelection() == 0);
+    assert(matching[1]->GetSelection() == 1 && matching[2]->GetSelection() == 1);
+    assert(preferencesTestCredentialLoads == 1);
+    matching[0]->SetSelection(2);
     auto mvrChoice = FindControls<wxChoice>(Page(book, "MVR Import / Export")).at(0);
     assert(mvrChoice->GetSelection() == 1);
     auto *autoCloseQueue = FindControls<wxCheckBox>(Page(book, "MVR Import / Export")).at(0);
@@ -474,6 +485,7 @@ int main(int argc, char **argv) {
     assert(dialog.IsShown());
     assert(preferences.saves == 1 && appliedEvents == 1 && unitEvents == 1);
     assert(preferencesTestCredentialApplies == 1);
+    assert(preferences.GetValue("gdtf_match_revision") == "2");
     assert(focusGeometryEvents == 1);
     assert(preferences.GetValue(focus::kMode) == "all");
     assert(preferences.GetValue(focus::kWholeModel) == "1");

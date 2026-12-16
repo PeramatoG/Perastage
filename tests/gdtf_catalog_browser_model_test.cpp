@@ -100,6 +100,10 @@ int main() {
     assert(result.IsUsable() && !result.entries[0].fileSizeBytes);
   }
 
+  const auto alternate = parser::ParseCatalog(
+      R"({"list":[{"rid":99,"Name":"Aura","LongName":"Martin Aura Extended"}]})");
+  assert(alternate.entries.at(0).fixtureName == "Aura");
+  assert(browser::SearchIndex(alternate.entries).Search({"extended", {}, {}}).size() == 1);
   browser::SearchIndex index(parsed.entries);
   const std::vector<std::size_t> first{0};
   assert(index.Search({"martin sceptron", {}, {}}) == first);

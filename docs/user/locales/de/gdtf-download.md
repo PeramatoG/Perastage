@@ -2,6 +2,10 @@
 
 Mit **Tools → Download GDTF** suchen und laden Sie Scheinwerferprofile von GDTF Share. Online-Katalog und Downloads benötigen ein GDTF-Share-Konto und eine Internetverbindung.
 
+Unter **Einstellungen → GDTF** lassen sich Revisionspriorität, Abgleich, Überprüfung und Ergebnisdetails festlegen. Standardmäßig wird die neueste kompatible Revision bevorzugt. Der Herstellerfilter schließt unbekannte Quellen aus. Gleiche Kanalzahlen garantieren keinen kompatiblen Modus. Der temporäre Katalog ist weniger als 24 Stunden offline verfügbar. Projekt- und Bibliotheksprofile bleiben erhalten.
+
+Beim Speichern merkt sich das Wörterbuch standardmäßig ausdrücklich bestätigte, geprüfte Ersetzungen für einen einzelnen Modus. Bestehende Zuordnungen bleiben erhalten. Diese Option lässt sich deaktivieren. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Profil finden
 
 1. Öffnen Sie **Tools → Download GDTF**. Ein nutzbarer Cache-Katalog öffnet sofort; andernfalls melden Sie sich zum Laden des Katalogs an. Der Abbruch der ersten Anmeldung beendet den Vorgang.
@@ -11,7 +15,7 @@ Mit **Tools → Download GDTF** suchen und laden Sie Scheinwerferprofile von GDT
 
 ## Zwischengespeicherte und Offline-Suche
 
-Ein aktueller Katalog wird eine Stunde lang wiederverwendet. Veraltete Cache-Daten werden im Hintergrund aktualisiert, während die Suche verfügbar bleibt. Bei fehlgeschlagener Aktualisierung bleiben Cache-Ergebnisse nutzbar. Die Cache-Suche funktioniert offline ohne Anmeldung. Downloads benötigen Online-Authentifizierung und warten auf den Abschluss einer laufenden Aktualisierung.
+Ein aktueller Katalog wird zwei Stunden lang wiederverwendet. Veraltete Cache-Daten werden im Hintergrund aktualisiert, während die Suche verfügbar bleibt. Bei fehlgeschlagener Aktualisierung bleiben Cache-Ergebnisse nutzbar. Die Cache-Suche funktioniert offline ohne Anmeldung. Downloads benötigen Online-Authentifizierung und warten auf den Abschluss einer laufenden Aktualisierung.
 
 Ein fehlgeschlagener oder abgebrochener Download erhält ein vorhandenes Zielprofil.
 

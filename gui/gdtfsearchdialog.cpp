@@ -225,7 +225,8 @@ void GdtfSearchDialog::RenderCurrentPage(const std::string& previouslySelectedRi
         row.push_back(wxString::FromUTF8(entry.manufacturer));
         row.push_back(wxString::FromUTF8(entry.fixtureName));
         row.push_back(wxString::FromUTF8(entry.revision));
-        row.push_back(wxString::FromUTF8(entry.uploader));
+        row.push_back(entry.uploader == "Manuf." ? _("Manufacturer") :
+                      entry.uploader == "User" ? _("User") : _("Unknown"));
         row.push_back(GdtfCatalogDetailsPanel::FormatTimestamp(entry.lastModifiedText));
         row.push_back(wxString::FromUTF8(entry.version));
         resultTable->AppendItem(row);

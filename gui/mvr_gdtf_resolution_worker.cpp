@@ -17,10 +17,12 @@
  */
 #include "mvr_gdtf_resolution_dialog.h"
 #include "filesystem_path_utils.h"
+#include "gdtf_catalog_index.h"
 #include <wx/wx.h>
 #include <algorithm>
 #include <exception>
 #include <chrono>
+#include <memory>
 
 using namespace gdtf_resolution;
 
@@ -39,17 +41,19 @@ void MvrGdtfResolutionDialog::StartCatalog() {
       const auto catalogStarted = std::chrono::steady_clock::now();
       result.catalog = callbacks.loadCatalog(canceled);
       const auto catalogMs = milliseconds(catalogStarted);
+      const mvr::gdtf_catalog_matcher::CatalogIndex catalogIndex(result.catalog.entries, canceled);
+      mvr::gdtf_catalog_matcher::CatalogSearch search(catalogIndex);
+      std::vector<AnalysisProgress> batch;
       std::unordered_map<std::string, Profile> profiles;
       for (std::size_t index = 0; index < rows.size() && !stop; ++index) {
         const auto request = rows[index].request;
         const auto originalEvidence = rows[index].evidence;
-        auto *started = new wxThreadEvent(EVT_MVR_GDTF_ANALYSIS);
-        started->SetPayload(AnalysisProgress{index, {}, {}, {}, false});
-        wxQueueEvent(this, started);
         const auto profilesStarted = std::chrono::steady_clock::now();
         std::vector<Choice> resources;
         Choice fallback;
         auto evidence = originalEvidence;
+        evidence.policy = callbacks.policy;
+        decltype(result.profileLabels) labels;
         for (const auto &[source, path] :
              std::vector<std::pair<Source, std::string>>{
                  {Source::OriginalMvr, request.mvrPath},
@@ -62,7 +66,7 @@ void MvrGdtfResolutionDialog::StartCatalog() {
           const auto &profile = cached->second;
           if (!profile.usable)
             continue;
-          result.profileLabels[path] = profile.manufacturer + " / " + profile.model;
+          labels[path] = profile.manufacturer + " / " + profile.model;
           if (source == Source::OriginalMvr) {
             resources.push_back({source, {}, path, {}});
             fallback = resources.back();
@@ -103,22 +107,25 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         const auto rankingStarted = std::chrono::steady_clock::now();
         auto resolution = Analyze(evidence, result.catalog.entries,
                                   std::move(resources), fallback, {}, canceled,
-                                  CatalogIntent::DownloadRequested);
+                                  CatalogIntent::DownloadRequested, search.Rank(evidence, canceled));
         resolution.ranking.diagnostics += "; catalog_load_ms=" + std::to_string(catalogMs) +
             "; profile_read_ms=" + std::to_string(profilesMs) +
             "; ranking_ms=" + std::to_string(milliseconds(rankingStarted));
         if (stop)
           break;
-        auto *progress = new wxThreadEvent(EVT_MVR_GDTF_ANALYSIS);
-        progress->SetPayload(AnalysisProgress{index, std::move(resolution),
-                                             result.profileLabels, std::move(evidence)});
-        wxQueueEvent(this, progress);
+        batch.push_back({index, std::move(resolution), std::move(labels), std::move(evidence)});
+        if (batch.size() == 16 || index + 1 == rows.size()) {
+          auto *progress = new wxThreadEvent(EVT_MVR_GDTF_ANALYSIS);
+          progress->SetPayload(std::move(batch));
+          wxQueueEvent(this, progress);
+          batch.clear();
+        }
       }
     } catch (const std::exception &error) {
       result.catalog.diagnostic = error.what();
     }
     auto *event = new wxThreadEvent(EVT_MVR_GDTF_DONE);
-    event->SetPayload(std::move(result));
+    event->SetPayload(std::make_shared<WorkerResult>(std::move(result)));
     wxQueueEvent(this, event);
   });
 }
@@ -126,21 +133,22 @@ void MvrGdtfResolutionDialog::StartCatalog() {
 void MvrGdtfResolutionDialog::OnWorkerDone(wxThreadEvent &event) {
   if (worker.joinable())
     worker.join();
-  auto result = event.GetPayload<WorkerResult>();
+  auto result = std::move(*event.GetPayload<std::shared_ptr<WorkerResult>>());
   if (result.catalogLoaded) {
     catalog = std::move(result.catalog);
-    profileLabels = std::move(result.profileLabels);
     if (!catalog.diagnostic.empty())
       phase->SetLabel(wxString::FromUTF8(catalog.diagnostic));
   } else {
+    activeDownload = SIZE_MAX;
     FinishDownload(result);
   }
   busy = false;
-  RefreshRows();
-  ProcessNext();
+  if (!result.catalogLoaded)
+    RefreshRows(result.row, result.row + 1);
+  ProcessNext(result.catalogLoaded ? 0 : result.row + 1);
 }
 
-void MvrGdtfResolutionDialog::ProcessNext() {
+void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
   if (stop) {
     for (auto &row : rows)
       gdtf_resolution::Cancel(row.resolution);
@@ -150,7 +158,7 @@ void MvrGdtfResolutionDialog::ProcessNext() {
     EndModal(wxID_CANCEL);
     return;
   }
-  for (std::size_t i = 0; i < rows.size(); ++i) {
+  for (std::size_t i = begin; i < rows.size(); ++i) {
     auto &resolution = rows[i].resolution;
     if (resolution.status != Status::Pending)
       continue;
@@ -170,8 +178,9 @@ void MvrGdtfResolutionDialog::ProcessNext() {
       break;
     }
     resolution.status = Status::Downloading;
+    activeDownload = i;
     SetBusy(true);
-    RefreshRows();
+    RefreshRows(i, i + 1);
     determinateProgress = false;
     SetWorkPhase(wxString::Format(_("Connecting and downloading: %s"),
                                   wxString::FromUTF8(rows[i].request.type)));
@@ -187,7 +196,12 @@ void MvrGdtfResolutionDialog::ProcessNext() {
         if (cached)
           result.download = *cached;
         else
-          result.download = callbacks.download(attempt, [this](long long bytes, long long total) {
+          result.download = callbacks.download(attempt, [this, last = std::chrono::steady_clock::time_point{}]
+              (long long bytes, long long total) mutable {
+          const auto now = std::chrono::steady_clock::now();
+          if ((total <= 0 || bytes != total) && now - last < std::chrono::milliseconds(80))
+            return;
+          last = now;
           auto *event = new wxThreadEvent(EVT_MVR_GDTF_PROGRESS);
           event->SetPayload(std::make_pair(bytes, total));
           wxQueueEvent(this, event);
@@ -209,7 +223,7 @@ void MvrGdtfResolutionDialog::ProcessNext() {
         result.download.diagnostic = error.what();
       }
       auto *event = new wxThreadEvent(EVT_MVR_GDTF_DONE);
-      event->SetPayload(std::move(result));
+      event->SetPayload(std::make_shared<WorkerResult>(std::move(result)));
       wxQueueEvent(this, event);
     });
     return;
@@ -238,7 +252,8 @@ void MvrGdtfResolutionDialog::ProcessNext() {
             row.resolution.status == Status::DownloadFailed || row.resolution.status == Status::Unresolved;
       });
   const bool accept = (acceptWhenFinished && !acceptanceNeedsReview) ||
-      (automaticClose && !needsReview);
+      (automaticClose && !needsReview &&
+       callbacks.policy.review != mvr::gdtf_catalog_matcher::Review::Always);
   acceptWhenFinished = false;
   acceptanceRows.clear();
   if (accept)

@@ -141,6 +141,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     result.path = PathUtils::PathToUtf8(destination);
     return result;
   };
+  callbacks.policy = mvr::gdtf_catalog_matcher::ReadPolicy(GetDefaultGuiConfigServices().Preferences());
   const bool automaticClose = mvr::preferences::AutoCloseGdtfDownloadWindow(
       GetDefaultGuiConfigServices().Preferences());
   MvrGdtfResolutionDialog dialog(parent, requests, sceneRoot, std::move(callbacks),

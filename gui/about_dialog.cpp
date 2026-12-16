@@ -155,6 +155,17 @@ wxSizer *CreateAboutContent(wxDialog *dialog) {
       dialog, contentSizer, _("Open-source software notice"),
       _("Perastage is built with open-source technologies. Full dependency and license details are available in the project repository."));
 
+  auto *credit = new wxBoxSizer(wxHORIZONTAL);
+  const auto path = FindRuntimeAsset({"resources/logos/gdtf_logo.svg", "logos/gdtf_logo.svg"});
+  if (!path.empty()) {
+    const auto logo = wxBitmapBundle::FromSVGFile(path, wxSize(36, 36));
+    if (logo.IsOk())
+      credit->Add(new wxStaticBitmap(dialog, wxID_ANY, logo), 0,
+                  wxALIGN_CENTER_VERTICAL | wxRIGHT, dialog->FromDIP(8));
+  }
+  credit->Add(new wxHyperlinkCtrl(dialog, wxID_ANY, "Powered by GDTF",
+                                 "https://gdtf-share.com/"), 0, wxALIGN_CENTER_VERTICAL);
+  contentSizer->Add(credit, 0, wxTOP, dialog->FromDIP(8));
   rootSizer->Add(contentSizer, 1, wxEXPAND);
   return rootSizer;
 }

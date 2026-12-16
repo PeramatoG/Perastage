@@ -1,5 +1,10 @@
 # Perastage 1.8.0
 
+- Search GDTF Share by model and long name, review revision provenance and
+  choose matching preferences. The import queue batches results and reuses
+  catalog evidence. Cache statistics run when the Cache page opens.
+- Recover original embedded profiles before generating substitutes so their
+  network geometries remain available. Imports respect disabled dictionary lookup.
 - Keep fixtures editable when their GDTF is unavailable. Saving and exporting
   can now embed provisional cube profiles with the original references and
   modes. Check the warnings before patching or exchanging the scene.

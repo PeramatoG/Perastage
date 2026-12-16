@@ -214,6 +214,8 @@ void GdtfDownloadQueueDialog::AddRow(const std::string &type) {
   downloadInfoList->SetItemTextColour(row,
                                       RowTextColor(DownloadRowState::Pending));
   rowByType[type] = row;
+  ++stateCounts[DownloadRowState::Pending];
+  ++unknownTotals;
   rowStateByType[type] = DownloadRowState::Pending;
   rowProgressByType[type] = DownloadProgressStats{};
   RefreshFooterSummary();
@@ -249,23 +251,22 @@ void GdtfDownloadQueueDialog::RefreshFooterSummary() {
   int fallback = 0;
   int canceled = 0;
   int processed = 0;
-  for (const auto &[typeKey, state] : rowStateByType) {
-    (void)typeKey;
+  for (const auto &[state, count] : stateCounts) {
     if (state == DownloadRowState::Downloaded || state == DownloadRowState::Reused ||
         state == DownloadRowState::Identical || state == DownloadRowState::ModeRequired) {
-      ++downloaded;
-      ++processed;
+      downloaded += count;
+      processed += count;
     } else if (state == DownloadRowState::Fallback ||
                state == DownloadRowState::OriginalMvr ||
                state == DownloadRowState::Application ||
                state == DownloadRowState::Local ||
                state == DownloadRowState::DownloadFailed ||
                state == DownloadRowState::Unresolved) {
-      ++fallback;
-      ++processed;
+      fallback += count;
+      processed += count;
     } else if (state == DownloadRowState::Canceled) {
-      ++canceled;
-      ++processed;
+      canceled += count;
+      processed += count;
     }
   }
   footerSummary->SetLabel(wxString::Format(
@@ -274,19 +275,24 @@ void GdtfDownloadQueueDialog::RefreshFooterSummary() {
       processed, rowStateByType.size(), downloaded, fallback, canceled));
 }
 
-void GdtfDownloadQueueDialog::RefreshBytesSummary() {
-  long long downloaded = 0;
-  long long knownTotal = 0;
-  bool hasUnknownTotal = false;
-  for (const auto &[typeKey, progress] : rowProgressByType) {
-    (void)typeKey;
-    downloaded += std::max<long long>(0, progress.downloadedBytes);
-    if (progress.totalBytes > 0) {
-      knownTotal += progress.totalBytes;
-    } else {
-      hasUnknownTotal = true;
-    }
+void GdtfDownloadQueueDialog::CollectProgress() {
+  for (const auto &type : pendingProgress) {
+    auto &previous = counted[type];
+    const auto &current = rowProgressByType.at(type);
+    downloaded += std::max(0LL, current.downloadedBytes) - std::max(0LL, previous.downloadedBytes);
+    knownTotal += std::max(0LL, current.totalBytes) - std::max(0LL, previous.totalBytes);
+    if (previous.totalBytes <= 0)
+      --unknownTotals;
+    if (current.totalBytes <= 0)
+      ++unknownTotals;
+    previous = current;
   }
+  pendingProgress.clear();
+}
+
+void GdtfDownloadQueueDialog::RefreshBytesSummary() {
+  CollectProgress();
+  const bool hasUnknownTotal = unknownTotals != 0;
   const wxString totalLabel =
       hasUnknownTotal ? wxString("? B") : FormatBytes(knownTotal);
   wxString label = FormatBytes(downloaded) + " / " + totalLabel;
@@ -321,24 +327,16 @@ void GdtfDownloadQueueDialog::UpdateStatusRow(const std::string &typeKey,
   downloadInfoList->SetItem(row, 3, progressText);
   downloadInfoList->SetItem(row, 4, details);
   downloadInfoList->SetItemTextColour(row, RowTextColor(state));
+  --stateCounts[rowStateByType.at(typeKey)];
+  ++stateCounts[state];
   rowStateByType[typeKey] = state;
   RefreshFooterSummary();
   RefreshBytesSummary();
 }
 
 void GdtfDownloadQueueDialog::UpdateProgressGauge() {
-  long long downloaded = 0;
-  long long knownTotal = 0;
-  bool hasUnknownTotal = false;
-  for (const auto &[typeKey, progress] : rowProgressByType) {
-    (void)typeKey;
-    downloaded += std::max<long long>(0, progress.downloadedBytes);
-    if (progress.totalBytes > 0) {
-      knownTotal += progress.totalBytes;
-    } else {
-      hasUnknownTotal = true;
-    }
-  }
+  CollectProgress();
+  const bool hasUnknownTotal = unknownTotals != 0;
   if (!hasUnknownTotal && knownTotal > 0) {
     const int value =
         static_cast<int>(std::clamp((static_cast<double>(downloaded) * 100.0) /
@@ -349,10 +347,9 @@ void GdtfDownloadQueueDialog::UpdateProgressGauge() {
   }
   const int total = static_cast<int>(rowStateByType.size());
   int finished = 0;
-  for (const auto &[typeKey, state] : rowStateByType) {
-    (void)typeKey;
+  for (const auto &[state, count] : stateCounts) {
     if (state != DownloadRowState::Pending && state != DownloadRowState::Downloading) {
-      ++finished;
+      finished += count;
     }
   }
   const int safeTotal = std::max(1, total);

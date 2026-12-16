@@ -53,6 +53,7 @@ struct MvrGdtfDownload {
   bool credentialsNotSaved = false;
 };
 struct MvrGdtfResolutionCallbacks {
+  mvr::gdtf_catalog_matcher::MatchingPolicy policy;
   std::function<MvrGdtfCatalog(std::function<bool()>)> loadCatalog;
   std::function<bool()> authenticate;
   std::function<bool(const gdtf_resolution::Choice &,
@@ -107,8 +108,9 @@ private:
   void SetWorkPhase(const wxString &label);
   void StartCatalog();
   void OnWorkerDone(wxThreadEvent &event);
-  void ProcessNext();
-  void RefreshRows();
+  void ProcessNext(size_t begin = 0);
+  size_t activeDownload = SIZE_MAX;
+  void RefreshRows(size_t begin = 0, size_t end = SIZE_MAX);
   void RefreshSelection();
   void ChooseCandidate();
   void ChooseResource();

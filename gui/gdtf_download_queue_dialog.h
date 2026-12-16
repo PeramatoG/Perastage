@@ -21,6 +21,7 @@
 #include <functional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <wx/dialog.h>
 
 class wxButton;
@@ -60,6 +61,7 @@ public:
   void SetSummary(const wxString &text);
   void SetProgress(int value);
   DownloadProgressStats &Progress(const std::string &type) {
+    pendingProgress.insert(type);
     return rowProgressByType.at(type);
   }
   DownloadRowState State(const std::string &type) const {
@@ -76,6 +78,12 @@ protected:
   static wxString FormatEta(long long seconds);
   void RefreshFooterSummary();
   void RefreshBytesSummary();
+  void CollectProgress();
+  std::unordered_set<std::string> pendingProgress;
+  std::unordered_map<std::string, DownloadProgressStats> counted;
+  std::unordered_map<DownloadRowState, int> stateCounts;
+  long long downloaded = 0, knownTotal = 0;
+  size_t unknownTotals = 0;
   virtual void RequestCancel();
   virtual bool CancelDiscardsSelections() const { return false; }
   virtual void Acknowledge();

@@ -2,6 +2,10 @@
 
 Use **Tools → Download GDTF** to find and download fixture profiles from GDTF Share. Online catalog loading and downloads require a GDTF Share account and an Internet connection.
 
+In **Preferences → GDTF**, choose the revision priority, matching strictness, review behavior and detail level. The latest compatible revision is preferred by default. Manufacturer-only searches exclude unknown uploaders. An equal channel count alone does not establish mode compatibility. The temporary catalog is usable offline for less than 24 hours. Profiles saved in projects or libraries do not expire.
+
+By default, saving the project remembers explicitly confirmed, validated single-mode replacements in the fixture dictionary. Conflicting bindings are left unchanged. This option can be disabled. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Find a profile
 
 1. Open **Tools → Download GDTF**. A usable cached catalog opens immediately; without one, sign in to load the catalog. Cancelling initial sign-in cancels the operation.
@@ -11,7 +15,7 @@ Use **Tools → Download GDTF** to find and download fixture profiles from GDTF 
 
 ## Cached and offline browsing
 
-A fresh catalog is reused for one hour. Stale cached data refreshes in the background while browsing remains available; a failed refresh keeps cached results usable. Cached browsing works offline without sign-in. Downloads require online authentication and wait for an active refresh to finish.
+A fresh catalog is reused for two hours. Stale cached data refreshes in the background while browsing remains available; a failed refresh keeps cached results usable. Cached browsing works offline without sign-in. Downloads require online authentication and wait for an active refresh to finish.
 
 A failed or cancelled download preserves an existing destination profile.
 
