@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 #pragma once
+#include "recovery_profile.h"
 
 #include "fixture.h"
 #include "gdtf_fixture_category.h"
@@ -30,6 +31,7 @@ class XMLElement;
 namespace mvr {
 
 struct ImportGdtfMetadata {
+  std::optional<recovery::Definition> provisional;
   std::string fixtureName;
   std::string manufacturer;
   std::string fixtureTypeId;
@@ -55,6 +57,7 @@ struct SceneReadFixtureIdentifiers {
   int fixtureIdNumeric = 0;
   int unitNumber = 0;
   std::string fixtureIdText;
+  std::string sourceGdtfReference;
 };
 
 struct SceneReadCachedCategory {

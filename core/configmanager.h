@@ -225,6 +225,7 @@ public:
     DirtyState CaptureDirtyState() const;
     void RestoreDirtyState(const DirtyState& state);
     void MarkDirty();
+    void MarkFixtureSymbolsDirty() { projectSession.TouchPresentation(); }
     void MarkSaved();
 
 private:

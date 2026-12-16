@@ -1,6 +1,8 @@
 #include "legendsymbolcapture.h"
 
 #include <unordered_set>
+#include <algorithm>
+#include "symbols/project_fixture_symbol_runtime.h"
 
 #include "preference_draft.h"
 #include "configmanager.h"
@@ -58,6 +60,19 @@ CaptureLegendSymbolSnapshotWithAllLayers(Viewer2DPanel *capturePanel,
 std::shared_ptr<const SymbolDefinitionSnapshot>
 CaptureLegendSymbolSnapshot(Viewer2DPanel *capturePanel, ConfigManager &cfg,
                             bool requireTopAndFrontViews) {
+  // Legend composition reads all four project SVGs directly. An empty
+  // snapshot signals that no fallback geometry capture remains pending.
+  const auto &fixtures = cfg.GetScene().fixtures;
+  if (!fixtures.empty() && std::all_of(fixtures.begin(), fixtures.end(),
+      [&](const auto &entry) {
+        const auto &fixture = entry.second;
+        if (!fixture.gdtfSpec.empty()) return false;
+        const auto *bundle = cfg.GetProjectFixtureSymbols().FindForFixture(fixture);
+        return bundle && bundle->generatorVersion == "runtime-fixture-placeholder-1" &&
+               bundle->kind == symbols::ProjectFixtureSymbolKind::GeneratedFallback &&
+               !symbols::BuildProjectFixtureSymbolSource(fixture).empty();
+      }))
+    return std::make_shared<const SymbolDefinitionSnapshot>();
   ScopedHiddenLayersClear hiddenLayersGuard(cfg);
   ScopedPreferenceDraft draft(&cfg, [](std::string_view key) {
     return key == "view_hidden_fixture_types";

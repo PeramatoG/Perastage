@@ -85,6 +85,7 @@ bool Select(Resolution &resolution, const Choice &choice, SelectionOrigin origin
                  resolution.availableResources.end()) {
     return false;
   }
+  resolution.perImportedMode.clear();
   resolution.selected = choice;
   resolution.origin = origin;
   resolution.diagnostics.clear();

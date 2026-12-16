@@ -1,3 +1,4 @@
+#include "recovery_profile.h"
 #include "packaged_resource_identity.h"
 #include "file_import_utils.h"
 #include "performance_metrics.h"
@@ -461,3 +462,13 @@ AcquireImportPackage(const std::filesystem::path &path,
 }
 
 } // namespace mvr
+
+bool mvr::recovery::WritePackage(const std::filesystem::path &path,
+                                 const std::string &xml) {
+  wxFFileOutputStream file(wxString::FromUTF8(PathUtils::PathToUtf8(path)));
+  if (!file.IsOk()) return false;
+  wxZipOutputStream zip(file);
+  return zip.PutNextEntry("description.xml", wxDateTime(1, wxDateTime::Jan, 1980)) &&
+         zip.Write(xml.data(), xml.size()).IsOk() && zip.CloseEntry() &&
+         zip.Close() && file.Close();
+}

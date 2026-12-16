@@ -1630,7 +1630,10 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
 
   int exportedRealFixtureGdtfCount = 0;
   int exportedDummyFixtureGdtfCount = 0;
-  int preservedOriginalFixtureGdtfRecoveries = 0;
+  std::unordered_set<std::string> provisionalFixtures;
+  for (const auto &finding : m_exportDiagnostics)
+    if (finding.code == MvrExportDiagnosticCode::GdtfFallbackUsed)
+      provisionalFixtures.insert(finding.objectIdentity);
   std::vector<std::string> dummyFallbackFixtureExamples;
 
   bool fatalFixtureResourceFailure = false;
@@ -1670,22 +1673,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
                                               : TrimAscii(f.instanceName);
     const auto &fixtureExportId = assignedIds.at(f.uuid);
     std::string fixtureSourceGdtf = f.gdtfSpec;
-    if (fixtureSourceGdtf.empty() && !f.originalMvrGdtfSpec.empty()) {
-      fixtureSourceGdtf = f.originalMvrGdtfSpec;
-      ++preservedOriginalFixtureGdtfRecoveries;
-      AddDiagnostic({MvrExportDiagnosticCode::InternalRecovery,
-                     MvrExportDiagnosticSeverity::Info,
-                     MvrExportDiagnosticImpact::None, false, "Fixture",
-                     fixtureExportName, f.uuid,
-                     SanitizeArchiveFileName(fixtureSourceGdtf, "fixture.gdtf"),
-                     wxString::Format(
-              "Fixture '%s' (uuid=%s) had an empty current GDTF. Recovering "
-              "preserved original MVR GDTFSpec '%s' for export.",
-              fixtureExportName.c_str(), f.uuid.c_str(),
-              fixtureSourceGdtf.c_str())
-                         .ToStdString()});
-    }
-    bool usedDummyFallbackForFixture = false;
+    bool usedDummyFallbackForFixture = provisionalFixtures.contains(f.uuid);
     if (fixtureSourceGdtf.empty()) {
       fixtureSourceGdtf = fixtureFallbackGdtf;
       const std::string fallbackHint =
@@ -2514,8 +2502,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       << "MVR export fixture GDTF diagnostics: real="
                                 << exportedRealFixtureGdtfCount
                                 << ", dummyFallback=" << exportedDummyFixtureGdtfCount
-                                << ", preservedOriginalRecoveries="
-                                << preservedOriginalFixtureGdtfRecoveries;
+                                << ", provisionalBindings=" << provisionalFixtures.size();
   if (!dummyFallbackFixtureExamples.empty()) {
     fixtureGdtfExportDiagnostics << ", dummyExamples=";
     for (size_t i = 0; i < dummyFallbackFixtureExamples.size(); ++i) {

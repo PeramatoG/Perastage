@@ -60,8 +60,7 @@ empty geometry, rejected foreign metadata, omitted invalid DMX addresses, and
 an unavailable requested compatibility representation are user-visible
 <code>Warning</code> records. Structural validation, transform integrity, canonicalization,
 archive I/O, and hierarchy recursion failures are user-visible <code>Error</code> records
-and make the operation fail. An unavailable assigned fixture GDTF is also a
-fatal <code>ResourceMissing</code> error; it is never replaced by another profile.</p>
+and make the operation fail. An unavailable assigned fixture GDTF uses a disclosed provisional profile when possible.</p>
 <p>Identity storage mismatches are evaluated using both sources. A malformed or
 missing field remains log-only when the other source preserves the effective
 identity; two different valid identities produce one <code>IdentityConflict</code>, while
@@ -105,7 +104,7 @@ properties or deleting the object.</p>
 <td>Shown</td>
 </tr>
 <tr>
-<td><code>ResourceMissing</code> for an assigned fixture GDTF</td>
+<td><code>ResourceMissing</code> when provisional generation fails</td>
 <td>Error</td>
 <td>Shown; export fails</td>
 </tr>

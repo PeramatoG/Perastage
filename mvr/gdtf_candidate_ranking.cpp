@@ -121,6 +121,14 @@ static GdtfDownloadMatch CollectCandidates(
       if (tier < FixtureNameMatchTier::CoreName && !catalogModel.canonicalText.empty() &&
           catalogModel.canonicalText == requestedModel.canonicalText)
         tier = FixtureNameMatchTier::CoreName;
+      // Console suffixes can suggest a family, but never establish exact identity.
+      if (tier == FixtureNameMatchTier::None && catalogModel.canonicalText.size() >= 4 &&
+          requestedModel.canonicalText.starts_with(catalogModel.canonicalText)) {
+        const auto suffix = requestedModel.canonicalText.substr(catalogModel.canonicalText.size());
+        if (suffix.starts_with("extended") || suffix.starts_with("mode") ||
+            suffix.starts_with("basic"))
+          tier = FixtureNameMatchTier::Partial;
+      }
       if (tier > nameTier) {
         nameTier = tier;
         matchedModel = requestedModel;

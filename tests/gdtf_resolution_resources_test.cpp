@@ -48,6 +48,15 @@ static void AutomaticModes() {
   assert(ResolveAutomaticMode(profile, request).mode.empty());
   request.requestedMode = "Mode-1";
   assert(ResolveAutomaticMode(profile, request).mode == "Mode-1");
+  profile.modes = {{"Default", 1}};
+  request.requestedMode = "1 Channel";
+  request.requestedFootprint = 0;
+  assert(ResolveAutomaticMode(profile, request).evidence == ModeEvidence::ChannelDescription);
+  request.requestedFootprint = 2;
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
+  request.requestedFootprint = 0;
+  profile.modes.push_back({"Other", 1});
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
   profile.usable = false;
   assert(ResolveAutomaticMode(profile, request).mode.empty());
 }

@@ -1,5 +1,7 @@
 # Abrir archivos MVR
 
+Si falta un perfil, se puede guardar un cubo provisional con la referencia, el modo y las direcciones originales. Se desconoce su ocupación DMX. Revisa los modos pendientes en la cola de descargas antes de usar el patch.
+
 ## Abrir o importar
 
 Utiliza **File → Import MVR...** y elige:

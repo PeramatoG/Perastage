@@ -28,6 +28,7 @@
 #include <wx/intl.h>
 #include "configmanager.h"
 #include "fixtures/fixture_gdtf_resolution.h"
+#include "symbols/project_fixture_symbol_runtime.h"
 #include "gdtfloader.h"
 #include "guiconfigservices.h"
 #include "legendutils.h"
@@ -48,7 +49,7 @@ std::vector<SharedLayoutLegendItem> BuildLegendPopulation(
     missing.diagnostic = true;
     return {missing};
   }
-  std::map<std::string, std::string> manufacturers;
+  std::map<std::string, std::string> manufacturers, resolvedPaths;
   std::map<std::pair<std::string, std::string>, int> channels;
   const auto &basePath = scene.basePath;
   auto items = layouts::AggregateLegend(scene, *filter, [&](const Fixture &fixture) {
@@ -74,20 +75,23 @@ std::vector<SharedLayoutLegendItem> BuildLegendPopulation(
       typeName = "Unknown";
 
     auto [channel, fresh] = channels.try_emplace({fullPath, fixture.gdtfMode});
-    if (fresh) channel->second = GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
+    if (fresh) channel->second = fullPath.empty() ? -1 : GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
     const int chCount = channel->second;
-    const std::string symbolKey = BuildFixtureSymbolKey(fixture, basePath);
-    const std::string persistentSymbolIdentity =
-        BuildFixturePersistentSymbolIdentity(fixture);
-    gui::fixtures::FixtureGdtfResolution resolution;
-    std::string resolutionError;
-    gui::fixtures::ResolveFixtureGdtfDeterministic(fixture, scene, resolution,
-                                                   resolutionError,
-                                                   "build-layout-legend-items");
-
+    auto [resolved, first] = resolvedPaths.try_emplace(fixture.gdtfSpec);
+    if (first && !fixture.gdtfSpec.empty()) {
+      gui::fixtures::FixtureGdtfResolution resolution;
+      std::string error;
+      if (gui::fixtures::ResolveFixtureGdtfDeterministic(
+              fixture, scene, resolution, error, "build-layout-legend-items"))
+        resolved->second = resolution.selectedPath;
+    }
+    auto symbolKey = symbols::BuildProjectFixtureSymbolSource(fixture);
+    if (symbolKey.empty())
+      symbolKey = ResolvedFixtureSymbolKey(fixture, resolved->second);
+    const auto persistentSymbolIdentity = BuildFixturePersistentSymbolIdentity(fixture);
     std::string manufacturer;
     if (includeManufacturer) {
-      auto [it, inserted] = manufacturers.try_emplace(resolution.selectedPath);
+      auto [it, inserted] = manufacturers.try_emplace(resolved->second);
       if (inserted && !it->first.empty()) {
         GdtfMetadataSummary summary;
         if (LoadGdtfMetadataSummary(it->first, summary)) it->second = summary.manufacturer;
@@ -95,7 +99,7 @@ std::vector<SharedLayoutLegendItem> BuildLegendPopulation(
       manufacturer = it->second;
     }
     return layouts::LegendFixtureData{typeName, symbolKey, persistentSymbolIdentity,
-                                      resolution.selectedPath, manufacturer, chCount};
+                                      resolved->second, manufacturer, chCount};
   });
 
   if (items.empty()) {

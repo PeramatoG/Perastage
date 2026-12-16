@@ -134,7 +134,7 @@ for explicit user selections.</p>
 <p>After a requested download, actual identity is validated independently of mode.
 <code>ResolveAutomaticMode</code> evaluates actual downloaded modes, never just catalog
 metadata. It uses the exact MVR mode name first, then a unique name after ASCII
-case/spacing/punctuation normalization, then a unique original-footprint match.
+case/spacing/punctuation normalization, then explicit channel descriptions such as 1 Channel and a unique verified footprint.
 Only when the original footprint is unknown can repeated patch spacing identify
 a unique mode. A known footprint mismatch cannot fall through to patch inference;
 ties do not pick the first mode. Mode-name normalization does not strip fixture
@@ -151,8 +151,7 @@ falling back to explicit manual mode selection when required. If no mode can be
 resolved, retain the downloaded package for an optional manual override, select
 the original MVR resource with an empty override, and explain this fallback in
 amber. Acknowledgement remains available; automatic close leaves this result
-visible. Multiple distinct imported modes likewise retain the original profile
-rather than apply one mode to every instance. Explicit manual mode controls keep
+visible. Multiple distinct imported modes are evaluated independently. Unresolved modes keep their original binding when available. Explicit manual mode controls keep
 their native picker and compatibility confirmation.</p>
 <p>Exact archive-byte comparison runs in the worker after download;
 <code>Identical</code> still applies the downloaded source and explicitly reports equality.
@@ -236,7 +235,7 @@ an injected deterministic backend. Existing catalog and queue lifecycle tests
 remain in place. <code>GdtfResolutionBoundary</code> guards the new separation.</p>
 <p>The Tivoli binary was not available. Tests use explicitly synthetic metadata and
 small generated packages and do not contact GDTF Share.</p>
-<p>Types with several imported DMX modes retain their original profile automatically.
+<p>For mixed modes, perImportedMode stores validated matches keyed by authored mode. Cancellation ignores this map.
 Validated MVR/application fallbacks can preserve the full imported mode set; a
 mode explicitly chosen by the user applies to every instance of that type. This
 prevents an automatic suggestion based on the first instance from silently

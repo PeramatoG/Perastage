@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "symbols/fixture_symbol_operation_counters.h"
 #include "layouts/LayoutContentJson.h"
 #include "layoutviewerpanel.h"
 
@@ -277,22 +278,56 @@ void LayoutViewerPanel::RefreshLegendData() {
 }
 
 // Builds the visible Legend items for the specified Legend definition.
-std::vector<LayoutViewerPanel::LegendItem> LayoutViewerPanel::BuildLegendItems(
+const std::vector<LayoutViewerPanel::LegendItem> &LayoutViewerPanel::BuildLegendItems(
     const layouts::LayoutLegendDefinition *legend) const {
   if (!legend) legend = GetSelectedLegend();
-  if (!legend) return {};
+  static const std::vector<LegendItem> empty;
+  return legend ? LegendSnapshot(*legend).items : empty;
+}
+
+// Paper zoom and frame size affect rasterization only.
+const LayoutViewerPanel::LegendPopulation &LayoutViewerPanel::LegendSnapshot(
+    const layouts::LayoutLegendDefinition &legend) const {
   const auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  const auto *filter = layouts::LegendFilter(currentLayout, legend->options);
-  if (!filter)
-    return layouts::ResolveLegendItems(BuildLegendPopulation(cfg.GetScene(), nullptr, false), legend);
-  auto &cache = legendPopulations_[legend->id];
-  if (cache.items.empty() || cache.epoch != cfg.GetSceneEpoch() ||
-      cache.revision != cfg.GetRenderRevision() || cache.filter != *filter ||
-      cache.manufacturer != legend->options.manufacturer) {
-    cache = {cfg.GetSceneEpoch(), cfg.GetRenderRevision(), *filter, legend->options.manufacturer,
-             BuildLegendPopulation(cfg.GetScene(), filter, legend->options.manufacturer)};
+  const auto *filter = layouts::LegendFilter(currentLayout, legend.options);
+  const auto matches = [&](const LegendPopulation &entry) {
+    return entry.population && entry.epoch == cfg.GetSceneEpoch() &&
+        entry.revision == cfg.GetRenderRevision() &&
+        (filter ? entry.filter && *entry.filter == *filter : !entry.filter) &&
+        entry.definition.options.manufacturer == legend.options.manufacturer;
+  };
+  auto &cache = legendPopulations_[legend.id];
+  const auto &old = cache.definition;
+  if (matches(cache) && old.options == legend.options && old.appearance == legend.appearance &&
+      old.showChannelColumn == legend.showChannelColumn && old.fontFamily == legend.fontFamily &&
+      std::equal(old.itemSettings.begin(), old.itemSettings.end(),
+                 legend.itemSettings.begin(), legend.itemSettings.end(), [](const auto &a, const auto &b) {
+        return a.typeName == b.typeName && a.visible == b.visible && a.customName == b.customName &&
+            a.showFrontSymbol == b.showFrontSymbol && a.showBottomSymbol == b.showBottomSymbol &&
+            a.showSideSymbol == b.showSideSymbol;
+      }))
+    return cache;
+  if (!matches(cache)) {
+    cache.population.reset();
+    for (const auto &[id, other] : legendPopulations_)
+      if (matches(other)) {
+        cache.population = other.population;
+        break;
+      }
+    if (!cache.population) {
+      symbols::diagnostics::Count(symbols::diagnostics::Operation::LegendPopulation);
+      cache.population = std::make_shared<const std::vector<layouts::LegendSourceItem>>(
+          BuildLegendPopulation(cfg.GetScene(), filter, legend.options.manufacturer));
+    }
+    cache.epoch = cfg.GetSceneEpoch();
+    cache.revision = cfg.GetRenderRevision();
+    cache.filter.reset();
+    if (filter) cache.filter = *filter;
   }
-  return layouts::ResolveLegendItems(cache.items, legend);
+  cache.definition = legend;
+  cache.items = layouts::ResolveLegendItems(*cache.population, &legend);
+  cache.hash = HashLegendItems(cache.items, &legend);
+  return cache;
 }
 
 // Hashes the ordered semantic inputs that determine a Legend raster.
@@ -344,7 +379,7 @@ size_t LayoutViewerPanel::HashLegendItems(
 // Computes the deterministic content identity for one Legend definition.
 size_t LayoutViewerPanel::ComputeLegendContentHash(
     const layouts::LayoutLegendDefinition &legend) const {
-  return HashLegendItems(BuildLegendItems(&legend), &legend);
+  return LegendSnapshot(legend).hash;
 }
 
 // Refreshes Legend semantics before persistent cache validation can inspect
@@ -361,6 +396,7 @@ wxImage LayoutViewerPanel::BuildLegendImage(
     const std::vector<LegendItem> &items,
     const layouts::LayoutLegendDefinition &legend,
     const SymbolDefinitionSnapshot *symbols) const {
+  symbols::diagnostics::Count(symbols::diagnostics::Operation::LegendRaster);
   return gui::RenderLegendImage(size, logicalSize, renderZoom, items, legend,
                                 symbols);
 }

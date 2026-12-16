@@ -584,6 +584,8 @@ bool ReadAcquiredMvrPackage(const ImportPackage &package,
               entry->Attribute("fixtureIdText") != nullptr;
           if (hasIdentifiers) {
             identifiers.fixtureIdText = entry->Attribute("fixtureIdText");
+            if (const auto *source = entry->Attribute("sourceGdtfReference"))
+              identifiers.sourceGdtfReference = source;
             projectFixtureIdentifiersByUuid.emplace(uuid,
                                                     std::move(identifiers));
           }

@@ -231,8 +231,10 @@ void MvrGdtfResolutionDialog::RefreshRows() {
     case Status::Canceled: state = DownloadRowState::Canceled; break;
     default: break;
     }
-    const auto status = rows[i].automaticModeUnresolved && result.status == Status::OriginalMvr
-        ? _("Downloaded; original MVR retained (DMX mode unresolved)") : StatusText(result.status);
+    const auto status = !rows[i].automaticModeUnresolved ? StatusText(result.status)
+        : result.status == Status::OriginalMvr
+            ? _("Downloaded; original MVR retained (DMX mode unresolved)")
+            : _("Downloaded; DMX mode unresolved");
     UpdateStatusRow(rows[i].request.type, identity, status,
                     FormatBytes(Progress(rows[i].request.type).downloadedBytes),
                     wxString::FromUTF8(result.applied.mode), state);
@@ -247,6 +249,17 @@ void MvrGdtfResolutionDialog::RefreshRows() {
                                rows[i].replacement.has_value() || rows[i].catalogProposal.has_value()},
                             selectedSource, !busy && !stop);
   }
+  int applied = 0, review = 0, fallback = 0;
+  for (const auto &row : rows) {
+    const auto &result = row.resolution;
+    if (result.applied.source == Source::Catalog || !result.perImportedMode.empty()) ++applied;
+    if (row.automaticModeUnresolved || result.status == Status::ModeRequired) ++review;
+    if (result.status == Status::OriginalMvr || result.status == Status::Unresolved ||
+        result.status == Status::DownloadFailed) ++fallback;
+  }
+  footerSummary->SetLabel(wxString::Format(
+      _("Downloaded %d   Applied %d   Review %d   Fallback %d"),
+      static_cast<int>(packages.size()), applied, review, fallback));
   if (!SelectedRow() && !rows.empty())
     table->SelectRow(0);
   RefreshSelection();
@@ -299,11 +312,14 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
                  row.request.patchSpacingHint),
         row.request.patchSpacingHint);
   text += "\n" + SourceText(row.resolution.selected.source);
-  if (row.automaticModeUnresolved)
+  if (row.automaticModeUnresolved && row.resolution.status != Status::OriginalMvr)
+    text += "\n" + _("Downloaded; DMX mode unresolved");
+  else if (row.automaticModeUnresolved)
     text += "\n" + _("The file was downloaded, but its DMX mode could not be assigned unambiguously. The original MVR profile and modes are retained.");
   switch (row.automaticModeEvidence) {
   case ModeEvidence::ImportedName:
     text += "\n" + _("DMX mode assigned automatically from the MVR mode name."); break;
+  case ModeEvidence::ChannelDescription:
   case ModeEvidence::OriginalFootprint:
     text += "\n" + _("DMX mode assigned automatically from the original channel count."); break;
   case ModeEvidence::PatchSpacing:

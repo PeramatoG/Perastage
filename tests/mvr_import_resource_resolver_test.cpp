@@ -93,6 +93,10 @@ int main() {
   std::ofstream(support).put('\n');
 
   mvr::MvrImportResourceResolver resolver(root);
+#ifdef _WIN32
+  assert(resolver.ResolveScenePath("CON.gdtf").empty());
+  assert(resolver.ResolveScenePath("defs/Lpt1.gdtf").empty());
+#endif
   AssertSameFile(resolver.ResolveGdtfPath(exactName), exact);
   AssertSameFile(resolver.ResolveGdtfPath(
                      PathUtils::PathToUtf8(fs::path(u8"Fixture Ä"))), exact);
@@ -153,13 +157,13 @@ int main() {
   assert(mvr::MvrImportResourceResolver::SelectMode(modes, " mode 16 ", {},
                                                     count) == "Mode 16");
   assert(mvr::MvrImportResourceResolver::SelectMode(modes, "Legacy 016", {},
-                                                    count) == "Mode 16");
+                                                    count) == "Legacy 016");
   assert(mvr::MvrImportResourceResolver::SelectMode(modes, "Unknown", 8,
                                                     count) == "Basic");
   assert(mvr::MvrImportResourceResolver::SelectMode(modes, "Unknown", {},
-                                                    count) == "Standard");
+                                                    count) == "Unknown");
   assert(mvr::MvrImportResourceResolver::SelectMode(
-             {"First", "Second"}, "Unknown", {}, count) == "First");
+             {"First", "Second"}, "Unknown", {}, count) == "Unknown");
 
   resolver.DictionaryEntry("Fixture");
   resolver.DictionaryEntry("Fixture");

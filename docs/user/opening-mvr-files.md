@@ -69,8 +69,9 @@ The imported MVR is never overwritten by these operations.
 Recoverable import anomalies are repaired on an export copy. Invalid or
 unavailable relationships and resources are omitted only where necessary, with
 precise warnings in the log and MVR export details. A missing required fixture
-profile can use the installed generic profile; the warning identifies the
-substitution. Restore the original asset and re-export when fidelity matters.
+profile can use a provisional cube. Its DMX footprint is unknown. The source
+reference, mode and addresses stay available. Check the download queue for
+unresolved modes and choose the correct profile before using the patch.
 Warnings and original field evidence survive reopening; missing asset bytes
 still require the original source package. Saving never changes the imported MVR.
 See the [data-integrity coverage report](../audits/mvr-1.6-data-integrity-and-roundtrip.md)

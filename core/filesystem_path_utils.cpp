@@ -123,6 +123,9 @@ std::filesystem::path ResolveSceneResourcePath(const std::string &reference,
     if (perastage::archive::IsUnsafeNormalizedEntryPath(normalized))
       return {};
     for (const auto &part : native) {
+#ifdef _WIN32
+      if (perastage::archive::IsWindowsDeviceOrAlias(part)) return {};
+#endif
       const auto text = PathToUtf8(part);
       if (text.empty() || text == "." || text.back() == '.' || text.back() == ' ' ||
           text.find_first_of("<>\"|?*") != std::string::npos ||

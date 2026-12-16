@@ -631,7 +631,7 @@ int main(int argc, char **argv) {
 
   MvrExporter exporter;
   fs::path mvrPath = tempDir / "Test1.mvr";
-  assert(!exporter.ExportToFile(mvrPath.generic_string()));
+  assert(exporter.ExportToFile(mvrPath.generic_string()));
   scene.fixtures[missingProfileFixture.uuid].gdtfSpec = (tempDir / "A" / "Same.gdtf").generic_string();
   assert(exporter.ExportToFile(mvrPath.generic_string()));
   size_t generatedMalformedObjectWarnings = 0;

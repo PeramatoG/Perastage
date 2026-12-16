@@ -61,7 +61,24 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
     } else {
       Fail(resolution, result.attempt, "No unambiguous DMX mode and no usable original MVR profile.");
       resolution.status = Status::Unresolved;
-      row.automaticModeUnresolved = false;
+    }
+    // Never propagate the first instance's footprint to another authored mode.
+    if (row.evidence.importedModes.size() > 1) {
+      auto evidence = row.evidence;
+      evidence.requestedFootprint = 0;
+      evidence.importedModes.clear();
+      for (const auto &name : row.evidence.importedModes) {
+        evidence.requestedMode = name;
+        const auto match = ResolveAutomaticMode(result.download.profile, evidence);
+        if (!match.mode.empty())
+          resolution.perImportedMode[name] = {Source::Catalog, choice.revisionId,
+                                              result.download.path, match.mode};
+      }
+      if (resolution.perImportedMode.size() == row.evidence.importedModes.size()) {
+        row.automaticModeUnresolved = false;
+        resolution.status = result.reused ? Status::Reused : Status::Downloaded;
+        resolution.diagnostics.clear();
+      }
     }
     return;
   }

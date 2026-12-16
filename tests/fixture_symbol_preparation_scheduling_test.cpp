@@ -70,8 +70,13 @@ FixtureSymbolApplicationResult PrepareFixtureSymbols(MvrScene &scene,
   }
   return result;
 }
-FixtureSymbolApplicationResult ApplyRuntimeFixtureSymbolPlaceholder(MvrScene &,
-    ProjectFixtureSymbolStore &, const std::string &, const std::string &) { return {}; }
+FixtureSymbolApplicationResult ApplyRuntimeFixtureSymbolPlaceholder(MvrScene &scene,
+    ProjectFixtureSymbolStore &, const std::string &uuid, const std::string &) {
+  FixtureSymbolApplicationResult result;
+  result.success = result.projectSymbolsUpdated = true;
+  scene.fixtures.at(uuid).projectSymbolDefinitionId = "placeholder";
+  return result;
+}
 }
 namespace tools {
 bool ComputeFixtureGeometryBoundsMm(const std::string &, const std::string &,
@@ -140,6 +145,31 @@ int main(int argc, char **argv) {
   scene.fixtures[fixture.uuid] = fixture;
   MainWindow window;
   auto service = std::make_unique<gui::FixtureSymbolPreparationService>(window);
+  if (scenario == "unavailable") {
+    scene.fixtures.clear();
+    for (int i = 0; i < 266; ++i) {
+      fixture.uuid = std::to_string(i);
+      fixture.gdtfSpec.clear();
+      fixture.originalMvrGdtfSpec = "missing-" + std::to_string(i % 38);
+      scene.fixtures.emplace(fixture.uuid, fixture);
+    }
+    for (int pass = 0; pass < 2; ++pass) {
+      service->ScheduleScan();
+      wxTheApp->ProcessPendingEvents();
+      for (int i = 0; i < 300; ++i) {
+        wxIdleEvent idle;
+        window.ProcessEvent(idle);
+        if (!idle.MoreRequested()) break;
+      }
+      for (const auto &[id, f] : scene.fixtures)
+        assert(!f.projectSymbolDefinitionId.empty());
+      assert(window.refreshes == 1 && config.config.dirtyUpdates == 1);
+      assert(inspections == 0 && captures == 0 && processing == 0);
+    }
+    service.reset();
+    std::filesystem::remove(path);
+    return 0;
+  }
   if (scenario == "reopen") {
     scene.fixtures.at(fixture.uuid).projectSymbolDefinitionId = "persisted";
     service->BeginProjectEpoch(true);

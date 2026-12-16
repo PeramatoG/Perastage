@@ -33,7 +33,7 @@ public:
       std::filesystem::path sceneBasePath,
       ArchivePathRemapper archivePathRemapper = {});
 
-  bool RetainSceneGdtfs(MvrScene &scene, std::string &diagnostic) const;
+  bool RetainSceneGdtfs(MvrScene &scene, std::string &diagnostic);
   std::string RemapArchivePath(const std::string &path) const;
   std::filesystem::path ResolveScenePath(const std::string &path) const;
   std::string MakeSceneRelative(const std::filesystem::path &path) const;

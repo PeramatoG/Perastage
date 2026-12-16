@@ -21,6 +21,8 @@
 
 #include "fixture.h"
 
+std::string ResolvedFixtureSymbolKey(const Fixture &fixture,
+                                     const std::string &resolvedPath);
 std::string BuildFixtureSymbolKey(const Fixture &fixture,
                                   const std::string &basePath);
 std::string BuildFixtureGdtfSymbolKey(const Fixture &fixture,

@@ -21,7 +21,6 @@ template <class Operation>
 void VisitResources(MvrScene &scene, Operation visit) {
   for (auto &[id, fixture] : scene.fixtures) {
     visit(fixture.gdtfSpec, false);
-    visit(fixture.originalMvrGdtfSpec, false);
   }
   for (auto &[id, truss] : scene.trusses) {
     visit(truss.gdtfSpec, false);

@@ -346,10 +346,10 @@ copy. The scene's resource lease, rather than the download worker or modal dialo
 owns these bytes until canonical packaging has finished.
 
 Publication resource repair validates the exact current binding and intended mode
-before any fallback can run. An unavailable assigned definition or invalid intended
-mode yields an Error and stops preparation, preserving both fields and source
-evidence. A native fixture without an intended mode can still receive a declared
-mode; a fixture without any authoritative binding retains the existing dummy policy.
+before any fallback can run. A recoverable missing definition or invalid mode
+uses a disclosed provisional binding on the export copy. A native fixture
+without an intended mode can still receive a declared mode. An unassigned
+fixture uses the installed fallback if available.
 
 Stored scene-relative references use `/`. `PathUtils::ResolveSceneResourcePath`
 accepts legacy `\` separators at the filesystem boundary, rejects traversal and
@@ -359,12 +359,26 @@ selections. These filesystem references are distinct from the exporter's portabl
 root-level ZIP names. Resource collection reuses physical identities and does not
 recover a missing nested selection by choosing another file with the same basename.
 
-An unavailable assigned Fixture GDTF blocks canonical MVR publication with a
-resource error, preserving its reference and mode in the live scene. It cannot
-silently revert to the original imported profile or become a dummy. The existing
-fallback for a fixture with no current or original binding remains separate.
-Invalid/unreadable packages fail the existing preparation or archive-writing gates;
-transactional project/file publication retains the previous saved destination.
+An unavailable assigned Fixture GDTF or unpublishable mode now produces
+a visible GdtfFallbackUsed substitution on the publication copy. The live
+binding stays unchanged. The fallback for an entirely unbound native fixture
+remains separate. Required network geometry and genuine archive write errors
+remain blocking. Transactional publication retains the previous destination
+on failure.
+
+The provisional GDTF 1.2 describes a 200 mm Cube and an empty Provisional
+DMX mode. An empty DMXChannels collection expresses unknown capabilities.
+Addresses and breaks stay on the MVR instance. The standard Description field
+contains an application marker followed by a JSON array with the source
+reference, authored mode and logical type. Recognition also checks the
+deterministic FixtureTypeID and the selected mode. This convention adds no
+schema fields. Other readers can display the cube without interpreting the
+metadata. Perastage also keeps the imported reference on each existing
+ProjectFixtureMetadata entry as an optional sourceGdtfReference attribute
+so that later fixture replacements can retain distinct origins.
+The restored reference is inert. Only a selected physical resource
+can be opened. Existing valid project archives need no migration.
+
 Valid unchanged GDTFs retain their exact archive bytes through the existing
 canonicalizer's preservation path. Explicit physical-property derivatives continue
 through the normal mutation pipeline. PSTG uses this same canonical exporter,

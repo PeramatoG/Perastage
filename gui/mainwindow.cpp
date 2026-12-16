@@ -1734,15 +1734,10 @@ void MainWindow::EnableShortcuts(bool enable) {
 }
 
 void MainWindow::RefreshAfterFixtureSymbolUpdate() {
-  if (viewportPanel) {
-    viewportPanel->RefreshAfterFixtureResourceRebind();
-  }
   if (viewport2DPanel) {
     viewport2DPanel->InvalidateBottomSymbolCache();
-    viewport2DPanel->UpdateScene(true);
-    viewport2DPanel->Refresh();
+    viewport2DPanel->Refresh(false);
   }
-  ApplyViewportMovementToolState();
   if (layoutViewerPanel)
     layoutViewerPanel->RefreshAfterFixtureSymbolUpdate();
 }

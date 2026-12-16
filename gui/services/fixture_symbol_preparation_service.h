@@ -101,6 +101,7 @@ private:
   wxString lastStatusText_;
   std::optional<symbols::FixtureSymbolPreparationKey> currentKey_;
   std::deque<std::string> scanFixtureUuids_;
+  bool pendingPlaceholderRefresh_ = false;
   std::unordered_map<std::string, std::string> scanPaths_;
   std::unordered_set<symbols::FixtureSymbolPreparationKey,
                      symbols::FixtureSymbolPreparationKeyHash>

@@ -19,6 +19,7 @@
 
 #include "../mvr/gdtf_catalog_matcher.h"
 #include <optional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,7 @@ struct Resolution {
   SelectionOrigin origin = SelectionOrigin::Automatic;
   Status status = Status::Unresolved;
   std::vector<std::string> diagnostics;
+  std::map<std::string, Choice> perImportedMode;
 };
 
 Resolution Analyze(const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 07:31+0100\n"
+"POT-Creation-Date: 2026-12-16 19:13+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -1819,7 +1819,7 @@ msgstr "Identidad"
 msgid "DMX"
 msgstr "DMX"
 
-#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:285
+#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:298
 #, c-format
 msgid "%s / %s"
 msgstr "%s / %s"
@@ -3993,7 +3993,7 @@ msgstr "Subir"
 msgid "Move Down"
 msgstr "Mover hacia abajo"
 
-#: gui/layoutlegenditems.cpp:103
+#: gui/layoutlegenditems.cpp:105
 msgid "No fixtures"
 msgstr "Sin luminarias"
 
@@ -4573,7 +4573,7 @@ msgstr ""
 
 #: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:499
 #: gui/mainwindow_startup_splash.cpp:123
-#: gui/services/fixture_symbol_preparation_service.cpp:647
+#: gui/services/fixture_symbol_preparation_service.cpp:656
 #: gui/viewer_load_status.cpp:26
 msgid "Ready"
 msgstr "Listo"
@@ -5949,7 +5949,7 @@ msgid "MVR file exported successfully."
 msgstr "Archivo MVR exportado correctamente."
 
 #: gui/mvr_gdtf_resolution_actions.cpp:54
-#: gui/mvr_gdtf_resolution_dialog.cpp:272
+#: gui/mvr_gdtf_resolution_dialog.cpp:285
 #, c-format
 msgid "%s / %d channel"
 msgid_plural "%s / %d channels"
@@ -5957,7 +5957,7 @@ msgstr[0] "%s / %d canal"
 msgstr[1] "%s / %d canales"
 
 #: gui/mvr_gdtf_resolution_actions.cpp:55
-#: gui/mvr_gdtf_resolution_dialog.cpp:273
+#: gui/mvr_gdtf_resolution_dialog.cpp:286
 #, c-format
 msgid "%s / channel count unavailable"
 msgstr "%s / canales no disponibles"
@@ -5980,12 +5980,12 @@ msgstr ""
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:83
-#: gui/mvr_gdtf_resolution_dialog.cpp:341
+#: gui/mvr_gdtf_resolution_dialog.cpp:357
 msgid "The selected DMX mode differs from the imported mode."
 msgstr "El modo DMX seleccionado difiere del modo importado."
 
 #: gui/mvr_gdtf_resolution_actions.cpp:89
-#: gui/mvr_gdtf_resolution_dialog.cpp:344
+#: gui/mvr_gdtf_resolution_dialog.cpp:360
 msgid "The DMX footprint differs from the imported profile."
 msgstr "La huella DMX difiere del perfil importado."
 
@@ -6005,14 +6005,14 @@ msgstr "GDTF archivos (*.gdtf)|*.gdtf"
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:234
-#: gui/mvr_gdtf_resolution_sources.cpp:104
+#: gui/mvr_gdtf_resolution_sources.cpp:121
 msgid "The selected GDTF package is not usable."
 msgstr "El paquete GDTF seleccionado no es utilizable."
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:237
 #: gui/mvr_gdtf_resolution_actions.cpp:252
-#: gui/mvr_gdtf_resolution_sources.cpp:104
+#: gui/mvr_gdtf_resolution_sources.cpp:121
 msgid "GDTF selection"
 msgstr "Selección GDTF"
 
@@ -6056,7 +6056,7 @@ msgstr "Descargado correctamente"
 msgid "Downloaded; select DMX mode"
 msgstr "Descargado; seleccione el modo DMX"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:327
+#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:343
 msgid "Downloaded; identical to original MVR"
 msgstr "Descargado; idéntico al MVR original"
 
@@ -6103,38 +6103,48 @@ msgstr "Buscar en GDTF Share..."
 msgid "Choose DMX mode..."
 msgstr "Elegir modo DMX..."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:235
+#: gui/mvr_gdtf_resolution_dialog.cpp:236
 msgid "Downloaded; original MVR retained (DMX mode unresolved)"
 msgstr "Descargado; se conserva el MVR original (modo DMX sin resolver)"
 
+#: gui/mvr_gdtf_resolution_dialog.cpp:237
+#: gui/mvr_gdtf_resolution_dialog.cpp:316
+msgid "Downloaded; DMX mode unresolved"
+msgstr "Descargado con modo DMX sin resolver"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:261
+#, c-format
+msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
+msgstr "Descargados %d   Aplicados %d   Revisar %d   Alternativos %d"
+
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:276
+#: gui/mvr_gdtf_resolution_dialog.cpp:289
 msgid "Mode and channel metadata unavailable"
 msgstr "Metadatos de modos y canales no disponibles"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:277
+#: gui/mvr_gdtf_resolution_dialog.cpp:290
 #, c-format
 msgid "%s / %s / revision %s / %s / %s"
 msgstr "%s / %s / revisión %s / %s / %s"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:285
+#: gui/mvr_gdtf_resolution_dialog.cpp:298
 msgid "Preserve imported modes"
 msgstr "Conservar modos importados"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:292
+#: gui/mvr_gdtf_resolution_dialog.cpp:305
 #, c-format
 msgid "Imported mode: %s"
 msgstr "Modo importado: %s"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:294
+#: gui/mvr_gdtf_resolution_dialog.cpp:307
 #, c-format
 msgid "%d channel"
 msgid_plural "%d channels"
 msgstr[0] "%d canal"
 msgstr[1] "%d canales"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:297
+#: gui/mvr_gdtf_resolution_dialog.cpp:310
 #, c-format
 msgid ""
 "Repeated patch spacing: %d channel. This is a hint; unused addresses may be "
@@ -6149,7 +6159,7 @@ msgstr[1] ""
 "Separación repetida del patch: %d canales. Es una pista; puede incluir "
 "direcciones libres."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:303
+#: gui/mvr_gdtf_resolution_dialog.cpp:318
 msgid ""
 "The file was downloaded, but its DMX mode could not be assigned "
 "unambiguously. The original MVR profile and modes are retained."
@@ -6157,86 +6167,86 @@ msgstr ""
 "El archivo se ha descargado, pero no se ha podido asignar su modo DMX sin "
 "ambigüedad. Se conservan el perfil y los modos originales del MVR."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:306
+#: gui/mvr_gdtf_resolution_dialog.cpp:321
 msgid "DMX mode assigned automatically from the MVR mode name."
 msgstr "Modo DMX asignado automáticamente a partir del nombre de modo del MVR."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:308
+#: gui/mvr_gdtf_resolution_dialog.cpp:324
 msgid "DMX mode assigned automatically from the original channel count."
 msgstr ""
 "Modo DMX asignado automáticamente a partir del número de canales original."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:310
+#: gui/mvr_gdtf_resolution_dialog.cpp:326
 msgid "DMX mode inferred automatically from repeated patch spacing."
 msgstr ""
 "Modo DMX deducido automáticamente a partir de la separación repetida del "
 "patch."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:314
+#: gui/mvr_gdtf_resolution_dialog.cpp:330
 msgid ""
 "The profile was downloaded. Choose its DMX mode or select another source."
 msgstr ""
 "El perfil se ha descargado. Elija su modo DMX o seleccione otro origen."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:316
+#: gui/mvr_gdtf_resolution_dialog.cpp:332
 msgid ""
 "No unambiguous catalog model match. Select a candidate or another source."
 msgstr ""
 "No hay una coincidencia inequívoca de modelo en el catálogo. Seleccione un "
 "candidato u otro origen."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:318
+#: gui/mvr_gdtf_resolution_dialog.cpp:334
 msgid ""
 "The downloaded file is byte-for-byte identical to the original MVR profile."
 msgstr ""
 "El archivo descargado es idéntico byte a byte al perfil original del MVR."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:329
+#: gui/mvr_gdtf_resolution_dialog.cpp:345
 msgid "Automatic DMX mode assignment"
 msgstr "Asignación automática del modo DMX"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:330
+#: gui/mvr_gdtf_resolution_dialog.cpp:346
 msgid "User selection"
 msgstr "Selección del usuario"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:331
+#: gui/mvr_gdtf_resolution_dialog.cpp:347
 msgid "Safe automatic match"
 msgstr "Coincidencia automática segura"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:331
+#: gui/mvr_gdtf_resolution_dialog.cpp:347
 msgid "Review required"
 msgstr "Revisión necesaria"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:334
+#: gui/mvr_gdtf_resolution_dialog.cpp:350
 msgid "The manufacturer differs from the imported profile."
 msgstr "El fabricante difiere del perfil importado."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:336
+#: gui/mvr_gdtf_resolution_dialog.cpp:352
 msgid "The fixture model or variant differs from the imported profile."
 msgstr "El modelo o variante de la luminaria difiere del perfil importado."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:339
+#: gui/mvr_gdtf_resolution_dialog.cpp:355
 msgid "DMX mode compatibility requires review."
 msgstr "Es necesario revisar la compatibilidad del modo DMX."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:346
+#: gui/mvr_gdtf_resolution_dialog.cpp:362
 msgid "A matching footprint does not prove DMX channel compatibility."
 msgstr ""
 "Una huella coincidente no demuestra la compatibilidad de los canales DMX."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:348
+#: gui/mvr_gdtf_resolution_dialog.cpp:364
 msgid "This fixture type uses several imported DMX modes."
 msgstr "Este tipo de luminaria utiliza varios modos DMX importados."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:350
+#: gui/mvr_gdtf_resolution_dialog.cpp:366
 msgid "Several fixture models are plausible. Select a profile explicitly."
 msgstr ""
 "Hay varios modelos de luminaria posibles. Seleccione un perfil "
 "explícitamente."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:355
+#: gui/mvr_gdtf_resolution_dialog.cpp:371
 msgid "Currently retained profile:"
 msgstr "Perfil conservado actualmente:"
 
@@ -8192,31 +8202,31 @@ msgstr "Seleccione un tipo de aparato:"
 msgid "Add from file..."
 msgstr "Añadir desde archivo..."
 
-#: gui/services/fixture_symbol_preparation_service.cpp:672
+#: gui/services/fixture_symbol_preparation_service.cpp:681
 msgid "fixture resource"
 msgstr "recurso de aparato"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:675
+#: gui/services/fixture_symbol_preparation_service.cpp:684
 msgid "Preparing"
 msgstr "Preparando"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:679
+#: gui/services/fixture_symbol_preparation_service.cpp:688
 msgid "Capturing fixture views"
 msgstr "Capturando vistas de aparatos"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:682
+#: gui/services/fixture_symbol_preparation_service.cpp:691
 msgid "Processing"
 msgstr "Procesando"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:685
+#: gui/services/fixture_symbol_preparation_service.cpp:694
 msgid "Publishing"
 msgstr "Publicando"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:688
+#: gui/services/fixture_symbol_preparation_service.cpp:697
 msgid "Refreshing"
 msgstr "Actualizando"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:692
+#: gui/services/fixture_symbol_preparation_service.cpp:701
 #, c-format
 msgid "Preparing fixture symbols: %s - %s - %zu pending"
 msgstr "Preparando símbolos de aparatos: %s - %s - %zu pendientes"

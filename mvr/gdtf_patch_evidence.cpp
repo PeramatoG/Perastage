@@ -14,7 +14,8 @@ int PositiveInteger(const std::string &text) {
 }
 struct Observation {
   int intervals = 0;
-  std::set<int> gaps;
+  std::map<int, int> gaps;
+  std::set<int> universes;
   std::set<std::string> modes;
   bool invalid = false;
 };
@@ -32,6 +33,7 @@ std::unordered_map<std::string, int> RepeatedSpacing(const std::vector<Entry> &p
       observation.invalid = true;
       continue;
     }
+    observation.universes.insert(universe);
     universes[universe][address].push_back(&entry);
   }
   for (const auto &[universe, addresses] : universes) {
@@ -49,17 +51,23 @@ std::unordered_map<std::string, int> RepeatedSpacing(const std::vector<Entry> &p
       if (previous && previous->type == entry->type && previous->mode == entry->mode) {
         auto &observation = evidence[entry->type];
         ++observation.intervals;
-        observation.gaps.insert(address - previousAddress);
+        ++observation.gaps[address - previousAddress];
       }
       previous = entry;
       previousAddress = address;
     }
   }
   std::unordered_map<std::string, int> hints;
-  for (const auto &[type, observation] : evidence)
-    if (!observation.invalid && observation.intervals >= 2 &&
-        observation.modes.size() == 1 && observation.gaps.size() == 1)
-      hints[type] = *observation.gaps.begin();
+  for (const auto &[type, observation] : evidence) {
+    if (observation.invalid || observation.intervals < 2 ||
+        observation.modes.size() != 1 || observation.universes.size() != 1)
+      continue;
+    // Allow occasional unused slots only above a well-supported spacing.
+    const auto [gap, votes] = *observation.gaps.begin();
+    if (votes == observation.intervals ||
+        (votes >= 3 && votes * 4 >= observation.intervals * 3))
+      hints[type] = gap;
+  }
   return hints;
 }
 }

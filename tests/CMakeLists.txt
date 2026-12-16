@@ -5149,7 +5149,7 @@ target_include_directories(fixture_symbol_preparation_scheduling_test BEFORE PRI
     support/fixture_symbol_preparation ../gui ../core ../models ../third_party
     ../viewer3d/resources)
 target_link_libraries(fixture_symbol_preparation_scheduling_test PRIVATE ${wxWidgets_LIBRARIES})
-foreach(scenario complete epoch manual source destroy retry modes reopen touch)
+foreach(scenario complete epoch manual source destroy retry modes reopen touch unavailable)
     add_test(NAME FixtureSymbolPreparationScheduling.${scenario}
         COMMAND fixture_symbol_preparation_scheduling_test ${scenario})
 endforeach()

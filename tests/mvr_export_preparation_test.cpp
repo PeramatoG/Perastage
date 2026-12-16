@@ -106,15 +106,15 @@ void TestSelectedResourcePreservation() {
     for (const auto &bad : {"lost/fixture.gdtf", "resolved-gdtf\\..\\fixture.gdtf"}) {
       scene.fixtures.at(fixture.uuid).gdtfSpec = bad;
       prepared = mvr_export_preparation::Prepare(scene, CanonicalMvrExportOptions(), fallback);
-      assert(!prepared.success);
-      assert(prepared.scene.fixtures.at(fixture.uuid).gdtfSpec == bad);
-      assert(prepared.scene.fixtures.at(fixture.uuid).gdtfMode == fixture.gdtfMode);
+      assert(prepared.success);
+      assert(scene.fixtures.at(fixture.uuid).gdtfSpec == bad);
+      assert(prepared.scene.fixtures.at(fixture.uuid).gdtfMode == "Provisional");
     }
     scene.fixtures.at(fixture.uuid) = fixture;
     scene.fixtures.at(fixture.uuid).gdtfMode = "Unavailable mode";
     prepared = mvr_export_preparation::Prepare(scene, CanonicalMvrExportOptions(), fallback);
-    assert(!prepared.success);
-    assert(prepared.scene.fixtures.at(fixture.uuid).gdtfMode == "Unavailable mode");
+    assert(prepared.success);
+    assert(prepared.scene.fixtures.at(fixture.uuid).gdtfMode == "Provisional");
   }
 }
 

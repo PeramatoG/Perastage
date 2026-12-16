@@ -1,6 +1,7 @@
 /* This file is part of Perastage, licensed under GPL-3.0-or-later. */
 #include "gdtf_resolution_resources.h"
 #include <set>
+#include <charconv>
 
 namespace gdtf_resolution {
 namespace {
@@ -40,7 +41,17 @@ AutomaticMode ResolveAutomaticMode(
   }
   if (!named.mode.empty())
     return named;
-  const int footprint = request.requestedFootprint > 0 ? request.requestedFootprint : patchSpacing;
+  int channels = 0;
+  const auto [end, error] = std::from_chars(normalized.data(),
+      normalized.data() + normalized.size(), channels);
+  const std::string_view suffix(end, normalized.data() + normalized.size() - end);
+  const bool described = error == std::errc{} && channels > 0 &&
+      (suffix == "channel" || suffix == "channels" || suffix == "ch");
+  if (described && ((request.requestedFootprint > 0 && channels != request.requestedFootprint) ||
+                    (patchSpacing > 0 && patchSpacing < channels)))
+    return {};
+  const int footprint = described ? channels :
+      request.requestedFootprint > 0 ? request.requestedFootprint : patchSpacing;
   if (footprint <= 0)
     return {};
   AutomaticMode result;
@@ -49,7 +60,8 @@ AutomaticMode ResolveAutomaticMode(
       continue;
     if (!result.mode.empty())
       return {};
-    result = {mode.name, request.requestedFootprint > 0
+    result = {mode.name, described ? ModeEvidence::ChannelDescription :
+        request.requestedFootprint > 0
         ? ModeEvidence::OriginalFootprint : ModeEvidence::PatchSpacing};
   }
   return result;

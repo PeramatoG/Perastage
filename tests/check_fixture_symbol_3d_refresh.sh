@@ -4,12 +4,6 @@ set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_tool_requirements.sh"
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-mainwindow="$root/gui/mainwindow.cpp"
-
-if ! rg -q 'viewportPanel->RefreshAfterFixtureResourceRebind\(\)' "$mainwindow"; then
-  echo "Fixture symbol publication must request 3D resource synchronization." >&2
-  exit 1
-fi
 rg -q 'UpdateScene\(\)' "$root/viewer3d/viewer3dpanel.cpp"
 run_test_python - "$root" <<'PY'
 from pathlib import Path
@@ -17,6 +11,10 @@ import re
 import sys
 
 root = Path(sys.argv[1])
+refresh = (root / "gui/mainwindow.cpp").read_text().split(
+    "void MainWindow::RefreshAfterFixtureSymbolUpdate() {", 1)[1].split("\n}", 1)[0]
+assert "RefreshAfterFixtureResourceRebind" not in refresh and "UpdateScene" not in refresh
+assert "InvalidateBottomSymbolCache" in refresh and "layoutViewerPanel" in refresh
 menu = (root / "gui/mainwindow_menu.cpp").read_text(encoding="utf-8")
 for action in ("OnUndo", "OnRedo"):
     body = re.search(r"void MainWindow::" + action + r"\([^\n]*\).*?(?=\nvoid MainWindow::|\Z)",
@@ -28,4 +26,4 @@ fixture_hash = re.search(r"size_t HashFixtureValue\(.*?\n\}", hash_source, re.S)
 if fixture_hash is None or "BuildProjectFixtureSymbolSource(fixture)" not in fixture_hash.group(0):
     raise SystemExit("Layout scene fingerprints must include project symbol content identity.")
 PY
-echo "Fixture symbol publication refreshes 3D resource identity."
+echo "Fixture symbol publication preserves 3D resource identity."

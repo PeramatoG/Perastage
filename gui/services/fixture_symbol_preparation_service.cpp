@@ -86,6 +86,7 @@ void FixtureSymbolPreparationService::BeginProjectEpoch(bool scheduleScan) {
   scanFixtureUuids_.clear();
   scanKeys_.clear();
   scanPaths_.clear();
+  pendingPlaceholderRefresh_ = false;
   scanScheduled_ = false;
   stepScheduled_ = false;
   UpdateStatus();
@@ -196,7 +197,7 @@ void FixtureSymbolPreparationService::Request(
   const auto inherited = symbols::InheritFixtureProjectSymbols(
       cfg.GetScene(), cfg.GetProjectFixtureSymbols(), fixtureUuid);
   if (inherited.projectSymbolsUpdated) {
-    cfg.MarkDirty();
+    cfg.MarkFixtureSymbolsDirty();
     window_.RefreshAfterFixtureSymbolUpdate();
   }
   for (const auto &warning : inherited.warnings)
@@ -225,7 +226,7 @@ void FixtureSymbolPreparationService::Request(
         cfg.GetScene(), cfg.GetProjectFixtureSymbols(), fixtureUuid,
         key.effectiveGdtfPath);
     if (placeholder.projectSymbolsUpdated) {
-      cfg.MarkDirty();
+      cfg.MarkFixtureSymbolsDirty();
       window_.RefreshAfterFixtureSymbolUpdate();
     }
     if (!placeholder.success)
@@ -370,16 +371,20 @@ void FixtureSymbolPreparationService::OnIdle(wxIdleEvent &event) {
              .GetProjectFixtureSymbols().FindForFixture(fixtureIt->second)) {
       fixtures::FixtureGdtfResolution resolution;
       std::string error;
-      const auto known = scanPaths_.find(fixtureIt->second.gdtfSpec);
-      const bool resolved = known != scanPaths_.end() ||
-          fixtures::ResolveFixtureGdtfDeterministic(
-              fixtureIt->second, scene, resolution, error, "symbol-scan");
-      if (known != scanPaths_.end())
-        resolution.selectedPath = known->second;
-      if (resolved) {
-        scanPaths_.try_emplace(fixtureIt->second.gdtfSpec, resolution.selectedPath);
+      const auto &spec = fixtureIt->second.gdtfSpec;
+      auto [known, inserted] = scanPaths_.try_emplace(spec);
+      if (inserted && !spec.empty()) {
+        if (fixtures::ResolveFixtureGdtfDeterministic(
+                fixtureIt->second, scene, resolution, error, "symbol-scan"))
+          known->second = resolution.selectedPath;
+      } else if (!inserted) {
+        symbols::diagnostics::Count(known->second.empty()
+            ? symbols::diagnostics::Operation::NegativeHit
+            : symbols::diagnostics::Operation::PositiveHit);
+      }
+      if (!known->second.empty()) {
         const symbols::FixtureSymbolPreparationKey key{
-            CanonicalResourcePath(resolution.selectedPath),
+            CanonicalResourcePath(known->second),
             fixtureIt->second.gdtfMode};
         fixtureHints_.try_emplace(key, fixtureUuid);
         if (scanKeys_.insert(key).second)
@@ -389,15 +394,19 @@ void FixtureSymbolPreparationService::OnIdle(wxIdleEvent &event) {
         const auto placeholder = symbols::ApplyRuntimeFixtureSymbolPlaceholder(
             cfg.GetScene(), cfg.GetProjectFixtureSymbols(), fixtureUuid, "");
         if (placeholder.projectSymbolsUpdated) {
-          cfg.MarkDirty();
-          window_.RefreshAfterFixtureSymbolUpdate();
-          diagnostics::DiagnosticLogger::Info(
-              "The unavailable fixture definition uses a retained project visual placeholder.");
+          if (!pendingPlaceholderRefresh_) cfg.MarkFixtureSymbolsDirty();
+          pendingPlaceholderRefresh_ = true;
+          symbols::diagnostics::Count(symbols::diagnostics::Operation::Placeholder);
         }
       }
     }
     if (!scanFixtureUuids_.empty())
       ScheduleNextStep();
+  }
+  if (scanFixtureUuids_.empty() && pendingPlaceholderRefresh_) {
+    pendingPlaceholderRefresh_ = false;
+    symbols::diagnostics::Count(symbols::diagnostics::Operation::PlaceholderRefresh);
+    window_.RefreshAfterFixtureSymbolUpdate();
   }
   RunNextStep();
   if (stepScheduled_)
@@ -607,7 +616,7 @@ void FixtureSymbolPreparationService::RunNextStep() {
   }
 
   if (work.projectSymbolsUpdated) {
-    cfg.MarkDirty();
+    cfg.MarkFixtureSymbolsDirty();
     window_.RefreshAfterFixtureSymbolUpdate();
   }
   diagnostics::DiagnosticLogger::Info(

@@ -176,6 +176,10 @@ static void ExplicitDownloadIntent() {
 }
 
 int main() {
+  const auto family = catalog::RankDownloadCandidates(
+      Request("Mini_B_Extended_RGBW_16B", "Clay_Paky"),
+      {{"mini", "Clay Paky", "Mini B", {{"Standard", 16}}, 1, 1}});
+  assert(!family.candidates.empty() && !family.downloadRid && !family.recommendedRid);
   using mvr::gdtf_patch_evidence::RepeatedSpacing;
   assert(RepeatedSpacing({{"Aura", "DMX Mode", "1.1"}, {"Aura", "DMX Mode", "1.26"},
                           {"Aura", "DMX Mode", "1.51"}}).at("Aura") == 25);
@@ -186,6 +190,10 @@ int main() {
                           {"Aura", "B", "1.51"}}).empty());
   assert(RepeatedSpacing({{"Aura", "A", "1.1"}, {"Aura", "A", "1.26"},
                           {"Aura", "A", "1.51"}, {"Other", "A", "1.26"}}).empty());
+  assert(RepeatedSpacing({{"A","", "1.1"}, {"A","", "1.5"}, {"A","", "1.9"},
+                          {"A","", "1.20"}, {"A","", "1.24"}}).at("A") == 4);
+  assert(RepeatedSpacing({{"A","", "1.1"}, {"A","", "1.5"}, {"A","", "1.9"},
+                          {"A","", "2.20"}}).empty());
   int cancelChecks = 0;
   std::vector<catalog::GdtfCatalogEntry> largeCatalog(10000,
       {"a", "Acme", "Beam 200", {{"Standard",16}}, 1, 1});

@@ -22,8 +22,7 @@ empty geometry, rejected foreign metadata, omitted invalid DMX addresses, and
 an unavailable requested compatibility representation are user-visible
 `Warning` records. Structural validation, transform integrity, canonicalization,
 archive I/O, and hierarchy recursion failures are user-visible `Error` records
-and make the operation fail. An unavailable assigned fixture GDTF is also a
-fatal `ResourceMissing` error; it is never replaced by another profile.
+and make the operation fail. An unavailable assigned fixture GDTF uses a disclosed provisional profile when possible.
 
 Identity storage mismatches are evaluated using both sources. A malformed or
 missing field remains log-only when the other source preserves the effective
@@ -43,7 +42,7 @@ The stable code policy is:
 | `GdtfFallbackUsed`, `GdtfMissing`, `TrussGdtfMissing`, `GdtfPatchFailed` | Warning | Shown |
 | `TextureMissing`, `ResourceMissing`, `ResourceDuplicate`, `SupportGeometryMissing`, `PlaceholderGeometryUsed` | Warning | Shown |
 | `CompatibilityRepresentationUnavailable`, `ForeignMetadataDiscarded`, `DmxAddressOmitted` | Warning | Shown |
-| `ResourceMissing` for an assigned fixture GDTF | Error | Shown; export fails |
+| `ResourceMissing` when provisional generation fails | Error | Shown; export fails |
 | `TransformInvalid`, `StructuralValidationFailed`, `CanonicalizationFailed`, `ArchiveIoFailed`, `HierarchyRecursion` | Error | Shown; export fails |
 
 `GetExportDiagnostics()` is the authoritative API. `GetExportWarnings()` is a
