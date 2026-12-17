@@ -14,6 +14,13 @@ case "$platform" in
       exit 1
     fi
 
+    # Hosted Ubuntu images also carry unrelated vendor feeds. Only the
+    # signed Ubuntu archives are needed for these build prerequisites.
+    if [[ "$platform" == linux && "${PERASTAGE_UBUNTU_SOURCES_ONLY:-}" == true &&
+          -s /etc/apt/sources.list.d/ubuntu.sources ]]; then
+      apt+=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+            -o Dir::Etc::sourceparts=-)
+    fi
     "${apt[@]}" update
     packages=(
       build-essential cmake ninja-build pkg-config gettext autopoint python3-venv \

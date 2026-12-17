@@ -564,6 +564,8 @@ int main() {
         savedFixture->FirstChildElement("GDTFSpec")->GetText();
     assert(savedGdtfText != nullptr);
     const std::string savedGdtfSpec = savedGdtfText;
+    // Existing generated symbols do not make an imported package a derivative.
+    assert(std::filesystem::path(savedGdtfSpec).filename() == "orig.gdtf");
     assert(sceneEntries.contains(savedGdtfSpec));
     const std::string packagedGdtfBytes(sceneEntries.at(savedGdtfSpec).begin(),
                                         sceneEntries.at(savedGdtfSpec).end());
@@ -744,8 +746,6 @@ int main() {
     assert(loadedInherited.hoistDataSource == "Inherited");
 
     const auto &loaded = scene2.fixtures.at("20000000-0000-4000-8000-000000000001");
-    assert(std::filesystem::path(loaded.gdtfSpec).filename() ==
-           "Perastage@Original@Perastage.gdtf");
     assert(loaded.gdtfSpec == savedGdtfSpec);
     const auto dirtyStateBeforeFailedSave = cfg.CaptureDirtyState();
     std::error_code failedSaveCleanupError;
@@ -765,7 +765,7 @@ int main() {
         cfg.GetScene().fixtures.at("20000000-0000-4000-8000-000000000001");
     assert(afterRollback.gdtfSpec == savedGdtfSpec);
     assert(std::filesystem::path(afterRollback.originalMvrGdtfSpec).filename() ==
-           "Perastage@Original@Perastage.gdtf");
+           "orig.gdtf");
     const auto recovery = cfg.GetLastProjectSaveOutcome();
     assert(recovery.status == ProjectSaveStatus::RecoverySaved);
     assert(std::filesystem::remove(PathUtils::PathFromUtf8(recovery.recoveryPath)));
