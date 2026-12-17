@@ -19,6 +19,7 @@ struct Target {
   std::string *name;
   Matrix *transform;
   MvrNodeType kind;
+  std::string *function = nullptr;
 };
 
 std::optional<Target> ResolveTarget(MvrScene &scene,
@@ -28,7 +29,10 @@ std::optional<Target> ResolveTarget(MvrScene &scene,
     const auto it = rows.find(ref.uuid);
     if (it == rows.end())
       return std::nullopt;
-    return Target{&(it->second.*member), &it->second.transform, kind};
+    Target target{&(it->second.*member), &it->second.transform, kind};
+    if constexpr (requires { it->second.function; })
+      target.function = &it->second.function;
+    return target;
   };
   switch (ref.kind) {
   case ObjectKind::Fixture:
@@ -69,11 +73,13 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
     const bool rename = edit.property == "object.name";
     const auto axis = TranslationAxis(edit.property);
     const auto rotation = RotationComponent(edit.property);
-    const bool function = edit.property == "fixture.function";
-    if (function && edit.target.kind != scene_identity::ObjectKind::Fixture)
+    const bool function = edit.property == "fixture.function" ||
+        edit.property == "truss.function" || edit.property == "support.type";
+    const auto *descriptor = FindProperty(edit.property);
+    if (function && (!descriptor || !AppliesTo(*descriptor, edit.target.kind)))
       return {PropertyStatus::NotApplicable, index};
     if (!rename && !function && !axis && !rotation)
-      return {FindProperty(edit.property) ? PropertyStatus::Unsupported
+      return {descriptor ? PropertyStatus::Unsupported
                                           : PropertyStatus::UnknownProperty, index};
     if (edit.target.kind == scene_identity::ObjectKind::Group)
       return {PropertyStatus::NotApplicable, index};
@@ -95,14 +101,17 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
       if (!name || name->find('\0') != std::string::npos || !IsValidUtf8(*name))
         return {PropertyStatus::Invalid, index};
       if (function) {
-        if (*name != scene.fixtures.at(edit.target.uuid).function) candidate.function = *name;
+        if (!target->function) return {PropertyStatus::NotApplicable, index};
+        if (*name != *target->function) candidate.function = *name;
       } else if (*name != *target->name)
         candidate.name = *name;
       continue;
     }
     if (rotation) {
       const auto *degrees = std::get_if<double>(&edit.value);
-      if (edits.size() != 1) return {PropertyStatus::Unsupported, index};
+      if (edit.property != edits.front().property ||
+          (edits.size() > 1 && edit.target.kind != scene_identity::ObjectKind::SceneObject))
+        return {PropertyStatus::Unsupported, index};
       if (!degrees || !HasFiniteBasis(*target->transform) || !std::isfinite(*degrees) ||
           std::abs(*degrees) > (*rotation == 1 ? 90.0 : 180.0))
         return {PropertyStatus::Invalid, index};
@@ -145,7 +154,7 @@ PropertyEditResult ApplyPropertyEdits(MvrScene &scene,
   beforeChange();
   for (auto &candidate : changes) {
     if (candidate.function)
-      scene.fixtures.at(candidate.reference->uuid).function = std::move(*candidate.function);
+      *candidate.target.function = std::move(*candidate.function);
     if (candidate.name)
       *candidate.target.name = std::move(*candidate.name);
     if (candidate.moved || candidate.rotation) {

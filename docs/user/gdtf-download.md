@@ -53,6 +53,21 @@ unknown. Details show which evidence was used. Selecting another catalog candida
 or using full-catalog search follows the same automatic mode assignment; missing
 catalog modes are resolved from the downloaded package.
 
+**Preferences → GDTF → Preselect and apply best matches requiring review**
+is enabled by default. A **Review required** row shows the suggested profile
+and mode, with the revision ID in details. For example, an imported `Mode 2`
+can suggest `Mode2: Full 1Group 16bit`. Review the selection or choose another
+source. **OK** downloads missing revisions and checks the actual package before
+applying it. These suggestions never close the queue automatically or create
+confirmed dictionary mappings. Disable the option to keep the previous fallback
+selection. Strict matching and the inference setting still apply.
+
+When a console lists two alternative models and a numbered mode, the queue can
+propose the unique catalog model for review. Check the mode before pressing OK.
+The space between patched addresses is a hint. Insufficient space or overlapping
+addresses do not prevent profile assignment or move fixtures to other addresses.
+Check the patch for conflicts after importing.
+
 If the mode remains ambiguous, the file stays downloaded and the original MVR
 profile and modes remain selected. The row explains this fallback; **OK** can
 continue without choosing a mode. **Choose DMX mode...** remains an optional manual
@@ -77,6 +92,9 @@ The option **Close GDTF download window automatically when finished** is availab
 only in **Preferences → MVR Import/Export** and defaults to off. With automatic
 close enabled, safe completed choices continue the import directly. Ambiguous or
 failed results remain open for review.
+
+Original GDTF Share filenames are decoded once from the HTTP response, including
+encoded `@` separators. Local filenames retain their literal characters.
 
 The queue shows catalog/sign-in activity, elapsed time, analysis progress by
 fixture type and download bytes. Green indicates a successful download, reuse or

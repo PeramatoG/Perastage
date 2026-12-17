@@ -319,7 +319,7 @@ const std::vector<std::string> &GetPreferencesDialogConfigKeys() {
       "rider_autopatch",         "rider_layer_mode",
       "ui_distance_unit_system", "ui_weight_unit_system",
       "gdtf_match_revision", "gdtf_match_acceptance", "gdtf_match_review",
-      "gdtf_match_infer", "gdtf_match_refresh",
+      "gdtf_match_infer", "gdtf_match_refresh", "gdtf_match_preselect",
       "gdtf_match_detail", "gdtf_match_remember",
       "app_update_startup_mode", "viewer3d_render_style", "gdtf_mutation_policy",
       model_detail::kDetailConfigKey, model_detail::kMovingProxyConfigKey,

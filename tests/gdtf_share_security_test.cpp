@@ -408,6 +408,17 @@ void TestRedaction() {
 // Runs focused GDTF Share security tests.
 int main() {
     using gdtf_download_filename::DispositionName;
+    assert(DispositionName("attachment; filename*=UTF-8''Clay_Paky%2540Mini-B%2540Updated_Defaults.gdtf") ==
+           "Clay_Paky@Mini-B@Updated_Defaults.gdtf");
+    assert(DispositionName("attachment; filename=Clay_Paky%2540Mini-B%2540Updated_Defaults.gdtf") ==
+           "Clay_Paky@Mini-B@Updated_Defaults.gdtf");
+    assert(gdtf_package::ShareName("A%40B%40v%2F1.gdtf") == "A@B@v%2F1.gdtf");
+    assert(gdtf_package::SafeName("A%40B%40v.gdtf") == "A%40B%40v.gdtf");
+    assert(DispositionName(R"(attachment; filename="Generic%40RGBW_16bit%40v1-9-24.gdtf")") ==
+           "Generic@RGBW_16bit@v1-9-24.gdtf");
+    assert(DispositionName("attachment; filename=..%2FCaf%C3%A9+%2540.gdtf") == "Caf\xC3\xA9+%40.gdtf");
+    assert(DispositionName("attachment; filename=100%.gdtf") == "100%.gdtf");
+    assert(DispositionName("attachment; filename=A%40.gdtf; filename*=UTF-8''B%2540.gdtf") == "B%40.gdtf");
     assert(DispositionName(R"(attachment; filename="Acme  Spot;2.gdtf")") == "Acme  Spot;2.gdtf");
     assert(DispositionName("attachment; filename=old.gdtf; filename*=UTF-8''Caf%C3%A9%20X.gdtf") ==
            "Caf\xC3\xA9 X.gdtf");

@@ -29,9 +29,9 @@ using CandidateRanking = mvr::gdtf_catalog_matcher::CandidateRanking;
 enum class Source { Unresolved, OriginalMvr, Application, Local, Catalog };
 enum class Status {
   Pending, Downloading, Downloaded, Reused, OriginalMvr, Application,
-  Local, DownloadFailed, Unresolved, Canceled, ModeRequired, Identical
+  Local, DownloadFailed, Unresolved, Canceled, ModeRequired, Identical, Proposed
 };
-enum class SelectionOrigin { Automatic, User, DownloadRequested };
+enum class SelectionOrigin { Automatic, User, DownloadRequested, ReviewProposal };
 enum class CatalogIntent { SafeAutomatic, DownloadRequested };
 
 struct Choice {

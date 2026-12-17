@@ -413,3 +413,6 @@ resources/locale/**/LC_MESSAGES/*.mo
 *.msixupload
 *.pfx
 *.p12
+
+# Local vcpkg manifest output
+/vcpkg_installed/

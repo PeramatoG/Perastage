@@ -288,8 +288,7 @@ static GdtfDownloadMatch CollectCandidates(
           numeric != NumericTokenCompatibility::Different &&
           !IsGenericFixtureIdentity(matchedModel.rawText);
       candidate.automaticSafe = candidate.modelSafe && modeCompatible &&
-          request.patchCapacity >= 0 && (request.patchCapacity == 0 ||
-          (candidate.footprint > 0 && candidate.footprint <= request.patchCapacity)) &&
+          request.patchCapacity >= 0 &&
           request.importedModes.size() <= 1;
       if (shortName && manufacturerMatch && !request.genericColour &&
           !matchedModel.modelIdentityText.empty() &&
@@ -297,7 +296,7 @@ static GdtfDownloadMatch CollectCandidates(
           numeric != NumericTokenCompatibility::Different &&
           modeScore.tier == GdtfModeMatchTier::ExactNormalized && modeCompatible &&
           request.requestedFootprint > 0 && request.importedModes.size() <= 1 &&
-          (request.patchCapacity == 0 || request.patchCapacity >= candidate.footprint)) {
+          request.patchCapacity >= 0) {
         candidate.modelSafe = true;
         // Full-name revisions of this model must retain precedence.
         candidate.canonicalModel = matchedModel.canonicalText;

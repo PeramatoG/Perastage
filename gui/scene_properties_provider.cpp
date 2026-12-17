@@ -182,6 +182,10 @@ std::size_t Section(Category category) {
 }
 } // namespace
 
+properties::ReferenceChoice LayerChoices(const MvrScene &scene, const perastage::scene_access::Flags &flags) {
+  return Choices(scene, flags, perastage::query::OrganizationKind::Layer);
+}
+
 properties::Sheet Build(const MvrScene &scene, const Projection &projection,
                         const scene_access::Flags &flags, DisplayUnits units) {
   properties::Sheet sheet;

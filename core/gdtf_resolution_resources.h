@@ -55,6 +55,11 @@ AutomaticMode ResolveAutomaticMode(
     const Profile &profile,
     const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,
     int patchSpacing = 0);
+// Tentative suggestions require visible review and never authorize automatic application.
+std::string ReviewMode(const Profile &profile,
+                       const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,
+                       int patchSpacing);
+Profile CatalogProfile(const mvr::gdtf_catalog_matcher::RankedCandidate &candidate);
 // Destination must be inside an existing import-owned scene workspace.
 std::filesystem::path CopyIntoScene(const std::filesystem::path &source,
                                    const std::filesystem::path &sceneRoot,

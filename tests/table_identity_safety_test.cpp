@@ -6,6 +6,8 @@
 #include "dataview_row_drag.h"
 #include "table_export_columns.h"
 #include "scene_table_columns.h"
+#include "table_cell_input.h"
+#include "scene_entity_store.h"
 #include "table_transform_edit.h"
 #include "table_native_presentation.h"
 #include <algorithm>
@@ -247,6 +249,63 @@ static void CheckRendererMode(const perastage::tables::Schema &schema,
   assert(column.GetRenderer()->GetMode() == expected);
 }
 
+void CheckCellDispatch(wxWindow *parent) {
+  using namespace perastage;
+  using namespace gui::scene_tables;
+  constexpr auto metric = Units::DistanceUnitSystem::Metric;
+  const auto &function = *query::FindProperty("fixture.function");
+  for (const auto *raw : {"", "  ", "0123", "++12", "1 thru 4", "  Luz lateral \xC3\xB1  "}) {
+    const auto text = wxString::FromUTF8(raw);
+    const auto value = ParseCell(function, text, std::string{}, 0, 3, metric);
+    assert(value && std::get<std::string>(*value) == raw);
+    assert(FormatCell(function, *value, metric) == text);
+  }
+  const auto &x = *query::FindProperty("transform.position.x");
+  assert(!ParseCell(x, "invalid", 3.0, 0, 1, metric));
+  assert(!ParseCell(x, "23", std::string{}, 0, 1, metric));
+  assert(!FormatCell(function, 123.0, metric));
+  assert(std::get<double>(*ParseCell(x, "++2", 3.0, 0, 1, metric)) == 2003.0);
+  assert(std::get<double>(*ParseCell(x, "1 thru 3", 0.0, 1, 3, metric)) == 2000.0);
+  for (auto id : {tables::Id::FocusPoints, tables::Id::VideoDevices}) {
+    auto *table = new wxDataViewListCtrl(parent, wxID_ANY, wxDefaultPosition,
+                                         wxSize(320, 220), wxDV_MULTIPLE);
+    auto *store = new gui::SceneEntityStore(id);
+    store->BindSortSelection(*table);
+    table->AssociateModel(store);
+    store->DecRef();
+    AppendColumns(*table, id, Labels(id));
+    const auto &schema = tables::GetSchema(id);
+    const auto pos = tables::FindColumn(schema, "transform.position.x")->modelIndex;
+    gui::StableDataViewIdentityIndex identities;
+    for (int i = 0; i < 3; ++i) {
+      wxVector<wxVariant> cells(schema.columns.size(), wxVariant(wxString{}));
+      cells[0] = wxString::Format("Point %d", i == 0 ? 10 : 2);
+      gui::SceneEntityStore::Numbers numbers(cells.size());
+      if (i != 2) {
+        numbers[pos] = i == 0 ? 1000.0001 : 1000.0002;
+        cells[pos] = "3.281 ft";
+      }
+      const auto uuid = std::to_string(i);
+      const auto key = store->Append(uuid, cells, std::move(numbers));
+      assert(identities.Add(key, uuid));
+      identities.SetModelRow(key, i);
+    }
+    auto a = gui::ItemForUuid(*table, identities, "0"), b = gui::ItemForUuid(*table, identities, "1");
+    assert(a.IsOk() && b.IsOk());
+    assert(store->Compare(a, b, pos, true) < 0 && store->Compare(a, b, pos, false) > 0);
+    assert(store->Compare(a, b, 0, true) > 0);
+    assert(store->Compare(table->RowToItem(2), a, pos, true) < 0);
+    table->Select(a);
+    assert(table->IsSelected(a));
+    ColumnUtils::FindModelColumn(*table, pos)->SetSortOrder(false);
+    wxTheApp->ProcessPendingEvents();
+    wxDataViewItemArray selected;
+    assert(table->GetSelections(selected) == 1);
+    assert(table->GetSelection() == a);
+    assert(selected[0] == a && identities.UuidForKey(gui::StableItemKey(*table, selected[0])) == "0");
+  }
+}
+
 void CheckSchemaColumns(wxWindow *parent) {
   using namespace perastage::tables;
   for (const auto &schema : Registry()) {
@@ -441,6 +500,7 @@ int main(int argc, char **argv) {
   CheckSupportExports(frame);
   CheckTransforms(frame);
   CheckSchemaColumns(frame);
+  CheckCellDispatch(frame);
   using perastage::tables::Id;
   CheckDefinitionAccessRendering(frame, Id::Classes);
   CheckDefinitionAccessRendering(frame, Id::Positions);

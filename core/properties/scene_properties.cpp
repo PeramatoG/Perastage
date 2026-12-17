@@ -32,6 +32,7 @@ constexpr PropertyDescriptor kProperties[] = {
     Provided({"object.uuid", "UUID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
     Provided({"video.edit_status", "Status", VT::Text, D::None, C::Identity, P::Computed, A::ReadOnly, O}),
     {"object.name", "Name", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, sceneRows | G, false, {}, true},
+    {"truss.function", "Function", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, T, true, {}, true},
     {"fixture.function", "Function", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, F, true, {}, true},
     {"fixture.focus.reference", "Focus Point", VT::Text, D::None,
      C::Organization, P::Mvr, A::Specialized, F, true},
@@ -53,8 +54,8 @@ constexpr PropertyDescriptor kProperties[] = {
     {"fixture.id", "Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::Specialized, F},
     Provided({"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
     Provided({"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S}),
-    {"support.type", "Type", VT::Text, D::None, C::Identity, P::Mvr, A::Specialized, S},
-    Provided({"hoist.function", "Function", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
+    {"support.type", "MVR Function", VT::Text, D::None, C::Identity, P::Mvr, A::Direct, S, true, {}, true},
+    Provided({"hoist.function", "Hoist function", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
     Provided({"hoist.motor", "Motor", VT::Text, D::None, C::Identity, P::Project | P::Gdtf, A::Specialized, S}),
     Provided({"hoist.dummy_preset", "Dummy Preset", VT::Text, D::None, C::Identity, P::Project, A::Specialized, S}),
     {"layer.reference", "Layer", VT::Reference, D::None,
@@ -199,6 +200,7 @@ template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
   }
   if constexpr (std::is_same_v<Entity, Fixture> || std::is_same_v<Entity, Truss> ||
                 std::is_same_v<Entity, Support>) {
+    if (id == "truss.function") return {PropertyStatus::Value, row.function};
     if (id == "position.reference")
       return Reference(scene, OrganizationKind::Position, row.position, row.positionName);
   }

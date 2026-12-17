@@ -24,6 +24,7 @@ public:
 private:
   void QueueRefresh(bool rebuild);
   void Reload();
+  void Activate(wxDataViewEvent &event);
   void SyncSelection();
   void SelectFromTable();
   void Inspect();

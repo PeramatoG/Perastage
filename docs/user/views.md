@@ -43,6 +43,19 @@ Visible and Editable are the first two columns by default in Layers, Classes and
 
 In Groups, use the eye and padlock beside the selected group’s details. They change the group’s own flags. The details identify any inherited restrictions. Summary rows such as **Unclassified** and **Unassigned** leave the access cells empty.
 
+## Editing table selections
+
+Select rows and activate the cell to edit the selection together. In **Dimensions**,
+a distance edit keeps each first point and moves its second point along its own
+measured direction. Activate a layer, color, font or choice cell to change that
+setting. Protected targets prevent the whole edit. Use **Undo** once to revert it.
+
+In **Focus Points** and **Video**, activate a name, layer, class or world transform
+cell to edit modeled objects. Use **Inspect** for device-specific settings and
+retained source records. Numeric fields support relative input such as `++1`
+and ranges such as `1 thru 5`. Function fields keep these expressions as text.
+In Supports, **MVR Function** is independent of the **Hoist function** classification.
+
 ## Focus Points and Video
 
 Open **Focus Points** or **Video** in **Data Views**. Use **Add**, **Add

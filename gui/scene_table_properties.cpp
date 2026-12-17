@@ -6,7 +6,7 @@
 #include "command/command_mutation_transaction.h"
 #include "configmanager.h"
 #include "dataview_item_identity.h"
-#include "fixturetable/fixture_table_parser.h"
+#include "table_cell_input.h"
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 
@@ -50,68 +50,9 @@ std::optional<ObjectKind> EntityKind(tables::Row row) {
   case tables::Row::Truss: return ObjectKind::Truss;
   case tables::Row::Support: return ObjectKind::Support;
   case tables::Row::SceneObject: return ObjectKind::SceneObject;
-  case tables::Row::Layer: return std::nullopt;
+  default: return std::nullopt;
   }
   return std::nullopt;
-}
-
-struct DistanceInput {
-  double first = 0;
-  std::optional<double> last;
-  bool relative = false;
-  bool sequential = false;
-};
-
-std::optional<DistanceInput> ParseDistanceInput(const wxString &input) {
-  DistanceInput result;
-  const auto parse = [](const wxString &text, double &number) {
-    return text.ToDouble(&number) && std::isfinite(number);
-  };
-  if (input.StartsWith("++") || input.StartsWith("--")) {
-    if (!parse(input.Mid(2), result.first))
-      return std::nullopt;
-    if (input.StartsWith("--"))
-      result.first = -result.first;
-    result.relative = true;
-    return result;
-  }
-
-  const auto range = FixtureTableParser::SplitRangeParts(input);
-  if (range.parts.empty() || range.parts.size() > 2 ||
-      (range.usedSeparator && range.parts.size() == 1 && !range.trailingSeparator) ||
-      !parse(range.parts[0], result.first))
-    return std::nullopt;
-  if (range.parts.size() == 2) {
-    double last = 0;
-    if (!parse(range.parts[1], last))
-      return std::nullopt;
-    result.last = last;
-  } else {
-    result.sequential = range.usedSeparator && range.trailingSeparator;
-  }
-  return result;
-}
-
-double WorldCoordinate(const DistanceInput &input, std::size_t index,
-                       std::size_t count, double before,
-                       Units::DistanceUnitSystem units) {
-  double display = input.first;
-  if (count > 1 && input.last)
-    display = std::lerp(display, *input.last, static_cast<double>(index) / (count - 1));
-  else if (input.sequential)
-    display += index;
-  const double mm = Units::DistanceDisplayToMillimeters(display, units);
-  if (input.relative)
-    return before + mm;
-
-  // The table displays rounded units. Accepting its displayed value preserves
-  // the full stored coordinate.
-  const auto authoredText = Units::FormatDistanceFromMillimeters(
-      before, units, Units::ValueFormatContext::Table);
-  if (const auto authored = Units::ParseDistanceToMillimeters(authoredText, units);
-      authored && *authored == mm)
-    return before;
-  return mm;
 }
 
 wxString FormatPosition(double mm, Units::DistanceUnitSystem units) {
@@ -137,20 +78,20 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
   const auto &schema = tables::GetSchema(tableId);
   const auto *column = tables::FindModelColumn(schema, modelColumn);
   const auto kind = EntityKind(schema.row);
-  if (!column || !kind || column->edit != tables::Edit::Direct)
+  const auto *field = column ? query::FindProperty(column->property) : nullptr;
+  const bool entityRotation = field && query::RotationComponent(field->id) &&
+      (tableId == tables::Id::FocusPoints || tableId == tables::Id::VideoDevices);
+  if (!field || !kind || (column->edit != tables::Edit::Direct && !entityRotation))
     return {CellEdit::Specialized};
   const bool rename = std::string_view(column->property) == "object.name";
   if (rename && !handleName)
     return {CellEdit::Specialized};
 
   const auto reject = [&] {
-    wxMessageBox(rename ? _("Invalid value") : _("Invalid numeric value"),
+    wxMessageBox(field->type == query::ValueType::Text ? _("Invalid value") : _("Invalid numeric value"),
                  _("Error"), wxOK | wxICON_ERROR, &table);
     return CellEditResult{CellEdit::Rejected};
   };
-  const auto distance = rename ? std::optional<DistanceInput>{} : ParseDistanceInput(input);
-  if (!rename && !distance)
-    return reject();
 
   auto &scene = config.GetScene();
   std::set<std::string> pending;
@@ -182,15 +123,11 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
   edits.reserve(ordered.size());
   for (std::size_t i = 0; i < ordered.size(); ++i) {
     query::PropertyEdit edit{{*kind, std::move(ordered[i])}, column->property, {}};
-    if (rename) {
-      edit.value = std::string(input.ToUTF8());
-    } else {
-      const auto before = query::ReadProperty(scene, edit.target, edit.property);
-      if (before.status != PropertyStatus::Value)
-        return reject();
-      edit.value = WorldCoordinate(*distance, i, ordered.size(),
-                                   std::get<double>(before.value), units);
-    }
+    const auto before = query::ReadProperty(scene, edit.target, edit.property);
+    if (before.status != PropertyStatus::Value) return reject();
+    const auto parsed = ParseCell(*field, input, before.value, i, ordered.size(), units);
+    if (!parsed) return reject();
+    edit.value = *parsed;
     edits.push_back(std::move(edit));
   }
 
@@ -215,9 +152,8 @@ CellEditResult EditPropertyCell(ConfigManager &config, wxDataViewListCtrl &table
     if (!row)
       continue;
     const auto actual = query::ReadProperty(scene, target, column->property);
-    const auto value = rename ? wxString::FromUTF8(std::get<std::string>(actual.value))
-                              : FormatPosition(std::get<double>(actual.value), units);
-    table.SetValue(value, *row, modelColumn);
+    if (auto value = FormatCell(*field, actual.value, units))
+      table.SetValue(*value, *row, modelColumn);
   }
   transaction->Commit({true, false}, undoLabel);
   return {CellEdit::Changed, std::move(result.affected)};

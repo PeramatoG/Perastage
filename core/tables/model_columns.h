@@ -55,6 +55,7 @@ enum class Column : int {
   Load,
   Class,
   Group,
+  Function,
   Count
 };
 } // namespace TrussTableColumns

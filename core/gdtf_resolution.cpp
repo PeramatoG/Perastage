@@ -68,6 +68,12 @@ bool Select(Resolution &resolution, const Choice &choice, SelectionOrigin origin
     if (choice.revisionId.empty() ||
         (choice.mode.empty() && origin == SelectionOrigin::Automatic))
       return false;
+    if (origin == SelectionOrigin::ReviewProposal &&
+        (choice.mode.empty() || std::none_of(resolution.ranking.candidates.begin(),
+            resolution.ranking.candidates.end(), [&](const auto &candidate) {
+              return candidate.rid == choice.revisionId && candidate.modelSafe;
+            })))
+      return false;
     if (origin == SelectionOrigin::DownloadRequested &&
         (!resolution.ranking.downloadRid || *resolution.ranking.downloadRid != choice.revisionId))
       return false;
@@ -91,7 +97,7 @@ bool Select(Resolution &resolution, const Choice &choice, SelectionOrigin origin
   resolution.origin = origin;
   resolution.diagnostics.clear();
   if (choice.source == Source::Catalog) {
-    resolution.status = Status::Pending;
+    resolution.status = origin == SelectionOrigin::ReviewProposal ? Status::Proposed : Status::Pending;
   } else {
     resolution.applied = choice;
     resolution.status = ResourceStatus(choice.source);
@@ -122,7 +128,7 @@ void Fail(Resolution &resolution, const Choice &attempt, const std::string &reas
 }
 
 void Cancel(Resolution &resolution) {
-  if (resolution.status == Status::Pending || resolution.status == Status::Downloading)
+  if (resolution.status == Status::Proposed || resolution.status == Status::Pending || resolution.status == Status::Downloading)
     resolution.status = Status::Canceled;
 }
 

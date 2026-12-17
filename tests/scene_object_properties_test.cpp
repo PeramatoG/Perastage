@@ -274,6 +274,29 @@ void CheckScaling() {
     std::cout << "Projection " << count << ": " << elapsed.count() << " us, " << reads << " footprint lookups\n";
   }
 }
+void CheckEntityLayerBatch() {
+  MvrScene scene;
+  const auto layer = layerdomain::EnsureDefaultLayer(scene).uuid;
+  scene.layers["raised"] = Layer{.uuid = "raised", .name = "Raised"};
+  std::vector<ObjectReference> targets;
+  for (const auto &id : {"point", "screen"}) {
+    auto &node = scene.sceneObjects[id];
+    node.uuid = id;
+    node.layerUuid = layer;
+    node.kind = node.uuid == "point" ? SceneObjectKind::FocusPoint : SceneObjectKind::VideoScreen;
+    targets.push_back({ObjectKind::SceneObject, id});
+  }
+  int writes = 0;
+  auto before = [&] { ++writes; };
+  const scene_access::Index access(scene, {});
+  targets.push_back({ObjectKind::SceneObject, "source-only"});
+  assert(!MoveBatchToLayer(scene, access, {}, targets, "raised", before));
+  assert(writes == 0 && scene.sceneObjects.at("point").layerUuid == layer);
+  targets.pop_back();
+  assert(MoveBatchToLayer(scene, access, {}, targets, "raised", before));
+  assert(writes == 1 && scene.layers.at("raised").childUUIDs.size() == 2);
+}
+
 void CheckFocusIndexing() {
   for (const std::size_t count : {100, 1000, 10000}) {
     MvrScene scene;
@@ -313,5 +336,6 @@ int main() {
   CheckProperties();
   CheckValueEdits();
   CheckScaling();
+  CheckEntityLayerBatch();
   CheckFocusIndexing();
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../models/gdtf_package.h"
+#include "../models/gdtf_share_filename.h"
 #include "utf8_utils.h"
 #include <charconv>
 #include <string_view>
@@ -13,14 +13,9 @@ inline std::string LowerAscii(std::string_view value) {
   return result;
 }
 
-inline std::string DecodeExtended(std::string_view value) {
-  const auto language = value.find('\'');
-  if (language == value.npos || LowerAscii(value.substr(0, language)) != "utf-8")
-    return {};
-  const auto start = value.find('\'', language + 1);
-  if (start == value.npos) return {};
+inline std::string DecodePercent(std::string_view value) {
   std::string result;
-  for (size_t i = start + 1; i < value.size(); ++i) {
+  for (size_t i = 0; i < value.size(); ++i) {
     if (value[i] != '%') {
       result += value[i];
       continue;
@@ -34,6 +29,15 @@ inline std::string DecodeExtended(std::string_view value) {
     i += 2;
   }
   return result;
+}
+
+inline std::string DecodeExtended(std::string_view value) {
+  const auto language = value.find('\'');
+  if (language == value.npos || LowerAscii(value.substr(0, language)) != "utf-8")
+    return {};
+  const auto start = value.find('\'', language + 1);
+  if (start == value.npos) return {};
+  return DecodePercent(value.substr(start + 1));
 }
 
 // RFC 6266 gives filename* precedence. The server never chooses a directory.
@@ -70,8 +74,13 @@ inline std::string DispositionName(std::string_view header) {
       header.remove_prefix(value.size());
     }
     if (key == "filename*") value = DecodeExtended(value);
+    else if (key == "filename" && value.find('%') != value.npos) {
+      // Share also sends percent-encoded UTF-8 in the legacy parameter.
+      auto decoded = DecodePercent(value);
+      if (!decoded.empty() && IsValidUtf8(decoded)) value = decoded;
+    }
     if (!IsValidUtf8(value)) continue;
-    auto name = gdtf_package::SafeName(value);
+    auto name = gdtf_package::ShareName(value);
     if (key == "filename*" && !name.empty()) return name;
     if (key == "filename") fallback = name;
   }

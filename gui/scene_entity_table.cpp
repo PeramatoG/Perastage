@@ -13,6 +13,12 @@
 #include "project_mutation_host.h"
 #include "properties/object_properties.h"
 #include "scene_table_columns.h"
+#include "scene_entity_store.h"
+#include "scene_table_properties.h"
+#include "hang_position_dialog.h"
+#include "scene_properties_provider.h"
+#include "properties/object_property_values.h"
+#include <wx/choicdlg.h>
 #include "sceneobjecttablepanel.h"
 #include "scene_node_operations.h"
 #include "table_presentation_controls.h"
@@ -97,13 +103,19 @@ SceneEntityTable::SceneEntityTable(wxWindow &parent, IGuiConfigServices &service
   add(_("Inspect"), "eye", [this] { Inspect(); });
   add(_("Delete"), "trash-2", [this] { DeleteSelection(); });
   sizer->Add(actions, 0, wxEXPAND | wxALL, FromDIP(4));
+  auto *store = new SceneEntityStore(id);
+  table_->AssociateModel(store);
+  store->DecRef();
+  store->BindSortSelection(*table_);
   const auto labels = scene_tables::Labels(id);
   scene_tables::AppendColumns(*table_, id, labels, true);
   scene_tables::AddTablePresentationControls(*sizer, *table_, id, services.Preferences());
   sizer->Add(table_, 1, wxEXPAND);
   SetSizer(sizer);
-  table_->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, [this](wxDataViewEvent &) { SelectFromTable(); });
-  table_->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, [this](wxDataViewEvent &) { Inspect(); });
+  table_->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, [this, store](wxDataViewEvent &) {
+    if (!store->RestoringSelection()) SelectFromTable();
+  });
+  table_->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &SceneEntityTable::Activate, this);
   subscription_ = services_.LegacyConfigManager().SubscribeChanges([this](auto change) {
     if (change == ConfigManager::Change::Selection) QueueRefresh(false);
     if (change == ConfigManager::Change::Scene || change == ConfigManager::Change::SceneAccess ||
@@ -156,17 +168,30 @@ void SceneEntityTable::Reload() {
   const auto columns = tables::GetSchema(id_).columns;
   ColumnUtils::SetModelTitles(*table_, scene_tables::Labels(id_, units));
   const bool focus = id_ == tables::Id::FocusPoints;
-  const auto links = focus ? organization::IndexFixtureFocus(scene) : organization::FocusLinks{};
+  const auto links = focus ? perastage::organization::IndexFixtureFocus(scene) : perastage::organization::FocusLinks{};
   wxEventBlocker blocker(table_, wxEVT_DATAVIEW_SELECTION_CHANGED);
   table_->Freeze();
-  table_->DeleteAllItems();
+  auto *store = static_cast<SceneEntityStore *>(table_->GetStore());
+  store->ResetRows();
   identities_.Clear();
-  wxUIntPtr key = 0;
-  const auto append = [&](const std::string &uuid, const auto &cells) {
+  const auto append = [&](const std::string &uuid, const auto &cells,
+                          const object_properties::Projection *projection = nullptr) {
+    SceneEntityStore::Numbers numbers(columns.size());
+    if (projection) {
+      for (const auto &field : projection->fields) {
+        const auto *column = tables::FindColumn(tables::GetSchema(id_), field.descriptor->id);
+        if (!column || field.availability != object_properties::Availability::Value) continue;
+        if (const auto *value = std::get_if<double>(&field.value))
+          numbers[column->modelIndex] = *value;
+        if (const auto *value = std::get_if<std::int64_t>(&field.value))
+          numbers[column->modelIndex] = *value;
+      }
+    }
     wxVector<wxVariant> row;
     for (const auto &column : columns) row.push_back(cells(column.id));
-    table_->AppendItem(row, ++key);
+    const auto key = store->Append(uuid, row, std::move(numbers));
     identities_.Add(key, uuid);
+    identities_.SetModelRow(key, store->GetCount() - 1);
   };
   std::vector<std::string> ids;
   for (const auto &[uuid, object] : scene.sceneObjects)
@@ -183,7 +208,7 @@ void SceneEntityTable::Reload() {
       if (property == "object.standard_type") return KindLabel(object.kind);
       if (property == "video.edit_status") return projection.protectedCount ? _("Locked") : _("Editable");
       return Cell(projection, property, units);
-    });
+    }, &projection);
   }
   std::set<std::string> seen;
   if (!focus)
@@ -226,8 +251,11 @@ std::vector<std::string> SceneEntityTable::Selected(bool modeledOnly) const {
 void SceneEntityTable::SyncSelection() {
   const auto &selected = services_.LegacyConfigManager().GetSelectedSceneObjects();
   std::set<std::string> ids(selected.begin(), selected.end());
-  if (selected.empty() && id_ == tables::Id::VideoDevices &&
-      Selected(true).empty() && !Selected(false).empty()) return;
+  if (id_ == tables::Id::VideoDevices) {
+    const auto modeled = Selected(true);
+    if (modeled.size() != Selected(false).size() &&
+        std::set<std::string>(modeled.begin(), modeled.end()) == ids) return;
+  }
   wxEventBlocker blocker(table_, wxEVT_DATAVIEW_SELECTION_CHANGED);
   table_->UnselectAll();
   for (unsigned row = 0; row < table_->GetItemCount(); ++row) {
@@ -240,6 +268,92 @@ void SceneEntityTable::SelectFromTable() {
   const auto selected = Selected(true);
   if (auto *window = MainWindow::Instance())
     window->RefreshAfterToolSelectionUpdate({.sceneObjects = selected});
+}
+
+void SceneEntityTable::Activate(wxDataViewEvent &event) {
+  const auto item = event.GetItem();
+  const auto uuid = identities_.UuidForKey(StableItemKey(*table_, item));
+  if (uuid.empty()) return;
+  auto &config = services_.LegacyConfigManager();
+  auto &scene = config.GetScene();
+  const auto *native = event.GetDataViewColumn();
+  const auto *column = native ? tables::FindModelColumn(tables::GetSchema(id_), native->GetModelColumn()) : nullptr;
+  if (!column || column->edit == tables::Edit::ReadOnly ||
+      std::string_view(column->id) == "video.function" || !scene.sceneObjects.contains(uuid)) {
+    Inspect(uuid);
+    return;
+  }
+  wxDataViewItemArray items;
+  table_->GetSelections(items);
+  if (items.Index(item) == wxNOT_FOUND) { items.clear(); items.push_back(item); }
+  std::vector<std::string> ids;
+  std::vector<scene_identity::ObjectReference> targets;
+  for (const auto &selected : items) {
+    const auto id = identities_.UuidForKey(StableItemKey(*table_, selected));
+    if (!scene.sceneObjects.contains(id)) return;
+    ids.push_back(id);
+    targets.push_back({ObjectKind::SceneObject, id});
+  }
+  scene_tables::EditAccess access(*this, config, ObjectKind::SceneObject, ids);
+  if (!access.Validate()) return;
+  const auto generation = identities_.Generation();
+  const auto selection = config.GetSelectionRevision();
+  const auto current = [&] {
+    return identities_.Generation() == generation && selection == config.GetSelectionRevision() &&
+           access.Validate();
+  };
+  const std::string_view property(column->property);
+  if (property == "class.reference") {
+    gui::organization::EditTableAssignment(this, config, query::OrganizationKind::Class,
+        ObjectKind::SceneObject, ids, uuid, current);
+    return;
+  }
+  if (property == "layer.reference") {
+    const auto layers = sceneproperties::LayerChoices(scene, config.GetSceneAccessFlags());
+    wxArrayString choices;
+    int initial = 0;
+    for (const auto &option : layers.options) {
+      if (option.id == scene.sceneObjects.at(uuid).layerUuid) initial = static_cast<int>(choices.size());
+      choices.Add(option.label);
+    }
+    if (choices.empty()) return;
+    wxSingleChoiceDialog dialog(this, _("Select layer"), _("Layer"), choices);
+    dialog.SetSelection(initial);
+    if (dialog.ShowModal() != wxID_OK || !current() || dialog.GetSelection() < 0) return;
+    const auto &chosen = layers.options[dialog.GetSelection()].id;
+    if (!chosen) return;
+    const auto &layer = *chosen;
+    if (std::ranges::any_of(ids, [&](const auto &id) {
+          const auto &node = scene.sceneObjects.at(id);
+          return node.layerUuid != layer && !node.parentGroupUuid.empty();
+        }) && wxMessageBox(_("Moving to another layer removes this object from its current group. Continue?"),
+                            _("Object Properties"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
+      return;
+    config.CancelScenePreview();
+    if (!current()) return;
+    auto selected = perastage::organization::MakeSelection(targets);
+    GuiProjectMutationHost host(config);
+    command::ExecutionContext context{scene, selected, host};
+    std::unique_ptr<command::MutationTransaction> transaction;
+    if (!object_properties::MoveBatchToLayer(scene, config.GetSceneAccessIndex(), config.GetSceneAccessFlags(),
+        targets, layer, [&] { transaction = std::make_unique<command::MutationTransaction>(context); })) {
+      wxMessageBox(_("The selection contains protected scene elements."), _("Layer"), wxOK, this);
+      return;
+    }
+    if (!transaction) return;
+    transaction->Commit({true, false}, "edit layer");
+  } else {
+    wxVariant value;
+    table_->GetModel()->GetValue(value, item, column->modelIndex);
+    wxTextEntryDialog dialog(this, _("Edit value:"), native->GetTitle(), value.GetString());
+    if (dialog.ShowModal() != wxID_OK || !current()) return;
+    const auto result = scene_tables::EditPropertyCell(config, *table_, identities_, items, id_,
+        column->modelIndex, dialog.GetValue(), Units::ParseDistanceUnitSystem(
+            config.GetValue("ui_distance_unit_system")), "edit scene elements");
+    if (result.status != scene_tables::CellEdit::Changed) return;
+  }
+  QueueRefresh(true);
+  if (auto *window = MainWindow::Instance()) window->RefreshAfterPublishedSceneUpdate(true);
 }
 
 void SceneEntityTable::Inspect() {
@@ -270,7 +384,7 @@ void SceneEntityTable::Inspect(const std::string &uuid) {
 
 void SceneEntityTable::SelectLinkedFixtures() {
   const auto points = Selected(true);
-  const auto links = organization::IndexFixtureFocus(services_.LegacyConfigManager().GetScene());
+  const auto links = perastage::organization::IndexFixtureFocus(services_.LegacyConfigManager().GetScene());
   scene_grouping::ObjectSelection selection;
   for (const auto &point : points)
     if (auto found = links.find(point); found != links.end())

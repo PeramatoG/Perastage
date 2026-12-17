@@ -14,6 +14,7 @@ public:
 
 private:
   wxChoice *choices[4]{};
+  wxCheckBox *preselect = nullptr;
   wxCheckBox *infer = nullptr;
   wxCheckBox *refresh = nullptr;
   wxCheckBox *remember = nullptr;

@@ -170,6 +170,7 @@ int main() {
   logicalOnly.name = "Logical Only";
   logicalOnly.layer = layer.name;
   logicalOnly.chainLength = 0.0f;
+  logicalOnly.function = "  Stage left  ";
   scene.supports[logicalOnly.uuid] = logicalOnly;
 
   SceneObject emptySceneObject;
@@ -322,8 +323,11 @@ int main() {
   assert(loadedLinked.motorFixtureUuid == "20000000-0000-4000-8000-000000000001");
   assert(!loadedLinked.useMotorDefaults);
 
+  assert(loaded.at(logicalOnly.uuid).function == "  Stage left  ");
+  assert(loaded.at(logicalOnly.uuid).hoistFunction == "Lighting");
   const auto &loadedDummy = loaded.at("30000000-0000-4000-8000-000000000002");
   assert(loadedDummy.dummyProfileId == "d8plus_1000kg");
+  assert(loadedDummy.function.empty());
   assert(loadedDummy.hoistFunction == "Video");
 
   const auto &loadedManual = loaded.at("30000000-0000-4000-8000-000000000004");
@@ -332,6 +336,7 @@ int main() {
   assert(loadedManual.weightKg == 61.0f);
   assert(loadedManual.loadKg == 410.0f);
   assert(loadedManual.loadSource == "Manual");
+  assert(loadedManual.function == manual.function);
   assert(loadedManual.hoistFunction == "Audio");
   assert(loadedManual.motorName == "ChainMaster D8+");
   assert(loadedManual.motorManufacturer == "ChainMaster");

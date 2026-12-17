@@ -1010,7 +1010,8 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
   wxString raw = dlg.GetValue();
   bool trailingSpace = raw.EndsWith(" ");
-  wxString value = raw.Trim(true).Trim(false);
+  wxString value = raw;
+  if (*namedColumn != FixtureTableColumns::Column::Function) value.Trim(true).Trim(false);
 
   {
     const auto edit = gui::scene_tables::EditPropertyCell(
@@ -1205,7 +1206,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   PropagateTypeValues(selections, col);
   const SceneDataUpdateType updateType = UpdateTypeForColumn(col);
   RestoreTableSelection(selectedUuids);
-  if (*namedColumn == EditColumn::Function || *namedColumn == EditColumn::Name) {
+  if (*namedColumn == EditColumn::Name) {
     std::vector<int> selectedRows;
     selectedRows.reserve(selections.size());
     for (const auto &it : selections) {
@@ -1214,7 +1215,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         selectedRows.push_back(r);
     }
     ConfigManagerSceneAdapter adapter;
-    FixtureTableEditService::ApplyTextChanges(adapter, table, rowUuids, selectedRows, *namedColumn);
+    FixtureTableEditService::ApplyNameChanges(adapter, table, rowUuids, selectedRows);
   } else {
     UpdateSceneData(true, updateType, nullptr, col);
   }

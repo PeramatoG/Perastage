@@ -1,7 +1,17 @@
 #pragma once
 #include <string>
+#include <string_view>
 
 namespace mvr::gdtf_catalog_matcher {
+// Only a leading mode label is an ordinal. Bit depths and group counts are not.
+inline std::string_view ExplicitModeNumber(std::string_view normalized) {
+  if (!normalized.starts_with("mode")) return {};
+  normalized.remove_prefix(4);
+  const auto digits = normalized.substr(0, normalized.find_first_not_of("0123456789"));
+  const auto first = digits.find_first_not_of('0');
+  return first == digits.npos ? std::string_view{} : digits.substr(first);
+}
+
 // Retain functional words and colour order. Only discard a numbered mode
 // prefix when it introduces a descriptive name.
 inline std::string ModeIdentity(const std::string &name) {

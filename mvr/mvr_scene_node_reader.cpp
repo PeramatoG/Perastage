@@ -819,7 +819,7 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
             return {};
           if (tinyxml2::XMLElement *el = parent->FirstChildElement(name)) {
             if (const char *txt = el->GetText())
-              return Trim(txt);
+              return std::string_view(name) == "Function" ? std::string(txt) : Trim(txt);
           }
           return {};
         };
@@ -828,8 +828,8 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         if (!support.gdtfSpec.empty())
           support.gdtfSpec = normalizeSupportGdtfSpec(support.gdtfSpec);
         support.gdtfMode = readText("GDTFMode");
-        support.function = readText("Function");
-        support.hoistFunction = NormalizeHoistFunction(support.function);
+        support.function = node->FirstChildElement("Function") ? textOf(node, "Function")
+                                                               : readText("Function");
         std::string chainText = readText("ChainLength");
         if (!chainText.empty()) {
           float parsed = 0.0f;

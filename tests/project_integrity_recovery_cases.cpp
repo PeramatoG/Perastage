@@ -64,7 +64,7 @@ void CheckNormalRepair(ConfigManager &cfg, const fs::path &gdtf, const fs::path 
                           : "uuid_" + std::to_string(900 + i);
     fixture.instanceName = "Fixture " + std::to_string(i + 1);
     fixture.fixtureId = i + 1;
-    fixture.function = "Front light";
+    fixture.function = "  Front light ++12  ";
     fixture.layerUuid = otherLayerId;
     fixture.parentGroupUuid = nestedId;
     fixture.gdtfSpec = PathToUtf8(gdtf);
@@ -101,7 +101,7 @@ void CheckNormalRepair(ConfigManager &cfg, const fs::path &gdtf, const fs::path 
 
   assert(cfg.LoadProject(PathToUtf8(target)));
   assert(cfg.GetValue("label_fixture_overrides").value_or("").find("function") != std::string::npos);
-  assert(scene.fixtures.at(labelId).function == "Front light");
+  assert(scene.fixtures.at(labelId).function == "  Front light ++12  ");
   assert(scene.fixtures.size() == 8);
   assert(scene.groupObjects.at(nestedId).children.size() == 8);
   assert(scene.groupObjects.at(nestedId).layerUuid == layerId);

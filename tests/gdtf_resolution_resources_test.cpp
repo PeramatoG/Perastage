@@ -10,6 +10,39 @@ namespace fs = std::filesystem;
 using namespace gdtf_resolution;
 
 static void AutomaticModes() {
+  {
+    auto evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
+        "Instance", "Dalis 860", "Mode 2", "Robert Juliat", 0);
+    Profile actual;
+    actual.model = "Dalis 860";
+    actual.manufacturer = "Robert Juliat";
+    actual.usable = true;
+    actual.modes = {{"Mode20: Other", 10}, {"Mode2: Full 1Group 16bit", 18}};
+    assert(ResolveAutomaticMode(actual, evidence, 10).mode.empty());
+    assert(ReviewMode(actual, evidence, 10) == actual.modes[1].name);
+    evidence.policy.preselect = false;
+    assert(ReviewMode(actual, evidence, 18).empty());
+    evidence.policy.preselect = true;
+    evidence.policy.acceptance = mvr::gdtf_catalog_matcher::Acceptance::Strict;
+    assert(ReviewMode(actual, evidence, 18).empty());
+    evidence.policy.acceptance = mvr::gdtf_catalog_matcher::Acceptance::Balanced;
+    actual.modes.push_back({"Mode 2 - Compact", 12});
+    assert(ReviewMode(actual, evidence, 0).empty());
+    assert(ReviewMode(actual, evidence, 12) == actual.modes.back().name);
+    evidence.requestedFootprint = 18;
+    assert(ReviewMode(actual, evidence, 12) == actual.modes[1].name);
+    evidence.patchCapacity = 17;
+    assert(ReviewMode(actual, evidence, 18) == actual.modes[1].name);
+    evidence.patchCapacity = 0;
+    actual.modes[1].unsupportedBreaks = true;
+    assert(ReviewMode(actual, evidence, 18).empty());
+    actual.modes[1].unsupportedBreaks = false;
+    evidence.importedModes = {"Mode 1", "Mode 2"};
+    assert(ReviewMode(actual, evidence, 18).empty());
+    evidence.importedModes.clear();
+    actual.manufacturer = "Other";
+    assert(ReviewMode(actual, evidence, 18).empty());
+  }
   Profile profile;
   profile.usable = true;
   profile.modes = {{"Standard",14}, {"Extended",25}};
@@ -61,13 +94,19 @@ static void AutomaticModes() {
   request.requestedMode = "Full RGB";
   assert(ResolveAutomaticMode(profile, request, 1).mode == "Mode 5 - Full - RGB");
   request.patchCapacity = 1;
+  assert(ResolveAutomaticMode(profile, request, 1).mode == "Mode 5 - Full - RGB");
+  profile.manufacturer = request.manufacturer = "Robert Juliat";
+  profile.model = "Sully";
+  request.authoritativeFixtureNames = {"Sully"};
+  assert(AutomaticProfileCompatible(profile, request, "Mode 5 - Full - RGB"));
+  request.patchCapacity = -1;
   assert(ResolveAutomaticMode(profile, request, 1).mode.empty());
   request.patchCapacity = 22;
   profile.modes.back().unsupportedBreaks = true;
   assert(ResolveAutomaticMode(profile, request).mode.empty());
   profile.modes = {{"Only", 3}};
   request.requestedMode.clear();
-  assert(ResolveAutomaticMode(profile, request).mode == "Only");
+  assert(ResolveAutomaticMode(profile, request, 1).mode == "Only");
   request.policy.infer = false;
   assert(ResolveAutomaticMode(profile, request).mode.empty());
   profile.usable = false;

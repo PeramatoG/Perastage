@@ -18,6 +18,7 @@
 #include "mvr_gdtf_resolution_dialog.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_catalog_index.h"
+#include "gdtf_compound_review.h"
 #include <wx/wx.h>
 #include <algorithm>
 #include <exception>
@@ -146,12 +147,38 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         auto resolution = Analyze(evidence, result.catalog.entries,
                                   std::move(resources), fallback, {}, canceled,
                                   CatalogIntent::DownloadRequested, search.Rank(evidence, canceled));
+        if (!resolution.ranking.downloadRid &&
+            resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
+          if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(evidence, search, canceled)) {
+            evidence = std::move(review->evidence);
+            resolution.ranking = std::move(review->ranking);
+          }
+        }
+        if (evidence.policy.preselect &&
+            resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
+          for (const auto &candidate : resolution.ranking.candidates) {
+            if (!candidate.modelSafe) continue;
+            const auto &rid = resolution.ranking.downloadRid;
+            if (rid && *rid != candidate.rid) continue;
+            const auto preview = CatalogProfile(candidate);
+            // Keep normal downloads for safe matches and incomplete metadata.
+            if (rid && (candidate.automaticSafe || preview.modes.empty() ||
+                        !ResolveAutomaticMode(preview, evidence, request.patchSpacingHint).mode.empty()))
+              break;
+            const auto mode = ReviewMode(preview, evidence, request.patchSpacingHint);
+            if (mode.empty()) continue;
+            if (Select(resolution, {Source::Catalog, candidate.rid, {}, mode},
+                       SelectionOrigin::ReviewProposal))
+              resolution.ranking.diagnostics += "; review-proposal=" + candidate.rid + "/" + mode;
+            break;
+          }
+        }
         resolution.ranking.diagnostics += "; catalog_load_ms=" + std::to_string(catalogMs) +
             "; profile_read_ms=" + std::to_string(profilesMs) +
             "; ranking_ms=" + std::to_string(milliseconds(rankingStarted));
         if (stop)
           break;
-        needsDownload |= resolution.status == Status::Pending;
+        needsDownload |= resolution.status == Status::Pending || resolution.status == Status::Proposed;
         batch.push_back({index, std::move(resolution), std::move(labels), std::move(evidence)});
         if (index == 0 || batch.size() == 16 || index + 1 == rows.size()) {
           auto *progress = new wxThreadEvent(EVT_MVR_GDTF_ANALYSIS);
@@ -229,7 +256,8 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
     const auto evidence = rows[i].evidence;
     const auto origin = resolution.origin;
     const auto originalPath = rows[i].request.mvrPath;
-    worker = std::thread([this, i, attempt, evidence, origin, originalPath, cached] {
+    const auto spacing = rows[i].request.patchSpacingHint;
+    worker = std::thread([this, i, attempt, evidence, origin, originalPath, cached, spacing] {
       WorkerResult result;
       result.row = i;
       result.attempt = attempt;
@@ -249,13 +277,19 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
           wxQueueEvent(this, event);
         }, [this] { return stop.load(); });
         if (!result.download.path.empty()) {
-          const bool compatible = origin == SelectionOrigin::Automatic
-              ? AutomaticProfileCompatible(result.download.profile, evidence, attempt.mode)
-              : origin != SelectionOrigin::DownloadRequested ||
-                  ProfileIdentityCompatible(result.download.profile, evidence);
+          const auto &profile = result.download.profile;
+          bool compatible = true;
+          if (origin == SelectionOrigin::Automatic)
+            compatible = AutomaticProfileCompatible(profile, evidence, attempt.mode);
+          else if (origin == SelectionOrigin::ReviewProposal)
+            compatible = !attempt.mode.empty() && ReviewMode(profile, evidence, spacing) == attempt.mode;
+          else if (origin == SelectionOrigin::DownloadRequested)
+            compatible = ProfileIdentityCompatible(profile, evidence);
           if (!compatible) {
             result.download.path.clear();
-            result.download.diagnostic = "Downloaded package differs from catalog model evidence.";
+            result.download.diagnostic = origin == SelectionOrigin::ReviewProposal
+                ? "The package does not validate the proposed model or DMX mode."
+                : "Downloaded package differs from catalog model evidence.";
           } else if (!stop) {
             result.identicalToOriginal = SameProfileBytes(PathUtils::PathFromUtf8(originalPath),
                 PathUtils::PathFromUtf8(result.download.path));
@@ -283,7 +317,8 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
         row.resolution.origin != SelectionOrigin::User &&
         row.resolution.ranking.confidence == mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous)
       return true;
-    return row.automaticModeUnresolved || row.resolution.status == Status::ModeRequired ||
+    return row.resolution.status == Status::Proposed ||
+        row.automaticModeUnresolved || row.resolution.status == Status::ModeRequired ||
         row.resolution.status == Status::DownloadFailed ||
         row.resolution.status == Status::Unresolved ||
         (row.resolution.origin == SelectionOrigin::Automatic &&
@@ -294,7 +329,8 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
   const bool acceptanceNeedsReview = std::any_of(acceptanceRows.begin(), acceptanceRows.end(),
       [&](std::size_t index) {
         const auto &row = rows[index];
-        return row.automaticModeUnresolved || row.resolution.status == Status::ModeRequired ||
+        return row.resolution.status == Status::Proposed ||
+            row.automaticModeUnresolved || row.resolution.status == Status::ModeRequired ||
             row.resolution.status == Status::DownloadFailed || row.resolution.status == Status::Unresolved;
       });
   const bool accept = (acceptWhenFinished && !acceptanceNeedsReview) ||
@@ -313,11 +349,19 @@ void MvrGdtfResolutionDialog::ApplyAndAccept() {
   acceptanceRows.clear();
   for (std::size_t index = 0; index < rows.size(); ++index) {
     auto &row = rows[index];
+    if (row.resolution.status == Status::Proposed) {
+      row.resolution.status = Status::Pending;
+      row.resolution.ranking.diagnostics += "; review-accepted=" + row.resolution.selected.revisionId;
+    }
     if (row.resolution.status == Status::Pending || row.resolution.status == Status::DownloadFailed ||
         row.resolution.status == Status::ModeRequired)
       acceptanceRows.push_back(index);
-    if (row.resolution.status == Status::DownloadFailed)
-      Select(row.resolution, row.resolution.selected, row.resolution.origin);
+    if (row.resolution.status == Status::DownloadFailed) {
+      if (row.resolution.origin == SelectionOrigin::ReviewProposal)
+        row.resolution.status = Status::Pending;
+      else
+        Select(row.resolution, row.resolution.selected, row.resolution.origin);
+    }
   }
   ProcessNext();
 }

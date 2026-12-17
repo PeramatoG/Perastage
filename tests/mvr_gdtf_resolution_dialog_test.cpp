@@ -501,11 +501,144 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
   assert(confirmations == 0);
 }
 
+static void SharedRevisionWithOverlappingPatch() {
+  runtime_storage::TemporaryWorkspace workspace("shared-review");
+  const auto file = workspace.Path() / "revision.gdtf";
+  std::string error;
+  assert(tests::archive::WriteStoredZipWithRawNames(file, {{"description.xml", R"(
+    <GDTF DataVersion="1.2"><FixtureType Name="Sully" Manufacturer="Robert Juliat">
+    <DMXModes>
+      <DMXMode Name="Mode 4 - Full - HS"><DMXChannels><DMXChannel Offset="1,20" Geometry="Base"/></DMXChannels></DMXMode>
+      <DMXMode Name="Mode 5 - Full - RGB"><DMXChannels><DMXChannel Offset="1,22" Geometry="Base"/></DMXChannels></DMXMode>
+    </DMXModes></FixtureType></GDTF>)"}}, error));
+  mvr::SceneReadGdtfConflict named, custom;
+  named.type = named.fixtureName = "Robert Juliat@Sully";
+  named.modeName = "Full RGB";
+  custom.type = custom.fixtureName = "Custom@Sully_/_Tibo_HE_-_Mode_4";
+  named.patchCapacity = custom.patchCapacity = 1;
+  MvrGdtfResolutionCallbacks callbacks;
+  callbacks.loadCatalog = [](auto) {
+    MvrGdtfCatalog catalog;
+    catalog.entries = {{"73815", "Robert Juliat", "Sully",
+                        {{"Mode 4 - Full - HS",20}, {"Mode 5 - Full - RGB",22}}, 1, 1}};
+    return catalog;
+  };
+  callbacks.authenticate = [] { return true; };
+  int downloads = 0;
+  callbacks.download = [&](const Choice &choice, auto, auto) {
+    assert(choice.revisionId == "73815");
+    ++downloads;
+    return MvrGdtfDownload{PathUtils::PathToUtf8(file), ReadProfile(file), {}};
+  };
+  MvrGdtfResolutionDialog dialog(nullptr, {named, custom}, workspace.Path(), callbacks, true,
+                                  {{named.type, {"Full RGB"}}, {custom.type, {""}}});
+  wxTimer timer;
+  timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+    if (!Button(dialog, "OK")->IsEnabled()) return;
+    timer.Stop();
+    const auto rows = dialog.Results();
+    assert(rows.at(named.type).applied.mode == "Mode 5 - Full - RGB");
+    assert(rows.at(custom.type).status == Status::Proposed);
+    assert(rows.at(custom.type).selected.mode == "Mode 4 - Full - HS");
+    Click(*Button(dialog, "OK"));
+  });
+  timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Shared review timed out"); });
+  deadline.StartOnce(10000);
+  assert(dialog.RunResolution() == wxID_OK);
+  const auto results = dialog.Results();
+  assert(downloads == 1 && results.at(custom.type).origin == SelectionOrigin::ReviewProposal);
+  assert(results.at(custom.type).applied.mode == "Mode 4 - Full - HS");
+  assert(results.at(named.type).applied.mode == "Mode 5 - Full - RGB");
+}
+
+static void ReviewSelection(bool defer, bool enabled, bool cancel, bool mismatch = false) {
+  runtime_storage::TemporaryWorkspace workspace("review-mode");
+  const auto file = workspace.Path() / "revision.gdtf";
+  std::string error;
+  assert(tests::archive::WriteStoredZipWithRawNames(file, {{"description.xml", R"(
+    <GDTF DataVersion="1.2"><FixtureType Name="Dalis 860" Manufacturer="Robert Juliat">
+    <DMXModes><DMXMode Name="Mode2: Full 1Group 16bit"><DMXChannels>
+    <DMXChannel Offset="1,18" Geometry="Base"/></DMXChannels></DMXMode>
+    </DMXModes></FixtureType></GDTF>)"}}, error));
+  mvr::SceneReadGdtfConflict request;
+  request.type = request.fixtureName = "Dalis 860";
+  request.manufacturer = "Robert Juliat";
+  request.modeName = "Mode 2";
+  request.footprint = 18;
+  request.mvrPath = PathUtils::PathToUtf8(file);
+  const std::string mode = "Mode2: Full 1Group 16bit";
+  MvrGdtfResolutionCallbacks callbacks;
+  callbacks.policy.preselect = enabled;
+  if (cancel) callbacks.policy.review = mvr::gdtf_catalog_matcher::Review::Always;
+  callbacks.loadCatalog = [&](auto) {
+    MvrGdtfCatalog catalog;
+    catalog.entries = {{"860", request.manufacturer, request.fixtureName, {{mode,18}}, 1, 1}};
+    if (!defer) catalog.entries.front().modes.clear();
+    return catalog;
+  };
+  int downloads = 0;
+  callbacks.authenticate = [] { return true; };
+  callbacks.download = [&](const Choice &choice, auto, auto) {
+    assert(choice.revisionId == "860");
+    ++downloads;
+    auto actual = ReadProfile(file);
+    if (mismatch) actual.modes.front().footprint = 30;
+    return MvrGdtfDownload{request.mvrPath, actual, {}};
+  };
+  MvrGdtfResolutionDialog dialog(nullptr, {request}, workspace.Path(), callbacks, enabled);
+  bool reviewed = false;
+  wxTimer timer;
+  timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+    if (!Button(dialog, "OK")->IsEnabled()) return;
+    if (reviewed) {
+      if (mismatch) {
+        const auto fallback = dialog.Results().at(request.type);
+        assert(!fallback.diagnostics.empty() && fallback.applied.source == Source::OriginalMvr);
+        assert(downloads == 1);
+        Click(*Button(dialog, "OK"));
+      }
+      return;
+    }
+    const auto row = dialog.Results().at(request.type);
+    assert(row.applied.source == Source::OriginalMvr && downloads == (defer ? 0 : 1));
+    if (enabled) {
+      auto *table = Find<GdtfDownloadQueueTable>(dialog);
+      assert(table->GetItemText(0, 1).Contains("Mode2: Full"));
+      assert(table->GetItemText(0, 2).Contains("Review required"));
+      assert(row.status == Status::Proposed && row.selected.mode == mode);
+    }
+    reviewed = true;
+    Click(*Button(dialog, cancel ? "Cancel" : "OK"));
+  });
+  timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Review timed out"); });
+  deadline.StartOnce(10000);
+  assert(dialog.RunResolution() == (cancel ? wxID_CANCEL : wxID_OK));
+  const auto result = dialog.Results().at(request.type);
+  assert(reviewed);
+  if (enabled && !cancel && !mismatch) {
+    assert(downloads == 1 && result.origin == SelectionOrigin::ReviewProposal);
+    assert(result.applied.source == Source::Catalog && result.applied.revisionId == "860");
+    assert(result.applied.mode == mode && result.applied.path == request.mvrPath);
+  } else {
+    assert(result.applied.source == Source::OriginalMvr);
+  }
+}
+
 int main(int argc, char **argv) {
   if (!wxEntryStart(argc, argv))
     return 77;
   if (!wxTheApp || !wxTheApp->CallOnInit())
     return 77;
+  SharedRevisionWithOverlappingPatch();
+  ReviewSelection(false, true, false);
+  ReviewSelection(true, true, false);
+  ReviewSelection(true, true, true);
+  ReviewSelection(true, true, false, true);
+  ReviewSelection(false, false, false);
   for (int action = 0; action < 6; ++action)
     CancelLifecycle(action);
   DownloadRequested(false, 0, true);

@@ -69,6 +69,17 @@ packages may be newer, and Linux/WSL uses compatible distribution versions.</li>
 </ul>
 </li>
 </ul>
+<h3 id="indexed-nanovg-fonts">Indexed NanoVG fonts</h3>
+<p>CMake compiles and links a probe against the selected <code>nanovg::nanovg</code>
+target on Windows, Linux and macOS. Its header and library must both provide
+<code>nvgCreateFontMemAtIndex</code> for face selection in TrueType collections (TTC).
+The pinned NanoVG 2026-02-19 provides it. Classic vcpkg 2019-08-30#6 lacks
+the API. Other compatible builds are accepted. Check the selected triplet,
+<code>nanovg_DIR</code> or the fallback <code>NANOVG_INCLUDE_DIR</code> and <code>NANOVG_LIBRARY</code> paths
+if the probe fails. Reconfigure after correcting the installation.</p>
+<p>Keep classic vcpkg installations outside the checkout. Use <code>--classic</code> for
+local package commands. Git ignores accidental root <code>vcpkg_installed/</code> output,
+including the manifest lock file.</p>
 <h2 id="windows-vcpkg-dependency-setup">Windows vcpkg dependency setup</h2>
 <p>Perastage keeps the root <code>vcpkg.json</code> manifest as the dependency source of truth for CI and for documenting the required packages. The normal local Windows workflow is intentionally classic vcpkg: set <code>VCPKG_ROOT</code> to a classic vcpkg checkout, install dependencies once into <code>$env:VCPKG_ROOT\installed\x64-windows</code>, and then configure with the shared Ninja presets. Visual Studio and CMake must not run an automatic vcpkg install during local configure.</p>
 <p>The repository baseline is canonical for official builds, while

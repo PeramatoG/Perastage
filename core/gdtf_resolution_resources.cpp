@@ -125,9 +125,7 @@ bool AutomaticProfileCompatible(
     return false;
   const auto selected = std::find_if(profile.modes.begin(), profile.modes.end(),
       [&](const auto &item) { return item.name == mode; });
-  if (selected->unsupportedBreaks || request.patchCapacity < 0 ||
-      (request.patchCapacity > 0 && (selected->footprint <= 0 ||
-                                     selected->footprint > request.patchCapacity)))
+  if (selected->unsupportedBreaks || request.patchCapacity < 0)
     return false;
   return request.requestedFootprint <= 0 ||
       selected->footprint == request.requestedFootprint;

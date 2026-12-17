@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.89\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 13:36+0100\n"
+"POT-Creation-Date: 2026-12-17 19:39+0100\n"
 "PO-Revision-Date: 2026-07-13 20:34+0200\n"
 "Last-Translator: Perastage Translation Team <perastage.app@gmail.com>\n"
 "Language-Team: Simplified Chinese\n"
@@ -51,7 +51,7 @@ msgstr "DMX 地址"
 msgid "MVR Fixture ID"
 msgstr "MVR 灯具 ID"
 
-#: core/fixture_label_fields.h:26 gui/scene_properties_provider.cpp:244
+#: core/fixture_label_fields.h:26 gui/scene_properties_provider.cpp:248
 msgid "Unit Number"
 msgstr "设备编号"
 
@@ -64,7 +64,7 @@ msgstr "灯具类型"
 #: gui/gdtfsearchdialog.cpp:228
 #: gui/inspection/gdtf_inspector_details_panel.cpp:40
 #: gui/layout_properties_provider.cpp:238 gui/layoutlegendeditdialog.cpp:113
-#: gui/mvr_gdtf_resolution_dialog.cpp:315
+#: gui/mvr_gdtf_resolution_dialog.cpp:319
 msgid "Manufacturer"
 msgstr "制造商"
 
@@ -85,18 +85,19 @@ msgid "DMX Footprint"
 msgstr "DMX 通道数"
 
 #: core/fixture_label_fields.h:32 core/tables/table_schema.cpp:67
-#: core/tables/table_schema.cpp:108 core/tables/table_schema.cpp:154
-#: core/tables/table_schema.cpp:184 core/tables/table_schema.cpp:208
-#: core/tables/table_schema.cpp:253 core/tables/table_schema.cpp:268
-#: core/tables/table_schema.cpp:298 gui/dimension_properties.cpp:76
-#: gui/dimension_table.cpp:97 gui/fixturetablepanel.cpp:768
-#: gui/scene_properties_provider.cpp:41 gui/sceneobjecttablepanel.cpp:415
-#: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
+#: core/tables/table_schema.cpp:108 core/tables/table_schema.cpp:157
+#: core/tables/table_schema.cpp:187 core/tables/table_schema.cpp:211
+#: core/tables/table_schema.cpp:262 core/tables/table_schema.cpp:277
+#: core/tables/table_schema.cpp:309 gui/dimension_properties.cpp:77
+#: gui/fixturetablepanel.cpp:768 gui/scene_entity_table.cpp:320
+#: gui/scene_entity_table.cpp:340 gui/scene_properties_provider.cpp:41
+#: gui/sceneobjecttablepanel.cpp:415 gui/supporttablepanel.cpp:774
+#: gui/trusstablepanel.cpp:506
 msgid "Layer"
 msgstr "图层"
 
 #: core/fixture_label_fields.h:33 core/tables/table_schema.cpp:36
-#: core/tables/table_schema.cpp:254 core/tables/table_schema.cpp:269
+#: core/tables/table_schema.cpp:263 core/tables/table_schema.cpp:278
 #: gui/hang_position_dialog.cpp:230 gui/scene_properties_provider.cpp:45
 msgid "Class"
 msgstr "类别"
@@ -111,14 +112,15 @@ msgid "Hang Position"
 msgstr "吊挂位置"
 
 #: core/fixture_label_fields.h:36 core/tables/table_schema.cpp:97
-#: gui/mainwindow_standard_scene_entities.cpp:32 gui/scene_entity_table.cpp:38
+#: gui/mainwindow_standard_scene_entities.cpp:32 gui/scene_entity_table.cpp:44
 #: gui/scene_navigator_actions.cpp:158 gui/scene_properties_provider.cpp:30
 msgid "Focus Point"
 msgstr "焦点"
 
 #: core/fixture_label_fields.h:37 core/tables/table_schema.cpp:99
-#: core/tables/table_schema.cpp:150 gui/supporttablepanel.cpp:688
-#: gui/supporttablepanel.cpp:699 gui/video_device_dialog.cpp:154
+#: core/tables/table_schema.cpp:140 core/tables/table_schema.cpp:293
+#: gui/supporttablepanel.cpp:688 gui/supporttablepanel.cpp:699
+#: gui/video_device_dialog.cpp:154
 msgid "Function"
 msgstr "功能"
 
@@ -127,7 +129,7 @@ msgid "Color Filter"
 msgstr "滤色片"
 
 #: core/fixture_label_fields.h:39 core/tables/table_schema.cpp:89
-#: core/tables/table_schema.cpp:136 core/tables/table_schema.cpp:173
+#: core/tables/table_schema.cpp:136 core/tables/table_schema.cpp:176
 #: gui/inspection/gdtf_inspector_details_panel.cpp:47
 #: tests/localization_catalog_integration_test.cpp:214
 #: tests/localization_catalog_integration_test.cpp:217
@@ -150,7 +152,7 @@ msgstr "配接"
 
 #: core/tables/table_presets.cpp:66 core/tables/table_presets.cpp:72
 #: core/tables/table_presets.cpp:78 core/tables/table_presets.cpp:84
-#: core/tables/table_presets.cpp:90 gui/dimension_properties.cpp:79
+#: core/tables/table_presets.cpp:90 gui/dimension_properties.cpp:80
 #: gui/inspection/gdtf_inspector_details_panel.cpp:190
 msgid "Geometry"
 msgstr "几何体"
@@ -158,7 +160,7 @@ msgstr "几何体"
 #: core/tables/table_presets.cpp:67 core/tables/table_presets.cpp:73
 #: core/tables/table_presets.cpp:79 core/tables/table_presets.cpp:85
 #: core/tables/table_presets.cpp:91 gui/fixture_label_editor.cpp:48
-#: gui/scene_properties_provider.cpp:193 gui/table_presentation_editor.cpp:35
+#: gui/scene_properties_provider.cpp:197 gui/table_presentation_editor.cpp:35
 msgid "Organization"
 msgstr "组织"
 
@@ -179,17 +181,17 @@ msgstr "默认"
 msgid "All"
 msgstr "全部"
 
-#: core/tables/table_schema.cpp:42 core/tables/table_schema.cpp:255
-#: core/tables/table_schema.cpp:270
+#: core/tables/table_schema.cpp:42 core/tables/table_schema.cpp:264
+#: core/tables/table_schema.cpp:279
 msgid "Parent Group"
 msgstr "父组"
 
 #: core/tables/table_schema.cpp:64 core/tables/table_schema.cpp:106
-#: core/tables/table_schema.cpp:147 core/tables/table_schema.cpp:182
-#: core/tables/table_schema.cpp:221 core/tables/table_schema.cpp:233
-#: core/tables/table_schema.cpp:251 core/tables/table_schema.cpp:266
-#: core/tables/table_schema.cpp:297 gui/dictionaryeditdialog.cpp:513
-#: gui/dictionaryeditdialog.cpp:569 gui/dimension_properties.cpp:75
+#: core/tables/table_schema.cpp:149 core/tables/table_schema.cpp:185
+#: core/tables/table_schema.cpp:224 core/tables/table_schema.cpp:236
+#: core/tables/table_schema.cpp:260 core/tables/table_schema.cpp:275
+#: core/tables/table_schema.cpp:308 gui/dictionaryeditdialog.cpp:513
+#: gui/dictionaryeditdialog.cpp:569 gui/dimension_properties.cpp:76
 #: gui/hang_position_dialog.cpp:251
 #: gui/inspection/inspector_workspace_panel.cpp:482
 #: gui/scene_navigator_actions.cpp:148 gui/scene_navigator_definitions.cpp:276
@@ -197,9 +199,8 @@ msgstr "父组"
 msgid "Name"
 msgstr "名称"
 
-#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:149
-#: core/tables/table_schema.cpp:267 core/tables/table_schema.cpp:299
-#: gui/dimension_properties.cpp:77
+#: core/tables/table_schema.cpp:66 core/tables/table_schema.cpp:276
+#: core/tables/table_schema.cpp:310 gui/dimension_properties.cpp:78
 #: gui/inspection/gdtf_inspector_details_panel.cpp:154
 #: gui/inspection/inspector_workspace_panel.cpp:476
 #: gui/inspection/inspector_workspace_panel.cpp:483
@@ -210,7 +211,7 @@ msgid "Type"
 msgstr "类型"
 
 #: core/tables/table_schema.cpp:70 core/tables/table_schema.cpp:112
-#: core/tables/table_schema.cpp:157
+#: core/tables/table_schema.cpp:160
 msgid "Hang Pos"
 msgstr "吊挂位置"
 
@@ -222,7 +223,7 @@ msgstr "DMX 域"
 msgid "Channel"
 msgstr "通道"
 
-#: core/tables/table_schema.cpp:75 core/tables/table_schema.cpp:281
+#: core/tables/table_schema.cpp:75 core/tables/table_schema.cpp:290
 #: gui/dictionaryeditdialog.cpp:517 gui/gdtf/gdtf_modes_panel.cpp:201
 #: gui/gdtf_catalog_details_panel.cpp:51
 #: gui/rider_fixture_resolution_dialog.cpp:113
@@ -238,38 +239,38 @@ msgid "Model file"
 msgstr "模型文件"
 
 #: core/tables/table_schema.cpp:79 core/tables/table_schema.cpp:115
-#: core/tables/table_schema.cpp:160 core/tables/table_schema.cpp:188
-#: core/tables/table_schema.cpp:256 core/tables/table_schema.cpp:271
+#: core/tables/table_schema.cpp:163 core/tables/table_schema.cpp:191
+#: core/tables/table_schema.cpp:265 core/tables/table_schema.cpp:280
 msgid "Pos X"
 msgstr "位置 X"
 
 #: core/tables/table_schema.cpp:81 core/tables/table_schema.cpp:117
-#: core/tables/table_schema.cpp:162 core/tables/table_schema.cpp:190
-#: core/tables/table_schema.cpp:257 core/tables/table_schema.cpp:272
+#: core/tables/table_schema.cpp:165 core/tables/table_schema.cpp:193
+#: core/tables/table_schema.cpp:266 core/tables/table_schema.cpp:281
 msgid "Pos Y"
 msgstr "位置 Y"
 
 #: core/tables/table_schema.cpp:83 core/tables/table_schema.cpp:119
-#: core/tables/table_schema.cpp:164 core/tables/table_schema.cpp:192
-#: core/tables/table_schema.cpp:258 core/tables/table_schema.cpp:273
+#: core/tables/table_schema.cpp:167 core/tables/table_schema.cpp:195
+#: core/tables/table_schema.cpp:267 core/tables/table_schema.cpp:282
 msgid "Pos Z"
 msgstr "位置 Z"
 
-#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:166
-#: core/tables/table_schema.cpp:194 core/tables/table_schema.cpp:259
-#: core/tables/table_schema.cpp:274
+#: core/tables/table_schema.cpp:85 core/tables/table_schema.cpp:169
+#: core/tables/table_schema.cpp:197 core/tables/table_schema.cpp:268
+#: core/tables/table_schema.cpp:283
 msgid "Roll (X)"
 msgstr "横滚 (X)"
 
-#: core/tables/table_schema.cpp:86 core/tables/table_schema.cpp:167
-#: core/tables/table_schema.cpp:195 core/tables/table_schema.cpp:260
-#: core/tables/table_schema.cpp:275
+#: core/tables/table_schema.cpp:86 core/tables/table_schema.cpp:170
+#: core/tables/table_schema.cpp:198 core/tables/table_schema.cpp:269
+#: core/tables/table_schema.cpp:284
 msgid "Pitch (Y)"
 msgstr "俯仰 (Y)"
 
-#: core/tables/table_schema.cpp:87 core/tables/table_schema.cpp:168
-#: core/tables/table_schema.cpp:196 core/tables/table_schema.cpp:261
-#: core/tables/table_schema.cpp:276
+#: core/tables/table_schema.cpp:87 core/tables/table_schema.cpp:171
+#: core/tables/table_schema.cpp:199 core/tables/table_schema.cpp:270
+#: core/tables/table_schema.cpp:285
 msgid "Yaw (Z)"
 msgstr "偏航 (Z)"
 
@@ -281,8 +282,8 @@ msgstr "功率 (W)"
 msgid "Type Color"
 msgstr "类型颜色"
 
-#: core/tables/table_schema.cpp:111 core/tables/table_schema.cpp:187
-#: core/tables/table_schema.cpp:262 core/tables/table_schema.cpp:277
+#: core/tables/table_schema.cpp:111 core/tables/table_schema.cpp:190
+#: core/tables/table_schema.cpp:271 core/tables/table_schema.cpp:286
 msgid "Model File"
 msgstr "模型文件"
 
@@ -308,51 +309,59 @@ msgstr "宽度"
 msgid "Height"
 msgstr "高度"
 
-#: core/tables/table_schema.cpp:137 core/tables/table_schema.cpp:174
+#: core/tables/table_schema.cpp:137 core/tables/table_schema.cpp:177
 msgid "Load"
 msgstr "负载"
 
-#: core/tables/table_schema.cpp:145
+#: core/tables/table_schema.cpp:147
 msgid "Support ID"
 msgstr "支撑件 ID"
 
 #: core/tables/table_schema.cpp:151
+msgid "MVR Function"
+msgstr "MVR 功能"
+
+#: core/tables/table_schema.cpp:153
+msgid "Hoist function"
+msgstr "葫芦功能"
+
+#: core/tables/table_schema.cpp:154
 msgid "Motor"
 msgstr "电机"
 
-#: core/tables/table_schema.cpp:152 gui/supporttablepanel.cpp:729
+#: core/tables/table_schema.cpp:155 gui/supporttablepanel.cpp:729
 #: gui/supporttablepanel.cpp:753
 msgid "Dummy Preset"
 msgstr "虚拟预设"
 
-#: core/tables/table_schema.cpp:169
+#: core/tables/table_schema.cpp:172
 #: tests/localization_catalog_integration_test.cpp:190
 msgid "Chain Length"
 msgstr "链条长度"
 
-#: core/tables/table_schema.cpp:171
+#: core/tables/table_schema.cpp:174
 #: tests/localization_catalog_integration_test.cpp:226
 #: tests/localization_catalog_integration_test.cpp:229
 msgid "Capacity"
 msgstr "额定载荷"
 
-#: core/tables/table_schema.cpp:204 core/tables/table_schema.cpp:217
-#: core/tables/table_schema.cpp:229 core/tables/table_schema.cpp:311
-#: gui/dimension_properties.cpp:86 gui/scene_navigator_groups.cpp:54
+#: core/tables/table_schema.cpp:207 core/tables/table_schema.cpp:220
+#: core/tables/table_schema.cpp:232 core/tables/table_schema.cpp:322
+#: gui/dimension_properties.cpp:87 gui/scene_navigator_groups.cpp:54
 #: gui/scene_navigator_groups.cpp:282 gui/scene_table_columns.cpp:60
 #: gui/summarypanel.cpp:303 gui/summarypanel.cpp:363
 #: tests/localization_catalog_integration_test.cpp:192
 msgid "Visible"
 msgstr "可见"
 
-#: core/tables/table_schema.cpp:206 core/tables/table_schema.cpp:219
-#: core/tables/table_schema.cpp:231 gui/scene_entity_table.cpp:184
+#: core/tables/table_schema.cpp:209 core/tables/table_schema.cpp:222
+#: core/tables/table_schema.cpp:234 gui/scene_entity_table.cpp:209
 #: gui/scene_navigator_groups.cpp:55 gui/scene_navigator_groups.cpp:284
 #: gui/scene_table_columns.cpp:60
 msgid "Editable"
 msgstr "可编辑"
 
-#: core/tables/table_schema.cpp:210 gui/fixture_label_editor.cpp:80
+#: core/tables/table_schema.cpp:213 gui/fixture_label_editor.cpp:80
 #: gui/inspection/gdtf_inspector_details_panel.cpp:158
 #: gui/inspection/gdtf_inspector_details_panel.cpp:173
 #: gui/layout_properties_provider.cpp:65 gui/layout_scale_properties.h:79
@@ -361,162 +370,163 @@ msgstr "可编辑"
 msgid "Color"
 msgstr "颜色"
 
-#: core/tables/table_schema.cpp:223 core/tables/table_schema.cpp:235
+#: core/tables/table_schema.cpp:226 core/tables/table_schema.cpp:238
 #: gui/scene_navigator_actions.cpp:133
 msgid "Members"
 msgstr "成员"
 
-#: core/tables/table_schema.cpp:225 core/tables/table_schema.cpp:237
-#: core/tables/table_schema.cpp:263 core/tables/table_schema.cpp:278
-#: core/tables/table_schema.cpp:318 gui/gdtf_catalog_details_panel.cpp:44
-#: gui/scene_navigator_actions.cpp:150 gui/scene_properties_provider.cpp:211
+#: core/tables/table_schema.cpp:228 core/tables/table_schema.cpp:240
+#: core/tables/table_schema.cpp:272 core/tables/table_schema.cpp:287
+#: core/tables/table_schema.cpp:329 gui/gdtf_catalog_details_panel.cpp:44
+#: gui/scene_navigator_actions.cpp:150 gui/scene_properties_provider.cpp:215
 msgid "UUID"
 msgstr "UUID"
 
-#: core/tables/table_schema.cpp:252
+#: core/tables/table_schema.cpp:261
 msgid "Linked fixtures"
 msgstr "已关联灯具"
 
-#: core/tables/table_schema.cpp:279
+#: core/tables/table_schema.cpp:288
 msgid "Sources / Projections"
 msgstr "信号源 / 投影"
 
-#: core/tables/table_schema.cpp:280 gui/preferencesdialog.cpp:114
+#: core/tables/table_schema.cpp:289 gui/preferencesdialog.cpp:114
 msgid "GDTF"
 msgstr "GDTF"
 
-#: core/tables/table_schema.cpp:282 gui/scene_properties_provider.cpp:243
+#: core/tables/table_schema.cpp:291 gui/scene_properties_provider.cpp:247
 msgid "Addresses (Break / Address)"
 msgstr "地址（分段 / 地址）"
 
-#: core/tables/table_schema.cpp:283 gui/gdtf_download_queue_table.cpp:52
+#: core/tables/table_schema.cpp:292 gui/gdtf_download_queue_table.cpp:52
 #: gui/layout_scale_properties.h:50 gui/rider_fixture_resolution_dialog.cpp:115
 msgid "Status"
 msgstr "状态"
 
-#: core/tables/table_schema.cpp:300 gui/dimension_properties.cpp:78
+#: core/tables/table_schema.cpp:311 gui/dimension_properties.cpp:79
 msgid "Plane"
 msgstr "平面"
 
-#: core/tables/table_schema.cpp:301 gui/dimension_properties.cpp:79
+#: core/tables/table_schema.cpp:312 gui/dimension_properties.cpp:80
 msgid "Measured distance"
 msgstr "测量距离"
 
-#: core/tables/table_schema.cpp:302 gui/dimension_properties.cpp:80
+#: core/tables/table_schema.cpp:313 gui/dimension_properties.cpp:81
 msgid "First point X"
 msgstr "第一点 X"
 
-#: core/tables/table_schema.cpp:303 gui/dimension_properties.cpp:80
+#: core/tables/table_schema.cpp:314 gui/dimension_properties.cpp:81
 msgid "First point Y"
 msgstr "第一点 Y"
 
-#: core/tables/table_schema.cpp:304 gui/dimension_properties.cpp:81
+#: core/tables/table_schema.cpp:315 gui/dimension_properties.cpp:82
 msgid "First point Z"
 msgstr "第一点 Z"
 
-#: core/tables/table_schema.cpp:305 gui/dimension_properties.cpp:81
+#: core/tables/table_schema.cpp:316 gui/dimension_properties.cpp:82
 msgid "Second point X"
 msgstr "第二点 X"
 
-#: core/tables/table_schema.cpp:306 gui/dimension_properties.cpp:82
+#: core/tables/table_schema.cpp:317 gui/dimension_properties.cpp:83
 msgid "Second point Y"
 msgstr "第二点 Y"
 
-#: core/tables/table_schema.cpp:307 gui/dimension_properties.cpp:82
+#: core/tables/table_schema.cpp:318 gui/dimension_properties.cpp:83
 msgid "Second point Z"
 msgstr "第二点 Z"
 
-#: core/tables/table_schema.cpp:308 gui/dimension_properties.cpp:83
+#: core/tables/table_schema.cpp:319 gui/dimension_properties.cpp:84
 msgid "Line offset"
 msgstr "尺寸线偏移"
 
-#: core/tables/table_schema.cpp:309 gui/dimension_properties.cpp:84
+#: core/tables/table_schema.cpp:320 gui/dimension_properties.cpp:85
 #: gui/preferencesdialog.cpp:100
 msgid "Units"
 msgstr "单位"
 
-#: core/tables/table_schema.cpp:310 gui/dimension_properties.cpp:85
+#: core/tables/table_schema.cpp:321 gui/dimension_properties.cpp:86
 msgid "Decimal places"
 msgstr "小数位数"
 
-#: core/tables/table_schema.cpp:312 gui/dimension_properties.cpp:87
-#: gui/document_font_choice.cpp:114 gui/fixture_label_editor.cpp:66
-#: gui/layout_properties_provider.cpp:56 gui/layout_properties_provider.cpp:242
+#: core/tables/table_schema.cpp:323 gui/dimension_properties.cpp:88
+#: gui/dimension_table.cpp:142 gui/document_font_choice.cpp:114
+#: gui/fixture_label_editor.cpp:66 gui/layout_properties_provider.cpp:56
+#: gui/layout_properties_provider.cpp:242
 #: gui/layout_properties_provider.cpp:254 gui/layout_scale_properties.h:76
 #: gui/layouttextdialog.cpp:138 gui/layouttextdialog.cpp:159
 msgid "Font family"
 msgstr "字体系列"
 
-#: core/tables/table_schema.cpp:313 gui/dimension_properties.cpp:88
+#: core/tables/table_schema.cpp:324 gui/dimension_properties.cpp:89
 #: gui/layout_properties_provider.cpp:243 gui/layoutlegendeditdialog.cpp:129
 msgid "Text size (pt)"
 msgstr "文字大小（点）"
 
-#: core/tables/table_schema.cpp:314 gui/dimension_properties.cpp:89
+#: core/tables/table_schema.cpp:325 gui/dimension_properties.cpp:90
 msgid "Text color"
 msgstr "文字颜色"
 
-#: core/tables/table_schema.cpp:315 gui/dimension_properties.cpp:90
+#: core/tables/table_schema.cpp:326 gui/dimension_properties.cpp:91
 msgid "Line width (pt)"
 msgstr "线宽（点）"
 
-#: core/tables/table_schema.cpp:316 gui/dimension_properties.cpp:91
+#: core/tables/table_schema.cpp:327 gui/dimension_properties.cpp:92
 msgid "Line color"
 msgstr "线条颜色"
 
-#: core/tables/table_schema.cpp:317 gui/dimension_properties.cpp:92
+#: core/tables/table_schema.cpp:328 gui/dimension_properties.cpp:93
 msgid "Text alignment"
 msgstr "文本对齐"
 
-#: core/tables/table_schema.cpp:323 gui/dictionaryeditdialog.cpp:599
+#: core/tables/table_schema.cpp:334 gui/dictionaryeditdialog.cpp:599
 #: gui/layout_content_dialog.cpp:27 gui/mainwindow_menu_builders.cpp:82
 #: gui/riggingpanel.cpp:190 gui/summarypanel.cpp:189
 msgid "Fixtures"
 msgstr "灯具"
 
-#: core/tables/table_schema.cpp:324 gui/dictionaryeditdialog.cpp:600
+#: core/tables/table_schema.cpp:335 gui/dictionaryeditdialog.cpp:600
 #: gui/layout_content_dialog.cpp:27 gui/riggingpanel.cpp:193
 #: gui/summarypanel.cpp:222
 msgid "Trusses"
 msgstr "桁架"
 
-#: core/tables/table_schema.cpp:325 gui/layout_content_dialog.cpp:27
+#: core/tables/table_schema.cpp:336 gui/layout_content_dialog.cpp:27
 #: gui/riggingpanel.cpp:196 gui/summarypanel.cpp:232
 #: tests/viewport_regression_smoke.cpp:545
 msgid "Supports"
 msgstr "支撑件"
 
-#: core/tables/table_schema.cpp:326 gui/summarypanel.cpp:245
+#: core/tables/table_schema.cpp:337 gui/summarypanel.cpp:245
 msgid "Objects"
 msgstr "对象"
 
-#: core/tables/table_schema.cpp:327 gui/layout_content_dialog.cpp:20
+#: core/tables/table_schema.cpp:338 gui/layout_content_dialog.cpp:20
 #: gui/scene_navigator_panel.cpp:33
 msgid "Layers"
 msgstr "图层"
 
-#: core/tables/table_schema.cpp:328 gui/layout_content_dialog.cpp:21
+#: core/tables/table_schema.cpp:339 gui/layout_content_dialog.cpp:21
 #: gui/scene_navigator_panel.cpp:34
 msgid "Classes"
 msgstr "类别"
 
-#: core/tables/table_schema.cpp:329 gui/layout_content_dialog.cpp:23
+#: core/tables/table_schema.cpp:340 gui/layout_content_dialog.cpp:23
 #: gui/scene_navigator_definitions.cpp:262
 #: gui/scene_navigator_definitions.cpp:308 gui/scene_navigator_panel.cpp:37
 msgid "Hang Positions"
 msgstr "吊挂位置"
 
-#: core/tables/table_schema.cpp:330 gui/layout_content_dialog.cpp:29
-#: gui/preferencesdialog.cpp:111 gui/scene_entity_table.cpp:301
+#: core/tables/table_schema.cpp:341 gui/layout_content_dialog.cpp:29
+#: gui/preferencesdialog.cpp:111 gui/scene_entity_table.cpp:415
 #: gui/scene_navigator_actions.cpp:84
 msgid "Focus Points"
 msgstr "焦点"
 
-#: core/tables/table_schema.cpp:331 gui/video_device_dialog.cpp:296
+#: core/tables/table_schema.cpp:342 gui/video_device_dialog.cpp:296
 msgid "Video"
 msgstr "视频"
 
-#: core/tables/table_schema.cpp:332 gui/layout_content_dialog.cpp:30
+#: core/tables/table_schema.cpp:343 gui/layout_content_dialog.cpp:30
 #: gui/mainwindow_layout.cpp:354 gui/mainwindow_menu_builders.cpp:114
 msgid "Dimensions"
 msgstr "尺寸标注"
@@ -943,14 +953,14 @@ msgid "Could not duplicate the dictionary."
 msgstr "无法复制字典。"
 
 #: gui/dictionaryeditdialog.cpp:605 gui/layerpanel.cpp:120
-#: gui/scene_entity_table.cpp:85 gui/scene_navigator_definitions.cpp:57
+#: gui/scene_entity_table.cpp:91 gui/scene_navigator_definitions.cpp:57
 #: gui/video_device_dialog.cpp:162
 msgid "Add"
 msgstr "添加"
 
 #: gui/dictionaryeditdialog.cpp:606 gui/layerpanel.cpp:121
 #: gui/layoutviewerpanel.cpp:1289 gui/layoutviewerpanel.cpp:1371
-#: gui/scene_entity_table.cpp:98 gui/scene_entity_table.cpp:294
+#: gui/scene_entity_table.cpp:104 gui/scene_entity_table.cpp:408
 #: gui/scene_navigator_definitions.cpp:57 gui/table_presentation_editor.cpp:156
 #: gui/video_device_dialog.cpp:171 gui/viewport_context_menu.cpp:147
 msgid "Delete"
@@ -1546,90 +1556,90 @@ msgstr ""
 msgid "Select category"
 msgstr "选择类别"
 
-#: gui/dimension_properties.cpp:67
+#: gui/dimension_properties.cpp:68
 msgid "No Layer"
 msgstr "无图层"
 
-#: gui/dimension_properties.cpp:73 gui/dimension_properties.cpp:102
+#: gui/dimension_properties.cpp:74 gui/dimension_properties.cpp:103
 msgid "Dimension"
 msgstr "尺寸标注"
 
-#: gui/dimension_properties.cpp:75 gui/preferencesdialog.cpp:96
-#: gui/scene_properties_provider.cpp:193
+#: gui/dimension_properties.cpp:76 gui/preferencesdialog.cpp:96
+#: gui/scene_properties_provider.cpp:197
 msgid "General"
 msgstr "常规"
 
-#: gui/dimension_properties.cpp:77 gui/dimension_properties.cpp:106
+#: gui/dimension_properties.cpp:78 gui/dimension_properties.cpp:107
 msgid "Horizontal"
 msgstr "水平"
 
-#: gui/dimension_properties.cpp:77 gui/dimension_properties.cpp:106
+#: gui/dimension_properties.cpp:78 gui/dimension_properties.cpp:107
 msgid "Vertical"
 msgstr "垂直"
 
-#: gui/dimension_properties.cpp:77 gui/dimension_properties.cpp:106
+#: gui/dimension_properties.cpp:78 gui/dimension_properties.cpp:107
 msgid "Aligned"
 msgstr "对齐"
 
-#: gui/dimension_properties.cpp:84 gui/dimension_properties.cpp:111
+#: gui/dimension_properties.cpp:85 gui/dimension_properties.cpp:112
 #: gui/layout_scale_properties.h:62
 msgid "Project units"
 msgstr "项目单位"
 
-#: gui/dimension_properties.cpp:84 gui/dimension_properties.cpp:111
+#: gui/dimension_properties.cpp:85 gui/dimension_properties.cpp:112
 #: gui/layout_scale_properties.h:62
 #: gui/preferences/units_preferences_page.cpp:22
 #: gui/preferences/units_preferences_page.cpp:29
 msgid "Metric"
 msgstr "公制"
 
-#: gui/dimension_properties.cpp:84 gui/dimension_properties.cpp:111
+#: gui/dimension_properties.cpp:85 gui/dimension_properties.cpp:112
 #: gui/layout_scale_properties.h:63
 #: gui/preferences/units_preferences_page.cpp:23
 #: gui/preferences/units_preferences_page.cpp:30
 msgid "Imperial"
 msgstr "英制"
 
-#: gui/dimension_properties.cpp:86 gui/layout_properties_provider.cpp:118
-#: gui/scene_properties_provider.cpp:195 gui/table_presentation_editor.cpp:40
+#: gui/dimension_properties.cpp:87 gui/layout_properties_provider.cpp:118
+#: gui/scene_properties_provider.cpp:199 gui/table_presentation_editor.cpp:40
 msgid "Appearance"
 msgstr "外观"
 
-#: gui/dimension_properties.cpp:92 gui/dimension_properties.cpp:115
+#: gui/dimension_properties.cpp:93 gui/dimension_properties.cpp:116
 #: gui/fixture_label_editor.cpp:87 gui/fixture_label_editor.cpp:89
 msgid "Center"
 msgstr "居中"
 
-#: gui/dimension_properties.cpp:92 gui/dimension_properties.cpp:115
+#: gui/dimension_properties.cpp:93 gui/dimension_properties.cpp:116
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:189
 msgid "Start"
 msgstr "开始"
 
-#: gui/dimension_properties.cpp:92 gui/dimension_properties.cpp:115
+#: gui/dimension_properties.cpp:93 gui/dimension_properties.cpp:116
 msgid "End"
 msgstr "末端"
 
-#: gui/dimension_properties.cpp:118
+#: gui/dimension_properties.cpp:119
 #: gui/update/update_notification_dialog.cpp:49
 msgid "Yes"
 msgstr "是的"
 
-#: gui/dimension_properties.cpp:118
+#: gui/dimension_properties.cpp:119
 #: gui/update/update_notification_dialog.cpp:50
 msgid "No"
 msgstr "不"
 
-#: gui/dimension_properties.cpp:153 gui/layout_properties_provider.cpp:53
+#: gui/dimension_properties.cpp:154 gui/layout_properties_provider.cpp:53
 #: gui/layout_properties_provider.cpp:195
 msgid "Mixed"
 msgstr "混合值"
 
-#: gui/dimension_properties.cpp:160
+#: gui/dimension_properties.cpp:161
 #, c-format
 msgid "Dimensions (%zu)"
 msgstr "尺寸标注（%zu）"
 
-#: gui/dimension_table.cpp:97
+#: gui/dimension_table.cpp:175
 msgid "Dimension Properties"
 msgstr "尺寸标注属性"
 
@@ -1730,9 +1740,10 @@ msgstr "放置："
 #: gui/fixture_gdtf_apply_services.cpp:99 gui/fixture_patch_workflow.cpp:30
 #: gui/hang_position_dialog.cpp:163
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:502
-#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:294
-#: gui/scene_navigator_actions.cpp:92 gui/scene_navigator_actions.cpp:111
-#: gui/scene_properties_provider.cpp:66 gui/viewport_scene_editing.cpp:57
+#: gui/positiontoolpanel.cpp:164 gui/scene_entity_table.cpp:340
+#: gui/scene_entity_table.cpp:408 gui/scene_navigator_actions.cpp:92
+#: gui/scene_navigator_actions.cpp:111 gui/scene_properties_provider.cpp:66
+#: gui/viewport_scene_editing.cpp:57
 msgid "The selection contains protected scene elements."
 msgstr "所选内容包含受保护的场景元素。"
 
@@ -1787,7 +1798,7 @@ msgstr "标识"
 msgid "DMX"
 msgstr "DMX"
 
-#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:331
+#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:335
 #, c-format
 msgid "%s / %s"
 msgstr "%s / %s"
@@ -1972,28 +1983,30 @@ msgstr ""
 msgid "Edit DMX Patch"
 msgstr "编辑 DMX 配接"
 
-#: gui/fixturetablepanel.cpp:768 gui/sceneobjecttablepanel.cpp:415
-#: gui/supporttablepanel.cpp:774 gui/trusstablepanel.cpp:505
+#: gui/fixturetablepanel.cpp:768 gui/scene_entity_table.cpp:320
+#: gui/sceneobjecttablepanel.cpp:415 gui/supporttablepanel.cpp:774
+#: gui/trusstablepanel.cpp:506
 msgid "Select layer"
 msgstr "选择图层"
 
-#: gui/fixturetablepanel.cpp:1005 gui/sceneobjecttablepanel.cpp:493
-#: gui/supporttablepanel.cpp:834 gui/trusstablepanel.cpp:648
+#: gui/fixturetablepanel.cpp:1005 gui/scene_entity_table.cpp:348
+#: gui/sceneobjecttablepanel.cpp:493 gui/supporttablepanel.cpp:834
+#: gui/trusstablepanel.cpp:649
 msgid "Edit value:"
 msgstr "编辑值："
 
-#: gui/fixturetablepanel.cpp:1076 gui/fixturetablepanel.cpp:1081
-#: gui/scene_table_properties.cpp:147 gui/sceneobjecttablepanel.cpp:556
-#: gui/sceneobjecttablepanel.cpp:561 gui/supporttablepanel.cpp:902
-#: gui/supporttablepanel.cpp:907 gui/trusstablepanel.cpp:722
-#: gui/trusstablepanel.cpp:727
+#: gui/fixturetablepanel.cpp:1077 gui/fixturetablepanel.cpp:1082
+#: gui/scene_table_properties.cpp:91 gui/sceneobjecttablepanel.cpp:556
+#: gui/sceneobjecttablepanel.cpp:561 gui/supporttablepanel.cpp:903
+#: gui/supporttablepanel.cpp:908 gui/trusstablepanel.cpp:724
+#: gui/trusstablepanel.cpp:729
 msgid "Invalid numeric value"
 msgstr "无效的数值"
 
-#: gui/fixturetablepanel.cpp:1076 gui/fixturetablepanel.cpp:1081
-#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1094
-#: gui/fixturetablepanel.cpp:1102 gui/fixturetablepanel.cpp:1108
-#: gui/fixturetablepanel.cpp:1132 gui/fixturetablepanel.cpp:1139
+#: gui/fixturetablepanel.cpp:1077 gui/fixturetablepanel.cpp:1082
+#: gui/fixturetablepanel.cpp:1089 gui/fixturetablepanel.cpp:1095
+#: gui/fixturetablepanel.cpp:1103 gui/fixturetablepanel.cpp:1109
+#: gui/fixturetablepanel.cpp:1133 gui/fixturetablepanel.cpp:1140
 #: gui/gdtf_share_download_workflow.cpp:432
 #: gui/gdtf_share_download_workflow.cpp:439
 #: gui/gdtf_share_download_workflow.cpp:457
@@ -2010,34 +2023,34 @@ msgstr "无效的数值"
 #: gui/ridertextdialog.cpp:218 gui/ridertextdialog.cpp:224
 #: gui/ridertextdialog.cpp:233 gui/ridertextdialog.cpp:245
 #: gui/ridertextdialog.cpp:319 gui/ridertextdialog.cpp:334
-#: gui/ridertextdialog.cpp:346 gui/scene_table_properties.cpp:148
+#: gui/ridertextdialog.cpp:346 gui/scene_table_properties.cpp:92
 #: gui/sceneobjecttablepanel.cpp:556 gui/sceneobjecttablepanel.cpp:561
 #: gui/sceneobjecttablepanel.cpp:567 gui/sceneobjecttablepanel.cpp:574
-#: gui/supporttablepanel.cpp:902 gui/supporttablepanel.cpp:907
-#: gui/supporttablepanel.cpp:913 gui/supporttablepanel.cpp:920
-#: gui/trusstablepanel.cpp:722 gui/trusstablepanel.cpp:727
-#: gui/trusstablepanel.cpp:733 gui/trusstablepanel.cpp:740
+#: gui/supporttablepanel.cpp:903 gui/supporttablepanel.cpp:908
+#: gui/supporttablepanel.cpp:914 gui/supporttablepanel.cpp:921
+#: gui/trusstablepanel.cpp:724 gui/trusstablepanel.cpp:729
+#: gui/trusstablepanel.cpp:735 gui/trusstablepanel.cpp:742
 msgid "Error"
 msgstr "错误"
 
-#: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1102
-#: gui/fixturetablepanel.cpp:1132 gui/fixturetablepanel.cpp:1139
-#: gui/scene_properties_provider.cpp:78 gui/scene_table_properties.cpp:147
+#: gui/fixturetablepanel.cpp:1089 gui/fixturetablepanel.cpp:1103
+#: gui/fixturetablepanel.cpp:1133 gui/fixturetablepanel.cpp:1140
+#: gui/scene_properties_provider.cpp:78 gui/scene_table_properties.cpp:91
 #: gui/sceneobjecttablepanel.cpp:567 gui/sceneobjecttablepanel.cpp:574
-#: gui/supporttablepanel.cpp:913 gui/supporttablepanel.cpp:920
-#: gui/trusstablepanel.cpp:733 gui/trusstablepanel.cpp:740
+#: gui/supporttablepanel.cpp:914 gui/supporttablepanel.cpp:921
+#: gui/trusstablepanel.cpp:735 gui/trusstablepanel.cpp:742
 msgid "Invalid value"
 msgstr "无效值"
 
-#: gui/fixturetablepanel.cpp:1094 gui/fixturetablepanel.cpp:1108
+#: gui/fixturetablepanel.cpp:1095 gui/fixturetablepanel.cpp:1109
 msgid "Channel out of range (1-512)"
 msgstr "通道超出范围（1-512）"
 
-#: gui/fixturetablepanel.cpp:1432 gui/viewport_context_menu.cpp:135
+#: gui/fixturetablepanel.cpp:1433 gui/viewport_context_menu.cpp:135
 msgid "Edit Fixture..."
 msgstr "编辑灯具..."
 
-#: gui/fixturetablepanel.cpp:1434 gui/layout_fixture_label_selection.cpp:49
+#: gui/fixturetablepanel.cpp:1435 gui/layout_fixture_label_selection.cpp:49
 #: gui/viewport_context_menu.cpp:136 viewer2d/viewer2drenderpanel.cpp:254
 msgid "Edit Fixture Labels..."
 msgstr "编辑灯具标签..."
@@ -2593,11 +2606,11 @@ msgstr "选择"
 msgid "Download"
 msgstr "下载"
 
-#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:316
+#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:320
 msgid "User"
 msgstr "用户"
 
-#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:316
+#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:320
 msgid "Unknown"
 msgstr "未知"
 
@@ -5355,7 +5368,7 @@ msgid "Position Tool"
 msgstr "位置工具"
 
 #: gui/mainwindow_menu_builders.cpp:80 gui/mainwindow_scene_properties.cpp:261
-#: gui/mainwindow_scene_properties.cpp:290
+#: gui/mainwindow_scene_properties.cpp:290 gui/scene_entity_table.cpp:330
 #: gui/scene_properties_value_edits.cpp:43
 #: gui/scene_properties_value_edits.cpp:85
 msgid "Object Properties"
@@ -5612,15 +5625,15 @@ msgstr "粘贴目标包含受保护的场景元素。"
 msgid "Mixed selection"
 msgstr "混合选择"
 
-#: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:39
-#: gui/scene_entity_table.cpp:204 gui/scene_navigator_actions.cpp:159
-#: gui/scene_properties_provider.cpp:206 gui/summarypanel.cpp:173
+#: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:45
+#: gui/scene_entity_table.cpp:229 gui/scene_navigator_actions.cpp:159
+#: gui/scene_properties_provider.cpp:210 gui/summarypanel.cpp:173
 msgid "Video Screen"
 msgstr "视频屏幕"
 
-#: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:40
-#: gui/scene_entity_table.cpp:204 gui/scene_navigator_actions.cpp:160
-#: gui/scene_properties_provider.cpp:207 gui/summarypanel.cpp:173
+#: gui/mainwindow_standard_scene_entities.cpp:37 gui/scene_entity_table.cpp:46
+#: gui/scene_entity_table.cpp:229 gui/scene_navigator_actions.cpp:160
+#: gui/scene_properties_provider.cpp:211 gui/summarypanel.cpp:173
 msgid "Projector"
 msgstr "投影仪"
 
@@ -5838,14 +5851,14 @@ msgid "MVR file exported successfully."
 msgstr "MVR 文件导出成功。"
 
 #: gui/mvr_gdtf_resolution_actions.cpp:54
-#: gui/mvr_gdtf_resolution_dialog.cpp:309
+#: gui/mvr_gdtf_resolution_dialog.cpp:313
 #, c-format
 msgid "%s / %d channel"
 msgid_plural "%s / %d channels"
 msgstr[0] "%s / %d 个通道"
 
 #: gui/mvr_gdtf_resolution_actions.cpp:55
-#: gui/mvr_gdtf_resolution_dialog.cpp:310
+#: gui/mvr_gdtf_resolution_dialog.cpp:314
 #, c-format
 msgid "%s / channel count unavailable"
 msgstr "%s / 通道数不可用"
@@ -5866,12 +5879,12 @@ msgstr "所选 DMX 模式将应用于此灯具类型的所有实例。"
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:83
-#: gui/mvr_gdtf_resolution_dialog.cpp:392
+#: gui/mvr_gdtf_resolution_dialog.cpp:400
 msgid "The selected DMX mode differs from the imported mode."
 msgstr "所选 DMX 模式与导入模式不同。"
 
 #: gui/mvr_gdtf_resolution_actions.cpp:89
-#: gui/mvr_gdtf_resolution_dialog.cpp:395
+#: gui/mvr_gdtf_resolution_dialog.cpp:403
 msgid "The DMX footprint differs from the imported profile."
 msgstr "DMX 通道占用数与导入配置文件不同。"
 
@@ -5891,14 +5904,14 @@ msgstr "GDTF 文件 (*.gdtf)|*.gdtf"
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:234
-#: gui/mvr_gdtf_resolution_sources.cpp:125
+#: gui/mvr_gdtf_resolution_sources.cpp:145
 msgid "The selected GDTF package is not usable."
 msgstr "所选 GDTF 包不可用。"
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:237
 #: gui/mvr_gdtf_resolution_actions.cpp:252
-#: gui/mvr_gdtf_resolution_sources.cpp:125
+#: gui/mvr_gdtf_resolution_sources.cpp:145
 msgid "GDTF selection"
 msgstr "GDTF 选择"
 
@@ -5942,7 +5955,7 @@ msgstr "下载成功"
 msgid "Downloaded; select DMX mode"
 msgstr "已下载；请选择 DMX 模式"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:378
+#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:386
 msgid "Downloaded; identical to original MVR"
 msgstr "已下载；与原始 MVR 相同"
 
@@ -6015,64 +6028,67 @@ msgstr "搜索 GDTF Share..."
 msgid "Choose DMX mode..."
 msgstr "选择 DMX 模式..."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:255
-msgid "Inferred mode"
-msgstr "推断模式"
-
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:256
-#: gui/mvr_gdtf_resolution_dialog.cpp:321
-#: gui/mvr_gdtf_resolution_dialog.cpp:382
+#: gui/mvr_gdtf_resolution_dialog.cpp:257
+#: gui/mvr_gdtf_resolution_dialog.cpp:258
+#: gui/mvr_gdtf_resolution_dialog.cpp:325
+#: gui/mvr_gdtf_resolution_dialog.cpp:353
+#: gui/mvr_gdtf_resolution_dialog.cpp:373
+#: gui/mvr_gdtf_resolution_dialog.cpp:390
 msgid "Review required"
 msgstr "需要检查"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:258
+#: gui/mvr_gdtf_resolution_dialog.cpp:257
+msgid "Inferred mode"
+msgstr "推断模式"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:260
 msgid "Downloaded; original MVR retained (DMX mode unresolved)"
 msgstr "已下载；保留原始 MVR（DMX 模式未确定）"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:259
-#: gui/mvr_gdtf_resolution_dialog.cpp:349
+#: gui/mvr_gdtf_resolution_dialog.cpp:261
+#: gui/mvr_gdtf_resolution_dialog.cpp:355
 msgid "Downloaded; DMX mode unresolved"
 msgstr "已下载，DMX 模式未确定"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:285
+#: gui/mvr_gdtf_resolution_dialog.cpp:289
 #, c-format
 msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
 msgstr "已下载 %d   已应用 %d   待审核 %d   回退 %d"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:313
+#: gui/mvr_gdtf_resolution_dialog.cpp:317
 msgid "Mode and channel metadata unavailable"
 msgstr "模式和通道元数据不可用"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:321
-#: gui/mvr_gdtf_resolution_dialog.cpp:382
+#: gui/mvr_gdtf_resolution_dialog.cpp:325
+#: gui/mvr_gdtf_resolution_dialog.cpp:390
 msgid "Safe automatic match"
 msgstr "安全的自动匹配"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:323
+#: gui/mvr_gdtf_resolution_dialog.cpp:327
 #, c-format
 msgid "%s / %s / revision %s / %s / %s"
 msgstr "%s / %s / 修订版 %s / %s / %s"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:331
+#: gui/mvr_gdtf_resolution_dialog.cpp:335
 msgid "Preserve imported modes"
 msgstr "保留导入模式"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:338
+#: gui/mvr_gdtf_resolution_dialog.cpp:342
 #, c-format
 msgid "Imported mode: %s"
 msgstr "导入模式：%s"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:340
+#: gui/mvr_gdtf_resolution_dialog.cpp:344
 #, c-format
 msgid "%d channel"
 msgid_plural "%d channels"
 msgstr[0] "%d 个通道"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:343
+#: gui/mvr_gdtf_resolution_dialog.cpp:347
 #, c-format
 msgid ""
 "Repeated patch spacing: %d channel. This is a hint; unused addresses may be "
@@ -6082,81 +6098,81 @@ msgid_plural ""
 "included."
 msgstr[0] "重复的配接间距：%d 个通道。仅供参考，可能包含空闲地址。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:351
+#: gui/mvr_gdtf_resolution_dialog.cpp:357
 msgid ""
 "The file was downloaded, but its DMX mode could not be assigned "
 "unambiguously. The original MVR profile and modes are retained."
 msgstr "文件已下载，但无法明确分配其 DMX 模式。原始 MVR 配置和模式将被保留。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:354
+#: gui/mvr_gdtf_resolution_dialog.cpp:360
 msgid "DMX mode assigned automatically from the MVR mode name."
 msgstr "已根据 MVR 模式名称自动分配 DMX 模式。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:357
+#: gui/mvr_gdtf_resolution_dialog.cpp:363
 msgid "DMX mode assigned automatically from the original channel count."
 msgstr "已根据原始通道数自动分配 DMX 模式。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:359
+#: gui/mvr_gdtf_resolution_dialog.cpp:365
 msgid "Mode inferred from the profile and patch"
 msgstr "根据配置文件和配接推断模式"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:361
+#: gui/mvr_gdtf_resolution_dialog.cpp:367
 msgid "DMX mode inferred automatically from repeated patch spacing."
 msgstr "已根据重复的配接地址间距自动推断 DMX 模式。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:365
+#: gui/mvr_gdtf_resolution_dialog.cpp:371
 msgid ""
 "The profile was downloaded. Choose its DMX mode or select another source."
 msgstr "配置已下载。请选择其 DMX 模式或其他来源。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:367
+#: gui/mvr_gdtf_resolution_dialog.cpp:375
 msgid ""
 "No unambiguous catalog model match. Select a candidate or another source."
 msgstr "目录中没有明确的型号匹配。请选择候选项或其他来源。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:369
+#: gui/mvr_gdtf_resolution_dialog.cpp:377
 msgid ""
 "The downloaded file is byte-for-byte identical to the original MVR profile."
 msgstr "下载文件与原始 MVR 配置的每个字节均完全相同。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:371
+#: gui/mvr_gdtf_resolution_dialog.cpp:379
 #: gui/rider_fixture_resolution_model.cpp:94
 msgid "Revision ID"
 msgstr "修订 ID"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:380
+#: gui/mvr_gdtf_resolution_dialog.cpp:388
 msgid "Automatic DMX mode assignment"
 msgstr "自动分配 DMX 模式"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:381
+#: gui/mvr_gdtf_resolution_dialog.cpp:389
 msgid "User selection"
 msgstr "用户选择"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:385
+#: gui/mvr_gdtf_resolution_dialog.cpp:393
 msgid "The manufacturer differs from the imported profile."
 msgstr "制造商与导入配置文件不同。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:387
+#: gui/mvr_gdtf_resolution_dialog.cpp:395
 msgid "The fixture model or variant differs from the imported profile."
 msgstr "灯具型号或变体与导入配置文件不同。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:390
+#: gui/mvr_gdtf_resolution_dialog.cpp:398
 msgid "DMX mode compatibility requires review."
 msgstr "需要检查 DMX 模式兼容性。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:397
+#: gui/mvr_gdtf_resolution_dialog.cpp:405
 msgid "A matching footprint does not prove DMX channel compatibility."
 msgstr "相同的通道占用数不能证明 DMX 通道兼容。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:399
+#: gui/mvr_gdtf_resolution_dialog.cpp:407
 msgid "This fixture type uses several imported DMX modes."
 msgstr "此灯具类型使用多个导入 DMX 模式。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:401
+#: gui/mvr_gdtf_resolution_dialog.cpp:409
 msgid "Several fixture models are plausible. Select a profile explicitly."
 msgstr "多个灯具型号均有可能。请明确选择配置文件。"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:406
+#: gui/mvr_gdtf_resolution_dialog.cpp:414
 msgid "Currently retained profile:"
 msgstr "当前保留的配置文件："
 
@@ -6169,25 +6185,25 @@ msgstr "无法安全保存密码。重启后将再次请求输入。"
 
 #
 #
-#: gui/mvr_gdtf_resolution_worker.cpp:199
+#: gui/mvr_gdtf_resolution_worker.cpp:211
 msgid "Queue canceled. Original MVR profiles retained."
 msgstr "队列已取消。已保留原始 MVR 配置。"
 
-#: gui/mvr_gdtf_resolution_worker.cpp:227
+#: gui/mvr_gdtf_resolution_worker.cpp:239
 #, c-format
 msgid "Connecting and downloading: %s"
 msgstr "正在连接并下载：%s"
 
-#: gui/mvr_gdtf_resolution_worker.cpp:278
+#: gui/mvr_gdtf_resolution_worker.cpp:295
 msgid "Downloads finished. Choose a DMX mode or another source."
 msgstr "下载已完成。请选择 DMX 模式或其他来源。"
 
-#: gui/mvr_gdtf_resolution_worker.cpp:279
+#: gui/mvr_gdtf_resolution_worker.cpp:296
 msgid "Queue finished."
 msgstr "队列已完成。"
 
 #
-#: gui/mvr_gdtf_resolution_worker.cpp:330
+#: gui/mvr_gdtf_resolution_worker.cpp:357
 msgid "Canceling..."
 msgstr "正在取消..."
 
@@ -6727,14 +6743,18 @@ msgid "Detailed"
 msgstr "详细信息"
 
 #: gui/preferences/gdtf_preferences_page.cpp:33
+msgid "Preselect and apply best matches requiring review"
+msgstr "预选并应用需要审核的最佳匹配项"
+
+#: gui/preferences/gdtf_preferences_page.cpp:35
 msgid "Remember confirmed mappings on project save"
 msgstr "保存项目时记住已确认的映射"
 
-#: gui/preferences/gdtf_preferences_page.cpp:35
+#: gui/preferences/gdtf_preferences_page.cpp:37
 msgid "Infer compatible DMX modes"
 msgstr "推断兼容的 DMX 模式"
 
-#: gui/preferences/gdtf_preferences_page.cpp:36
+#: gui/preferences/gdtf_preferences_page.cpp:38
 msgid "Refresh the catalog on every MVR download request"
 msgstr "每次请求 MVR 下载时刷新目录"
 
@@ -7124,7 +7144,7 @@ msgid ""
 msgstr "保存项目时发生意外错误，操作已中断。请查看诊断日志了解详情。"
 
 #: gui/properties_panel.cpp:101 gui/properties_panel.cpp:584
-#: gui/scene_properties_provider.cpp:275
+#: gui/scene_properties_provider.cpp:279
 msgid "Press Enter to apply or Esc to cancel."
 msgstr "按 Enter 应用，或按 Esc 取消。"
 
@@ -7357,7 +7377,7 @@ msgstr "无法解码筛选后的文本。"
 msgid "Support weight includes zero or missing values in this position."
 msgstr "此位置的支撑件重量有零值或缺失值。"
 
-#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:252
+#: gui/riggingpanel.cpp:187 gui/scene_properties_provider.cpp:256
 #: tests/localization_catalog_integration_test.cpp:196
 msgid "Position"
 msgstr "位置"
@@ -7424,41 +7444,46 @@ msgid "The destination already has an extra weight record."
 msgstr "目标已有额外重量记录。"
 
 #
-#: gui/scene_entity_table.cpp:88
+#: gui/scene_entity_table.cpp:94
 msgid "Select linked fixtures"
 msgstr "选择已关联灯具"
 
-#: gui/scene_entity_table.cpp:90
+#: gui/scene_entity_table.cpp:96
 msgid "Add screen"
 msgstr "添加屏幕"
 
-#: gui/scene_entity_table.cpp:93
+#: gui/scene_entity_table.cpp:99
 msgid "Add projector"
 msgstr "添加投影仪"
 
-#: gui/scene_entity_table.cpp:97
+#: gui/scene_entity_table.cpp:103
 msgid "Inspect"
 msgstr "检查"
 
-#: gui/scene_entity_table.cpp:184 gui/scene_table_columns.cpp:61
+#: gui/scene_entity_table.cpp:209 gui/scene_table_columns.cpp:61
 msgid "Locked"
 msgstr "已锁定"
 
-#: gui/scene_entity_table.cpp:205 gui/summarypanel.cpp:180
+#: gui/scene_entity_table.cpp:230 gui/summarypanel.cpp:180
 msgid "Retained (read only)"
 msgstr "已保留（只读）"
 
-#: gui/scene_entity_table.cpp:253
+#: gui/scene_entity_table.cpp:329 gui/scene_properties_value_edits.cpp:84
+msgid ""
+"Moving to another layer removes this object from its current group. Continue?"
+msgstr "将此对象移到其他图层会将其从当前组中移除。是否继续？"
+
+#: gui/scene_entity_table.cpp:367
 msgid "Retained video device"
 msgstr "已保留的视频设备"
 
-#: gui/scene_entity_table.cpp:256
+#: gui/scene_entity_table.cpp:370
 msgid ""
 "Source hierarchy or auxiliary fields are retained. Geometry is unavailable "
 "in the viewport."
 msgstr "源层级结构或附加字段已保留。视口中没有可用的几何体。"
 
-#: gui/scene_entity_table.cpp:299
+#: gui/scene_entity_table.cpp:413
 #, c-format
 msgid "Delete the focus selection and clear %zu fixture reference?"
 msgid_plural "Delete the focus selection and clear %zu fixture references?"
@@ -7761,7 +7786,7 @@ msgstr "取消编组"
 msgid "Select a group or member"
 msgstr "选择组或成员"
 
-#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:233
+#: gui/scene_navigator_groups.cpp:296 gui/scene_properties_provider.cpp:237
 #, c-format
 msgid "Hidden by %s"
 msgstr "由 %s 隐藏"
@@ -7976,94 +8001,94 @@ msgstr "项目元数据"
 msgid "Computed"
 msgstr "计算值"
 
-#: gui/scene_properties_provider.cpp:189
+#: gui/scene_properties_provider.cpp:193
 msgid "No objects selected"
 msgstr "未选择对象"
 
-#: gui/scene_properties_provider.cpp:194
+#: gui/scene_properties_provider.cpp:198
 msgid "Transform (World)"
 msgstr "变换（世界坐标）"
 
-#: gui/scene_properties_provider.cpp:194
+#: gui/scene_properties_provider.cpp:198
 msgid "DMX and GDTF"
 msgstr "DMX 和 GDTF"
 
-#: gui/scene_properties_provider.cpp:195
+#: gui/scene_properties_provider.cpp:199
 msgid "Physical and Rigging"
 msgstr "物理和吊挂"
 
-#: gui/scene_properties_provider.cpp:196
+#: gui/scene_properties_provider.cpp:200
 msgid "Advanced MVR"
 msgstr "高级 MVR"
 
-#: gui/scene_properties_provider.cpp:214
+#: gui/scene_properties_provider.cpp:218
 #, c-format
 msgid "%zu objects selected"
 msgstr "已选中 %zu 个对象"
 
-#: gui/scene_properties_provider.cpp:226
+#: gui/scene_properties_provider.cpp:230
 #, c-format
 msgid "%zu protected"
 msgstr "%zu 个受保护"
 
-#: gui/scene_properties_provider.cpp:231
+#: gui/scene_properties_provider.cpp:235
 #, c-format
 msgid "%zu hidden"
 msgstr "%zu 个隐藏"
 
-#: gui/scene_properties_provider.cpp:241
+#: gui/scene_properties_provider.cpp:245
 msgid "Load source"
 msgstr "载荷来源"
 
-#: gui/scene_properties_provider.cpp:242
+#: gui/scene_properties_provider.cpp:246
 msgid "Capacity source"
 msgstr "承载能力来源"
 
-#: gui/scene_properties_provider.cpp:255
+#: gui/scene_properties_provider.cpp:259
 msgid "Rotation"
 msgstr "旋转"
 
-#: gui/scene_properties_provider.cpp:256
+#: gui/scene_properties_provider.cpp:260
 msgid "Yaw"
 msgstr "偏航"
 
-#: gui/scene_properties_provider.cpp:256
+#: gui/scene_properties_provider.cpp:260
 msgid "Pitch"
 msgstr "俯仰"
 
-#: gui/scene_properties_provider.cpp:256
+#: gui/scene_properties_provider.cpp:260
 msgid "Roll"
 msgstr "横滚"
 
-#: gui/scene_properties_provider.cpp:261
+#: gui/scene_properties_provider.cpp:265
 msgid "Identifiers"
 msgstr "标识符"
 
-#: gui/scene_properties_provider.cpp:266
+#: gui/scene_properties_provider.cpp:270
 msgid "DMX address"
 msgstr "DMX 地址"
 
-#: gui/scene_properties_provider.cpp:272
+#: gui/scene_properties_provider.cpp:276
 msgid "Read only"
 msgstr "只读"
 
-#: gui/scene_properties_provider.cpp:277
+#: gui/scene_properties_provider.cpp:281
 msgid "Use the arrows to step the committed value."
 msgstr "使用箭头逐步调整已应用的值。"
 
-#: gui/scene_properties_provider.cpp:291
+#: gui/scene_properties_provider.cpp:295
 msgid "Empty text"
 msgstr "空文本"
 
-#: gui/scene_properties_provider.cpp:315
+#: gui/scene_properties_provider.cpp:319
 msgid "Select assignment"
 msgstr "选择分配项"
 
-#: gui/scene_properties_provider.cpp:326
+#: gui/scene_properties_provider.cpp:330
 msgid "Select mode"
 msgstr "选择模式"
 
-#: gui/scene_properties_provider.cpp:350
+#: gui/scene_properties_provider.cpp:354
 msgid "Edit video sources"
 msgstr "编辑视频信号源"
 
@@ -8072,11 +8097,6 @@ msgstr "编辑视频信号源"
 msgid "Apply this change to %zu matching fixture?"
 msgid_plural "Apply this change to all %zu matching fixtures?"
 msgstr[0] "将此更改应用到全部 %zu 个匹配的灯具吗？"
-
-#: gui/scene_properties_value_edits.cpp:84
-msgid ""
-"Moving to another layer removes this object from its current group. Continue?"
-msgstr "将此对象移到其他图层会将其从当前组中移除。是否继续？"
 
 #: gui/scene_table_columns.cpp:61 gui/summarypanel.cpp:303
 msgid "Hidden"
@@ -8144,7 +8164,7 @@ msgstr "数量"
 msgid "Use automatic value"
 msgstr "使用自动值"
 
-#: gui/supporttablepanel.cpp:267 gui/supporttablepanel.cpp:1058
+#: gui/supporttablepanel.cpp:267 gui/supporttablepanel.cpp:1059
 msgid "Automatic load is unavailable for this hang position."
 msgstr "此吊挂位置的自动载荷不可用。"
 
@@ -8354,7 +8374,7 @@ msgstr "编辑这些字段会创建或更新桁架 GDTF。仅 MVR 字段保留�
 msgid "Truss GDTF"
 msgstr "桁架 GDTF"
 
-#: gui/trusstablepanel.cpp:534
+#: gui/trusstablepanel.cpp:535
 msgid "Select Truss Model"
 msgstr "选择桁架模型"
 

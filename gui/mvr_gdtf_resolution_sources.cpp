@@ -19,6 +19,16 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
                  _("GDTF Share credentials"), wxOK | wxICON_WARNING, this);
   if (result.download.path.empty() || !result.download.profile.usable) {
     Fail(resolution, result.attempt, result.download.diagnostic);
+    if (resolution.origin == SelectionOrigin::ReviewProposal) {
+      // A rejected proposal must not force another download on every OK.
+      const auto fallback = resolution.fallback;
+      if (!Select(resolution, fallback, SelectionOrigin::Automatic)) {
+        resolution.selected = {};
+        resolution.status = Status::Unresolved;
+      }
+      row.automaticModeUnresolved = true;
+      resolution.diagnostics = {result.download.diagnostic};
+    }
     return;
   }
   resolution.packageNames[result.download.path] = result.download.packageName;
@@ -50,6 +60,16 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
   }
   row.replacement = Choice{Source::Catalog, choice.revisionId, result.download.path, choice.mode};
   if (automaticMode && choice.mode.empty()) {
+    if (resolution.origin == SelectionOrigin::DownloadRequested) {
+      choice.mode = ReviewMode(result.download.profile, row.evidence, row.request.patchSpacingHint);
+      if (!choice.mode.empty() && Select(resolution, choice, SelectionOrigin::ReviewProposal)) {
+        row.replacement->mode = choice.mode;
+        row.catalogProposal = choice;
+        resolution.ranking.diagnostics += "; downloaded-review-proposal=" +
+            choice.revisionId + "/" + choice.mode;
+        return;
+      }
+    }
     // Keep the downloaded artifact available, but never block import on a picker.
     row.automaticModeUnresolved = true;
     const auto original = std::find_if(resolution.availableResources.begin(),
