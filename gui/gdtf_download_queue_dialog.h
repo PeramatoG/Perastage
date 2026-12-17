@@ -41,6 +41,7 @@ enum class DownloadRowState {
   Local,
   DownloadFailed,
   Unresolved,
+  Inferred,
   ModeRequired,
   Identical
 };

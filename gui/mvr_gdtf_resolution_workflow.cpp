@@ -62,29 +62,40 @@ RunMvrGdtfResolution(wxWindow *parent,
     if (dialog.ShowModal() != wxID_OK)
       return false;
     credentials = CredentialStore::Credentials{dialog.GetUsername(), dialog.GetPassword()};
+    credentialsLoaded = true;
     saveCredentials = true;
     return true;
   };
-  callbacks.loadCatalog = [&](std::function<bool()> canceled) {
-    if (canceled())
-      return MvrGdtfCatalog{};
+  const auto stage = callbacks.stage;
+  const auto policy = mvr::gdtf_catalog_matcher::ReadPolicy(GetDefaultGuiConfigServices().Preferences());
+  auto prepare = [&] {
     if (!credentialsLoaded) {
       loaded = CredentialStore::LoadDetailed();
       credentials = loaded.credentials;
       credentialsLoaded = true;
     }
+  };
+  callbacks.prepareCredentials = prepare;
+  callbacks.loadCatalog = [&](std::function<bool()> canceled) {
+    if (canceled())
+      return MvrGdtfCatalog{};
+    *stage = CatalogStage::Cache;
     GdtfCatalogService service;
     MvrGdtfCatalog catalog;
     const auto now = wxDateTime::UNow().FormatISOCombined(' ').ToStdString();
     auto result = service.RefreshCatalogIfStale([&](std::string &payload) {
+      *stage = CatalogStage::Login;
+      prepare();
       if (canceled() || (!client.IsAuthenticated() && !login(canceled)))
         return false;
+      *stage = CatalogStage::Transfer;
       auto response = client.GetCatalog(canceled);
       if (response.category == GdtfShareResultCategory::AuthenticationRejected && !canceled() && login(canceled))
         response = client.GetCatalog(canceled);
+      *stage = CatalogStage::Parse;
       payload = std::move(response.payload);
       return response.Succeeded() && !payload.empty();
-    }, now);
+    }, now, policy.refresh ? 0 : 7200);
     if (result.snapshot) {
       catalog.payload = std::move(result.snapshot->listData);
       catalog.updatedAt = std::move(result.snapshot->updatedAt);
@@ -128,6 +139,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     }
     if (canceled())
       return result;
+    *stage = CatalogStage::Validate;
     result.profile = gdtf_resolution::ReadProfile(temporary);
     if (!result.profile.usable) {
       result.diagnostic = "Downloaded GDTF is not a usable fixture profile.";
@@ -141,7 +153,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     result.path = PathUtils::PathToUtf8(destination);
     return result;
   };
-  callbacks.policy = mvr::gdtf_catalog_matcher::ReadPolicy(GetDefaultGuiConfigServices().Preferences());
+  callbacks.policy = policy;
   const bool automaticClose = mvr::preferences::AutoCloseGdtfDownloadWindow(
       GetDefaultGuiConfigServices().Preferences());
   MvrGdtfResolutionDialog dialog(parent, requests, sceneRoot, std::move(callbacks),

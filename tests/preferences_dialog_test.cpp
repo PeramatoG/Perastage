@@ -360,11 +360,20 @@ int main(int argc, char **argv) {
     assert(cacheFields.size() == 1 && !cacheFields[0]->IsEditable());
     auto *cachePage = Page(book, "Cache");
     auto cacheButtons = FindControls<wxButton>(cachePage);
-    auto *sizeLabel = FindControls<wxStaticText>(cachePage).at(1);
+    auto *sizeLabel = wxDynamicCast(wxWindow::FindWindowByName("cache-statistics", cachePage), wxStaticText);
+    assert(sizeLabel);
     auto waitForSize = [&](const wxString &previous) {
       const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-      while (sizeLabel->GetLabel() == previous && std::chrono::steady_clock::now() < limit)
-        wxTheApp->Yield();
+      wxEventLoop loop;
+      wxTimer timer;
+      timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+        if (sizeLabel->GetLabel() != previous || std::chrono::steady_clock::now() >= limit) {
+          timer.Stop();
+          loop.Exit();
+        }
+      });
+      timer.Start(10);
+      loop.Run();
       assert(sizeLabel->GetLabel() != previous);
     };
     waitForSize({});
@@ -411,6 +420,10 @@ int main(int argc, char **argv) {
     assert(matching[1]->GetSelection() == 1 && matching[2]->GetSelection() == 1);
     assert(preferencesTestCredentialLoads == 1);
     matching[0]->SetSelection(2);
+    Page(book, "Cache");
+    Page(book, "GDTF");
+    assert(preferencesTestCredentialLoads == 1 && matching[0]->GetSelection() == 2);
+    assert(preferencesTestCredentialApplies == 0);
     auto mvrChoice = FindControls<wxChoice>(Page(book, "MVR Import / Export")).at(0);
     assert(mvrChoice->GetSelection() == 1);
     auto *autoCloseQueue = FindControls<wxCheckBox>(Page(book, "MVR Import / Export")).at(0);

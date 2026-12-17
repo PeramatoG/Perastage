@@ -106,6 +106,8 @@ std::vector<RestoredUserPreference> CaptureUserInteractionPreferences(
       {"gdtf_match_acceptance", config.GetValue("gdtf_match_acceptance")},
       {"gdtf_match_review", config.GetValue("gdtf_match_review")},
       {"gdtf_match_detail", config.GetValue("gdtf_match_detail")},
+      {"gdtf_match_infer", config.GetValue("gdtf_match_infer")},
+      {"gdtf_match_refresh", config.GetValue("gdtf_match_refresh")},
       {"gdtf_match_remember", config.GetValue("gdtf_match_remember")},
       {"gdtf_mutation_policy", config.GetValue("gdtf_mutation_policy")}};
 }

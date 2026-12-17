@@ -38,6 +38,7 @@
 #include "gdtf_fixture_category.h"
 #include "gdtf_import_matching.h"
 #include "gdtf_patch_evidence.h"
+#include "fixture_patch_service.h"
 #include "gdtfloader.h"
 #include "geometry_bounds_resolver.h"
 #include "groupobject.h"
@@ -564,11 +565,33 @@ static void ApplyApplicationDictionaryMappings(
             std::vector<mvr::gdtf_patch_evidence::Entry> patch;
             for (const auto &[uuid, fixture] : scene.fixtures) {
               (void)uuid;
-              patch.push_back({fixture.typeName, fixture.gdtfMode, fixture.address});
+              const auto &addresses = fixture.dmxAddresses;
+              if (!addresses || addresses->entries.empty()) {
+                patch.push_back({fixture.typeName, fixture.gdtfMode, fixture.address});
+                continue;
+              }
+              for (const auto &entry : addresses->entries) {
+                const auto start = perastage::patch::DmxPrimaryProjection(entry.value);
+                const bool unsupported = addresses->entries.size() > 1 || start.empty() ||
+                    perastage::patch::DmxInteger(entry.breakId.value_or("0"), true) != "0";
+                patch.push_back({fixture.typeName, fixture.gdtfMode, start, unsupported});
+              }
             }
+            // Other patched nodes occupy space even though they are not download targets.
+            const auto reserveStarts = [&](const auto &nodes) {
+              for (const auto &[id, node] : nodes)
+                if (node.dmxAddresses)
+                  for (const auto &entry : node.dmxAddresses->entries)
+                    patch.push_back({{}, {}, perastage::patch::DmxPrimaryProjection(entry.value), true});
+            };
+            reserveStarts(scene.supports);
+            reserveStarts(scene.trusses);
+            const auto space = mvr::gdtf_patch_evidence::AvailableSpace(patch);
             const auto patchHints = mvr::gdtf_patch_evidence::RepeatedSpacing(patch);
             // Resolve existing resources before handing presentation to the GUI.
             for (auto &request : downloadRequests) {
+              if (const auto limit = space.find(request.type); limit != space.end())
+                request.patchCapacity = limit->second;
               if (const auto hint = patchHints.find(request.type); hint != patchHints.end())
                 request.patchSpacingHint = hint->second;
               request.mvrPath = resources.ResolveGdtfPath(request.mvrPath);

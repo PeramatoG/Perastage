@@ -43,7 +43,7 @@ bool AutomaticProfileCompatible(
     const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,
     const std::string &mode);
 bool HasMode(const Profile &profile, const std::string &mode);
-enum class ModeEvidence { None, ImportedName, ChannelDescription, OriginalFootprint, PatchSpacing };
+enum class ModeEvidence { None, ImportedName, ChannelDescription, OriginalFootprint, PatchSpacing, Inferred };
 struct AutomaticMode {
   std::string mode;
   ModeEvidence evidence = ModeEvidence::None;

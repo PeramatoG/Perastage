@@ -93,3 +93,5 @@ et les sélections locales. **OK** accepte les résultats.
 **OK** relance aussi les téléchargements échoués. Pour continuer avec un profil
 d’origine après un échec, sélectionnez sa source **MVR** puis **OK**. Annuler
 l’authentification arrête les tentatives restantes sans répéter le dialogue de connexion.
+
+La recherche équilibrée peut déduire un mode DMX compatible. Les lignes orange distinguent les modes déduits des choix à vérifier. Les préférences GDTF permettent de désactiver la déduction ou de demander un catalogue à jour. Pour les lecteurs MVR stricts, enregistrez un PSTG puis choisissez d’omettre les données UserData étendues à l’export. Cette copie exclut les blocs de données des fournisseurs, y compris ceux de tiers.

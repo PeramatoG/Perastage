@@ -20,6 +20,39 @@ struct Observation {
   bool invalid = false;
 };
 }
+// Limit the entire type by its tightest instance. An occupied start may be
+// intentional, but cannot establish a safe replacement footprint.
+std::unordered_map<std::string, int> AvailableSpace(const std::vector<Entry> &patch) {
+  std::map<int, std::map<int, std::vector<std::string>>> starts;
+  std::unordered_map<std::string, int> limits;
+  for (const auto &entry : patch) {
+    if (entry.multipleBreaks)
+      limits[entry.type] = -1;
+    if (entry.address.empty())
+      continue;
+    const auto dot = entry.address.find('.');
+    const int universe = PositiveInteger(entry.address.substr(0, dot));
+    const int start = dot == std::string::npos ? 0 : PositiveInteger(entry.address.substr(dot + 1));
+    if (!universe || !start || start > 512)
+      limits[entry.type] = -1;
+    else
+      starts[universe][start].push_back(entry.type);
+  }
+  for (const auto &[universe, addresses] : starts) {
+    int next = 513;
+    for (auto it = addresses.rbegin(); it != addresses.rend(); ++it) {
+      for (const auto &type : it->second) {
+        const int space = it->second.size() == 1 ? next - it->first : -1;
+        auto [limit, inserted] = limits.emplace(type, space);
+        if (!inserted)
+          limit->second = std::min(limit->second, space);
+      }
+      next = it->first;
+    }
+  }
+  return limits;
+}
+
 std::unordered_map<std::string, int> RepeatedSpacing(const std::vector<Entry> &patch) {
   std::map<int, std::map<int, std::vector<const Entry *>>> universes;
   std::unordered_map<std::string, Observation> evidence;

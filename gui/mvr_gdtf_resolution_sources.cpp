@@ -64,6 +64,7 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
     }
     // Never propagate the first instance's footprint to another authored mode.
     if (row.evidence.importedModes.size() > 1) {
+      resolution.perImportedMode.clear();
       auto evidence = row.evidence;
       evidence.requestedFootprint = 0;
       evidence.importedModes.clear();
@@ -78,6 +79,8 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
         row.automaticModeUnresolved = false;
         resolution.status = result.reused ? Status::Reused : Status::Downloaded;
         resolution.diagnostics.clear();
+      } else {
+        resolution.perImportedMode.clear();
       }
     }
     return;

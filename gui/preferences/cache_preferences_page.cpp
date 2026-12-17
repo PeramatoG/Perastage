@@ -20,6 +20,7 @@ CachePreferencesPage::CachePreferencesPage(wxWindow *parent)
   location->SetMinSize(wxSize(FromDIP(100), -1));
   layout->Add(location, 0, wxLEFT | wxRIGHT | wxEXPAND, FromDIP(10));
   sizeLabel = new wxStaticText(this, wxID_ANY, wxEmptyString);
+  sizeLabel->SetName("cache-statistics");
   layout->Add(sizeLabel, 0, wxALL, FromDIP(10));
   auto *buttons = new wxBoxSizer(wxHORIZONTAL);
   auto *clear = new wxButton(this, wxID_ANY, _("Clear Cache..."));

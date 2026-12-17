@@ -25,6 +25,8 @@
 #include <thread>
 #include <unordered_map>
 #include <wx/timer.h>
+#include <memory>
+#include <atomic>
 #include <wx/stopwatch.h>
 
 class GdtfDownloadQueueTable;
@@ -52,7 +54,11 @@ struct MvrGdtfDownload {
   std::string diagnostic;
   bool credentialsNotSaved = false;
 };
+enum class CatalogStage { Idle, Cache, Login, Transfer, Parse, Index, Validate };
 struct MvrGdtfResolutionCallbacks {
+  std::shared_ptr<std::atomic<CatalogStage>> stage =
+      std::make_shared<std::atomic<CatalogStage>>(CatalogStage::Idle);
+  std::function<void()> prepareCredentials;
   mvr::gdtf_catalog_matcher::MatchingPolicy policy;
   std::function<MvrGdtfCatalog(std::function<bool()>)> loadCatalog;
   std::function<bool()> authenticate;

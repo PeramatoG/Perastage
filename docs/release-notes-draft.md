@@ -1,5 +1,10 @@
 # Perastage 1.8.0
 
+- Review inferred DMX modes in the MVR download queue. Matching checks
+  model variants, authored mode names and available patch space.
+- Export a separate MVR without extended provider data for strict readers.
+  Keep the PSTG project for recovery and application metadata.
+
 - Search GDTF Share by model and long name, review revision provenance and
   choose matching preferences. The import queue batches results and reuses
   catalog evidence. Cache statistics run when the Cache page opens.

@@ -14,6 +14,8 @@ public:
 
 private:
   wxChoice *choices[4]{};
+  wxCheckBox *infer = nullptr;
+  wxCheckBox *refresh = nullptr;
   wxCheckBox *remember = nullptr;
   GdtfCredentialsPanel *gdtfCredentialsPanel = nullptr;
 };

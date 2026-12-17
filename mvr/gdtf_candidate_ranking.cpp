@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "gdtf_catalog_index.h"
+#include "gdtf_mode_identity.h"
 #include <algorithm>
 #include <sstream>
 #include <tuple>
@@ -33,6 +34,8 @@ static std::string BuildSelectionReason(const GdtfModeMatchScore &modeScore,
   std::string selectionReason = "name";
   if (modeScore.tier == GdtfModeMatchTier::ExactNormalized) {
     selectionReason = "name+mode";
+  } else if (modeScore.tier == GdtfModeMatchTier::Semantic) {
+    selectionReason = "name+semantic-mode";
   } else if (modeScore.tier == GdtfModeMatchTier::DigitSignature) {
     selectionReason = "name+mode-digits";
   } else if (footprintMatch) {
@@ -54,6 +57,8 @@ static GdtfDownloadMatch CollectCandidates(
     CandidateRanking *ranking, const std::function<bool()> &canceled = {},
     const CatalogIndex *index = nullptr, const std::vector<size_t> &subset = {}) {
   GdtfDownloadMatch bestMatch;
+  if (request.internalComponent)
+    return {};
   DownloadCandidateRank bestRank;
   std::string bestCanonical;
   std::vector<std::string> evaluated;
@@ -196,9 +201,18 @@ static GdtfDownloadMatch CollectCandidates(
     hasCanonicalCandidate = hasCanonicalCandidate ||
         nameTier >= FixtureNameMatchTier::CoreName;
 
-    const auto modeScore =
+    auto modeScore =
         ComputeGdtfModeMatchScore(request.requestedMode, entry.modes,
                                   request.requestedFootprint, index ? &index->Modes(position) : nullptr);
+    if (request.policy.infer && request.policy.acceptance != Acceptance::Strict &&
+        modeScore.tier != GdtfModeMatchTier::ExactNormalized && !request.requestedMode.empty()) {
+      const auto key = ModeIdentity(request.requestedMode);
+      const auto matches = [&](const auto &mode) { return !key.empty() && ModeIdentity(mode.name) == key; };
+      if (std::count_if(entry.modes.begin(), entry.modes.end(), matches) == 1) {
+        modeScore.modeName = std::find_if(entry.modes.begin(), entry.modes.end(), matches)->name;
+        modeScore.tier = GdtfModeMatchTier::Semantic;
+      }
+    }
     const bool footprintMatch = modeScore.footprintMatch;
     const bool manufacturerMatch =
         !IsUnknownManufacturer(request.manufacturer) && !entry.manufacturer.empty() &&
@@ -242,13 +256,17 @@ static GdtfDownloadMatch CollectCandidates(
           !IsUnknownManufacturer(entry.manufacturer) && !manufacturerMatch;
       const bool modeCompatible = !candidate.selectedMode.empty() &&
           (request.requestedMode.empty() ||
-           modeScore.tier == GdtfModeMatchTier::ExactNormalized) &&
+           modeScore.tier >= GdtfModeMatchTier::Semantic) &&
           (request.requestedFootprint <= 0 ||
            candidate.footprint == request.requestedFootprint);
-      candidate.modelSafe = exactIdentity && !manufacturerConflict &&
+      candidate.modelSafe = (request.embeddedMode.empty() ||
+          request.policy.acceptance != Acceptance::Strict) && (!request.genericColour ||
+          NormalizeForGdtfMatch(entry.manufacturer) == "generic") && exactIdentity && !manufacturerConflict &&
           numeric != NumericTokenCompatibility::Different &&
           !IsGenericFixtureIdentity(matchedModel.rawText);
       candidate.automaticSafe = candidate.modelSafe && modeCompatible &&
+          request.patchCapacity >= 0 && (request.patchCapacity == 0 ||
+          (candidate.footprint > 0 && candidate.footprint <= request.patchCapacity)) &&
           request.importedModes.size() <= 1;
       if (request.importedModes.size() > 1)
         candidate.warnings.push_back("multiple-imported-modes");
@@ -528,12 +546,16 @@ CandidateRanking CatalogSearch::Rank(const GdtfDownloadRequest &request,
       return value;
   CandidateRanking ranking;
   const auto subset = index.Lookup(request);
-  CollectCandidates(request, index.entries, &ranking, cancel, &index, subset);
-  if (!subset.empty() && !(cancel && cancel()) &&
-      (ranking.candidates.empty() ||
-       (!ranking.candidates.front().modelSafe && ranking.confidence != MatchConfidence::Ambiguous))) {
-    ranking = {};
-    CollectCandidates(request, index.entries, &ranking, cancel, &index);
+  if (!subset.empty())
+    CollectCandidates(request, index.entries, &ranking, cancel, &index, subset);
+  if (!request.internalComponent && !ranking.recommendedRid && !(cancel && cancel())) {
+    const auto wider = index.Lookup(request, true);
+    if (!wider.empty() && wider != subset && wider.size() <= 1024) {
+      ranking = {};
+      CollectCandidates(request, index.entries, &ranking, cancel, &index, wider);
+    }
+    if (ranking.candidates.empty() && index.entries.size() <= 1024)
+      CollectCandidates(request, index.entries, &ranking, cancel, &index);
   }
   if (cancel && cancel())
     return {};

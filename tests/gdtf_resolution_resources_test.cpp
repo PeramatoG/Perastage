@@ -57,6 +57,19 @@ static void AutomaticModes() {
   request.requestedFootprint = 0;
   profile.modes.push_back({"Other", 1});
   assert(ResolveAutomaticMode(profile, request).mode.empty());
+  profile.modes = {{"Mode 1 - Dimmer 8bit", 1}, {"Mode 5 - Full - RGB", 22}};
+  request.requestedMode = "Full RGB";
+  assert(ResolveAutomaticMode(profile, request, 1).mode == "Mode 5 - Full - RGB");
+  request.patchCapacity = 1;
+  assert(ResolveAutomaticMode(profile, request, 1).mode.empty());
+  request.patchCapacity = 22;
+  profile.modes.back().unsupportedBreaks = true;
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
+  profile.modes = {{"Only", 3}};
+  request.requestedMode.clear();
+  assert(ResolveAutomaticMode(profile, request).mode == "Only");
+  request.policy.infer = false;
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
   profile.usable = false;
   assert(ResolveAutomaticMode(profile, request).mode.empty());
 }

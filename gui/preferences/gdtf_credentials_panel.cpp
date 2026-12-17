@@ -56,19 +56,24 @@ GdtfCredentialsPanel::GdtfCredentialsPanel(wxWindow *parent)
 }
 
 void GdtfCredentialsPanel::LoadCredentials() {
-  ConfigManager &configManager =
-      GetDefaultGuiConfigServices().LegacyConfigManager();
-  const CredentialStore::LoadResult loaded =
-      LoadGdtfCredentialsForGuiDetailed(configManager);
-  if (loaded.credentials) {
-    usernameCtrl->SetValue(wxString::FromUTF8(loaded.credentials->username));
-    passwordCtrl->SetValue(wxString::FromUTF8(loaded.credentials->password));
-  } else if (loaded.usernameHint) {
-    usernameCtrl->SetValue(wxString::FromUTF8(*loaded.usernameHint));
-    passwordCtrl->Clear();
-  }
-  usernameCtrl->DiscardEdits();
-  passwordCtrl->DiscardEdits();
+  usernameCtrl->Disable();
+  passwordCtrl->Disable();
+  validateButton->Disable();
+  task.StartTask([](const auto &) { return CredentialStore::LoadDetailed(); },
+                 [this](const CredentialStore::LoadResult &loaded) {
+    usernameCtrl->Enable();
+    passwordCtrl->Enable();
+    validateButton->Enable();
+    if (loaded.credentials) {
+      usernameCtrl->SetValue(wxString::FromUTF8(loaded.credentials->username));
+      passwordCtrl->SetValue(wxString::FromUTF8(loaded.credentials->password));
+    } else if (loaded.usernameHint) {
+      usernameCtrl->SetValue(wxString::FromUTF8(*loaded.usernameHint));
+      passwordCtrl->Clear();
+    }
+    usernameCtrl->DiscardEdits();
+    passwordCtrl->DiscardEdits();
+  });
 }
 
 bool GdtfCredentialsPanel::ApplyCredentials() {

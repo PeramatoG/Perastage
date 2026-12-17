@@ -78,6 +78,7 @@ struct SceneReadGdtfConflict {
   int footprint = 0;
   bool hasDictionaryEntry = false;
   int patchSpacingHint = 0;
+  int patchCapacity = 0;
 };
 
 // Retains source facts for standard nodes not represented by editable models.

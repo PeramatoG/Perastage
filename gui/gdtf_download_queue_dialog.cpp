@@ -39,6 +39,7 @@ static wxColour RowTextColor(DownloadRowState state) {
   case DownloadRowState::Unresolved:
     return IsDarkGdtfResolutionAppearance() ? wxColour(255, 115, 115)
                                            : wxColour(175, 35, 35);
+  case DownloadRowState::Inferred:
   case DownloadRowState::ModeRequired:
   case DownloadRowState::OriginalMvr:
   case DownloadRowState::Application:
@@ -253,7 +254,7 @@ void GdtfDownloadQueueDialog::RefreshFooterSummary() {
   int processed = 0;
   for (const auto &[state, count] : stateCounts) {
     if (state == DownloadRowState::Downloaded || state == DownloadRowState::Reused ||
-        state == DownloadRowState::Identical || state == DownloadRowState::ModeRequired) {
+        state == DownloadRowState::Identical || state == DownloadRowState::Inferred) {
       downloaded += count;
       processed += count;
     } else if (state == DownloadRowState::Fallback ||

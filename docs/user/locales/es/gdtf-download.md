@@ -92,3 +92,5 @@ y las selecciones locales. **Aceptar** confirma los resultados.
 **Aceptar** también reintenta las descargas fallidas. Para continuar con un perfil
 original tras un fallo, seleccione su origen **MVR** y pulse **Aceptar**. Cancelar la
 autenticación detiene los intentos pendientes sin repetir el diálogo de acceso por fila.
+
+La coincidencia equilibrada puede inferir un modo DMX compatible. Las filas naranjas distinguen los modos inferidos de las decisiones pendientes. En las preferencias GDTF puedes desactivar la inferencia o actualizar el catálogo en cada solicitud. Para lectores MVR estrictos, guarda primero un PSTG y elige **Omitir UserData extendido** al exportar. Esa copia excluye los bloques con datos de proveedores, incluidos los de terceros.

@@ -69,6 +69,7 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
         {request.type, request.fixtureName, request.requestedFixtureName,
          request.manufacturer, request.fixtureTypeId, request.modeName,
          request.footprint});
+    row.evidence.patchCapacity = request.patchCapacity;
     if (const auto modes = importedModes.find(request.type); modes != importedModes.end())
       row.evidence.importedModes = modes->second;
     rows.push_back(std::move(row));
@@ -78,6 +79,17 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
   Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
     if (!busy)
       return;
+    if (!stop) {
+      switch (callbacks.stage->load()) {
+      case CatalogStage::Cache: SetWorkPhase(_("Checking the catalog cache...")); break;
+      case CatalogStage::Login: SetWorkPhase(_("Signing in to GDTF Share...")); break;
+      case CatalogStage::Transfer: SetWorkPhase(_("Downloading the catalog...")); break;
+      case CatalogStage::Parse: SetWorkPhase(_("Reading catalog entries...")); break;
+      case CatalogStage::Index: SetWorkPhase(_("Indexing fixture models...")); break;
+      case CatalogStage::Validate: SetWorkPhase(_("Validating the downloaded profile...")); break;
+      case CatalogStage::Idle: break;
+      }
+    }
     if (!determinateProgress)
       gauge->Pulse();
     phase->SetLabel(wxString::Format(_("%s (%ld s)"), workPhase, phaseClock.Time() / 1000));
@@ -232,7 +244,14 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
     case Status::Canceled: state = DownloadRowState::Canceled; break;
     default: break;
     }
-    const auto status = !rows[i].automaticModeUnresolved ? StatusText(result.status)
+    const bool inferred = rows[i].automaticModeEvidence != ModeEvidence::None &&
+        rows[i].automaticModeEvidence != ModeEvidence::ImportedName;
+    if (inferred && (state == DownloadRowState::Downloaded || state == DownloadRowState::Reused))
+      state = DownloadRowState::Inferred;
+    else if (!result.ranking.candidates.empty() && result.status == Status::Unresolved)
+      state = DownloadRowState::ModeRequired;
+    const auto status = state == DownloadRowState::Inferred ? _("Inferred mode") :
+        state == DownloadRowState::ModeRequired ? _("Review required") : !rows[i].automaticModeUnresolved ? StatusText(result.status)
         : result.status == Status::OriginalMvr
             ? _("Downloaded; original MVR retained (DMX mode unresolved)")
             : _("Downloaded; DMX mode unresolved");
@@ -293,9 +312,10 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
     if (row.evidence.policy.detail != mvr::gdtf_catalog_matcher::Detail::Compact) {
       modes += " / " + (candidate.uploader == "Manuf." ? _("Manufacturer") :
                         candidate.uploader == "User" ? _("User") : _("Unknown"));
-      for (const auto &field : {candidate.creator, candidate.modified, candidate.rating})
-        if (!field.empty())
-          modes += " / " + wxString::FromUTF8(field);
+      if (row.evidence.policy.detail == mvr::gdtf_catalog_matcher::Detail::Detailed)
+        for (const auto &field : {candidate.creator, candidate.modified, candidate.rating})
+          if (!field.empty())
+            modes += " / " + wxString::FromUTF8(field);
       modes += " / " + (candidate.automaticSafe ? _("Safe automatic match") : _("Review required"));
     }
     candidates->Append(wxString::Format(_("%s / %s / revision %s / %s / %s"),
@@ -333,6 +353,8 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
   case ModeEvidence::ChannelDescription:
   case ModeEvidence::OriginalFootprint:
     text += "\n" + _("DMX mode assigned automatically from the original channel count."); break;
+  case ModeEvidence::Inferred:
+    text += "\n" + _("Mode inferred from the profile and patch"); break;
   case ModeEvidence::PatchSpacing:
     text += "\n" + _("DMX mode inferred automatically from repeated patch spacing."); break;
   default: break;

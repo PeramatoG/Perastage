@@ -32,6 +32,10 @@ GdtfPreferencesPage::GdtfPreferencesPage(wxWindow *parent)
   gdtfSizer->Add(grid, 0, wxALL | wxEXPAND, FromDIP(10));
   remember = new wxCheckBox(this, wxID_ANY, _("Remember confirmed mappings on project save"));
   gdtfSizer->Add(remember, 0, wxALL, FromDIP(10));
+  infer = new wxCheckBox(this, wxID_ANY, _("Infer compatible DMX modes"));
+  refresh = new wxCheckBox(this, wxID_ANY, _("Refresh the catalog on every MVR download request"));
+  gdtfSizer->Add(infer, 0, wxALL, FromDIP(10));
+  gdtfSizer->Add(refresh, 0, wxALL, FromDIP(10));
   SetSizer(gdtfSizer);
 
   PrepareLayout();
@@ -44,6 +48,8 @@ void GdtfPreferencesPage::LoadPreferences(const IGuiPreferencesService &cfg) {
   choices[2]->SetSelection(static_cast<int>(policy.review));
   choices[3]->SetSelection(static_cast<int>(policy.detail));
   remember->SetValue(policy.remember);
+  infer->SetValue(policy.infer);
+  refresh->SetValue(policy.refresh);
   gdtfCredentialsPanel->LoadCredentials();
 }
 
@@ -52,5 +58,7 @@ void GdtfPreferencesPage::ApplyPreferences(IGuiPreferencesService &cfg) {
   for (size_t i = 0; i < 4; ++i)
     cfg.SetValue(keys[i], std::to_string(choices[i]->GetSelection()));
   cfg.SetValue(keys[4], remember->GetValue() ? "1" : "0");
+  cfg.SetValue(keys[5], infer->GetValue() ? "1" : "0");
+  cfg.SetValue(keys[6], refresh->GetValue() ? "1" : "0");
   gdtfCredentialsPanel->ApplyCredentials();
 }

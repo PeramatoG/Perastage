@@ -150,6 +150,18 @@ void CheckMissingDefinitions(const fs::path &root) {
       }
     };
     check(Import(output));
+    auto strict = CanonicalMvrExportOptions();
+    strict.omitExtendedData = true;
+    const auto interchange = root / "interchange.mvr";
+    assert(exporter.ExportToFile(interchange.string(), strict));
+    std::string document;
+    assert(tests::zip::ReadEntry(interchange, "GeneralSceneDescription.xml", &document));
+    tinyxml2::XMLDocument parsed;
+    assert(parsed.Parse(document.data(), document.size()) == tinyxml2::XML_SUCCESS);
+    if (auto *user = parsed.RootElement()->FirstChildElement("UserData"))
+      for (auto *data = user->FirstChildElement("Data"); data; data = data->NextSiblingElement("Data"))
+        assert(!data->FirstChild());
+    assert(Import(interchange).fixtures.size() == original.fixtures.size());
     const auto project = root / "recovered.pstg";
     assert(config.SaveProject(project.string()));
     config.Reset();

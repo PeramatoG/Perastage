@@ -1,4 +1,5 @@
 #include "rider_fixture_resolution.h"
+#include "../mvr/gdtf_import_matching.h"
 
 #include <algorithm>
 
@@ -188,9 +189,9 @@ void Service::ResolveItem(
     item.dictionaryEntry.reset();
     item.originalDictionaryMode.clear();
 
-    GdtfDownloadRequest matchRequest;
+    auto matchRequest = mvr::gdtf_import_matching::BuildDownloadRequest(
+        "", item.effectiveFixtureType, "", "", 0);
     matchRequest.policy = policy;
-    matchRequest.authoritativeFixtureNames.push_back(item.effectiveFixtureType);
     matchRequest.displayTypeKey = item.effectiveFixtureType;
     const auto ranked = search ? search->Rank(matchRequest)
                                : RankDownloadCandidates(matchRequest, catalog);

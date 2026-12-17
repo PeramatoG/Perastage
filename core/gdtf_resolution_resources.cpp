@@ -52,7 +52,13 @@ Profile ReadProfile(const std::filesystem::path &path) {
   }
   for (const auto &mode : modes.modes)
     if (!mode.name.empty())
-      result.modes.push_back({mode.name, mode.calculatedFootprint});
+      result.modes.push_back({mode.name, mode.calculatedFootprint,
+          std::any_of(mode.footprintsByBreak.begin(), mode.footprintsByBreak.end(),
+                      [](const auto &item) { return item.first != 1; }) ||
+          std::any_of(mode.channels.begin(), mode.channels.end(), [](const auto &channel) {
+            return !channel.virtualChannel && (channel.offsets.empty() ||
+                   channel.effectiveDmxBreak.value_or(1) != 1 || channel.rawDmxBreak == "Overwrite");
+          })});
   for (std::size_t i = 0; i < result.modes.size(); ++i)
     for (std::size_t j = i + 1; j < result.modes.size(); ++j)
       if (result.modes[i].name == result.modes[j].name) {
@@ -69,7 +75,8 @@ bool ProfileIdentityCompatible(
     const Profile &profile,
     const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request) {
   using namespace mvr::gdtf_catalog_matcher;
-  if (!profile.usable)
+  if (!profile.usable || request.internalComponent ||
+      (request.genericColour && NormalizeForGdtfMatch(profile.manufacturer) != "generic"))
     return false;
   if (!IsUnknownManufacturer(request.manufacturer) &&
       NormalizeForGdtfMatch(request.manufacturer) != NormalizeForGdtfMatch(profile.manufacturer))
@@ -117,6 +124,10 @@ bool AutomaticProfileCompatible(
     return false;
   const auto selected = std::find_if(profile.modes.begin(), profile.modes.end(),
       [&](const auto &item) { return item.name == mode; });
+  if (selected->unsupportedBreaks || request.patchCapacity < 0 ||
+      (request.patchCapacity > 0 && (selected->footprint <= 0 ||
+                                     selected->footprint > request.patchCapacity)))
+    return false;
   return request.requestedFootprint <= 0 ||
       selected->footprint == request.requestedFootprint;
 }

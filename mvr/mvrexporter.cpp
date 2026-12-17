@@ -2608,6 +2608,23 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
                    warning});
 
   mvr::publication::AppendDisclosure(doc, m_exportDiagnostics, scene.basePath);
+  // Project saves retain provider payloads. The optional interchange copy
+  // restricts Data to the empty content model in the published 1.6 XSD.
+  if (options.omitExtendedData) {
+    if (auto *user = root->FirstChildElement("UserData")) {
+      for (auto *data = user->FirstChildElement("Data"); data;) {
+        auto *next = data->NextSiblingElement("Data");
+        if (data->FirstChild()) {
+          const std::string provider = data->Attribute("provider") ? data->Attribute("provider") : "";
+          AddDiagnostic({MvrExportDiagnosticCode::StructuralValidationFailed,
+                         MvrExportDiagnosticSeverity::Warning, MvrExportDiagnosticImpact::DataOmitted,
+                         true, {}, {}, {}, {}, "Omitted extended UserData/Data for provider " + provider});
+          user->DeleteChild(data);
+        }
+        data = next;
+      }
+    }
+  }
   // Serialize XML
   tinyxml2::XMLPrinter printer;
   doc.Print(&printer);

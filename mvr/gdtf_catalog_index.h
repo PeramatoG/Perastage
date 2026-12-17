@@ -55,9 +55,9 @@ public:
   }
   const CanonicalFixtureModel &Model(size_t index) const { return models.at(index); }
 
-  // Empty means exhaustive fallback. Include cross-manufacturer alternatives
+  // Include cross-manufacturer alternatives
   // and all requested aliases so ambiguous evidence stays visible.
-  std::vector<size_t> Lookup(const GdtfDownloadRequest &request) const {
+  std::vector<size_t> Lookup(const GdtfDownloadRequest &request, bool broaden = false) const {
     std::vector<size_t> result;
     if (models.size() != entries.size())
       return result;
@@ -73,10 +73,16 @@ public:
         append(identities, model.normalizedFullText);
         for (const auto &term : model.modelTerms) {
           const auto it = tokens.find(term);
-          if (it != tokens.end() && it->second.size() <= 128)
+          if (it != tokens.end() && it->second.size() <= (broaden ? 512u : 128u))
             append(tokens, term);
         }
       }
+    }
+    if (broaden) {
+      const auto maker = NormalizeForGdtfMatch(request.manufacturer);
+      const auto found = manufacturers.find(maker);
+      if (found != manufacturers.end() && found->second.size() <= 512)
+        append(manufacturers, maker);
     }
     append(uuids, NormalizeForGdtfMatch(request.fixtureTypeId));
     std::sort(result.begin(), result.end());

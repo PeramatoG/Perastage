@@ -30,6 +30,7 @@ namespace gdtf_catalog_matcher {
 struct GdtfCatalogModeCandidate {
   std::string name;
   int footprint = 0;
+  bool unsupportedBreaks = false;
 };
 
 struct GdtfCatalogEntry {
@@ -90,6 +91,10 @@ struct GdtfDownloadRequest {
   std::string displayTypeKey;
   std::string resolvedFixtureName;
   MatchingPolicy policy;
+  std::string embeddedMode;
+  bool internalComponent = false;
+  bool genericColour = false;
+  int patchCapacity = 0; // Zero means no patch data. Negative means unsafe.
   bool operator==(const GdtfDownloadRequest &) const = default;
 };
 
@@ -122,7 +127,8 @@ enum class GdtfModeMatchTier {
   None = 0,
   Footprint = 1,
   DigitSignature = 2,
-  ExactNormalized = 3
+  Semantic = 3,
+  ExactNormalized = 4
 };
 
 enum class NumericTokenCompatibility {

@@ -395,3 +395,41 @@ The lifecycle test checks embedded GDTF SHA-256 identity and retains scene objec
 geometry, groups, UUIDs, transforms and patch data. Failure cases check that
 selected bindings and previous publications survive. Resolver and collection tests
 cover separator equivalence, containment and refusal to substitute missing files.
+
+### Provider payloads and strict MVR 1.6 interchange
+
+The [written definition of Data](https://gdtf-share.com/help/developers/mvr_1_6/file-format-definition/index.html)
+describes a collection of data specified by the provider application.
+The [published schema](https://github.com/mvrdevelopment/tools/blob/e199c6ed635de23cb5ebf9654ee54a358775a065/mvr.xsd)
+bundled at `resources/standards/mvr/1.6/mvr.xsd` defines attributes but
+no mixed content or child wildcard for Data. This discrepancy matters to
+strict readers. The schema remains unchanged.
+
+For Augment3d Theatre-in-the-round, the original UserData was empty and
+validation succeeded. The recovered export generated two blocks, abbreviated below.
+
+```xml
+<Data provider="org.perastage.canonical-recovery" ver="1">
+  <Finding type="Fixture" uuid="ff12a142-e0c3-45bd-bc8d-ac37857b97dd" field="GDTFSpec/GDTFMode" impact="3">…</Finding>
+</Data>
+<Data provider="Perastage" ver="1.0">
+  <FixturePlanningMetadataMap schemaVersion="1">…</FixturePlanningMetadataMap>
+  <ProjectFixtureMetadataMap>…</ProjectFixtureMetadataMap>
+</Data>
+```
+
+The lxml validator reported indentation and child elements separately.
+
+```text
+<string>:4:0:ERROR:SCHEMASV:SCHEMAV_CVC_COMPLEX_TYPE_2_1: Element 'Data': Character content is not allowed, because the content type is empty.
+<string>:4:0:ERROR:SCHEMASV:SCHEMAV_CVC_COMPLEX_TYPE_2_1: Element 'Data': Element content is not allowed, because the content type is empty.
+<string>:272:0:ERROR:SCHEMASV:SCHEMAV_CVC_COMPLEX_TYPE_2_1: Element 'Data': Character content is not allowed, because the content type is empty.
+<string>:272:0:ERROR:SCHEMASV:SCHEMAV_CVC_COMPLEX_TYPE_2_1: Element 'Data': Element content is not allowed, because the content type is empty.
+```
+
+Only the explicit standalone interchange option omits populated provider
+blocks, including third-party ones, from the output document. It records
+a warning per omission. PSTG saves retain recovery information. The
+interchange copy passed this schema check with 266 fixtures and all 38
+GDTF references packaged. A provisional profile preserves a reference
+without establishing a real catalog match.

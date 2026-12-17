@@ -94,3 +94,5 @@ abgeschlossene Downloads und lokale Auswahlen. **OK** übernimmt die Ergebnisse.
 **OK** wiederholt auch fehlgeschlagene Downloads. Um nach einem Fehler mit dem
 Originalprofil fortzufahren, wählen Sie dessen **MVR**-Quelle und drücken **OK**.
 Ein Abbruch der Anmeldung beendet die übrigen Versuche ohne wiederholte Anmeldedialoge.
+
+Der ausgewogene Abgleich kann einen passenden DMX-Modus ableiten. Orange Zeilen unterscheiden abgeleitete Modi von offenen Entscheidungen. In den GDTF-Einstellungen können Sie die Ableitung deaktivieren oder den Katalog aktualisieren. Für strikte MVR-Leser speichern Sie zuerst eine PSTG-Datei und lassen beim Export erweiterte UserData aus. Diese Kopie enthält keine gefüllten Anbieterblöcke, auch nicht von Dritten.

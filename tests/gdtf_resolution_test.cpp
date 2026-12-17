@@ -219,6 +219,31 @@ static void IndexedPolicy() {
 
 int main() {
   IndexedPolicy();
+  using namespace mvr::gdtf_import_matching;
+  assert(ExtractFixtureNameFromGdtfSpec("Look_Solutions@Viper_2.6") == "Look_Solutions@Viper_2.6");
+  assert(ExtractFixtureNameFromGdtfSpec("Custom@Oz_/_Alice.gdtf") == "Custom@Oz_/_Alice");
+  auto mini = BuildDownloadRequest("", "Clay_Paky@Mini_B_Extended_RGBW_16B", "", "", 0);
+  assert(mini.manufacturer == "Clay_Paky" && mini.authoritativeFixtureNames.front() == "Mini_B");
+  auto ranked = catalog::RankDownloadCandidates(mini,
+      {{"one", "Clay Paky", "Mini-B", {{"Extended RGBW16bit",29}}, 1, 1},
+       {"two", "Clay Paky", "Mini-B", {{"Basic",10}}, 9, 5}});
+  assert(ranked.recommendedRid == "one");
+  assert(ranked.candidates.front().rank.modeTier == catalog::GdtfModeMatchTier::Semantic);
+  for (const auto &identity : {"Generic@LED_RGB_8B", "Generic@LED_RGBW_16B"}) {
+    const auto request = BuildDownloadRequest("", identity, "", "", 0);
+    const bool rgb = request.embeddedMode == "RGB_8B";
+    const std::string model = rgb ? "LED RGB8" : "RGBW 16bit";
+    auto result = catalog::RankDownloadCandidates(request,
+        {{"safe", "Generic", model, {{model, rgb ? 3 : 8}}, 1, 1},
+         {"other", "Other", model, {{model, rgb ? 3 : 8}}, 9, 5}});
+    assert(result.recommendedRid == "safe");
+  }
+  assert(BuildDownloadRequest("", "Fixture_Internal_Parts@Bar", "", "", 0).internalComponent);
+  assert(BuildDownloadRequest("", "Maker@Unit_M1_MC", "", "", 0).internalComponent);
+  const auto limits = mvr::gdtf_patch_evidence::AvailableSpace({
+      {"A","","1.500"}, {"A","","2.1"}, {"B","","2.10"}, {"C","","3.512"},
+      {"D","","1.20",true}, {"E","","1.2"}, {"F","","1.2"}});
+  assert(limits.at("A") == 9 && limits.at("C") == 1 && limits.at("D") < 0 && limits.at("E") < 0);
   const auto family = catalog::RankDownloadCandidates(
       Request("Mini_B_Extended_RGBW_16B", "Clay_Paky"),
       {{"mini", "Clay Paky", "Mini B", {{"Standard", 16}}, 1, 1}});

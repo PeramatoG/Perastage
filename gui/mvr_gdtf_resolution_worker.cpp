@@ -23,12 +23,45 @@
 #include <exception>
 #include <chrono>
 #include <memory>
+#include <mutex>
+
+namespace {
+// CatalogIndex borrows its entries. Keep both in the same immutable generation
+// and compare the payload too, so fingerprint collisions cannot reuse an index.
+struct IndexedCatalog {
+  const std::string payload, fingerprint;
+  const std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogEntry> entries;
+  const mvr::gdtf_catalog_matcher::CatalogIndex index;
+
+  IndexedCatalog(const MvrGdtfCatalog &catalog, const std::function<bool()> &cancel)
+      : payload(catalog.payload), fingerprint(catalog.fingerprint),
+        entries(catalog.entries), index(entries, cancel) {}
+};
+
+auto IndexGeneration(const MvrGdtfCatalog &catalog, const std::function<bool()> &cancel) {
+  static std::mutex mutex;
+  static std::shared_ptr<const IndexedCatalog> previous;
+  const bool reusable = !catalog.fingerprint.empty() && !catalog.payload.empty();
+  if (reusable) {
+    std::lock_guard lock(mutex);
+    if (previous && previous->fingerprint == catalog.fingerprint &&
+        previous->payload == catalog.payload)
+      return previous;
+  }
+  auto next = std::make_shared<const IndexedCatalog>(catalog, cancel);
+  if (reusable && !cancel()) {
+    std::lock_guard lock(mutex);
+    previous = next;
+  }
+  return next;
+}
+} // namespace
 
 using namespace gdtf_resolution;
 
 void MvrGdtfResolutionDialog::StartCatalog() {
   SetBusy(true);
-  SetWorkPhase(_("Loading GDTF catalog and signing in..."));
+  SetWorkPhase(_("Checking the catalog cache..."));
   worker = std::thread([this] {
     WorkerResult result;
     result.catalogLoaded = true;
@@ -40,9 +73,12 @@ void MvrGdtfResolutionDialog::StartCatalog() {
     try {
       const auto catalogStarted = std::chrono::steady_clock::now();
       result.catalog = callbacks.loadCatalog(canceled);
+      *callbacks.stage = CatalogStage::Index;
+      bool needsDownload = false;
       const auto catalogMs = milliseconds(catalogStarted);
-      const mvr::gdtf_catalog_matcher::CatalogIndex catalogIndex(result.catalog.entries, canceled);
-      mvr::gdtf_catalog_matcher::CatalogSearch search(catalogIndex);
+      const auto generation = IndexGeneration(result.catalog, canceled);
+      mvr::gdtf_catalog_matcher::CatalogSearch search(generation->index);
+      *callbacks.stage = CatalogStage::Idle;
       std::vector<AnalysisProgress> batch;
       std::unordered_map<std::string, Profile> profiles;
       for (std::size_t index = 0; index < rows.size() && !stop; ++index) {
@@ -113,14 +149,17 @@ void MvrGdtfResolutionDialog::StartCatalog() {
             "; ranking_ms=" + std::to_string(milliseconds(rankingStarted));
         if (stop)
           break;
+        needsDownload |= resolution.status == Status::Pending;
         batch.push_back({index, std::move(resolution), std::move(labels), std::move(evidence)});
-        if (batch.size() == 16 || index + 1 == rows.size()) {
+        if (index == 0 || batch.size() == 16 || index + 1 == rows.size()) {
           auto *progress = new wxThreadEvent(EVT_MVR_GDTF_ANALYSIS);
           progress->SetPayload(std::move(batch));
           wxQueueEvent(this, progress);
           batch.clear();
         }
       }
+      if (needsDownload && !stop && callbacks.prepareCredentials)
+        callbacks.prepareCredentials();
     } catch (const std::exception &error) {
       result.catalog.diagnostic = error.what();
     }
@@ -133,6 +172,7 @@ void MvrGdtfResolutionDialog::StartCatalog() {
 void MvrGdtfResolutionDialog::OnWorkerDone(wxThreadEvent &event) {
   if (worker.joinable())
     worker.join();
+  *callbacks.stage = CatalogStage::Idle;
   auto result = std::move(*event.GetPayload<std::shared_ptr<WorkerResult>>());
   if (result.catalogLoaded) {
     catalog = std::move(result.catalog);
@@ -236,7 +276,11 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
   phase->SetLabel(missingModes ? _("Downloads finished. Choose a DMX mode or another source.")
                                : _("Queue finished."));
   gauge->SetValue(100);
-  const bool needsReview = std::any_of(rows.begin(), rows.end(), [](const Row &row) {
+  const bool needsReview = std::any_of(rows.begin(), rows.end(), [&](const Row &row) {
+    if (callbacks.policy.review == mvr::gdtf_catalog_matcher::Review::Uncertain &&
+        row.resolution.origin != SelectionOrigin::User &&
+        row.resolution.ranking.confidence == mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous)
+      return true;
     return row.automaticModeUnresolved || row.resolution.status == Status::ModeRequired ||
         row.resolution.status == Status::DownloadFailed ||
         row.resolution.status == Status::Unresolved ||
