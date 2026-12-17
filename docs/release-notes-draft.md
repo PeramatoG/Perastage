@@ -1,5 +1,8 @@
 # Perastage 1.8.0
 
+- Review proposed GDTF revisions and numbered modes before applying them with OK.
+  Share downloads restore encoded filename characters such as `@`.
+- Preserve Focus Point and Video selection across native macOS table sorting.
 - Edit selections in Dimensions, Focus Points and Video. Tables sort measurements by value and preserve text in MVR Function fields.
 
 - See manufacturer, fixture and DMX mode together in the GDTF queue.

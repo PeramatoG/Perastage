@@ -419,6 +419,12 @@ int main(int argc, char **argv) {
     assert(matching.size() == 4 && matching[0]->GetSelection() == 0);
     assert(matching[1]->GetSelection() == 1 && matching[2]->GetSelection() == 1);
     assert(preferencesTestCredentialLoads == 1);
+    const auto checks = FindControls<wxCheckBox>(Page(book, "GDTF"));
+    const auto review = std::find_if(checks.begin(), checks.end(), [](const auto *check) {
+      return check->GetLabel() == "Preselect and apply best matches requiring review";
+    });
+    assert(review != checks.end() && (*review)->GetValue());
+    (*review)->SetValue(false);
     matching[0]->SetSelection(2);
     Page(book, "Cache");
     Page(book, "GDTF");
@@ -499,6 +505,7 @@ int main(int argc, char **argv) {
     assert(preferences.saves == 1 && appliedEvents == 1 && unitEvents == 1);
     assert(preferencesTestCredentialApplies == 1);
     assert(preferences.GetValue("gdtf_match_revision") == "2");
+    assert(preferences.GetValue("gdtf_match_preselect") == "0");
     assert(focusGeometryEvents == 1);
     assert(preferences.GetValue(focus::kMode) == "all");
     assert(preferences.GetValue(focus::kWholeModel) == "1");

@@ -236,6 +236,7 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
     case Status::Pending: state = DownloadRowState::Pending; break;
     case Status::Downloading: state = DownloadRowState::Downloading; break;
     case Status::Downloaded: state = DownloadRowState::Downloaded; break;
+    case Status::Proposed:
     case Status::ModeRequired: state = DownloadRowState::ModeRequired; break;
     case Status::Identical: state = DownloadRowState::Identical; break;
     case Status::Reused: state = DownloadRowState::Reused; break;
@@ -252,7 +253,8 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
       state = DownloadRowState::Inferred;
     else if (!result.ranking.candidates.empty() && result.status == Status::Unresolved)
       state = DownloadRowState::ModeRequired;
-    const auto status = state == DownloadRowState::Inferred ? _("Inferred mode") :
+    const auto status = rows[i].automaticModeUnresolved && !result.diagnostics.empty()
+        ? _("Review required") : state == DownloadRowState::Inferred ? _("Inferred mode") :
         state == DownloadRowState::ModeRequired ? _("Review required") : !rows[i].automaticModeUnresolved ? StatusText(result.status)
         : result.status == Status::OriginalMvr
             ? _("Downloaded; original MVR retained (DMX mode unresolved)")
@@ -277,7 +279,9 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
   for (const auto &row : rows) {
     const auto &result = row.resolution;
     if (result.applied.source == Source::Catalog || !result.perImportedMode.empty()) ++applied;
-    if (row.automaticModeUnresolved || result.status == Status::ModeRequired) ++review;
+    if (row.automaticModeUnresolved || result.status == Status::ModeRequired ||
+        result.status == Status::Proposed ||
+        (result.status == Status::Unresolved && !result.ranking.candidates.empty())) ++review;
     if (result.status == Status::OriginalMvr || result.status == Status::Unresolved ||
         result.status == Status::DownloadFailed) ++fallback;
   }
@@ -345,7 +349,9 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
                  row.request.patchSpacingHint),
         row.request.patchSpacingHint);
   text += "\n" + SourceText(row.resolution.selected.source);
-  if (row.automaticModeUnresolved && row.resolution.status != Status::OriginalMvr)
+  if (row.automaticModeUnresolved && !row.resolution.diagnostics.empty())
+    text += "\n" + _("Review required");
+  else if (row.automaticModeUnresolved && row.resolution.status != Status::OriginalMvr)
     text += "\n" + _("Downloaded; DMX mode unresolved");
   else if (row.automaticModeUnresolved)
     text += "\n" + _("The file was downloaded, but its DMX mode could not be assigned unambiguously. The original MVR profile and modes are retained.");
@@ -363,7 +369,9 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
   }
   if (row.resolution.status == Status::ModeRequired)
     text += "\n" + _("The profile was downloaded. Choose its DMX mode or select another source.");
-  if (!row.resolution.ranking.downloadRid && row.resolution.origin != SelectionOrigin::User)
+  if (row.resolution.status == Status::Proposed)
+    text += "\n" + _("Review required") + " / " + wxString::FromUTF8(row.resolution.selected.mode);
+  else if (!row.resolution.ranking.downloadRid && row.resolution.origin == SelectionOrigin::Automatic)
     text += "\n" + _("No unambiguous catalog model match. Select a candidate or another source.");
   if (row.identicalToOriginal)
     text += "\n" + _("The downloaded file is byte-for-byte identical to the original MVR profile.");
@@ -419,6 +427,7 @@ std::unordered_map<std::string, Resolution> MvrGdtfResolutionDialog::Results() c
       resolution.applied = row.request.mvrPath.empty() ? Choice{} :
           Choice{Source::OriginalMvr, {}, row.request.mvrPath, {}};
       resolution.selected = resolution.fallback = resolution.applied;
+      resolution.perImportedMode.clear();
       resolution.status = Status::Canceled;
     }
     result.emplace(row.request.type, std::move(resolution));
@@ -435,7 +444,7 @@ void MvrGdtfResolutionDialog::Acknowledge() {
   if (busy || stop || !IsModal())
     return;
   const bool hasWork = std::any_of(rows.begin(), rows.end(), [](const auto &row) {
-    return row.resolution.status == Status::Pending ||
+    return row.resolution.status == Status::Proposed || row.resolution.status == Status::Pending ||
         row.resolution.status == Status::DownloadFailed ||
         row.resolution.status == Status::ModeRequired;
   });

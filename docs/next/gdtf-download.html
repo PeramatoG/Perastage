@@ -107,6 +107,14 @@ then a unique mode inferred from repeated equal patch spacing when that count is
 unknown. Details show which evidence was used. Selecting another catalog candidate
 or using full-catalog search follows the same automatic mode assignment; missing
 catalog modes are resolved from the downloaded package.</p>
+<p><strong>Preferences → GDTF → Preselect and apply best matches requiring review</strong>
+is enabled by default. A <strong>Review required</strong> row shows the suggested profile
+and mode, with the revision ID in details. For example, an imported <code>Mode 2</code>
+can suggest <code>Mode2: Full 1Group 16bit</code>. Review the selection or choose another
+source. <strong>OK</strong> downloads missing revisions and checks the actual package before
+applying it. These suggestions never close the queue automatically or create
+confirmed dictionary mappings. Disable the option to keep the previous fallback
+selection. Strict matching and the inference setting still apply.</p>
 <p>If the mode remains ambiguous, the file stays downloaded and the original MVR
 profile and modes remain selected. The row explains this fallback; <strong>OK</strong> can
 continue without choosing a mode. <strong>Choose DMX mode...</strong> remains an optional manual
@@ -128,6 +136,8 @@ sources can be selected explicitly from the same row.</p>
 only in <strong>Preferences → MVR Import/Export</strong> and defaults to off. With automatic
 close enabled, safe completed choices continue the import directly. Ambiguous or
 failed results remain open for review.</p>
+<p>Original GDTF Share filenames are decoded once from the HTTP response, including
+encoded <code>@</code> separators. Local filenames retain their literal characters.</p>
 <p>The queue shows catalog/sign-in activity, elapsed time, analysis progress by
 fixture type and download bytes. Green indicates a successful download, reuse or
 local selection; amber indicates an original MVR or application fallback; red
