@@ -1728,18 +1728,12 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       ++exportedDummyFixtureGdtfCount;
     else if (!fixtureSourceGdtf.empty())
       ++exportedRealFixtureGdtfCount;
-    std::string fixtureName =
-        SanitizeArchiveFileName(fixtureSourceGdtf, "fixture.gdtf");
     mvr_export_resources::GdtfRewriteRequest fixtureOverrides;
     const bool needsPhysicalPatch =
         FixtureNeedsPhysicalGdtfPatch(f, fixtureSourceGdtf, fixtureOverrides);
-    if (needsPhysicalPatch) {
-      const fs::path archiveName(fixtureName);
-      const std::string stem = archiveName.stem().generic_string();
-      const std::string extension = archiveName.extension().generic_string();
-      fixtureName = SanitizeArchiveFileName(
-          stem + "_physical_" + f.uuid + extension, "fixture_physical.gdtf");
-    }
+    const auto fixtureName = needsPhysicalPatch || usedDummyFallbackForFixture
+        ? gdtf_filename_policy::BuildCanonicalFileName(PathUtils::PathFromUtf8(fixtureSourceGdtf))
+        : f.ModelFileName();
     std::string fixtureGdtfArchivePath;
     if (needsPhysicalPatch) {
       std::ostringstream patchKey;
@@ -1757,13 +1751,13 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
           resourceCollection.AssociateGdtfArchive(f.uuid, fixtureGdtfArchivePath);
       } else {
         fixtureGdtfArchivePath =
-            registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName, false);
+            registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName, false, true);
         physicalPatchArchiveByKey[patchKey.str()] = fixtureGdtfArchivePath;
         gdtfRewriteRequests[fixtureGdtfArchivePath] = fixtureOverrides;
       }
     } else {
       fixtureGdtfArchivePath =
-          registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName);
+          registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName, true, usedDummyFallbackForFixture);
     }
     MergeFixtureTypeInfoExport(fixtureTypeMetadata, f,
                                    fixtureGdtfArchivePath);
@@ -1904,11 +1898,11 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
         }
       }
 
-      std::string trussPreferredName = BuildTrussGdtfArchiveName(effectiveTruss);
+      const auto trussPreferredName = BuildTrussGdtfArchiveName(effectiveTruss);
       const bool hasExplicitAuxiliaryGdtf =
           !t.perastageAuxGdtfArchivePath.empty();
       trussGdtfArchivePath = registerGdtfResource(
-          exportedTrussUuid, trussSourceGdtf, trussPreferredName, true, true,
+          exportedTrussUuid, trussSourceGdtf, trussPreferredName, false, true,
           !hasExplicitAuxiliaryGdtf);
       if (!trussGdtfArchivePath.empty())
         trussArchiveByTypeKey[trussTypeKey] = trussGdtfArchivePath;

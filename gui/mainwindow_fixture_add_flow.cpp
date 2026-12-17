@@ -85,7 +85,8 @@ void LogPreparationDiagnostics(
 // Adds fixtures from a validated GDTF path using fixed or continuous placement.
 FixtureInsertionResult MainWindow::AddFixtureFromGdtfPath(
     const std::string &gdtfPath, const std::string &suggestedName,
-    const FixtureInsertionContext *context) {
+    const FixtureInsertionContext *context, const std::string &packageName,
+    const std::string &revisionId) {
   using Result = FixtureInsertionResult;
   namespace fs = std::filesystem;
   if (gdtfPath.empty()) {
@@ -212,6 +213,8 @@ FixtureInsertionResult MainWindow::AddFixtureFromGdtfPath(
     f.typeName = defaultName;
     f.fixtureId = startId + i;
     f.gdtfSpec = spec;
+    f.package = {spec, packageName.empty() ? PathUtils::PathToUtf8(source.filename()) : packageName,
+                 revisionId.empty() ? "local" : "share", revisionId};
     f.gdtfMode = mode;
     layerdomain::AssignLayer(sceneRef, f, layerName);
     f.weightKg = weight;

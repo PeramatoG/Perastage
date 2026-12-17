@@ -346,10 +346,9 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
             fixture.physicalPropertiesDirty = false;
           }
         }
-        // Provider provenance is inert. It must never select a physical file.
-        if (projectIdentifiersIt != projectFixtureIdentifiersByUuid.end() &&
-            !projectIdentifiersIt->second.sourceGdtfReference.empty())
-          fixture.originalMvrGdtfSpec = projectIdentifiersIt->second.sourceGdtfReference;
+        RestorePackageProvenance(fixture, rawGdtfSpec,
+            projectIdentifiersIt == projectFixtureIdentifiersByUuid.end()
+                ? nullptr : &projectIdentifiersIt->second);
         if (fixture.weightKg <= 0.0f && hasLegacyWeight) {
           fixture.weightKg = legacyWeightKg;
           fixture.physicalPropertiesSource =

@@ -1,5 +1,9 @@
 # Perastage 1.8.0
 
+- See manufacturer, fixture and DMX mode together in the GDTF queue.
+  Revision IDs appear in details. Model File and MVR exports use the
+  original package name when available, with suffixes for collisions.
+
 - Review inferred DMX modes in the MVR download queue. Matching checks
   model variants, authored mode names and available patch space.
 - Export a separate MVR without extended provider data for strict readers.

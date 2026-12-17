@@ -15,6 +15,8 @@
 #include "gdtfnet.h"
 #include "projectutils.h"
 
+#include "filesystem_path_utils.h"
+#include "runtime_storage.h"
 #include <chrono>
 #include <memory>
 #include <optional>
@@ -425,65 +427,55 @@ void RunGdtfShareDownloadWorkflow(
       fixtureName = selectedEntry->fixtureName;
     }
 
-    wxString fixDir =
-        wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("fixtures"));
-    const wxString suggestedFileName = wxString::FromUTF8(
-        gdtf_download_filename::BuildReadableFileName(manufacturer,
-                                                      fixtureName));
-    wxFileDialog saveDlg(parent, _("Save GDTF file"), fixDir, suggestedFileName,
-                         "*.gdtf", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
-    clearGdtfDownloadBlockingUi();
-    if (saveDlg.ShowModal() == wxID_OK) {
-      wxString dest = saveDlg.GetPath();
-      diagnostics::DiagnosticLogger::Info(
-          "GDTF download selected: " +
-          diagnostics::DiagnosticLogger::FileNameOnly(WxToUtf8(dest)));
-      if (!rid.empty()) {
-        gdtfDownloadDisabler = std::make_unique<wxWindowDisabler>();
-        updateGdtfDownloadBusyOverlay(_("Downloading GDTF from GDTF Share..."));
-        if (callbacks.appendConsoleMessage)
-          callbacks.appendConsoleMessage("[INFO] Downloading via libcurl rid=" +
-                                      rid);
-        GdtfShareResult downloadResult =
-            gdtf_download_workflow::DownloadWithExpiredSessionRetry(
-                gdtfClient, WxToUtf8(rid), WxToUtf8(dest), [&]() {
-                  diagnostics::DiagnosticLogger::Info(
-                      "GDTF download auth prompt reason=expired_session");
-                  activeCredentials.reset();
-                  if (!requestCredentialsFromDialog())
-                    return false;
-                  gdtfClient.ResetSession();
-                  GdtfShareResult retryLogin;
-                  return ensureAuthenticated(retryLogin);
-                });
-        long dlCode = downloadResult.httpStatus;
-        bool ok = downloadResult.Succeeded();
-        clearGdtfDownloadBlockingUi();
-        if (callbacks.appendConsoleMessage)
-          callbacks.appendConsoleMessage(
-              wxString::Format("[INFO] Download HTTP code: %ld", dlCode));
-        if (ok && dlCode == 200) {
-          diagnostics::DiagnosticLogger::Info(
-              "GDTF download completed: " +
-              diagnostics::DiagnosticLogger::FileNameOnly(WxToUtf8(dest)));
-          int addNow =
-              wxMessageBox(_("GDTF downloaded successfully. Do you want to add "
-                           "it to the project now?"),
-                           _("Success"), wxYES_NO | wxICON_QUESTION, parent);
-          if (addNow == wxYES && callbacks.addFixtureFromGdtfPath)
-            callbacks.addFixtureFromGdtfPath(WxToUtf8(dest));
-        } else {
-          diagnostics::DiagnosticLogger::Error("GDTF download failed: http=" +
-                                               std::to_string(dlCode));
-          wxMessageBox(FormatLocalizedGdtfShareUserMessage(
-                           downloadResult, GdtfShareGuiOperation::Download), _("Error"),
-                       wxOK | wxICON_ERROR);
-        }
-      } else {
-        wxMessageBox(_("Download information missing."), _("Error"),
-                     wxOK | wxICON_ERROR);
-      }
+    if (rid.empty()) {
+      clearGdtfDownloadBlockingUi();
+      wxMessageBox(_("Download information missing."), _("Error"), wxOK | wxICON_ERROR);
+      return;
     }
+    // The final HTTP response may supply a better filename than the catalog.
+    runtime_storage::TemporaryWorkspace workspace("manual-gdtf-download");
+    if (!workspace.IsValid()) {
+      clearGdtfDownloadBlockingUi();
+      showGdtfDownloadError(_("Could not create temporary directory."), _("Error"));
+      return;
+    }
+    const auto staged = workspace.Path() / "revision.gdtf";
+    gdtfDownloadDisabler = std::make_unique<wxWindowDisabler>();
+    updateGdtfDownloadBusyOverlay(_("Downloading GDTF from GDTF Share..."));
+    const auto download = gdtf_download_workflow::DownloadWithExpiredSessionRetry(
+        gdtfClient, WxToUtf8(rid), PathUtils::PathToUtf8(staged), [&]() {
+          activeCredentials.reset();
+          if (!requestCredentialsFromDialog())
+            return false;
+          gdtfClient.ResetSession();
+          GdtfShareResult retryLogin;
+          return ensureAuthenticated(retryLogin);
+        });
+    clearGdtfDownloadBlockingUi();
+    if (!download.Succeeded() || download.httpStatus != 200) {
+      showGdtfDownloadError(FormatLocalizedGdtfShareUserMessage(
+                                download, GdtfShareGuiOperation::Download), _("Error"));
+      return;
+    }
+    const auto suggested = download.originalFilename.empty()
+        ? gdtf_download_filename::BuildReadableFileName(manufacturer, fixtureName)
+        : download.originalFilename;
+    wxFileDialog saveDlg(parent, _("Save GDTF file"),
+                         wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("fixtures")),
+                         wxString::FromUTF8(suggested), "*.gdtf", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (saveDlg.ShowModal() != wxID_OK)
+      return;
+    const auto destination = WxToUtf8(saveDlg.GetPath());
+    std::string error;
+    if (!PublishStagedGdtf(staged, PathUtils::PathFromUtf8(destination), error)) {
+      diagnostics::DiagnosticLogger::Error("GDTF publication failed: " + error);
+      showGdtfDownloadError(_("Could not save the GDTF file."), _("Error"));
+      return;
+    }
+    if (wxMessageBox(_("GDTF downloaded successfully. Do you want to add "
+                       "it to the project now?"),
+                     _("Success"), wxYES_NO | wxICON_QUESTION, parent) == wxYES &&
+        callbacks.addFixtureFromGdtfPath)
+      callbacks.addFixtureFromGdtfPath(destination, suggested, WxToUtf8(rid));
   }
-
 }

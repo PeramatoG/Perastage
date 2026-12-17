@@ -2170,6 +2170,7 @@ bool RiderImporter::ImportText(const std::string &text,
       }
       const std::string originalNormalized =
           GdtfDictionary::NormalizeTypeKey(part);
+      const FixtureImportSelection *profile = nullptr;
       if (importPlan) {
         const auto selection = std::find_if(
             importPlan->fixtureSelections.begin(),
@@ -2177,6 +2178,7 @@ bool RiderImporter::ImportText(const std::string &text,
               return candidate.originalNormalizedTypeName == originalNormalized;
             });
         if (selection != importPlan->fixtureSelections.end()) {
+          profile = &*selection;
           if (!selection->create)
             return;
           if (!selection->effectiveTypeName.empty())
@@ -2191,6 +2193,8 @@ bool RiderImporter::ImportText(const std::string &text,
         f.typeName = part;
         if (const auto &dictEntry = lookupFixtureDictionary(f.typeName)) {
           f.gdtfSpec = dictEntry->path;
+          if (profile && profile->packagePath == f.gdtfSpec && !profile->packageName.empty())
+            f.package = {f.gdtfSpec, profile->packageName, "share", profile->revisionId};
           f.gdtfMode = dictEntry->mode;
           if (!dictEntry->visualColorHex.empty())
             f.visualColorHex = dictEntry->visualColorHex;

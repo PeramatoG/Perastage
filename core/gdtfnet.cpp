@@ -16,6 +16,8 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "gdtfnet.h"
+#include "gdtf_response_filename.h"
+#include "filesystem_path_utils.h"
 
 #include "diagnostics/DiagnosticLogger.h"
 #include "json.hpp"
@@ -248,7 +250,7 @@ void LogResult(const std::string& operation, const GdtfShareResult& result) {
 }
 
 // Returns true when a response looks like an API JSON error instead of a GDTF package.
-bool IsJsonErrorPayload(const std::string& path, const std::string& contentType) {
+bool IsJsonErrorPayload(const fs::path& path, const std::string& contentType) {
     std::string lowerContentType = contentType;
     std::transform(lowerContentType.begin(), lowerContentType.end(), lowerContentType.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
     if (lowerContentType.find("json") != std::string::npos || lowerContentType.find("text/") != std::string::npos)
@@ -280,14 +282,14 @@ fs::path MakeSiblingPath(const fs::path& dest, const std::string& tag) {
     std::random_device rd;
     std::uniform_int_distribution<unsigned long long> dist;
     for (int attempt = 0; attempt < 64; ++attempt) {
-        const fs::path candidate = dest.parent_path() / (dest.filename().string() + tag +
+        const fs::path candidate = dest.parent_path() / ("gdtf" + tag +
             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
             std::to_string(dist(rd)) + "_" + std::to_string(attempt));
         std::error_code ec;
         if (!fs::exists(candidate, ec))
             return candidate;
     }
-    return dest.parent_path() / (dest.filename().string() + tag +
+    return dest.parent_path() / ("gdtf" + tag +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_fallback");
 }
 
@@ -601,10 +603,29 @@ GdtfShareResult GdtfShareClient::GetCatalog(std::function<bool()> shouldCancel) 
 }
 
 // Downloads a GDTF revision safely through this session.
+bool PublishStagedGdtf(const fs::path &source, const fs::path &destination, std::string &message) {
+    return PublishDownloadedFile(source, destination, message);
+}
+
+static size_t ReadDownloadHeader(char *data, size_t size, size_t count, void *target) noexcept {
+    const std::string_view line(data, size * count);
+    auto &name = *static_cast<std::string *>(target);
+    try {
+        constexpr std::string_view key = "content-disposition:";
+        if (line.starts_with("HTTP/"))
+            name.clear();
+        else if (gdtf_download_filename::LowerAscii(line.substr(0, key.size())) == key)
+            name = gdtf_download_filename::DispositionName(line.substr(key.size()));
+    } catch (...) {
+        name.clear();
+    }
+    return line.size();
+}
+
 GdtfShareResult GdtfShareClient::DownloadRevision(const std::string& rid, const std::string& destFile,
     std::function<void(const GdtfDownloadProgress&)> progressCallback,
     std::function<bool()> shouldCancelCallback) {
-    const fs::path dest(destFile);
+    const fs::path dest = PathUtils::PathFromUtf8(destFile);
     std::error_code ec;
     fs::create_directories(dest.parent_path(), ec);
     const fs::path partial = MakePartialPath(dest);
@@ -620,7 +641,9 @@ GdtfShareResult GdtfShareClient::DownloadRevision(const std::string& rid, const 
         ofs.close(); fs::remove(partial, ec);
         return MakeGdtfShareTransportResult(CURLE_FAILED_INIT, "Could not initialize libcurl", 0);
     }
-    std::string responseProbe;
+    std::string originalFilename;
+    curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, ReadDownloadHeader);
+    curl_easy_setopt(curl, CURLOPT_HEADERDATA, &originalFilename);
     char errorBuffer[CURL_ERROR_SIZE];
     errorBuffer[0] = '\0';
     const std::string url = std::string(kDownloadUrl) + rid;
@@ -658,7 +681,7 @@ GdtfShareResult GdtfShareClient::DownloadRevision(const std::string& rid, const 
     else if (code != CURLE_OK) result.category = GdtfShareResultCategory::TransportError;
     else if (result.httpStatus == 401 || result.httpStatus == 403) result.category = GdtfShareResultCategory::AuthenticationRejected;
     else if (result.httpStatus < 200 || result.httpStatus >= 300) result.category = result.httpStatus >= 500 ? GdtfShareResultCategory::HttpError : GdtfShareResultCategory::ApiRejected;
-    else if (result.responseBytes == 0 || IsJsonErrorPayload(partial.string(), result.contentType) || !HasZipSignature(partial)) { result.category = GdtfShareResultCategory::ApiRejected; result.transportMessage = "Downloaded payload is not a valid GDTF ZIP archive"; }
+    else if (result.responseBytes == 0 || IsJsonErrorPayload(partial, result.contentType) || !HasZipSignature(partial)) { result.category = GdtfShareResultCategory::ApiRejected; result.transportMessage = "Downloaded payload is not a valid GDTF ZIP archive"; }
     else {
         std::string publishMessage;
         if (!PublishDownloadedFile(partial, dest, publishMessage)) {
@@ -666,6 +689,7 @@ GdtfShareResult GdtfShareClient::DownloadRevision(const std::string& rid, const 
             result.transportMessage = publishMessage;
         } else {
             result.category = GdtfShareResultCategory::Success;
+            result.originalFilename = std::move(originalFilename);
         }
         if (result.category == GdtfShareResultCategory::AuthenticationRejected)
             impl->authenticatedUsername.reset();

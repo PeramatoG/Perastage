@@ -2,6 +2,8 @@
 
 Mit **Tools → Download GDTF** suchen und laden Sie Scheinwerferprofile von GDTF Share. Online-Katalog und Downloads benötigen ein GDTF-Share-Konto und eine Internetverbindung.
 
+Die GDTF-Auswahl zeigt Hersteller, Gerät und DMX-Modus. Die Revisions-ID steht in den Details. Nach dem Download wird der Dateiname von GDTF Share oder ein Name aus Hersteller und Modell vorgeschlagen. Die Modelldatei zeigt den Paketnamen. Ein Moduswechsel lässt das Paket unverändert. Beim MVR-Export werden gleiche Namen durch Zusätze unterschieden. Bewahren Sie die PSTG-Datei mit den Herkunftsdaten auf.
+
 Unter **Einstellungen → GDTF** lassen sich Revisionspriorität, Abgleich, Überprüfung und Ergebnisdetails festlegen. Standardmäßig wird die neueste kompatible Revision bevorzugt. Der Herstellerfilter schließt unbekannte Quellen aus. Gleiche Kanalzahlen garantieren keinen kompatiblen Modus. Der temporäre Katalog ist weniger als 24 Stunden offline verfügbar. Projekt- und Bibliotheksprofile bleiben erhalten.
 
 Beim Speichern merkt sich das Wörterbuch standardmäßig ausdrücklich bestätigte, geprüfte Ersetzungen für einen einzelnen Modus. Bestehende Zuordnungen bleiben erhalten. Diese Option lässt sich deaktivieren. Powered by [GDTF](https://gdtf-share.com/).

@@ -44,6 +44,9 @@ enum class GdtfShareResultCategory {
     LocalFileError
 };
 
+bool PublishStagedGdtf(const std::filesystem::path &source,
+                       const std::filesystem::path &destination, std::string &message);
+
 struct GdtfShareResult {
     GdtfShareResultCategory category = GdtfShareResultCategory::TransportError;
     long httpStatus = 0;
@@ -54,6 +57,7 @@ struct GdtfShareResult {
     size_t responseBytes = 0;
     long long elapsedMs = 0;
     std::string payload;
+    std::string originalFilename;
 
     bool Succeeded() const { return category == GdtfShareResultCategory::Success; }
 };

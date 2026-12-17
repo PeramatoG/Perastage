@@ -2,7 +2,7 @@
 
 #include "gdtf_resolution_status_style.h"
 
-#include <filesystem>
+#include "../models/gdtf_package.h"
 
 #include <wx/translation.h>
 
@@ -24,7 +24,7 @@ wxString FormatCatalogIdentity(const rider_fixture_resolution::Item &item) {
   if (item.state == rider_fixture_resolution::State::Dictionary &&
       item.dictionaryEntry && !item.dictionaryEntry->path.empty()) {
     return wxString::FromUTF8(
-        std::filesystem::path(item.dictionaryEntry->path).filename().string());
+        gdtf_package::Leaf(item.dictionaryEntry->path));
   }
   if (item.state == rider_fixture_resolution::State::Generic ||
       (!item.selectedEntry && !item.suggestedEntry))
@@ -38,9 +38,11 @@ wxString FormatCatalogIdentity(const rider_fixture_resolution::Item &item) {
   const auto &entry = item.selectedEntry ? item.selectedEntry : item.suggestedEntry;
   if (!entry)
     return _("-");
-  if (entry->manufacturer.empty())
-    return wxString::FromUTF8(entry->fixtureName);
-  return wxString::FromUTF8(entry->manufacturer + " / " + entry->fixtureName);
+  auto label = entry->manufacturer.empty() ? entry->fixtureName
+                                            : entry->manufacturer + " / " + entry->fixtureName;
+  if (!item.selectedMode.empty())
+    label += " / " + item.selectedMode;
+  return wxString::FromUTF8(label);
 }
 
 } // namespace
@@ -86,7 +88,13 @@ void RiderFixtureResolutionModel::GetValueByRow(wxVariant &value,
   case Status:
     value = wxString::FromUTF8(rider_fixture_resolution::OriginName(item.origin));
     break;
-  case Details: value = wxString::FromUTF8(item.details); break;
+  case Details: {
+    auto details = wxString::FromUTF8(item.details);
+    if (item.selectedEntry && !item.selectedEntry->rid.empty())
+      details += " / " + _("Revision ID") + ": " + wxString::FromUTF8(item.selectedEntry->rid);
+    value = details;
+    break;
+  }
   default: value.MakeNull(); break;
   }
 }

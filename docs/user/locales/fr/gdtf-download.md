@@ -2,6 +2,8 @@
 
 Utilisez **Tools → Download GDTF** pour rechercher et télécharger des profils de projecteurs depuis GDTF Share. Le chargement du catalogue en ligne et les téléchargements nécessitent un compte GDTF Share et une connexion Internet.
 
+Le GDTF sélectionné affiche le fabricant, le projecteur et le mode DMX. Les détails indiquent l’identifiant de révision. Après le téléchargement, le nom proposé vient de GDTF Share ou du fabricant et du modèle. Le fichier du modèle affiche le nom du paquet. Changer de mode conserve le fichier. L’export MVR ajoute un suffixe en cas de doublon. Conservez le PSTG pour garder la provenance.
+
 Dans **Préférences → GDTF**, choisissez la priorité des révisions, la correspondance, la vérification et le niveau de détail. La dernière révision compatible est privilégiée. Le filtre fabricant exclut les sources inconnues. Un même nombre de canaux ne garantit pas la compatibilité des modes. Le catalogue temporaire reste accessible hors ligne pendant moins de 24 heures. Les profils des projets et bibliothèques restent disponibles.
 
 Par défaut, le dictionnaire mémorise les remplacements validés et explicitement confirmés pour un seul mode à l’enregistrement du projet. Les associations existantes sont conservées. Vous pouvez désactiver cette option. Powered by [GDTF](https://gdtf-share.com/).

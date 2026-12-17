@@ -3792,6 +3792,7 @@ add_test(NAME DictionarySnapshotService COMMAND dictionary_snapshot_service_test
 add_executable(gdtf_share_security_test
                gdtf_share_security_test.cpp
                ../core/gdtfnet.cpp
+               ../core/utf8_utils.cpp
                ../core/credentialstore.cpp
                ../core/simplecrypt.cpp
                ../core/apppaths.cpp

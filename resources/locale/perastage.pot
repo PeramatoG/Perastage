@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.78\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:46+0100\n"
+"POT-Creation-Date: 2026-12-17 09:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -70,7 +70,7 @@ msgstr ""
 #: gui/gdtfsearchdialog.cpp:228
 #: gui/inspection/gdtf_inspector_details_panel.cpp:40
 #: gui/layout_properties_provider.cpp:238 gui/layoutlegendeditdialog.cpp:113
-#: gui/mvr_gdtf_resolution_dialog.cpp:313
+#: gui/mvr_gdtf_resolution_dialog.cpp:315
 msgid "Manufacturer"
 msgstr ""
 
@@ -211,7 +211,7 @@ msgstr ""
 #: gui/inspection/inspector_workspace_panel.cpp:483
 #: gui/scene_navigator_actions.cpp:149 gui/summarypanel.cpp:308
 #: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:44
-#: mvr/mvrimporter.cpp:319
+#: mvr/mvrimporter.cpp:320
 msgid "Type"
 msgstr ""
 
@@ -1204,8 +1204,8 @@ msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
 #: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:547
-#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:981
-#: gui/mainwindow_menu.cpp:1004
+#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:983
+#: gui/mainwindow_menu.cpp:1006
 msgid "Select GDTF file"
 msgstr ""
 
@@ -1215,7 +1215,7 @@ msgid "Select DMX mode"
 msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:1556 gui/dictionaryeditdialog.cpp:2307
-#: gui/mainwindow_menu.cpp:1037 gui/mainwindow_menu.cpp:1056
+#: gui/mainwindow_menu.cpp:1039 gui/mainwindow_menu.cpp:1058
 #: gui/mainwindow_truss_replace.cpp:116
 msgid "Select Truss file"
 msgstr ""
@@ -1684,7 +1684,7 @@ msgstr ""
 msgid "DMX"
 msgstr ""
 
-#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:328
+#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:331
 #, c-format
 msgid "%s / %s"
 msgstr ""
@@ -1888,8 +1888,10 @@ msgstr ""
 #: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1094
 #: gui/fixturetablepanel.cpp:1102 gui/fixturetablepanel.cpp:1108
 #: gui/fixturetablepanel.cpp:1132 gui/fixturetablepanel.cpp:1139
-#: gui/gdtf_share_download_workflow.cpp:479
-#: gui/gdtf_share_download_workflow.cpp:483
+#: gui/gdtf_share_download_workflow.cpp:432
+#: gui/gdtf_share_download_workflow.cpp:439
+#: gui/gdtf_share_download_workflow.cpp:457
+#: gui/gdtf_share_download_workflow.cpp:472
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:448
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:631
@@ -1898,7 +1900,7 @@ msgstr ""
 #: gui/mainwindow_io.cpp:744 gui/mainwindow_io.cpp:754
 #: gui/mainwindow_io.cpp:804 gui/mainwindow_io.cpp:890
 #: gui/mainwindow_io.cpp:931 gui/mainwindow_io.cpp:949
-#: gui/mainwindow_menu.cpp:1083 gui/project_save_ui.cpp:55
+#: gui/mainwindow_menu.cpp:1085 gui/project_save_ui.cpp:55
 #: gui/ridertextdialog.cpp:218 gui/ridertextdialog.cpp:224
 #: gui/ridertextdialog.cpp:233 gui/ridertextdialog.cpp:245
 #: gui/ridertextdialog.cpp:319 gui/ridertextdialog.cpp:334
@@ -2234,7 +2236,7 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: gui/gdtf_download_queue_table.cpp:104 mvr/mvrimporter.cpp:320
+#: gui/gdtf_download_queue_table.cpp:104 mvr/mvrimporter.cpp:321
 msgid "MVR"
 msgstr ""
 
@@ -2246,98 +2248,106 @@ msgstr ""
 msgid "Selected file"
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:70 gui/gdtfsearchdialog.cpp:456
+#: gui/gdtf_share_download_workflow.cpp:72 gui/gdtfsearchdialog.cpp:456
 msgid "Updating online catalog..."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:119
-#: gui/gdtf_share_download_workflow.cpp:321
+#: gui/gdtf_share_download_workflow.cpp:121
+#: gui/gdtf_share_download_workflow.cpp:323
 msgid "Please provide username and password."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:120
-#: gui/gdtf_share_download_workflow.cpp:322
-#: gui/gdtf_share_download_workflow.cpp:414
+#: gui/gdtf_share_download_workflow.cpp:122
+#: gui/gdtf_share_download_workflow.cpp:324
+#: gui/gdtf_share_download_workflow.cpp:416
 msgid "Login Error"
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:158
+#: gui/gdtf_share_download_workflow.cpp:160
 msgid ""
 "GDTF Share credentials were authenticated for this operation, but the "
 "password could not be saved securely. You may need to enter it again after "
 "restart."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:159
-#: gui/gdtf_share_download_workflow.cpp:347
+#: gui/gdtf_share_download_workflow.cpp:161
+#: gui/gdtf_share_download_workflow.cpp:349
 #: gui/mvr_gdtf_resolution_sources.cpp:19
 #: gui/preferences/gdtf_credentials_panel.cpp:93
 #: gui/preferences/gdtf_credentials_panel.cpp:107
 #: gui/preferences/gdtf_credentials_panel.cpp:112
-#: gui/rider_fixture_resolution_workflow.cpp:88
-#: gui/rider_fixture_resolution_workflow.cpp:255
+#: gui/rider_fixture_resolution_workflow.cpp:91
+#: gui/rider_fixture_resolution_workflow.cpp:258
 msgid "GDTF Share credentials"
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:192
+#: gui/gdtf_share_download_workflow.cpp:194
 msgid ""
 "The GDTF catalog could not be loaded. Check your Internet connection and "
 "GDTF Share credentials."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:193
+#: gui/gdtf_share_download_workflow.cpp:195
 #: gui/rider_fixture_resolution_dialog.cpp:358
 msgid "GDTF catalog unavailable"
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:337
+#: gui/gdtf_share_download_workflow.cpp:339
 msgid ""
 "This build does not include secure password storage. The username was saved, "
 "but the password must be entered again after restart."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:339
+#: gui/gdtf_share_download_workflow.cpp:341
 msgid ""
 "The native secure password store is unavailable. The username was saved, but "
 "the password must be entered again after restart."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:342
+#: gui/gdtf_share_download_workflow.cpp:344
 msgid ""
 "GDTF Share credentials were authenticated for this operation, but the non-"
 "secret username metadata could not be saved."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:344
+#: gui/gdtf_share_download_workflow.cpp:346
 #, c-format
 msgid ""
 "GDTF Share credentials were authenticated for this operation, but the "
 "password was not saved (%s)."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:376
+#: gui/gdtf_share_download_workflow.cpp:378
 msgid "Logging in to GDTF Share..."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:433
-msgid "Save GDTF file"
+#: gui/gdtf_share_download_workflow.cpp:432
+msgid "Download information missing."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:443
+#: gui/gdtf_share_download_workflow.cpp:439
+msgid "Could not create temporary directory."
+msgstr ""
+
+#: gui/gdtf_share_download_workflow.cpp:444
 msgid "Downloading GDTF from GDTF Share..."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:470
-msgid "GDTF downloaded successfully. Do you want to add it to the project now?"
+#: gui/gdtf_share_download_workflow.cpp:463
+msgid "Save GDTF file"
 msgstr ""
 
 #: gui/gdtf_share_download_workflow.cpp:472
-#: gui/mvr_export_result_dialog.cpp:158
-msgid "Success"
+msgid "Could not save the GDTF file."
 msgstr ""
 
-#: gui/gdtf_share_download_workflow.cpp:483
-msgid "Download information missing."
+#: gui/gdtf_share_download_workflow.cpp:475
+msgid "GDTF downloaded successfully. Do you want to add it to the project now?"
+msgstr ""
+
+#: gui/gdtf_share_download_workflow.cpp:477
+#: gui/mvr_export_result_dialog.cpp:158
+msgid "Success"
 msgstr ""
 
 #: gui/gdtf_share_message_formatter.cpp:22
@@ -2458,11 +2468,11 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:314
+#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:316
 msgid "User"
 msgstr ""
 
-#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:314
+#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:316
 msgid "Unknown"
 msgstr ""
 
@@ -2634,7 +2644,7 @@ msgstr ""
 msgid "Create and assign hang position"
 msgstr ""
 
-#: gui/hoist_load_recalculation_prompt.cpp:37 gui/mainwindow_menu.cpp:483
+#: gui/hoist_load_recalculation_prompt.cpp:37 gui/mainwindow_menu.cpp:485
 msgid ""
 "Some positions have ambiguous or missing references or extra weight. Their "
 "automatic loads were left unchanged."
@@ -4262,21 +4272,21 @@ msgstr ""
 msgid "Converted %zu scene object(s) with model '%s' to truss."
 msgstr ""
 
-#: gui/mainwindow_fixture_add_flow.cpp:92
+#: gui/mainwindow_fixture_add_flow.cpp:93
 msgid "No GDTF file selected."
 msgstr ""
 
-#: gui/mainwindow_fixture_add_flow.cpp:92
-#: gui/mainwindow_fixture_add_flow.cpp:114
-#: gui/mainwindow_fixture_add_flow.cpp:127
+#: gui/mainwindow_fixture_add_flow.cpp:93
+#: gui/mainwindow_fixture_add_flow.cpp:115
+#: gui/mainwindow_fixture_add_flow.cpp:128
 msgid "Add fixture"
 msgstr ""
 
-#: gui/mainwindow_fixture_add_flow.cpp:114
+#: gui/mainwindow_fixture_add_flow.cpp:115
 msgid "The GDTF file could not be copied into the project."
 msgstr ""
 
-#: gui/mainwindow_fixture_add_flow.cpp:125
+#: gui/mainwindow_fixture_add_flow.cpp:126
 msgid "Could not add the selected GDTF fixture.\n"
 msgstr ""
 
@@ -4379,8 +4389,8 @@ msgstr ""
 #: gui/mainwindow_fixture_replace.cpp:280
 #: gui/mainwindow_fixture_replace.cpp:302
 #: gui/mainwindow_fixture_replace.cpp:314
-#: gui/mainwindow_fixture_replace.cpp:357
-#: gui/mainwindow_fixture_replace.cpp:369
+#: gui/mainwindow_fixture_replace.cpp:360
+#: gui/mainwindow_fixture_replace.cpp:372
 msgid "Replace Fixtures"
 msgstr ""
 
@@ -4445,7 +4455,7 @@ msgstr ""
 msgid "The selected GDTF mode is ambiguous or invalid."
 msgstr ""
 
-#: gui/mainwindow_fixture_replace.cpp:355
+#: gui/mainwindow_fixture_replace.cpp:358
 #, c-format
 msgid ""
 "The existing fixture patch is incompatible with the selected GDTF.\n"
@@ -4453,7 +4463,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: gui/mainwindow_fixture_replace.cpp:367
+#: gui/mainwindow_fixture_replace.cpp:370
 #, c-format
 msgid ""
 "The replacement GDTF could not be copied into the project.\n"
@@ -4909,7 +4919,7 @@ msgid "Insert a new scene object"
 msgstr ""
 
 #: gui/mainwindow_menu.cpp:346 gui/mainwindow_menu.cpp:348
-#: mvr/mvrimporter.cpp:323
+#: mvr/mvrimporter.cpp:324
 msgid "Download GDTF"
 msgstr ""
 
@@ -4970,45 +4980,45 @@ msgstr ""
 msgid "New Project"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:433
+#: gui/mainwindow_menu.cpp:435
 msgid "Could not resolve writable user library path."
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:434 gui/mainwindow_menu.cpp:446
+#: gui/mainwindow_menu.cpp:436 gui/mainwindow_menu.cpp:448
 #: gui/mainwindow_menu_builders.cpp:118
 msgid "Open user library folder"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:445
+#: gui/mainwindow_menu.cpp:447
 msgid "Could not open the user library folder."
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:484 gui/mainwindow_menu.cpp:489
-#: gui/mainwindow_menu.cpp:500
+#: gui/mainwindow_menu.cpp:486 gui/mainwindow_menu.cpp:491
+#: gui/mainwindow_menu.cpp:502
 msgid "Distribute hoist weights"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:488
+#: gui/mainwindow_menu.cpp:490
 msgid "No hoists available for weight distribution."
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:494
+#: gui/mainwindow_menu.cpp:496
 msgid "All positions"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:499
+#: gui/mainwindow_menu.cpp:501
 msgid "Select hang position(s) to distribute hoist weights."
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:648
+#: gui/mainwindow_menu.cpp:650
 msgid "exiting"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:648
+#: gui/mainwindow_menu.cpp:650
 msgid "Exit"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:747
+#: gui/mainwindow_menu.cpp:749
 #, c-format
 msgid ""
 "Could not create the logs folder.\n"
@@ -5016,12 +5026,12 @@ msgid ""
 "%s"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:749 gui/mainwindow_menu.cpp:767
-#: gui/mainwindow_menu.cpp:783 gui/mainwindow_menu.cpp:792
+#: gui/mainwindow_menu.cpp:751 gui/mainwindow_menu.cpp:769
+#: gui/mainwindow_menu.cpp:785 gui/mainwindow_menu.cpp:794
 msgid "Perastage Diagnostics"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:765
+#: gui/mainwindow_menu.cpp:767
 #, c-format
 msgid ""
 "Could not open the logs folder.\n"
@@ -5029,7 +5039,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:781
+#: gui/mainwindow_menu.cpp:783
 #, c-format
 msgid ""
 "Could not export the diagnostic report.\n"
@@ -5037,7 +5047,7 @@ msgid ""
 "%s"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:790
+#: gui/mainwindow_menu.cpp:792
 #, c-format
 msgid ""
 "Diagnostic report exported successfully.\n"
@@ -5045,13 +5055,13 @@ msgid ""
 "%s"
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:1081 gui/mainwindow_truss_replace.cpp:158
+#: gui/mainwindow_menu.cpp:1083 gui/mainwindow_truss_replace.cpp:158
 msgid ""
 "Unsupported or unreadable truss file. Supported formats are GDTF, GTruss, "
 "GLB, and 3DS."
 msgstr ""
 
-#: gui/mainwindow_menu.cpp:1259 gui/mainwindow_menu.cpp:1280
+#: gui/mainwindow_menu.cpp:1261 gui/mainwindow_menu.cpp:1282
 msgid "Select Object file"
 msgstr ""
 
@@ -5671,7 +5681,7 @@ msgid "MVR file exported successfully."
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_actions.cpp:54
-#: gui/mvr_gdtf_resolution_dialog.cpp:307
+#: gui/mvr_gdtf_resolution_dialog.cpp:309
 #, c-format
 msgid "%s / %d channel"
 msgid_plural "%s / %d channels"
@@ -5679,7 +5689,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: gui/mvr_gdtf_resolution_actions.cpp:55
-#: gui/mvr_gdtf_resolution_dialog.cpp:308
+#: gui/mvr_gdtf_resolution_dialog.cpp:310
 #, c-format
 msgid "%s / channel count unavailable"
 msgstr ""
@@ -5698,12 +5708,12 @@ msgid ""
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_actions.cpp:83
-#: gui/mvr_gdtf_resolution_dialog.cpp:389
+#: gui/mvr_gdtf_resolution_dialog.cpp:392
 msgid "The selected DMX mode differs from the imported mode."
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_actions.cpp:89
-#: gui/mvr_gdtf_resolution_dialog.cpp:392
+#: gui/mvr_gdtf_resolution_dialog.cpp:395
 msgid "The DMX footprint differs from the imported profile."
 msgstr ""
 
@@ -5721,13 +5731,13 @@ msgid "GDTF files (*.gdtf)|*.gdtf"
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_actions.cpp:234
-#: gui/mvr_gdtf_resolution_sources.cpp:121
+#: gui/mvr_gdtf_resolution_sources.cpp:125
 msgid "The selected GDTF package is not usable."
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_actions.cpp:237
 #: gui/mvr_gdtf_resolution_actions.cpp:252
-#: gui/mvr_gdtf_resolution_sources.cpp:121
+#: gui/mvr_gdtf_resolution_sources.cpp:125
 msgid "GDTF selection"
 msgstr ""
 
@@ -5744,7 +5754,7 @@ msgid "Local profile selected"
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_dialog.cpp:36
-#: gui/rider_fixture_resolution_workflow.cpp:78
+#: gui/rider_fixture_resolution_workflow.cpp:81
 msgid "GDTF Share"
 msgstr ""
 
@@ -5765,7 +5775,7 @@ msgstr ""
 msgid "Downloaded; select DMX mode"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:375
+#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:378
 msgid "Downloaded; identical to original MVR"
 msgstr ""
 
@@ -5781,13 +5791,13 @@ msgstr ""
 msgid "Canceled"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:84 gui/mvr_gdtf_resolution_worker.cpp:31
+#: gui/mvr_gdtf_resolution_dialog.cpp:84 gui/mvr_gdtf_resolution_worker.cpp:64
 msgid "Checking the catalog cache..."
 msgstr ""
 
 #: gui/mvr_gdtf_resolution_dialog.cpp:85
 #: gui/rider_fixture_resolution_dialog.cpp:600
-#: gui/rider_fixture_resolution_workflow.cpp:78
+#: gui/rider_fixture_resolution_workflow.cpp:81
 msgid "Signing in to GDTF Share..."
 msgstr ""
 
@@ -5834,61 +5844,61 @@ msgstr ""
 msgid "Choose DMX mode..."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:253
+#: gui/mvr_gdtf_resolution_dialog.cpp:255
 msgid "Inferred mode"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:254
-#: gui/mvr_gdtf_resolution_dialog.cpp:318
-#: gui/mvr_gdtf_resolution_dialog.cpp:379
+#: gui/mvr_gdtf_resolution_dialog.cpp:256
+#: gui/mvr_gdtf_resolution_dialog.cpp:321
+#: gui/mvr_gdtf_resolution_dialog.cpp:382
 msgid "Review required"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:256
+#: gui/mvr_gdtf_resolution_dialog.cpp:258
 msgid "Downloaded; original MVR retained (DMX mode unresolved)"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:257
-#: gui/mvr_gdtf_resolution_dialog.cpp:346
+#: gui/mvr_gdtf_resolution_dialog.cpp:259
+#: gui/mvr_gdtf_resolution_dialog.cpp:349
 msgid "Downloaded; DMX mode unresolved"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:283
+#: gui/mvr_gdtf_resolution_dialog.cpp:285
 #, c-format
 msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:311
+#: gui/mvr_gdtf_resolution_dialog.cpp:313
 msgid "Mode and channel metadata unavailable"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:318
-#: gui/mvr_gdtf_resolution_dialog.cpp:379
+#: gui/mvr_gdtf_resolution_dialog.cpp:321
+#: gui/mvr_gdtf_resolution_dialog.cpp:382
 msgid "Safe automatic match"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:320
+#: gui/mvr_gdtf_resolution_dialog.cpp:323
 #, c-format
 msgid "%s / %s / revision %s / %s / %s"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:328
+#: gui/mvr_gdtf_resolution_dialog.cpp:331
 msgid "Preserve imported modes"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:335
+#: gui/mvr_gdtf_resolution_dialog.cpp:338
 #, c-format
 msgid "Imported mode: %s"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:337
+#: gui/mvr_gdtf_resolution_dialog.cpp:340
 #, c-format
 msgid "%d channel"
 msgid_plural "%d channels"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:340
+#: gui/mvr_gdtf_resolution_dialog.cpp:343
 #, c-format
 msgid ""
 "Repeated patch spacing: %d channel. This is a hint; unused addresses may be "
@@ -5899,76 +5909,81 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:348
+#: gui/mvr_gdtf_resolution_dialog.cpp:351
 msgid ""
 "The file was downloaded, but its DMX mode could not be assigned "
 "unambiguously. The original MVR profile and modes are retained."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:351
+#: gui/mvr_gdtf_resolution_dialog.cpp:354
 msgid "DMX mode assigned automatically from the MVR mode name."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:354
+#: gui/mvr_gdtf_resolution_dialog.cpp:357
 msgid "DMX mode assigned automatically from the original channel count."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:356
+#: gui/mvr_gdtf_resolution_dialog.cpp:359
 msgid "Mode inferred from the profile and patch"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:358
+#: gui/mvr_gdtf_resolution_dialog.cpp:361
 msgid "DMX mode inferred automatically from repeated patch spacing."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:362
+#: gui/mvr_gdtf_resolution_dialog.cpp:365
 msgid ""
 "The profile was downloaded. Choose its DMX mode or select another source."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:364
+#: gui/mvr_gdtf_resolution_dialog.cpp:367
 msgid ""
 "No unambiguous catalog model match. Select a candidate or another source."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:366
+#: gui/mvr_gdtf_resolution_dialog.cpp:369
 msgid ""
 "The downloaded file is byte-for-byte identical to the original MVR profile."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:377
+#: gui/mvr_gdtf_resolution_dialog.cpp:371
+#: gui/rider_fixture_resolution_model.cpp:94
+msgid "Revision ID"
+msgstr ""
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:380
 msgid "Automatic DMX mode assignment"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:378
+#: gui/mvr_gdtf_resolution_dialog.cpp:381
 msgid "User selection"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:382
+#: gui/mvr_gdtf_resolution_dialog.cpp:385
 msgid "The manufacturer differs from the imported profile."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:384
+#: gui/mvr_gdtf_resolution_dialog.cpp:387
 msgid "The fixture model or variant differs from the imported profile."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:387
+#: gui/mvr_gdtf_resolution_dialog.cpp:390
 msgid "DMX mode compatibility requires review."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:394
+#: gui/mvr_gdtf_resolution_dialog.cpp:397
 msgid "A matching footprint does not prove DMX channel compatibility."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:396
+#: gui/mvr_gdtf_resolution_dialog.cpp:399
 msgid "This fixture type uses several imported DMX modes."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:398
+#: gui/mvr_gdtf_resolution_dialog.cpp:401
 msgid "Several fixture models are plausible. Select a profile explicitly."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:403
+#: gui/mvr_gdtf_resolution_dialog.cpp:406
 msgid "Currently retained profile:"
 msgstr ""
 
@@ -5978,24 +5993,24 @@ msgid ""
 "restart."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_worker.cpp:164
+#: gui/mvr_gdtf_resolution_worker.cpp:197
 msgid "Queue canceled. Original MVR profiles retained."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_worker.cpp:192
+#: gui/mvr_gdtf_resolution_worker.cpp:225
 #, c-format
 msgid "Connecting and downloading: %s"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_worker.cpp:243
+#: gui/mvr_gdtf_resolution_worker.cpp:276
 msgid "Downloads finished. Choose a DMX mode or another source."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_worker.cpp:244
+#: gui/mvr_gdtf_resolution_worker.cpp:277
 msgid "Queue finished."
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_worker.cpp:291
+#: gui/mvr_gdtf_resolution_worker.cpp:328
 msgid "Canceling..."
 msgstr ""
 
@@ -6316,54 +6331,54 @@ msgstr ""
 msgid "Cache location:"
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:25
+#: gui/preferences/cache_preferences_page.cpp:26
 msgid "Clear Cache..."
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:26
+#: gui/preferences/cache_preferences_page.cpp:27
 msgid "Open Cache Folder"
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:31
+#: gui/preferences/cache_preferences_page.cpp:32
 msgid ""
 "Cache maintenance takes effect immediately. Cached geometry and the GDTF "
 "catalog will be regenerated when needed."
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:50
+#: gui/preferences/cache_preferences_page.cpp:51
 #, c-format
 msgid "Total cache size: %s"
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:51
+#: gui/preferences/cache_preferences_page.cpp:52
 #, c-format
 msgid "Total cache size: %s (some files could not be read)"
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:58
+#: gui/preferences/cache_preferences_page.cpp:59
 msgid ""
 "Clear all Perastage caches? Geometry will be regenerated and the GDTF "
 "catalog will be downloaded again when online. Your settings, libraries and "
 "projects will be preserved."
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:59
-#: gui/preferences/cache_preferences_page.cpp:70
+#: gui/preferences/cache_preferences_page.cpp:60
+#: gui/preferences/cache_preferences_page.cpp:71
 msgid "Clear Cache"
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:69
+#: gui/preferences/cache_preferences_page.cpp:70
 #, c-format
 msgid ""
 "Some cache contents could not be cleared:\n"
 "%s"
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:78
+#: gui/preferences/cache_preferences_page.cpp:79
 msgid "The cache folder could not be opened."
 msgstr ""
 
-#: gui/preferences/cache_preferences_page.cpp:78 gui/preferencesdialog.cpp:102
+#: gui/preferences/cache_preferences_page.cpp:79 gui/preferencesdialog.cpp:102
 msgid "Cache"
 msgstr ""
 
@@ -6909,7 +6924,7 @@ msgid "The property could not be changed."
 msgstr ""
 
 #: gui/rider_fixture_resolution_dialog.cpp:42
-#: gui/rider_fixture_resolution_workflow.cpp:324
+#: gui/rider_fixture_resolution_workflow.cpp:322
 msgid "Resolve fixture types"
 msgstr ""
 
@@ -7032,29 +7047,29 @@ msgstr ""
 msgid "-"
 msgstr ""
 
-#: gui/rider_fixture_resolution_workflow.cpp:87
-#: gui/rider_fixture_resolution_workflow.cpp:254
+#: gui/rider_fixture_resolution_workflow.cpp:90
+#: gui/rider_fixture_resolution_workflow.cpp:257
 msgid ""
 "GDTF Share authentication succeeded, but the credentials could not be saved "
 "securely. You may need to enter them again after restart."
 msgstr ""
 
-#: gui/rider_fixture_resolution_workflow.cpp:93
+#: gui/rider_fixture_resolution_workflow.cpp:96
 msgid "GDTF Share sign-in unavailable"
 msgstr ""
 
-#: gui/rider_fixture_resolution_workflow.cpp:324
+#: gui/rider_fixture_resolution_workflow.cpp:322
 msgid "Downloading selected GDTF..."
 msgstr ""
 
-#: gui/rider_fixture_resolution_workflow.cpp:455
+#: gui/rider_fixture_resolution_workflow.cpp:477
 #, c-format
 msgid ""
 "%zu fixture types used generic fallback because GDTF resolution failed. See "
 "the diagnostic log for details."
 msgstr ""
 
-#: gui/rider_fixture_resolution_workflow.cpp:457
+#: gui/rider_fixture_resolution_workflow.cpp:479
 msgid "Fixture resolution warning"
 msgstr ""
 
@@ -8342,19 +8357,19 @@ msgid ""
 "symbol override."
 msgstr ""
 
-#: mvr/mvrimporter.cpp:309
+#: mvr/mvrimporter.cpp:310
 msgid "Resolve GDTF source conflicts"
 msgstr ""
 
-#: mvr/mvrimporter.cpp:312
+#: mvr/mvrimporter.cpp:313
 msgid "Choose which source to keep for each fixture type."
 msgstr ""
 
-#: mvr/mvrimporter.cpp:321
+#: mvr/mvrimporter.cpp:322
 msgid "App"
 msgstr ""
 
-#: mvr/mvrimporter.cpp:335 mvr/mvrimporter.cpp:336 mvr/mvrimporter.cpp:338
+#: mvr/mvrimporter.cpp:336 mvr/mvrimporter.cpp:337 mvr/mvrimporter.cpp:339
 msgid "Select all"
 msgstr ""
 

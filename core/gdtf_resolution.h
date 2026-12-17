@@ -53,6 +53,7 @@ struct Resolution {
   Status status = Status::Unresolved;
   std::vector<std::string> diagnostics;
   std::map<std::string, Choice> perImportedMode;
+  std::map<std::string, std::string> packageNames;
 };
 
 Resolution Analyze(const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,

@@ -1208,7 +1208,7 @@ ExternalMappingResult CreateOrUpdateExternalLibraryMapping(
   const auto copy = ActiveDictionaryStorage::CopyAssetIntoDictionaryStorage(
       {ActiveDictionaryStorage::DictionaryKind::Fixtures, dictionaryFile,
        GetUserDictFile(), source, source.filename(),
-       FileImportUtils::ConflictPolicy::Overwrite});
+       FileImportUtils::ConflictPolicy::Rename});
   if (!copy.success) {
     result.failureStage = "copy-external-source";
     result.error = "The external GDTF could not be copied into dictionary storage.";
@@ -1223,7 +1223,7 @@ ExternalMappingResult CreateOrUpdateExternalLibraryMapping(
   Entry entry;
   if (auto existing = FindInLoadedDictionary(*dictionary, type, false))
     entry = *existing;
-  entry.path = copy.finalPath.string();
+  entry.path = PathUtils::PathToUtf8(copy.finalPath);
   entry.mode = mode;
   entry.importedAt = FileImportUtils::NowUtcIso8601();
   entry.sha256 = copy.finalSha256;

@@ -47,8 +47,8 @@ int main() {
   assert(model.GetColumnType(RiderFixtureResolutionModel::ColumnCount).empty());
 
   const wxString expected[] = {"", "GLP JDC1", "4", "LX1, LX2",
-                               "GLP / JDC1", "Standard", "Automatic match",
-                               "Selected by the shared GDTF catalog matcher"};
+                               "GLP / JDC1 / Standard", "Standard", "Automatic match",
+                               "Selected by the shared GDTF catalog matcher / Revision ID: rid-jdc1"};
   for (unsigned column = 0;
        column < RiderFixtureResolutionModel::ColumnCount; ++column) {
     wxVariant value;

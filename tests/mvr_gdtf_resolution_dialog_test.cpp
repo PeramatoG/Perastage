@@ -116,7 +116,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       return MvrGdtfDownload{{}, {}, "Simulated offline"};
     if (canceled && downloads > 1)
       assert(cancel());
-    return MvrGdtfDownload{PathUtils::PathToUtf8(downloadedPath), profile, {}};
+    return MvrGdtfDownload{PathUtils::PathToUtf8(downloadedPath), profile, {}, false, "Beam Original.gdtf"};
   };
   std::unordered_map<std::string, std::vector<std::string>> importedModes;
   if (multipleModes) {
@@ -168,6 +168,9 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       return;
     if (step == 0 && results.at(request.type).status == Status::Downloaded &&
         results.at(alias.type).status == (applyOutcome == ApplyOutcome::ExistingFallback ? Status::OriginalMvr : Status::Reused)) {
+      assert(table->GetItemText(0, 1) == "Acme / Beam 200 / Standard");
+      const auto &resolved = results.at(request.type);
+      assert(resolved.packageNames.at(resolved.applied.path) == "Beam Original.gdtf");
       if (cancelFinished) {
         Click(*Button(dialog, "Cancel"));
         return;

@@ -36,6 +36,13 @@ bool MvrImportResourceResolver::RetainSceneGdtfs(
     }
     if (entry->second.empty() && fixture.originalMvrGdtfSpec.empty())
       fixture.originalMvrGdtfSpec = fixture.gdtfSpec;
+    if (!entry->second.empty()) {
+      if (!fixture.package.Matches(fixture.gdtfSpec) &&
+          !gdtf_package::InternalName(gdtf_package::Leaf(fixture.gdtfSpec)))
+        fixture.package = {fixture.gdtfSpec, gdtf_package::SafeName(fixture.gdtfSpec), "local", {}};
+      if (fixture.package.Matches(fixture.gdtfSpec))
+        fixture.package.binding = entry->second;
+    }
     fixture.gdtfSpec = entry->second;
   }
   return true;

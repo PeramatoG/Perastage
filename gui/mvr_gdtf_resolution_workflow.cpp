@@ -18,6 +18,7 @@
 #include "mvr_gdtf_resolution_workflow.h"
 #include "mvr_gdtf_resolution_dialog.h"
 #include "credentialstore.h"
+#include "gdtf_download_filename.h"
 #include "gdtf_download_workflow.h"
 #include "gdtf_catalog_service.h"
 #include "filesystem_path_utils.h"
@@ -149,6 +150,9 @@ RunMvrGdtfResolution(wxWindow *parent,
     }
     if (canceled())
       return result;
+    result.packageName = downloaded.originalFilename.empty()
+        ? gdtf_download_filename::BuildReadableFileName(result.profile.manufacturer, result.profile.model)
+        : downloaded.originalFilename;
     const auto destination = gdtf_resolution::CopyIntoScene(temporary, sceneRoot, result.diagnostic);
     result.path = PathUtils::PathToUtf8(destination);
     return result;

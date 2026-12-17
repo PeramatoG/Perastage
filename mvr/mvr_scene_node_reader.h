@@ -58,7 +58,23 @@ struct SceneReadFixtureIdentifiers {
   int unitNumber = 0;
   std::string fixtureIdText;
   std::string sourceGdtfReference;
+  std::string packageName, packageSource, revisionId;
 };
+
+// Provider metadata describes the selected package but never selects a file.
+inline void RestorePackageProvenance(Fixture &fixture, const std::string &archiveReference,
+                                     const SceneReadFixtureIdentifiers *saved) {
+  if (saved && !saved->sourceGdtfReference.empty())
+    fixture.originalMvrGdtfSpec = saved->sourceGdtfReference;
+  if (fixture.gdtfSpec.empty()) return;
+  if (saved && !saved->packageName.empty()) {
+    fixture.package = {fixture.gdtfSpec, saved->packageName, saved->packageSource, saved->revisionId};
+    return;
+  }
+  auto name = gdtf_package::SafeName(archiveReference);
+  if (!gdtf_package::InternalName(name))
+    fixture.package = {fixture.gdtfSpec, std::move(name), "mvr", {}};
+}
 
 struct SceneReadCachedCategory {
   std::string category;

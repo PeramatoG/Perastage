@@ -21,6 +21,7 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
     Fail(resolution, result.attempt, result.download.diagnostic);
     return;
   }
+  resolution.packageNames[result.download.path] = result.download.packageName;
   packages[result.attempt.revisionId] = result.download;
   packages[result.attempt.revisionId].credentialsNotSaved = false;
   row.identicalToOriginal = result.identicalToOriginal;

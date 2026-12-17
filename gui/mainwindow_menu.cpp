@@ -415,7 +415,9 @@ void MainWindow::OnDownloadGdtf(wxCommandEvent &WXUNUSED(event)) {
         if (consolePanel)
           consolePanel->AppendMessage(message);
       },
-      [this](const std::string &path) { AddFixtureFromGdtfPath(path); }};
+      [this](const auto &path, const auto &name, const auto &rid) {
+        AddFixtureFromGdtfPath(path, {}, nullptr, name, rid);
+      }};
   RunGdtfShareDownloadWorkflow(this, configManager, callbacks);
 }
 

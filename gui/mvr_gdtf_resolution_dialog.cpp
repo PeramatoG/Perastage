@@ -216,18 +216,20 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
   for (std::size_t i = begin; i < std::min(end, rows.size()); ++i) {
     const auto &result = rows[i].resolution;
     const auto &choice = result.selected;
-    std::string label = choice.revisionId;
+    std::string label;
     if (choice.source == Source::Catalog) {
       for (const auto &candidate : result.ranking.candidates)
         if (candidate.rid == choice.revisionId) {
-          label = candidate.manufacturer + " / " + candidate.fixtureName +
-              " / " + candidate.rid;
+          label = candidate.manufacturer + " / " + candidate.fixtureName;
           break;
         }
-    } else if (const auto found = profileLabels.find(choice.path); found != profileLabels.end()) {
-      label = found->second;
     }
-    const wxString identity = wxString::FromUTF8(label + " / " + choice.mode);
+    if (label.empty()) {
+      if (const auto found = profileLabels.find(choice.path); found != profileLabels.end())
+        label = found->second;
+    }
+    const wxString identity = wxString::FromUTF8(
+        choice.mode.empty() ? label : label.empty() ? choice.mode : label + " / " + choice.mode);
     table->SetItem(i, 1, identity);
     DownloadRowState state = DownloadRowState::Unresolved;
     switch (result.status) {
@@ -366,7 +368,7 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
   if (row.identicalToOriginal)
     text += "\n" + _("The downloaded file is byte-for-byte identical to the original MVR profile.");
   if (row.resolution.selected.source == Source::Catalog)
-    text += " / " + wxString::FromUTF8(row.resolution.selected.revisionId);
+    text += "\n" + _("Revision ID") + ": " + wxString::FromUTF8(row.resolution.selected.revisionId);
   for (const auto &candidate : row.resolution.ranking.candidates) {
     if (candidate.rid != row.resolution.selected.revisionId)
       continue;

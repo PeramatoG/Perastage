@@ -679,7 +679,7 @@ int main(int argc, char **argv) {
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     assert(foldedEntries.insert(lowerEntry).second);
   }
-  assert(entries.count("Acme@SiblingOnly@Perastage.gdtf") == 1);
+  assert(entries.count("SiblingOnly.gdtf") == 1);
   auto xmlIt = mvrGeometryEntries.find("GeneralSceneDescription.xml");
   assert(xmlIt != mvrGeometryEntries.end());
   std::string xml = xmlIt->second;
@@ -725,7 +725,7 @@ int main(int argc, char **argv) {
          std::make_pair(std::string("Case B"),
                         std::string("dddddddd-dddd-4ddd-8ddd-ddddddddddd4")));
   const std::string atReference = FindFixtureGdtfSpec(root, "At Fixture");
-  assert(!atReference.empty());
+  assert(atReference == "@PerastageFixture.gdtf");
   assert(mvrGeometryEntries.count(atReference) == 1);
   assert(ReadGdtfFixtureIdentity(mvrGeometryEntries.at(atReference)) ==
          std::make_pair(std::string("At Fixture"),

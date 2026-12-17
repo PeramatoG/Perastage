@@ -20,6 +20,7 @@
 #include "mvr_publication_repair.h"
 
 #include "gdtf_canonicalizer.h"
+#include "filesystem_path_utils.h"
 #include "gdtf_mutation_audit.h"
 #include "gdtf_power_write_target.h"
 
@@ -198,7 +199,7 @@ namespace mvr_export_resources {
 
 // Selects GDTF canonicalization from the final archive path exactly as before CH-202.
 bool ShouldCanonicalizeAsGdtf(const ResourceEntry &entry) {
-  std::string extension = fs::path(entry.archivePath).extension().string();
+  std::string extension = PathUtils::PathFromUtf8(entry.archivePath).extension().string();
   std::transform(extension.begin(), extension.end(), extension.begin(),
                  [](unsigned char character) {
                    return static_cast<char>(std::tolower(character));
@@ -261,7 +262,7 @@ GdtfPreparationResult ResourceCollection::PrepareGdtfResources(
     const fs::path canonicalPath =
         canonicalWorkspace.IsValid()
             ? canonicalWorkspace.Path() /
-                  SanitizeArchiveFileName(entry.archivePath, "fixture.gdtf")
+                  PathUtils::PathFromUtf8(SanitizeArchiveFileName(entry.archivePath, "fixture.gdtf"))
             : fs::path{};
     GdtfCanonicalizer::Options options;
     options.allowFixtureTypeIdRepair = true;
@@ -310,7 +311,7 @@ GdtfPreparationResult ResourceCollection::PrepareGdtfResources(
           m_diagnosticSink(finding);
     }
     entry.sourcePath = canonicalPath;
-    if (entry.provenance != ResourceProvenance::CompatibilityFallback)
+    if (canonicalResult.changed && entry.provenance != ResourceProvenance::CompatibilityFallback)
       entry.provenance = ResourceProvenance::StandardGenerated;
     AdoptGeneratedResource(canonicalPath);
     AdoptWorkspace(std::move(canonicalWorkspace));

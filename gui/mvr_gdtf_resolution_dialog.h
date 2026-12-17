@@ -53,6 +53,7 @@ struct MvrGdtfDownload {
   gdtf_resolution::Profile profile;
   std::string diagnostic;
   bool credentialsNotSaved = false;
+  std::string packageName;
 };
 enum class CatalogStage { Idle, Cache, Login, Transfer, Parse, Index, Validate };
 struct MvrGdtfResolutionCallbacks {

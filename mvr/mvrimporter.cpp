@@ -543,6 +543,7 @@ static void ApplyApplicationDictionaryMappings(
           std::unordered_map<std::string, std::string> confirmed;
           std::map<std::pair<std::string, std::string>,
                    std::pair<std::string, std::string>> perMode;
+          std::unordered_map<std::string, gdtf_package::Provenance> packages;
           std::vector<GdtfConflict> downloadRequests;
           for (const auto &conflict : gdtfConflicts) {
             const auto it = choices.find(conflict.type);
@@ -609,6 +610,12 @@ static void ApplyApplicationDictionaryMappings(
                 resources.ResolveScenePath({}),
                 [&](const std::string &message) { reportProgress(message); }, importedModes);
             for (const auto &[type, resolution] : resolutions) {
+              for (const auto &choice : resolution.availableResources) {
+                const auto name = resolution.packageNames.find(choice.path);
+                if (name != resolution.packageNames.end())
+                  packages[choice.path] = {{}, name->second, choice.revisionId.empty() ? "local" : "share",
+                                           choice.revisionId};
+              }
               if (resolution.status != gdtf_resolution::Status::Canceled)
                 for (const auto &[name, choice] : resolution.perImportedMode)
                   perMode[{type, name}] = {choice.path, choice.mode};
@@ -658,10 +665,17 @@ static void ApplyApplicationDictionaryMappings(
                       ? getGdtfModeChannelCountCached(resolvedGdtfPath,
                                                       f.gdtfMode)
                       : -1;
+              const auto bindPackage = [&](const std::string &path) {
+                if (const auto found = packages.find(path); found != packages.end()) {
+                  f.package = found->second;
+                  f.package.binding = f.gdtfSpec;
+                }
+              };
               if (const auto match = perMode.find({typeKey, f.gdtfMode}); match != perMode.end()) {
                 const auto &[path, mode] = match->second;
                 if (const auto check = fixture_network::InspectReferences(f, PathUtils::PathFromUtf8(path)); check) {
                   f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(path));
+                  bindPackage(path);
                   f.gdtfMode = mode;
                 } else reportProgress(check.detail);
                 continue;
@@ -679,6 +693,7 @@ static void ApplyApplicationDictionaryMappings(
               f.gdtfSpec = selectedPathIt->second;
               f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(
                   resolveFixtureGdtfPathForRead(f.gdtfSpec)));
+              bindPackage(selectedPathIt->second);
               const auto selectedModeIt = selectedModeByType.find(typeKey);
               if (selectedModeIt != selectedModeByType.end()) {
                 if (!selectedModeIt->second.empty())

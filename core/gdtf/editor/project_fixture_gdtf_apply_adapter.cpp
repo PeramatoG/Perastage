@@ -230,6 +230,9 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   preparedTarget.typeName = resultingType;
   preparedTarget.gdtfMode = resultingMode;
   preparedTarget.gdtfSpec = result.resultingSourceReference;
+  if (sourceChanged && !preparedTarget.package.Matches(preparedTarget.gdtfSpec))
+    preparedTarget.package = {preparedTarget.gdtfSpec, gdtf_package::Leaf(preparedTarget.gdtfSpec),
+                              "local", {}};
   if (sourceChanged && services_.readPlanningPower)
     preparedTarget.SetSourcePlanningPower(services_.readPlanningPower(request.sourcePath));
   result.contextSelectionChanged = typeChanged || sourceChanged || modeChanged || result.common.derivativeCreated;
@@ -248,6 +251,7 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
       }
       updated.typeName = resultingType;
       updated.gdtfSpec = result.resultingSourceReference;
+      updated.package = {updated.gdtfSpec, gdtf_package::Leaf(updated.gdtfSpec), "perastage", {}};
       updated.weightKg = resultingWeight;
       if (powerChanged) {
         updated.SetSourcePlanningPower(resultingPower);

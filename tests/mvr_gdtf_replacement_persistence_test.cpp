@@ -184,6 +184,12 @@ void CheckScene(const MvrScene &scene, const std::map<int, std::string> &hashes)
     for (int instance = 0; instance < 6; ++instance) {
       const auto &fixture = scene.fixtures.at(FixtureId(type, instance));
       assert(fixture.uuid == FixtureId(type, instance));
+      if (type <= 2) {
+        assert(fixture.ModelFileName() == "Stage Spot.gdtf");
+        assert(fixture.package.source == "share" && fixture.package.revisionId == std::to_string(type));
+      } else {
+        assert(fixture.ModelFileName() == "3.gdtf");
+      }
       assert(fixture.originalMvrGdtfSpec == "original" + std::to_string(type) + ".gdtf");
       assert(fixture.instanceName == "Instance " + std::to_string(type) + "-" + std::to_string(instance));
       assert(fixture.layerUuid == layerId && fixture.parentGroupUuid == groupId);
@@ -206,6 +212,8 @@ void CheckMvr(const fs::path &path, const std::map<int, std::string> &hashes) {
   const auto names = tests::archive::ReadRawCentralDirectoryEntryNames(
       PathUtils::PathToUtf8(path), pathError);
   assert(pathError.empty() && !names.empty());
+  for (const auto *expected : {"Stage Spot.gdtf", "Stage Spot_2.gdtf", "3.gdtf"})
+    assert(std::count(names.begin(), names.end(), expected) == 1);
   for (const auto &name : names) {
     assert(name.find('\\') == std::string::npos);
     assert(tests::archive::NormalizePresentedArchivePath(name).ok);
@@ -304,6 +312,8 @@ void VerifyGdtfReplacementPersistence() {
     for (int instance = 0; instance < 6; ++instance) {
       auto &fixture = scene.fixtures.at(FixtureId(type, instance));
       fixture.gdtfSpec = resolver.MakeSceneRelative(selected);
+      if (type <= 2)
+        fixture.package = {fixture.gdtfSpec, "Stage Spot.gdtf", "share", std::to_string(type)};
       fixture.gdtfMode = instance % 2 ? "Extended 17" : "Basic";
     }
   }

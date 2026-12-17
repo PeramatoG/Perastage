@@ -12,6 +12,7 @@ std::string BuildReadableFileName(const std::string &manufacturer,
 // Chooses a deterministic collision-safe destination while preserving readable identity.
 std::filesystem::path ChooseDestination(
     const std::filesystem::path &directory, const std::string &manufacturer,
-    const std::string &fixtureName, const std::string &revisionId);
+    const std::string &fixtureName, const std::string &revisionId,
+    const std::string &originalFilename = {});
 
 } // namespace gdtf_download_filename
