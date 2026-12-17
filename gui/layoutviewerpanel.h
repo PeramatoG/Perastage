@@ -16,6 +16,8 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "layout_preview_schedule.h"
+#include "layout_render_profiler.h"
 #include "layouts/LegendContent.h"
 #include "mouse_capture_ownership.h"
 
@@ -221,10 +223,11 @@ private:
   void DrawElementOutline(const wxRect &frameRect,
                           const layouts::LayoutElementAppearance &appearance,
                           bool visible, bool selected) const;
-  bool DrawViewElement(const layouts::Layout2DViewDefinition &view,
-                       Viewer2DPanel *capturePanel,
-                       Viewer2DOffscreenRenderer *offscreenRenderer,
-                       int activeViewId);
+  bool CaptureViewForPreview(const layouts::Layout2DViewDefinition &view,
+                             Viewer2DPanel *capturePanel,
+                             Viewer2DOffscreenRenderer *offscreenRenderer,
+                             size_t viewContentHash);
+  bool DrawViewElement(const layouts::Layout2DViewDefinition &view, int activeViewId);
   void DrawLegendElement(const layouts::LayoutLegendDefinition &legend,
                          int activeLegendId);
   void DrawEventTableElement(const layouts::LayoutEventTableDefinition &table);
@@ -294,7 +297,8 @@ private:
   void CheckTypographyRefresh();
   std::string typographySignature_;
   void InvalidateViewCacheForSceneContent(ViewCache &cache);
-  void InvalidateRenderIfFrameChanged(bool includeSceneContent = true);
+  void InvalidateRenderIfFrameChanged(bool includeSceneContent = true,
+                                      bool resolutionOnly = false);
   size_t ComputeSceneContentHash() const;
   size_t HashViewContent(const layouts::Layout2DViewDefinition &view) const;
   void OnLoadingTimer(wxTimerEvent &event);
@@ -406,6 +410,18 @@ private:
   double lastPageHeightPt = 0.0;
   size_t lastSceneContentHash = 0;
   bool hasSceneContentHash = false;
+  struct PreviewKey {
+    int viewId, layout, scene;
+    size_t hash, epoch, revision;
+    double zoom;
+    wxSize size;
+  };
+  std::optional<PreviewKey> pendingPreview_;
+  std::shared_ptr<const int> readback_;
+  gui::layoutpreview::Schedule previewSchedule_;
+  bool PollViewportReadback(gui::layoutperf::LayoutRenderProfiler &profiler);
+  bool PreviewGestureActive() const;
+  void DeferZoomRefinement();
   bool renderPending = false;
   bool isLoading = false;
   bool loadingRequested = false;

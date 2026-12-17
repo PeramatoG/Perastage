@@ -50,6 +50,7 @@
 #include "layout_render_profiler.h"
 #include "layout_render_status_notifier.h"
 #include "layoutviewerpanel.h"
+#include "layout_view_raster_policy.h"
 #include "LayoutDocumentEdit.h"
 #include "layout_fixture_labels.h"
 #include "layoutviewerpanel_helpers.h"
@@ -107,7 +108,7 @@ constexpr int kToggleTextFrameMenuId = wxID_HIGHEST + 503;
 constexpr int kToggleTextTransparentBackgroundMenuId = wxID_HIGHEST + 504;
 constexpr int kToggleViewFrameMenuId = wxID_HIGHEST + 506;
 constexpr int kLoadingOverlayDelayMs = 150;
-constexpr int kZoomRenderDebounceMs = 180;
+constexpr int kZoomRenderDebounceMs = gui::layoutpreview::Schedule::DelayMs;
 constexpr int kIncrementalRenderDelayMs = 1;
 
 // Validates that offscreen rendering restored the expected OpenGL state.
@@ -514,6 +515,9 @@ void LayoutViewerPanel::ResetPreviewCachesForProjectLoad() {
 
   captureInProgress = false;
   renderDirty = true;
+  pendingPreview_.reset();
+  readback_.reset();
+  previewSchedule_.Reset();
   renderPending = false;
   isLoading = false;
   loadingRequested = false;
@@ -581,6 +585,12 @@ void LayoutViewerPanel::SetLayoutDefinition(
     return;
   }
 
+  pendingPreview_.reset();
+  readback_.reset();
+  previewSchedule_.Reset();
+  renderDelayTimer_.Stop();
+  loadingTimer_.Stop();
+  renderPending = loadingRequested = isLoading = false;
   captureInProgress = false;
   ClearCachedTexture();
   legendDataDirty_ = true;
@@ -756,7 +766,6 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
     if (!InitGL()) {
       return;
     }
-    InitGL();
     if (!isReadyToRender_) {
       return;
     }
@@ -764,9 +773,9 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
                                      "OnPaint")) {
       return;
     }
-    CheckTypographyRefresh();
-    if (legendDataDirty_)
-      RefreshLegendData();
+    if (!previewSchedule_.Pending() && !PreviewGestureActive())
+      CheckTypographyRefresh();
+    if (legendDataDirty_) renderDirty = true;
     if (!renderPending && NeedsRenderRebuild()) {
       RequestRenderRebuild();
     }
@@ -879,8 +888,7 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
     const int activeTextId = showDeferredResizeOverlay ? -1 : selectedTextId;
     const int activeImageId = showDeferredResizeOverlay ? -1 : selectedImageId;
 
-    Viewer2DPanel *capturePanel = nullptr;
-    Viewer2DOffscreenRenderer *offscreenRenderer = nullptr;
+
 
     EnsureSelectionIndexCache();
     const auto &viewById = selectionIndexCache_.viewById;
@@ -894,7 +902,7 @@ void LayoutViewerPanel::OnPaint(wxPaintEvent &) {
       if (element.element.kind == LayoutElementKind::View2D) {
         auto it = viewById.find(element.element.id);
         if (it != viewById.end() &&
-            !DrawViewElement(*it->second, capturePanel, offscreenRenderer, activeViewId))
+            !DrawViewElement(*it->second, activeViewId))
           return;
       } else if (element.element.kind == LayoutElementKind::Legend) {
         auto it = legendById.find(element.element.id);
@@ -1587,6 +1595,49 @@ bool LayoutViewerPanel::InitGL() {
   return true;
 }
 
+// A zero-timeout fence probe does not run the document or legend preflight.
+bool LayoutViewerPanel::PollViewportReadback(gui::layoutperf::LayoutRenderProfiler &profiler) {
+  const auto key = *pendingPreview_;
+  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  auto *window = MainWindow::Instance();
+  auto *renderer = window ? window->GetOffscreenRenderer() : nullptr;
+  auto result = gui::layoutraster::Layout2DViewRasterizer::Poll(
+      renderer ? renderer->GetPanel() : nullptr, readback_, key.size);
+  if (result.pendingReadback) {
+    profiler.Finish("viewport_readback_pending");
+    return true;
+  }
+  readback_.reset();
+  pendingPreview_.reset();
+  const auto view = std::find_if(currentLayout.view2dViews.begin(),
+      currentLayout.view2dViews.end(), [&](const auto &v) { return v.id == key.viewId; });
+  const double zoom = GetRenderZoom();
+  if (view == currentLayout.view2dViews.end() ||
+      key.layout != layoutVersion || key.scene != viewRenderVersion ||
+      key.epoch != cfg.GetSceneEpoch() || key.revision != cfg.GetRenderRevision() ||
+      key.zoom != zoom || key.hash != HashViewContent(*view) ||
+      key.size != GetFrameSizeForZoom(layouts::ResolveViewportFrame(*view), zoom)) {
+    profiler.Finish("viewport_discarded");
+    return NeedsRenderRebuild();
+  }
+  auto &cache = GetViewCache(key.viewId);
+  if (!result.success) {
+    cache.hasLastRenderFailure = true;
+    cache.lastRenderFailureReason = result.failureReason;
+    cache.lastRenderFailureMessage = result.diagnosticMessage;
+    cache.renderDirty = false;
+    profiler.Finish("viewport_readback_failed");
+    return NeedsRenderRebuild();
+  }
+  cache.persistentRgba = std::move(result.rgbaPixels);
+  cache.persistentRgbaSize = key.size;
+  cache.persistentRgbaRenderZoom = key.zoom;
+  cache.persistentRgbaContentHash = key.hash;
+  cache.renderDirty = true;
+  profiler.Finish("viewport_rasterized");
+  return true;
+}
+
 // Rebuilds one stale layout element texture per call so the viewer can update
 // progressively.
 bool LayoutViewerPanel::RebuildCachedTexture() {
@@ -1604,6 +1655,7 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       return false;
     }
     profiler.EndPhase();
+    if (pendingPreview_) return PollViewportReadback(profiler);
     Viewer2DOffscreenRenderer *offscreenRenderer = nullptr;
     Viewer2DPanel *capturePanel = nullptr;
     auto stopLoadingRequest = [this]() {
@@ -1797,15 +1849,33 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       rasterCacheInput.persistentRgbaContentHash =
           cache.persistentRgbaContentHash;
 
-      if (!capturePanel || !offscreenRenderer) {
-        wxLogTrace("layoutviewer_raster",
-                   "Rasterizing 2D view id=%d without capture panel; only "
-                   "cached paths can succeed.",
-                   view.id);
+      if (cache.texture && cache.contentHash == viewContentHash &&
+          cache.renderZoom >= renderZoom && cache.textureSize.x >= renderSize.x &&
+          cache.textureSize.y >= renderSize.y) {
+        profiler.RecordReusedElement();
+        continue;
       }
-
-      gui::layoutraster::Layout2DViewRasterResult rasterResult =
-          rasterizer.Rasterize(rasterRequest, rasterCacheInput);
+      const PreviewKey key{view.id, layoutVersion, viewRenderVersion,
+                           viewContentHash, cfg.GetSceneEpoch(),
+                           cfg.GetRenderRevision(), renderZoom, renderSize};
+      const bool live = gui::layoutraster::NeedsLiveViewportScene(
+          rasterRequest, rasterCacheInput);
+      const bool hydrated = cache.hasRenderState && cache.captureContentHash == viewContentHash &&
+                            !cache.persistentRgba.empty() &&
+                            cache.persistentRgbaContentHash == viewContentHash;
+      if (live && !hydrated && CaptureViewForPreview(
+              view, capturePanel, offscreenRenderer, viewContentHash)) {
+        profiler.Finish("viewport_captured");
+        return true;
+      }
+      auto rasterResult = rasterizer.Rasterize(rasterRequest, rasterCacheInput);
+      readback_ = rasterResult.pendingReadback;
+      if (readback_) {
+        pendingPreview_ = key;
+        cache.renderDirty = true;
+        profiler.Finish("viewport_readback_pending");
+        return true;
+      }
       if (!rasterResult.success) {
         cache.hasLastRenderFailure = true;
         cache.lastRenderFailureReason = rasterResult.failureReason;
@@ -1822,12 +1892,17 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
           cache.lastLoggedFailureContentHash = viewContentHash;
           cache.lastLoggedFailureMessage = rasterResult.diagnosticMessage;
         }
-        ClearCachedTexture(cache);
-        cache.textureSize = wxSize(0, 0);
-        cache.renderZoom = 0.0;
-        continue;
+        return NeedsRenderRebuild();
       }
-      std::vector<unsigned char> pixels = std::move(rasterResult.rgbaPixels);
+      if (!rasterResult.reusedPersistentRaster) {
+        cache.persistentRgba = std::move(rasterResult.rgbaPixels);
+        cache.persistentRgbaSize = renderSize;
+        cache.persistentRgbaRenderZoom = renderZoom;
+        cache.persistentRgbaContentHash = viewContentHash;
+        cache.renderDirty = true;
+        profiler.Finish("viewport_rasterized");
+        return true;
+      }
       const int width = rasterResult.width;
       const int height = rasterResult.height;
       if (!ensureGlReady()) {
@@ -1835,10 +1910,12 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
         NotifyRenderReady();
         return false;
       }
-      if (cache.texture == 0) {
-        glGenTextures(1, &cache.texture);
-      }
-      glBindTexture(GL_TEXTURE_2D, cache.texture);
+      // A stale error from a previous paint is not an upload failure.
+      if (glGetError() != GL_NO_ERROR)
+        wxLogTrace("layoutviewer_raster", "Prior GL error before texture upload");
+      GLuint replacement = 0;
+      glGenTextures(1, &replacement);
+      glBindTexture(GL_TEXTURE_2D, replacement);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -1846,8 +1923,9 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
       ScopedActivePixelUnpackPbo scopedPbo(cache.pixelUnpackPbo,
                                            cache.pboBytes);
-      if (!UploadRgbaToTexture(cache.texture, width, height, pixels.data(),
-                               cache.textureSize, true)) {
+      if (!replacement || !UploadRgbaToTexture(replacement, width, height,
+              cache.persistentRgba.data(), wxSize(0, 0), true) ||
+          glGetError() != GL_NO_ERROR) {
         cache.hasLastRenderFailure = true;
         cache.lastRenderFailureReason = gui::layoutraster::
             Layout2DViewRasterFailureReason::TextureUploadFailed;
@@ -1857,32 +1935,26 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
                    "zoom=%.3f hash=%zu: %s",
                    view.id, width, height, renderZoom, viewContentHash,
                    cache.lastRenderFailureMessage.c_str());
-        ClearCachedTexture(cache);
-        cache.textureSize = wxSize(0, 0);
-        cache.renderZoom = 0.0;
-        continue;
+        if (replacement) glDeleteTextures(1, &replacement);
+        return NeedsRenderRebuild();
       }
+      if (cache.texture) glDeleteTextures(1, &cache.texture);
+      cache.texture = replacement;
       gui::layoutstatus::PostLayoutRenderStatus(
           this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
           wxString::Format(
               "Rendering 2D view id=%d: GPU texture upload completed.",
               view.id));
       cache.textureSize = wxSize(width, height);
-      cache.renderZoom = renderZoom;
+      cache.renderZoom = cache.persistentRgbaRenderZoom;
       cache.contentHash = viewContentHash;
       cache.hasLastRenderFailure = false;
       cache.lastRenderFailureReason =
           gui::layoutraster::Layout2DViewRasterFailureReason::None;
       cache.lastRenderFailureMessage.clear();
-      cache.persistentRgba = pixels;
-      cache.persistentRgbaSize = cache.textureSize;
-      cache.persistentRgbaRenderZoom = renderZoom;
-      cache.persistentRgbaContentHash = cache.contentHash;
       profiler.RecordRenderedElement();
-      std::vector<unsigned char>().swap(pixels);
-      if (rasterResult.reusedPersistentRaster)
-        continue;
       const bool hasMoreWork = NeedsRenderRebuild();
+      if (!hasMoreWork) NotifyRenderReady();
       profiler.Finish(hasMoreWork ? "incremental_pending" : "completed");
       return hasMoreWork;
     }
@@ -2633,7 +2705,7 @@ void LayoutViewerPanel::RequestRenderRebuild() {
   if (!NeedsRenderRebuild())
     return;
 
-  const bool alreadyPending = renderPending || loadingRequested;
+  const bool alreadyPending = renderPending && loadingRequested;
   renderPending = true;
   loadingRequested = true;
   if (alreadyPending)
@@ -2656,6 +2728,7 @@ void LayoutViewerPanel::RequestRenderRebuild() {
 
 // Activates the loading overlay when a delayed rebuild is still pending.
 void LayoutViewerPanel::OnLoadingTimer(wxTimerEvent &) {
+  if (previewSchedule_.Pending() || PreviewGestureActive()) return;
   if (auto *mw = MainWindow::Instance();
       mw && mw->IsMvrImportPipelineActive()) {
     return;
@@ -2685,6 +2758,7 @@ void LayoutViewerPanel::ProcessDeferredRenderRebuild() {
   }
   if (!renderPending || !loadingRequested)
     return;
+  if (legendDataDirty_) RefreshLegendData();
   if (!NeedsRenderRebuild()) {
     renderPending = false;
     loadingRequested = false;
@@ -2719,11 +2793,11 @@ void LayoutViewerPanel::ProcessDeferredRenderRebuild() {
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - rebuildStartedAt)
             .count();
-  Refresh();
+  if (!readback_) Refresh();
   if (hasMoreWork && NeedsRenderRebuild()) {
     if (renderDelayTimer_.IsRunning())
       renderDelayTimer_.Stop();
-    renderDelayTimer_.StartOnce(kIncrementalRenderDelayMs);
+    renderDelayTimer_.StartOnce(readback_ ? 8 : kIncrementalRenderDelayMs);
     return;
   }
 
@@ -2737,15 +2811,36 @@ void LayoutViewerPanel::ProcessDeferredRenderRebuild() {
   Refresh();
 }
 
-// Handles debounce and incremental render timer ticks for stale layout
-// textures.
+bool LayoutViewerPanel::PreviewGestureActive() const {
+  return interactionSession_.IsPanning() || groupGesture_.Active() ||
+         marqueeStart_ || interactionSession_.DragMode() != FrameDragMode::None;
+}
+
+void LayoutViewerPanel::DeferZoomRefinement() {
+  renderQueuedAt_ = std::chrono::steady_clock::now();
+  pendingPreview_.reset();
+  readback_.reset();
+  previewSchedule_.Wheel(*renderQueuedAt_);
+  renderPending = loadingRequested = true;
+  loadingTimer_.Stop();
+  isLoading = false;
+  renderDelayTimer_.StartOnce(kZoomRenderDebounceMs);
+}
+
+// Even an already queued incremental tick must respect the last wheel event.
 void LayoutViewerPanel::OnRenderDelayTimer(wxTimerEvent &) {
-  InvalidateRenderIfFrameChanged(false);
-  if (renderPending && loadingRequested) {
-    ProcessDeferredRenderRebuild();
+  if (!renderPending || !loadingRequested) return;
+  const int wait = previewSchedule_.WaitMs(std::chrono::steady_clock::now(),
+                                           PreviewGestureActive());
+  if (wait) {
+    renderDelayTimer_.StartOnce(wait);
     return;
   }
-  RequestRenderRebuild();
+  if (previewSchedule_.Pending()) {
+    previewSchedule_.Reset();
+    InvalidateRenderIfFrameChanged(false, true);
+  }
+  ProcessDeferredRenderRebuild();
 }
 
 // Checks whether all layout elements currently have uploaded textures.
@@ -2815,7 +2910,7 @@ void LayoutViewerPanel::EmitEditViewRequest() {
 
 
 LayoutViewerPanel::ViewCache &LayoutViewerPanel::GetViewCache(int viewId) {
-  auto [it, inserted] = viewCaches_.try_emplace(viewId, ViewCache{});
+  auto [it, inserted] = viewCaches_.try_emplace(viewId);
   if (inserted) {
     renderDirty = true;
   }

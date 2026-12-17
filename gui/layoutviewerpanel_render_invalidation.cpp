@@ -247,6 +247,10 @@ size_t LayoutViewerPanel::HashViewContent(
 
 // Discards scene-dependent capture and raster data for one Layout 2D view.
 void LayoutViewerPanel::InvalidateViewCacheForSceneContent(ViewCache &cache) {
+  pendingPreview_.reset();
+  readback_.reset();
+  cache.hasCapture = cache.hasRenderState = cache.hasCaptureContentHash = false;
+  cache.contentHash = 0;
   cache.captureVersion = -1;
   cache.captureInProgress = false;
   cache.persistentRgba.clear();
@@ -258,7 +262,7 @@ void LayoutViewerPanel::InvalidateViewCacheForSceneContent(ViewCache &cache) {
 
 // Marks cached layout rasters dirty only when content or LOD changes require it.
 void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
-    bool includeSceneContent) {
+    bool includeSceneContent, bool resolutionOnly) {
   const double renderZoom = GetRenderZoom();
   const double pageWidth = currentLayout.pageSetup.PageWidthPt();
   const double pageHeight = currentLayout.pageSetup.PageHeightPt();
@@ -281,7 +285,7 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
 
   for (const auto &view : currentLayout.view2dViews) {
     ViewCache &cache = GetViewCache(view.id);
-    const size_t contentHash = HashViewContent(view);
+    const size_t contentHash = resolutionOnly ? cache.contentHash : HashViewContent(view);
     if (cache.contentHash != 0 && cache.contentHash != contentHash) {
       markDirty(cache.renderDirty);
     }
@@ -300,8 +304,8 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
     }
     const wxSize renderSize = GetFrameSizeForZoom(layouts::ResolveViewportFrame(view), renderZoom);
     if (cache.texture == 0 ||
-        ShouldRebuildCacheForRenderZoom(cache.renderZoom, renderZoom) ||
-        renderSize != cache.textureSize) {
+        cache.renderZoom < renderZoom || cache.textureSize.x < renderSize.x ||
+        cache.textureSize.y < renderSize.y) {
       markDirty(cache.renderDirty);
     }
   }
@@ -390,7 +394,7 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
     }
   }
 
-  if (zoomChanged || pageChanged || sceneContentChanged) {
+  if ((!resolutionOnly && zoomChanged) || pageChanged || sceneContentChanged) {
     renderDirty = true;
   }
   lastRenderZoom = renderZoom;

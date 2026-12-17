@@ -29,6 +29,7 @@
 #endif
 
 #include <GL/glew.h>
+#include "preview_readback.h"
 // GLEW must precede headers that may transitively include gl.h.
 #include "gl_context_utils.h"
 // macOS uses the OpenGL framework headers; guard includes for cross-platform
@@ -1467,7 +1468,8 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
 // viewport.
 bool Viewer2DPanel::RenderToRGBA(
     std::vector<unsigned char> &pixels, int &width, int &height,
-    const std::optional<wxSize> &targetFramebufferSize) {
+    const std::optional<wxSize> &targetFramebufferSize,
+    std::shared_ptr<const int> *previewTicket) {
   RenderSize renderSize = ResolveRenderSize(this);
   if (targetFramebufferSize && targetFramebufferSize->GetWidth() > 0 &&
       targetFramebufferSize->GetHeight() > 0) {
@@ -1539,15 +1541,30 @@ bool Viewer2DPanel::RenderToRGBA(
 
   target->BindForReading();
   glPixelStorei(GL_PACK_ALIGNMENT, 1);
+  if (previewTicket) {
+    if (!previewReadback_)
+      previewReadback_ = std::make_unique<glcapture::PreviewReadback>();
+    previewReadback_->Release();
+    if (previewReadback_->Begin(w, h, pixels, *previewTicket))
+      return true;
+  }
   glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
   diagnostics::DiagnosticReport::RecordViewer2DFboCapture(w, h);
 
   return true;
 }
 
+bool Viewer2DPanel::PollPreview(const std::shared_ptr<const int> &ticket,
+                                std::vector<unsigned char> &pixels, bool &pending) {
+  return previewReadback_ && previewReadback_->Matches(ticket) &&
+         gl_lifecycle::TrySetCurrent(*this, m_glContext, "Viewer2DPanel", "PollPreview") &&
+         previewReadback_->Poll(pixels, pending);
+}
+
 // Releases reusable capture framebuffer resources while the GL context is
 // current.
 void Viewer2DPanel::ReleaseCaptureFramebufferTarget() {
+  if (previewReadback_) previewReadback_->Release();
   if (m_captureFramebufferTargets)
     m_captureFramebufferTargets->Release();
 }

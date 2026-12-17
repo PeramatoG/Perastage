@@ -389,91 +389,69 @@ void LayoutViewerPanel::UpdateFrame(const layouts::Layout2DViewFrame &frame,
   Refresh();
 }
 
-// Draws one interactive Layout 2D view preview element.
-bool LayoutViewerPanel::DrawViewElement(
+bool LayoutViewerPanel::CaptureViewForPreview(
     const layouts::Layout2DViewDefinition &view, Viewer2DPanel *capturePanel,
-    Viewer2DOffscreenRenderer *offscreenRenderer, int activeViewId) {
+    Viewer2DOffscreenRenderer *offscreenRenderer, size_t viewContentHash) {
   ViewCache &cache = GetViewCache(view.id);
-  const size_t viewContentHash = HashViewContent(view);
-  const double renderZoom = GetRenderZoom();
-  const wxSize requestedRenderSize =
-      GetFrameSizeForZoom(layouts::ResolveViewportFrame(view), renderZoom);
-  const bool persistentRasterMatches =
-      !cache.persistentRgba.empty() &&
-      cache.persistentRgbaContentHash == viewContentHash &&
-      cache.persistentRgbaRenderZoom == renderZoom &&
-      cache.persistentRgbaSize == requestedRenderSize;
-  if (!persistentRasterMatches && (!capturePanel || !offscreenRenderer)) {
-    if (auto *window = MainWindow::Instance()) {
-      offscreenRenderer = window->GetOffscreenRenderer();
-      capturePanel =
-          offscreenRenderer ? offscreenRenderer->GetPanel() : nullptr;
-    }
-  }
-  if (!persistentRasterMatches) {
-    const auto capture = gui::layoutcapture::ScheduleLayout2DViewCaptureIfNeeded(
-        gui::layoutcapture::Layout2DViewCaptureRequest{
-            &view, capturePanel, offscreenRenderer, viewRenderVersion,
-            viewContentHash, captureInProgress, cache.captureInProgress,
-            cache.hasCapture, cache.hasRenderState, cache.hasCaptureContentHash,
-            cache.captureContentHash, cache.captureVersion, false},
-        gui::layoutcapture::Layout2DViewCaptureCallbacks{
-            [this](bool inProgress) { captureInProgress = inProgress; },
-            [&cache](bool inProgress) { cache.captureInProgress = inProgress; },
-            [this, &cache](const viewer2d::Viewer2DState &renderState) {
-              cache.renderState = renderState;
-              cache.hasRenderState = true;
-              if (startupMetrics_)
-                ++startupMetrics_->viewSceneCaptureCount;
-            },
-            [this, viewId = view.id](
-                CommandBuffer buffer, Viewer2DViewState state,
-                std::shared_ptr<const SymbolDefinitionSnapshot> symbols,
-                int fallbackViewportWidth, int fallbackViewportHeight,
-                size_t captureContentHash, int captureVersion) {
-              ViewCache &cache = GetViewCache(viewId);
-              cache.buffer = std::move(buffer);
-              cache.viewState = state;
-              if (cache.viewState.viewportWidth <= 0 &&
-                  fallbackViewportWidth > 0) {
-                cache.viewState.viewportWidth = fallbackViewportWidth;
-              }
-              if (cache.viewState.viewportHeight <= 0 &&
-                  fallbackViewportHeight > 0) {
-                cache.viewState.viewportHeight = fallbackViewportHeight;
-              }
-              cache.symbols = std::move(symbols);
-              cache.hasCapture = !cache.buffer.commands.empty();
-              cache.captureContentHash = captureContentHash;
-              cache.hasCaptureContentHash = true;
-              cache.captureVersion = captureVersion;
-              cache.captureInProgress = false;
-              captureInProgress = false;
-              cache.renderDirty = true;
-              renderDirty = true;
-              cache.textureSize = wxSize(0, 0);
-              cache.renderZoom = 0.0;
-              RequestRenderRebuild();
-              Refresh();
-            }});
-    // Synchronous frame capture binds the offscreen canvas. Subsequent
-    // drawing and texture uploads belong to the Layout canvas.
-    if (capture.captureScheduled && !InitGL()) return false;
-  }
+  const auto capture = gui::layoutcapture::ScheduleLayout2DViewCaptureIfNeeded(
+      gui::layoutcapture::Layout2DViewCaptureRequest{
+          &view, capturePanel, offscreenRenderer, viewRenderVersion,
+          viewContentHash, captureInProgress, cache.captureInProgress,
+          cache.hasCapture, cache.hasRenderState, cache.hasCaptureContentHash,
+          cache.captureContentHash, cache.captureVersion, false},
+      gui::layoutcapture::Layout2DViewCaptureCallbacks{
+          [this](bool inProgress) { captureInProgress = inProgress; },
+          [&cache](bool inProgress) { cache.captureInProgress = inProgress; },
+          [this, &cache](const viewer2d::Viewer2DState &renderState) {
+            cache.renderState = renderState;
+            cache.hasRenderState = true;
+            if (startupMetrics_)
+              ++startupMetrics_->viewSceneCaptureCount;
+          },
+          [this, viewId = view.id](
+              CommandBuffer buffer, Viewer2DViewState state,
+              std::shared_ptr<const SymbolDefinitionSnapshot> symbols,
+              int fallbackViewportWidth, int fallbackViewportHeight,
+              size_t captureContentHash, int captureVersion) {
+            ViewCache &cache = GetViewCache(viewId);
+            cache.buffer = std::move(buffer);
+            cache.viewState = state;
+            if (cache.viewState.viewportWidth <= 0 &&
+                fallbackViewportWidth > 0) {
+              cache.viewState.viewportWidth = fallbackViewportWidth;
+            }
+            if (cache.viewState.viewportHeight <= 0 &&
+                fallbackViewportHeight > 0) {
+              cache.viewState.viewportHeight = fallbackViewportHeight;
+            }
+            cache.symbols = std::move(symbols);
+            cache.hasCapture = true;
+            cache.captureContentHash = captureContentHash;
+            cache.hasCaptureContentHash = true;
+            cache.captureVersion = captureVersion;
+            cache.captureInProgress = false;
+            captureInProgress = false;
+            cache.renderDirty = true;
+            renderDirty = true;
+          }});
+  // Synchronous frame capture binds the offscreen canvas. Subsequent
+  // drawing and texture uploads belong to the Layout canvas.
+  if (capture.captureScheduled && !InitGL()) return false;
+  return capture.captureScheduled && !cache.captureInProgress;
+}
 
+// Paint only the last successfully uploaded texture, including during refinement.
+bool LayoutViewerPanel::DrawViewElement(
+    const layouts::Layout2DViewDefinition &view, int activeViewId) {
+  ViewCache &cache = GetViewCache(view.id);
   wxRect frameRect;
   if (!GetFrameRect(layouts::ResolveViewportFrame(view), frameRect))
     return true;
   const int frameRight = frameRect.GetLeft() + frameRect.GetWidth();
   const int frameBottom = frameRect.GetTop() + frameRect.GetHeight();
 
-  const wxSize renderSize = GetFrameSizeForZoom(layouts::ResolveViewportFrame(view), cache.renderZoom);
-  if (ShouldDeferMissingElementTexture(cache.renderDirty, cache.texture,
-                                       cache.textureSize, renderSize)) {
-    return true;
-  }
-  if (cache.texture != 0 && renderSize.GetWidth() > 0 &&
-      renderSize.GetHeight() > 0 && cache.textureSize == renderSize) {
+  if (!cache.texture && cache.renderDirty) return true;
+  if (cache.texture != 0) {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, cache.texture);
     glColor4ub(255, 255, 255, 255);

@@ -70,6 +70,7 @@ struct Layout2DViewRasterCacheInput {
 };
 
 struct Layout2DViewRasterResult {
+  std::shared_ptr<const int> pendingReadback;
   bool success = false;
   bool reusedPersistentRaster = false;
   bool renderedFromCapturePanel = false;
@@ -90,6 +91,9 @@ public:
   Layout2DViewRasterResult
   Rasterize(const Layout2DViewRasterRequest &request,
             const Layout2DViewRasterCacheInput &cacheInput) const;
+
+  static Layout2DViewRasterResult Poll(Viewer2DPanel *panel,
+      const std::shared_ptr<const int> &ticket, wxSize size);
 
 private:
   ConfigManager &config_;

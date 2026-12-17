@@ -88,6 +88,7 @@ struct Viewer2DRenderOverrides {
 
 namespace glcapture {
 class FramebufferCaptureTargetCache;
+class PreviewReadback;
 }
 
 namespace viewer2d {
@@ -171,8 +172,10 @@ public:
 
   bool RenderToRGBA(std::vector<unsigned char> &pixels, int &width,
                     int &height,
-                    const std::optional<wxSize> &targetFramebufferSize =
-                        std::nullopt);
+                    const std::optional<wxSize> &targetFramebufferSize = std::nullopt,
+                    std::shared_ptr<const int> *previewTicket = nullptr);
+  bool PollPreview(const std::shared_ptr<const int> &ticket,
+                   std::vector<unsigned char> &pixels, bool &pending);
   void SetPreferPerastageSvgSymbolsForLayouts(bool enabled) {
     m_preferPerastageSvgSymbolsForLayouts = enabled;
   }
@@ -492,6 +495,7 @@ private:
   std::optional<wxSize> m_layoutEditBaseSize;
   std::optional<wxSize> m_layoutEditViewportSize;
   std::optional<wxSize> m_captureFramebufferSizeOverride;
+  std::unique_ptr<glcapture::PreviewReadback> previewReadback_;
   std::unique_ptr<glcapture::FramebufferCaptureTargetCache> m_captureFramebufferTargets;
   float m_layoutEditScale = 1.0f;
   std::function<void()> m_zoomChangedCallback;

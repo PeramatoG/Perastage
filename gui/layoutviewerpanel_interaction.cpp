@@ -266,8 +266,7 @@ void LayoutViewerPanel::OnMouseWheel(wxMouseEvent &event) {
           {mousePos.x, mousePos.y}, {size.GetWidth(), size.GetHeight()},
           layoutviewerpanel::GetLayoutSafeMaxZoom(currentLayout)))
     return;
-  InvalidateRenderIfFrameChanged(false);
-  RequestRenderRebuild();
+  DeferZoomRefinement();
   Refresh();
 }
 

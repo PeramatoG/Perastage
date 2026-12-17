@@ -19,6 +19,7 @@
 #include "layout_2d_view_capture_service.h"
 
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include <wx/log.h>
@@ -113,25 +114,28 @@ Layout2DViewCaptureScheduleResult ScheduleLayout2DViewCaptureIfNeeded(
   viewer2d::PreparePhysicalCapture(*request.view, layoutState.camera,
       framebuffer.IsValid() ? framebuffer.width : fallbackViewportWidth,
       framebuffer.IsValid() ? framebuffer.height : fallbackViewportHeight);
-  callbacks.storeRenderState(layoutState);
-  auto stateGuard = std::make_shared<viewer2d::ScopedViewer2DState>(
+  viewer2d::ScopedViewer2DState stateGuard(
       request.capturePanel, nullptr, cfg, layoutState, nullptr, nullptr, false);
-  Viewer2DPanel *capturePanel = request.capturePanel;
-  const size_t captureContentHash = request.contentHash;
-  const int captureVersion = request.viewRenderVersion;
-  capturePanel->CaptureFrameNow(
-      [view = *request.view, callbacks, stateGuard, capturePanel, fallbackViewportWidth,
-       fallbackViewportHeight, captureContentHash,
-       captureVersion](CommandBuffer buffer, Viewer2DViewState state) {
-        viewer2d::AttachPhysicalMapping(view, state);
-        std::shared_ptr<const SymbolDefinitionSnapshot> symbols;
-        if (capturePanel)
-          symbols = capturePanel->GetBottomSymbolCacheSnapshot();
-        callbacks.completeCapture(std::move(buffer), state, std::move(symbols),
-                                  fallbackViewportWidth, fallbackViewportHeight,
-                                  captureContentHash, captureVersion);
-      },
-      true, true);
+  // A failed immediate capture can leave its callback registered. Never
+  // retain Layout callbacks, panel pointers or state guards in that slot.
+  using Frame = std::pair<CommandBuffer, Viewer2DViewState>;
+  auto received = std::make_shared<std::optional<Frame>>();
+  request.capturePanel->CaptureFrameNow(
+      [received](CommandBuffer buffer, Viewer2DViewState state) {
+        received->emplace(std::move(buffer), state);
+      }, true, true);
+  if (!*received) {
+    callbacks.setPanelCaptureInProgress(false);
+    callbacks.setCacheCaptureInProgress(false);
+    return result;
+  }
+  callbacks.storeRenderState(layoutState);
+  auto &[buffer, state] = **received;
+  viewer2d::AttachPhysicalMapping(*request.view, state);
+  callbacks.completeCapture(std::move(buffer), state,
+      request.capturePanel->GetBottomSymbolCacheSnapshot(),
+      fallbackViewportWidth, fallbackViewportHeight, request.contentHash,
+      request.viewRenderVersion);
   result.captureScheduled = true;
   return result;
 }

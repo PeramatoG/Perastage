@@ -18,6 +18,8 @@
 #include "layout_2d_view_rasterizer.h"
 #include "layout_view_raster_policy.h"
 
+#include "configmanager.h"
+#include "diagnostics/DiagnosticReport.h"
 #include <cmath>
 #include <optional>
 
@@ -53,6 +55,27 @@ Layout2DViewRasterizer::Layout2DViewRasterizer(
     : config_(config), offscreenRenderer_(offscreenRenderer),
       capturePanel_(capturePanel) {}
 
+Layout2DViewRasterResult Layout2DViewRasterizer::Poll(
+    Viewer2DPanel *panel, const std::shared_ptr<const int> &ticket, wxSize size) {
+  Layout2DViewRasterResult result;
+  bool pending = false;
+  if (!panel || !panel->PollPreview(ticket, result.rgbaPixels, pending)) {
+    result.failureReason = Layout2DViewRasterFailureReason::RenderToRgbaFailed;
+    result.diagnosticMessage = "preview readback failed";
+  } else if (pending) {
+    result.pendingReadback = ticket;
+  } else if (result.rgbaPixels.size() != GetExpectedRgbaBytes(size)) {
+    result.failureReason = Layout2DViewRasterFailureReason::InvalidRgbaDimensions;
+    result.diagnosticMessage = "invalid readback size";
+  } else {
+    result.width = size.x;
+    result.height = size.y;
+    result.success = result.renderedFromCapturePanel = true;
+    diagnostics::DiagnosticReport::RecordViewer2DFboCapture(size.x, size.y);
+  }
+  return result;
+}
+
 // Rasterizes one Layout 2D view into RGBA pixels without owning GL textures.
 Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
     const Layout2DViewRasterRequest &request,
@@ -71,15 +94,14 @@ Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
   }
   std::string persistentDiagnostic;
   if (HasMatchingPersistentRaster(request, cacheInput, persistentDiagnostic)) {
-    result.rgbaPixels = *cacheInput.persistentRgba;
-    result.width = request.renderSize.GetWidth();
-    result.height = request.renderSize.GetHeight();
+    result.width = cacheInput.persistentRgbaSize.x;
+    result.height = cacheInput.persistentRgbaSize.y;
     result.success = true;
     result.reusedPersistentRaster = true;
     return result;
   }
 
-  if (!cacheInput.hasCapture || !cacheInput.hasRenderState) {
+  if (!cacheInput.hasRenderState) {
     result.failureReason = !cacheInput.hasCapture
                                ? Layout2DViewRasterFailureReason::MissingCaptureData
                                : Layout2DViewRasterFailureReason::MissingRenderState;
@@ -110,7 +132,7 @@ Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
   }
 
   offscreenRenderer_->SetViewportSize(request.renderSize);
-  offscreenRenderer_->PrepareForCapture();
+  offscreenRenderer_->PrepareForPreview(config_.GetSceneEpoch(), config_.GetRenderRevision());
 
   viewer2d::Viewer2DState renderState = *cacheInput.renderState;
   if (request.view->scaleMode == layouts::ViewportScaleMode::Free) {
@@ -147,11 +169,12 @@ Layout2DViewRasterResult Layout2DViewRasterizer::Rasterize(
   capturePanel_->SetPreferPerastageSvgSymbolsForLayouts(true);
 
   if (!capturePanel_->RenderToRGBA(result.rgbaPixels, result.width,
-                                   result.height, request.renderSize)) {
+                                   result.height, request.renderSize, &result.pendingReadback)) {
     result.failureReason = Layout2DViewRasterFailureReason::RenderToRgbaFailed;
     result.diagnosticMessage = "Viewer2DPanel::RenderToRGBA failed";
     return result;
   }
+  if (result.pendingReadback) return result;
   if (result.width <= 0 || result.height <= 0 || result.rgbaPixels.empty()) {
     result.failureReason =
         Layout2DViewRasterFailureReason::InvalidRgbaDimensions;
