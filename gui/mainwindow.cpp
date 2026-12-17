@@ -1745,6 +1745,16 @@ void MainWindow::RefreshAfterFixtureSymbolUpdate() {
     layoutViewerPanel->RefreshAfterFixtureSymbolUpdate();
 }
 
+void MainWindow::RefreshAutomaticSymbolViewer() {
+  if (!viewport2DPanel) return;
+  viewport2DPanel->InvalidateBottomSymbolCache();
+  viewport2DPanel->Refresh(false);
+}
+
+void MainWindow::RefreshAutomaticLayoutSymbols(const std::unordered_set<std::string> &fixtureIds) {
+  if (layoutViewerPanel) layoutViewerPanel->RefreshAutomaticSymbols(fixtureIds);
+}
+
 // Advances fixture-symbol lifetime state after project replacement or close.
 void MainWindow::NotifyFixtureSymbolProjectReplaced(bool scheduleScan) {
   if (fixtureSymbolPreparationService)

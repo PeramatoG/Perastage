@@ -6,6 +6,14 @@
 #include <unordered_map>
 
 int main() {
+  layouts::Layout2DViewFrame frame{10, 20, 200, 300};
+  assert(gui::AdequateLegendRaster(frame, 400, 600, 2, 1));
+  frame.x += 50;
+  assert(gui::AdequateLegendRaster(frame, 400, 600, 2, 2));
+  assert(!gui::AdequateLegendRaster(frame, 400, 600, 2, 3));
+  --frame.width;
+  assert(!gui::AdequateLegendRaster(frame, 400, 600, 2, 1));
+  assert(!gui::AdequateLegendRaster(frame, 400, 600, NAN, 1));
   layouts::LayoutDefinition page;
   page.name = "Two independent legends";
   layouts::LayoutLegendDefinition a, b;

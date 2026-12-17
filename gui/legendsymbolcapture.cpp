@@ -1,4 +1,5 @@
 #include "legendsymbolcapture.h"
+#include "legendutils.h"
 
 #include <unordered_set>
 #include <algorithm>
@@ -86,4 +87,44 @@ CaptureLegendSymbolSnapshot(Viewer2DPanel *capturePanel, ConfigManager &cfg,
   if (!previous.empty()) cfg.SetHiddenFixtureTypes({});
   return CaptureLegendSymbolSnapshotWithAllLayers(capturePanel,
                                                   requireTopAndFrontViews);
+}
+
+// Use the native unposed legend projection, scoped to one representative.
+// The raster symbol generator uses a different projection and stroke policy.
+std::shared_ptr<const SymbolDefinitionSnapshot> CaptureLegendFallback(
+    Viewer2DPanel &panel, ConfigManager &cfg,
+    const layouts::LegendResolvedItem &item, SymbolViewKind orientation) {
+  auto hidden = std::make_shared<perastage::scene_access::HiddenObjects>();
+  const auto &scene = cfg.GetScene();
+  bool found = false;
+  for (const auto &[id, fixture] : scene.fixtures) {
+    if (!found && BuildFixturePersistentSymbolIdentity(fixture) == item.persistentSymbolIdentity) {
+      found = true;
+      continue;
+    }
+    hidden->Exclude(MvrNodeType::Fixture, id);
+  }
+  if (!found) return {};
+  for (const auto &entry : scene.trusses) hidden->Exclude(MvrNodeType::Truss, entry.first);
+  for (const auto &entry : scene.supports) hidden->Exclude(MvrNodeType::Support, entry.first);
+  for (const auto &entry : scene.sceneObjects) hidden->Exclude(MvrNodeType::SceneObject, entry.first);
+  ScopedHiddenLayersClear layers(cfg);
+  ScopedPreferenceDraft draft(&cfg, [](std::string_view key) {
+    return key == "view_hidden_fixture_types";
+  });
+  struct Restore {
+    Viewer2DPanel &panel;
+    ConfigManager &cfg;
+    Viewer2DView previous;
+    std::unordered_set<std::string> types;
+    ~Restore() {
+      panel.SetView(previous);
+      if (!types.empty()) cfg.SetHiddenFixtureTypes(types);
+    }
+  } restore{panel, cfg, panel.GetView(), cfg.GetHiddenFixtureTypes()};
+  if (!restore.types.empty()) cfg.SetHiddenFixtureTypes({});
+  panel.SetView(orientation == SymbolViewKind::Right ? Viewer2DView::Side :
+                orientation == SymbolViewKind::Front ? Viewer2DView::Front : Viewer2DView::Top);
+  panel.CaptureLegendGeometryFrame(hidden);
+  return panel.GetBottomSymbolCacheSnapshot();
 }

@@ -23,6 +23,8 @@ void VisitLegendSvgContours(const PerastageSvgSymbolData &svg, Draw draw) {
   }
 }
 
+bool HasLegendGeometry(const SymbolDefinitionSnapshot *snapshot,
+                       const std::string &key, SymbolViewKind view);
 struct ResolvedLegendSymbol {
   const PerastageSvgSymbolData *svg = nullptr;
   const SymbolDefinition *commands = nullptr;

@@ -129,6 +129,8 @@ public:
   bool IsLayout2DViewEditing() const;
   void PersistLayout2DViewState();
   void RefreshAfterFixtureSymbolUpdate();
+  void RefreshAutomaticSymbolViewer();
+  void RefreshAutomaticLayoutSymbols(const std::unordered_set<std::string> &fixtureIds);
   void RefreshAfterFixtureLabelUpdate();
   void NotifyFixtureSymbolProjectReplaced(bool scheduleScan = true);
   void PromoteManualFixtureSymbolPreparation(const std::string &fixtureUuid);

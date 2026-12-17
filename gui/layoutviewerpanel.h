@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include <unordered_set>
 #include "layout_preview_schedule.h"
 #include "layout_render_profiler.h"
 #include "layouts/LegendContent.h"
@@ -47,6 +48,7 @@
 wxDECLARE_EVENT(EVT_LAYOUT_VIEW_EDIT, wxCommandEvent);
 wxDECLARE_EVENT(EVT_LAYOUT_RENDER_READY, wxCommandEvent);
 
+namespace gui { class LegendPreview; }
 class Viewer2DOffscreenRenderer;
 namespace startup {
 struct Metrics;
@@ -79,6 +81,7 @@ public:
   void RefreshAfterSelectionOnlyUpdate();
   void RefreshAfterSceneContentUpdate();
   void RefreshAfterFixtureSymbolUpdate();
+  void RefreshAutomaticSymbols(const std::unordered_set<std::string> &fixtureIds);
   void RefreshAfterFixtureLabelUpdate();
   void RefreshEditedViewById(int viewId);
   std::vector<ProjectSession::ArchiveResource>
@@ -141,6 +144,22 @@ private:
   };
 
   struct LegendCache {
+    std::shared_ptr<gui::LegendPreview> preview;
+    size_t previewHash = 0;
+    wxSize logical, uploadedLogical;
+    wxImage converting;
+    std::vector<unsigned char> converted;
+    double conversionZoom = 0;
+    int nextRow = 0;
+    void InvalidateResources() {
+      preview.reset();
+      symbols.reset();
+      converting = {};
+      converted.clear();
+      persistentRaster = {};
+      contentHash = 0;
+      renderDirty = true;
+    }
     unsigned int texture = 0;
     unsigned int pixelUnpackPbo = 0;
     size_t pboBytes = 0;
@@ -279,7 +298,7 @@ private:
   bool HandleSelectionMotion(wxMouseEvent &event, const wxPoint &pos);
 
   bool InitGL();
-  bool RebuildCachedTexture();
+  bool RebuildCachedTexture(bool &legendPending);
   void ClearCachedTexture();
   void ClearCachedTexture(ViewCache &cache);
   void ClearCachedTexture(LegendCache &cache);
@@ -341,11 +360,9 @@ private:
   size_t
   ComputeLegendContentHash(const layouts::LayoutLegendDefinition &legend) const;
   void EnsureLegendDataCurrentForCacheValidation();
-  wxImage BuildLegendImage(const wxSize &size, const wxSize &logicalSize,
-                           double renderZoom,
-                           const std::vector<LegendItem> &items,
-                           const layouts::LayoutLegendDefinition &legend,
-                           const SymbolDefinitionSnapshot *symbols) const;
+  bool AdvanceLegendRaster(LegendCache &cache, const layouts::LayoutLegendDefinition &legend,
+      wxSize size, double zoom, const LegendPopulation &population,
+      gui::layoutperf::LayoutRenderProfiler &profiler);
   size_t
   HashEventTableFields(const layouts::LayoutEventTableDefinition &table) const;
   wxImage
@@ -437,6 +454,7 @@ private:
   std::optional<std::chrono::steady_clock::time_point> renderQueuedAt_;
   bool initialRenderScheduled_ = false;
   std::unordered_map<int, ViewCache> viewCaches_;
+  std::shared_ptr<const SymbolDefinitionSnapshot> legendFallback_;
   std::unordered_map<int, LegendCache> legendCaches_;
   std::unordered_map<int, EventTableCache> eventTableCaches_;
   struct ScaleTexture {

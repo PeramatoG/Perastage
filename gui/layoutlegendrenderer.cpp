@@ -13,6 +13,10 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <future>
+#include <atomic>
+#include <set>
+#include <utility>
 #include <tuple>
 #include <wx/dcgraph.h>
 #include <wx/graphics.h>
@@ -89,161 +93,60 @@ wxColour ResolveLegendSvgFillColor(const std::optional<std::string> &hexColor) {
   return parsed;
 }
 
-class LegendSymbolBackend : public viewer2d::IViewer2DCommandBackend {
+using PaperPoint = viewer2d::Viewer2DRenderPoint;
+struct PaperPath {
+  std::vector<PaperPoint> points;
+  std::vector<size_t> breaks;
+  CanvasColor color;
+  double width = 0, radius = 0;
+  bool closed = false, svgFill = false;
+};
+
+struct PaperSymbol {
+  std::vector<PaperPath> paths;
+  size_t commands = 0, points = 0, fills = 0, contours = 0, segments = 0;
+  long long compileUs = 0;
+};
+
+// Compile the command stream in paper coordinates once. This backend does not
+// construct native pens, touch a graphics context or access the live scene.
+class LegendSymbolBackend {
 public:
-  explicit LegendSymbolBackend(wxGCDC &dc)
-      : dc_(dc), gc_(dc.GetGraphicsContext()) {}
-
-  void SetRenderMode(bool drawStrokes, bool drawFills) {
-    drawStrokes_ = drawStrokes;
-    drawFills_ = drawFills;
+  LegendSymbolBackend(PaperSymbol &output, double strokeScale,
+                      const std::atomic<bool> &cancelled)
+      : target(output), scale(strokeScale), stop(cancelled) {}
+  void SetRenderMode(bool strokes, bool fills) {
+    drawStrokes = strokes;
+    drawFills = fills;
   }
-
-  void SetStrokeScale(double scale) { strokeScale_ = scale; }
-
-  int StrokeWidthPx(double strokeWidthPx) const {
-    strokeWidthPx *= strokeScale_;
-    if (strokeWidthPx <= 0.0)
-      return 0;
-    return std::max(1, static_cast<int>(std::lround(strokeWidthPx)));
+  void DrawLine(PaperPoint a, PaperPoint b, const CanvasStroke &stroke, double width) {
+    DrawPolyline({a,b}, stroke, width);
   }
-
-  wxPen MakeStrokePen(const CanvasStroke &stroke, double strokeWidthPx) const {
-    int strokeWidth = StrokeWidthPx(strokeWidthPx);
-    if (strokeWidth <= 0)
-      return *wxTRANSPARENT_PEN;
-    return wxPen(ToWxColor(stroke.color), strokeWidth);
+  void DrawPolyline(const std::vector<PaperPoint> &points,
+                    const CanvasStroke &stroke, double width) {
+    if (drawStrokes && width > 0) Add(points, stroke.color, width * scale, false);
   }
-
-  wxGraphicsPen GraphicsStroke(const CanvasStroke &stroke, double width) const {
-    if (!drawStrokes_ || width * strokeScale_ <= 0)
-      return gc_->CreatePen(*wxTRANSPARENT_PEN);
-    return gc_->CreatePen(wxGraphicsPenInfo(ToWxColor(stroke.color))
-        .Width(width * strokeScale_).Cap(wxCAP_ROUND).Join(wxJOIN_ROUND));
+  void DrawPolygon(const std::vector<PaperPoint> &points, const CanvasStroke &stroke,
+                   const CanvasFill *fill, double width) {
+    if (drawFills && fill) Add(points, fill->color, 0, true);
+    if (drawStrokes && width > 0) Add(points, stroke.color, width * scale, true);
   }
-
-  wxBrush MakeFillBrush(const CanvasFill *fill) const {
-    if (!fill)
-      return *wxTRANSPARENT_BRUSH;
-    return wxBrush(ToWxColor(fill->color));
+  void DrawCircle(PaperPoint center, double radius, const CanvasStroke &stroke,
+                  const CanvasFill *fill, double width) {
+    if (drawFills && fill) Add({center}, fill->color, 0, true, radius);
+    if (drawStrokes && width > 0) Add({center}, stroke.color, width * scale, true, radius);
   }
-
-  void DrawLine(const viewer2d::Viewer2DRenderPoint &p0,
-                const viewer2d::Viewer2DRenderPoint &p1,
-                const CanvasStroke &stroke, double strokeWidthPx) override {
-    if (!drawStrokes_)
-      return;
-    wxPen pen = MakeStrokePen(stroke, strokeWidthPx);
-    if (pen.GetStyle() == wxPENSTYLE_TRANSPARENT)
-      return;
-    if (gc_) {
-      gc_->SetPen(GraphicsStroke(stroke, strokeWidthPx));
-      gc_->StrokeLine(p0.x, p0.y, p1.x, p1.y);
-      return;
-    }
-    dc_.SetPen(pen);
-    dc_.SetBrush(*wxTRANSPARENT_BRUSH);
-    dc_.DrawLine(wxPoint(std::lround(p0.x), std::lround(p0.y)),
-                 wxPoint(std::lround(p1.x), std::lround(p1.y)));
-  }
-
-  void DrawPolyline(const std::vector<viewer2d::Viewer2DRenderPoint> &points,
-                    const CanvasStroke &stroke, double strokeWidthPx) override {
-    if (points.empty())
-      return;
-    if (!drawStrokes_)
-      return;
-    wxPen pen = MakeStrokePen(stroke, strokeWidthPx);
-    if (pen.GetStyle() == wxPENSTYLE_TRANSPARENT)
-      return;
-    if (gc_) {
-      wxGraphicsPath path = gc_->CreatePath();
-      path.MoveToPoint(points.front().x, points.front().y);
-      for (size_t i = 1; i < points.size(); ++i)
-        path.AddLineToPoint(points[i].x, points[i].y);
-      gc_->SetPen(GraphicsStroke(stroke, strokeWidthPx));
-      gc_->StrokePath(path);
-      return;
-    }
-    dc_.SetPen(pen);
-    dc_.SetBrush(*wxTRANSPARENT_BRUSH);
-    std::vector<wxPoint> wxPoints;
-    wxPoints.reserve(points.size());
-    for (const auto &pt : points)
-      wxPoints.emplace_back(std::lround(pt.x), std::lround(pt.y));
-    dc_.DrawLines(static_cast<int>(wxPoints.size()), wxPoints.data());
-  }
-
-  void DrawPolygon(const std::vector<viewer2d::Viewer2DRenderPoint> &points,
-                   const CanvasStroke &stroke, const CanvasFill *fill,
-                   double strokeWidthPx) override {
-    if (points.empty())
-      return;
-    bool shouldFill = drawFills_ && fill != nullptr;
-    bool shouldStroke = drawStrokes_;
-    wxPen pen = shouldStroke ? MakeStrokePen(stroke, strokeWidthPx)
-                             : *wxTRANSPARENT_PEN;
-    wxBrush brush = shouldFill ? MakeFillBrush(fill) : *wxTRANSPARENT_BRUSH;
-    if (gc_) {
-      wxGraphicsPath path = gc_->CreatePath();
-      path.MoveToPoint(points.front().x, points.front().y);
-      for (size_t i = 1; i < points.size(); ++i)
-        path.AddLineToPoint(points[i].x, points[i].y);
-      path.CloseSubpath();
-      gc_->SetBrush(brush);
-      gc_->SetPen(GraphicsStroke(stroke, strokeWidthPx));
-      if (shouldFill && brush.GetStyle() != wxBRUSHSTYLE_TRANSPARENT)
-        gc_->FillPath(path);
-      if (shouldStroke && pen.GetStyle() != wxPENSTYLE_TRANSPARENT)
-        gc_->StrokePath(path);
-      return;
-    }
-    if (!shouldFill && !shouldStroke)
-      return;
-    dc_.SetPen(pen);
-    dc_.SetBrush(brush);
-    std::vector<wxPoint> wxPoints;
-    wxPoints.reserve(points.size());
-    for (const auto &pt : points)
-      wxPoints.emplace_back(std::lround(pt.x), std::lround(pt.y));
-    dc_.DrawPolygon(static_cast<int>(wxPoints.size()), wxPoints.data());
-  }
-
-  void DrawCircle(const viewer2d::Viewer2DRenderPoint &center, double radiusPx,
-                  const CanvasStroke &stroke, const CanvasFill *fill,
-                  double strokeWidthPx) override {
-    bool shouldFill = drawFills_ && fill != nullptr;
-    bool shouldStroke = drawStrokes_;
-    wxPen pen = shouldStroke ? MakeStrokePen(stroke, strokeWidthPx)
-                             : *wxTRANSPARENT_PEN;
-    wxBrush brush = shouldFill ? MakeFillBrush(fill) : *wxTRANSPARENT_BRUSH;
-    if (gc_) {
-      if (shouldFill || shouldStroke) {
-        gc_->SetBrush(brush);
-        gc_->SetPen(GraphicsStroke(stroke, strokeWidthPx));
-        gc_->DrawEllipse(center.x - radiusPx, center.y - radiusPx,
-                         radiusPx * 2.0, radiusPx * 2.0);
-      }
-      return;
-    }
-    if (!shouldFill && !shouldStroke)
-      return;
-    dc_.SetPen(pen);
-    dc_.SetBrush(brush);
-    dc_.DrawCircle(wxPoint(std::lround(center.x), std::lround(center.y)),
-                   std::lround(radiusPx));
-  }
-
-  void DrawText(const viewer2d::Viewer2DRenderText &text) override {
-    (void)text;
-  }
-
+  PaperSymbol &target;
+  double scale;
+  const std::atomic<bool> &stop;
 private:
-  wxGCDC &dc_;
-  wxGraphicsContext *gc_ = nullptr;
-  bool drawStrokes_ = true;
-  bool drawFills_ = true;
-  double strokeScale_ = 1.0;
+  bool drawStrokes = true, drawFills = true;
+  void Add(const std::vector<PaperPoint> &points, CanvasColor color,
+           double width, bool closed, double radius = 0) {
+    if (points.empty()) return;
+    target.points += points.size();
+    target.paths.push_back({points, {}, color, width, radius, closed});
+  }
 };
 
 void RenderLegendDrawCommand(const CanvasCommand &command,
@@ -362,6 +265,7 @@ void RenderLegendCommandBuffer(const CommandBuffer &buffer,
       return;
     backend.SetRenderMode(true, false);
     for (size_t idx : group) {
+      if (backend.stop) return;
       if (!hasStroke(idx))
         continue;
       RenderLegendDrawCommand(buffer.commands[idx], localTransform,
@@ -370,6 +274,7 @@ void RenderLegendCommandBuffer(const CommandBuffer &buffer,
     }
     backend.SetRenderMode(false, true);
     for (size_t idx : group) {
+      if (backend.stop) return;
       if (!hasFill(idx))
         continue;
       RenderLegendDrawCommand(buffer.commands[idx], localTransform,
@@ -399,6 +304,8 @@ void RenderLegendCommandBuffer(const CommandBuffer &buffer,
   };
 
   for (size_t i = 0; i < buffer.commands.size(); ++i) {
+    if (backend.stop) return;
+    ++backend.target.commands;
     const auto &cmd = buffer.commands[i];
     bool isBarrier = std::visit(
         [&](auto &&c) {
@@ -435,131 +342,426 @@ void RenderLegendCommandBuffer(const CommandBuffer &buffer,
 
   flushGroup();
 }
+#ifndef NDEBUG
+const char *Orientation(size_t index) {
+  constexpr const char *names[] = {"bottom", "front", "side"};
+  return names[index];
+}
+#endif
+using Clock = std::chrono::steady_clock;
+using namespace layouts::composition;
+long long Micros(Clock::time_point start) {
+  return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
+}
+
+PaperSymbol Compile(const LegendSymbolPlacement &p,
+                    const viewer2d::ResolvedLegendSymbol &symbol,
+                    const SymbolDefinitionSnapshot *snapshot,
+                    const std::atomic<bool> &stop) {
+  const auto start = Clock::now();
+  PaperSymbol result;
+  const auto &bounds = p.geometry.bounds;
+  if (symbol.svg) {
+    const auto &svg = *symbol.svg;
+    auto append = [&](PaperPath &path, const auto &points) {
+      if (points.empty()) return;
+      result.points += points.size();
+      if (!path.points.empty()) path.breaks.push_back(path.points.size());
+      const size_t first = path.points.size();
+      for (size_t i = 0; i < points.size(); ++i) {
+        if (stop) return;
+        PaperPoint point{p.draw.x + (points[i].x + svg.offsetXmm - bounds.x) * p.scale,
+                         p.draw.y + (points[i].y + svg.offsetYmm - bounds.y) * p.scale};
+        // At maximum page zoom this removes less than a tenth of a pixel.
+        if (i && i + 1 < points.size() && path.points.size() - first >= 3 &&
+            std::abs(point.x - path.points.back().x) < .006 &&
+            std::abs(point.y - path.points.back().y) < .006) continue;
+        path.points.push_back(point);
+      }
+    };
+    for (const auto &polygon : svg.fills) {
+      if (stop) return {};
+      if (polygon.points.empty()) continue;
+      auto &path = result.paths.emplace_back();
+      path.closed = path.svgFill = true;
+      append(path, polygon.points);
+      for (const auto &hole : polygon.holes) append(path, hole);
+      ++result.fills;
+    }
+    viewer2d::VisitLegendSvgContours(svg, [&](const auto &points, bool closed) {
+      if (stop || points.size() < 2) return;
+      auto &path = result.paths.emplace_back();
+      path.width = viewer2d::kLegendSvgContourWidthPt;
+      path.closed = closed;
+      append(path, points);
+      ++result.contours;
+    });
+  } else if (symbol.commands) {
+    viewer2d::Viewer2DRenderMapping mapping;
+    mapping.minX = bounds.x;
+    mapping.minY = bounds.y;
+    mapping.scale = p.scale;
+    mapping.offsetX = p.commandOriginX + bounds.x * p.scale;
+    mapping.offsetY = p.draw.y;
+    mapping.drawHeight = p.draw.height;
+    LegendSymbolBackend backend(result, viewer2d::PaperStrokeScale(
+        p.scale, 1.0, p.geometry.strokeScale), stop);
+    RenderLegendCommandBuffer(symbol.commands->localCommands, Transform2D::Identity(),
+                              snapshot, backend, mapping);
+  }
+  for (const auto &path : result.paths)
+    result.segments += path.points.size() - (path.closed || path.points.empty() ? 0 : 1);
+  result.compileUs = Micros(start);
+  return result;
+}
+
+struct NativePath {
+  wxGraphicsPath path;
+  wxColour color;
+  double width = 0;
+};
+
+// Combine adjacent opaque strokes with identical paper pens. Filled polygons
+// retain separate odd-even paths so intersecting fills and holes stay intact.
+NativePath MakePath(wxGraphicsContext &gc, const PaperSymbol &symbol, size_t &index,
+                    const wxColour &fill) {
+  const auto &first = symbol.paths[index];
+  NativePath native{gc.CreatePath(), first.svgFill ? fill : ToWxColor(first.color), first.width};
+  size_t points = 0;
+  do {
+    const auto &path = symbol.paths[index];
+    if (path.radius > 0) {
+      native.path.AddCircle(path.points[0].x, path.points[0].y, path.radius);
+    } else {
+      size_t next = 0;
+      for (size_t i = 0; i < path.points.size(); ++i) {
+        if (!i || (next < path.breaks.size() && path.breaks[next] == i)) {
+          if (i) {
+            if (path.closed) native.path.CloseSubpath();
+            ++next;
+          }
+          native.path.MoveToPoint(path.points[i].x, path.points[i].y);
+        } else {
+          native.path.AddLineToPoint(path.points[i].x, path.points[i].y);
+        }
+      }
+      if (path.closed) native.path.CloseSubpath();
+    }
+    points += path.points.size();
+    ++index;
+  } while (index < symbol.paths.size() && points < 1024 && first.width > 0 &&
+           native.color.Alpha() == 255 && symbol.paths[index].width == first.width &&
+           ToWxColor(symbol.paths[index].color) == native.color);
+  return native;
+}
 } // namespace
 
 namespace gui {
 using namespace layouts::composition;
+struct LegendPreview::State {
+  using ResourceKey = std::tuple<std::string, std::string, SymbolViewKind>;
+  using Svg = std::shared_ptr<const PerastageSvgSymbolData>;
+  wxSize logical;
+  std::vector<layouts::LegendResolvedItem> items;
+  layouts::LayoutLegendDefinition legend;
+  Snapshot symbols;
+  std::map<ResourceKey, Svg> handles;
+  size_t slot = 0;
+  bool composed = false;
+  typography::FontPair fonts;
+  LegendCompositionPlan plan;
+  struct Prepared {
+    LegendCompositionPlan plan;
+    std::vector<PaperSymbol> paper;
+    long long boundsUs = 0, composeUs = 0;
+  };
+  std::shared_ptr<std::atomic<bool>> stop = std::make_shared<std::atomic<bool>>(false);
+  std::future<Prepared> worker;
+  std::vector<PaperSymbol> paper;
+  std::vector<std::vector<NativePath>> paths;
+  size_t nativePoints = 0;
+  wxImage image;
+  std::unique_ptr<wxGCDC> owner;
+  double zoom = 0;
+  size_t index = 0, pathIndex = 0, nativeIndex = 0, textIndex = 0;
+  long long drawUs = 0, textUs = 0;
+  bool border = false;
+  State(wxSize logicalSize, std::vector<layouts::LegendResolvedItem> rows,
+        layouts::LayoutLegendDefinition definition, Snapshot snapshot)
+      : logical(logicalSize), items(std::move(rows)), legend(std::move(definition)),
+        symbols(std::move(snapshot)), fonts(ProjectUtils::GetResourceRoot(), legend.fontFamily) {}
+  ~State() { stop->store(true); }
+
+  bool Lookup(const Capture &capture) {
+    const auto slice = Clock::now();
+    constexpr SymbolViewKind views[] = {SymbolViewKind::Bottom, SymbolViewKind::Front,
+                                        SymbolViewKind::Right};
+    while (slot < items.size() * 3) {
+      const auto &item = items[slot / 3];
+      const bool enabled[] = {item.showBottomSymbol, item.showFrontSymbol, item.showSideSymbol};
+      const auto v = slot++ % 3;
+      if (!enabled[v] || item.symbolKey.empty()) continue;
+      const auto view = views[v];
+      auto [it, fresh] = handles.try_emplace(ResourceKey{item.symbolKey, item.gdtfPath, view});
+      if (!fresh) continue;
+      const auto start = Clock::now();
+      const bool project = symbols::IsProjectFixtureSymbolSource(item.symbolKey);
+      auto &svg = it->second;
+      svg = symbol_cache::LoadUsableFixtureSymbol(
+          project || item.gdtfPath.empty() ? item.symbolKey : item.gdtfPath,
+          view, nullptr, FixtureSymbolResolutionPurpose::LayoutLegend);
+      if (!svg && project && !item.gdtfPath.empty())
+        svg = symbol_cache::LoadUsableFixtureSymbol(item.gdtfPath, view, nullptr,
+            FixtureSymbolResolutionPurpose::LayoutLegend);
+      [[maybe_unused]] const auto lookup = Micros(start);
+      const bool needsCapture = !svg && capture &&
+          !viewer2d::HasLegendGeometry(symbols.get(), item.symbolKey, view);
+      if (needsCapture) {
+        if (auto snapshot = capture(item, view)) symbols = std::move(snapshot);
+      }
+#ifndef NDEBUG
+      Logger::Instance().Log("Layout legend model=" + item.typeName + " orientation=" +
+          Orientation(v) + " svg_lookup_us=" + std::to_string(lookup) +
+          " fallback_us=" + std::to_string(Micros(start) - lookup) +
+          " source=" + (svg ? "svg" : viewer2d::HasLegendGeometry(symbols.get(),
+              item.symbolKey, view) ? "commands" : "missing"));
+#endif
+      if (needsCapture || Micros(slice) >= 4000) return true;
+    }
+    return false;
+  }
+
+  void Accept(Prepared result) {
+#ifndef NDEBUG
+    Logger::Instance().Log("Layout legend bounds_us=" + std::to_string(result.boundsUs) +
+        " compose_text_us=" + std::to_string(result.composeUs));
+#endif
+    plan = std::move(result.plan);
+    paper = std::move(result.paper);
+    paths.resize(plan.symbols.size());
+    cachedUntil.resize(paths.size());
+    for (const auto &diagnostic : plan.diagnostics) ReportDocumentTypographyDiagnostic(diagnostic);
+  }
+
+  void Compose(bool background) {
+    // All adapter pointers remain inside the task, backed by immutable owners.
+    auto compile = [rows = items, svgOwners = handles, snapshot = symbols,
+                    options = legend.options, channels = legend.showChannelColumn,
+                    family = legend.fontFamily, width = logical.x, height = logical.y,
+                    fontPair = fonts, cancel = stop] {
+      Prepared result;
+      const auto start = Clock::now();
+      auto resources = viewer2d::ResolveLegendComposition(rows, snapshot.get(),
+          [&](const std::string &key, const std::string &path, SymbolViewKind view) {
+            return svgOwners.at({key, path, view}).get();
+          });
+      if (*cancel) return result;
+      result.boundsUs = Micros(start);
+      auto &input = resources.input;
+      input.width = width;
+      input.height = height;
+      input.showChannelColumn = channels;
+      input.options = options;
+      result.plan = ComposeLegend(input, {fontPair.regular, fontPair.bold,
+                                          fontPair.catalog.get(), family});
+      result.composeUs = Micros(start) - result.boundsUs;
+      result.paper.reserve(result.plan.symbols.size());
+      for (const auto &placement : result.plan.symbols) {
+        if (*cancel) break;
+        result.paper.push_back(Compile(placement,
+            resources.symbols[placement.geometry.reference], snapshot.get(), *cancel));
+      }
+      return result;
+    };
+    if (background)
+      worker = std::async(std::launch::async, std::move(compile));
+    else Accept(compile());
+    composed = true;
+  }
+
+  bool Begin(wxSize size, double renderZoom) {
+    owner.reset();
+    image = MakeLayoutElementSurface(size, legend.appearance.solidBackground.value_or(true),
+        legend.appearance.backgroundColor.value_or(layouts::kLayoutWhite));
+    if (!image.IsOk()) return false;
+    auto *gc = wxGraphicsContext::Create(image);
+    if (!gc) { image = {}; return false; }
+    owner = std::make_unique<wxGCDC>(gc);
+    index = pathIndex = nativeIndex = textIndex = 0;
+    drawUs = textUs = 0;
+    border = false;
+    zoom = renderZoom;
+    gc->PushState();
+    gc->Scale(zoom, zoom);
+    gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(wxColour(200,200,200))
+        .Width(1).Cap(wxCAP_BUTT).Join(wxJOIN_MITER)));
+    gc->StrokeLine(plan.separatorStart.x, plan.separatorStart.y,
+                   plan.separatorEnd.x, plan.separatorEnd.y);
+    gc->PopState();
+    return true;
+  }
+
+  void DrawSymbol(Clock::time_point slice) {
+    const auto start = Clock::now();
+    auto *gc = owner->GetGraphicsContext();
+    const auto &placement = plan.symbols[index];
+    const auto &item = items[placement.row];
+    const auto &compiled = paper[index];
+    auto &cached = paths[index];
+    const auto fill = ResolveLegendSvgFillColor(item.symbolFillHex);
+    gc->PushState();
+    gc->Scale(zoom, zoom);
+    gc->Clip(placement.slot.x, placement.slot.y, placement.slot.width, placement.slot.height);
+    auto draw = [&](const NativePath &native) {
+      if (native.width > 0) {
+        gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(native.color).Width(native.width)
+                       .Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
+        gc->StrokePath(native.path);
+      } else {
+        gc->SetBrush(wxBrush(native.color));
+        gc->FillPath(native.path, wxODDEVEN_RULE);
+      }
+    };
+    while (nativeIndex < cached.size() || pathIndex < compiled.paths.size()) {
+      if (nativeIndex < cached.size()) {
+        draw(cached[nativeIndex++]);
+      } else {
+        auto native = MakePath(*gc, compiled, pathIndex, fill);
+        draw(native);
+        if (nativePoints + compiled.points <= 250000) {
+          cached.push_back(std::move(native));
+          ++nativeIndex;
+          cachedUntil[index] = pathIndex;
+        }
+      }
+      if (Micros(slice) >= 4000) break;
+    }
+    gc->PopState();
+    drawUs += Micros(start);
+    if (nativeIndex < cached.size() || pathIndex < compiled.paths.size()) return;
+#ifndef NDEBUG
+    if (drawUs + compiled.compileUs >= 1000) {
+      Logger::Instance().Log("Layout legend model=" + item.typeName +
+          " orientation=" + Orientation(static_cast<size_t>(placement.view)) +
+          " source=" + (placement.geometry.kind == SymbolGeometryKind::Svg ? "svg" : "commands") +
+          " fills=" + std::to_string(compiled.fills) +
+          " contours=" + std::to_string(compiled.contours) +
+          " points=" + std::to_string(compiled.points) +
+          " commands=" + std::to_string(compiled.commands) +
+          " segments=" + std::to_string(compiled.segments) +
+          " compile_us=" + std::to_string(compiled.compileUs) +
+          " draw_us=" + std::to_string(drawUs));
+    }
+#endif
+    if (!cached.empty() && counted.insert(index).second) {
+      nativePoints += compiled.points;
+      // The reusable native paths now own all coordinates for this symbol.
+      std::vector<PaperPath>().swap(paper[index].paths);
+    }
+    ++index;
+    pathIndex = index < cachedUntil.size() ? cachedUntil[index] : 0;
+    nativeIndex = 0;
+    drawUs = 0;
+  }
+  std::vector<size_t> cachedUntil;
+  std::set<size_t> counted;
+
+  bool Step(wxSize size, double renderZoom, const Capture &capture) {
+    if (!composed) {
+      if (Lookup(capture)) return false;
+      Compose(bool(capture));
+      return false;
+    }
+    if (worker.valid()) {
+      if (worker.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+      try {
+        Accept(worker.get());
+      } catch (const std::exception &error) {
+        Logger::Instance().Log(std::string("Legend composition failed: ") + error.what());
+        composed = false;
+        return true;
+      }
+    }
+    if (!owner || image.GetSize() != size || zoom != renderZoom) {
+      if (!Begin(size, renderZoom)) return true;
+      pathIndex = cachedUntil.empty() ? 0 : cachedUntil.front();
+      return false;
+    }
+    const auto start = Clock::now();
+    while (index < plan.symbols.size()) {
+      DrawSymbol(start);
+      if (Micros(start) >= 4000) return false;
+    }
+    const auto textStart = Clock::now();
+    if (!border) {
+      auto *gc = owner->GetGraphicsContext();
+      gc->PushState();
+      gc->Clip(0, 0, plan.clip.width * zoom, plan.clip.height * zoom);
+      gc->SetBrush(wxBrush(wxColour(20,20,20)));
+      gc->SetPen(*wxTRANSPARENT_PEN);
+      while (textIndex < plan.text.size()) {
+        const auto &line = plan.text[textIndex++];
+        gc->PushState();
+        gc->Clip(line.clip.x*zoom,line.clip.y*zoom,line.clip.width*zoom,line.clip.height*zoom);
+        gui::DrawComposedDocumentText(*gc, line.glyphRun, *fonts.catalog,
+            line.baseline.x, line.baseline.y, zoom);
+        gc->PopState();
+        if (Micros(start) >= 4000) break;
+      }
+      gc->PopState();
+      textUs += Micros(textStart);
+      if (textIndex < plan.text.size()) return false;
+      if (!legend.appearance.HasCustomOutline()) {
+        gc->PushState(); gc->Scale(zoom,zoom);
+        gc->SetBrush(*wxTRANSPARENT_BRUSH);
+        gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(plan.borderWidth)));
+        gc->DrawRectangle(0,0,plan.clip.width,plan.clip.height);
+        gc->PopState();
+      }
+      border = true;
+      return false;
+    }
+    owner.reset();
+    // An unusually large stream may exceed the native cache budget. Retain
+    // resolved resources, but never keep a second unbounded copy of its mesh.
+    if (std::any_of(paper.begin(), paper.end(),
+                    [](const auto &symbol) { return !symbol.paths.empty(); })) {
+      paper.clear();
+      paths.clear();
+      counted.clear();
+      cachedUntil.clear();
+      nativePoints = 0;
+      composed = false;
+    }
+#ifndef NDEBUG
+    Logger::Instance().Log("Layout legend flush_us=" + std::to_string(Micros(start)) +
+        " text_draw_us=" + std::to_string(textUs));
+#endif
+    return true;
+  }
+};
+
+LegendPreview::LegendPreview(wxSize logical, std::vector<layouts::LegendResolvedItem> items,
+    layouts::LayoutLegendDefinition legend, Snapshot symbols)
+    : state_(std::make_unique<State>(logical, std::move(items), std::move(legend),
+                                     std::move(symbols))) {}
+LegendPreview::~LegendPreview() = default;
+bool LegendPreview::Step(wxSize size, double zoom, const Capture &capture) {
+  return state_->Step(size, zoom, capture);
+}
+wxImage LegendPreview::TakeImage() { return std::exchange(state_->image, wxImage{}); }
+const LegendCompositionPlan &LegendPreview::Plan() const { return state_->plan; }
+LegendPreview::Snapshot LegendPreview::Symbols() const { return state_->symbols; }
+
 wxImage RenderLegendImage(const wxSize &size, const wxSize &logicalSize,
     double renderZoom, const std::vector<layouts::LegendResolvedItem> &items,
     const layouts::LayoutLegendDefinition &legend,
     const SymbolDefinitionSnapshot *symbols, LegendCompositionPlan *composedPlan) {
-  if (size.GetWidth() <= 0 || size.GetHeight() <= 0 || renderZoom <= 0)
-    return {};
-  auto image = MakeLayoutElementSurface(size, legend.appearance.solidBackground.value_or(true),
-      legend.appearance.backgroundColor.value_or(layouts::kLayoutWhite));
-  if (!image.IsOk()) return {};
-  auto *context = wxGraphicsContext::Create(image);
-  if (!context) return {};
-  auto owner = std::make_unique<wxGCDC>(context);
-  auto &dc = *owner;
-  std::vector<std::shared_ptr<const PerastageSvgSymbolData>> handles;
-  auto resources = viewer2d::ResolveLegendComposition(items, symbols,
-      [&](const std::string &key, const std::string &gdtf, SymbolViewKind view) {
-        const bool projectSymbol = symbols::IsProjectFixtureSymbolSource(key);
-        auto symbol = symbol_cache::LoadUsableFixtureSymbol(projectSymbol || gdtf.empty() ? key : gdtf,
-            view, nullptr, FixtureSymbolResolutionPurpose::LayoutLegend);
-        if (!symbol && projectSymbol && !gdtf.empty())
-          symbol = symbol_cache::LoadUsableFixtureSymbol(gdtf, view, nullptr,
-              FixtureSymbolResolutionPurpose::LayoutLegend);
-        handles.push_back(std::move(symbol));
-        return handles.back().get();
-      });
-  auto &input = resources.input;
-  input.width = logicalSize.GetWidth() > 0 ? logicalSize.GetWidth() : size.GetWidth() / renderZoom;
-  input.height = logicalSize.GetHeight() > 0 ? logicalSize.GetHeight() : size.GetHeight() / renderZoom;
-  input.showChannelColumn = legend.showChannelColumn;
-  input.options = legend.options;
-  const typography::FontPair fonts(ProjectUtils::GetResourceRoot(), legend.fontFamily);
-  const auto plan = ComposeLegend(input, {fonts.regular, fonts.bold, fonts.catalog.get(), legend.fontFamily});
-  if (composedPlan) *composedPlan = plan;
-  for (const auto &diagnostic : plan.diagnostics) ReportDocumentTypographyDiagnostic(diagnostic);
-  dc.SetTextForeground(wxColour(20, 20, 20));
-  if (auto *gc = dc.GetGraphicsContext()) {
-    gc->PushState(); gc->Scale(renderZoom, renderZoom);
-    gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(wxColour(200,200,200)).Width(1).Cap(wxCAP_BUTT).Join(wxJOIN_MITER)));
-    gc->StrokeLine(plan.separatorStart.x, plan.separatorStart.y, plan.separatorEnd.x, plan.separatorEnd.y);
-    gc->PopState();
-  }
-  LegendSymbolBackend backend(dc);
-  for (const auto &placement : plan.symbols) {
-    const auto &resolved = resources.symbols[placement.geometry.reference];
-    const auto &bounds = placement.geometry.bounds;
-    const double scale = placement.scale * renderZoom;
-    auto *gc = dc.GetGraphicsContext();
-    if (!gc) continue;
-    gc->PushState();
-    gc->Clip(placement.slot.x * renderZoom, placement.slot.y * renderZoom,
-             placement.slot.width * renderZoom, placement.slot.height * renderZoom);
-    if (resolved.svg) {
-      const auto &svg = *resolved.svg;
-      gc->Translate(placement.draw.x * renderZoom, placement.draw.y * renderZoom);
-      gc->Scale(scale, scale);
-      gc->Translate(svg.offsetXmm - bounds.x, svg.offsetYmm - bounds.y);
-      gc->SetBrush(wxBrush(ResolveLegendSvgFillColor(items[placement.row].symbolFillHex)));
-      gc->SetPen(*wxTRANSPARENT_PEN);
-      for (const auto &polygon : svg.fills) {
-        if (polygon.points.empty()) continue;
-        auto path = gc->CreatePath();
-        auto add = [&](const std::vector<PerastageSvgPoint> &points) {
-          if (points.empty()) return;
-          path.MoveToPoint(points[0].x, points[0].y);
-          for (std::size_t i = 1; i < points.size(); ++i) path.AddLineToPoint(points[i].x, points[i].y);
-          path.CloseSubpath();
-        };
-        add(polygon.points);
-        for (const auto &hole : polygon.holes) add(hole);
-        gc->FillPath(path, wxODDEVEN_RULE);
-      }
-      gc->SetBrush(*wxTRANSPARENT_BRUSH);
-      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK)
-          .Width(viewer2d::kLegendSvgContourWidthPt / placement.scale)
-          .Cap(wxCAP_ROUND).Join(wxJOIN_ROUND)));
-      viewer2d::VisitLegendSvgContours(svg, [&](const auto &points, bool closed) {
-        if (points.size() < 2) return;
-        auto path = gc->CreatePath();
-        path.MoveToPoint(points.front().x, points.front().y);
-        for (std::size_t i = 1; i < points.size(); ++i)
-          path.AddLineToPoint(points[i].x, points[i].y);
-        if (closed) path.CloseSubpath();
-        gc->StrokePath(path);
-      });
-    } else if (resolved.commands) {
-      viewer2d::Viewer2DRenderMapping mapping;
-      mapping.minX = bounds.x;
-      mapping.minY = bounds.y;
-      mapping.scale = scale;
-      mapping.offsetX = placement.commandOriginX * renderZoom + bounds.x * scale;
-      mapping.offsetY = placement.draw.y * renderZoom;
-      mapping.drawHeight = placement.draw.height * renderZoom;
-      backend.SetStrokeScale(viewer2d::PaperStrokeScale(placement.scale, 1.0, placement.geometry.strokeScale));
-      RenderLegendCommandBuffer(resolved.commands->localCommands,
-          Transform2D::Identity(), symbols, backend, mapping);
-    }
-    gc->PopState();
-  }
-  if (auto *gc = dc.GetGraphicsContext()) {
-    gc->PushState();
-    gc->Clip(0, 0, plan.clip.width * renderZoom, plan.clip.height * renderZoom);
-    gc->SetBrush(wxBrush(wxColour(20,20,20)));
-    gc->SetPen(*wxTRANSPARENT_PEN);
-    for (const auto &line : plan.text) {
-      gc->PushState();
-      gc->Clip(line.clip.x*renderZoom,line.clip.y*renderZoom,line.clip.width*renderZoom,line.clip.height*renderZoom);
-      gui::DrawComposedDocumentText(*gc, line.glyphRun,
-          *fonts.catalog,
-          line.baseline.x, line.baseline.y, renderZoom);
-      gc->PopState();
-    }
-    gc->PopState();
-    if (!legend.appearance.HasCustomOutline()) {
-      gc->PushState(); gc->Scale(renderZoom,renderZoom);
-      gc->SetBrush(*wxTRANSPARENT_BRUSH);
-      gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(*wxBLACK).Width(plan.borderWidth)));
-      gc->DrawRectangle(0,0,plan.clip.width,plan.clip.height);
-      gc->PopState();
-    }
-  }
-  owner.reset(); // Flush the image-backed graphics context.
-  return image;
+  if (size.x <= 0 || size.y <= 0 || renderZoom <= 0) return {};
+  LegendPreview preview(logicalSize, items, legend,
+      LegendPreview::Snapshot(symbols, [](const SymbolDefinitionSnapshot *) {}));
+  while (!preview.Step(size, renderZoom, {})) {}
+  if (composedPlan) *composedPlan = preview.Plan();
+  return preview.TakeImage();
 }
 } // namespace gui

@@ -168,7 +168,7 @@ public:
       std::function<void(CommandBuffer, Viewer2DViewState)> callback,
       bool useSimplifiedFootprints = false,
       bool includeGridInCapture = true);
-  void CaptureLegendGeometryFrame();
+  void CaptureLegendGeometryFrame(perastage::scene_access::VisibilitySnapshot only = {});
 
   bool RenderToRGBA(std::vector<unsigned char> &pixels, int &width,
                     int &height,

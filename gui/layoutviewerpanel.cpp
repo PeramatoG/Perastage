@@ -74,7 +74,7 @@
 #include "configmanager.h"
 #include "editable_focus_utils.h"
 #include "guiconfigservices.h"
-#include "legendsymbolcapture.h"
+#include "layoutlegendcachepolicy.h"
 #include "logger.h"
 #include "mainwindow.h"
 #include "startup_profile.h"
@@ -1601,6 +1601,7 @@ bool LayoutViewerPanel::PollViewportReadback(gui::layoutperf::LayoutRenderProfil
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   auto *window = MainWindow::Instance();
   auto *renderer = window ? window->GetOffscreenRenderer() : nullptr;
+  profiler.BeginPhase("viewport_readback");
   auto result = gui::layoutraster::Layout2DViewRasterizer::Poll(
       renderer ? renderer->GetPanel() : nullptr, readback_, key.size);
   if (result.pendingReadback) {
@@ -1640,7 +1641,7 @@ bool LayoutViewerPanel::PollViewportReadback(gui::layoutperf::LayoutRenderProfil
 
 // Rebuilds one stale layout element texture per call so the viewer can update
 // progressively.
-bool LayoutViewerPanel::RebuildCachedTexture() {
+bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
   try {
     gui::layoutperf::LayoutRenderProfiler profiler("layout_render_rebuild");
     profiler.SetLayoutContext(
@@ -1690,47 +1691,9 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
     };
 
     const bool needsViewSceneCapture = NeedsViewSceneCapture();
-    bool needsLegendProcessing = false;
-    bool needsLegendSymbolCapture = false;
-    size_t legendSymbolsMissingCount = 0;
     const double renderZoom = GetRenderZoom();
-    for (const auto &legend : currentLayout.legendViews) {
-      const size_t legendContentHash = ComputeLegendContentHash(legend);
-      const auto cacheIt = legendCaches_.find(legend.id);
-      const bool cacheMissing = cacheIt == legendCaches_.end();
-      const bool contentChanged =
-          !cacheMissing && cacheIt->second.contentHash != legendContentHash;
-      const bool needsTextureRebuild =
-          cacheMissing || cacheIt->second.renderDirty || contentChanged;
-      if (needsTextureRebuild) {
-        needsLegendProcessing = true;
-        const bool hasMatchingRaster =
-            !cacheMissing && cacheIt->second.persistentRaster.IsValid() &&
-            cacheIt->second.persistentRaster.contentHash == legendContentHash &&
-            cacheIt->second.persistentRaster.renderZoom == renderZoom &&
-            cacheIt->second.persistentRaster.size ==
-                GetFrameSizeForZoom(legend.frame, renderZoom);
-        const bool needsSymbols =
-            !hasMatchingRaster && (cacheMissing || !cacheIt->second.symbols);
-        if (needsSymbols) {
-          needsLegendSymbolCapture = true;
-          ++legendSymbolsMissingCount;
-        }
-      }
-      if (needsLegendProcessing && needsLegendSymbolCapture) {
-        break;
-      }
-    }
-    gui::layoutstatus::PostLayoutRenderStatus(
-        this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
-        wxString::Format("Workload: %zu views, %zu legends (symbol recapture: ",
-                         currentLayout.view2dViews.size(),
-                         currentLayout.legendViews.size()) +
-            (needsLegendSymbolCapture ? "yes)." : "no)."));
-    const bool needsCapturePanel =
-        needsViewSceneCapture || needsLegendSymbolCapture;
     profiler.BeginPhase("prepare_capture_panel");
-    if (needsCapturePanel) {
+    if (needsViewSceneCapture) {
       gui::layoutstatus::PostLayoutRenderStatus(
           this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
           "Preparing offscreen renderer for layout capture...");
@@ -1747,38 +1710,6 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
     profiler.EndPhase();
 
     ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-    std::shared_ptr<const SymbolDefinitionSnapshot> legendSymbols;
-    profiler.BeginPhase("legend_symbol_capture");
-    if (needsLegendSymbolCapture) {
-      const auto legendCaptureStartedAt = std::chrono::steady_clock::now();
-      gui::layoutstatus::PostLayoutRenderStatus(
-          this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
-          wxString::Format(
-              "Capturing legend symbols (%zu legend(s) missing symbols)...",
-              legendSymbolsMissingCount));
-      legendSymbols = CaptureLegendSymbolSnapshot(capturePanel, cfg, true);
-      if (startupMetrics_) {
-        ++startupMetrics_->legendSymbolCaptureCount;
-        startupMetrics_->legendSymbolCaptureMs +=
-            std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - legendCaptureStartedAt)
-                .count();
-      }
-      if (legendSymbols) {
-        for (const auto &legend : currentLayout.legendViews) {
-          LegendCache &cache = GetLegendCache(legend.id);
-          if (cache.renderDirty || cache.contentHash != legendDataHash ||
-              !cache.symbols) {
-            cache.symbols = legendSymbols;
-          }
-        }
-      }
-      gui::layoutstatus::PostLayoutRenderStatus(
-          this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
-          "Legend symbol capture completed.");
-    }
-    profiler.EndPhase();
-    std::vector<unsigned char> legendPixels;
     std::vector<unsigned char> eventTablePixels;
     std::vector<unsigned char> textPixels;
     std::vector<unsigned char> imagePixels;
@@ -1863,11 +1794,13 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       const bool hydrated = cache.hasRenderState && cache.captureContentHash == viewContentHash &&
                             !cache.persistentRgba.empty() &&
                             cache.persistentRgbaContentHash == viewContentHash;
+      profiler.BeginPhase("viewport_capture");
       if (live && !hydrated && CaptureViewForPreview(
               view, capturePanel, offscreenRenderer, viewContentHash)) {
         profiler.Finish("viewport_captured");
         return true;
       }
+      profiler.BeginPhase("viewport_raster_submission");
       auto rasterResult = rasterizer.Rasterize(rasterRequest, rasterCacheInput);
       readback_ = rasterResult.pendingReadback;
       if (readback_) {
@@ -1971,89 +1904,45 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       postRenderProgressStatus("Rendering legends", legendStageIndex,
                                currentLayout.legendViews.size());
       LegendCache &cache = GetLegendCache(legend.id);
-      const auto &snapshot = LegendSnapshot(legend);
-      const auto &legendItems = snapshot.items;
-      const size_t legendContentHash = snapshot.hash;
-      const bool contentChanged = cache.contentHash != legendContentHash;
-      const bool requiresSymbolRefresh = !cache.symbols;
-      if (requiresSymbolRefresh && legendSymbols &&
-          cache.symbols != legendSymbols) {
-        cache.symbols = legendSymbols;
-        cache.renderDirty = true;
-      }
-      if (contentChanged) {
-        cache.renderDirty = true;
-      }
       if (!cache.renderDirty) {
         profiler.RecordReusedElement();
         continue;
       }
+      profiler.BeginPhase("legend_population");
+      const auto &snapshot = LegendSnapshot(legend);
+      const size_t legendContentHash = snapshot.hash;
       cache.renderDirty = false;
-
       const wxSize renderSize = GetFrameSizeForZoom(legend.frame, renderZoom);
-      if (renderSize.GetWidth() <= 0 || renderSize.GetHeight() <= 0) {
-        ClearCachedTexture(cache);
-        cache.textureSize = wxSize(0, 0);
-        cache.renderZoom = 0.0;
+      if (renderSize.x <= 0 || renderSize.y <= 0) continue;
+      const wxSize logical(legend.frame.width, legend.frame.height);
+      if (cache.texture && cache.uploadedLogical == logical &&
+          cache.contentHash == legendContentHash && cache.renderZoom >= renderZoom &&
+          cache.textureSize.x >= renderSize.x && cache.textureSize.y >= renderSize.y) {
+        profiler.RecordReusedElement();
         continue;
       }
-
-      const bool reusePersistentRaster =
-          cache.persistentRaster.IsValid() &&
-          cache.persistentRaster.contentHash == legendContentHash &&
-          cache.persistentRaster.renderZoom == renderZoom &&
-          cache.persistentRaster.size == renderSize;
-      int width = renderSize.GetWidth();
-      int height = renderSize.GetHeight();
-      if (reusePersistentRaster) {
-        legendPixels = cache.persistentRaster.rgba;
-      } else {
-        gui::layoutstatus::PostLayoutRenderStatus(
-            this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
-            wxString::Format("Rendering legend id=%d (%zu/%zu): rasterizing "
-                             "legend content...",
-                             legend.id, processedRenderItems,
-                             std::max<size_t>(1, totalRenderItems)));
-        wxImage image = BuildLegendImage(
-            renderSize, wxSize(legend.frame.width, legend.frame.height),
-            renderZoom, legendItems, legend, cache.symbols.get());
-        if (!image.IsOk()) {
-          ClearCachedTexture(cache);
-          cache.textureSize = wxSize(0, 0);
-          cache.renderZoom = 0.0;
-          continue;
-        }
-        image = image.Mirror(false);
-        if (!image.HasAlpha())
-          image.InitAlpha();
-        width = image.GetWidth();
-        height = image.GetHeight();
-        const unsigned char *rgb = image.GetData();
-        const unsigned char *alpha = image.GetAlpha();
-        if (!rgb || width <= 0 || height <= 0 ||
-            !TryAllocatePixelBuffer(legendPixels, width, height, "legend")) {
-          ClearCachedTexture(cache);
-          cache.textureSize = wxSize(0, 0);
-          cache.renderZoom = 0.0;
-          continue;
-        }
-        for (int i = 0; i < width * height; ++i) {
-          legendPixels[static_cast<size_t>(i) * 4] = rgb[i * 3];
-          legendPixels[static_cast<size_t>(i) * 4 + 1] = rgb[i * 3 + 1];
-          legendPixels[static_cast<size_t>(i) * 4 + 2] = rgb[i * 3 + 2];
-          legendPixels[static_cast<size_t>(i) * 4 + 3] = alpha ? alpha[i] : 255;
-        }
+      const auto &saved = cache.persistentRaster;
+      if (!saved.IsValid() || saved.contentHash != legendContentHash ||
+          !gui::AdequateLegendRaster(legend.frame, saved.size.x, saved.size.y,
+                                     saved.renderZoom, renderZoom)) {
+        cache.renderDirty = AdvanceLegendRaster(cache, legend, renderSize, renderZoom,
+                                                snapshot, profiler);
+        legendPending = cache.renderDirty;
+        profiler.Finish(legendPending ? "legend_pending" : "legend_failed");
+        return NeedsRenderRebuild();
       }
-
+      profiler.BeginPhase("legend_upload");
+      const int width = saved.size.x, height = saved.size.y;
       if (!ensureGlReady()) {
         clearLoadingState();
         NotifyRenderReady();
         return false;
       }
-      if (cache.texture == 0) {
-        glGenTextures(1, &cache.texture);
-      }
-      glBindTexture(GL_TEXTURE_2D, cache.texture);
+      GLuint replacement = 0;
+      if (glGetError() != GL_NO_ERROR)
+        wxLogTrace("layoutviewer_raster", "Prior GL error before legend upload");
+      glGenTextures(1, &replacement);
+      glBindTexture(GL_TEXTURE_2D, replacement);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
       glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -2061,26 +1950,21 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
       ScopedActivePixelUnpackPbo scopedPbo(cache.pixelUnpackPbo,
                                            cache.pboBytes);
-      if (!UploadRgbaToTexture(cache.texture, width, height,
-                               legendPixels.data(), cache.textureSize, true)) {
-        ClearCachedTexture(cache);
-        cache.textureSize = wxSize(0, 0);
-        cache.renderZoom = 0.0;
-        continue;
+      if (!replacement || !UploadRgbaToTexture(replacement, width, height,
+              saved.rgba.data(), wxSize(0, 0), true) || glGetError() != GL_NO_ERROR) {
+        if (replacement) glDeleteTextures(1, &replacement);
+        profiler.Finish("legend_upload_failed");
+        return NeedsRenderRebuild();
       }
-      gui::layoutstatus::PostLayoutRenderStatus(
-          this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
-          wxString::Format(
-              "Rendering legend id=%d: GPU texture upload completed.",
-              legend.id));
-      cache.textureSize = wxSize(width, height);
-      cache.renderZoom = renderZoom;
+      if (cache.texture) glDeleteTextures(1, &cache.texture);
+      cache.texture = replacement;
+      cache.textureSize = saved.size;
+      cache.uploadedLogical = logical;
+      cache.renderZoom = saved.renderZoom;
       cache.contentHash = legendContentHash;
-      cache.persistentRaster = {legendPixels, wxSize(width, height), renderZoom,
-                                legendContentHash};
       profiler.RecordRenderedElement();
-      legendPixels.clear();
       const bool hasMoreWork = NeedsRenderRebuild();
+      if (!hasMoreWork) NotifyRenderReady();
       profiler.Finish(hasMoreWork ? "incremental_pending" : "completed");
       return hasMoreWork;
     }
@@ -2481,6 +2365,7 @@ void LayoutViewerPanel::ClearCachedTexture() {
   for (auto &entry : legendCaches_) {
     ClearCachedTexture(entry.second);
   }
+  legendFallback_.reset();
   legendCaches_.clear();
   legendPopulations_.clear();
   for (auto &entry : eventTableCaches_) {
@@ -2787,17 +2672,18 @@ void LayoutViewerPanel::ProcessDeferredRenderRebuild() {
   renderQueuedAt_.reset();
   if (!isLoading && !loadingTimer_.IsRunning())
     loadingTimer_.StartOnce(kLoadingOverlayDelayMs);
-  const bool hasMoreWork = RebuildCachedTexture();
+  bool legendPending = false;
+  const bool hasMoreWork = RebuildCachedTexture(legendPending);
   if (startupMetrics_)
     startupMetrics_->layoutRenderRebuildMs +=
         std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - rebuildStartedAt)
             .count();
-  if (!readback_) Refresh();
+  if (!readback_ && !legendPending) Refresh();
   if (hasMoreWork && NeedsRenderRebuild()) {
     if (renderDelayTimer_.IsRunning())
       renderDelayTimer_.Stop();
-    renderDelayTimer_.StartOnce(readback_ ? 8 : kIncrementalRenderDelayMs);
+    renderDelayTimer_.StartOnce(readback_ ? 8 : legendPending ? 4 : kIncrementalRenderDelayMs);
     return;
   }
 
@@ -2919,7 +2805,7 @@ LayoutViewerPanel::ViewCache &LayoutViewerPanel::GetViewCache(int viewId) {
 
 LayoutViewerPanel::LegendCache &
 LayoutViewerPanel::GetLegendCache(int legendId) {
-  auto [it, inserted] = legendCaches_.try_emplace(legendId, LegendCache{});
+  auto [it, inserted] = legendCaches_.try_emplace(legendId);
   if (inserted) {
     renderDirty = true;
   }

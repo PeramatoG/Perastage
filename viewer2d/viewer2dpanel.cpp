@@ -769,10 +769,21 @@ void Viewer2DPanel::CaptureFrameNow(
   }
 }
 
-void Viewer2DPanel::CaptureLegendGeometryFrame() {
+void Viewer2DPanel::CaptureLegendGeometryFrame(perastage::scene_access::VisibilitySnapshot only) {
+  struct Restore {
+    Viewer3DController &controller;
+    bool &capturing;
+    Viewer3DController::SceneVisibilityProvider previous;
+    bool scoped;
+    ~Restore() {
+      capturing = false;
+      if (scoped) controller.SetSceneVisibilityProvider(std::move(previous));
+    }
+  } restore{m_controller, m_captureLegendGeometry, {}, bool(only)};
+  if (only)
+    restore.previous = m_controller.ExchangeSceneVisibilityProvider([only] { return only; });
   m_captureLegendGeometry = true;
   CaptureFrameNow([](CommandBuffer, Viewer2DViewState) {}, true, false);
-  m_captureLegendGeometry = false;
 }
 
 void Viewer2DPanel::SetLayoutEditOverlay(std::optional<float> aspectRatio,
@@ -1213,6 +1224,9 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
     m_controller.SetCaptureCanvas(nullptr, m_view);
   }
 
+#ifndef NDEBUG
+  const auto sceneStart = std::chrono::steady_clock::now();
+#endif
   {
     performance::Scope metric(performance::Work::View2DScene, profile);
     m_controller.RenderScene(true, m_renderMode, m_view, framePlan.showGrid,
@@ -1225,6 +1239,9 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
                                  }), swapBuffers && m_enableSelection && !framePlan.captureActive);
   }
 
+#ifndef NDEBUG
+  const auto sceneEnd = std::chrono::steady_clock::now();
+#endif
   performance::Scope overlays(performance::Work::View2DOverlays, profile);
   if (auto visibility = m_controller.GetSceneVisibility(); visibility != m_lastHoverVisibility) {
     m_lastHoverVisibility = std::move(visibility);
@@ -1403,7 +1420,10 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
   // Draw fixture/support labels after all overlays so they remain on top of
   // rulers and other scene elements. Scale with zoom so labels behave like
   // regular scene objects instead of remaining a constant screen size.
-  if (framePlan.drawFixtureLabels) {
+#ifndef NDEBUG
+  const auto labelsStart = std::chrono::steady_clock::now();
+#endif
+  if (framePlan.drawFixtureLabels && !m_captureLegendGeometry) {
     performance::Scope metric(performance::Work::View2DLabelTotal, profile);
     const auto *provisionalFixtures = swapBuffers && !framePlan.captureActive
         ? &m_transformPresentation.ProvisionalFixtures() : nullptr;
@@ -1411,6 +1431,17 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
                                       m_interactiveLabelMode, provisionalFixtures);
   }
 
+#ifndef NDEBUG
+  if (m_allowOffscreenRender && (framePlan.captureActive || !swapBuffers)) {
+    const auto micros = [](auto elapsed) {
+      return std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
+    };
+    Logger::Instance().Log(Logger::Level::Debug, std::string("Layout offscreen pass=") +
+        (m_captureLegendGeometry ? "legend" : framePlan.captureActive ? "capture" : "raster") +
+        " scene_symbols_us=" + micros(sceneEnd - sceneStart) +
+        " fixture_labels_us=" + micros(std::chrono::steady_clock::now() - labelsStart));
+  }
+#endif
   if (swapBuffers && m_enableSelection && m_interaction.rectangleActive)
     DrawSelectionRectangle(w, h, framePlan.darkMode);
 

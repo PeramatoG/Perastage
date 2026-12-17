@@ -44,6 +44,10 @@
 #include "layoutlegendeditdialog.h"
 #include "layoutlegenditems.h"
 #include "layoutlegendrenderer.h"
+#include "legendsymbolcapture.h"
+#include "legend_composition_adapter.h"
+#include "startup_profile.h"
+#include "viewer2doffscreenrenderer.h"
 #include "layoutlegendcachepolicy.h"
 #include "mainwindow.h"
 #include "project_cache_validation.h"
@@ -201,13 +205,7 @@ void LayoutViewerPanel::DrawLegendElement(
   const int frameRight = frameRect.GetLeft() + frameRect.GetWidth();
   const int frameBottom = frameRect.GetTop() + frameRect.GetHeight();
 
-  const wxSize renderSize = GetFrameSizeForZoom(legend.frame, cache.renderZoom);
-  if (ShouldDeferMissingElementTexture(cache.renderDirty, cache.texture,
-                                       cache.textureSize, renderSize)) {
-    return;
-  }
-  if (cache.texture != 0 && renderSize.GetWidth() > 0 &&
-      renderSize.GetHeight() > 0 && cache.textureSize == renderSize) {
+  if (cache.texture != 0) {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, cache.texture);
     glColor4ub(255, 255, 255, 255);
@@ -251,6 +249,18 @@ void LayoutViewerPanel::RefreshLegendData() {
   }
   if (!legendDataDirty_)
     return;
+  // Undo or a multi-delete can remove a row while its CPU work is pending.
+  std::unordered_set<int> live;
+  for (const auto &legend : currentLayout.legendViews) live.insert(legend.id);
+  for (auto it = legendCaches_.begin(); it != legendCaches_.end();) {
+    if (live.contains(it->first)) {
+      ++it;
+      continue;
+    }
+    ClearCachedTexture(it->second);
+    it = legendCaches_.erase(it);
+  }
+  std::erase_if(legendPopulations_, [&](const auto &entry) { return !live.contains(entry.first); });
   if (currentLayout.legendViews.empty()) {
     legendItems_.clear();
     legendDataHash = 0;
@@ -307,6 +317,8 @@ const LayoutViewerPanel::LegendPopulation &LayoutViewerPanel::LegendSnapshot(
             a.showSideSymbol == b.showSideSymbol;
       }))
     return cache;
+  gui::layoutperf::LayoutRenderProfiler profile("legend_snapshot");
+  profile.BeginPhase("population");
   if (!matches(cache)) {
     cache.population.reset();
     for (const auto &[id, other] : legendPopulations_)
@@ -324,9 +336,11 @@ const LayoutViewerPanel::LegendPopulation &LayoutViewerPanel::LegendSnapshot(
     cache.filter.reset();
     if (filter) cache.filter = *filter;
   }
+  profile.BeginPhase("resolve_rows");
   cache.definition = legend;
   cache.items = layouts::ResolveLegendItems(*cache.population, &legend);
   cache.hash = HashLegendItems(cache.items, &legend);
+  profile.Finish("resolved");
   return cache;
 }
 
@@ -391,12 +405,72 @@ void LayoutViewerPanel::EnsureLegendDataCurrentForCacheValidation() {
   RefreshLegendData();
 }
 
-wxImage LayoutViewerPanel::BuildLegendImage(
-    const wxSize &size, const wxSize &logicalSize, double renderZoom,
-    const std::vector<LegendItem> &items,
-    const layouts::LayoutLegendDefinition &legend,
-    const SymbolDefinitionSnapshot *symbols) const {
-  symbols::diagnostics::Count(symbols::diagnostics::Operation::LegendRaster);
-  return gui::RenderLegendImage(size, logicalSize, renderZoom, items, legend,
-                                symbols);
+bool LayoutViewerPanel::AdvanceLegendRaster(LegendCache &cache,
+    const layouts::LayoutLegendDefinition &legend, wxSize size, double zoom,
+    const LegendPopulation &population, gui::layoutperf::LayoutRenderProfiler &profiler) {
+  const wxSize logical(legend.frame.width, legend.frame.height);
+  if (!cache.preview || cache.previewHash != population.hash ||
+      cache.logical != logical) {
+    cache.preview = std::make_shared<gui::LegendPreview>(
+        logical, population.items, legend, cache.symbols);
+    cache.logical = logical;
+    cache.previewHash = population.hash;
+    cache.converting = {};
+    symbols::diagnostics::Count(symbols::diagnostics::Operation::LegendRaster);
+  }
+  if (cache.converting.IsOk() &&
+      (cache.converting.GetSize() != size || cache.conversionZoom != zoom))
+    cache.converting = {};
+  if (!cache.converting.IsOk()) {
+    profiler.BeginPhase("legend_preview_step");
+    const auto capture = [&](const LegendItem &item, SymbolViewKind orientation)
+        -> gui::LegendPreview::Snapshot {
+      if (viewer2d::HasLegendGeometry(legendFallback_.get(), item.symbolKey, orientation))
+        return legendFallback_;
+      auto *mw = MainWindow::Instance();
+      auto *renderer = mw ? mw->GetOffscreenRenderer() : nullptr;
+      if (!renderer || !renderer->GetPanel()) return {};
+      auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+      profiler.BeginPhase("legend_symbol_capture");
+      const auto start = std::chrono::steady_clock::now();
+      renderer->PrepareForPreview(cfg.GetSceneEpoch(), cfg.GetRenderRevision());
+      if (!legendFallback_) renderer->GetPanel()->InvalidateBottomSymbolCache();
+      auto result = CaptureLegendFallback(*renderer->GetPanel(), cfg, item, orientation);
+      if (result) legendFallback_ = result;
+      if (startupMetrics_) {
+        ++startupMetrics_->legendSymbolCaptureCount;
+        startupMetrics_->legendSymbolCaptureMs +=
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - start).count();
+      }
+      return result;
+    };
+    if (!cache.preview->Step(size, zoom, capture)) return true;
+    cache.symbols = cache.preview->Symbols();
+    cache.converting = cache.preview->TakeImage();
+    if (!cache.converting.IsOk()) return false;
+    cache.conversionZoom = zoom;
+    cache.nextRow = 0;
+    cache.converted.resize(static_cast<size_t>(size.x) * size.y * 4);
+    return true;
+  }
+  profiler.BeginPhase("legend_rgba");
+  const auto *rgb = cache.converting.GetData();
+  const auto *alpha = cache.converting.GetAlpha();
+  const int end = std::min(size.y, cache.nextRow + std::max(1, 262144 / size.x));
+  for (; cache.nextRow < end; ++cache.nextRow) {
+    size_t from = static_cast<size_t>(size.y - 1 - cache.nextRow) * size.x;
+    auto *to = cache.converted.data() + static_cast<size_t>(cache.nextRow) * size.x * 4;
+    for (int x = 0; x < size.x; ++x, ++from) {
+      *to++ = rgb[from * 3];
+      *to++ = rgb[from * 3 + 1];
+      *to++ = rgb[from * 3 + 2];
+      *to++ = alpha ? alpha[from] : 255;
+    }
+  }
+  if (cache.nextRow == size.y) {
+    cache.persistentRaster = {std::move(cache.converted), size, zoom, population.hash};
+    cache.converting = {};
+  }
+  return true;
 }

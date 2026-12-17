@@ -53,7 +53,6 @@ private:
     std::vector<symbols::Symbol2D> processedSymbols;
     tools::FixtureGeometryBounds bounds;
     WorkStage stage = WorkStage::Capturing;
-    bool projectSymbolsUpdated = false;
     bool processingSubmitted = false;
     std::uint64_t requestId = 0;
   };
@@ -101,6 +100,8 @@ private:
   wxString lastStatusText_;
   std::optional<symbols::FixtureSymbolPreparationKey> currentKey_;
   std::deque<std::string> scanFixtureUuids_;
+  void PublishAutomaticSymbol(const std::string &fixtureUuid);
+  std::unordered_set<std::string> pendingLayoutFixtures_;
   bool pendingPlaceholderRefresh_ = false;
   std::unordered_map<std::string, std::string> scanPaths_;
   std::unordered_set<symbols::FixtureSymbolPreparationKey,
