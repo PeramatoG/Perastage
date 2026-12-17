@@ -9,6 +9,7 @@
  * (at your option) any later version.
  */
 #include "mvr_read_service.h"
+#include "../models/gdtf_share_filename.h"
 
 #include "filesystem_path_utils.h"
 #include "fixture_visual_color.h"
@@ -586,10 +587,11 @@ bool ReadAcquiredMvrPackage(const ImportPackage &package,
             identifiers.fixtureIdText = entry->Attribute("fixtureIdText");
             if (const auto *source = entry->Attribute("sourceGdtfReference"))
               identifiers.sourceGdtfReference = source;
-            if (const auto *name = entry->Attribute("packageName"))
-              identifiers.packageName = gdtf_package::SafeName(name);
             if (const auto *origin = entry->Attribute("packageSource"))
               identifiers.packageSource = origin;
+            if (const auto *name = entry->Attribute("packageName"))
+              identifiers.packageName = identifiers.packageSource == "share"
+                  ? gdtf_package::ShareName(name) : gdtf_package::SafeName(name);
             if (const auto *rid = entry->Attribute("packageRevisionId"))
               identifiers.revisionId = rid;
             projectFixtureIdentifiersByUuid.emplace(uuid,

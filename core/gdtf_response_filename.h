@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../models/gdtf_package.h"
+#include "../models/gdtf_share_filename.h"
 #include "utf8_utils.h"
 #include <charconv>
 #include <string_view>
@@ -80,7 +80,7 @@ inline std::string DispositionName(std::string_view header) {
       if (!decoded.empty() && IsValidUtf8(decoded)) value = decoded;
     }
     if (!IsValidUtf8(value)) continue;
-    auto name = gdtf_package::SafeName(value);
+    auto name = gdtf_package::ShareName(value);
     if (key == "filename*" && !name.empty()) return name;
     if (key == "filename") fallback = name;
   }

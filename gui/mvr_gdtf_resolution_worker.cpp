@@ -18,6 +18,7 @@
 #include "mvr_gdtf_resolution_dialog.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_catalog_index.h"
+#include "gdtf_compound_review.h"
 #include <wx/wx.h>
 #include <algorithm>
 #include <exception>
@@ -146,6 +147,13 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         auto resolution = Analyze(evidence, result.catalog.entries,
                                   std::move(resources), fallback, {}, canceled,
                                   CatalogIntent::DownloadRequested, search.Rank(evidence, canceled));
+        if (!resolution.ranking.downloadRid &&
+            resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
+          if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(evidence, search, canceled)) {
+            evidence = std::move(review->evidence);
+            resolution.ranking = std::move(review->ranking);
+          }
+        }
         if (evidence.policy.preselect &&
             resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
           for (const auto &candidate : resolution.ranking.candidates) {

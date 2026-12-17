@@ -20,8 +20,8 @@ struct Observation {
   bool invalid = false;
 };
 }
-// Limit the entire type by its tightest instance. An occupied start may be
-// intentional, but cannot establish a safe replacement footprint.
+// Positive space is advisory. Overlapping starts provide no spacing evidence.
+// Reserve negative values for structurally unsupported patch data.
 std::unordered_map<std::string, int> AvailableSpace(const std::vector<Entry> &patch) {
   std::map<int, std::map<int, std::vector<std::string>>> starts;
   std::unordered_map<std::string, int> limits;
@@ -42,7 +42,7 @@ std::unordered_map<std::string, int> AvailableSpace(const std::vector<Entry> &pa
     int next = 513;
     for (auto it = addresses.rbegin(); it != addresses.rend(); ++it) {
       for (const auto &type : it->second) {
-        const int space = it->second.size() == 1 ? next - it->first : -1;
+        const int space = it->second.size() == 1 ? next - it->first : 0;
         auto [limit, inserted] = limits.emplace(type, space);
         if (!inserted)
           limit->second = std::min(limit->second, space);

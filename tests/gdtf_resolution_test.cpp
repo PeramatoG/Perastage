@@ -1,5 +1,6 @@
 #include "gdtf_resolution.h"
 #include "gdtf_catalog_index.h"
+#include "gdtf_compound_review.h"
 #include "gdtf_patch_evidence.h"
 #include "gdtf_import_matching.h"
 #include <algorithm>
@@ -298,10 +299,32 @@ int main() {
   }
   assert(BuildDownloadRequest("", "Fixture_Internal_Parts@Bar", "", "", 0).internalComponent);
   assert(BuildDownloadRequest("", "Maker@Unit_M1_MC", "", "", 0).internalComponent);
+  {
+    auto custom = Request("Custom@Sully_/_Tibo_HE_-_Mode_4", "Custom", "", 0);
+    const std::vector<catalog::GdtfCatalogEntry> entries = {
+        {"73815", "Robert Juliat", "Sully", {{"Mode 4 - Full - HS",20}}, 1, 1}};
+    catalog::CatalogIndex index(entries);
+    catalog::CatalogSearch search(index);
+    const auto review = catalog::ReviewConsoleAlternatives(custom, search);
+    assert(review && !review->ranking.downloadRid && !review->ranking.recommendedRid);
+    assert(review->evidence.requestedMode == "mode4" && review->evidence.manufacturer == "Robert Juliat");
+    auto both = entries;
+    both.push_back({"second", "Robert Juliat", "Tibo HE", {{"Mode 4",6}}, 1, 1});
+    catalog::CatalogIndex ambiguousIndex(both);
+    catalog::CatalogSearch ambiguousSearch(ambiguousIndex);
+    assert(!catalog::ReviewConsoleAlternatives(custom, ambiguousSearch));
+    custom.policy.preselect = false;
+    assert(!catalog::ReviewConsoleAlternatives(custom, search));
+  }
+  auto sully = Request("Robert Juliat@Sully", "Robert Juliat", "Full RGB", 0);
+  sully.patchCapacity = 1;
+  const auto sullyRanking = catalog::RankDownloadCandidates(sully,
+      {{"73815", "Robert Juliat", "Sully", {{"Mode 5 - Full - RGB",22}}, 1, 1}});
+  assert(sullyRanking.recommendedRid == "73815" && sullyRanking.candidates.front().automaticSafe);
   const auto limits = mvr::gdtf_patch_evidence::AvailableSpace({
       {"A","","1.500"}, {"A","","2.1"}, {"B","","2.10"}, {"C","","3.512"},
       {"D","","1.20",true}, {"E","","1.2"}, {"F","","1.2"}});
-  assert(limits.at("A") == 9 && limits.at("C") == 1 && limits.at("D") < 0 && limits.at("E") < 0);
+  assert(limits.at("A") == 9 && limits.at("C") == 1 && limits.at("D") < 0 && limits.at("E") == 0);
   const auto family = catalog::RankDownloadCandidates(
       Request("Mini_B_Extended_RGBW_16B", "Clay_Paky"),
       {{"mini", "Clay Paky", "Mini B", {{"Standard", 16}}, 1, 1}});

@@ -62,6 +62,12 @@ applying it. These suggestions never close the queue automatically or create
 confirmed dictionary mappings. Disable the option to keep the previous fallback
 selection. Strict matching and the inference setting still apply.
 
+When a console lists two alternative models and a numbered mode, the queue can
+propose the unique catalog model for review. Check the mode before pressing OK.
+The space between patched addresses is a hint. Insufficient space or overlapping
+addresses do not prevent profile assignment or move fixtures to other addresses.
+Check the patch for conflicts after importing.
+
 If the mode remains ambiguous, the file stays downloaded and the original MVR
 profile and modes remain selected. The row explains this fallback; **OK** can
 continue without choosing a mode. **Choose DMX mode...** remains an optional manual

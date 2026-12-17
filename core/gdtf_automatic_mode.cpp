@@ -28,13 +28,10 @@ AutomaticMode ResolveAutomaticMode(
     return {};
   const auto name = imported.empty() || imported.begin()->empty()
       ? request.requestedMode : *imported.begin();
-  const auto fits = [&](const auto &mode) {
-    return !mode.unsupportedBreaks && (request.patchCapacity == 0 ||
-        (mode.footprint > 0 && mode.footprint <= request.patchCapacity));
-  };
+  const auto supported = [](const auto &mode) { return !mode.unsupportedBreaks; };
   // An exact authored name takes priority, including names that normalize alike.
   for (const auto &mode : profile.modes)
-    if (!name.empty() && mode.name == name && fits(mode))
+    if (!name.empty() && mode.name == name && supported(mode))
       return {mode.name, ModeEvidence::ImportedName};
   const auto normalized = NormalizeMode(name);
   AutomaticMode named;
@@ -43,7 +40,7 @@ AutomaticMode ResolveAutomaticMode(
       continue;
     if (!named.mode.empty())
       return {}; // A normalized-name collision must not pick the first mode.
-    if (!fits(mode))
+    if (!supported(mode))
       return {};
     named = {mode.name, ModeEvidence::ImportedName};
   }
@@ -56,7 +53,7 @@ AutomaticMode ResolveAutomaticMode(
   if (!key.empty() && key != "dmxmode") {
     AutomaticMode semantic;
     for (const auto &mode : profile.modes) {
-      if (ModeIdentity(mode.name) != key || !fits(mode) ||
+      if (ModeIdentity(mode.name) != key || !supported(mode) ||
           (request.requestedFootprint > 0 && request.requestedFootprint != mode.footprint))
         continue;
       if (!semantic.mode.empty())
@@ -75,11 +72,9 @@ AutomaticMode ResolveAutomaticMode(
   if (!described && !key.empty() && key != "dmxmode")
     return {};
   if (!described && request.requestedFootprint == 0 && profile.modes.size() == 1 &&
-      fits(profile.modes.front()) && profile.modes.front().footprint > 0 &&
-      (patchSpacing <= 0 || profile.modes.front().footprint <= patchSpacing))
+      supported(profile.modes.front()) && profile.modes.front().footprint > 0)
     return {profile.modes.front().name, ModeEvidence::Inferred};
-  if (described && ((request.requestedFootprint > 0 && channels != request.requestedFootprint) ||
-                    (patchSpacing > 0 && patchSpacing < channels)))
+  if (described && request.requestedFootprint > 0 && channels != request.requestedFootprint)
     return {};
   const int footprint = described ? channels :
       request.requestedFootprint > 0 ? request.requestedFootprint : patchSpacing;
@@ -87,7 +82,7 @@ AutomaticMode ResolveAutomaticMode(
     return {};
   AutomaticMode result;
   for (const auto &mode : profile.modes) {
-    if (!fits(mode) || mode.footprint != footprint)
+    if (!supported(mode) || mode.footprint != footprint)
       continue;
     if (!result.mode.empty())
       return {};
@@ -124,7 +119,6 @@ std::string ReviewMode(const Profile &profile,
   std::string selected;
   for (const auto &mode : profile.modes) {
     if (mode.name.empty() || mode.unsupportedBreaks ||
-        (request.patchCapacity > 0 && (mode.footprint <= 0 || mode.footprint > request.patchCapacity)) ||
         (request.requestedFootprint > 0 && mode.footprint != request.requestedFootprint))
       continue;
     const auto key = NormalizeMode(mode.name);

@@ -501,6 +501,58 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
   assert(confirmations == 0);
 }
 
+static void SharedRevisionWithOverlappingPatch() {
+  runtime_storage::TemporaryWorkspace workspace("shared-review");
+  const auto file = workspace.Path() / "revision.gdtf";
+  std::string error;
+  assert(tests::archive::WriteStoredZipWithRawNames(file, {{"description.xml", R"(
+    <GDTF DataVersion="1.2"><FixtureType Name="Sully" Manufacturer="Robert Juliat">
+    <DMXModes>
+      <DMXMode Name="Mode 4 - Full - HS"><DMXChannels><DMXChannel Offset="1,20" Geometry="Base"/></DMXChannels></DMXMode>
+      <DMXMode Name="Mode 5 - Full - RGB"><DMXChannels><DMXChannel Offset="1,22" Geometry="Base"/></DMXChannels></DMXMode>
+    </DMXModes></FixtureType></GDTF>)"}}, error));
+  mvr::SceneReadGdtfConflict named, custom;
+  named.type = named.fixtureName = "Robert Juliat@Sully";
+  named.modeName = "Full RGB";
+  custom.type = custom.fixtureName = "Custom@Sully_/_Tibo_HE_-_Mode_4";
+  named.patchCapacity = custom.patchCapacity = 1;
+  MvrGdtfResolutionCallbacks callbacks;
+  callbacks.loadCatalog = [](auto) {
+    MvrGdtfCatalog catalog;
+    catalog.entries = {{"73815", "Robert Juliat", "Sully",
+                        {{"Mode 4 - Full - HS",20}, {"Mode 5 - Full - RGB",22}}, 1, 1}};
+    return catalog;
+  };
+  callbacks.authenticate = [] { return true; };
+  int downloads = 0;
+  callbacks.download = [&](const Choice &choice, auto, auto) {
+    assert(choice.revisionId == "73815");
+    ++downloads;
+    return MvrGdtfDownload{PathUtils::PathToUtf8(file), ReadProfile(file), {}};
+  };
+  MvrGdtfResolutionDialog dialog(nullptr, {named, custom}, workspace.Path(), callbacks, true,
+                                  {{named.type, {"Full RGB"}}, {custom.type, {""}}});
+  wxTimer timer;
+  timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+    if (!Button(dialog, "OK")->IsEnabled()) return;
+    timer.Stop();
+    const auto rows = dialog.Results();
+    assert(rows.at(named.type).applied.mode == "Mode 5 - Full - RGB");
+    assert(rows.at(custom.type).status == Status::Proposed);
+    assert(rows.at(custom.type).selected.mode == "Mode 4 - Full - HS");
+    Click(*Button(dialog, "OK"));
+  });
+  timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Shared review timed out"); });
+  deadline.StartOnce(10000);
+  assert(dialog.RunResolution() == wxID_OK);
+  const auto results = dialog.Results();
+  assert(downloads == 1 && results.at(custom.type).origin == SelectionOrigin::ReviewProposal);
+  assert(results.at(custom.type).applied.mode == "Mode 4 - Full - HS");
+  assert(results.at(named.type).applied.mode == "Mode 5 - Full - RGB");
+}
+
 static void ReviewSelection(bool defer, bool enabled, bool cancel, bool mismatch = false) {
   runtime_storage::TemporaryWorkspace workspace("review-mode");
   const auto file = workspace.Path() / "revision.gdtf";
@@ -581,6 +633,7 @@ int main(int argc, char **argv) {
     return 77;
   if (!wxTheApp || !wxTheApp->CallOnInit())
     return 77;
+  SharedRevisionWithOverlappingPatch();
   ReviewSelection(false, true, false);
   ReviewSelection(true, true, false);
   ReviewSelection(true, true, true);
