@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.4.85\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:42+0100\n"
+"POT-Creation-Date: 2026-12-17 13:36+0100\n"
 "PO-Revision-Date: 2026-07-13 14:45+0200\n"
 "Last-Translator: Luisma Peramato <perastage.app@gmail.com>\n"
 "Language-Team: Spanish\n"
@@ -207,7 +207,7 @@ msgstr "Nombre"
 #: gui/inspection/inspector_workspace_panel.cpp:483
 #: gui/scene_navigator_actions.cpp:149 gui/summarypanel.cpp:308
 #: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:44
-#: mvr/mvrimporter.cpp:320
+#: mvr/mvrimporter.cpp:324
 msgid "Type"
 msgstr "Tipo"
 
@@ -2399,7 +2399,7 @@ msgstr "Progreso"
 msgid "Details"
 msgstr "Detalles"
 
-#: gui/gdtf_download_queue_table.cpp:104 mvr/mvrimporter.cpp:321
+#: gui/gdtf_download_queue_table.cpp:104 mvr/mvrimporter.cpp:325
 msgid "MVR"
 msgstr "MVR"
 
@@ -5177,7 +5177,7 @@ msgid "Insert a new scene object"
 msgstr "Insertar un nuevo objeto de escena"
 
 #: gui/mainwindow_menu.cpp:346 gui/mainwindow_menu.cpp:348
-#: mvr/mvrimporter.cpp:324
+#: mvr/mvrimporter.cpp:328
 msgid "Download GDTF"
 msgstr "Descargar GDTF"
 
@@ -6327,25 +6327,25 @@ msgstr ""
 
 #
 #
-#: gui/mvr_gdtf_resolution_worker.cpp:197
+#: gui/mvr_gdtf_resolution_worker.cpp:199
 msgid "Queue canceled. Original MVR profiles retained."
 msgstr "Cola cancelada. Se conservan los perfiles originales del MVR."
 
-#: gui/mvr_gdtf_resolution_worker.cpp:225
+#: gui/mvr_gdtf_resolution_worker.cpp:227
 #, c-format
 msgid "Connecting and downloading: %s"
 msgstr "Conectando y descargando: %s"
 
-#: gui/mvr_gdtf_resolution_worker.cpp:276
+#: gui/mvr_gdtf_resolution_worker.cpp:278
 msgid "Downloads finished. Choose a DMX mode or another source."
 msgstr "Descargas terminadas. Elija un modo DMX u otro origen."
 
-#: gui/mvr_gdtf_resolution_worker.cpp:277
+#: gui/mvr_gdtf_resolution_worker.cpp:279
 msgid "Queue finished."
 msgstr "Cola finalizada."
 
 #
-#: gui/mvr_gdtf_resolution_worker.cpp:328
+#: gui/mvr_gdtf_resolution_worker.cpp:330
 msgid "Canceling..."
 msgstr "Cancelando..."
 
@@ -8823,19 +8823,19 @@ msgstr ""
 "Las vistas del símbolo se han aplicado al proyecto. Guarda el proyecto para "
 "conservar el símbolo personalizado."
 
-#: mvr/mvrimporter.cpp:310
+#: mvr/mvrimporter.cpp:311
 msgid "Resolve GDTF source conflicts"
 msgstr "Resolver conflictos de origen GDTF"
 
-#: mvr/mvrimporter.cpp:313
+#: mvr/mvrimporter.cpp:315
 msgid "Choose which source to keep for each fixture type."
 msgstr "Elija qué origen conservar para cada tipo de aparato."
 
-#: mvr/mvrimporter.cpp:322
+#: mvr/mvrimporter.cpp:326
 msgid "App"
 msgstr "Aplicación"
 
-#: mvr/mvrimporter.cpp:336 mvr/mvrimporter.cpp:337 mvr/mvrimporter.cpp:339
+#: mvr/mvrimporter.cpp:340 mvr/mvrimporter.cpp:341 mvr/mvrimporter.cpp:343
 msgid "Select all"
 msgstr "Seleccionar todo"
 

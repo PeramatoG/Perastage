@@ -87,6 +87,7 @@
 #include <vector>
 
 #include <wx/filename.h>
+#include <wx/scrolwin.h>
 #include <wx/intl.h>
 #include <wx/mstream.h>
 #include <wx/stdpaths.h>
@@ -307,21 +308,24 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
     }
   };
 
-  wxDialog dlg(nullptr, wxID_ANY, _("Resolve GDTF source conflicts"));
+  wxDialog dlg(nullptr, wxID_ANY, _("Resolve GDTF source conflicts"),
+               wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
   wxBoxSizer *topSizer = new wxBoxSizer(wxVERTICAL);
   wxStaticText *subtitle = new wxStaticText(
       &dlg, wxID_ANY, _("Choose which source to keep for each fixture type."));
   subtitle->SetForegroundColour(wxColour(145, 145, 145));
   topSizer->Add(subtitle, 0, wxLEFT | wxRIGHT | wxTOP, 10);
 
+  auto *scroll = new wxScrolledWindow(&dlg, wxID_ANY);
+  scroll->SetScrollRate(dlg.FromDIP(12), dlg.FromDIP(20));
   wxFlexGridSizer *grid = new wxFlexGridSizer(4, 8, 10);
   grid->AddGrowableCol(0, 1);
 
-  wxStaticText *typeHeader = new wxStaticText(&dlg, wxID_ANY, _("Type"));
-  wxStaticText *mvrHeader = new wxStaticText(&dlg, wxID_ANY, _("MVR"));
-  wxStaticText *appHeader = new wxStaticText(&dlg, wxID_ANY, _("App"));
+  wxStaticText *typeHeader = new wxStaticText(scroll, wxID_ANY, _("Type"));
+  wxStaticText *mvrHeader = new wxStaticText(scroll, wxID_ANY, _("MVR"));
+  wxStaticText *appHeader = new wxStaticText(scroll, wxID_ANY, _("App"));
   wxStaticText *downloadHeader =
-      new wxStaticText(&dlg, wxID_ANY, _("Download GDTF"));
+      new wxStaticText(scroll, wxID_ANY, _("Download GDTF"));
   wxFont headerFont = typeHeader->GetFont();
   headerFont.SetWeight(wxFONTWEIGHT_BOLD);
   typeHeader->SetFont(headerFont);
@@ -333,11 +337,11 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
   grid->Add(appHeader, 0, wxALIGN_CENTER_HORIZONTAL);
   grid->Add(downloadHeader, 0, wxALIGN_CENTER_HORIZONTAL);
 
-  wxButton *selectAllMvrButton = new wxButton(&dlg, wxID_ANY, _("Select all"));
-  wxButton *selectAllAppButton = new wxButton(&dlg, wxID_ANY, _("Select all"));
+  wxButton *selectAllMvrButton = new wxButton(scroll, wxID_ANY, _("Select all"));
+  wxButton *selectAllAppButton = new wxButton(scroll, wxID_ANY, _("Select all"));
   wxButton *selectAllDownloadButton =
-      new wxButton(&dlg, wxID_ANY, _("Select all"));
-  grid->Add(new wxStaticText(&dlg, wxID_ANY, wxEmptyString));
+      new wxButton(scroll, wxID_ANY, _("Select all"));
+  grid->Add(new wxStaticText(scroll, wxID_ANY, wxEmptyString));
   grid->Add(selectAllMvrButton, 0, wxALIGN_CENTER_HORIZONTAL);
   grid->Add(selectAllAppButton, 0, wxALIGN_CENTER_HORIZONTAL);
   grid->Add(selectAllDownloadButton, 0, wxALIGN_CENTER_HORIZONTAL);
@@ -347,18 +351,18 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
   std::vector<wxRadioButton *> downloadBtns;
   for (const auto &c : conflicts) {
     grid->Add(
-        new wxStaticText(&dlg, wxID_ANY, wxString::FromUTF8(c.type.c_str())));
+        new wxStaticText(scroll, wxID_ANY, wxString::FromUTF8(c.type.c_str())));
     wxRadioButton *mvr = new wxRadioButton(
-        &dlg, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+        scroll, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
     wxRadioButton *app = nullptr;
-    wxRadioButton *download = new wxRadioButton(&dlg, wxID_ANY, "");
+    wxRadioButton *download = new wxRadioButton(scroll, wxID_ANY, "");
     grid->Add(mvr, 0, wxALIGN_CENTER);
     if (c.hasDictionaryEntry) {
-      app = new wxRadioButton(&dlg, wxID_ANY, "");
+      app = new wxRadioButton(scroll, wxID_ANY, "");
       app->SetValue(true);
       grid->Add(app, 0, wxALIGN_CENTER);
     } else {
-      grid->Add(new wxStaticText(&dlg, wxID_ANY, "-"), 0, wxALIGN_CENTER);
+      grid->Add(new wxStaticText(scroll, wxID_ANY, "-"), 0, wxALIGN_CENTER);
     }
     grid->Add(download, 0, wxALIGN_CENTER);
     mvrBtns.push_back(mvr);
@@ -382,7 +386,14 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
                                 [&downloadBtns, &selectAll](wxCommandEvent &) {
                                   selectAll(downloadBtns);
                                 });
-  topSizer->Add(grid, 1, wxEXPAND | wxALL, 10);
+  scroll->SetSizer(grid);
+  const auto content = grid->GetMinSize();
+  const auto area = wxGetClientDisplayRect();
+  const int margin = dlg.FromDIP(28);
+  scroll->SetMinSize(wxSize(std::min(content.x + margin, area.width * 4 / 5),
+                            std::min(content.y + margin, area.height * 3 / 5)));
+  scroll->FitInside();
+  topSizer->Add(scroll, 1, wxEXPAND | wxALL, 10);
   topSizer->Add(dlg.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0,
                 wxEXPAND | wxALL, 10);
   dlg.SetSizerAndFit(topSizer);
@@ -500,14 +511,15 @@ static void ApplyApplicationDictionaryMappings(
         conflict.fixtureName = f.typeName;
       if (conflict.modeName.empty())
         conflict.modeName = f.gdtfMode;
-      if (conflict.fixtureTypeId.empty()) {
-        if (reportedMetadataTypes.insert(conflict.type).second)
-          reportProgress("Reading GDTF metadata: " + conflict.type,
-                         scannedFixturesForConflictScan, totalFixturesForConflictScan);
-        const std::string resolvedGdtfPath =
-            resolveFixtureGdtfPathForRead(f.gdtfSpec);
-        conflict.fixtureTypeId =
-            getFixtureMetadata(resolvedGdtfPath).fixtureTypeId;
+      if ((conflict.fixtureTypeId.empty() || conflict.manufacturer.empty()) &&
+          reportedMetadataTypes.insert(conflict.type).second) {
+        reportProgress("Reading GDTF metadata: " + conflict.type,
+                       scannedFixturesForConflictScan, totalFixturesForConflictScan);
+        const auto &metadata = getFixtureMetadata(resolveFixtureGdtfPathForRead(conflict.mvrPath));
+        if (conflict.fixtureTypeId.empty())
+          conflict.fixtureTypeId = metadata.fixtureTypeId;
+        if (conflict.manufacturer.empty())
+          conflict.manufacturer = metadata.manufacturer;
       }
       if (conflict.footprint <= 0) {
         const std::string resolvedGdtfPath =
@@ -608,7 +620,13 @@ static void ApplyApplicationDictionaryMappings(
             const auto resolutions = RunMvrGdtfResolution(
                 wxTheApp ? wxTheApp->GetTopWindow() : nullptr, downloadRequests,
                 resources.ResolveScenePath({}),
-                [&](const std::string &message) { reportProgress(message); }, importedModes);
+                [](std::string message) {
+                  if (message.empty())
+                    return;
+                  std::replace(message.begin(), message.end(), '\n', ' ');
+                  std::replace(message.begin(), message.end(), '\r', ' ');
+                  Logger::Instance().Log(Logger::Level::Info, message);
+                }, importedModes);
             for (const auto &[type, resolution] : resolutions) {
               for (const auto &choice : resolution.availableResources) {
                 const auto name = resolution.packageNames.find(choice.path);

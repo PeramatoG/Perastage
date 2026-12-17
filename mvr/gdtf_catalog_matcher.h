@@ -95,6 +95,7 @@ struct GdtfDownloadRequest {
   bool internalComponent = false;
   bool genericColour = false;
   int patchCapacity = 0; // Zero means no patch data. Negative means unsafe.
+  std::string embeddedShortName;
   bool operator==(const GdtfDownloadRequest &) const = default;
 };
 

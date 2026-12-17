@@ -117,6 +117,8 @@ void MvrGdtfResolutionDialog::StartCatalog() {
               fallback = choice;
           }
           if (source == Source::OriginalMvr) {
+            if (ProfileIdentityCompatible(profile, evidence))
+              evidence.embeddedShortName = profile.shortName;
             const auto originalMode = ResolveAutomaticMode(profile, evidence);
             if (originalMode.evidence == ModeEvidence::ImportedName)
               for (const auto &mode : profile.modes)

@@ -4,6 +4,10 @@
   Revision IDs appear in details. Model File and MVR exports use the
   original package name when available, with suffixes for collisions.
 
+- Scroll through long lists of GDTF source conflicts. MVR matching keeps
+  the embedded manufacturer even without a dictionary entry and logs
+  catalog decisions in the application log.
+
 - Review inferred DMX modes in the MVR download queue. Matching checks
   model variants, authored mode names and available patch space.
 - Export a separate MVR without extended provider data for strict readers.

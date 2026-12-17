@@ -79,6 +79,12 @@ static GdtfDownloadMatch CollectCandidates(
                                               FixtureIdentitySource::AuthoritativeGdtf);
     return it->second;
   };
+  const auto typeId = NormalizeForGdtfMatch(request.fixtureTypeId);
+  const bool validId = typeId.size() == 32 &&
+      typeId.find_first_not_of("0123456789abcdef") == std::string::npos &&
+      typeId.find_first_not_of('0') != std::string::npos &&
+      typeId.find_first_not_of('f') != std::string::npos;
+  std::size_t filteredByPriority = 0;
   const auto count = subset.empty() ? catalogEntries.size() : subset.size();
   for (size_t n = 0; n < count; ++n) {
     const auto position = subset.empty() ? n : subset[n];
@@ -86,8 +92,13 @@ static GdtfDownloadMatch CollectCandidates(
     if (canceled && canceled())
       return {};
     const bool official = entry.uploader == "Manuf.";
-    if (!official && request.policy.priority == RevisionPriority::ManufacturerOnly)
+    const bool sameId = !typeId.empty() && typeId == NormalizeForGdtfMatch(entry.uuid);
+    if (!official && request.policy.priority == RevisionPriority::ManufacturerOnly) {
+      ++filteredByPriority;
+      if (sameId && rejectedEvaluated.size() < 12)
+        rejectedEvaluated.push_back("candidate=" + entry.rid + "; reason=manufacturer-only");
       continue;
+    }
     const bool detailed = request.policy.detail == Detail::Detailed;
     FixtureNameMatchTier nameTier = FixtureNameMatchTier::None;
     bool authoritativeName = false;
@@ -120,7 +131,7 @@ static GdtfDownloadMatch CollectCandidates(
         ++downloadableCanonicalCandidateCount;
     }
     if (!entry.downloadable || entry.rid.empty()) {
-      if (rejectedEvaluated.size() >= 12 || (!detailed && !canonicalNameCandidate))
+      if (rejectedEvaluated.size() >= 12 || (!detailed && !canonicalNameCandidate && !sameId))
         continue;
       std::ostringstream unavailable;
       unavailable << "candidate=" << (entry.rid.empty() ? "<missing>" : entry.rid)
@@ -180,12 +191,24 @@ static GdtfDownloadMatch CollectCandidates(
         matchedFromAlias = true;
       }
     }
+    // A package-declared short name can justify fetching a revision for
+    // validation. It cannot authorize applying a different fixture model.
+    const bool shortName = ranking && !canonicalNameCandidate && sameId && validId &&
+        request.policy.acceptance != Acceptance::Strict && request.policy.infer &&
+        !request.embeddedShortName.empty() && !request.authoritativeIdentityIsPlaceholder &&
+        request.authoritativeFixtureNames.size() == 1 &&
+        !IsGenericFixtureIdentity(request.embeddedShortName) &&
+        NormalizeForGdtfMatch(request.embeddedShortName) == NormalizeForGdtfMatch(entry.fixtureName);
+    if (shortName && nameTier == FixtureNameMatchTier::None) {
+      matchedModel = requestedModelFor(request.authoritativeFixtureNames.front(), request.manufacturer);
+      nameTier = FixtureNameMatchTier::Partial;
+    }
     const auto numeric =
         ComputeNumericTokenCompatibility(catalogModel, matchedModel);
     if (nameTier == FixtureNameMatchTier::None ||
         (request.policy.acceptance == Acceptance::Strict &&
          catalogModel.canonicalText != matchedModel.canonicalText)) {
-      if (!detailed || rejectedEvaluated.size() >= 12)
+      if ((!detailed && !sameId) || rejectedEvaluated.size() >= 12)
         continue;
       std::ostringstream rejected;
       rejected << "candidate=" << entry.rid << "; model='" << entry.fixtureName
@@ -268,11 +291,25 @@ static GdtfDownloadMatch CollectCandidates(
           request.patchCapacity >= 0 && (request.patchCapacity == 0 ||
           (candidate.footprint > 0 && candidate.footprint <= request.patchCapacity)) &&
           request.importedModes.size() <= 1;
+      if (shortName && manufacturerMatch && !request.genericColour &&
+          !matchedModel.modelIdentityText.empty() &&
+          matchedModel.modelIdentityText == catalogModel.modelIdentityText &&
+          numeric != NumericTokenCompatibility::Different &&
+          modeScore.tier == GdtfModeMatchTier::ExactNormalized && modeCompatible &&
+          request.requestedFootprint > 0 && request.importedModes.size() <= 1 &&
+          (request.patchCapacity == 0 || request.patchCapacity >= candidate.footprint)) {
+        candidate.modelSafe = true;
+        // Full-name revisions of this model must retain precedence.
+        candidate.canonicalModel = matchedModel.canonicalText;
+        candidate.reasons.push_back("embedded-short-name-for-validation");
+      }
+      if (request.patchCapacity < 0 ||
+          (request.patchCapacity > 0 && candidate.footprint > request.patchCapacity))
+        candidate.warnings.push_back("unsafe-patch-capacity");
       if (request.importedModes.size() > 1)
         candidate.warnings.push_back("multiple-imported-modes");
       candidate.reasons.push_back(exactIdentity ? "canonical-model" : "partial-model");
-      if (!request.fixtureTypeId.empty() && !entry.uuid.empty() &&
-          NormalizeForGdtfMatch(request.fixtureTypeId) == NormalizeForGdtfMatch(entry.uuid))
+      if (sameId)
         candidate.reasons.push_back("fixture-uuid");
       if (manufacturerMatch)
         candidate.reasons.push_back("manufacturer");
@@ -384,6 +421,8 @@ static GdtfDownloadMatch CollectCandidates(
     fullDiagnostics << request.diagnosticAliases[index];
   }
   fullDiagnostics << "'";
+  if (filteredByPriority)
+    fullDiagnostics << "; excluded-manufacturer-only=" << filteredByPriority;
   if (!hasCanonicalCandidate)
     fullDiagnostics << "; no exact/canonical model candidate in catalog";
   for (const auto &diagnostic : evaluated)
@@ -513,6 +552,24 @@ static GdtfDownloadMatch CollectCandidates(
         "; decision=" + (ranking->recommendedRid ? "winner:" + *ranking->recommendedRid :
                          ranking->downloadRid ? "validate:" + *ranking->downloadRid :
                          ranking->candidates.empty() ? std::string("no-match") : std::string("review"));
+    if (request.policy.review == Review::Always)
+      ranking->diagnostics += "; reason=always-review";
+    else if (!ranking->downloadRid && model != ranking->candidates.end())
+      ranking->diagnostics += "; reason=ambiguous-model-candidates";
+    else if (!ranking->downloadRid)
+      ranking->diagnostics += "; reason=no-eligible-model";
+    if (!ranking->recommendedRid) {
+      size_t reported = 0;
+      for (const auto &candidate : ranking->candidates) {
+        if (reported++ >= 3)
+          break;
+        ranking->diagnostics += " | candidate=" + candidate.rid;
+        for (const auto &reason : candidate.reasons)
+          ranking->diagnostics += "; evidence=" + reason;
+        for (const auto &warning : candidate.warnings)
+          ranking->diagnostics += "; warning=" + warning;
+      }
+    }
   }
   return bestMatch;
 }
@@ -559,6 +616,12 @@ CandidateRanking CatalogSearch::Rank(const GdtfDownloadRequest &request,
   }
   if (cancel && cancel())
     return {};
+  if (ranking.diagnostics.empty())
+    ranking.diagnostics = "request-model='" + request.resolvedFixtureName +
+        "'; fixture-type-id='" + request.fixtureTypeId + "'; snapshot-source='" +
+        request.catalogSnapshotSource + "'; payload-fingerprint='" +
+        request.catalogPayloadFingerprint + "'; decision=no-match; reason=" +
+        (request.internalComponent ? "internal-component" : "no-index-candidates");
   const size_t limit = request.policy.acceptance == Acceptance::Extended ? 24 : 8;
   if (ranking.candidates.size() > limit)
     ranking.candidates.resize(limit);

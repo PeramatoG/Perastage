@@ -7,6 +7,9 @@ importer = Path('mvr/mvrimporter.cpp').read_text()
 dialog = Path('gui/gdtf_download_queue_dialog.cpp').read_text()
 assert 'downloadInfoDialog' not in importer
 assert 'RunMvrGdtfResolution(' in importer
+assert 'conflict.manufacturer = metadata.manufacturer' in importer
+assert 'Logger::Instance().Log(' in importer.split('RunMvrGdtfResolution(', 1)[1].split('}, importedModes)', 1)[0]
+assert 'scroll->SetSizer(grid)' in importer and 'scroll->SetScrollRate(' in importer
 resolution = Path('gui/mvr_gdtf_resolution_dialog.cpp').read_text()
 assert 'GdtfDownloadQueueDialog::Run(' in resolution
 assert ': GdtfDownloadQueueDialog(parent, false)' in resolution

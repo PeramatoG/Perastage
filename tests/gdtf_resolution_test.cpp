@@ -217,7 +217,65 @@ static void IndexedPolicy() {
   }
 }
 
+static void EmbeddedProfileEvidence() {
+  using namespace catalog;
+  auto request = Request("Rivale Profile", "", "Standard_540", 42);
+  request.fixtureTypeId = "159972D3-4E9C-48B2-9840-B912F7547FB9";
+  request.patchCapacity = 42;
+  request.importedModes = {"Standard_540"};
+  GdtfCatalogEntry revision{"161767", "Ayrton", "Rivale Profile", {{"Standard_540", 42}}, 1, 1};
+  revision.uuid = "159972d3-4e9c-48b2-9840-b912f7547fb9";
+  const std::vector<GdtfCatalogEntry> entries{
+      revision, {"other", "Other", "Rivale Profile", {{"Standard_540", 42}}, 2, 1}};
+  const CatalogIndex index(entries);
+  CatalogSearch search(index);
+  const auto ambiguous = search.Rank(request);
+  assert(!ambiguous.downloadRid);
+  assert(ambiguous.diagnostics.find("ambiguous-model-candidates") != std::string::npos);
+  request.manufacturer = "Ayrton";
+  assert(search.Rank(request).downloadRid == revision.rid);
+
+  // Simulate a catalog exposing only the embedded ShortName.
+  revision.fixtureName = "Rivale";
+  const std::vector<GdtfCatalogEntry> abbreviated{revision};
+  const CatalogIndex shortIndex(abbreviated);
+  CatalogSearch shortSearch(shortIndex);
+  assert(!shortSearch.Rank(request).downloadRid);
+  request.embeddedShortName = "Rivale";
+  auto match = shortSearch.Rank(request);
+  assert(match.downloadRid == revision.rid && !match.recommendedRid);
+  assert(match.diagnostics.find("embedded-short-name-for-validation") != std::string::npos);
+  auto full = revision;
+  full.rid = "full";
+  full.fixtureName = "Rivale Profile";
+  assert(RankDownloadCandidates(request, {revision, full}).downloadRid == full.rid);
+  auto reject = [&](auto changed) { assert(!shortSearch.Rank(changed).downloadRid); };
+  auto changed = request;
+  changed.fixtureTypeId.clear();
+  reject(changed);
+  changed = request;
+  changed.manufacturer = "Other";
+  reject(changed);
+  changed = request;
+  changed.requestedFootprint = 41;
+  reject(changed);
+  changed = request;
+  changed.requestedMode = "Extended";
+  reject(changed);
+  changed = request;
+  changed.policy.review = Review::Always;
+  reject(changed);
+  changed = request;
+  changed.policy.acceptance = Acceptance::Strict;
+  reject(changed);
+  changed = request;
+  changed.policy.priority = RevisionPriority::ManufacturerOnly;
+  reject(changed);
+  assert(shortSearch.Rank(changed).diagnostics.find("reason=manufacturer-only") != std::string::npos);
+}
+
 int main() {
+  EmbeddedProfileEvidence();
   IndexedPolicy();
   using namespace mvr::gdtf_import_matching;
   assert(ExtractFixtureNameFromGdtfSpec("Look_Solutions@Viper_2.6") == "Look_Solutions@Viper_2.6");

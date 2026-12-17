@@ -6,6 +6,8 @@ Use **Tools → Download GDTF** to find and download fixture profiles from GDTF 
 
 **Model File** shows the package name independently of internal storage. Changing modes leaves the package intact. MVR export uses portable filenames and adds a suffix when names collide. Keep a PSTG to retain the original names and revision information even when exporting without extended UserData.
 
+In **Resolve GDTF source conflicts**, scroll to review long lists. The application log records the catalog source and matching decisions. With inference enabled outside strict matching, a matching manufacturer, FixtureTypeID, model identity, declared short name, mode and footprint can identify a revision to download for validation. The downloaded profile must still pass the full model and compatibility checks.
+
 In **Preferences → GDTF**, choose the revision priority, matching strictness, review behavior and detail level. The latest compatible revision is preferred by default. Manufacturer-only searches exclude unknown uploaders. An equal channel count alone does not establish mode compatibility. The temporary catalog is usable offline for less than 24 hours. Profiles saved in projects or libraries do not expire.
 
 By default, saving the project remembers explicitly confirmed, validated single-mode replacements in the fixture dictionary. Conflicting bindings are left unchanged. This option can be disabled. Powered by [GDTF](https://gdtf-share.com/).

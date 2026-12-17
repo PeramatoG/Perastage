@@ -43,6 +43,7 @@ Profile ReadProfile(const std::filesystem::path &path) {
     return result;
   result.manufacturer = description.manufacturer;
   result.model = description.fixtureTypeName;
+  result.shortName = description.shortName;
   result.fixtureTypeId = description.fixtureTypeId;
   const auto modes = gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml);
   for (const auto &diagnostic : modes.diagnostics) {

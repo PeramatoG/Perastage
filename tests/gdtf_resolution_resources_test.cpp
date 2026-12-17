@@ -80,7 +80,7 @@ int main() {
   assert(initialize.IsOk());
   runtime_storage::TemporaryWorkspace workspace("gdtf-resolution-test");
   const auto source = workspace.Path() / "original.gdtf";
-  const std::string xml = R"(<GDTF DataVersion="1.2"><FixtureType Name="MAC Aura XB"
+  const std::string xml = R"(<GDTF DataVersion="1.2"><FixtureType Name="MAC Aura XB" ShortName="Aura XB"
       Manufacturer="Martin" FixtureTypeID="00000000-0000-4000-8000-000000000001">
       <DMXModes><DMXMode Name="Standard"><DMXChannels>
       <DMXChannel Offset="1,2" Geometry="Head"/>
@@ -91,6 +91,7 @@ int main() {
   const auto originalBytes = tests::archive::ReadBinaryFile(source.string());
   auto profile = ReadProfile(source);
   assert(profile.usable && profile.manufacturer == "Martin" && profile.model == "MAC Aura XB");
+  assert(profile.shortName == "Aura XB");
   assert(profile.modes.size() == 2 && profile.modes.front().footprint == 2);
   assert(HasMode(profile, "Standard") && !HasMode(profile, "standard"));
   fs::create_directory(workspace.Path() / "scene");

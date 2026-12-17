@@ -29,6 +29,7 @@ struct Profile {
   std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogModeCandidate> modes;
   std::vector<std::string> diagnostics;
   bool usable = false;
+  std::string shortName;
 };
 
 // Uses the shared archive, description and mode readers; never mutates the source.
