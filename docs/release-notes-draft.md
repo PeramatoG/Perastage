@@ -1,5 +1,7 @@
 # Perastage 1.8.0
 
+- Edit selections in Dimensions, Focus Points and Video. Tables sort measurements by value and preserve text in MVR Function fields.
+
 - See manufacturer, fixture and DMX mode together in the GDTF queue.
   Revision IDs appear in details. Model File and MVR exports use the
   original package name when available, with suffixes for collisions.

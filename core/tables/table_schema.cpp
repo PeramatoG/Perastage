@@ -137,6 +137,8 @@ constexpr Column kTruss[] = {
     Bind(TrussField::Load, "rigging.load", TableLabel("Load"), 90, Sort::Decimal, Suffix::Mass),
     ClassColumn<TrussField>(),
     GroupColumn<TrussField>(),
+    WithVisibility(Bind(TrussField::Function, "truss.function", TableLabel("Function"),
+                        150, Sort::NaturalText, Suffix::None, Role::Text, Edit::Direct), false),
 };
 static_assert(Complete<TrussField>(kTruss));
 
@@ -146,8 +148,9 @@ constexpr Column kSupport[] = {
          70, Sort::Integer, Suffix::None, Role::Text, Edit::ReadOnly, Source::Ordinal),
     Bind(SupportField::Name, "object.name", TableLabel("Name"),
          150, Sort::NaturalText, Suffix::None, Role::Text, Edit::Direct),
-    Bind(SupportField::Type, "support.type", TableLabel("Type"), 120, Sort::NaturalText),
-    Bind(SupportField::Function, "hoist.function", TableLabel("Function"), 120, Sort::NaturalText),
+    Bind(SupportField::Type, "support.type", TableLabel("MVR Function"), 120, Sort::NaturalText,
+         Suffix::None, Role::Text, Edit::Direct),
+    Bind(SupportField::Function, "hoist.function", TableLabel("Hoist function"), 120, Sort::NaturalText),
     Bind(SupportField::Motor, "hoist.motor", TableLabel("Motor"), 130, Sort::NaturalText),
     Bind(SupportField::DummyPreset, "hoist.dummy_preset", TableLabel("Dummy Preset"),
          150, Sort::NaturalText),
@@ -244,8 +247,14 @@ constexpr std::array<std::string_view, 2> kPositionsEssential{"position.name", "
 
 constexpr Column EntityColumn(int index, const char *id, const char *label, bool visible = false,
                               Suffix suffix = Suffix::None) {
-  return WithVisibility(Bind(index, id, label, 115, Sort::Default, suffix,
-                             Role::Text, Edit::ReadOnly), visible);
+  const std::string_view key(id);
+  const bool transform = key.starts_with("transform.");
+  const bool count = key == "focus.link_count" || key == "video.record_count";
+  const auto sort = transform ? Sort::Decimal : count ? Sort::Integer : Sort::NaturalText;
+  const auto edit = key == "object.name" || suffix == Suffix::Distance ? Edit::Direct :
+      transform || key == "layer.reference" || key == "class.reference" ||
+      key == "video.function" ? Edit::Specialized : Edit::ReadOnly;
+  return WithVisibility(Bind(index, id, label, 115, sort, suffix, Role::Text, edit), visible);
 }
 constexpr Column kFocusPoints[] = {
     EntityColumn(0, "object.name", TableLabel("Name"), true),
@@ -281,6 +290,7 @@ constexpr Column kVideoDevices[] = {
     EntityColumn(15, "video.mode", TableLabel("Mode")),
     EntityColumn(16, "video.addresses", TableLabel("Addresses (Break / Address)")),
     EntityColumn(17, "video.edit_status", TableLabel("Status"), true),
+    EntityColumn(18, "video.function", TableLabel("Function")),
 };
 constexpr std::array<std::string_view, 2> kFocusEssential{"object.name", "focus.link_count"};
 constexpr std::array<std::string_view, 3> kVideoEssential{"object.name", "object.standard_type", "video.edit_status"};
@@ -288,9 +298,10 @@ constexpr std::array<std::string_view, 3> kVideoEssential{"object.name", "object
 constexpr Column DimensionColumn(dimensions::fields::Field field, const char *id,
                                  const char *label, bool visible, bool numeric) {
   using namespace dimensions::fields;
-  const auto edit = numeric || field == Name ? Edit::Direct : Edit::ReadOnly;
+  const auto edit = numeric || field == Name ? Edit::Direct :
+      field == Uuid ? Edit::ReadOnly : Edit::Specialized;
   return WithVisibility(Bind(field, id, label, 110, numeric ? Sort::Decimal : Sort::NaturalText,
-                             Suffix::None, Role::Text, edit, Source::Session), visible);
+                             Suffix::None, field == Visible ? Role::Toggle : Role::Text, edit, Source::Session), visible);
 }
 using F = dimensions::fields::Field;
 constexpr Column kDimensions[] = {

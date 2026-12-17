@@ -668,14 +668,12 @@ void UpdateFullRowData(
                       changedWeightPositions, logChanges, editedColumn);
 }
 
-void ApplyTextChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
+void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,
-                      const std::vector<int> &selectedRows, FixtureTableColumns::Column field,
+                      const std::vector<int> &selectedRows,
                       bool logChanges) {
   using FixtureTableColumns::Column;
-  if (field != Column::Function && field != Column::Name) return;
-  const bool function = field == Column::Function;
-  const auto column = FixtureTableColumns::ToIndex(field);
+  const auto column = FixtureTableColumns::ToIndex(Column::Name);
 
   auto &scene = adapter.GetScene();
   SceneUpdateTracking tracking;
@@ -690,7 +688,7 @@ void ApplyTextChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     wxVariant value;
     table->GetValue(value, row, column);
     edits.push_back({{perastage::scene_identity::ObjectKind::Fixture, rowUuids[row]},
-                     function ? "fixture.function" : "object.name", std::string(value.GetString().ToUTF8())});
+                     "object.name", std::string(value.GetString().ToUTF8())});
   }
   const auto result = ApplyPropertyEdits(scene, edits, adapter.GetPropertyEditAccess(), [&] {
     PushUndoIfNeeded(adapter, tracking);
@@ -699,7 +697,7 @@ void ApplyTextChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     for (const int row : selectedRows) {
       const auto fixture = scene.fixtures.find(rowUuids[row]);
       if (fixture != scene.fixtures.end())
-        table->SetValue(wxString::FromUTF8(function ? fixture->second.function : fixture->second.instanceName), row,
+        table->SetValue(wxString::FromUTF8(fixture->second.instanceName), row,
                         column);
     }
     return;

@@ -2220,7 +2220,8 @@ target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE
     perastage_layer_validation)
 target_sources(project_preserved_fields_roundtrip_test PRIVATE project_integrity_recovery_cases.cpp)
 target_sources(project_preserved_fields_roundtrip_test PRIVATE
-    project_scene_access_cases.cpp ../core/configmanager_scene_access.cpp)
+    project_scene_access_cases.cpp ../core/configmanager_scene_access.cpp
+    ../gui/dimension_properties.cpp ../gui/fixturetable/fixture_table_parser.cpp ../core/units/units.cpp)
 target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE perastage_scene_organization)
 add_test(NAME ProjectSceneAccess COMMAND project_preserved_fields_roundtrip_test --scene-access)
 set_library_env(ProjectSceneAccess)
@@ -3821,6 +3822,7 @@ add_test(NAME StableDataViewIdentityIndex COMMAND stable_dataview_identity_index
 
 add_executable(table_identity_safety_test table_identity_safety_test.cpp
                support/outline_icon_resources_stub.cpp
+               ../gui/fixturetable/fixture_table_parser.cpp
                ../gui/stable_dataview_identity_index.cpp ../gui/scene_table_columns.cpp
                ../gui/table_native_presentation.cpp ../gui/dataview_edit_commit.cpp
                ../gui/localized_unit_labels.cpp
@@ -3828,7 +3830,7 @@ add_executable(table_identity_safety_test table_identity_safety_test.cpp
 target_include_directories(table_identity_safety_test PRIVATE ../gui ../core ../models)
 target_compile_definitions(table_identity_safety_test PRIVATE
                            PERASTAGE_TEST_OUTLINE_RESOURCE_ROOT="${CMAKE_SOURCE_DIR}/resources")
-target_link_libraries(table_identity_safety_test PRIVATE perastage_table_presentation ${wxWidgets_LIBRARIES})
+target_link_libraries(table_identity_safety_test PRIVATE perastage_scene_properties perastage_table_presentation ${wxWidgets_LIBRARIES})
 if(UNIX AND NOT APPLE AND PERASTAGE_XVFB_RUN)
     add_test(NAME TableIdentitySafety COMMAND "${PERASTAGE_XVFB_RUN}" -a "$<TARGET_FILE:table_identity_safety_test>")
 else()

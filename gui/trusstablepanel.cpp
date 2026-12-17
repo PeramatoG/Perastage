@@ -426,6 +426,7 @@ void TrussTablePanel::ReloadData() {
             {perastage::organization::OrganizationKind::Class, truss.classing}));
         row.push_back(gui::organization::ReferenceLabel(cfg.GetScene(),
             {perastage::organization::OrganizationKind::Group, truss.parentGroupUuid}));
+        row.push_back(wxString::FromUTF8(truss.function));
         const wxUIntPtr rowKey = nextRowKey++;
         store->AppendItem(row, rowKey);
         if (truss.hasManualLoadOverride)
@@ -650,7 +651,8 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
     if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
         return;
 
-    wxString value = dlg.GetValue().Trim(true).Trim(false);
+    wxString value = dlg.GetValue();
+    if (*namedColumn != TrussColumn::Function) value.Trim(true).Trim(false);
 
   {
     auto &config = guiConfigServices->LegacyConfigManager();

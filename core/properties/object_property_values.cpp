@@ -157,21 +157,37 @@ bool EditUnitNumber(MvrScene &scene, const scene_access::Index &access,
 bool MoveToLayer(MvrScene &scene, const scene_access::Index &access,
     const scene_access::Flags &flags, const ObjectReference &target,
     const std::string &layer, const std::function<void()> &beforeChange) {
-  if (!layerdomain::FindLayer(scene, layer) ||
+  return MoveBatchToLayer(scene, access, flags, std::span(&target, 1), layer, beforeChange);
+}
+
+bool MoveBatchToLayer(MvrScene &scene, const scene_access::Index &access,
+    const scene_access::Flags &flags, std::span<const ObjectReference> targets,
+    const std::string &layer, const std::function<void()> &beforeChange) {
+  if (targets.empty() || !layerdomain::FindLayer(scene, layer) ||
       flags.locked.contains({query::OrganizationKind::Layer, layer}) ||
-      access.Validate(std::span(&target, 1), true, false)) return false;
-  return EditNode(scene, target, [&](auto &node) {
-    if (node.layerUuid == layer) return true;
-    beforeChange();
-    const auto previous = node.layerUuid;
-    if (auto old = scene.layers.find(previous); old != scene.layers.end())
-      std::erase(old->second.childUUIDs, target.uuid);
-    node.layerUuid = layer;
-    node.layer = layerdomain::PresentationName(scene, layer);
-    layerdomain::CommitLayerEdit(scene, node, previous);
-    auto &children = scene.layers.at(layer).childUUIDs;
-    if (std::ranges::find(children, target.uuid) == children.end()) children.push_back(target.uuid);
-    return true;
-  });
+      access.Validate(targets, true, false)) return false;
+  bool changed = false;
+  for (const auto &target : targets)
+    if (!EditNode(scene, target, [&](const auto &node) {
+      changed |= node.layerUuid != layer;
+      return true;
+    })) return false;
+  if (!changed) return true;
+  beforeChange();
+  for (const auto &target : targets)
+    EditNode(scene, target, [&](auto &node) {
+      if (node.layerUuid == layer) return true;
+
+      const auto previous = node.layerUuid;
+      if (auto old = scene.layers.find(previous); old != scene.layers.end())
+        std::erase(old->second.childUUIDs, target.uuid);
+      node.layerUuid = layer;
+      node.layer = layerdomain::PresentationName(scene, layer);
+      layerdomain::CommitLayerEdit(scene, node, previous);
+      auto &children = scene.layers.at(layer).childUUIDs;
+      if (std::ranges::find(children, target.uuid) == children.end()) children.push_back(target.uuid);
+      return true;
+    });
+  return true;
 }
 } // namespace perastage::object_properties

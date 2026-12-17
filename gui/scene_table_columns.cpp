@@ -55,7 +55,7 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
       renderer = new ColorfulTextRenderer(wxDATAVIEW_CELL_INERT, alignment);
     break;
   case Role::Toggle:
-    if (column.source == Source::Session) {
+    if (column.source == Source::Session && schema.row != Row::Dimension) {
       const bool editable = std::string_view(column.id).ends_with(".editable");
       renderer = new AccessToggleRenderer(editable, editable ? _("Editable") : _("Visible"),
                                           editable ? _("Locked") : _("Hidden"));

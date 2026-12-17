@@ -28,6 +28,20 @@ this guide owns build prerequisites and procedures.
   - backward-cpp
   - mdns, when `PERASTAGE_ENABLE_MVR_XCHANGE_MDNS` is enabled
 
+### Indexed NanoVG fonts
+
+CMake compiles and links a probe against the selected `nanovg::nanovg`
+target on Windows, Linux and macOS. Its header and library must both provide
+`nvgCreateFontMemAtIndex` for face selection in TrueType collections (TTC).
+The pinned NanoVG 2026-02-19 provides it. Classic vcpkg 2019-08-30#6 lacks
+the API. Other compatible builds are accepted. Check the selected triplet,
+`nanovg_DIR` or the fallback `NANOVG_INCLUDE_DIR` and `NANOVG_LIBRARY` paths
+if the probe fails. Reconfigure after correcting the installation.
+
+Keep classic vcpkg installations outside the checkout. Use `--classic` for
+local package commands. Git ignores accidental root `vcpkg_installed/` output,
+including the manifest lock file.
+
 ## Windows vcpkg dependency setup
 
 Perastage keeps the root `vcpkg.json` manifest as the dependency source of truth for CI and for documenting the required packages. The normal local Windows workflow is intentionally classic vcpkg: set `VCPKG_ROOT` to a classic vcpkg checkout, install dependencies once into `$env:VCPKG_ROOT\installed\x64-windows`, and then configure with the shared Ninja presets. Visual Studio and CMake must not run an automatic vcpkg install during local configure.

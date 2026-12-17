@@ -2,6 +2,7 @@
 #include "dimension_properties.h"
 
 #include "dimension_project.h"
+#include "table_cell_input.h"
 #include "units/units.h"
 #include "../viewer_common/dimension_snapshot.h"
 
@@ -164,6 +165,7 @@ properties::Sheet Read(const ConfigManager &config, std::span<const std::string>
 }
 
 bool Apply(ConfigManager &config, std::span<const std::string> ids, int field, const Value &value) {
+  std::size_t index = 0;
   return dimensions::EditProject(config, ids, [&](dimensions::LinearDimension &d) {
     if (field == Name) {
       if (const auto *name = std::get_if<wxString>(&value)) { d.name = name->ToStdString(wxConvUTF8); return true; }
@@ -213,7 +215,13 @@ bool Apply(ConfigManager &config, std::span<const std::string> ids, int field, c
       numeric.Trim().Trim(false);
       if (numeric == wxNumberFormatter::ToString(current, spec.number.decimals, wxNumberFormatter::Style_None))
         return true;
-      if (!wxNumberFormatter::FromString(numeric, &number)) return false;
+      if (!wxNumberFormatter::FromString(numeric, &number)) {
+        const auto parsed = scene_tables::ParseNumericInput(numeric);
+        if (!parsed) return false;
+        number = scene_tables::RangeValue(*parsed, index, ids.size());
+        if (parsed->relative) number += current;
+      }
+      ++index;
     } else if (const auto *numberValue = std::get_if<double>(&value)) {
       number = *numberValue;
     } else if (const auto *step = std::get_if<NumberStep>(&value)) {

@@ -68,10 +68,10 @@ void UpdateFullRowData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                        perastage::organization::PositionKeys *changedWeightPositions = nullptr,
                        bool logChanges = true, int editedColumn = -1);
 
-void ApplyTextChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
+void ApplyNameChanges(ISceneAdapter &adapter, wxDataViewListCtrl *table,
                       const std::vector<std::string> &rowUuids,
                       const std::vector<int> &selectedRows,
-                      FixtureTableColumns::Column field, bool logChanges = true);
+                      bool logChanges = true);
 
 void LogUpdatedFixtures(
     const MvrScene &scene,

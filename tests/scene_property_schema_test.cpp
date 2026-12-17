@@ -18,7 +18,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 10> sizes{25, 19, 20, 11, 4, 5, 5, 13, 18, 22};
+  constexpr std::array<std::size_t, 10> sizes{25, 20, 20, 11, 4, 5, 5, 13, 19, 22};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -159,6 +159,30 @@ void CheckReadAndEdit() {
   assert(scene.fixtures.at("fixture").parentGroupUuid == "parent");
   assert(scene.groupObjects.at("parent").transform.o == (std::array{100.f, 5.f, 6.f}));
   assert(ApplyPropertyEdits(scene, valid, StandalonePropertyDocument{}, undo).affected.empty() && undoCount == 1);
+  const auto classification = scene.supports.at("support").hoistFunction;
+  const std::array purposes{PropertyEdit{support, "support.type", std::string(" ++2 ")},
+                            PropertyEdit{truss, "truss.function", std::string("Roof")}};
+  assert(ApplyPropertyEdits(scene, purposes, StandalonePropertyDocument{}, undo).affected.size() == 2);
+  assert(scene.supports.at("support").function == " ++2 " &&
+         scene.supports.at("support").hoistFunction == classification);
+  assert(scene.trusses.at("truss").function == "Roof" && undoCount == 2);
+
+  scene.sceneObjects["object"].kind = SceneObjectKind::FocusPoint;
+  scene.sceneObjects["video"].kind = SceneObjectKind::Projector;
+  scene.sceneObjects["video"].uuid = "video";
+  const ObjectReference video{ObjectKind::SceneObject, "video"};
+  std::array rotations{PropertyEdit{object, "transform.rotation.pitch", 30.0},
+                       PropertyEdit{video, "transform.rotation.pitch", 91.0}};
+  const auto before = scene.sceneObjects.at("object").transform;
+  assert(ApplyPropertyEdits(scene, rotations, StandalonePropertyDocument{}, undo).status == PropertyStatus::Invalid);
+  assert(scene.sceneObjects.at("object").transform.u == before.u && undoCount == 2);
+  rotations[1].value = -30.0;
+  assert(ApplyPropertyEdits(scene, rotations, StandalonePropertyDocument{}, undo).affected.size() == 2);
+  assert(undoCount == 3);
+  const PropertyEdit retained{{ObjectKind::SceneObject, "retained"}, "object.name", std::string("Forbidden")};
+  assert(ApplyPropertyEdits(scene, std::span(&retained, 1), StandalonePropertyDocument{}, undo).status ==
+         PropertyStatus::EntityNotFound);
+  assert(!scene.sceneObjects.contains("retained") && undoCount == 3);
 }
 
 void CheckProtectedPropertyBatch() {

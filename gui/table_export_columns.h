@@ -35,7 +35,10 @@ inline std::span<const ExportField> ExportFields(TableType type) {
         field.legacyLabel = "Hoist ID";
         field.priorId = "hoist.id";
       } else if (key == "support.type") {
+        field.legacyLabel = "Type";
         field.priorId = "hoist.type";
+      } else if (key == "hoist.function") {
+        field.legacyLabel = "Function";
       } else if (key == "support.chain_length") {
         field.priorId = "hoist.chain_length";
       }

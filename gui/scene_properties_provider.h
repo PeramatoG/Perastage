@@ -12,6 +12,7 @@ struct DisplayUnits {
   Units::WeightUnitSystem weight;
   bool operator==(const DisplayUnits &) const = default;
 };
+properties::ReferenceChoice LayerChoices(const MvrScene &scene, const perastage::scene_access::Flags &flags);
 properties::Sheet Build(const MvrScene &scene, const Projection &projection,
                         const perastage::scene_access::Flags &flags, DisplayUnits units);
 std::optional<perastage::query::PropertyValue> ParseEdit(

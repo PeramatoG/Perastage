@@ -20,6 +20,9 @@ bool EditFixtureId(MvrScene &scene, const scene_access::Index &access,
 bool EditUnitNumber(MvrScene &scene, const scene_access::Index &access,
     const scene_identity::ObjectReference &target, int value,
     const std::function<void()> &beforeChange);
+bool MoveBatchToLayer(MvrScene &scene, const scene_access::Index &access,
+    const scene_access::Flags &flags, std::span<const scene_identity::ObjectReference> targets,
+    const std::string &layer, const std::function<void()> &beforeChange);
 bool MoveToLayer(MvrScene &scene, const scene_access::Index &access,
     const scene_access::Flags &flags, const scene_identity::ObjectReference &target,
     const std::string &layer, const std::function<void()> &beforeChange);

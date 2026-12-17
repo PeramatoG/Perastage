@@ -48,6 +48,7 @@ def main() -> int:
         "set(_wx_includes",
         "find_path(NANOVG_INCLUDE_DIR nanovg.h)",
         "add_library(nanovg::nanovg UNKNOWN IMPORTED)",
+        "perastage_check_nanovg()",
         "add_library(podofo::podofo UNKNOWN IMPORTED)",
         "perastage_probe_wx_secretstore(PERASTAGE_WX_SECRETSTORE_ENABLED)",
         "if(PERASTAGE_ENABLE_MVR_XCHANGE_MDNS)",
@@ -61,6 +62,13 @@ def main() -> int:
         errors.append("root CMake still discovers localization dependency Gettext")
     if re.search(r"find_package\s*\(\s*Gettext\b", dependency_cmake):
         errors.append("application dependency module must not discover localization dependency Gettext")
+
+    nanovg_probe = (ROOT / "cmake" / "CheckNanoVG.cmake").read_text(encoding="utf-8")
+    for needle in ("set(CMAKE_REQUIRED_LIBRARIES nanovg::nanovg)",
+                   "set(CMAKE_TRY_COMPILE_TARGET_TYPE EXECUTABLE)",
+                   "check_cxx_source_compiles(", "nvgCreateFontMemAtIndex(", "message(FATAL_ERROR"):
+        if needle not in nanovg_probe:
+            errors.append(f"NanoVG compile/link check is missing: {needle}")
 
     if errors:
         print("Dependency discovery ownership check failed:", file=sys.stderr)

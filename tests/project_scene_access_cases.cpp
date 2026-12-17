@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "dimension_project.h"
+#include "dimension_properties.h"
 #include "configmanager.h"
 #include "filesystem_path_utils.h"
 #include "layer_identity.h"
@@ -220,6 +221,46 @@ int RunProjectSceneAccessCases() {
   assert(cfg.GetSceneEpoch() != epoch);
   const auto annotationLayer = layerdomain::CreateLayer(cfg, "Technical");
   assert(annotationLayer.status == layerdomain::LayerStatus::Success);
+  {
+    namespace field = dimensions::fields;
+    using gui::dimension_properties::Apply;
+    auto batch = drawing;
+    auto vertical = dimension;
+    vertical.id = "de74b543-e8b7-4e56-84ba-e8020d32d65c";
+    vertical.kind = dimensions::Kind::Vertical;
+    vertical.second = {1, -3, 0};
+    batch.records.push_back(vertical);
+    const std::array ids{dimension.id, vertical.id};
+    assert(cfg.CommitDimensionMutation({}, dimensions::Write(batch), "Add dimensions"));
+    cfg.SetValue("ui_distance_unit_system", "metric");
+    assert(Apply(cfg, ids, field::Distance, wxString("4")));
+    auto read = [&] { return dimensions::Read(cfg.GetValue(dimensions::kProjectKey)).records; };
+    const auto moved = read();
+    assert(std::abs(moved[0].second[0] - 4.0) < 1e-8);
+    assert(moved[1].second[1] == -4 && moved[1].second[0] == 1);
+    assert(cfg.Undo() == "Edit dimensions" && read() == batch.records);
+    assert(cfg.Redo() == "Edit dimensions" && read() == moved);
+    assert(!Apply(cfg, ids, field::Precision, wxString("1 thru 7")) && read() == moved);
+    assert(Apply(cfg, ids, field::LineColor, wxColour(3, 7, 11)));
+    assert(Apply(cfg, ids, field::Visible, false));
+    assert(Apply(cfg, ids, field::Alignment, gui::properties::Choice{{}, 1}));
+    const auto styled = read();
+    for (const auto &d : styled) {
+      assert(!d.visible && d.textAlignment == dimensions::TextAlignment::Start);
+      assert((d.lineColor == dimensions::Color{3, 7, 11}));
+    }
+    const access::OrganizationReference targetLayer{access::OrganizationKind::Layer, annotationLayer.layerUuid};
+    assert(cfg.SetSceneAccess(targetLayer, access::Action::Lock) == access::ChangeResult::Changed);
+    assert(!Apply(cfg, ids, field::Layer, gui::properties::ReferenceSelection{annotationLayer.layerUuid}));
+    assert(read() == styled);
+    assert(cfg.SetSceneAccess(targetLayer, access::Action::Unlock) == access::ChangeResult::Changed);
+    assert(Apply(cfg, std::span(&vertical.id, 1), field::Layer, gui::properties::ReferenceSelection{annotationLayer.layerUuid}));
+    assert(cfg.SetSceneAccess(targetLayer, access::Action::Lock) == access::ChangeResult::Changed);
+    const auto locked = read();
+    assert(!Apply(cfg, ids, field::Name, wxString("blocked")) && read() == locked);
+    assert(cfg.SetSceneAccess(targetLayer, access::Action::Unlock) == access::ChangeResult::Changed);
+    assert(cfg.CommitDimensionMutation(cfg.GetValue(dimensions::kProjectKey), {}, "Remove dimensions"));
+  }
   auto legacy = nlohmann::json::parse(drawingMetadata);
   legacy["version"] = 1;
   legacy["records"][0].erase("layerUuid");

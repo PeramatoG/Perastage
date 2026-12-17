@@ -316,7 +316,7 @@ bool ReadAcquiredMvrPackage(const ImportPackage &package,
                    const char *name) -> std::string {
     tinyxml2::XMLElement *n = parent->FirstChildElement(name);
     if (n && n->GetText())
-      return Trim(n->GetText());
+      return std::string_view(name) == "Function" ? std::string(n->GetText()) : Trim(n->GetText());
     return {};
   };
 

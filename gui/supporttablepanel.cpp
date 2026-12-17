@@ -835,7 +835,8 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
                           current.GetString());
     if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
       return;
-    value = dlg.GetValue().Trim(true).Trim(false);
+    value = dlg.GetValue();
+    if (*namedColumn != SupportColumn::Type) value.Trim(true).Trim(false);
   }
 
   {

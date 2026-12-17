@@ -99,6 +99,7 @@ wxVector<wxVariant> MakeRow(const Truss &truss) {
                     : wxString());
   row.push_back(wxString{});
   row.push_back(wxString{});
+  row.push_back(wxString::FromUTF8(truss.function));
   return row;
 }
 

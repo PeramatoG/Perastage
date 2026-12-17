@@ -155,8 +155,7 @@ void ApplySupportDefaults(
       support.dummyProfileId = *profileId;
   }
 
-  support.hoistFunction = NormalizeHoistFunction(
-      support.hoistFunction.empty() ? support.function : support.hoistFunction);
+  support.hoistFunction = NormalizeHoistFunction(support.hoistFunction);
   support.hoistDataSource = NormalizeHoistDataSource(support.hoistDataSource);
   support.motorNameSource = ResolveHoistFieldDataSource(
       support.motorNameSource, support.hoistDataSource);
@@ -170,8 +169,6 @@ void ApplySupportDefaults(
                                                      support.hoistDataSource);
   support.hoistFunctionSource = ResolveHoistFieldDataSource(
       support.hoistFunctionSource, support.hoistDataSource);
-  if (support.function.empty())
-    support.function = support.hoistFunction;
 }
 
 // Reads legacy per-fixture category metadata from older Perastage MVR exports.

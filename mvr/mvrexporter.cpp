@@ -1210,7 +1210,8 @@ int ComputeAbsoluteDmx(int universe1Based, int address1Based) {
 }
 
 static bool ShouldExportSupportHoistInfo(const Support &support) {
-  return support.capacityKg != 0.0f || support.weightKg != 0.0f ||
+  return NormalizeHoistFunction(support.hoistFunction) != "Lighting" ||
+         support.capacityKg != 0.0f || support.weightKg != 0.0f ||
          support.loadKg != 0.0f ||
          !support.motorName.empty() || !support.motorManufacturer.empty() ||
          !support.motorModel.empty() || !support.motorFixtureUuid.empty() ||
@@ -1294,11 +1295,11 @@ static void AppendSupportHoistInfoMetadata(tinyxml2::XMLDocument &doc,
   values.weightKg = support.weightKg;
   if (support.loadSource == "Manual")
     values.manualLoadKg = support.loadKg;
-  const std::string officialFunction = NormalizeHoistFunction(
-      support.function.empty() ? support.hoistFunction : support.function);
   const std::string hoistFunction =
       NormalizeHoistFunction(support.hoistFunction);
-  if (!hoistFunction.empty() && hoistFunction != officialFunction)
+  const bool storeClassification = hoistFunction != "Lighting" ||
+      NormalizeHoistDataSource(support.hoistFunctionSource) != "Inherited";
+  if (storeClassification)
     values.riggingPoint = hoistFunction;
   values.motorName = support.motorName;
   values.motorManufacturer = support.motorManufacturer;
@@ -1319,7 +1320,7 @@ static void AppendSupportHoistInfoMetadata(tinyxml2::XMLDocument &doc,
       support.capacitySource, values.valueSource);
   values.weightSource = ResolveHoistFieldDataSource(
       support.weightSource, values.valueSource);
-  if (!hoistFunction.empty() && hoistFunction != officialFunction)
+  if (storeClassification)
     values.riggingPointSource = ResolveHoistFieldDataSource(
         support.hoistFunctionSource, values.valueSource);
   mvr_xml_extension::AppendHoistInfo(doc, hoistInfoMap, values);
@@ -2071,9 +2072,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
                      "MVR export kept Support uuid=" + s.uuid +
                          " with empty Geometries because no source geometry is available"});
     }
-    values.function = s.function.empty()
-                          ? NormalizeHoistFunction(s.hoistFunction)
-                          : s.function;
+    values.function = s.function;
     values.chainLength = std::max(s.chainLength, 0.0f);
     values.gdtfSpec = registerGdtfResource(s.uuid, s.gdtfSpec, "");
     if (!values.gdtfSpec.empty())
