@@ -33,6 +33,8 @@
 #include "preferences/gdtf_preferences_page.h"
 #include "preferences/focus_points_preferences_page.h"
 #include "focus/focus_preferences.h"
+#include <wx/stopwatch.h>
+#include <wx/log.h>
 #include "preferences/mvr_preferences_page.h"
 #include "preferences/selection_movement_preferences_page.h"
 #include "preferences/viewer3d_preferences_page.h"
@@ -47,7 +49,8 @@ public:
   void SetValue(const std::string &key, const std::string &value) override {
     const auto previous = service.GetValue(key);
     service.SetValue(key, value);
-    changed |= previous != service.GetValue(key);
+    if (!key.starts_with("gdtf_match_"))
+      changed |= previous != service.GetValue(key);
   }
   std::optional<std::string> GetValue(const std::string &key) const override {
     return service.GetValue(key);
@@ -75,13 +78,19 @@ PreferencesDialog::PreferencesDialog(
     : wxDialog(parent, wxID_ANY, _("Preferences"), wxDefaultPosition,
                wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       preferences(preferences), commitPreferences(std::move(commit)) {
+  wxStopWatch opening;
   auto *topSizer = new wxBoxSizer(wxVERTICAL);
   auto *book = new wxTreebook(this, wxID_ANY, wxDefaultPosition, wxDefaultSize,
                             wxBK_LEFT);
-  auto addPage = [&](PreferencesPage *page, const wxString &label) {
-    page->LoadPreferences(preferences);
+  std::vector<PreferencesPage *> deferred;
+  auto addPage = [&](PreferencesPage *page, const wxString &label, bool lazy = false) {
+    if (lazy)
+      deferred.push_back(page);
+    else {
+      page->LoadPreferences(preferences);
+      pages.push_back(page);
+    }
     book->AddSubPage(page, label);
-    pages.push_back(page);
   };
 
   book->AddPage(nullptr, _("General"));
@@ -90,7 +99,7 @@ PreferencesDialog::PreferencesDialog(
   unitsPage = new UnitsPreferencesPage(book);
   addPage(unitsPage, _("Units"));
   addPage(new UpdatesPreferencesPage(book), _("Updates"));
-  addPage(new CachePreferencesPage(book), _("Cache"));
+  addPage(new CachePreferencesPage(book), _("Cache"), true);
 
   book->AddPage(nullptr, _("Import"));
   auto *riderPage = new RiderImportPreferencesPage(book);
@@ -102,7 +111,7 @@ PreferencesDialog::PreferencesDialog(
   addPage(new FocusPointsPreferencesPage(book), _("Focus Points"));
 
   book->AddPage(nullptr, _("Formats"));
-  addPage(new GdtfPreferencesPage(book), _("GDTF"));
+  addPage(new GdtfPreferencesPage(book), _("GDTF"), true);
   addPage(new MvrPreferencesPage(book), _("MVR Import / Export"));
 
   book->AddPage(nullptr, _("Interface"));
@@ -119,6 +128,20 @@ PreferencesDialog::PreferencesDialog(
   book->GetTreeCtrl()->SetMinSize(wxSize(book->GetTreeCtrl()->GetBestSize().x,
                                        FromDIP(160)));
   book->SetSelection(1);
+  book->Bind(wxEVT_TREEBOOK_PAGE_CHANGED, [this, book, deferred](wxBookCtrlEvent &event) mutable {
+    event.Skip();
+    if (event.GetSelection() == wxNOT_FOUND)
+      return;
+    auto it = std::find(deferred.begin(), deferred.end(), book->GetPage(event.GetSelection()));
+    if (it == deferred.end())
+      return;
+    auto *page = *it;
+    deferred.erase(it);
+    wxStopWatch init;
+    page->LoadPreferences(this->preferences);
+    pages.push_back(page);
+    wxLogTrace("preferences", "Page %d initialized in %ld ms", event.GetSelection(), init.Time());
+  });
   topSizer->Add(book, 1, wxEXPAND | wxALL, FromDIP(8));
   topSizer->Add(CreateSeparatedButtonSizer(wxOK | wxCANCEL | wxAPPLY), 0,
                 wxALL | wxEXPAND, FromDIP(8));
@@ -131,6 +154,7 @@ PreferencesDialog::PreferencesDialog(
   SetSize(FromDIP(wxSize(940, 680)));
   Layout();
   CentreOnParent();
+  wxLogTrace("preferences", "Dialog constructed in %ld ms", opening.Time());
   Bind(wxEVT_BUTTON, &PreferencesDialog::OnApplyButton, this, wxID_APPLY);
   Bind(wxEVT_BUTTON, &PreferencesDialog::OnOkButton, this, wxID_OK);
 }
@@ -183,7 +207,7 @@ bool PreferencesDialog::ApplyPreferences() {
                  wxOK | wxICON_ERROR, this);
     return false;
   }
-  tableOnlyApply = tableChanged && !observed.changed;
+  tableOnlyApply = !observed.changed;
   focusGeometryChanged = previousFocus != focusGeometry();
   if (tableChanged)
     gui::scene_tables::RefreshTablePresentationControls(GetParent(), preferences);

@@ -102,6 +102,13 @@ std::vector<RestoredUserPreference> CaptureUserInteractionPreferences(
            user_navigation_preferences::kHorizontalOrbitInversionConfigKey))},
       {model_detail::kDetailConfigKey, config.GetValue(model_detail::kDetailConfigKey)},
       {model_detail::kMovingProxyConfigKey, config.GetValue(model_detail::kMovingProxyConfigKey)},
+      {"gdtf_match_revision", config.GetValue("gdtf_match_revision")},
+      {"gdtf_match_acceptance", config.GetValue("gdtf_match_acceptance")},
+      {"gdtf_match_review", config.GetValue("gdtf_match_review")},
+      {"gdtf_match_detail", config.GetValue("gdtf_match_detail")},
+      {"gdtf_match_infer", config.GetValue("gdtf_match_infer")},
+      {"gdtf_match_refresh", config.GetValue("gdtf_match_refresh")},
+      {"gdtf_match_remember", config.GetValue("gdtf_match_remember")},
       {"gdtf_mutation_policy", config.GetValue("gdtf_mutation_policy")}};
 }
 
@@ -347,7 +354,7 @@ void ConfigManager::SetValue(const std::string &key, const std::string &value) {
   auto prev = preferencesStore.GetValue(key);
   preferencesStore.SetValue(key, value);
   auto next = preferencesStore.GetValue(key);
-  if (prev == next || key == perastage::tables::kPresentationPreferenceKey ||
+  if (prev == next || key.starts_with("gdtf_match_") || key == perastage::tables::kPresentationPreferenceKey ||
       key == kSceneNavigatorTabKey || key == dimensions::kShowIn3DKey ||
       object_properties_preferences::IsPersonal(key))
     return;

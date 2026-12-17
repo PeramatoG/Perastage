@@ -1,5 +1,7 @@
 # MVR-Dateien öffnen
 
+Bei fehlenden Profilen kann ein provisorischer Würfel die ursprüngliche Referenz, den Modus und die Adressen erhalten. Der DMX-Kanalbedarf ist unbekannt. Prüfen Sie offene Modi in der Downloadliste vor dem Patchen.
+
 ## Öffnen oder importieren
 
 Wählen Sie **File → Import MVR...** und dann:

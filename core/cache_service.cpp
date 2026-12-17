@@ -61,9 +61,36 @@ bool IsOwnedCacheFile(const fs::path &path) {
          });
 }
 
-void Walk(const fs::path &directory, Result &result, bool clear) {
+bool SafeDirectoryUnder(const fs::path &directory, const fs::path &userData) {
+  if (directory.empty()) return false;
   std::error_code ec;
-  if (!IsSafeDirectory(directory)) {
+  auto absolute = fs::absolute(directory, ec).lexically_normal();
+  if (ec) return false;
+  // Platform-provided parent directories may contain system aliases (for
+  // example /tmp on macOS). Trust those parents, but never links inside the
+  // application-owned tree. External legacy roots are checked at their leaf;
+  // cleanup checks the library root separately and never follows child links.
+  const auto data = fs::absolute(userData, ec).lexically_normal();
+  if (ec) return false;
+  const auto relative = absolute.lexically_relative(data);
+  const bool inUserData = !relative.empty() && *relative.begin() != "..";
+  const auto parent = inUserData ? data.parent_path() : absolute.parent_path();
+  auto current = fs::weakly_canonical(parent, ec);
+  if (ec) return false;
+  const auto tail = absolute.lexically_relative(parent);
+  for (const auto &component : tail) {
+    current /= component;
+    const auto status = fs::symlink_status(current, ec);
+    if (ec == std::errc::no_such_file_or_directory) { ec.clear(); continue; }
+    if (ec || fs::is_symlink(status) ||
+        (fs::exists(status) && !fs::is_directory(status))) return false;
+  }
+  return true;
+}
+
+void Walk(const fs::path &directory, Result &result, bool clear, const fs::path &userData, const std::function<bool()> &stop = {}) {
+  std::error_code ec;
+  if (!SafeDirectoryUnder(directory, userData)) {
     Error(result, directory, "Unsafe or inaccessible directory");
     return;
   }
@@ -73,7 +100,7 @@ void Walk(const fs::path &directory, Result &result, bool clear) {
   }
   fs::directory_iterator it(directory, ec), end;
   if (ec) Error(result, directory, ec.message());
-  while (!ec && it != end) {
+  while (!ec && it != end && !(stop && stop())) {
     const auto path = it->path();
     const auto status = it->symlink_status(ec);
     if (ec) { Error(result, path, ec.message()); break; }
@@ -83,7 +110,7 @@ void Walk(const fs::path &directory, Result &result, bool clear) {
       if (clear && !IsOwnedCacheDirectory(path)) {
         Error(result, path, "Unrecognized cache directory preserved");
       } else {
-        Walk(path, result, clear);
+        Walk(path, result, clear, userData, stop);
         if (clear) {
           fs::remove(path, ec);
           if (ec) Error(result, path, ec.message());
@@ -144,30 +171,7 @@ bool IsLegacyCache(const fs::path &path) {
 } // namespace
 
 bool IsSafeDirectory(const fs::path &directory) {
-  if (directory.empty()) return false;
-  std::error_code ec;
-  auto absolute = fs::absolute(directory, ec).lexically_normal();
-  if (ec) return false;
-  // Platform-provided parent directories may contain system aliases (for
-  // example /tmp on macOS). Trust those parents, but never links inside the
-  // application-owned tree. External legacy roots are checked at their leaf;
-  // cleanup checks the library root separately and never follows child links.
-  const auto data = fs::absolute(AppPaths::GetUserDataDir(), ec).lexically_normal();
-  if (ec) return false;
-  const auto relative = absolute.lexically_relative(data);
-  const bool inUserData = !relative.empty() && *relative.begin() != "..";
-  const auto parent = inUserData ? data.parent_path() : absolute.parent_path();
-  auto current = fs::weakly_canonical(parent, ec);
-  if (ec) return false;
-  const auto tail = absolute.lexically_relative(parent);
-  for (const auto &component : tail) {
-    current /= component;
-    const auto status = fs::symlink_status(current, ec);
-    if (ec == std::errc::no_such_file_or_directory) { ec.clear(); continue; }
-    if (ec || fs::is_symlink(status) ||
-        (fs::exists(status) && !fs::is_directory(status))) return false;
-  }
-  return true;
+  return SafeDirectoryUnder(directory, AppPaths::GetUserDataDir());
 }
 
 bool IsSafeCacheFile(const fs::path &file) {
@@ -193,8 +197,12 @@ bool EnsureDirectories() {
 }
 
 Result GetStatistics() {
+  return GetStatistics(AppPaths::GetCacheRoot(), {});
+}
+
+Result GetStatistics(const fs::path &root, const std::function<bool()> &stop) {
   Result result;
-  Walk(AppPaths::GetCacheRoot(), result, false);
+  Walk(root, result, false, root.parent_path(), stop);
   return result;
 }
 
@@ -214,7 +222,7 @@ Result Clear() {
     Error(result, AppPaths::GetCatalogCacheMigrationMarker(), "Cannot record cache discard");
     return result;
   }
-  Walk(AppPaths::GetCacheRoot(), result, true);
+  Walk(AppPaths::GetCacheRoot(), result, true, AppPaths::GetUserDataDir());
   if (!EnsureDirectories())
     Error(result, AppPaths::GetCacheRoot(), "Cannot recreate cache directories");
   return result;

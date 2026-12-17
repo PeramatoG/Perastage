@@ -35,6 +35,7 @@ enum class MvrTrussGeometryAuthority {
 struct MvrExportOptions {
   MvrTrussGeometryExportMode trussGeometryExportMode = MvrTrussGeometryExportMode::Standard;
   std::optional<MvrTrussGeometryAuthority> trussGeometryAuthority;
+  bool omitExtendedData = false;
 };
 
 // Returns the single canonical policy used by project and interchange serialization.

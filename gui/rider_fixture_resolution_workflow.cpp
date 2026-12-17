@@ -1,4 +1,5 @@
 #include "rider_fixture_resolution_workflow.h"
+#include "../core/configmanager.h"
 
 #include "rider_fixture_resolution_dialog.h"
 #include "logindialog.h"
@@ -7,6 +8,7 @@
 #include "../core/gdtf_catalog_service.h"
 #include "../core/gdtfdictionary.h"
 #include "../core/gdtf_download_filename.h"
+#include "gdtf_resolution_resources.h"
 #include "../core/gdtf_download_workflow.h"
 #include "../core/gdtfnet.h"
 #include "../core/gdtf_share_workflow.h"
@@ -16,6 +18,8 @@
 #include "gdtfloader.h"
 
 #include <algorithm>
+#include "filesystem_path_utils.h"
+#include "runtime_storage.h"
 #include <chrono>
 #include <filesystem>
 #include <future>
@@ -143,10 +147,11 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       -> std::optional<RiderFixtureResolutionDialog::CatalogData> {
     GdtfCatalogService catalogService;
     const auto cacheStarted = std::chrono::steady_clock::now();
-    const auto catalog = catalogService.GetParsedCatalogSnapshot();
+    auto catalog = catalogService.GetParsedCatalogSnapshot();
     const auto cacheReadMs = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - cacheStarted).count();
-    if (!catalog)
+    if (!catalog || GdtfCatalogService::CacheAgeSeconds(
+          catalog->snapshot, wxDateTime::UNow().FormatISOCombined(' ').ToStdString()) >= 86400)
       return std::nullopt;
     diagnostics::DiagnosticLogger::Info(
         "Rider fixture preflight catalog: catalog_cache_read_ms=" +
@@ -154,7 +159,7 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
         std::to_string(catalog->parsed.parseMs) + " entries=" +
         std::to_string(catalog->parsed.usableEntryCount));
     return RiderFixtureResolutionDialog::CatalogData{
-        catalog->snapshot, catalog->parsed.entries,
+        std::move(catalog->snapshot), std::move(catalog->parsed.entries),
         RiderFixtureResolutionDialog::CatalogSource::Cached};
   };
 
@@ -264,7 +269,8 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
   RiderFixtureResolutionDialog dialog(parent, std::move(analysis), dictionary,
                                       loadCachedCatalog, loadOnlineCatalog,
                                       credentials, requestCatalogCredentials,
-                                      persistCatalogCredentials);
+                                      persistCatalogCredentials,
+                                      mvr::gdtf_catalog_matcher::ReadPolicy(configManager));
   if (dialog.ShowModal() != wxID_OK)
     return PreflightResult::Cancelled;
   analysis = dialog.TakeAnalysis();
@@ -273,8 +279,10 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
   struct DownloadedSelection {
     std::filesystem::path path;
     std::vector<std::string> modes;
+    std::string packageName;
   };
   std::map<std::string, DownloadedSelection> downloads;
+  std::map<std::string, std::string> storedPaths;
   const std::filesystem::path fixtureDirectory(
       ProjectUtils::GetWritableLibraryPath("fixtures"));
   std::error_code directoryError;
@@ -290,20 +298,13 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
     const std::string rid = item.selectedEntry->rid;
     if (downloads.find(rid) != downloads.end())
       continue;
-    const std::filesystem::path destination =
-        gdtf_download_filename::ChooseDestination(
-            fixtureDirectory, item.selectedEntry->manufacturer,
-            item.selectedEntry->fixtureName, rid);
-    if (std::filesystem::exists(destination)) {
-      auto existingModes = GetGdtfModes(destination.string());
-      if (!existingModes.empty()) {
-        downloads.emplace(
-            rid, DownloadedSelection{destination, std::move(existingModes)});
-        diagnostics::DiagnosticLogger::Info(
-            "Rider fixture GDTF reused locally: revision=" + rid);
-        continue;
-      }
+    runtime_storage::TemporaryWorkspace staging("rider-gdtf-download");
+    if (!staging.IsValid()) {
+      rider_fixture_resolution::Service::FallbackAfterFailure(item, "Temporary storage unavailable");
+      ++recoverableFailureCount;
+      continue;
     }
+    const auto staged = staging.Path() / "revision.gdtf";
     if (authenticationUnavailable ||
         !EnsureAuthenticated(parent, configManager, client, credentials)) {
       authenticationUnavailable = true;
@@ -320,16 +321,16 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
     GdtfShareResult download = WaitForNetworkTask(
         parent, _("Resolve fixture types"), _("Downloading selected GDTF..."),
         std::async(std::launch::async,
-                   [&client, &rid, &destination, downloadCredentials]() {
+                   [&client, &rid, &staged, downloadCredentials]() {
           return gdtf_download_workflow::DownloadWithExpiredSessionRetry(
-              client, rid, destination.string(), [&]() {
+              client, rid, PathUtils::PathToUtf8(staged), [&]() {
                 client.ResetSession();
                 return client.Login(downloadCredentials.username,
                                     downloadCredentials.password)
                     .Succeeded();
               });
         }));
-    if (!download.Succeeded() || !std::filesystem::exists(destination)) {
+    if (!download.Succeeded() || !std::filesystem::exists(staged)) {
       diagnostics::DiagnosticLogger::Error(
           "Rider fixture GDTF download failed: alias=" +
           item.request.typeName + " revision=" + rid);
@@ -338,7 +339,7 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       ++recoverableFailureCount;
       continue;
     }
-    auto modes = GetGdtfModes(destination.string());
+    auto modes = GetGdtfModes(PathUtils::PathToUtf8(staged));
     if (modes.empty()) {
       rider_fixture_resolution::Service::FallbackAfterFailure(
           item, "Downloaded GDTF is invalid");
@@ -346,11 +347,27 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       diagnostics::DiagnosticLogger::Warning(
           "Rider fixture resolution fallback: alias=" + item.request.typeName +
           " effective_type=" + item.effectiveFixtureType + " rid=" + rid +
-          " source=" + destination.filename().string() +
+          " source=" + download.originalFilename +
           " source_valid=false stage=validate-gdtf");
       continue;
     }
-    downloads.emplace(rid, DownloadedSelection{destination, std::move(modes)});
+    const auto name = download.originalFilename.empty()
+        ? gdtf_download_filename::BuildReadableFileName(item.selectedEntry->manufacturer,
+                                                        item.selectedEntry->fixtureName)
+        : download.originalFilename;
+    auto destination = gdtf_download_filename::ChooseDestination(
+        fixtureDirectory, item.selectedEntry->manufacturer, item.selectedEntry->fixtureName,
+        rid, download.originalFilename);
+    std::error_code error;
+    const auto first = fixtureDirectory / PathUtils::PathFromUtf8(name);
+    if (first != destination && gdtf_resolution::SameProfileBytes(staged, first)) {
+      destination = first;
+    } else if (!std::filesystem::copy_file(staged, destination, std::filesystem::copy_options::none, error)) {
+      rider_fixture_resolution::Service::FallbackAfterFailure(item, "Cannot store downloaded GDTF");
+      ++recoverableFailureCount;
+      continue;
+    }
+    downloads.emplace(rid, DownloadedSelection{destination, std::move(modes), name});
     diagnostics::DiagnosticLogger::Info(
         "Rider fixture GDTF download completed: revision=" + rid);
   }
@@ -420,7 +437,7 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
     }
     const auto &downloaded = downloadedIt->second;
     const auto persisted = GdtfDictionary::CreateOrUpdateExternalLibraryMapping(
-        item.request.typeName, downloaded.path.string(), item.selectedMode);
+        item.request.typeName, PathUtils::PathToUtf8(downloaded.path), item.selectedMode);
     if (!persisted.success) {
       diagnostics::DiagnosticLogger::Warning(
           "Rider fixture resolution fallback: alias=" + item.request.typeName +
@@ -434,6 +451,7 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       ++recoverableFailureCount;
       continue;
     }
+    storedPaths[item.request.normalizedTypeName] = persisted.entry.path;
     diagnostics::DiagnosticLogger::Info(
         "Rider fixture mapping accepted: alias=" + item.request.typeName +
         " revision=" + item.selectedEntry->rid + " mode=" + item.selectedMode);
@@ -444,6 +462,13 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       importPlanOut->fixtureSelections.push_back({
           item.request.normalizedTypeName, item.effectiveFixtureType,
           item.create});
+      auto &selection = importPlanOut->fixtureSelections.back();
+      const auto path = storedPaths.find(item.request.normalizedTypeName);
+      if (path != storedPaths.end() && item.selectedEntry) {
+        selection.packagePath = path->second;
+        selection.revisionId = item.selectedEntry->rid;
+        selection.packageName = downloads.at(selection.revisionId).packageName;
+      }
     }
   }
   if (recoverableFailureCount > 0) {

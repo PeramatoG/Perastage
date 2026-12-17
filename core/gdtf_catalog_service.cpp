@@ -1,4 +1,5 @@
 #include "gdtf_catalog_service.h"
+#include <mutex>
 #include "apppaths.h"
 #include "cache_service.h"
 #include "filesystem_path_utils.h"
@@ -54,6 +55,23 @@ std::optional<long long> ComputeAgeSeconds(const std::string &updatedAt,
   return static_cast<long long>(ageMillis.GetValue() / 1000);
 }
 
+// Keep one parsed generation. Compare the entire payload so replacement,
+// clearing and migration cannot reuse results from an unrelated catalog.
+auto ParseGeneration(const std::string &payload) {
+  static std::mutex mutex;
+  static std::string previous;
+  static mvr::gdtf_catalog_parser::GdtfCatalogParseResult parsed;
+  std::lock_guard lock(mutex);
+  if (payload != previous) {
+    auto next = mvr::gdtf_catalog_parser::ParseCatalog(payload);
+    if (!next.IsUsable())
+      return next;
+    previous = payload;
+    parsed = std::move(next);
+  }
+  return parsed;
+}
+
 // Loads the last validated catalog snapshot and optionally returns parsed data.
 std::optional<GdtfCatalogSnapshot> ReadCacheSnapshot(
     const fs::path &cachePath,
@@ -98,7 +116,7 @@ std::optional<GdtfCatalogSnapshot> ReadCacheSnapshot(
   if (snapshot.listData.empty())
     return std::nullopt;
 
-  const auto parsed = mvr::gdtf_catalog_parser::ParseCatalog(snapshot.listData);
+  auto parsed = ParseGeneration(snapshot.listData);
   if (!parsed.IsUsable()) {
     Logger::Instance().Log(
         Logger::Level::Warn,
@@ -111,7 +129,7 @@ std::optional<GdtfCatalogSnapshot> ReadCacheSnapshot(
   if (snapshot.catalogTimestamp.empty())
     snapshot.catalogTimestamp = parsed.catalogTimestamp;
   if (parsedOut) {
-    *parsedOut = parsed;
+    *parsedOut = std::move(parsed);
     parsedOut->catalogTimestamp = snapshot.catalogTimestamp;
   }
 
@@ -248,10 +266,10 @@ std::optional<GdtfCatalogSnapshot> GdtfCatalogService::GetCatalogSnapshot() cons
 std::optional<GdtfParsedCatalogSnapshot>
 GdtfCatalogService::GetParsedCatalogSnapshot() const {
   mvr::gdtf_catalog_parser::GdtfCatalogParseResult parsed;
-  const auto snapshot = LoadCacheSnapshot(&parsed);
+  auto snapshot = LoadCacheSnapshot(&parsed);
   if (!snapshot)
     return std::nullopt;
-  return GdtfParsedCatalogSnapshot{*snapshot, std::move(parsed)};
+  return GdtfParsedCatalogSnapshot{std::move(*snapshot), std::move(parsed)};
 }
 
 bool GdtfCatalogService::IsCatalogStale(const GdtfCatalogSnapshot &snapshot,
@@ -269,6 +287,9 @@ long long GdtfCatalogService::CacheAgeSeconds(const GdtfCatalogSnapshot &snapsho
 GdtfCatalogRefreshResult GdtfCatalogService::RefreshCatalogIfStale(
     const RefreshCatalogFn &refreshCatalogFn, const std::string &nowUtcIso,
     long long refreshThresholdSeconds) const {
+  // A concurrent refresh may need the UI for authentication. Never wait for it.
+  static std::mutex refresh;
+  std::unique_lock lock(refresh, std::try_to_lock);
   GdtfCatalogRefreshResult result;
   mvr::gdtf_catalog_parser::GdtfCatalogParseResult cachedParsed;
   result.snapshot = LoadCacheSnapshot(&cachedParsed);
@@ -282,12 +303,22 @@ GdtfCatalogRefreshResult GdtfCatalogService::RefreshCatalogIfStale(
   if (result.snapshot)
     result.metrics.cacheAgeSeconds = CacheAgeSeconds(*result.snapshot, nowUtcIso);
 
+  if (result.snapshot && result.metrics.cacheAgeSeconds >= 86400) {
+    result.snapshot.reset();
+    result.parsedCatalog.reset();
+    result.source = GdtfCatalogResultSource::None;
+  }
   const bool hasFreshCache =
       result.snapshot && result.metrics.cacheAgeSeconds >= 0 &&
       result.metrics.cacheAgeSeconds < refreshThresholdSeconds;
   if (hasFreshCache)
     return result;
 
+  if (!lock.owns_lock()) {
+    result.staleFallback = result.snapshot.has_value();
+    result.failureMessage = "Catalog refresh already in progress";
+    return result;
+  }
   result.metrics.refreshAttempted = true;
 
   std::string refreshedListData;
@@ -298,8 +329,7 @@ GdtfCatalogRefreshResult GdtfCatalogService::RefreshCatalogIfStale(
     return result;
   }
 
-  const auto parsedRefresh =
-      mvr::gdtf_catalog_parser::ParseCatalog(refreshedListData);
+  auto parsedRefresh = ParseGeneration(refreshedListData);
   if (!parsedRefresh.IsUsable()) {
     result.staleFallback = result.snapshot.has_value();
     result.failureMessage = "Online catalog refresh returned no usable entries";
@@ -316,16 +346,17 @@ GdtfCatalogRefreshResult GdtfCatalogService::RefreshCatalogIfStale(
       mvr::gdtf_catalog_parser::CatalogsEquivalent(*result.parsedCatalog, parsedRefresh);
   refreshedSnapshot.listData = result.metrics.catalogUnchanged
       ? result.snapshot->listData : std::move(refreshedListData);
-  if (!result.metrics.catalogUnchanged)
-    result.parsedCatalog = parsedRefresh;
+
   refreshedSnapshot.updatedAt = nowUtcIso;
   refreshedSnapshot.lastSuccessfulRefreshAt = nowUtcIso;
   refreshedSnapshot.catalogTimestamp = parsedRefresh.catalogTimestamp;
+  if (!result.metrics.catalogUnchanged)
+    result.parsedCatalog = std::move(parsedRefresh);
   result.parsedCatalog->catalogTimestamp = refreshedSnapshot.catalogTimestamp;
 
   if (!SaveCacheSnapshot(refreshedSnapshot))
     result.failureMessage = "Catalog cache write failed";
-  result.snapshot = refreshedSnapshot;
+  result.snapshot = std::move(refreshedSnapshot);
   result.source = GdtfCatalogResultSource::Online;
 
   result.metrics.refreshSucceeded = true;

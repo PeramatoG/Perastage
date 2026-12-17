@@ -3792,6 +3792,7 @@ add_test(NAME DictionarySnapshotService COMMAND dictionary_snapshot_service_test
 add_executable(gdtf_share_security_test
                gdtf_share_security_test.cpp
                ../core/gdtfnet.cpp
+               ../core/utf8_utils.cpp
                ../core/credentialstore.cpp
                ../core/simplecrypt.cpp
                ../core/apppaths.cpp
@@ -5149,7 +5150,7 @@ target_include_directories(fixture_symbol_preparation_scheduling_test BEFORE PRI
     support/fixture_symbol_preparation ../gui ../core ../models ../third_party
     ../viewer3d/resources)
 target_link_libraries(fixture_symbol_preparation_scheduling_test PRIVATE ${wxWidgets_LIBRARIES})
-foreach(scenario complete epoch manual source destroy retry modes reopen touch)
+foreach(scenario complete epoch manual source destroy retry modes reopen touch unavailable)
     add_test(NAME FixtureSymbolPreparationScheduling.${scenario}
         COMMAND fixture_symbol_preparation_scheduling_test ${scenario})
 endforeach()

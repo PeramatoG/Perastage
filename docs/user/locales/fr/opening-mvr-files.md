@@ -1,5 +1,7 @@
 # Ouvrir des fichiers MVR
 
+Si un profil manque, un cube provisoire peut conserver la référence, le mode et les adresses. Son empreinte DMX reste inconnue. Vérifiez les modes en attente dans la file de téléchargement avant de patcher.
+
 ## Ouvrir ou importer
 
 Utilisez **File → Import MVR...** et choisissez :

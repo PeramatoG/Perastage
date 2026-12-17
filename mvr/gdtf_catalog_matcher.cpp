@@ -76,7 +76,7 @@ std::string NormalizeForGdtfMatch(const std::string &text) {
   std::string compact;
   compact.reserve(normalized.size());
   for (unsigned char ch : normalized) {
-    if (std::isalnum(ch))
+    if (ch >= 128 || std::isalnum(ch))
       compact.push_back(static_cast<char>(ch));
   }
   return compact;
@@ -129,22 +129,29 @@ static std::string NormalizeRomanNumber(const std::string &token) {
       {"i", "1"}, {"ii", "2"}, {"iii", "3"}, {"iv", "4"}, {"v", "5"},
       {"vi", "6"}, {"vii", "7"}, {"viii", "8"}, {"ix", "9"}, {"x", "10"}}};
   for (const auto &[value, decimal] : roman) {
-    if (token == value)
+    if (token.size() > 1 && token == value)
       return decimal;
   }
   return token;
 }
 
-// Builds structured model evidence while excluding parenthesized annotations.
+// Console bulb annotations describe a lamp. Keep other parenthesized
+// tokens, including lenses, IP grades and output ratings, as model evidence.
 CanonicalFixtureModel BuildCanonicalFixtureModel(
     const std::string &text, const std::string &structuredManufacturer,
     FixtureIdentitySource source) {
   CanonicalFixtureModel model;
   model.rawText = text;
   model.source = source;
-  model.normalizedFullText =
-      NormalizeForGdtfMatch(StripParenthesizedSections(text));
-  const std::string stripped = ToLowerAscii(StripParenthesizedSections(text));
+  auto stripped = ToLowerAscii(text);
+  for (auto at = stripped.find("(bulb="); at != std::string::npos;
+       at = stripped.find("(bulb=", at)) {
+    const auto end = stripped.find(')', at);
+    if (end == std::string::npos)
+      break;
+    stripped.erase(at, end - at + 1);
+  }
+  model.normalizedFullText = NormalizeForGdtfMatch(stripped);
   std::vector<std::string> tokens;
   std::string current;
   int previousClass = 0;
@@ -155,7 +162,7 @@ CanonicalFixtureModel BuildCanonicalFixtureModel(
     previousClass = 0;
   };
   for (unsigned char ch : stripped) {
-    const int characterClass = std::isdigit(ch) ? 2 : (std::isalpha(ch) ? 1 : 0);
+    const int characterClass = std::isdigit(ch) ? 2 : (ch >= 128 || std::isalpha(ch) ? 1 : 0);
     if (characterClass == 0) {
       flush();
       continue;
@@ -191,7 +198,9 @@ CanonicalFixtureModel BuildCanonicalFixtureModel(
     if (std::any_of(token.begin(), token.end(), [](unsigned char ch) {
           return std::isdigit(ch);
         })) {
-      model.numericModelTokens.push_back(token);
+      // V2 remains distinct in canonicalText but is not a second power rating.
+      if (model.numericModelTokens.empty() || model.canonicalText[model.canonicalText.size() - token.size() - 1] != 'v')
+        model.numericModelTokens.push_back(token);
       model.modelIdentityText += token;
     } else if (token.size() >= 3 && !genericTerms.contains(token)) {
       model.modelTerms.push_back(token);
@@ -209,13 +218,9 @@ NumericTokenCompatibility ComputeNumericTokenCompatibility(
     const CanonicalFixtureModel &requested) {
   if (catalog.numericModelTokens.empty() || requested.numericModelTokens.empty())
     return NumericTokenCompatibility::Missing;
-  for (const auto &token : catalog.numericModelTokens) {
-    if (std::find(requested.numericModelTokens.begin(),
-                  requested.numericModelTokens.end(), token) !=
-        requested.numericModelTokens.end())
-      return NumericTokenCompatibility::Exact;
-  }
-  return NumericTokenCompatibility::Different;
+  return catalog.numericModelTokens == requested.numericModelTokens
+             ? NumericTokenCompatibility::Exact
+             : NumericTokenCompatibility::Different;
 }
 
 // Builds a core fixture-name key without variant tokens.
@@ -307,14 +312,15 @@ FixtureNameMatchTier ComputeFixtureNameMatchTier(
 GdtfModeMatchScore ComputeGdtfModeMatchScore(
     const std::string &requestedMode,
     const std::vector<GdtfCatalogModeCandidate> &catalogModes,
-    int requestedFootprint) {
+    int requestedFootprint, const std::vector<std::string> *normalizedModes) {
   GdtfModeMatchScore bestScore;
   const std::string requestedNormalized = NormalizeForGdtfMatch(requestedMode);
   const std::string requestedDigits = ExtractDigitSignature(requestedNormalized);
   std::string footprintModeName;
   bool selectedModeHasFootprint = false;
 
-  for (const auto &mode : catalogModes) {
+  for (size_t i = 0; i < catalogModes.size(); ++i) {
+    const auto &mode = catalogModes[i];
     const bool footprintMatch = requestedFootprint > 0 && mode.footprint == requestedFootprint;
     if (footprintMatch) {
       bestScore.footprintMatch = true;
@@ -322,7 +328,7 @@ GdtfModeMatchScore ComputeGdtfModeMatchScore(
         footprintModeName = mode.name;
     }
 
-    const std::string modeNormalized = NormalizeForGdtfMatch(mode.name);
+    const auto modeNormalized = normalizedModes ? normalizedModes->at(i) : NormalizeForGdtfMatch(mode.name);
     GdtfModeMatchTier candidateTier = GdtfModeMatchTier::None;
     if (!requestedNormalized.empty() && !modeNormalized.empty() &&
         requestedNormalized == modeNormalized) {

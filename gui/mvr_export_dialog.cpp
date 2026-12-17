@@ -4,6 +4,8 @@
 
 void MvrExportDialogOptions::AddCustomControls(wxFileDialogCustomize &customizer) {
   customizer.AddStaticText(_("Canonical MVR matches the scene saved in PSTG."));
+  strict_ = customizer.AddCheckBox(_("Omit extended UserData from this MVR (keep a PSTG copy)"));
+  strict_->SetValue(false);
   compatibility_ = customizer.AddCheckBox(_("Use compatibility export for this file"));
   compatibility_->SetValue(false);
   compatibility_->Bind(wxEVT_CHECKBOX,
@@ -32,4 +34,5 @@ void MvrExportDialogOptions::TransferDataFromCustomControls() {
         : MvrTrussGeometryExportMode::Standard;
   selected_ = ResolveStandaloneMvrExportOptions(
       requested, compatibility_ && compatibility_->GetValue());
+  selected_.omitExtendedData = strict_ && strict_->GetValue();
 }

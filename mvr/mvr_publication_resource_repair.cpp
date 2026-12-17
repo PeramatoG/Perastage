@@ -1,5 +1,7 @@
 /* This file is part of Perastage. */
 #include "mvr_publication_repair.h"
+#include "recovery_profile.h"
+#include "runtime_storage.h"
 #include "mvr_scene_resource_lookup.h"
 #include "mvr_publication_text.h"
 #include "mvr_symdef_preservation.h"
@@ -116,9 +118,14 @@ void RepairResources(MvrScene &scene, const std::filesystem::path &fallback,
   };
   const auto fallbackModes =
       fallback.empty() ? std::vector<std::string>{} : modesFor(fallback);
+  std::filesystem::path generated;
   for (auto &[id, fixture] : scene.fixtures) {
-    auto spec = fixture.gdtfSpec.empty() ? fixture.originalMvrGdtfSpec
-                                         : fixture.gdtfSpec;
+    auto spec = fixture.gdtfSpec;
+    // Recover an embedded original before substituting a provisional profile.
+    if (spec.empty() && !fixture.originalMvrGdtfSpec.empty() &&
+        !FailedResourceReference(scene, id, fixture.originalMvrGdtfSpec) &&
+        !modesFor(Path(scene, fixture.originalMvrGdtfSpec)).empty())
+      spec = fixture.originalMvrGdtfSpec;
     const auto exact = Path(scene, spec);
     if (!spec.empty() && !exact.empty() &&
         !FailedResourceReference(scene, id, spec) &&
@@ -141,15 +148,36 @@ void RepairResources(MvrScene &scene, const std::filesystem::path &fallback,
                      ? std::vector<std::string>{}
                      : modesFor(Path(scene, spec));
     const bool nativeModeDefault = fixture.gdtfMode.empty() && !FindSourceNode(scene, id);
-    if (!spec.empty() && (modes.empty() || (!nativeModeDefault &&
-        std::find(modes.begin(), modes.end(), fixture.gdtfMode) == modes.end()))) {
-      out.push_back({modes.empty() ? MvrExportDiagnosticCode::ResourceMissing
-                                 : MvrExportDiagnosticCode::StandardDataPreservationBlocked,
-          MvrExportDiagnosticSeverity::Error, MvrExportDiagnosticImpact::ExportFailed,
-          true, "Fixture", fixture.instanceName, id, spec,
-          "Cannot preserve the assigned GDTF and mode '" + fixture.gdtfMode +
-          "'. Restore the selected resource or explicitly choose another definition/mode; "
-          "the authoritative binding was retained: " + spec});
+    if ((fallbackModes.empty() || !spec.empty() || !fixture.originalMvrGdtfSpec.empty()) &&
+        (modes.empty() || (!nativeModeDefault &&
+         std::find(modes.begin(), modes.end(), fixture.gdtfMode) == modes.end()))) {
+      if (generated.empty()) {
+        runtime_storage::TemporaryWorkspace workspace("mvr-provisional");
+        generated = workspace.Path();
+        if (workspace.IsValid())
+          scene.runtimeResourceLeases.push_back(workspace.TransferToSceneLease());
+      }
+      const recovery::Definition definition{
+          fixture.originalMvrGdtfSpec.empty() ? spec : fixture.originalMvrGdtfSpec,
+          fixture.gdtfMode, fixture.typeName};
+      const auto path = generated / (definition.Identity() + ".gdtf");
+      if (generated.empty() ||
+          (!cache.contains(path) && !recovery::WritePackage(path, definition.DescriptionXml())) ||
+          modesFor(path) != std::vector<std::string>{"Provisional"}) {
+        out.push_back({MvrExportDiagnosticCode::ResourceMissing,
+            MvrExportDiagnosticSeverity::Error, MvrExportDiagnosticImpact::ExportFailed,
+            true, "Fixture", fixture.instanceName, id, spec,
+            "Could not materialize provisional fixture definition"});
+        continue;
+      }
+      Note(out, "Fixture", id, "GDTFSpec/GDTFMode",
+           "Provisional profile with unknown footprint. Original reference and mode preserved",
+           definition.reference + " / " + definition.mode,
+           MvrExportDiagnosticImpact::DataSubstituted);
+      out.back().code = MvrExportDiagnosticCode::GdtfFallbackUsed;
+      out.back().objectName = fixture.instanceName;
+      fixture.gdtfSpec = PathUtils::PathToUtf8(path);
+      fixture.gdtfMode = "Provisional";
       continue;
     }
     if (modes.empty() && !fallbackModes.empty()) {

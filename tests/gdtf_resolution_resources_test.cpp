@@ -48,6 +48,28 @@ static void AutomaticModes() {
   assert(ResolveAutomaticMode(profile, request).mode.empty());
   request.requestedMode = "Mode-1";
   assert(ResolveAutomaticMode(profile, request).mode == "Mode-1");
+  profile.modes = {{"Default", 1}};
+  request.requestedMode = "1 Channel";
+  request.requestedFootprint = 0;
+  assert(ResolveAutomaticMode(profile, request).evidence == ModeEvidence::ChannelDescription);
+  request.requestedFootprint = 2;
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
+  request.requestedFootprint = 0;
+  profile.modes.push_back({"Other", 1});
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
+  profile.modes = {{"Mode 1 - Dimmer 8bit", 1}, {"Mode 5 - Full - RGB", 22}};
+  request.requestedMode = "Full RGB";
+  assert(ResolveAutomaticMode(profile, request, 1).mode == "Mode 5 - Full - RGB");
+  request.patchCapacity = 1;
+  assert(ResolveAutomaticMode(profile, request, 1).mode.empty());
+  request.patchCapacity = 22;
+  profile.modes.back().unsupportedBreaks = true;
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
+  profile.modes = {{"Only", 3}};
+  request.requestedMode.clear();
+  assert(ResolveAutomaticMode(profile, request).mode == "Only");
+  request.policy.infer = false;
+  assert(ResolveAutomaticMode(profile, request).mode.empty());
   profile.usable = false;
   assert(ResolveAutomaticMode(profile, request).mode.empty());
 }
@@ -58,7 +80,7 @@ int main() {
   assert(initialize.IsOk());
   runtime_storage::TemporaryWorkspace workspace("gdtf-resolution-test");
   const auto source = workspace.Path() / "original.gdtf";
-  const std::string xml = R"(<GDTF DataVersion="1.2"><FixtureType Name="MAC Aura XB"
+  const std::string xml = R"(<GDTF DataVersion="1.2"><FixtureType Name="MAC Aura XB" ShortName="Aura XB"
       Manufacturer="Martin" FixtureTypeID="00000000-0000-4000-8000-000000000001">
       <DMXModes><DMXMode Name="Standard"><DMXChannels>
       <DMXChannel Offset="1,2" Geometry="Head"/>
@@ -69,6 +91,7 @@ int main() {
   const auto originalBytes = tests::archive::ReadBinaryFile(source.string());
   auto profile = ReadProfile(source);
   assert(profile.usable && profile.manufacturer == "Martin" && profile.model == "MAC Aura XB");
+  assert(profile.shortName == "Aura XB");
   assert(profile.modes.size() == 2 && profile.modes.front().footprint == 2);
   assert(HasMode(profile, "Standard") && !HasMode(profile, "standard"));
   fs::create_directory(workspace.Path() / "scene");

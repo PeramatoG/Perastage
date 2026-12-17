@@ -950,6 +950,44 @@ GetDefaultVisualColorForFixture(const std::string &type,
 }
 
 // Updates one dictionary entry without performing any fixture file copies.
+bool RememberConfirmed(const std::unordered_map<std::string, Entry> &choices) {
+  if (choices.empty())
+    return true;
+  std::lock_guard<std::recursive_mutex> lock(StartupFileAccessGate::Mutex());
+  auto dictionary = Load();
+  const auto file = GetConfiguredUserDictFile();
+  if (!dictionary || file.empty())
+    return false;
+  bool changed = false, ok = true;
+  for (const auto &[type, choice] : choices) {
+    const auto key = NormalizeTypeKey(type);
+    if (key.empty() || choice.sha256.empty() || choice.mode.empty())
+      continue;
+    const auto existing = FindEquivalentTypeKey(*dictionary, key);
+    if (existing && !dictionary->at(*existing).path.empty())
+      continue;
+    const auto source = PathUtils::PathFromUtf8(choice.path);
+    if (FileImportUtils::ComputeFileSha256(source) != choice.sha256) {
+      ok = false;
+      continue;
+    }
+    const auto copy = ActiveDictionaryStorage::CopyAssetIntoDictionaryStorage(
+        {ActiveDictionaryStorage::DictionaryKind::Fixtures, file,
+         GetUserDictFile(), source, source.filename(), FileImportUtils::ConflictPolicy::Rename});
+    if (!copy.success || copy.finalSha256 != choice.sha256) {
+      ok = false;
+      continue;
+    }
+    auto &entry = (*dictionary)[existing.value_or(type)];
+    entry.path = PathUtils::PathToUtf8(copy.finalPath);
+    entry.mode = choice.mode;
+    entry.importedAt = FileImportUtils::NowUtcIso8601();
+    entry.sha256 = copy.finalSha256;
+    changed = true;
+  }
+  return (!changed || Save(*dictionary)) && ok;
+}
+
 void UpdateDictionaryEntry(const std::string &type, const Entry &entry) {
   std::lock_guard<std::recursive_mutex> lock(StartupFileAccessGate::Mutex());
   const std::string normalizedType = NormalizeTypeKey(type);
@@ -1170,7 +1208,7 @@ ExternalMappingResult CreateOrUpdateExternalLibraryMapping(
   const auto copy = ActiveDictionaryStorage::CopyAssetIntoDictionaryStorage(
       {ActiveDictionaryStorage::DictionaryKind::Fixtures, dictionaryFile,
        GetUserDictFile(), source, source.filename(),
-       FileImportUtils::ConflictPolicy::Overwrite});
+       FileImportUtils::ConflictPolicy::Rename});
   if (!copy.success) {
     result.failureStage = "copy-external-source";
     result.error = "The external GDTF could not be copied into dictionary storage.";
@@ -1185,7 +1223,7 @@ ExternalMappingResult CreateOrUpdateExternalLibraryMapping(
   Entry entry;
   if (auto existing = FindInLoadedDictionary(*dictionary, type, false))
     entry = *existing;
-  entry.path = copy.finalPath.string();
+  entry.path = PathUtils::PathToUtf8(copy.finalPath);
   entry.mode = mode;
   entry.importedAt = FileImportUtils::NowUtcIso8601();
   entry.sha256 = copy.finalSha256;

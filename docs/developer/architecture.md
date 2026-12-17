@@ -956,3 +956,32 @@ The SVG symbol exporter has no fixture text layer.
 Preview navigation stays in logical pixels and never enters the style key.
 Auto Zoom includes projected symbol contours and composed bounds. The frozen
 drag transform maps back to scene metres, with inverse rotation for hit testing.
+
+## Fixture resource recovery and presentation costs
+
+The [canonical publication contract](technical-notes/canonical_mvr_contract.md)
+describes the provisional fixture format. Import resolves source names inside
+the archive workspace before applying dictionary or user choices. Retention
+memoizes failures for that import. Rescanning a project clears symbol lookup
+misses. Project symbol publication changes the document revision without
+changing the geometry revision. The Layout viewer invalidates affected view
+rasters and symbol snapshots. A legend population can be shared across
+equivalent filters within a scene epoch and revision. Its row settings, font,
+appearance and options determine the resolved rows and hash. Paper zoom
+does not participate in this key.
+
+Set `PERASTAGE_SYMBOL_DIAGNOSTICS=1` before starting a Debug or Release build
+and collect stderr at exit. Compare one cold run with another cold run plus
+ten wheel-zoom cycles. Compare legend_population with legend_raster, and
+placeholder with placeholder_refresh. Enable `PERASTAGE_TRACE_FIXTURE_BOUNDS=1`
+in Debug only for detailed bounding box traces. Grouped mesh submissions
+still use individual matrix and outline draws. They are not hardware instances.
+
+For local verification, run MvrGdtfReplacementPersistence with
+`PERASTAGE_LOCAL_REPRO` pointing to an absolute path to the 266-fixture
+sample. Without that variable the test generates both colocated and distributed
+fixtures. Run the separate process reload test afterwards. On Windows check
+preserved Fixture IDs, modes, patch breaks and symbols after moving the PSTG.
+Replace one provisional definition, remove the download workspace, then
+reopen and compare 2D, 3D, a filtered legend, print and PDF. Check manual
+mode selection and cancel a second download before switching projects.

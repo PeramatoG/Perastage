@@ -70,6 +70,11 @@
 </div>
 <div id="content" tabindex="-1"><h1 id="gdtf-download">GDTF Download</h1>
 <p>Use <strong>Tools → Download GDTF</strong> to find and download fixture profiles from GDTF Share. Online catalog loading and downloads require a GDTF Share account and an Internet connection.</p>
+<p><strong>Selected GDTF</strong> shows manufacturer, fixture and DMX mode. Select a row to see its <strong>Revision ID</strong> in the details panel. The save dialog opens after the transfer so it can suggest the name sent by GDTF Share. If the server supplies no usable filename, Perastage suggests a readable name from the manufacturer and model.</p>
+<p><strong>Model File</strong> shows the package name independently of internal storage. Changing modes leaves the package intact. MVR export uses portable filenames and adds a suffix when names collide. Keep a PSTG to retain the original names and revision information even when exporting without extended UserData.</p>
+<p>In <strong>Resolve GDTF source conflicts</strong>, scroll to review long lists. The application log records the catalog source and matching decisions. With inference enabled outside strict matching, a matching manufacturer, FixtureTypeID, model identity, declared short name, mode and footprint can identify a revision to download for validation. The downloaded profile must still pass the full model and compatibility checks.</p>
+<p>In <strong>Preferences → GDTF</strong>, choose the revision priority, matching strictness, review behavior and detail level. The latest compatible revision is preferred by default. Manufacturer-only searches exclude unknown uploaders. An equal channel count alone does not establish mode compatibility. The temporary catalog is usable offline for less than 24 hours. Profiles saved in projects or libraries do not expire.</p>
+<p>By default, saving the project remembers explicitly confirmed, validated single-mode replacements in the fixture dictionary. Conflicting bindings are left unchanged. This option can be disabled. Powered by <a href="https://gdtf-share.com/">GDTF</a>.</p>
 <h2 id="find-a-profile">Find a profile</h2>
 <ol>
 <li>Open <strong>Tools → Download GDTF</strong>. A usable cached catalog opens immediately; without one, sign in to load the catalog. Cancelling initial sign-in cancels the operation.</li>
@@ -78,7 +83,7 @@
 <li>Download the selected profile and check the fixture&#39;s definition and mode in your project or dictionary.</li>
 </ol>
 <h2 id="cached-and-offline-browsing">Cached and offline browsing</h2>
-<p>A fresh catalog is reused for one hour. Stale cached data refreshes in the background while browsing remains available; a failed refresh keeps cached results usable. Cached browsing works offline without sign-in. Downloads require online authentication and wait for an active refresh to finish.</p>
+<p>A fresh catalog is reused for two hours. Stale cached data refreshes in the background while browsing remains available; a failed refresh keeps cached results usable. Cached browsing works offline without sign-in. Downloads require online authentication and wait for an active refresh to finish.</p>
 <p>A failed or cancelled download preserves an existing destination profile.</p>
 <h2 id="credentials-and-local-profiles">Credentials and local profiles</h2>
 <p>Passwords use the operating system&#39;s secure credential store when available. If the runtime store is unavailable, Perastage warns you and can use credentials for the current operation without persisting the password. You may need to enter it again in a later session. The username may be remembered as a sign-in hint.</p>
@@ -150,6 +155,7 @@ If an assigned GDTF becomes unavailable or invalid, saving/exporting reports an
 error and retains the previous saved file. Restore that selected resource or
 explicitly choose another profile; Perastage does not silently replace it with a
 dummy or the original imported definition.</p>
+<p>Balanced matching can infer a compatible DMX mode. Orange rows distinguish inferred modes from choices requiring review. Disable inference or request a fresh catalog in GDTF preferences. For strict MVR readers, save a PSTG first and choose <strong>Omit extended UserData</strong> during standalone export. This excludes populated provider blocks, including third-party data, from that copy.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

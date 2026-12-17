@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include <cstdint>
 #include <filesystem>
@@ -31,6 +32,7 @@ struct Result {
 // All operations reject symlink directories and report filesystem failures.
 bool EnsureDirectories();
 Result GetStatistics();
+Result GetStatistics(const std::filesystem::path &root, const std::function<bool()> &stop);
 Result Clear();
 // Called only with installed and Perastage-owned library roots, never configured
 // external user-library paths. Names and binary headers must both match.

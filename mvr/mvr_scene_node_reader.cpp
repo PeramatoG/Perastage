@@ -27,6 +27,7 @@
 #include "filesystem_path_utils.h"
 #include "fixture_visual_color.h"
 #include "gdtf_import_matching.h"
+#include "archive_entry_path.h"
 #include "groupobject.h"
 #include "layer_service.h"
 #include "matrixutils.h"
@@ -264,6 +265,7 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         const std::string rawGdtfSpec = fixture.gdtfSpec;
         fixture.originalMvrGdtfSpec = rawGdtfSpec;
         fixture.gdtfMode = textOf(node, "GDTFMode");
+        const auto archiveMode = fixture.gdtfMode;
         fixture.requestedFixtureName =
             mvr::gdtf_import_matching::SelectRequestedFixtureName(
                 rawFixtureNodeName, rawGdtfSpec);
@@ -309,14 +311,15 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         std::string resolvedGdtfPathForFixture;
         std::string resolvedGdtfManufacturer;
         std::string resolvedFixtureTypeId;
+        if (perastage::archive::IsUnsafeNormalizedEntryPath(
+                perastage::archive::NormalizeEntrySeparators(fixture.gdtfSpec)))
+          fixture.gdtfSpec.clear();
         if (!fixture.gdtfSpec.empty()) {
           fixture.gdtfSpec = remapArchivePathIfNeeded(fixture.gdtfSpec);
           const std::string &resolvedGdtfPath =
               resolveGdtfPathCached(fixture.gdtfSpec);
           resolvedGdtfPathForFixture = resolvedGdtfPath;
           fixture.gdtfSpec = normalizeGdtfSpecForScene(fixture.gdtfSpec);
-          if (fixture.gdtfSpec.empty() && !rawGdtfSpec.empty())
-            fixture.gdtfSpec = remapArchivePathIfNeeded(rawGdtfSpec);
           const auto &metadata = getFixtureMetadata(resolvedGdtfPath);
           resolvedGdtfManufacturer = metadata.manufacturer;
           resolvedFixtureTypeId = metadata.fixtureTypeId;
@@ -326,7 +329,15 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
                 mvr::gdtf_import_matching::SelectFallbackFixtureTypeName(
                     rawFixtureNodeName, rawGdtfSpec);
           }
-          if (metadata.hasProperties) {
+          if (metadata.provisional && fixture.gdtfMode == "Provisional") {
+            fixture.originalMvrGdtfSpec = metadata.provisional->reference;
+            fixture.typeName = metadata.provisional->type;
+            fixture.gdtfMode = metadata.provisional->mode;
+            fixture.gdtfSpec.clear();
+            resolvedGdtfPathForFixture.clear();
+            resolvedGdtfManufacturer.clear();
+            resolvedFixtureTypeId.clear();
+          } else if (metadata.hasProperties) {
             if (metadata.weightKg > 0.0f)
               fixture.weightKg = metadata.weightKg;
             fixture.SetSourcePlanningPower(metadata.powerPresent ? std::optional<float>(metadata.powerW) : std::nullopt);
@@ -335,6 +346,9 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
             fixture.physicalPropertiesDirty = false;
           }
         }
+        RestorePackageProvenance(fixture, rawGdtfSpec,
+            projectIdentifiersIt == projectFixtureIdentifiersByUuid.end()
+                ? nullptr : &projectIdentifiersIt->second);
         if (fixture.weightKg <= 0.0f && hasLegacyWeight) {
           fixture.weightKg = legacyWeightKg;
           fixture.physicalPropertiesSource =
@@ -350,7 +364,7 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
 
         ReadFixtureCategoryFromUserData(node, fixture);
         const std::string fixtureTypeInfoKey = buildFixtureTypeInfoKey(
-            rawGdtfSpec, fixture.gdtfMode, fixture.typeName);
+            rawGdtfSpec, archiveMode, fixture.typeName);
         auto rootTypeInfoIt = rootFixtureTypeInfoByKey.find(fixtureTypeInfoKey);
         if (rootTypeInfoIt != rootFixtureTypeInfoByKey.end()) {
           if (!rootTypeInfoIt->second.category.empty()) {

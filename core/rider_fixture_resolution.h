@@ -2,7 +2,7 @@
 
 #include "gdtfdictionary.h"
 #include "riderimporter.h"
-#include "../mvr/gdtf_catalog_matcher.h"
+#include "../mvr/gdtf_catalog_index.h"
 
 #include <optional>
 #include <functional>
@@ -90,7 +90,9 @@ public:
       const std::vector<RiderImporter::FixtureTypeRequest> &requests,
       const std::unordered_map<std::string, GdtfDictionary::Entry> &dictionary,
       const std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogEntry> &catalog,
-      ProgressCallback progress = {});
+      ProgressCallback progress = {},
+      mvr::gdtf_catalog_matcher::CatalogSearch *shared = nullptr,
+      mvr::gdtf_catalog_matcher::MatchingPolicy policy = {});
 
   // Reports whether a progress transition is internally consistent.
   static bool IsValidProgressTransition(const Progress &previous,
@@ -113,7 +115,9 @@ public:
   static void ResolveItem(
       Item &item,
       const std::unordered_map<std::string, GdtfDictionary::Entry> &dictionary,
-      const std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogEntry> &catalog);
+      const std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogEntry> &catalog,
+      mvr::gdtf_catalog_matcher::CatalogSearch *search = nullptr,
+      mvr::gdtf_catalog_matcher::MatchingPolicy policy = {});
 
   // Updates whether the original parsed fixture request should be created.
   static void SetCreate(Item &item, bool create);

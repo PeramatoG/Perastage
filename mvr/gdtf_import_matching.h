@@ -20,7 +20,7 @@
 #include "gdtf_catalog_matcher.h"
 
 #include <algorithm>
-#include <filesystem>
+#include "gdtf_mode_identity.h"
 #include <string>
 
 namespace mvr {
@@ -57,8 +57,14 @@ inline std::string ExtractFixtureNameFromGdtfSpec(const std::string &gdtfSpec) {
       gdtf_catalog_matcher::TrimFixtureIdentity(NormalizeGdtfSpecSeparators(gdtfSpec));
   if (normalized.empty())
     return {};
-  const std::filesystem::path specPath(normalized);
-  std::string stem = specPath.filename().stem().string();
+  auto stem = normalized;
+  const auto separator = stem.find('@');
+  if (gdtf_catalog_matcher::ToLowerAscii(stem).ends_with(".gdtf"))
+    stem.resize(stem.size() - 5);
+  const auto slash = stem.rfind('/', separator);
+  if (slash != std::string::npos && (separator != std::string::npos ||
+      gdtf_catalog_matcher::ToLowerAscii(normalized).ends_with(".gdtf")))
+    stem.erase(0, slash + 1);
   return gdtf_catalog_matcher::TrimFixtureIdentity(stem);
 }
 
@@ -106,6 +112,36 @@ inline gdtf_catalog_matcher::GdtfDownloadRequest BuildDownloadRequest(
   request.requestedMode = requestedMode;
   request.manufacturer =
       gdtf_catalog_matcher::TrimFixtureIdentity(resolvedManufacturer);
+  // Console references can encode both product and mode without a package.
+  const auto at = authoritative.find('@');
+  if (at != std::string::npos && at > 0 && at + 1 < authoritative.size()) {
+    const auto maker = authoritative.substr(0, at);
+    auto model = authoritative.substr(at + 1, authoritative.find('@', at + 1) - at - 1);
+    const auto makerKey = gdtf_catalog_matcher::NormalizeForGdtfMatch(maker);
+    request.internalComponent = makerKey == "fixtureinternalparts" ||
+        gdtf_catalog_matcher::ToLowerAscii(model).ends_with("_mc");
+    if (gdtf_catalog_matcher::IsUnknownManufacturer(request.manufacturer))
+      request.manufacturer = makerKey == "etcfixtures" ? "ETC" : maker;
+    const auto lower = gdtf_catalog_matcher::ToLowerAscii(model);
+    for (const auto suffix : {"_extended_rgbw_16b", "_rgb_pro", "_extended"}) {
+      if (!lower.ends_with(suffix))
+        continue;
+      const auto cut = lower.size() - std::string(suffix).size();
+      request.embeddedMode = model.substr(cut + 1);
+      model.resize(cut);
+      break;
+    }
+    if (makerKey == "generic" && (lower == "led_rgb_8b" || lower == "led_rgbw_16b")) {
+      request.embeddedMode = model.substr(4);
+      model = lower == "led_rgb_8b" ? "LED RGB8" : "RGBW 16bit";
+      request.genericColour = true;
+    }
+    if (makerKey == "showtec" && lower.starts_with("infinity_") && lower.ends_with("_profile_rgb_pro"))
+      model.resize(model.size() - std::string("_Profile").size());
+    request.authoritativeFixtureNames = {model};
+    if (request.requestedMode.empty())
+      request.requestedMode = request.embeddedMode;
+  }
   request.requestedFootprint = requestedFootprint;
   request.fixtureTypeId = fixtureTypeId;
   return request;

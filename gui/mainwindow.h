@@ -334,7 +334,8 @@ private:
   void OnAddFixture(wxCommandEvent &event);     // Add fixture from GDTF
   FixtureInsertionResult AddFixtureFromGdtfPath(
       const std::string &gdtfPath, const std::string &suggestedName = "",
-      const FixtureInsertionContext *context = nullptr);
+      const FixtureInsertionContext *context = nullptr,
+      const std::string &packageName = {}, const std::string &revisionId = {});
   void OnAddTruss(wxCommandEvent &event);       // Add truss from library
   void OnAddSceneObject(wxCommandEvent &event); // Add generic scene object
   void OnAddPrimitiveSphere(wxCommandEvent &event); // Add primitive sphere

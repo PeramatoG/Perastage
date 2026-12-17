@@ -18,7 +18,11 @@ for name in ['language', 'units', 'updates', 'cache', 'rider_import', 'viewer3d'
     assert 'LoadPreferences(' in page and 'ApplyPreferences(' in page
     assert 'SaveUserConfig(' not in page, 'Pages stage edits; container commits globally'
     assert f'preferences/{name}_preferences_page.cpp' in Path('gui/CMakeLists.txt').read_text()
-assert 'wxEVT_TREEBOOK_PAGE_CHANGED' not in container, 'Navigation does not apply/reload settings'
+navigation = container.split("book->Bind(wxEVT_TREEBOOK_PAGE_CHANGED", 1)[1].split("\n  });", 1)[0]
+assert navigation.index("deferred.erase(it)") < navigation.index("page->LoadPreferences(")
+assert navigation.count("LoadPreferences(") == 1
+assert all(token not in navigation for token in ["ApplyPreferences(", "commitPreferences(", "Stage("])
+assert 'pages.push_back(page)' in navigation
 legacy = Path('gui/preferencesdialog_persistence.cpp').read_text()
 assert all(token in legacy for token in ['CaptureDirtyState', 'RestoreDirtyState', 'SaveUserConfig'])
 gdtf = Path('gui/preferences/gdtf_preferences_page.cpp').read_text()

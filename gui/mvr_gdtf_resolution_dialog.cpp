@@ -69,6 +69,7 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
         {request.type, request.fixtureName, request.requestedFixtureName,
          request.manufacturer, request.fixtureTypeId, request.modeName,
          request.footprint});
+    row.evidence.patchCapacity = request.patchCapacity;
     if (const auto modes = importedModes.find(request.type); modes != importedModes.end())
       row.evidence.importedModes = modes->second;
     rows.push_back(std::move(row));
@@ -78,6 +79,17 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
   Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
     if (!busy)
       return;
+    if (!stop) {
+      switch (callbacks.stage->load()) {
+      case CatalogStage::Cache: SetWorkPhase(_("Checking the catalog cache...")); break;
+      case CatalogStage::Login: SetWorkPhase(_("Signing in to GDTF Share...")); break;
+      case CatalogStage::Transfer: SetWorkPhase(_("Downloading the catalog...")); break;
+      case CatalogStage::Parse: SetWorkPhase(_("Reading catalog entries...")); break;
+      case CatalogStage::Index: SetWorkPhase(_("Indexing fixture models...")); break;
+      case CatalogStage::Validate: SetWorkPhase(_("Validating the downloaded profile...")); break;
+      case CatalogStage::Idle: break;
+      }
+    }
     if (!determinateProgress)
       gauge->Pulse();
     phase->SetLabel(wxString::Format(_("%s (%ld s)"), workPhase, phaseClock.Time() / 1000));
@@ -86,8 +98,8 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
   Bind(EVT_MVR_GDTF_ANALYSIS, [this](wxThreadEvent &event) {
     if (stop)
       return;
-    auto progress = event.GetPayload<AnalysisProgress>();
-    if (progress.ready) {
+    auto batch = event.GetPayload<std::vector<AnalysisProgress>>();
+    for (auto &progress : batch) {
       rows[progress.row].resolution = std::move(progress.resolution);
       rows[progress.row].evidence = std::move(progress.evidence);
       if (rows[progress.row].resolution.selected.source == Source::Catalog) {
@@ -95,8 +107,9 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
         rows[progress.row].catalogProposalPending = true;
       }
       profileLabels.insert(progress.profileLabels.begin(), progress.profileLabels.end());
-      RefreshRows();
     }
+    const auto &progress = batch.back();
+    RefreshRows(batch.front().row, progress.row + 1);
     SetWorkPhase(wxString::Format(_("Analyzing GDTF candidates: %s (%zu/%zu)"),
         wxString::FromUTF8(rows[progress.row].request.type), progress.row + 1, rows.size()));
     determinateProgress = true;
@@ -108,9 +121,9 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
     if (stop)
       return;
     const auto bytes = event.GetPayload<std::pair<long long, long long>>();
-    for (auto &row : rows)
-      if (row.resolution.status == Status::Downloading)
-        Progress(row.request.type) = {bytes.first, bytes.second};
+    if (activeDownload >= rows.size())
+      return;
+    Progress(rows[activeDownload].request.type) = {bytes.first, bytes.second};
     RefreshBytesSummary();
     SetWorkPhase(wxString::Format(_("%lld / %lld bytes"), bytes.first, bytes.second));
     determinateProgress = bytes.second > 0;
@@ -190,7 +203,7 @@ void MvrGdtfResolutionDialog::SetWorkPhase(const wxString &label) {
 
 void MvrGdtfResolutionDialog::SetBusy(bool value) {
   busy = value;
-  const bool pending = std::any_of(rows.begin(), rows.end(), [](const Row &row) {
+  const bool pending = !busy && std::any_of(rows.begin(), rows.end(), [](const Row &row) {
     return row.resolution.status == Status::Pending || row.resolution.status == Status::ModeRequired;
   });
   finished = !busy && !pending;
@@ -199,22 +212,24 @@ void MvrGdtfResolutionDialog::SetBusy(bool value) {
   RefreshSelection();
 }
 
-void MvrGdtfResolutionDialog::RefreshRows() {
-  for (std::size_t i = 0; i < rows.size(); ++i) {
+void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
+  for (std::size_t i = begin; i < std::min(end, rows.size()); ++i) {
     const auto &result = rows[i].resolution;
     const auto &choice = result.selected;
-    std::string label = choice.revisionId;
+    std::string label;
     if (choice.source == Source::Catalog) {
       for (const auto &candidate : result.ranking.candidates)
         if (candidate.rid == choice.revisionId) {
-          label = candidate.manufacturer + " / " + candidate.fixtureName +
-              " / " + candidate.rid;
+          label = candidate.manufacturer + " / " + candidate.fixtureName;
           break;
         }
-    } else if (const auto found = profileLabels.find(choice.path); found != profileLabels.end()) {
-      label = found->second;
     }
-    const wxString identity = wxString::FromUTF8(label + " / " + choice.mode);
+    if (label.empty()) {
+      if (const auto found = profileLabels.find(choice.path); found != profileLabels.end())
+        label = found->second;
+    }
+    const wxString identity = wxString::FromUTF8(
+        choice.mode.empty() ? label : label.empty() ? choice.mode : label + " / " + choice.mode);
     table->SetItem(i, 1, identity);
     DownloadRowState state = DownloadRowState::Unresolved;
     switch (result.status) {
@@ -231,8 +246,17 @@ void MvrGdtfResolutionDialog::RefreshRows() {
     case Status::Canceled: state = DownloadRowState::Canceled; break;
     default: break;
     }
-    const auto status = rows[i].automaticModeUnresolved && result.status == Status::OriginalMvr
-        ? _("Downloaded; original MVR retained (DMX mode unresolved)") : StatusText(result.status);
+    const bool inferred = rows[i].automaticModeEvidence != ModeEvidence::None &&
+        rows[i].automaticModeEvidence != ModeEvidence::ImportedName;
+    if (inferred && (state == DownloadRowState::Downloaded || state == DownloadRowState::Reused))
+      state = DownloadRowState::Inferred;
+    else if (!result.ranking.candidates.empty() && result.status == Status::Unresolved)
+      state = DownloadRowState::ModeRequired;
+    const auto status = state == DownloadRowState::Inferred ? _("Inferred mode") :
+        state == DownloadRowState::ModeRequired ? _("Review required") : !rows[i].automaticModeUnresolved ? StatusText(result.status)
+        : result.status == Status::OriginalMvr
+            ? _("Downloaded; original MVR retained (DMX mode unresolved)")
+            : _("Downloaded; DMX mode unresolved");
     UpdateStatusRow(rows[i].request.type, identity, status,
                     FormatBytes(Progress(rows[i].request.type).downloadedBytes),
                     wxString::FromUTF8(result.applied.mode), state);
@@ -247,6 +271,19 @@ void MvrGdtfResolutionDialog::RefreshRows() {
                                rows[i].replacement.has_value() || rows[i].catalogProposal.has_value()},
                             selectedSource, !busy && !stop);
   }
+  if (end != SIZE_MAX)
+    return;
+  int applied = 0, review = 0, fallback = 0;
+  for (const auto &row : rows) {
+    const auto &result = row.resolution;
+    if (result.applied.source == Source::Catalog || !result.perImportedMode.empty()) ++applied;
+    if (row.automaticModeUnresolved || result.status == Status::ModeRequired) ++review;
+    if (result.status == Status::OriginalMvr || result.status == Status::Unresolved ||
+        result.status == Status::DownloadFailed) ++fallback;
+  }
+  footerSummary->SetLabel(wxString::Format(
+      _("Downloaded %d   Applied %d   Review %d   Fallback %d"),
+      static_cast<int>(packages.size()), applied, review, fallback));
   if (!SelectedRow() && !rows.empty())
     table->SelectRow(0);
   RefreshSelection();
@@ -274,6 +311,15 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
     }
     if (modes.empty())
       modes = _("Mode and channel metadata unavailable");
+    if (row.evidence.policy.detail != mvr::gdtf_catalog_matcher::Detail::Compact) {
+      modes += " / " + (candidate.uploader == "Manuf." ? _("Manufacturer") :
+                        candidate.uploader == "User" ? _("User") : _("Unknown"));
+      if (row.evidence.policy.detail == mvr::gdtf_catalog_matcher::Detail::Detailed)
+        for (const auto &field : {candidate.creator, candidate.modified, candidate.rating})
+          if (!field.empty())
+            modes += " / " + wxString::FromUTF8(field);
+      modes += " / " + (candidate.automaticSafe ? _("Safe automatic match") : _("Review required"));
+    }
     candidates->Append(wxString::Format(_("%s / %s / revision %s / %s / %s"),
         wxString::FromUTF8(candidate.manufacturer), wxString::FromUTF8(candidate.fixtureName),
         wxString::FromUTF8(candidate.rid), wxString::FromUTF8(candidate.revision), modes));
@@ -299,13 +345,18 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
                  row.request.patchSpacingHint),
         row.request.patchSpacingHint);
   text += "\n" + SourceText(row.resolution.selected.source);
-  if (row.automaticModeUnresolved)
+  if (row.automaticModeUnresolved && row.resolution.status != Status::OriginalMvr)
+    text += "\n" + _("Downloaded; DMX mode unresolved");
+  else if (row.automaticModeUnresolved)
     text += "\n" + _("The file was downloaded, but its DMX mode could not be assigned unambiguously. The original MVR profile and modes are retained.");
   switch (row.automaticModeEvidence) {
   case ModeEvidence::ImportedName:
     text += "\n" + _("DMX mode assigned automatically from the MVR mode name."); break;
+  case ModeEvidence::ChannelDescription:
   case ModeEvidence::OriginalFootprint:
     text += "\n" + _("DMX mode assigned automatically from the original channel count."); break;
+  case ModeEvidence::Inferred:
+    text += "\n" + _("Mode inferred from the profile and patch"); break;
   case ModeEvidence::PatchSpacing:
     text += "\n" + _("DMX mode inferred automatically from repeated patch spacing."); break;
   default: break;
@@ -317,7 +368,7 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
   if (row.identicalToOriginal)
     text += "\n" + _("The downloaded file is byte-for-byte identical to the original MVR profile.");
   if (row.resolution.selected.source == Source::Catalog)
-    text += " / " + wxString::FromUTF8(row.resolution.selected.revisionId);
+    text += "\n" + _("Revision ID") + ": " + wxString::FromUTF8(row.resolution.selected.revisionId);
   for (const auto &candidate : row.resolution.ranking.candidates) {
     if (candidate.rid != row.resolution.selected.revisionId)
       continue;

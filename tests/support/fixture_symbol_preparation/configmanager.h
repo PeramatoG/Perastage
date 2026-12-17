@@ -9,5 +9,5 @@ public:
   int dirtyUpdates = 0;
   MvrScene &GetScene() { return scene; }
   symbols::ProjectFixtureSymbolStore &GetProjectFixtureSymbols() { return store; }
-  void MarkDirty() { ++dirtyUpdates; }
+  void MarkFixtureSymbolsDirty() { ++dirtyUpdates; }
 };

@@ -103,7 +103,7 @@ for explicit user selections.
 After a requested download, actual identity is validated independently of mode.
 `ResolveAutomaticMode` evaluates actual downloaded modes, never just catalog
 metadata. It uses the exact MVR mode name first, then a unique name after ASCII
-case/spacing/punctuation normalization, then a unique original-footprint match.
+case/spacing/punctuation normalization, then explicit channel descriptions such as 1 Channel and a unique verified footprint.
 Only when the original footprint is unknown can repeated patch spacing identify
 a unique mode. A known footprint mismatch cannot fall through to patch inference;
 ties do not pick the first mode. Mode-name normalization does not strip fixture
@@ -121,8 +121,7 @@ falling back to explicit manual mode selection when required. If no mode can be
 resolved, retain the downloaded package for an optional manual override, select
 the original MVR resource with an empty override, and explain this fallback in
 amber. Acknowledgement remains available; automatic close leaves this result
-visible. Multiple distinct imported modes likewise retain the original profile
-rather than apply one mode to every instance. Explicit manual mode controls keep
+visible. Multiple distinct imported modes are evaluated independently. Unresolved modes keep their original binding when available. Explicit manual mode controls keep
 their native picker and compatibility confirmation.
 
 Exact archive-byte comparison runs in the worker after download;
@@ -221,10 +220,41 @@ remain in place. `GdtfResolutionBoundary` guards the new separation.
 The Tivoli binary was not available. Tests use explicitly synthetic metadata and
 small generated packages and do not contact GDTF Share.
 
-Types with several imported DMX modes retain their original profile automatically.
+For mixed modes, perImportedMode stores validated matches keyed by authored mode. Cancellation ignores this map.
 Validated MVR/application fallbacks can preserve the full imported mode set; a
 mode explicitly chosen by the user applies to every instance of that type. This
 prevents an automatic suggestion based on the first instance from silently
 rewriting other instances' modes. Address spacing is kept separate from verified GDTF footprint evidence.
 
 OK retries failed catalog rows; users can instead select MVR and accept that source. An authentication cancellation or failure stops pending attempts as one batch, retaining every valid fallback and completed result without repeating the sign-in dialog for each row.
+
+## Indexed analysis and confirmation
+
+Each MVR queue and Rider analysis borrows a frozen entry vector for one index.
+Buckets preserve individual revisions and manufacturer evidence. A narrow
+lookup feeds the same ranking code as exhaustive evaluation. Inconclusive
+lookups retry against the snapshot. A bounded consumer-local cache keys on the
+complete request, including policy and imported modes. No result survives
+replacement of the index. Search stays serial to avoid thread fan-out. MVR
+analysis publishes up to 16 rows per batch and throttles transfer progress.
+Package validation is still required for every application of a downloaded RID.
+
+Share reports manufacturer uploads as `Manuf.`. The creator is independent.
+Only model and mode evidence can justify a safe automatic proposal. Revision
+priority breaks ties. The catalog normally refreshes after two hours. Offline
+fallback expires at 24 hours. The cache is separate from project and library
+storage. The About dialog loads the bundled GDTF logo offline.
+
+Explicit single-mode choices carry session-only hash, type and mode evidence.
+A successful unrepaired GUI save validates the current binding, then copies
+the matching bytes into active dictionary storage with rename-on-conflict.
+Existing bindings and ambiguous multi-mode choices are skipped. A failed
+library write does not invalidate the project. Recovery writes do not learn.
+
+For manual checks, cancel during analysis and download, switch between the
+original and downloaded profile, then save and reopen the project. Verify the
+selected mode, network geometry, address breaks and original symbols. Check
+that an unavailable network resource cannot silently lose its assignments.
+Open Preferences with a large cache and inspect the `preferences` wx trace.
+Switch pages and close during statistics or login. Verify that unopened
+credential controls never write to the secure store.

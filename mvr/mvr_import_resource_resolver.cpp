@@ -44,29 +44,16 @@ std::string ToLowerAscii(std::string text) {
   return text;
 }
 
-// Extracts a normalized digit signature from a mode name.
-std::string DigitSignature(const std::string &text) {
-  std::string digits;
-  for (unsigned char c : text) {
-    if (std::isdigit(c))
-      digits.push_back(static_cast<char>(c));
-  }
-  const size_t first = digits.find_first_not_of('0');
-  if (first == std::string::npos)
-    return digits.empty() ? std::string{} : "0";
-  return digits.substr(first);
-}
-
 // Normalizes a GDTF filename for permissive archive lookup.
 std::string NormalizeGdtfLookupKey(const std::string &value) {
   const std::string normalized = NormalizeImportArchivePath(value);
   if (normalized.empty())
     return {};
   const fs::path path = PathUtils::PathFromUtf8(normalized);
-  std::string extension = ToLowerAscii(path.extension().string());
+  std::string extension = ToLowerAscii(PathUtils::PathToUtf8(path.extension()));
   if (extension.empty())
     extension = ".gdtf";
-  return ToLowerAscii(Trim(path.stem().string()) + extension);
+  return ToLowerAscii(Trim(PathUtils::PathToUtf8(path.stem())) + extension);
 }
 
 // Normalizes fixture names used by canonical Perastage filenames.
@@ -83,7 +70,7 @@ std::string NormalizeFixtureName(std::string value) {
 
 // Extracts the fixture segment from a canonical Perastage GDTF filename.
 std::string PerastageFixtureName(const fs::path &path) {
-  const std::string stem = path.stem().string();
+  const std::string stem = PathUtils::PathToUtf8(path.stem());
   const size_t first = stem.find('@');
   const size_t second = first == std::string::npos ? std::string::npos
                                                    : stem.find('@', first + 1);
@@ -120,7 +107,7 @@ std::string FindGdtfPath(const fs::path &basePath, const std::string &spec) {
   if (candidate.empty())
     return {};
   std::error_code ec;
-  if (ToLowerAscii(candidate.extension().string()) == ".gdtf") {
+  if (ToLowerAscii(PathUtils::PathToUtf8(candidate.extension())) == ".gdtf") {
     const std::optional<fs::path> exact =
         FindLexicallyExactRegularFile(candidate);
     if (exact)
@@ -146,32 +133,35 @@ std::string FindGdtfPath(const fs::path &basePath, const std::string &spec) {
   if (relative.has_parent_path())
     return {};
   const std::string expectedStem =
-      ToLowerAscii(Trim(relative.filename().stem().string()));
+      ToLowerAscii(Trim(PathUtils::PathToUtf8(relative.filename().stem())));
   const std::string expectedFixture = NormalizeFixtureName(expectedStem);
   const std::string expectedKey = NormalizeGdtfLookupKey(normalized);
+  std::string unique;
   for (const auto &entry : fs::directory_iterator(lookupDir, ec)) {
     if (ec)
       break;
-    if (!entry.is_regular_file() ||
-        ToLowerAscii(entry.path().extension().string()) != ".gdtf")
+    if (entry.is_symlink(ec) || !entry.is_regular_file(ec) ||
+        ToLowerAscii(PathUtils::PathToUtf8(entry.path().extension())) != ".gdtf")
       continue;
     const fs::path entryPath = entry.path();
     const std::string perastageFixtureName =
         PerastageFixtureName(entryPath.filename());
-    if (ToLowerAscii(Trim(entryPath.stem().string())) == expectedStem ||
-        NormalizeGdtfLookupKey(entryPath.filename().generic_string()) ==
+    if (ToLowerAscii(Trim(PathUtils::PathToUtf8(entryPath.stem()))) == expectedStem ||
+        NormalizeGdtfLookupKey(PathUtils::PathToUtf8(entryPath.filename())) ==
             expectedKey ||
         (!perastageFixtureName.empty() &&
-         NormalizeFixtureName(perastageFixtureName) == expectedFixture))
-      return PathUtils::PathToUtf8(entryPath);
+         NormalizeFixtureName(perastageFixtureName) == expectedFixture)) {
+      if (!unique.empty()) return {};
+      unique = PathUtils::PathToUtf8(entryPath);
+    }
   }
-  return {};
+  return unique;
 }
 
 // Compares path components with native platform case semantics.
 bool SamePathComponent(const fs::path &lhs, const fs::path &rhs) {
 #if defined(_WIN32)
-  return ToLowerAscii(lhs.string()) == ToLowerAscii(rhs.string());
+  return ToLowerAscii(PathUtils::PathToUtf8(lhs)) == ToLowerAscii(PathUtils::PathToUtf8(rhs));
 #else
   return lhs == rhs;
 #endif
@@ -311,49 +301,40 @@ MvrImportResourceResolver::GdtfModes(const std::string &path) {
 // Loads and caches one GDTF mode channel count.
 int MvrImportResourceResolver::GdtfModeChannelCount(const std::string &path,
                                                     const std::string &mode) {
-  if (!GdtfFileExists(path))
-    return -1;
+  if (path.empty()) return -1;
   auto &counts = gdtfModeChannelCounts_[GdtfIdentityKey(path)];
   const auto found = counts.find(mode);
   if (found != counts.end())
     return found->second;
-  return counts.emplace(mode, GetGdtfModeChannelCount(path, mode))
+  return counts.emplace(mode, GdtfFileExists(path) ? GetGdtfModeChannelCount(path, mode) : -1)
       .first->second;
 }
 
-// Selects a compatible mode using the established importer fallback order.
+// Preserve unresolved names rather than assigning a different mode by position.
 std::string MvrImportResourceResolver::SelectMode(
     const std::vector<std::string> &modes, const std::string &requestedMode,
     std::optional<int> channelCountHint,
     const ModeChannelCountLookup &channelCount) {
   if (modes.empty())
     return requestedMode;
-  const std::string requested = ToLowerAscii(Trim(requestedMode));
-  if (!requested.empty()) {
-    for (const std::string &mode : modes) {
-      if (ToLowerAscii(Trim(mode)) == requested)
-        return mode;
+  const auto requested = ToLowerAscii(Trim(requestedMode));
+  std::string matched;
+  for (const auto &mode : modes) {
+    if (mode == requestedMode) return mode;
+    if (!requested.empty() && ToLowerAscii(Trim(mode)) == requested) {
+      if (!matched.empty()) return requestedMode;
+      matched = mode;
     }
   }
-  const std::string digits = DigitSignature(requested);
-  if (!digits.empty()) {
-    for (const std::string &mode : modes) {
-      if (DigitSignature(ToLowerAscii(Trim(mode))) == digits)
-        return mode;
-    }
-  }
+  if (!matched.empty()) return matched;
   if (channelCountHint && *channelCountHint > 0) {
-    for (const std::string &mode : modes) {
-      if (channelCount(mode) == *channelCountHint)
-        return mode;
+    for (const auto &mode : modes) {
+      if (channelCount(mode) != *channelCountHint) continue;
+      if (!matched.empty()) return requestedMode;
+      matched = mode;
     }
   }
-  for (const std::string &mode : modes) {
-    const std::string normalized = ToLowerAscii(Trim(mode));
-    if (normalized == "default" || normalized == "standard")
-      return mode;
-  }
-  return modes.front();
+  return matched.empty() ? requestedMode : matched;
 }
 
 // Resolves a requested mode using cached GDTF mode information.
@@ -369,22 +350,24 @@ std::string MvrImportResourceResolver::ResolveGdtfMode(
 // Loads and caches fixture metadata exposed by a GDTF resource.
 const ImportGdtfMetadata &
 MvrImportResourceResolver::FixtureMetadata(const std::string &path) {
-  if (!GdtfFileExists(path))
-    return emptyMetadata_;
+  if (path.empty()) return emptyMetadata_;
   const std::string key = GdtfIdentityKey(path);
   const auto found = fixtureMetadata_.find(key);
   if (found != fixtureMetadata_.end())
     return found->second;
+  if (!GdtfFileExists(path))
+    return fixtureMetadata_.emplace(key, ImportGdtfMetadata{}).first->second;
   ImportGdtfMetadata metadata;
-  metadata.fixtureName = Trim(GetGdtfFixtureName(path));
-  metadata.manufacturer = Trim(GetGdtfFixtureManufacturer(path));
-  const std::string rawId = Trim(GetGdtfFixtureTypeId(path));
+  const auto archive = gdtf::ReadGdtfArchive(path);
+  const auto description = gdtf::ReadGdtfDescription(archive.descriptionXml);
+  metadata.fixtureName = Trim(description.fixtureTypeName);
+  metadata.manufacturer = Trim(description.manufacturer);
+  const std::string rawId = Trim(description.fixtureTypeId);
   metadata.fixtureTypeId = CanonicalizeUuid(rawId);
   if (metadata.fixtureTypeId.empty())
     metadata.fixtureTypeId = rawId;
-  const auto archive = gdtf::ReadGdtfArchive(path);
-  const auto description = gdtf::ReadGdtfDescription(archive.descriptionXml);
   metadata.hasProperties = archive.Success() && description.Success();
+  metadata.provisional = recovery::Recognize(archive.descriptionXml);
   metadata.weightKg = description.weightKg;
   metadata.powerW = description.powerConsumptionW;
   metadata.powerPresent = description.powerConsumptionWPresent;

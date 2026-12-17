@@ -136,6 +136,9 @@ namespace GdtfDictionary {
         const std::string& type, const std::string& gdtfPath,
         const std::string& mode = {});
     // Updates dictionary metadata without copying fixture files into the library.
+    // Publishes explicit, validated choices without replacing existing bindings.
+    bool RememberConfirmed(const std::unordered_map<std::string, Entry> &choices);
+
     void UpdateDictionaryEntry(const std::string& type, const Entry& entry);
     void UpdateCategory(const std::string& type, const std::string& category);
     void UpdateCategoryForFile(const std::string& type, const std::string& gdtfPath,

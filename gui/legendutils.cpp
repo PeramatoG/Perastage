@@ -58,8 +58,12 @@ std::string BuildFixtureGdtfSymbolKey(const Fixture &fixture,
   std::string resolutionError;
   gui::fixtures::ResolveFixtureGdtfDeterministic(
       fixture, scene, resolution, resolutionError, "read-layout-legend");
-  std::string gdtfPath = resolution.selectedPath;
-  std::string modelKey = NormalizeModelKey(gdtfPath);
+  return ResolvedFixtureSymbolKey(fixture, resolution.selectedPath);
+}
+
+std::string ResolvedFixtureSymbolKey(const Fixture &fixture,
+                                     const std::string &resolvedPath) {
+  std::string modelKey = NormalizeModelKey(resolvedPath);
   if (modelKey.empty() && !fixture.gdtfSpec.empty())
     modelKey = NormalizeModelKey(fixture.gdtfSpec);
   if (modelKey.empty() && !fixture.typeName.empty())

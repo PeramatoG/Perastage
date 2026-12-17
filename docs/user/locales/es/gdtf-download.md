@@ -2,6 +2,12 @@
 
 Utiliza **Tools → Download GDTF** para buscar y descargar perfiles de luminarias de GDTF Share. Cargar el catálogo en línea y descargar perfiles requiere una cuenta de GDTF Share y conexión a Internet.
 
+**GDTF seleccionado** muestra fabricante, modelo y modo DMX. Selecciona una fila para ver el **ID de revisión** en los detalles. Al terminar la descarga se propone el nombre de GDTF Share o, si falta, uno basado en el fabricante y el modelo. El campo de archivo del modelo muestra el nombre del paquete. Cambiar el modo conserva el archivo. Al exportar a MVR se añaden sufijos si coinciden los nombres. Conserva el PSTG para mantener la procedencia.
+
+En **Preferencias → GDTF** puedes elegir la prioridad de las revisiones, la precisión de las coincidencias, la revisión y el nivel de detalle. Se prefiere la última revisión compatible. El filtro de fabricante excluye los perfiles de procedencia desconocida. El mismo número de canales no garantiza la compatibilidad del modo. La caché temporal se puede consultar sin conexión durante menos de 24 horas. Los perfiles de proyectos y bibliotecas no caducan.
+
+Al guardar el proyecto se recuerdan por defecto las sustituciones validadas y confirmadas explícitamente para un único modo. Se respetan las asignaciones existentes del diccionario. Puedes desactivar esta opción. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Buscar un perfil
 
 1. Abre **Tools → Download GDTF**. Si hay un catálogo en caché válido, se abre inmediatamente; en caso contrario, inicia sesión para cargarlo. Cancelar este inicio de sesión cancela la operación.
@@ -11,7 +17,7 @@ Utiliza **Tools → Download GDTF** para buscar y descargar perfiles de luminari
 
 ## Consulta en caché y sin conexión
 
-Un catálogo reciente se reutiliza durante una hora. Los datos antiguos se actualizan en segundo plano mientras puedes seguir consultándolos; si falla la actualización, los resultados en caché siguen disponibles. La consulta en caché funciona sin conexión y sin iniciar sesión. Las descargas requieren autenticación en línea y esperan a que termine una actualización en curso.
+Un catálogo reciente se reutiliza durante dos horas. Los datos antiguos se actualizan en segundo plano mientras puedes seguir consultándolos; si falla la actualización, los resultados en caché siguen disponibles. La consulta en caché funciona sin conexión y sin iniciar sesión. Las descargas requieren autenticación en línea y esperan a que termine una actualización en curso.
 
 Una descarga fallida o cancelada conserva el perfil que ya exista en el destino.
 
@@ -88,3 +94,5 @@ y las selecciones locales. **Aceptar** confirma los resultados.
 **Aceptar** también reintenta las descargas fallidas. Para continuar con un perfil
 original tras un fallo, seleccione su origen **MVR** y pulse **Aceptar**. Cancelar la
 autenticación detiene los intentos pendientes sin repetir el diálogo de acceso por fila.
+
+La coincidencia equilibrada puede inferir un modo DMX compatible. Las filas naranjas distinguen los modos inferidos de las decisiones pendientes. En las preferencias GDTF puedes desactivar la inferencia o actualizar el catálogo en cada solicitud. Para lectores MVR estrictos, guarda primero un PSTG y elige **Omitir UserData extendido** al exportar. Esa copia excluye los bloques con datos de proveedores, incluidos los de terceros.

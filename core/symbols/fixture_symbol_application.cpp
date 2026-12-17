@@ -36,7 +36,12 @@ std::vector<std::string> DefinitionInstances(
     const bool sameSource = !selected.gdtfSpec.empty() &&
         fixture.gdtfSpec == selected.gdtfSpec &&
         fixture.gdtfMode == selected.gdtfMode;
-    if ((uuid == selected.uuid || sameBinding || sameSource) &&
+    const bool sameUnavailable = kind == ProjectFixtureSymbolKind::GeneratedFallback &&
+        selected.gdtfSpec.empty() && fixture.gdtfSpec.empty() &&
+        !selected.originalMvrGdtfSpec.empty() &&
+        fixture.originalMvrGdtfSpec == selected.originalMvrGdtfSpec &&
+        fixture.gdtfMode == selected.gdtfMode && fixture.typeName == selected.typeName;
+    if ((uuid == selected.uuid || sameBinding || sameSource || sameUnavailable) &&
         (kind == ProjectFixtureSymbolKind::UserOverride ||
          !store.FindForFixture(fixture)))
       instances.push_back(uuid);
@@ -242,22 +247,35 @@ FixtureSymbolApplicationResult ApplyRuntimeFixtureSymbolPlaceholder(
   result.success = true;
   if (instances.empty())
     return result;
-  std::vector<Symbol2D> symbols;
-  for (const auto view : {SymbolView::Top, SymbolView::Front, SymbolView::Left,
-                         SymbolView::Bottom}) {
-    Symbol2D symbol;
-    symbol.view = view;
-    symbol.bounds = {{-100.0f, -100.0f}, {100.0f, 100.0f}, true};
-    const Polyline2D square = {{-100.0f, -100.0f}, {100.0f, -100.0f},
-                               {100.0f, 100.0f}, {-100.0f, 100.0f},
-                               {-100.0f, -100.0f}};
-    symbol.fill.push_back({square, {}});
-    symbol.strokes.push_back(square);
-    symbols.push_back(std::move(symbol));
-  }
+  static const auto symbols = [] {
+    std::vector<Symbol2D> symbols;
+    for (const auto view : {SymbolView::Top, SymbolView::Front, SymbolView::Left,
+                           SymbolView::Bottom}) {
+      Symbol2D symbol;
+      symbol.view = view;
+      symbol.bounds = {{-100.0f, -100.0f}, {100.0f, 100.0f}, true};
+      const Polyline2D square = {{-100.0f, -100.0f}, {100.0f, -100.0f},
+                                 {100.0f, 100.0f}, {-100.0f, 100.0f},
+                                 {-100.0f, -100.0f}};
+      symbol.fill.push_back({square, {}});
+      symbol.strokes.push_back(square);
+      symbols.push_back(std::move(symbol));
+    }
+    return symbols;
+  }();
+  static const auto predefined = [] {
+    ProjectFixtureSymbolBundle result;
+    std::string error;
+    if (!BuildProjectFixtureSymbolBundle(symbols, ProjectFixtureSymbolKind::GeneratedFallback,
+                                         {}, result, error))
+      return std::optional<ProjectFixtureSymbolBundle>{};
+    return std::optional{std::move(result)};
+  }();
   ProjectFixtureSymbolBundle bundle;
-  if (!BuildProjectFixtureSymbolBundle(symbols, ProjectFixtureSymbolKind::GeneratedFallback,
-                                      sourceGdtfPath, bundle, result.diagnostic)) {
+  if (sourceGdtfPath.empty() && predefined)
+    bundle = *predefined;
+  else if (!BuildProjectFixtureSymbolBundle(symbols, ProjectFixtureSymbolKind::GeneratedFallback,
+                                           sourceGdtfPath, bundle, result.diagnostic)) {
     result.success = false;
     return result;
   }

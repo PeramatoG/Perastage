@@ -1,6 +1,7 @@
 /* This file is part of Perastage. */
 #include "gdtf/fixture_replacement_choices.h"
 #include "configmanager.h"
+#include "uuidutils.h"
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_resolution_resources.h"
@@ -16,6 +17,7 @@
 #include <array>
 #include <cassert>
 #include <fstream>
+#include <cstdlib>
 #include <iterator>
 #include <map>
 #include <string>
@@ -71,6 +73,103 @@ MvrScene Import(const fs::path &path) {
   assert(importer.ImportFromFile(path.string(), result, MvrImportMode::ParseOnly, options));
   return std::move(result.scene);
 }
+// Retention is per definition even when one selection is missing or corrupt.
+void CheckMixedRetention(const fs::path &root) {
+  const auto base = root / "mixed";
+  fs::create_directories(base);
+  MvrScene scene;
+  scene.basePath = PathUtils::PathToUtf8(base);
+  for (int i = 0; i < 200; ++i) {
+    const auto key = std::to_string(i);
+    const auto path = base / ("profile-" + key + ".gdtf");
+    tests::gdtf::BuildMinimalValidFixture().WithFixtureIdentity(
+        "Fixture " + key, "Test", DeriveDeterministicUuid(key)).WriteArchive(path);
+    auto &fixture = scene.fixtures[key];
+    fixture.uuid = key;
+    fixture.gdtfSpec = path.filename().string();
+  }
+  for (int i = 200; i < 500; ++i) {
+    const auto key = std::to_string(i);
+    auto &fixture = scene.fixtures[key];
+    fixture.uuid = key;
+    fixture.gdtfSpec = "profile-" + std::to_string(i % 3) + ".gdtf";
+  }
+  Write(base / "broken.gdtf", "incomplete");
+  for (const auto *name : {"broken.gdtf", "lost.gdtf", "../escape.gdtf"}) {
+    scene.fixtures[name].uuid = name;
+    scene.fixtures[name].gdtfSpec = name;
+  }
+  mvr::MvrImportResourceResolver resolver(base);
+  std::string diagnostic;
+  assert(resolver.RetainSceneGdtfs(scene, diagnostic));
+  assert(scene.fixtures.size() == 503);
+  for (int i = 0; i < 500; ++i)
+    assert(!scene.fixtures.at(std::to_string(i)).gdtfSpec.empty());
+  for (const auto *name : {"broken.gdtf", "lost.gdtf", "../escape.gdtf"}) {
+    assert(scene.fixtures.at(name).gdtfSpec.empty());
+    assert(scene.fixtures.at(name).originalMvrGdtfSpec == name);
+    assert(diagnostic.find(name) != std::string::npos);
+  }
+}
+void CheckMissingDefinitions(const fs::path &root) {
+  auto &config = ConfigManager::Get();
+  for (const bool distributed : {false, true}) {
+    std::string fixtures;
+    for (int i = 0; i < 266; ++i) {
+      const auto type = i % 38;
+      const std::string spec = type == 0 ? "../unsafe" : type == 1 ? "CON" :
+          type == 2 ? "Company@12&quot;/Light" : "Missing@" + std::to_string(type);
+      fixtures += "<Fixture uuid='50000000-0000-4000-8000-" + std::to_string(100000000000LL+i) +
+          "' name='Light'><Matrix>{1,0,0}{0,1,0}{0,0,1}{" + std::to_string(distributed ? 100*i : 0) +
+          ",0,0}</Matrix><GDTFSpec>" + spec + "</GDTFSpec><GDTFMode>" +
+          (i < 202 ? "" : "1 Channel") + "</GDTFMode><FixtureID>11</FixtureID>"
+          "<Addresses><Address>" + std::to_string(i+1) + "</Address></Addresses></Fixture>";
+    }
+    const auto xml = "<GeneralSceneDescription verMajor='1' verMinor='6'><Scene><Layers><Layer uuid='" +
+        std::string(layerId) + "' name='Test'><ChildList>" + fixtures +
+        "</ChildList></Layer></Layers></Scene></GeneralSceneDescription>";
+    auto input = root / "incomplete.mvr";
+    Archive(input, {{"GeneralSceneDescription.xml", xml}});
+    if (!distributed && std::getenv("PERASTAGE_LOCAL_REPRO"))
+      input = std::getenv("PERASTAGE_LOCAL_REPRO");
+    config.Reset();
+    const auto original = Import(input);
+    assert(original.fixtures.size() == 266);
+    config.GetScene() = original;
+    const auto output = root / "recovered.mvr";
+    MvrExporter exporter;
+    assert(exporter.ExportToFile(output.string()));
+    const auto check = [&](const MvrScene &scene) {
+      assert(scene.fixtures.size() == 266);
+      for (const auto &[id, before] : original.fixtures) {
+        const auto &after = scene.fixtures.at(id);
+        assert(after.originalMvrGdtfSpec == before.originalMvrGdtfSpec);
+        assert(after.gdtfMode == before.gdtfMode && after.gdtfSpec.empty());
+        assert(after.fixtureIdText == before.fixtureIdText);
+        assert(after.address == before.address && after.GetPosition() == before.GetPosition());
+      }
+    };
+    check(Import(output));
+    auto strict = CanonicalMvrExportOptions();
+    strict.omitExtendedData = true;
+    const auto interchange = root / "interchange.mvr";
+    assert(exporter.ExportToFile(interchange.string(), strict));
+    std::string document;
+    assert(tests::zip::ReadEntry(interchange, "GeneralSceneDescription.xml", &document));
+    tinyxml2::XMLDocument parsed;
+    assert(parsed.Parse(document.data(), document.size()) == tinyxml2::XML_SUCCESS);
+    if (auto *user = parsed.RootElement()->FirstChildElement("UserData"))
+      for (auto *data = user->FirstChildElement("Data"); data; data = data->NextSiblingElement("Data"))
+        assert(!data->FirstChild());
+    assert(Import(interchange).fixtures.size() == original.fixtures.size());
+    const auto project = root / "recovered.pstg";
+    assert(config.SaveProject(project.string()));
+    config.Reset();
+    assert(config.LoadProject(project.string()));
+    check(config.GetScene());
+    config.Reset();
+  }
+}
 // Checks actual selected resource identity, mode, UUIDs, patch, transform and other content.
 void CheckScene(const MvrScene &scene, const std::map<int, std::string> &hashes) {
   assert(scene.fixtures.size() == 18 && scene.trusses.size() == 1 && scene.sceneObjects.size() == 1);
@@ -85,6 +184,13 @@ void CheckScene(const MvrScene &scene, const std::map<int, std::string> &hashes)
     for (int instance = 0; instance < 6; ++instance) {
       const auto &fixture = scene.fixtures.at(FixtureId(type, instance));
       assert(fixture.uuid == FixtureId(type, instance));
+      if (type <= 2) {
+        assert(fixture.ModelFileName() == "Stage Spot.gdtf");
+        assert(fixture.package.source == "share" && fixture.package.revisionId == std::to_string(type));
+      } else {
+        assert(fixture.ModelFileName() == "3.gdtf");
+      }
+      assert(fixture.originalMvrGdtfSpec == "original" + std::to_string(type) + ".gdtf");
       assert(fixture.instanceName == "Instance " + std::to_string(type) + "-" + std::to_string(instance));
       assert(fixture.layerUuid == layerId && fixture.parentGroupUuid == groupId);
       assert(fixture.gdtfMode == (instance % 2 ? "Extended 17" : "Basic"));
@@ -106,6 +212,8 @@ void CheckMvr(const fs::path &path, const std::map<int, std::string> &hashes) {
   const auto names = tests::archive::ReadRawCentralDirectoryEntryNames(
       PathUtils::PathToUtf8(path), pathError);
   assert(pathError.empty() && !names.empty());
+  for (const auto *expected : {"Stage Spot.gdtf", "Stage Spot_2.gdtf", "3.gdtf"})
+    assert(std::count(names.begin(), names.end(), expected) == 1);
   for (const auto &name : names) {
     assert(name.find('\\') == std::string::npos);
     assert(tests::archive::NormalizePresentedArchivePath(name).ok);
@@ -158,6 +266,8 @@ void VerifyGdtfReplacementPersistence() {
   const auto root = fs::temp_directory_path() / "perastage-replacement-persistence";
   fs::remove_all(root);
   fs::create_directories(root / "downloads");
+  CheckMixedRetention(root);
+  CheckMissingDefinitions(root);
   std::string fixtures;
   for (int type = 1; type <= 3; ++type)
     for (int instance = 0; instance < 6; ++instance)
@@ -202,6 +312,8 @@ void VerifyGdtfReplacementPersistence() {
     for (int instance = 0; instance < 6; ++instance) {
       auto &fixture = scene.fixtures.at(FixtureId(type, instance));
       fixture.gdtfSpec = resolver.MakeSceneRelative(selected);
+      if (type <= 2)
+        fixture.package = {fixture.gdtfSpec, "Stage Spot.gdtf", "share", std::to_string(type)};
       fixture.gdtfMode = instance % 2 ? "Extended 17" : "Basic";
     }
   }
@@ -247,15 +359,18 @@ void VerifyGdtfReplacementPersistence() {
   const auto mode = binding().gdtfMode;
   const auto selected = PathUtils::ResolveSceneResourcePath(reference, PathUtils::PathFromUtf8(config.GetScene().basePath));
   const auto selectedBytes = Bytes(selected);
+  const auto recover = [&] {
+    assert(config.SaveProject((root / "repair.pstg").string()));
+    assert(exporter.ExportToFile((root / "repair.mvr").string()));
+    assert(std::any_of(exporter.GetExportDiagnostics().begin(), exporter.GetExportDiagnostics().end(),
+        [](const auto &item) { return item.code == MvrExportDiagnosticCode::GdtfFallbackUsed; }));
+  };
   for (const auto &bad : {std::string("missing.gdtf"), std::string("..\\escape.gdtf"),
                          std::string("resolved-gdtf/../alias.gdtf"), std::string("missing-dir/") + reference}) {
     binding().gdtfSpec = bad;
-    assert(!config.SaveProject(second.string()));
-    assert(!exporter.ExportToFile(exported.string()));
+    recover();
     assert(binding().gdtfSpec == bad && binding().gdtfMode == mode);
     assert(Bytes(second) == validProject && Bytes(exported) == validExport);
-    assert(std::any_of(exporter.GetExportDiagnostics().begin(), exporter.GetExportDiagnostics().end(),
-        [](const auto &item) { return item.severity == MvrExportDiagnosticSeverity::Error; }));
   }
   binding().gdtfSpec = reference;
   // Check real permission failures where the host filesystem enforces them.
@@ -265,22 +380,22 @@ void VerifyGdtfReplacementPersistence() {
   if (!permissionError) {
     std::ifstream probe(selected, std::ios::binary);
     if (!probe) {
-      assert(!config.SaveProject(second.string()));
+      recover();
       assert(Bytes(second) == validProject);
     }
     fs::permissions(selected, permissions);
   }
-  // Missing bytes and unreadable-as-file resources cannot publish a dummy.
+  // Missing bytes and unreadable-as-file resources publish a provisional definition without changing the live selection.
   fs::remove(selected);
-  assert(!config.SaveProject(second.string()));
+  recover();
   fs::create_directory(selected);
-  assert(!config.SaveProject(second.string()));
+  recover();
   fs::remove(selected);
   Write(selected, "invalid archive");
-  assert(!config.SaveProject(second.string()));
+  recover();
   assert(Bytes(second) == validProject && binding().gdtfSpec == reference && binding().gdtfMode == mode);
   Archive(selected, {{"../escaped.bin", "unsafe"}, {"description.xml", "<GDTF/>"}});
-  assert(!config.SaveProject(second.string()));
+  recover();
   assert(Bytes(second) == validProject);
   Write(selected, selectedBytes);
   assert(config.SaveProject(second.string()));

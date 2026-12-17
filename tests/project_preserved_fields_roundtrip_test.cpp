@@ -530,12 +530,12 @@ int main(int argc, char **argv) {
   cfg.GetScene().fixtures.at(id).gdtfSpec =
       (dir / "missing-authored.gdtf").string();
   const auto copy = dir / "missing-resource-recovery.pstg";
-  assert(!cfg.SaveProject(copy.string()));
-  assert(!fs::exists(copy));
+  assert(cfg.SaveProject(copy.string()));
+  assert(fs::exists(copy));
   assert(cfg.GetScene().fixtures.at(id).gdtfSpec ==
          (dir / "missing-authored.gdtf").string());
   assert(cfg.GetScene().fixtures.at(id).instanceName == "Edited fixture");
-  assert(cfg.IsDirty() && Read(target) == previous);
+  assert(Read(target) == previous);
   cfg.GetScene() = goodScene;
   const auto directoryTarget = dir / "directory.pstg";
   fs::create_directory(directoryTarget);

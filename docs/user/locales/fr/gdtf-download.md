@@ -2,6 +2,12 @@
 
 Utilisez **Tools → Download GDTF** pour rechercher et télécharger des profils de projecteurs depuis GDTF Share. Le chargement du catalogue en ligne et les téléchargements nécessitent un compte GDTF Share et une connexion Internet.
 
+Le GDTF sélectionné affiche le fabricant, le projecteur et le mode DMX. Les détails indiquent l’identifiant de révision. Après le téléchargement, le nom proposé vient de GDTF Share ou du fabricant et du modèle. Le fichier du modèle affiche le nom du paquet. Changer de mode conserve le fichier. L’export MVR ajoute un suffixe en cas de doublon. Conservez le PSTG pour garder la provenance.
+
+Dans **Préférences → GDTF**, choisissez la priorité des révisions, la correspondance, la vérification et le niveau de détail. La dernière révision compatible est privilégiée. Le filtre fabricant exclut les sources inconnues. Un même nombre de canaux ne garantit pas la compatibilité des modes. Le catalogue temporaire reste accessible hors ligne pendant moins de 24 heures. Les profils des projets et bibliothèques restent disponibles.
+
+Par défaut, le dictionnaire mémorise les remplacements validés et explicitement confirmés pour un seul mode à l’enregistrement du projet. Les associations existantes sont conservées. Vous pouvez désactiver cette option. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Trouver un profil
 
 1. Ouvrez **Tools → Download GDTF**. Un catalogue en cache utilisable s’ouvre immédiatement ; sinon, connectez-vous pour charger le catalogue. Annuler la connexion initiale annule l’opération.
@@ -11,7 +17,7 @@ Utilisez **Tools → Download GDTF** pour rechercher et télécharger des profil
 
 ## Navigation en cache et hors ligne
 
-Un catalogue récent est réutilisé pendant une heure. Un cache ancien est actualisé en arrière-plan, sans interrompre la consultation ; un échec d’actualisation conserve les résultats en cache. La consultation du cache fonctionne hors ligne sans connexion au compte. Les téléchargements nécessitent une authentification en ligne et attendent la fin d’une actualisation active.
+Un catalogue récent est réutilisé pendant deux heures. Un cache ancien est actualisé en arrière-plan, sans interrompre la consultation ; un échec d’actualisation conserve les résultats en cache. La consultation du cache fonctionne hors ligne sans connexion au compte. Les téléchargements nécessitent une authentification en ligne et attendent la fin d’une actualisation active.
 
 Un téléchargement échoué ou annulé conserve le profil de destination existant.
 
@@ -89,3 +95,5 @@ et les sélections locales. **OK** accepte les résultats.
 **OK** relance aussi les téléchargements échoués. Pour continuer avec un profil
 d’origine après un échec, sélectionnez sa source **MVR** puis **OK**. Annuler
 l’authentification arrête les tentatives restantes sans répéter le dialogue de connexion.
+
+La recherche équilibrée peut déduire un mode DMX compatible. Les lignes orange distinguent les modes déduits des choix à vérifier. Les préférences GDTF permettent de désactiver la déduction ou de demander un catalogue à jour. Pour les lecteurs MVR stricts, enregistrez un PSTG puis choisissez d’omettre les données UserData étendues à l’export. Cette copie exclut les blocs de données des fournisseurs, y compris ceux de tiers.

@@ -1,6 +1,7 @@
 #include "credentialstore.h"
 #include "configmanager.h"
 #include "gdtfnet.h"
+#include "gdtf_response_filename.h"
 #include "gdtf_share_workflow.h"
 #include "json.hpp"
 #include "simplecrypt.h"
@@ -406,6 +407,14 @@ void TestRedaction() {
 
 // Runs focused GDTF Share security tests.
 int main() {
+    using gdtf_download_filename::DispositionName;
+    assert(DispositionName(R"(attachment; filename="Acme  Spot;2.gdtf")") == "Acme  Spot;2.gdtf");
+    assert(DispositionName("attachment; filename=old.gdtf; filename*=UTF-8''Caf%C3%A9%20X.gdtf") ==
+           "Caf\xC3\xA9 X.gdtf");
+    assert(DispositionName("attachment; filename*=UTF-8''..%2F..%2FCON.gdtf") == "_CON.gdtf");
+    assert(DispositionName("attachment; filename=foo.gdtf.exe").empty());
+    assert(DispositionName("attachment; filename*=UTF-8''bad%FF.gdtf").empty());
+    assert(DispositionName("attachment; filename*=UTF-8''bad%ZZ.gdtf; filename=B.gdtf") == "B.gdtf");
     GdtfShareClient canceledClient;
     const auto start = std::chrono::steady_clock::now();
     assert(canceledClient.Login("unused", "unused", [] { return true; }).category ==

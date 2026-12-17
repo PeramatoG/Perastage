@@ -327,7 +327,9 @@ private:
   EventTableCache &GetEventTableCache(int tableId);
   TextCache &GetTextCache(int textId);
   ImageCache &GetImageCache(int imageId);
-  std::vector<LegendItem> BuildLegendItems(
+  struct LegendPopulation;
+  const LegendPopulation &LegendSnapshot(const layouts::LayoutLegendDefinition &legend) const;
+  const std::vector<LegendItem> &BuildLegendItems(
       const layouts::LayoutLegendDefinition *legend = nullptr) const;
   size_t HashLegendItems(
       const std::vector<LegendItem> &items,
@@ -433,10 +435,11 @@ private:
   std::unordered_map<int, TextCache> textCaches_;
   std::unordered_map<int, ImageCache> imageCaches_;
   struct LegendPopulation {
-    size_t epoch, revision;
-    layouts::LayoutContentFilter filter;
-    bool manufacturer;
-    std::vector<layouts::LegendSourceItem> items;
+    size_t epoch = 0, revision = 0, hash = 0;
+    std::optional<layouts::LayoutContentFilter> filter;
+    layouts::LayoutLegendDefinition definition;
+    std::shared_ptr<const std::vector<layouts::LegendSourceItem>> population;
+    std::vector<LegendItem> items;
   };
   mutable std::unordered_map<int, LegendPopulation> legendPopulations_;
   std::vector<LegendItem> legendItems_;

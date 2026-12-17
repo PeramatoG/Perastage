@@ -1,5 +1,29 @@
 # Perastage 1.8.0
 
+- See manufacturer, fixture and DMX mode together in the GDTF queue.
+  Revision IDs appear in details. Model File and MVR exports use the
+  original package name when available, with suffixes for collisions.
+
+- Scroll through long lists of GDTF source conflicts. MVR matching keeps
+  the embedded manufacturer even without a dictionary entry and logs
+  catalog decisions in the application log.
+
+- Review inferred DMX modes in the MVR download queue. Matching checks
+  model variants, authored mode names and available patch space.
+- Export a separate MVR without extended provider data for strict readers.
+  Keep the PSTG project for recovery and application metadata.
+
+- Search GDTF Share by model and long name, review revision provenance and
+  choose matching preferences. The import queue batches results and reuses
+  catalog evidence. Cache statistics run when the Cache page opens.
+- Recover original embedded profiles before generating substitutes so their
+  network geometries remain available. Imports respect disabled dictionary lookup.
+- Keep fixtures editable when their GDTF is unavailable. Saving and exporting
+  can now embed provisional cube profiles with the original references and
+  modes. Check the warnings before patching or exchanging the scene.
+- Review downloaded profiles separately from applied replacements. Repeated
+  symbols and Layout legends reuse prepared data during scene setup and zoom.
+
 - Choose from 19 fixture label fields, including MVR Fixture ID, hang position,
   focus, DMX mode and technical data. Edit Function in Properties or the optional
   Fixtures column. Additional fields start hidden.

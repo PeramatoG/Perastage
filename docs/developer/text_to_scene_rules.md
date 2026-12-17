@@ -28,6 +28,11 @@ cached catalog exists, the open resolver makes one acquisition attempt through
 Share credential flow. A successful validated refresh updates the normal shared
 cache and starts matching in the current resolver; cancellation or failure
 leaves Generic and Cancel available offline.
+For a confirmed Rider download, the import plan carries the package name,
+revision ID and saved dictionary path. The importer attaches this provenance
+only if the resulting dictionary binding still matches. Neither the display
+name nor the revision ID is a lookup path. Collisions use a separate file.
+
 The dialog owns the cache and online-acquisition workers. Network login,
 catalog retrieval, parsing, and matching run outside the UI thread and report
 stages to the dialog's existing label and gauge. Only credential entry crosses

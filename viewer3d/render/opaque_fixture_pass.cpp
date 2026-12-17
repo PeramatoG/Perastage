@@ -1053,10 +1053,10 @@ void OpaqueFixturePass::Render(
   }
   if (ShouldLogFixtureRenderMetrics(frameMetrics)) {
     Logger::Instance().Log(
-        "fixture render metrics: instancedFixtures=" +
+        "fixture render metrics: gpuInstancedDraws=0, groupedFixtures=" +
         std::to_string(frameMetrics.instancedFixtures) +
         ", fallbackFixtures=" + std::to_string(frameMetrics.fallbackFixtures) +
-        ", instancedDrawCalls=" +
+        ", groupedMeshSubmissions=" +
         std::to_string(frameMetrics.instancedDrawCalls) +
         ", fallbackDrawCalls=" +
         std::to_string(frameMetrics.fallbackDrawCalls));

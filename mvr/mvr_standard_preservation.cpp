@@ -243,7 +243,7 @@ std::vector<MvrExportDiagnostic> CheckStandardPreservation(const MvrScene &scene
     // An imported definition is authored information, even without Network.
     // A dummy profile cannot repair missing source bytes without data loss.
     if (!fixture.originalMvrGdtfSpec.empty()) {
-      const auto &spec = fixture.gdtfSpec.empty() ? fixture.originalMvrGdtfSpec : fixture.gdtfSpec;
+      const auto &spec = fixture.gdtfSpec;
       auto path = PathUtils::ResolveSceneResourcePath(spec, PathUtils::PathFromUtf8(scene.basePath));
       std::error_code error;
       if (!std::filesystem::is_regular_file(path, error)) {
@@ -255,7 +255,7 @@ std::vector<MvrExportDiagnostic> CheckStandardPreservation(const MvrScene &scene
       }
     }
     if (fixture.dmxAddresses && !fixture.dmxAddresses->networks.empty()) {
-      const auto &networkSpec = fixture.gdtfSpec.empty() ? fixture.originalMvrGdtfSpec : fixture.gdtfSpec;
+      const auto &networkSpec = fixture.gdtfSpec;
       auto gdtfPath = PathUtils::ResolveSceneResourcePath(networkSpec, PathUtils::PathFromUtf8(scene.basePath));
       auto [evidence, inserted] = networkEvidence.try_emplace(PathUtils::PathToUtf8(gdtfPath));
       if (inserted) evidence->second = fixture_network::ReadWireNames(gdtfPath);

@@ -2,6 +2,7 @@
  * This file is part of Perastage.
  */
 #include "filesystem_path_utils.h"
+#include "file_import_utils.h"
 #include <cassert>
 #include <cstdlib>
 #include <chrono>
@@ -156,6 +157,19 @@ int main() {
          "#0F0F0F");
   assert(dictAfterLoadHarmonization.at("TypeOtherMode").visualColorHex.empty());
 
+  GdtfDictionary::Entry choice;
+  choice.path = PathUtils::PathToUtf8(fixtureFileNew);
+  choice.sha256 = FileImportUtils::ComputeFileSha256(fixtureFileNew).value();
+  choice.mode = "Standard";
+  GdtfDictionary::ResetSaveCallCountForTesting();
+  assert(GdtfDictionary::RememberConfirmed({{"Confirmed A", choice}, {"Confirmed B", choice}}));
+  assert(GdtfDictionary::GetSaveCallCountForTesting() == 1);
+  choice.mode = "Conflicting";
+  assert(GdtfDictionary::RememberConfirmed({{"Confirmed A", choice}}));
+  assert(GdtfDictionary::GetSaveCallCountForTesting() == 1);
+  const auto saved = GdtfDictionary::Load();
+  assert(saved && saved->at("Confirmed A").mode == "Standard");
+  assert(saved->at("Confirmed B").sha256 == choice.sha256);
   std::filesystem::remove(fixtureFileNew);
   std::filesystem::remove(fixtureFile);
   std::filesystem::remove_all(isolatedRoot);

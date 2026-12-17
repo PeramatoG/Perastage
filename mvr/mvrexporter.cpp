@@ -1630,7 +1630,10 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
 
   int exportedRealFixtureGdtfCount = 0;
   int exportedDummyFixtureGdtfCount = 0;
-  int preservedOriginalFixtureGdtfRecoveries = 0;
+  std::unordered_set<std::string> provisionalFixtures;
+  for (const auto &finding : m_exportDiagnostics)
+    if (finding.code == MvrExportDiagnosticCode::GdtfFallbackUsed)
+      provisionalFixtures.insert(finding.objectIdentity);
   std::vector<std::string> dummyFallbackFixtureExamples;
 
   bool fatalFixtureResourceFailure = false;
@@ -1670,22 +1673,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
                                               : TrimAscii(f.instanceName);
     const auto &fixtureExportId = assignedIds.at(f.uuid);
     std::string fixtureSourceGdtf = f.gdtfSpec;
-    if (fixtureSourceGdtf.empty() && !f.originalMvrGdtfSpec.empty()) {
-      fixtureSourceGdtf = f.originalMvrGdtfSpec;
-      ++preservedOriginalFixtureGdtfRecoveries;
-      AddDiagnostic({MvrExportDiagnosticCode::InternalRecovery,
-                     MvrExportDiagnosticSeverity::Info,
-                     MvrExportDiagnosticImpact::None, false, "Fixture",
-                     fixtureExportName, f.uuid,
-                     SanitizeArchiveFileName(fixtureSourceGdtf, "fixture.gdtf"),
-                     wxString::Format(
-              "Fixture '%s' (uuid=%s) had an empty current GDTF. Recovering "
-              "preserved original MVR GDTFSpec '%s' for export.",
-              fixtureExportName.c_str(), f.uuid.c_str(),
-              fixtureSourceGdtf.c_str())
-                         .ToStdString()});
-    }
-    bool usedDummyFallbackForFixture = false;
+    bool usedDummyFallbackForFixture = provisionalFixtures.contains(f.uuid);
     if (fixtureSourceGdtf.empty()) {
       fixtureSourceGdtf = fixtureFallbackGdtf;
       const std::string fallbackHint =
@@ -1740,18 +1728,12 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       ++exportedDummyFixtureGdtfCount;
     else if (!fixtureSourceGdtf.empty())
       ++exportedRealFixtureGdtfCount;
-    std::string fixtureName =
-        SanitizeArchiveFileName(fixtureSourceGdtf, "fixture.gdtf");
     mvr_export_resources::GdtfRewriteRequest fixtureOverrides;
     const bool needsPhysicalPatch =
         FixtureNeedsPhysicalGdtfPatch(f, fixtureSourceGdtf, fixtureOverrides);
-    if (needsPhysicalPatch) {
-      const fs::path archiveName(fixtureName);
-      const std::string stem = archiveName.stem().generic_string();
-      const std::string extension = archiveName.extension().generic_string();
-      fixtureName = SanitizeArchiveFileName(
-          stem + "_physical_" + f.uuid + extension, "fixture_physical.gdtf");
-    }
+    const auto fixtureName = needsPhysicalPatch || usedDummyFallbackForFixture
+        ? gdtf_filename_policy::BuildCanonicalFileName(PathUtils::PathFromUtf8(fixtureSourceGdtf))
+        : f.ModelFileName();
     std::string fixtureGdtfArchivePath;
     if (needsPhysicalPatch) {
       std::ostringstream patchKey;
@@ -1769,13 +1751,13 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
           resourceCollection.AssociateGdtfArchive(f.uuid, fixtureGdtfArchivePath);
       } else {
         fixtureGdtfArchivePath =
-            registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName, false);
+            registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName, false, true);
         physicalPatchArchiveByKey[patchKey.str()] = fixtureGdtfArchivePath;
         gdtfRewriteRequests[fixtureGdtfArchivePath] = fixtureOverrides;
       }
     } else {
       fixtureGdtfArchivePath =
-          registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName);
+          registerGdtfResource(f.uuid, fixtureSourceGdtf, fixtureName, true, usedDummyFallbackForFixture);
     }
     MergeFixtureTypeInfoExport(fixtureTypeMetadata, f,
                                    fixtureGdtfArchivePath);
@@ -1916,11 +1898,11 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
         }
       }
 
-      std::string trussPreferredName = BuildTrussGdtfArchiveName(effectiveTruss);
+      const auto trussPreferredName = BuildTrussGdtfArchiveName(effectiveTruss);
       const bool hasExplicitAuxiliaryGdtf =
           !t.perastageAuxGdtfArchivePath.empty();
       trussGdtfArchivePath = registerGdtfResource(
-          exportedTrussUuid, trussSourceGdtf, trussPreferredName, true, true,
+          exportedTrussUuid, trussSourceGdtf, trussPreferredName, false, true,
           !hasExplicitAuxiliaryGdtf);
       if (!trussGdtfArchivePath.empty())
         trussArchiveByTypeKey[trussTypeKey] = trussGdtfArchivePath;
@@ -2514,8 +2496,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       << "MVR export fixture GDTF diagnostics: real="
                                 << exportedRealFixtureGdtfCount
                                 << ", dummyFallback=" << exportedDummyFixtureGdtfCount
-                                << ", preservedOriginalRecoveries="
-                                << preservedOriginalFixtureGdtfRecoveries;
+                                << ", provisionalBindings=" << provisionalFixtures.size();
   if (!dummyFallbackFixtureExamples.empty()) {
     fixtureGdtfExportDiagnostics << ", dummyExamples=";
     for (size_t i = 0; i < dummyFallbackFixtureExamples.size(); ++i) {
@@ -2621,6 +2602,23 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
                    warning});
 
   mvr::publication::AppendDisclosure(doc, m_exportDiagnostics, scene.basePath);
+  // Project saves retain provider payloads. The optional interchange copy
+  // restricts Data to the empty content model in the published 1.6 XSD.
+  if (options.omitExtendedData) {
+    if (auto *user = root->FirstChildElement("UserData")) {
+      for (auto *data = user->FirstChildElement("Data"); data;) {
+        auto *next = data->NextSiblingElement("Data");
+        if (data->FirstChild()) {
+          const std::string provider = data->Attribute("provider") ? data->Attribute("provider") : "";
+          AddDiagnostic({MvrExportDiagnosticCode::StructuralValidationFailed,
+                         MvrExportDiagnosticSeverity::Warning, MvrExportDiagnosticImpact::DataOmitted,
+                         true, {}, {}, {}, {}, "Omitted extended UserData/Data for provider " + provider});
+          user->DeleteChild(data);
+        }
+        data = next;
+      }
+    }
+  }
   // Serialize XML
   tinyxml2::XMLPrinter printer;
   doc.Print(&printer);

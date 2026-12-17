@@ -3,6 +3,8 @@
 #include "preferences/preferences_page.h"
 
 class GdtfCredentialsPanel;
+class wxChoice;
+class wxCheckBox;
 
 class GdtfPreferencesPage : public PreferencesPage {
 public:
@@ -11,5 +13,9 @@ public:
   void ApplyPreferences(IGuiPreferencesService &preferences) override;
 
 private:
+  wxChoice *choices[4]{};
+  wxCheckBox *infer = nullptr;
+  wxCheckBox *refresh = nullptr;
+  wxCheckBox *remember = nullptr;
   GdtfCredentialsPanel *gdtfCredentialsPanel = nullptr;
 };

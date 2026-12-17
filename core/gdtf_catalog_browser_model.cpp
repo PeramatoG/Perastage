@@ -41,7 +41,7 @@ SearchIndex::SearchIndex(
   rows.reserve(entries.size());
   for (const auto &entry : entries) {
     Row row{entry.rid, Normalize(entry.manufacturer),
-            Normalize(entry.fixtureName), {}};
+            Normalize(entry.fixtureName + " " + entry.longName), {}};
     row.searchable = row.manufacturer + " " + row.fixture + " " +
                      Normalize(entry.uuid) + " " + Normalize(entry.revision);
     for (const auto &mode : entry.modes)

@@ -56,20 +56,29 @@ GdtfCredentialsPanel::GdtfCredentialsPanel(wxWindow *parent)
 }
 
 void GdtfCredentialsPanel::LoadCredentials() {
-  ConfigManager &configManager =
-      GetDefaultGuiConfigServices().LegacyConfigManager();
-  const CredentialStore::LoadResult loaded =
-      LoadGdtfCredentialsForGuiDetailed(configManager);
-  if (loaded.credentials) {
-    usernameCtrl->SetValue(wxString::FromUTF8(loaded.credentials->username));
-    passwordCtrl->SetValue(wxString::FromUTF8(loaded.credentials->password));
-  } else if (loaded.usernameHint) {
-    usernameCtrl->SetValue(wxString::FromUTF8(*loaded.usernameHint));
-    passwordCtrl->Clear();
-  }
+  usernameCtrl->Disable();
+  passwordCtrl->Disable();
+  validateButton->Disable();
+  task.StartTask([](const auto &) { return CredentialStore::LoadDetailed(); },
+                 [this](const CredentialStore::LoadResult &loaded) {
+    usernameCtrl->Enable();
+    passwordCtrl->Enable();
+    validateButton->Enable();
+    if (loaded.credentials) {
+      usernameCtrl->SetValue(wxString::FromUTF8(loaded.credentials->username));
+      passwordCtrl->SetValue(wxString::FromUTF8(loaded.credentials->password));
+    } else if (loaded.usernameHint) {
+      usernameCtrl->SetValue(wxString::FromUTF8(*loaded.usernameHint));
+      passwordCtrl->Clear();
+    }
+    usernameCtrl->DiscardEdits();
+    passwordCtrl->DiscardEdits();
+  });
 }
 
 bool GdtfCredentialsPanel::ApplyCredentials() {
+  if (!usernameCtrl->IsModified() && !passwordCtrl->IsModified())
+    return true;
   ConfigManager &configManager =
       GetDefaultGuiConfigServices().LegacyConfigManager();
   const CredentialStore::Credentials credentials =
@@ -88,8 +97,11 @@ bool GdtfCredentialsPanel::ApplyCredentials() {
   }
   configManager.SetValue("gdtf_username", credentials.username);
   configManager.SetValue("gdtf_password", "");
-  if (result.Succeeded())
+  if (result.Succeeded()) {
+    usernameCtrl->DiscardEdits();
+    passwordCtrl->DiscardEdits();
     return true;
+  }
   if (result.status == CredentialStore::Status::SecureStoreUnavailable) {
     wxMessageBox(_("The username was saved, but secure password storage is unavailable. The password must be entered again after restart."),
                  _("GDTF Share credentials"), wxOK | wxICON_WARNING, this);
@@ -110,25 +122,35 @@ void GdtfCredentialsPanel::OnValidateCredentials(wxCommandEvent &WXUNUSED(event)
     return;
   }
 
-  GdtfShareClient client;
-  const GdtfShareResult loginResult =
-      client.Login(credentials.username, credentials.password);
-  if (!loginResult.Succeeded()) {
-    wxMessageBox(FormatLocalizedGdtfShareUserMessage(
-                     loginResult, GdtfShareGuiOperation::Login),
-                 _("Validate credentials"), wxOK | wxICON_WARNING, this);
-    return;
-  }
+  validateButton->Disable();
+  task.StartTask([credentials](const std::function<bool()> &stop) {
+    GdtfShareClient client;
+    return client.Login(credentials.username, credentials.password,
+                        stop);
+  }, [this, credentials](const GdtfShareResult &loginResult) {
+    validateButton->Enable();
+    const auto current = ReadUiCredentials(usernameCtrl, passwordCtrl);
+    if (current.username != credentials.username || current.password != credentials.password)
+      return;
+    if (!loginResult.Succeeded()) {
+      wxMessageBox(FormatLocalizedGdtfShareUserMessage(
+                       loginResult, GdtfShareGuiOperation::Login),
+                   _("Validate credentials"), wxOK | wxICON_WARNING, this);
+      return;
+    }
 
-  const CredentialStore::Result saveResult = CredentialStore::Save(credentials);
-  if (!saveResult.Succeeded()) {
-    wxMessageBox(saveResult.status == CredentialStore::Status::SecureStoreUnavailable
-                     ? _("The credentials are valid, but secure storage is unavailable, so the password was not saved.")
-                     : wxString::Format(_("The credentials are valid, but they were not saved (%s)."),
-                                        wxString::FromUTF8(CredentialStore::StatusName(saveResult.status))),
-                 _("Validate credentials"), wxOK | wxICON_WARNING, this);
-    return;
-  }
-  wxMessageBox(_("Credentials are valid and were saved."),
-               _("Validate credentials"), wxOK | wxICON_INFORMATION, this);
+    const CredentialStore::Result saveResult = CredentialStore::Save(credentials);
+    if (!saveResult.Succeeded()) {
+      wxMessageBox(saveResult.status == CredentialStore::Status::SecureStoreUnavailable
+                       ? _("The credentials are valid, but secure storage is unavailable, so the password was not saved.")
+                       : wxString::Format(_("The credentials are valid, but they were not saved (%s)."),
+                                          wxString::FromUTF8(CredentialStore::StatusName(saveResult.status))),
+                   _("Validate credentials"), wxOK | wxICON_WARNING, this);
+      return;
+    }
+    usernameCtrl->DiscardEdits();
+    passwordCtrl->DiscardEdits();
+    wxMessageBox(_("Credentials are valid and were saved."),
+                 _("Validate credentials"), wxOK | wxICON_INFORMATION, this);
+  });
 }

@@ -341,7 +341,10 @@ void MainWindow::OnReplaceSelectedFixtures(wxCommandEvent &WXUNUSED(event)) {
     candidate.typeName = description.fixtureTypeName.empty() ? replacement.typeName
                                                              : description.fixtureTypeName;
     candidate.gdtfSpec = reference;
-    candidate.originalMvrGdtfSpec = reference;
+    if (!candidate.package.Matches(reference))
+      candidate.package = {reference, PathUtils::PathToUtf8(physicalPath.filename()), "local", {}};
+    if (candidate.originalMvrGdtfSpec.empty())
+      candidate.originalMvrGdtfSpec = reference;
     candidate.gdtfMode = *selectedMode;
     candidate.weightKg = description.weightKg;
     candidate.SetSourcePlanningPower(description.electricalPower.planningW);
@@ -374,7 +377,7 @@ void MainWindow::OnReplaceSelectedFixtures(wxCommandEvent &WXUNUSED(event)) {
   cfg.PushUndoState("replace selected fixtures");
   for (auto &[uuid, candidate] : candidates) {
     candidate.gdtfSpec = reference;
-    candidate.originalMvrGdtfSpec = reference;
+    candidate.package.binding = reference;
     scene.fixtures.at(uuid) = std::move(candidate);
   }
 

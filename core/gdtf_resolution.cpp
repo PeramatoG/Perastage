@@ -34,9 +34,10 @@ Status ResourceStatus(Source source) {
 Resolution Analyze(const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,
                    const std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogEntry> &entries,
                    std::vector<Choice> resources, const Choice &fallback,
-                   std::optional<Choice> explicitChoice, std::function<bool()> canceled, CatalogIntent intent) {
+                   std::optional<Choice> explicitChoice, std::function<bool()> canceled, CatalogIntent intent,
+                   std::optional<mvr::gdtf_catalog_matcher::CandidateRanking> ranked) {
   Resolution result;
-  result.ranking = mvr::gdtf_catalog_matcher::RankDownloadCandidates(request, entries, 8, std::move(canceled));
+  result.ranking = ranked ? std::move(*ranked) : mvr::gdtf_catalog_matcher::RankDownloadCandidates(request, entries, 8, std::move(canceled));
   result.availableResources = std::move(resources);
   if (std::find(result.availableResources.begin(), result.availableResources.end(),
                 fallback) != result.availableResources.end())
@@ -85,6 +86,7 @@ bool Select(Resolution &resolution, const Choice &choice, SelectionOrigin origin
                  resolution.availableResources.end()) {
     return false;
   }
+  resolution.perImportedMode.clear();
   resolution.selected = choice;
   resolution.origin = origin;
   resolution.diagnostics.clear();

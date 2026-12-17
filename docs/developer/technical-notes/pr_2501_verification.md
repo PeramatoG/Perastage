@@ -24,7 +24,7 @@ Connection references, rather than losing a field or retargeting a relation.
 | --- | --- |
 | Equivalent supported normalization | Normal canonical save/export; retain semantic values and provenance. |
 | Valid retained standard field with modeled owner | Validate and project into standard XML; normal save/export, no consent loop. |
-| Missing authored GDTF or retained source resource | Resource error; preserve target and dirty state; never replace an imported definition with a dummy. |
+| Missing authored GDTF or retained source resource | Disclose provisional fixture substitutions. Preserve the target on unrecoverable resource errors. |
 | Malformed retained XML, ambiguous reference or invalid identity | Specific error; preserve target and dirty state. |
 | Invalid destination, close or atomic replacement failure | Archive IO error; preserve target; clean temporary file. |
 | VideoScreen/Projector, media, parametric children, multipatch and standard Symbol topology | Retain validated structure/resources around edited typed nodes; normal canonical save/export. |

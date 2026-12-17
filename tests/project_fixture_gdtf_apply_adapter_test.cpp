@@ -112,12 +112,15 @@ int main() {
   assert(result.common.success);
   assert(!result.common.projectDirtyStateMustBeUpdated);
 
+  fixtures["a"].package = {"source.gdtf", "Acme Beam.gdtf", "share", "123"};
   request.changedContextFields.insert(gdtf::GdtfFieldId::ModeName);
   request.values.modeName = "Mode B";
   result = adapter.Apply({request, &fixtures});
   assert(result.common.success);
   assert(fixtures["a"].gdtfMode == "Mode A");
   assert(result.updatedFixtures.at("a").gdtfMode == "Mode B");
+  assert(result.updatedFixtures.at("a").ModelFileName() == "Acme Beam.gdtf");
+  assert(result.updatedFixtures.at("a").package.revisionId == "123");
   fixtures["a"] = result.updatedFixtures.at("a");
   assert(fixtures["b"].gdtfMode == "Mode A");
   assert(result.derivedChannelCount == 12);
@@ -168,6 +171,9 @@ int main() {
   result = adapter.Apply({request, &fixtures});
   assert(result.common.success);
   assert(result.common.derivativeCreated);
+  assert(result.updatedFixtures.at("a").package.source == "perastage");
+  assert(result.updatedFixtures.at("a").package.revisionId.empty());
+  assert(result.updatedFixtures.at("a").ModelFileName().find("derived.gdtf") != std::string::npos);
   assert(fixtures["a"].gdtfSpec.find("derived.gdtf") == std::string::npos);
   assert(result.updatedFixtures.at("a").gdtfSpec.find("derived.gdtf") != std::string::npos);
   assert(result.updatedFixtures.at("a").gdtfSpec.find(".working") ==

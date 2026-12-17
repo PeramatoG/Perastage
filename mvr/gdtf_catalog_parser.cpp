@@ -212,7 +212,10 @@ GdtfCatalogParseResult ParseCatalog(const std::string &payload) {
     gdtf_catalog_matcher::GdtfCatalogEntry entry;
     entry.rid = GetText(item, {"rid", "revisionId"});
     entry.manufacturer = GetText(item, {"manufacturer", "brand", "mfr"});
-    entry.fixtureName = GetText(item, {"fixture", "name", "model"});
+    entry.fixtureName = GetText(item, {"fixture", "name", "Name", "model"});
+    entry.longName = GetText(item, {"longname", "longName", "LongName"});
+    if (entry.fixtureName.empty())
+      entry.fixtureName = entry.longName;
     entry.uuid = GetText(item, {"uuid"});
     entry.uploader = GetText(item, {"uploader"});
     entry.url = GetText(item, {"url", "download", "downloadUrl"});
@@ -255,7 +258,7 @@ bool CatalogEntriesEquivalent(
   if (left.size() != right.size())
     return false;
   const auto fields = [](const auto &entry) {
-    return std::tie(entry.rid, entry.manufacturer, entry.fixtureName, entry.uuid,
+    return std::tie(entry.rid, entry.manufacturer, entry.fixtureName, entry.longName, entry.uuid,
                     entry.uploader, entry.url, entry.creator, entry.creationDate,
                     entry.revision, entry.version, entry.ratingText,
                     entry.lastModifiedUnix, entry.fileSizeBytes,
@@ -288,7 +291,7 @@ std::vector<std::size_t> FilterCatalogEntries(
             std::string::npos)
       continue;
     if (!fixture.empty() &&
-        NormalizeSearchText(entries[index].fixtureName).find(fixture) ==
+        NormalizeSearchText(entries[index].fixtureName + " " + entries[index].longName).find(fixture) ==
             std::string::npos)
       continue;
     matches.push_back(index);

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 07:31+0100\n"
+"POT-Creation-Date: 2026-12-17 13:36+0100\n"
 "PO-Revision-Date: 2026-10-12 00:00+0000\n"
 "Last-Translator: Perastage contributors (machine-assisted)\n"
 "Language-Team: French\n"
@@ -67,8 +67,10 @@ msgstr "Type de projecteur"
 
 #: core/fixture_label_fields.h:28 core/tables/table_schema.cpp:130
 #: gui/gdtf_catalog_details_panel.cpp:23 gui/gdtfsearchdialog.cpp:91
+#: gui/gdtfsearchdialog.cpp:228
 #: gui/inspection/gdtf_inspector_details_panel.cpp:40
 #: gui/layout_properties_provider.cpp:238 gui/layoutlegendeditdialog.cpp:113
+#: gui/mvr_gdtf_resolution_dialog.cpp:315
 msgid "Manufacturer"
 msgstr "Fabricant"
 
@@ -209,7 +211,7 @@ msgstr "Nom"
 #: gui/inspection/inspector_workspace_panel.cpp:483
 #: gui/scene_navigator_actions.cpp:149 gui/summarypanel.cpp:308
 #: gui/summarypanel.cpp:317 gui/video_device_dialog.cpp:44
-#: mvr/mvrimporter.cpp:316
+#: mvr/mvrimporter.cpp:324
 msgid "Type"
 msgstr "Type"
 
@@ -229,7 +231,7 @@ msgstr "Canal"
 #: core/tables/table_schema.cpp:75 core/tables/table_schema.cpp:281
 #: gui/dictionaryeditdialog.cpp:517 gui/gdtf/gdtf_modes_panel.cpp:201
 #: gui/gdtf_catalog_details_panel.cpp:51
-#: gui/rider_fixture_resolution_dialog.cpp:112
+#: gui/rider_fixture_resolution_dialog.cpp:113
 msgid "Mode"
 msgstr "Mode"
 
@@ -385,7 +387,7 @@ msgstr "Projecteurs liés"
 msgid "Sources / Projections"
 msgstr "Sources / Projections"
 
-#: core/tables/table_schema.cpp:280 gui/preferencesdialog.cpp:105
+#: core/tables/table_schema.cpp:280 gui/preferencesdialog.cpp:114
 msgid "GDTF"
 msgstr "GDTF"
 
@@ -394,7 +396,7 @@ msgid "Addresses (Break / Address)"
 msgstr "Adresses (break / adresse)"
 
 #: core/tables/table_schema.cpp:283 gui/gdtf_download_queue_table.cpp:52
-#: gui/layout_scale_properties.h:50 gui/rider_fixture_resolution_dialog.cpp:114
+#: gui/layout_scale_properties.h:50 gui/rider_fixture_resolution_dialog.cpp:115
 msgid "Status"
 msgstr "État"
 
@@ -435,7 +437,7 @@ msgid "Line offset"
 msgstr "Décalage de la ligne"
 
 #: core/tables/table_schema.cpp:309 gui/dimension_properties.cpp:84
-#: gui/preferencesdialog.cpp:91
+#: gui/preferencesdialog.cpp:100
 msgid "Units"
 msgstr "Unités"
 
@@ -511,7 +513,7 @@ msgid "Hang Positions"
 msgstr "Positions d’accroche"
 
 #: core/tables/table_schema.cpp:330 gui/layout_content_dialog.cpp:29
-#: gui/preferencesdialog.cpp:102 gui/scene_entity_table.cpp:301
+#: gui/preferencesdialog.cpp:111 gui/scene_entity_table.cpp:301
 #: gui/scene_navigator_actions.cpp:84
 msgid "Focus Points"
 msgstr "Points de focalisation"
@@ -567,7 +569,7 @@ msgstr ""
 "Perastage utilise des technologies libres. Les dépendances et leurs licences "
 "sont détaillées dans le dépôt du projet."
 
-#: gui/about_dialog.cpp:166 gui/mainwindow_menu_builders.cpp:154
+#: gui/about_dialog.cpp:177 gui/mainwindow_menu_builders.cpp:154
 msgid "About Perastage"
 msgstr "À propos de Perastage"
 
@@ -797,10 +799,10 @@ msgstr "Exporter uniquement les références"
 
 #: gui/dictionaryeditdialog.cpp:260 gui/dictionaryeditdialog.cpp:293
 #: gui/dictionaryeditdialog.cpp:611 gui/dictionaryeditdialog.cpp:874
-#: gui/dictionaryeditdialog.cpp:941 gui/gdtf_download_queue_dialog.cpp:93
+#: gui/dictionaryeditdialog.cpp:941 gui/gdtf_download_queue_dialog.cpp:94
 #: gui/gdtfsearchdialog.cpp:112 gui/layout2dviewdialog.cpp:130
-#: gui/layouttextdialog.cpp:215 gui/preferencesdialog.cpp:128
-#: gui/rider_fixture_resolution_dialog.cpp:135 gui/ridertextdialog.cpp:152
+#: gui/layouttextdialog.cpp:215 gui/preferencesdialog.cpp:151
+#: gui/rider_fixture_resolution_dialog.cpp:136 gui/ridertextdialog.cpp:152
 #: gui/scene_object_primitive_dialogs.cpp:170
 msgid "Cancel"
 msgstr "Annuler"
@@ -979,9 +981,9 @@ msgstr "Importer…"
 msgid "Export..."
 msgstr "Exporter…"
 
-#: gui/dictionaryeditdialog.cpp:610 gui/gdtf_download_queue_dialog.cpp:94
+#: gui/dictionaryeditdialog.cpp:610 gui/gdtf_download_queue_dialog.cpp:95
 #: gui/layout2dviewdialog.cpp:129 gui/mvr_export_result_dialog.cpp:97
-#: gui/preferencesdialog.cpp:127 gui/scene_object_primitive_dialogs.cpp:169
+#: gui/preferencesdialog.cpp:150 gui/scene_object_primitive_dialogs.cpp:169
 msgid "OK"
 msgstr "OK"
 
@@ -1294,8 +1296,8 @@ msgstr ""
 
 #: gui/dictionaryeditdialog.cpp:1521 gui/dictionaryeditdialog.cpp:2276
 #: gui/fixtureeditdialog.cpp:650 gui/fixturetablepanel.cpp:547
-#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:981
-#: gui/mainwindow_menu.cpp:1004
+#: gui/mainwindow_fixture_replace.cpp:267 gui/mainwindow_menu.cpp:983
+#: gui/mainwindow_menu.cpp:1006
 msgid "Select GDTF file"
 msgstr "Sélectionner un fichier GDTF"
 
@@ -1305,7 +1307,7 @@ msgid "Select DMX mode"
 msgstr "Sélectionner un mode DMX"
 
 #: gui/dictionaryeditdialog.cpp:1556 gui/dictionaryeditdialog.cpp:2307
-#: gui/mainwindow_menu.cpp:1037 gui/mainwindow_menu.cpp:1056
+#: gui/mainwindow_menu.cpp:1039 gui/mainwindow_menu.cpp:1058
 #: gui/mainwindow_truss_replace.cpp:116
 msgid "Select Truss file"
 msgstr "Sélectionner un fichier de structure"
@@ -1578,7 +1580,7 @@ msgstr "Sans calque"
 msgid "Dimension"
 msgstr "Cote"
 
-#: gui/dimension_properties.cpp:75 gui/preferencesdialog.cpp:87
+#: gui/dimension_properties.cpp:75 gui/preferencesdialog.cpp:96
 #: gui/scene_properties_provider.cpp:193
 msgid "General"
 msgstr "Général"
@@ -1819,7 +1821,7 @@ msgstr "Identité"
 msgid "DMX"
 msgstr "DMX"
 
-#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:285
+#: gui/fixture_label_editor.cpp:53 gui/mvr_gdtf_resolution_dialog.cpp:331
 #, c-format
 msgid "%s / %s"
 msgstr "%s / %s"
@@ -2032,17 +2034,19 @@ msgstr "Valeur numérique invalide"
 #: gui/fixturetablepanel.cpp:1088 gui/fixturetablepanel.cpp:1094
 #: gui/fixturetablepanel.cpp:1102 gui/fixturetablepanel.cpp:1108
 #: gui/fixturetablepanel.cpp:1132 gui/fixturetablepanel.cpp:1139
-#: gui/gdtf_share_download_workflow.cpp:477
-#: gui/gdtf_share_download_workflow.cpp:481
+#: gui/gdtf_share_download_workflow.cpp:432
+#: gui/gdtf_share_download_workflow.cpp:439
+#: gui/gdtf_share_download_workflow.cpp:457
+#: gui/gdtf_share_download_workflow.cpp:472
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:283
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:448
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:631
-#: gui/mainwindow_io.cpp:463 gui/mainwindow_io.cpp:485
-#: gui/mainwindow_io.cpp:509 gui/mainwindow_io.cpp:568
-#: gui/mainwindow_io.cpp:703 gui/mainwindow_io.cpp:713
-#: gui/mainwindow_io.cpp:763 gui/mainwindow_io.cpp:849
-#: gui/mainwindow_io.cpp:890 gui/mainwindow_io.cpp:908
-#: gui/mainwindow_menu.cpp:1083 gui/project_save_ui.cpp:55
+#: gui/mainwindow_io.cpp:504 gui/mainwindow_io.cpp:526
+#: gui/mainwindow_io.cpp:550 gui/mainwindow_io.cpp:609
+#: gui/mainwindow_io.cpp:744 gui/mainwindow_io.cpp:754
+#: gui/mainwindow_io.cpp:804 gui/mainwindow_io.cpp:890
+#: gui/mainwindow_io.cpp:931 gui/mainwindow_io.cpp:949
+#: gui/mainwindow_menu.cpp:1085 gui/project_save_ui.cpp:55
 #: gui/ridertextdialog.cpp:218 gui/ridertextdialog.cpp:224
 #: gui/ridertextdialog.cpp:233 gui/ridertextdialog.cpp:245
 #: gui/ridertextdialog.cpp:319 gui/ridertextdialog.cpp:334
@@ -2337,52 +2341,52 @@ msgstr "Canaux DMX"
 msgid "--"
 msgstr "--"
 
-#: gui/gdtf_download_queue_dialog.cpp:62
+#: gui/gdtf_download_queue_dialog.cpp:63
 msgid "GDTF download queue"
 msgstr "File de téléchargement GDTF"
 
-#: gui/gdtf_download_queue_dialog.cpp:67
+#: gui/gdtf_download_queue_dialog.cpp:68
 msgid "Selected fixture types for download"
 msgstr "Types de projecteurs sélectionnés pour le téléchargement"
 
-#: gui/gdtf_download_queue_dialog.cpp:73
+#: gui/gdtf_download_queue_dialog.cpp:74
 msgid "Preparing download queue..."
 msgstr "Préparation de la file de téléchargement…"
 
-#: gui/gdtf_download_queue_dialog.cpp:86
+#: gui/gdtf_download_queue_dialog.cpp:87
 msgid "0 processed  |  0 downloaded  |  0 fallback"
 msgstr "0 traités  |  0 téléchargés  |  0 secours"
 
-#: gui/gdtf_download_queue_dialog.cpp:174
+#: gui/gdtf_download_queue_dialog.cpp:175
 msgid "Cancel requested. Finishing current transfer..."
 msgstr "Annulation demandée. Fin du transfert en cours…"
 
-#: gui/gdtf_download_queue_dialog.cpp:188
+#: gui/gdtf_download_queue_dialog.cpp:189
 #, c-format
 msgid "%s - queue finished"
 msgstr "%s - file terminée"
 
-#: gui/gdtf_download_queue_dialog.cpp:211 gui/mvr_gdtf_resolution_dialog.cpp:42
+#: gui/gdtf_download_queue_dialog.cpp:212 gui/mvr_gdtf_resolution_dialog.cpp:42
 msgid "Pending"
 msgstr "En attente"
 
-#: gui/gdtf_download_queue_dialog.cpp:213
+#: gui/gdtf_download_queue_dialog.cpp:214
 msgid "Waiting to match catalog entry"
 msgstr "En attente d’une correspondance du catalogue"
 
-#: gui/gdtf_download_queue_dialog.cpp:272
+#: gui/gdtf_download_queue_dialog.cpp:274
 #, c-format
 msgid "%d/%zu processed  |  %d downloaded  |  %d fallback  |  %d canceled"
 msgstr "%d/%zu traités  |  %d téléchargés  |  %d secours  |  %d annulés"
 
 #: gui/gdtf_download_queue_table.cpp:50
 #: gui/inspection/gdtf_inspector_details_panel.cpp:38
-#: gui/rider_fixture_resolution_dialog.cpp:104
+#: gui/rider_fixture_resolution_dialog.cpp:105
 msgid "Fixture type"
 msgstr "Type de projecteur"
 
 #: gui/gdtf_download_queue_table.cpp:51
-#: gui/rider_fixture_resolution_dialog.cpp:110
+#: gui/rider_fixture_resolution_dialog.cpp:111
 msgid "Selected GDTF"
 msgstr "GDTF sélectionné"
 
@@ -2391,11 +2395,11 @@ msgid "Progress"
 msgstr "Progression"
 
 #: gui/gdtf_download_queue_table.cpp:54 gui/patch/dmx_patch_diagnostics.cpp:59
-#: gui/rider_fixture_resolution_dialog.cpp:116
+#: gui/rider_fixture_resolution_dialog.cpp:117
 msgid "Details"
 msgstr "Détails"
 
-#: gui/gdtf_download_queue_table.cpp:104 mvr/mvrimporter.cpp:317
+#: gui/gdtf_download_queue_table.cpp:104 mvr/mvrimporter.cpp:325
 msgid "MVR"
 msgstr "MVR"
 
@@ -2409,22 +2413,22 @@ msgstr "Perastage"
 msgid "Selected file"
 msgstr "Fichier sélectionné"
 
-#: gui/gdtf_share_download_workflow.cpp:68 gui/gdtfsearchdialog.cpp:455
+#: gui/gdtf_share_download_workflow.cpp:72 gui/gdtfsearchdialog.cpp:456
 msgid "Updating online catalog..."
 msgstr "Mise à jour du catalogue en ligne…"
 
-#: gui/gdtf_share_download_workflow.cpp:117
-#: gui/gdtf_share_download_workflow.cpp:319
+#: gui/gdtf_share_download_workflow.cpp:121
+#: gui/gdtf_share_download_workflow.cpp:323
 msgid "Please provide username and password."
 msgstr "Veuillez saisir votre nom d’utilisateur et votre mot de passe."
 
-#: gui/gdtf_share_download_workflow.cpp:118
-#: gui/gdtf_share_download_workflow.cpp:320
-#: gui/gdtf_share_download_workflow.cpp:412
+#: gui/gdtf_share_download_workflow.cpp:122
+#: gui/gdtf_share_download_workflow.cpp:324
+#: gui/gdtf_share_download_workflow.cpp:416
 msgid "Login Error"
 msgstr "Erreur de connexion"
 
-#: gui/gdtf_share_download_workflow.cpp:156
+#: gui/gdtf_share_download_workflow.cpp:160
 msgid ""
 "GDTF Share credentials were authenticated for this operation, but the "
 "password could not be saved securely. You may need to enter it again after "
@@ -2434,18 +2438,18 @@ msgstr ""
 "le mot de passe n’a pas pu être enregistré de façon sécurisée. Vous devrez "
 "peut-être le saisir après redémarrage."
 
-#: gui/gdtf_share_download_workflow.cpp:157
-#: gui/gdtf_share_download_workflow.cpp:345
+#: gui/gdtf_share_download_workflow.cpp:161
+#: gui/gdtf_share_download_workflow.cpp:349
 #: gui/mvr_gdtf_resolution_sources.cpp:19
-#: gui/preferences/gdtf_credentials_panel.cpp:84
-#: gui/preferences/gdtf_credentials_panel.cpp:95
-#: gui/preferences/gdtf_credentials_panel.cpp:100
-#: gui/rider_fixture_resolution_workflow.cpp:87
-#: gui/rider_fixture_resolution_workflow.cpp:253
+#: gui/preferences/gdtf_credentials_panel.cpp:93
+#: gui/preferences/gdtf_credentials_panel.cpp:107
+#: gui/preferences/gdtf_credentials_panel.cpp:112
+#: gui/rider_fixture_resolution_workflow.cpp:91
+#: gui/rider_fixture_resolution_workflow.cpp:258
 msgid "GDTF Share credentials"
 msgstr "Identifiants GDTF Share"
 
-#: gui/gdtf_share_download_workflow.cpp:190
+#: gui/gdtf_share_download_workflow.cpp:194
 msgid ""
 "The GDTF catalog could not be loaded. Check your Internet connection and "
 "GDTF Share credentials."
@@ -2453,12 +2457,12 @@ msgstr ""
 "Impossible de charger le catalogue GDTF. Vérifiez votre connexion Internet "
 "et vos identifiants GDTF Share."
 
-#: gui/gdtf_share_download_workflow.cpp:191
-#: gui/rider_fixture_resolution_dialog.cpp:357
+#: gui/gdtf_share_download_workflow.cpp:195
+#: gui/rider_fixture_resolution_dialog.cpp:358
 msgid "GDTF catalog unavailable"
 msgstr "Catalogue GDTF indisponible"
 
-#: gui/gdtf_share_download_workflow.cpp:335
+#: gui/gdtf_share_download_workflow.cpp:339
 msgid ""
 "This build does not include secure password storage. The username was saved, "
 "but the password must be entered again after restart."
@@ -2467,7 +2471,7 @@ msgstr ""
 "Le nom d’utilisateur est enregistré, mais le mot de passe devra être saisi "
 "après redémarrage."
 
-#: gui/gdtf_share_download_workflow.cpp:337
+#: gui/gdtf_share_download_workflow.cpp:341
 msgid ""
 "The native secure password store is unavailable. The username was saved, but "
 "the password must be entered again after restart."
@@ -2476,7 +2480,7 @@ msgstr ""
 "d’utilisateur est enregistré, mais le mot de passe devra être saisi après "
 "redémarrage."
 
-#: gui/gdtf_share_download_workflow.cpp:340
+#: gui/gdtf_share_download_workflow.cpp:344
 msgid ""
 "GDTF Share credentials were authenticated for this operation, but the non-"
 "secret username metadata could not be saved."
@@ -2485,7 +2489,7 @@ msgstr ""
 "les métadonnées non secrètes du nom d’utilisateur n’ont pas pu être "
 "enregistrées."
 
-#: gui/gdtf_share_download_workflow.cpp:342
+#: gui/gdtf_share_download_workflow.cpp:346
 #, c-format
 msgid ""
 "GDTF Share credentials were authenticated for this operation, but the "
@@ -2494,31 +2498,39 @@ msgstr ""
 "Les identifiants GDTF Share ont été authentifiés pour cette opération, mais "
 "le mot de passe n’a pas été enregistré (%s)."
 
-#: gui/gdtf_share_download_workflow.cpp:374
+#: gui/gdtf_share_download_workflow.cpp:378
 msgid "Logging in to GDTF Share..."
 msgstr "Connexion à GDTF Share…"
 
-#: gui/gdtf_share_download_workflow.cpp:431
-msgid "Save GDTF file"
-msgstr "Enregistrer le fichier GDTF"
+#: gui/gdtf_share_download_workflow.cpp:432
+msgid "Download information missing."
+msgstr "Informations de téléchargement manquantes."
 
-#: gui/gdtf_share_download_workflow.cpp:441
+#: gui/gdtf_share_download_workflow.cpp:439
+msgid "Could not create temporary directory."
+msgstr "Impossible de créer le dossier temporaire."
+
+#: gui/gdtf_share_download_workflow.cpp:444
 msgid "Downloading GDTF from GDTF Share..."
 msgstr "Téléchargement du GDTF depuis GDTF Share…"
 
-#: gui/gdtf_share_download_workflow.cpp:468
+#: gui/gdtf_share_download_workflow.cpp:463
+msgid "Save GDTF file"
+msgstr "Enregistrer le fichier GDTF"
+
+#: gui/gdtf_share_download_workflow.cpp:472
+msgid "Could not save the GDTF file."
+msgstr "Impossible d’enregistrer le fichier GDTF."
+
+#: gui/gdtf_share_download_workflow.cpp:475
 msgid "GDTF downloaded successfully. Do you want to add it to the project now?"
 msgstr ""
 "GDTF téléchargé avec succès. Voulez-vous l’ajouter au projet maintenant ?"
 
-#: gui/gdtf_share_download_workflow.cpp:470
+#: gui/gdtf_share_download_workflow.cpp:477
 #: gui/mvr_export_result_dialog.cpp:158
 msgid "Success"
 msgstr "Succès"
-
-#: gui/gdtf_share_download_workflow.cpp:481
-msgid "Download information missing."
-msgstr "Informations de téléchargement manquantes."
 
 #: gui/gdtf_share_message_formatter.cpp:22
 msgid "GDTF Share sign-in completed."
@@ -2642,24 +2654,32 @@ msgstr "Sélectionner"
 msgid "Download"
 msgstr "Télécharger"
 
-#: gui/gdtfsearchdialog.cpp:263
+#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:316
+msgid "User"
+msgstr "Utilisateur"
+
+#: gui/gdtfsearchdialog.cpp:229 gui/mvr_gdtf_resolution_dialog.cpp:316
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: gui/gdtfsearchdialog.cpp:264
 #, c-format
 msgid "Page %zu/%zu (%zu results)"
 msgstr "Page %zu/%zu (%zu résultats)"
 
-#: gui/gdtfsearchdialog.cpp:310
+#: gui/gdtfsearchdialog.cpp:311
 msgid "This catalog row has no downloadable revision identifier."
 msgstr ""
 "Cette entrée du catalogue ne possède pas d’identifiant de révision "
 "téléchargeable."
 
-#: gui/gdtfsearchdialog.cpp:426
+#: gui/gdtfsearchdialog.cpp:427
 msgid "Online catalog refresh failed. Cached results remain available."
 msgstr ""
 "Échec de l’actualisation du catalogue en ligne. Les résultats en cache "
 "restent disponibles."
 
-#: gui/gdtfsearchdialog.cpp:431
+#: gui/gdtfsearchdialog.cpp:432
 #, c-format
 msgid ""
 "Online GDTF catalog refresh failed.\n"
@@ -2668,32 +2688,32 @@ msgstr ""
 "Échec de l’actualisation du catalogue GDTF en ligne.\n"
 "%s"
 
-#: gui/gdtfsearchdialog.cpp:433
+#: gui/gdtfsearchdialog.cpp:434
 msgid "GDTF catalog refresh"
 msgstr "Actualisation du catalogue GDTF"
 
-#: gui/gdtfsearchdialog.cpp:441
+#: gui/gdtfsearchdialog.cpp:442
 msgid ""
 "Please wait for the online catalog refresh to finish before downloading."
 msgstr ""
 "Veuillez attendre la fin de l’actualisation du catalogue en ligne avant de "
 "télécharger."
 
-#: gui/gdtfsearchdialog.cpp:465
+#: gui/gdtfsearchdialog.cpp:466
 msgid "Showing online GDTF catalog."
 msgstr "Affichage du catalogue GDTF en ligne."
 
-#: gui/gdtfsearchdialog.cpp:470
+#: gui/gdtfsearchdialog.cpp:471
 msgid "No GDTF catalog is available."
 msgstr "Aucun catalogue GDTF disponible."
 
-#: gui/gdtfsearchdialog.cpp:476
+#: gui/gdtfsearchdialog.cpp:477
 msgid "Showing cached GDTF catalog. Sign in is required to download."
 msgstr ""
 "Affichage du catalogue GDTF en cache. Une connexion est nécessaire pour "
 "télécharger."
 
-#: gui/gdtfsearchdialog.cpp:479
+#: gui/gdtfsearchdialog.cpp:480
 #, c-format
 msgid ""
 "Showing cached GDTF catalog (last updated: %s). Sign in is required to "
@@ -2702,11 +2722,11 @@ msgstr ""
 "Affichage du catalogue GDTF en cache (dernière mise à jour : %s). Une "
 "connexion est nécessaire pour télécharger."
 
-#: gui/gdtfsearchdialog.cpp:485
+#: gui/gdtfsearchdialog.cpp:486
 msgid "Showing cached GDTF catalog."
 msgstr "Affichage du catalogue GDTF en cache."
 
-#: gui/gdtfsearchdialog.cpp:488
+#: gui/gdtfsearchdialog.cpp:489
 #, c-format
 msgid "Showing cached GDTF catalog (last updated: %s)."
 msgstr "Affichage du catalogue GDTF en cache (dernière mise à jour : %s)."
@@ -2831,7 +2851,7 @@ msgstr "Nouvelle position d’accroche"
 msgid "Create and assign hang position"
 msgstr "Créer et attribuer une position d’accroche"
 
-#: gui/hoist_load_recalculation_prompt.cpp:37 gui/mainwindow_menu.cpp:483
+#: gui/hoist_load_recalculation_prompt.cpp:37 gui/mainwindow_menu.cpp:485
 msgid ""
 "Some positions have ambiguous or missing references or extra weight. Their "
 "automatic loads were left unchanged."
@@ -3821,7 +3841,7 @@ msgid "Unknown source"
 msgstr "Source inconnue"
 
 #: gui/layout_properties_provider.cpp:233 gui/layout_scale_properties.h:13
-#: gui/layoutlegendeditdialog.cpp:74 gui/layoutlegenditems.cpp:47
+#: gui/layoutlegendeditdialog.cpp:74 gui/layoutlegenditems.cpp:48
 msgid "Source viewport is missing"
 msgstr "Vue source manquante"
 
@@ -4003,7 +4023,7 @@ msgstr "Monter"
 msgid "Move Down"
 msgstr "Descendre"
 
-#: gui/layoutlegenditems.cpp:103
+#: gui/layoutlegenditems.cpp:107
 msgid "No fixtures"
 msgstr "Aucun projecteur"
 
@@ -4252,12 +4272,12 @@ msgid "importing an MVR file"
 msgstr "d’importer un fichier MVR"
 
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:587
-#: gui/mainwindow_io.cpp:257
+#: gui/mainwindow_io.cpp:296
 msgid "loading a project"
 msgstr "charger un projet"
 
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:587
-#: gui/mainwindow_io.cpp:240 gui/mainwindow_io.cpp:257
+#: gui/mainwindow_io.cpp:242 gui/mainwindow_io.cpp:296
 msgid "Open Project"
 msgstr "Ouvrir un projet"
 
@@ -4288,81 +4308,81 @@ msgstr "Échec du chargement du projet."
 msgid "Project loaded: %s"
 msgstr "Projet chargé : %s"
 
-#: gui/mainwindow.cpp:675
+#: gui/mainwindow.cpp:678
 #, c-format
 msgid "Do you want to save changes before %s?"
 msgstr "Voulez-vous enregistrer les modifications avant de %s ?"
 
-#: gui/mainwindow.cpp:753
+#: gui/mainwindow.cpp:756
 #, c-format
 msgid "Please wait until the startup project loading finishes before %s."
 msgstr "Attendez la fin du chargement du projet au démarrage avant de %s."
 
-#: gui/mainwindow.cpp:755
+#: gui/mainwindow.cpp:758
 msgid "Perastage is still loading"
 msgstr "Perastage est encore en cours de chargement"
 
-#: gui/mainwindow.cpp:790
+#: gui/mainwindow.cpp:793
 msgid "Project loading"
 msgstr "Chargement du projet"
 
-#: gui/mainwindow.cpp:817 gui/mainwindow.cpp:1041
+#: gui/mainwindow.cpp:820 gui/mainwindow.cpp:1044
 msgid "Loading project file..."
 msgstr "Chargement du fichier de projet…"
 
-#: gui/mainwindow.cpp:875
+#: gui/mainwindow.cpp:878
 msgid "Building scene..."
 msgstr "Construction de la scène…"
 
-#: gui/mainwindow.cpp:883
+#: gui/mainwindow.cpp:886
 msgid "Applying saved layout..."
 msgstr "Application de la mise en page enregistrée…"
 
-#: gui/mainwindow.cpp:911
+#: gui/mainwindow.cpp:914
 msgid "Reloading fixture/truss/support tables..."
 msgstr "Rechargement des tables de projecteurs, structures et supports…"
 
-#: gui/mainwindow.cpp:937
+#: gui/mainwindow.cpp:940
 msgid "Updating 3D viewport..."
 msgstr "Mise à jour de la vue 3D…"
 
-#: gui/mainwindow.cpp:951
+#: gui/mainwindow.cpp:954
 msgid "Updating 2D viewport..."
 msgstr "Mise à jour de la vue 2D…"
 
-#: gui/mainwindow.cpp:969 gui/mainwindow.cpp:1658
+#: gui/mainwindow.cpp:972 gui/mainwindow.cpp:1661
 msgid "Refreshing panels..."
 msgstr "Actualisation des panneaux…"
 
-#: gui/mainwindow.cpp:971
+#: gui/mainwindow.cpp:974
 msgid "Refreshing rigging..."
 msgstr "Actualisation de l’accroche…"
 
-#: gui/mainwindow.cpp:979
+#: gui/mainwindow.cpp:982
 msgid "Updating window title..."
 msgstr "Mise à jour du titre de la fenêtre…"
 
-#: gui/mainwindow.cpp:995
+#: gui/mainwindow.cpp:998
 msgid "Finalizing project load..."
 msgstr "Finalisation du chargement du projet…"
 
-#: gui/mainwindow.cpp:999
+#: gui/mainwindow.cpp:1002
 msgid "Recovery project opened. Use Save As to create a normal project."
 msgstr ""
 "Projet de récupération ouvert. Utilisez Enregistrer sous pour créer un "
 "projet normal."
 
-#: gui/mainwindow.cpp:1224 gui/mainwindow_menu.cpp:378
+#: gui/mainwindow.cpp:1227 gui/mainwindow_menu.cpp:378
 #: gui/mainwindow_menu.cpp:379
 msgid "Add Scale Label"
 msgstr "Ajouter une indication d’échelle"
 
-#: gui/mainwindow.cpp:1225 gui/mainwindow_menu.cpp:380
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:380
 #: gui/mainwindow_menu.cpp:381
 msgid "Add Scale Bar"
 msgstr "Ajouter une barre d’échelle"
 
-#: gui/mainwindow.cpp:1616
+#: gui/mainwindow.cpp:1619
 msgid "Loading tables..."
 msgstr "Chargement des tables…"
 
@@ -4485,21 +4505,21 @@ msgstr ""
 msgid "Converted %zu scene object(s) with model '%s' to truss."
 msgstr "%zu objet(s) de scène avec le modèle « %s » converti(s) en structure."
 
-#: gui/mainwindow_fixture_add_flow.cpp:92
+#: gui/mainwindow_fixture_add_flow.cpp:93
 msgid "No GDTF file selected."
 msgstr "Aucun fichier GDTF sélectionné."
 
-#: gui/mainwindow_fixture_add_flow.cpp:92
-#: gui/mainwindow_fixture_add_flow.cpp:114
-#: gui/mainwindow_fixture_add_flow.cpp:127
+#: gui/mainwindow_fixture_add_flow.cpp:93
+#: gui/mainwindow_fixture_add_flow.cpp:115
+#: gui/mainwindow_fixture_add_flow.cpp:128
 msgid "Add fixture"
 msgstr "Ajouter un projecteur"
 
-#: gui/mainwindow_fixture_add_flow.cpp:114
+#: gui/mainwindow_fixture_add_flow.cpp:115
 msgid "The GDTF file could not be copied into the project."
 msgstr "Impossible de copier le fichier GDTF dans le projet."
 
-#: gui/mainwindow_fixture_add_flow.cpp:125
+#: gui/mainwindow_fixture_add_flow.cpp:126
 msgid "Could not add the selected GDTF fixture.\n"
 msgstr "Impossible d’ajouter le projecteur GDTF sélectionné.\n"
 
@@ -4581,7 +4601,7 @@ msgstr ""
 
 #: gui/mainwindow_fixture_distribution.cpp:252 gui/mainwindow_layout.cpp:499
 #: gui/mainwindow_startup_splash.cpp:123
-#: gui/services/fixture_symbol_preparation_service.cpp:647
+#: gui/services/fixture_symbol_preparation_service.cpp:656
 #: gui/viewer_load_status.cpp:26
 msgid "Ready"
 msgstr "Prêt"
@@ -4595,7 +4615,7 @@ msgid "Select fixture mode"
 msgstr "Sélectionner le mode du projecteur"
 
 #: gui/mainwindow_fixture_replace.cpp:110
-#: gui/rider_fixture_resolution_dialog.cpp:276
+#: gui/rider_fixture_resolution_dialog.cpp:277
 msgid "Fixture mode"
 msgstr "Mode du projecteur"
 
@@ -4613,8 +4633,8 @@ msgstr "Sélectionnez au moins un projecteur avant de lancer le remplacement."
 #: gui/mainwindow_fixture_replace.cpp:280
 #: gui/mainwindow_fixture_replace.cpp:302
 #: gui/mainwindow_fixture_replace.cpp:314
-#: gui/mainwindow_fixture_replace.cpp:357
-#: gui/mainwindow_fixture_replace.cpp:369
+#: gui/mainwindow_fixture_replace.cpp:360
+#: gui/mainwindow_fixture_replace.cpp:372
 msgid "Replace Fixtures"
 msgstr "Remplacer les projecteurs"
 
@@ -4683,7 +4703,7 @@ msgstr ""
 msgid "The selected GDTF mode is ambiguous or invalid."
 msgstr "Le mode GDTF sélectionné est ambigu ou invalide."
 
-#: gui/mainwindow_fixture_replace.cpp:355
+#: gui/mainwindow_fixture_replace.cpp:358
 #, c-format
 msgid ""
 "The existing fixture patch is incompatible with the selected GDTF.\n"
@@ -4694,7 +4714,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_fixture_replace.cpp:367
+#: gui/mainwindow_fixture_replace.cpp:370
 #, c-format
 msgid ""
 "The replacement GDTF could not be copied into the project.\n"
@@ -4705,16 +4725,16 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_io.cpp:231 gui/mainwindow_io.cpp:376
+#: gui/mainwindow_io.cpp:233 gui/mainwindow_io.cpp:416
 #, c-format
 msgid "Perastage files (*%s)|*%s"
 msgstr "Fichiers Perastage (*%s)|*%s"
 
-#: gui/mainwindow_io.cpp:256
+#: gui/mainwindow_io.cpp:295
 msgid "opening another project"
 msgstr "d’ouvrir un autre projet"
 
-#: gui/mainwindow_io.cpp:360 gui/mainwindow_io.cpp:435
+#: gui/mainwindow_io.cpp:400 gui/mainwindow_io.cpp:476
 msgid ""
 "Project saved with scene repairs. Reopen the saved project to use the "
 "repaired scene."
@@ -4722,112 +4742,112 @@ msgstr ""
 "Projet enregistré avec des réparations de la scène. Rouvrez le projet "
 "enregistré pour utiliser la scène réparée."
 
-#: gui/mainwindow_io.cpp:395
+#: gui/mainwindow_io.cpp:435
 msgid "Save Project"
 msgstr "Enregistrer le projet"
 
-#: gui/mainwindow_io.cpp:452 gui/ridertextdialog.cpp:201
+#: gui/mainwindow_io.cpp:493 gui/ridertextdialog.cpp:201
 msgid "Import Rider"
 msgstr "Importer une fiche technique"
 
-#: gui/mainwindow_io.cpp:463
+#: gui/mainwindow_io.cpp:504
 msgid "Failed to read rider."
 msgstr "Impossible de lire la fiche technique."
 
-#: gui/mainwindow_io.cpp:485 gui/ridertextdialog.cpp:233
+#: gui/mainwindow_io.cpp:526 gui/ridertextdialog.cpp:233
 msgid "Failed to import rider."
 msgstr "Impossible d’importer la fiche technique."
 
-#: gui/mainwindow_io.cpp:509 gui/ridertextdialog.cpp:319
+#: gui/mainwindow_io.cpp:550 gui/ridertextdialog.cpp:319
 #: gui/ridertextdialog.cpp:346
 msgid "Rider text is empty."
 msgstr "Le texte de la fiche technique est vide."
 
-#: gui/mainwindow_io.cpp:550
+#: gui/mainwindow_io.cpp:591
 msgid "Text scene creation progress"
 msgstr "Progression de la création de scène à partir de texte"
 
-#: gui/mainwindow_io.cpp:557
+#: gui/mainwindow_io.cpp:598
 #, c-format
 msgid "Text import: %s (%d/%d)"
 msgstr "Import de texte : %s (%d/%d)"
 
-#: gui/mainwindow_io.cpp:563
+#: gui/mainwindow_io.cpp:604
 #, c-format
 msgid "Text import: %s"
 msgstr "Import de texte : %s"
 
-#: gui/mainwindow_io.cpp:568
+#: gui/mainwindow_io.cpp:609
 msgid "Failed to import rider text."
 msgstr "Impossible d’importer le texte de la fiche technique."
 
-#: gui/mainwindow_io.cpp:572
+#: gui/mainwindow_io.cpp:613
 msgid "Text import failed."
 msgstr "Échec de l’import de texte."
 
-#: gui/mainwindow_io.cpp:594
+#: gui/mainwindow_io.cpp:635
 msgid "Text import completed."
 msgstr "Import de texte terminé."
 
-#: gui/mainwindow_io.cpp:617
+#: gui/mainwindow_io.cpp:658
 msgid "Export MVR file"
 msgstr "Exporter un fichier MVR"
 
-#: gui/mainwindow_io.cpp:634 gui/project_save_ui.cpp:21
+#: gui/mainwindow_io.cpp:675 gui/project_save_ui.cpp:21
 msgid "Saving project..."
 msgstr "Enregistrement du projet…"
 
-#: gui/mainwindow_io.cpp:663
+#: gui/mainwindow_io.cpp:704
 msgid "No truss data available."
 msgstr "Aucune donnée de structure disponible."
 
-#: gui/mainwindow_io.cpp:663 gui/mainwindow_io.cpp:722
+#: gui/mainwindow_io.cpp:704 gui/mainwindow_io.cpp:763
 msgid "Export Truss"
 msgstr "Exporter la structure"
 
-#: gui/mainwindow_io.cpp:691
+#: gui/mainwindow_io.cpp:732
 msgid "Save Truss"
 msgstr "Enregistrer la structure"
 
-#: gui/mainwindow_io.cpp:703 gui/mainwindow_io.cpp:890
+#: gui/mainwindow_io.cpp:744 gui/mainwindow_io.cpp:931
 msgid "Model file not found."
 msgstr "Fichier du modèle introuvable."
 
-#: gui/mainwindow_io.cpp:712
+#: gui/mainwindow_io.cpp:753
 msgid "Failed to export truss GDTF."
 msgstr "Impossible d’exporter le GDTF de la structure."
 
-#: gui/mainwindow_io.cpp:722
+#: gui/mainwindow_io.cpp:763
 msgid "Truss exported successfully."
 msgstr "Structure exportée avec succès."
 
-#: gui/mainwindow_io.cpp:736
+#: gui/mainwindow_io.cpp:777
 msgid "No fixture data available."
 msgstr "Aucune donnée de projecteur disponible."
 
-#: gui/mainwindow_io.cpp:736 gui/mainwindow_io.cpp:777
-#: gui/mainwindow_io.cpp:786 gui/mainwindow_io.cpp:794
-#: gui/mainwindow_io.cpp:853
+#: gui/mainwindow_io.cpp:777 gui/mainwindow_io.cpp:818
+#: gui/mainwindow_io.cpp:827 gui/mainwindow_io.cpp:835
+#: gui/mainwindow_io.cpp:894
 msgid "Export Fixture"
 msgstr "Exporter le projecteur"
 
-#: gui/mainwindow_io.cpp:763
+#: gui/mainwindow_io.cpp:804
 msgid "GDTF file not found."
 msgstr "Fichier GDTF introuvable."
 
-#: gui/mainwindow_io.cpp:776
+#: gui/mainwindow_io.cpp:817
 msgid "Could not create the Perastage fixture derivative."
 msgstr "Impossible de créer la copie dérivée Perastage du projecteur."
 
-#: gui/mainwindow_io.cpp:785
+#: gui/mainwindow_io.cpp:826
 msgid "Could not update the Perastage fixture derivative."
 msgstr "Impossible de mettre à jour la copie dérivée Perastage du projecteur."
 
-#: gui/mainwindow_io.cpp:817
+#: gui/mainwindow_io.cpp:858
 msgid "Save Fixture"
 msgstr "Enregistrer le projecteur"
 
-#: gui/mainwindow_io.cpp:829
+#: gui/mainwindow_io.cpp:870
 msgid ""
 "This will overwrite the original GDTF library asset. Perastage normally "
 "preserves originals and exports a derived copy instead.\n"
@@ -4839,44 +4859,44 @@ msgstr ""
 "\n"
 "Voulez-vous écraser le fichier GDTF original ?"
 
-#: gui/mainwindow_io.cpp:832
+#: gui/mainwindow_io.cpp:873
 msgid "Overwrite Original GDTF"
 msgstr "Écraser le GDTF original"
 
-#: gui/mainwindow_io.cpp:847
+#: gui/mainwindow_io.cpp:888
 #, c-format
 msgid "Failed to write file: %s"
 msgstr "Impossible d’écrire le fichier : %s"
 
-#: gui/mainwindow_io.cpp:853
+#: gui/mainwindow_io.cpp:894
 msgid "Fixture exported successfully."
 msgstr "Projecteur exporté avec succès."
 
-#: gui/mainwindow_io.cpp:866
+#: gui/mainwindow_io.cpp:907
 msgid "No scene objects available."
 msgstr "Aucun objet de scène disponible."
 
-#: gui/mainwindow_io.cpp:866 gui/mainwindow_io.cpp:912
+#: gui/mainwindow_io.cpp:907 gui/mainwindow_io.cpp:953
 msgid "Export Scene Object"
 msgstr "Exporter l’objet de scène"
 
-#: gui/mainwindow_io.cpp:898
+#: gui/mainwindow_io.cpp:939
 msgid "Save Object"
 msgstr "Enregistrer l’objet"
 
-#: gui/mainwindow_io.cpp:908
+#: gui/mainwindow_io.cpp:949
 msgid "Failed to copy file."
 msgstr "Impossible de copier le fichier."
 
-#: gui/mainwindow_io.cpp:912
+#: gui/mainwindow_io.cpp:953
 msgid "Object exported successfully."
 msgstr "Objet exporté avec succès."
 
-#: gui/mainwindow_io.cpp:939 gui/mainwindow_print.cpp:578
+#: gui/mainwindow_io.cpp:980 gui/mainwindow_print.cpp:578
 msgid "Select table"
 msgstr "Sélectionner une table"
 
-#: gui/mainwindow_io.cpp:939 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
+#: gui/mainwindow_io.cpp:980 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
 #: gui/tableprinter.cpp:190
 msgid "Export CSV"
 msgstr "Exporter en CSV"
@@ -5159,7 +5179,7 @@ msgid "Insert a new scene object"
 msgstr "Insérer un nouvel objet de scène"
 
 #: gui/mainwindow_menu.cpp:346 gui/mainwindow_menu.cpp:348
-#: mvr/mvrimporter.cpp:320
+#: mvr/mvrimporter.cpp:328
 msgid "Download GDTF"
 msgstr "Télécharger un GDTF"
 
@@ -5220,48 +5240,48 @@ msgstr "créer un nouveau projet"
 msgid "New Project"
 msgstr "Nouveau projet"
 
-#: gui/mainwindow_menu.cpp:433
+#: gui/mainwindow_menu.cpp:435
 msgid "Could not resolve writable user library path."
 msgstr ""
 "Impossible de déterminer le chemin de la bibliothèque utilisateur accessible "
 "en écriture."
 
-#: gui/mainwindow_menu.cpp:434 gui/mainwindow_menu.cpp:446
+#: gui/mainwindow_menu.cpp:436 gui/mainwindow_menu.cpp:448
 #: gui/mainwindow_menu_builders.cpp:118
 msgid "Open user library folder"
 msgstr "Ouvrir le dossier de la bibliothèque utilisateur"
 
-#: gui/mainwindow_menu.cpp:445
+#: gui/mainwindow_menu.cpp:447
 msgid "Could not open the user library folder."
 msgstr "Impossible d’ouvrir le dossier de la bibliothèque utilisateur."
 
-#: gui/mainwindow_menu.cpp:484 gui/mainwindow_menu.cpp:489
-#: gui/mainwindow_menu.cpp:500
+#: gui/mainwindow_menu.cpp:486 gui/mainwindow_menu.cpp:491
+#: gui/mainwindow_menu.cpp:502
 msgid "Distribute hoist weights"
 msgstr "Répartir les charges des palans"
 
-#: gui/mainwindow_menu.cpp:488
+#: gui/mainwindow_menu.cpp:490
 msgid "No hoists available for weight distribution."
 msgstr "Aucun palan disponible pour la répartition des charges."
 
-#: gui/mainwindow_menu.cpp:494
+#: gui/mainwindow_menu.cpp:496
 msgid "All positions"
 msgstr "Toutes les positions"
 
-#: gui/mainwindow_menu.cpp:499
+#: gui/mainwindow_menu.cpp:501
 msgid "Select hang position(s) to distribute hoist weights."
 msgstr ""
 "Sélectionnez les positions d’accroche pour répartir les charges des palans."
 
-#: gui/mainwindow_menu.cpp:648
+#: gui/mainwindow_menu.cpp:650
 msgid "exiting"
 msgstr "quitter"
 
-#: gui/mainwindow_menu.cpp:648
+#: gui/mainwindow_menu.cpp:650
 msgid "Exit"
 msgstr "Quitter"
 
-#: gui/mainwindow_menu.cpp:747
+#: gui/mainwindow_menu.cpp:749
 #, c-format
 msgid ""
 "Could not create the logs folder.\n"
@@ -5272,12 +5292,12 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:749 gui/mainwindow_menu.cpp:767
-#: gui/mainwindow_menu.cpp:783 gui/mainwindow_menu.cpp:792
+#: gui/mainwindow_menu.cpp:751 gui/mainwindow_menu.cpp:769
+#: gui/mainwindow_menu.cpp:785 gui/mainwindow_menu.cpp:794
 msgid "Perastage Diagnostics"
 msgstr "Diagnostics Perastage"
 
-#: gui/mainwindow_menu.cpp:765
+#: gui/mainwindow_menu.cpp:767
 #, c-format
 msgid ""
 "Could not open the logs folder.\n"
@@ -5288,7 +5308,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:781
+#: gui/mainwindow_menu.cpp:783
 #, c-format
 msgid ""
 "Could not export the diagnostic report.\n"
@@ -5299,7 +5319,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:790
+#: gui/mainwindow_menu.cpp:792
 #, c-format
 msgid ""
 "Diagnostic report exported successfully.\n"
@@ -5310,7 +5330,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui/mainwindow_menu.cpp:1081 gui/mainwindow_truss_replace.cpp:158
+#: gui/mainwindow_menu.cpp:1083 gui/mainwindow_truss_replace.cpp:158
 msgid ""
 "Unsupported or unreadable truss file. Supported formats are GDTF, GTruss, "
 "GLB, and 3DS."
@@ -5318,7 +5338,7 @@ msgstr ""
 "Fichier de structure illisible ou non pris en charge. Formats acceptés : "
 "GDTF, GTruss, GLB et 3DS."
 
-#: gui/mainwindow_menu.cpp:1259 gui/mainwindow_menu.cpp:1280
+#: gui/mainwindow_menu.cpp:1261 gui/mainwindow_menu.cpp:1282
 msgid "Select Object file"
 msgstr "Sélectionner un fichier d’objet"
 
@@ -5810,18 +5830,23 @@ msgid "Canonical MVR matches the scene saved in PSTG."
 msgstr "Le MVR canonique correspond à la scène enregistrée dans le PSTG."
 
 #: gui/mvr_export_dialog.cpp:7
+msgid "Omit extended UserData from this MVR (keep a PSTG copy)"
+msgstr ""
+"Omettre les données UserData étendues de ce MVR (conserver une copie PSTG)"
+
+#: gui/mvr_export_dialog.cpp:9
 msgid "Use compatibility export for this file"
 msgstr "Utiliser l’exportation de compatibilité pour ce fichier"
 
-#: gui/mvr_export_dialog.cpp:11 gui/preferences/mvr_preferences_page.cpp:29
+#: gui/mvr_export_dialog.cpp:13 gui/preferences/mvr_preferences_page.cpp:29
 msgid "Standard MVR representation"
 msgstr "Représentation MVR standard"
 
-#: gui/mvr_export_dialog.cpp:12 gui/preferences/mvr_preferences_page.cpp:31
+#: gui/mvr_export_dialog.cpp:14 gui/preferences/mvr_preferences_page.cpp:31
 msgid "Direct Geometry3D for truss symbols"
 msgstr "Geometry3D directe pour les symboles de structures"
 
-#: gui/mvr_export_dialog.cpp:17
+#: gui/mvr_export_dialog.cpp:19
 msgid ""
 "Direct Geometry3D expands truss Symbol/Symdef references. The project scene "
 "stays unchanged."
@@ -5955,7 +5980,7 @@ msgid "MVR file exported successfully."
 msgstr "Fichier MVR exporté avec succès."
 
 #: gui/mvr_gdtf_resolution_actions.cpp:54
-#: gui/mvr_gdtf_resolution_dialog.cpp:272
+#: gui/mvr_gdtf_resolution_dialog.cpp:309
 #, c-format
 msgid "%s / %d channel"
 msgid_plural "%s / %d channels"
@@ -5963,7 +5988,7 @@ msgstr[0] "%s / %d canal"
 msgstr[1] "%s / %d canaux"
 
 #: gui/mvr_gdtf_resolution_actions.cpp:55
-#: gui/mvr_gdtf_resolution_dialog.cpp:273
+#: gui/mvr_gdtf_resolution_dialog.cpp:310
 #, c-format
 msgid "%s / channel count unavailable"
 msgstr "%s / nombre de canaux indisponible"
@@ -5987,12 +6012,12 @@ msgstr ""
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:83
-#: gui/mvr_gdtf_resolution_dialog.cpp:341
+#: gui/mvr_gdtf_resolution_dialog.cpp:392
 msgid "The selected DMX mode differs from the imported mode."
 msgstr "Le mode DMX sélectionné diffère du mode importé."
 
 #: gui/mvr_gdtf_resolution_actions.cpp:89
-#: gui/mvr_gdtf_resolution_dialog.cpp:344
+#: gui/mvr_gdtf_resolution_dialog.cpp:395
 msgid "The DMX footprint differs from the imported profile."
 msgstr "L’empreinte DMX diffère du profil importé."
 
@@ -6002,7 +6027,7 @@ msgstr "Confirmer la sélection GDTF"
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:227
-#: gui/mvr_gdtf_resolution_dialog.cpp:155
+#: gui/mvr_gdtf_resolution_dialog.cpp:168
 msgid "Load local GDTF..."
 msgstr "Charger un GDTF local..."
 
@@ -6012,14 +6037,14 @@ msgstr "Fichiers GDTF (*.gdtf)|*.gdtf"
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:234
-#: gui/mvr_gdtf_resolution_sources.cpp:104
+#: gui/mvr_gdtf_resolution_sources.cpp:125
 msgid "The selected GDTF package is not usable."
 msgstr "Le paquet GDTF sélectionné n’est pas utilisable."
 
 #
 #: gui/mvr_gdtf_resolution_actions.cpp:237
 #: gui/mvr_gdtf_resolution_actions.cpp:252
-#: gui/mvr_gdtf_resolution_sources.cpp:104
+#: gui/mvr_gdtf_resolution_sources.cpp:125
 msgid "GDTF selection"
 msgstr "Sélection GDTF"
 
@@ -6038,7 +6063,7 @@ msgid "Local profile selected"
 msgstr "Profil local sélectionné"
 
 #: gui/mvr_gdtf_resolution_dialog.cpp:36
-#: gui/rider_fixture_resolution_workflow.cpp:77
+#: gui/rider_fixture_resolution_workflow.cpp:81
 msgid "GDTF Share"
 msgstr "GDTF Share"
 
@@ -6062,7 +6087,7 @@ msgstr "Téléchargement réussi"
 msgid "Downloaded; select DMX mode"
 msgstr "Téléchargé ; sélectionner le mode DMX"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:327
+#: gui/mvr_gdtf_resolution_dialog.cpp:46 gui/mvr_gdtf_resolution_dialog.cpp:378
 msgid "Downloaded; identical to original MVR"
 msgstr "Téléchargé ; identique au MVR d’origine"
 
@@ -6079,67 +6104,120 @@ msgstr "Échec du téléchargement"
 msgid "Canceled"
 msgstr "Annulé"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:83
+#: gui/mvr_gdtf_resolution_dialog.cpp:84 gui/mvr_gdtf_resolution_worker.cpp:64
+msgid "Checking the catalog cache..."
+msgstr "Vérification du cache du catalogue..."
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:85
+#: gui/rider_fixture_resolution_dialog.cpp:600
+#: gui/rider_fixture_resolution_workflow.cpp:81
+msgid "Signing in to GDTF Share..."
+msgstr "Authentification sur GDTF Share…"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:86
+msgid "Downloading the catalog..."
+msgstr "Téléchargement du catalogue..."
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:87
+msgid "Reading catalog entries..."
+msgstr "Lecture des entrées du catalogue..."
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:88
+msgid "Indexing fixture models..."
+msgstr "Indexation des modèles de projecteurs..."
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:89
+msgid "Validating the downloaded profile..."
+msgstr "Validation du profil téléchargé..."
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:95
 #, c-format
 msgid "%s (%ld s)"
 msgstr "%s (%ld s)"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:100
+#: gui/mvr_gdtf_resolution_dialog.cpp:113
 #, c-format
 msgid "Analyzing GDTF candidates: %s (%zu/%zu)"
 msgstr "Analyse des candidats GDTF : %s (%zu/%zu)"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:115
+#: gui/mvr_gdtf_resolution_dialog.cpp:128
 #, c-format
 msgid "%lld / %lld bytes"
 msgstr "%lld / %lld octets"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:145
+#: gui/mvr_gdtf_resolution_dialog.cpp:158
 msgid "Catalog candidates:"
 msgstr "Candidats du catalogue :"
 
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:154
+#: gui/mvr_gdtf_resolution_dialog.cpp:167
 msgid "Search GDTF Share..."
 msgstr "Rechercher dans GDTF Share..."
 
 #
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:158
+#: gui/mvr_gdtf_resolution_dialog.cpp:171
 msgid "Choose DMX mode..."
 msgstr "Choisir le mode DMX..."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:235
+#: gui/mvr_gdtf_resolution_dialog.cpp:255
+msgid "Inferred mode"
+msgstr "Mode déduit"
+
+#
+#: gui/mvr_gdtf_resolution_dialog.cpp:256
+#: gui/mvr_gdtf_resolution_dialog.cpp:321
+#: gui/mvr_gdtf_resolution_dialog.cpp:382
+msgid "Review required"
+msgstr "Vérification nécessaire"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:258
 msgid "Downloaded; original MVR retained (DMX mode unresolved)"
 msgstr "Téléchargé ; MVR d’origine conservé (mode DMX non résolu)"
 
+#: gui/mvr_gdtf_resolution_dialog.cpp:259
+#: gui/mvr_gdtf_resolution_dialog.cpp:349
+msgid "Downloaded; DMX mode unresolved"
+msgstr "Téléchargé, mode DMX à déterminer"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:285
+#, c-format
+msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
+msgstr "Téléchargés %d   Appliqués %d   À vérifier %d   Repli %d"
+
 #
-#: gui/mvr_gdtf_resolution_dialog.cpp:276
+#: gui/mvr_gdtf_resolution_dialog.cpp:313
 msgid "Mode and channel metadata unavailable"
 msgstr "Métadonnées des modes et canaux indisponibles"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:277
+#
+#: gui/mvr_gdtf_resolution_dialog.cpp:321
+#: gui/mvr_gdtf_resolution_dialog.cpp:382
+msgid "Safe automatic match"
+msgstr "Correspondance automatique sûre"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:323
 #, c-format
 msgid "%s / %s / revision %s / %s / %s"
 msgstr "%s / %s / révision %s / %s / %s"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:285
+#: gui/mvr_gdtf_resolution_dialog.cpp:331
 msgid "Preserve imported modes"
 msgstr "Conserver les modes importés"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:292
+#: gui/mvr_gdtf_resolution_dialog.cpp:338
 #, c-format
 msgid "Imported mode: %s"
 msgstr "Mode importé : %s"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:294
+#: gui/mvr_gdtf_resolution_dialog.cpp:340
 #, c-format
 msgid "%d channel"
 msgid_plural "%d channels"
 msgstr[0] "%d canal"
 msgstr[1] "%d canaux"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:297
+#: gui/mvr_gdtf_resolution_dialog.cpp:343
 #, c-format
 msgid ""
 "Repeated patch spacing: %d channel. This is a hint; unused addresses may be "
@@ -6154,7 +6232,7 @@ msgstr[1] ""
 "Espacement répété du patch : %d canaux. Indice uniquement ; des adresses "
 "libres peuvent être incluses."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:303
+#: gui/mvr_gdtf_resolution_dialog.cpp:351
 msgid ""
 "The file was downloaded, but its DMX mode could not be assigned "
 "unambiguously. The original MVR profile and modes are retained."
@@ -6162,83 +6240,82 @@ msgstr ""
 "Le fichier a été téléchargé, mais son mode DMX ne peut pas être attribué "
 "sans ambiguïté. Le profil et les modes MVR d’origine sont conservés."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:306
+#: gui/mvr_gdtf_resolution_dialog.cpp:354
 msgid "DMX mode assigned automatically from the MVR mode name."
 msgstr "Mode DMX attribué automatiquement d’après le nom du mode MVR."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:308
+#: gui/mvr_gdtf_resolution_dialog.cpp:357
 msgid "DMX mode assigned automatically from the original channel count."
 msgstr ""
 "Mode DMX attribué automatiquement d’après le nombre de canaux d’origine."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:310
+#: gui/mvr_gdtf_resolution_dialog.cpp:359
+msgid "Mode inferred from the profile and patch"
+msgstr "Mode déduit du profil et du patch"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:361
 msgid "DMX mode inferred automatically from repeated patch spacing."
 msgstr "Mode DMX déduit automatiquement de l’espacement répété du patch."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:314
+#: gui/mvr_gdtf_resolution_dialog.cpp:365
 msgid ""
 "The profile was downloaded. Choose its DMX mode or select another source."
 msgstr ""
 "Le profil a été téléchargé. Choisissez son mode DMX ou une autre source."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:316
+#: gui/mvr_gdtf_resolution_dialog.cpp:367
 msgid ""
 "No unambiguous catalog model match. Select a candidate or another source."
 msgstr ""
 "Aucune correspondance de modèle sans ambiguïté dans le catalogue. "
 "Sélectionnez un candidat ou une autre source."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:318
+#: gui/mvr_gdtf_resolution_dialog.cpp:369
 msgid ""
 "The downloaded file is byte-for-byte identical to the original MVR profile."
 msgstr ""
 "Le fichier téléchargé est identique octet par octet au profil MVR d’origine."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:329
+#: gui/mvr_gdtf_resolution_dialog.cpp:371
+#: gui/rider_fixture_resolution_model.cpp:94
+msgid "Revision ID"
+msgstr "Identifiant de révision"
+
+#: gui/mvr_gdtf_resolution_dialog.cpp:380
 msgid "Automatic DMX mode assignment"
 msgstr "Attribution automatique du mode DMX"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:330
+#: gui/mvr_gdtf_resolution_dialog.cpp:381
 msgid "User selection"
 msgstr "Sélection de l’utilisateur"
 
-#
-#: gui/mvr_gdtf_resolution_dialog.cpp:331
-msgid "Safe automatic match"
-msgstr "Correspondance automatique sûre"
-
-#
-#: gui/mvr_gdtf_resolution_dialog.cpp:331
-msgid "Review required"
-msgstr "Vérification nécessaire"
-
-#: gui/mvr_gdtf_resolution_dialog.cpp:334
+#: gui/mvr_gdtf_resolution_dialog.cpp:385
 msgid "The manufacturer differs from the imported profile."
 msgstr "Le fabricant diffère du profil importé."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:336
+#: gui/mvr_gdtf_resolution_dialog.cpp:387
 msgid "The fixture model or variant differs from the imported profile."
 msgstr "Le modèle ou la variante du projecteur diffère du profil importé."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:339
+#: gui/mvr_gdtf_resolution_dialog.cpp:390
 msgid "DMX mode compatibility requires review."
 msgstr "La compatibilité du mode DMX doit être vérifiée."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:346
+#: gui/mvr_gdtf_resolution_dialog.cpp:397
 msgid "A matching footprint does not prove DMX channel compatibility."
 msgstr "Une empreinte identique ne prouve pas la compatibilité des canaux DMX."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:348
+#: gui/mvr_gdtf_resolution_dialog.cpp:399
 msgid "This fixture type uses several imported DMX modes."
 msgstr "Ce type de projecteur utilise plusieurs modes DMX importés."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:350
+#: gui/mvr_gdtf_resolution_dialog.cpp:401
 msgid "Several fixture models are plausible. Select a profile explicitly."
 msgstr ""
 "Plusieurs modèles de projecteur sont plausibles. Sélectionnez un profil "
 "explicitement."
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:355
+#: gui/mvr_gdtf_resolution_dialog.cpp:406
 msgid "Currently retained profile:"
 msgstr "Profil actuellement conservé :"
 
@@ -6252,30 +6329,25 @@ msgstr ""
 "redemandé après le redémarrage."
 
 #
-#: gui/mvr_gdtf_resolution_worker.cpp:29
-msgid "Loading GDTF catalog and signing in..."
-msgstr "Chargement du catalogue GDTF et connexion..."
-
-#
-#: gui/mvr_gdtf_resolution_worker.cpp:149
+#: gui/mvr_gdtf_resolution_worker.cpp:199
 msgid "Queue canceled. Original MVR profiles retained."
 msgstr "File annulée. Les profils MVR d’origine sont conservés."
 
-#: gui/mvr_gdtf_resolution_worker.cpp:176
+#: gui/mvr_gdtf_resolution_worker.cpp:227
 #, c-format
 msgid "Connecting and downloading: %s"
 msgstr "Connexion et téléchargement : %s"
 
-#: gui/mvr_gdtf_resolution_worker.cpp:222
+#: gui/mvr_gdtf_resolution_worker.cpp:278
 msgid "Downloads finished. Choose a DMX mode or another source."
 msgstr "Téléchargements terminés. Choisissez un mode DMX ou une autre source."
 
-#: gui/mvr_gdtf_resolution_worker.cpp:223
+#: gui/mvr_gdtf_resolution_worker.cpp:279
 msgid "Queue finished."
 msgstr "File terminée."
 
 #
-#: gui/mvr_gdtf_resolution_worker.cpp:269
+#: gui/mvr_gdtf_resolution_worker.cpp:330
 msgid "Canceling..."
 msgstr "Annulation..."
 
@@ -6613,15 +6685,15 @@ msgstr "Sélectionnez un groupe à positionner."
 msgid "Cache location:"
 msgstr "Emplacement du cache :"
 
-#: gui/preferences/cache_preferences_page.cpp:25
+#: gui/preferences/cache_preferences_page.cpp:26
 msgid "Clear Cache..."
 msgstr "Vider le cache…"
 
-#: gui/preferences/cache_preferences_page.cpp:26
+#: gui/preferences/cache_preferences_page.cpp:27
 msgid "Open Cache Folder"
 msgstr "Ouvrir le dossier du cache"
 
-#: gui/preferences/cache_preferences_page.cpp:31
+#: gui/preferences/cache_preferences_page.cpp:32
 msgid ""
 "Cache maintenance takes effect immediately. Cached geometry and the GDTF "
 "catalog will be regenerated when needed."
@@ -6629,17 +6701,17 @@ msgstr ""
 "La maintenance du cache prend effet immédiatement. La géométrie en cache et "
 "le catalogue GDTF seront régénérés si nécessaire."
 
-#: gui/preferences/cache_preferences_page.cpp:48
+#: gui/preferences/cache_preferences_page.cpp:51
 #, c-format
 msgid "Total cache size: %s"
 msgstr "Taille totale du cache : %s"
 
-#: gui/preferences/cache_preferences_page.cpp:49
+#: gui/preferences/cache_preferences_page.cpp:52
 #, c-format
 msgid "Total cache size: %s (some files could not be read)"
 msgstr "Taille totale du cache : %s (certains fichiers n’ont pas pu être lus)"
 
-#: gui/preferences/cache_preferences_page.cpp:55
+#: gui/preferences/cache_preferences_page.cpp:59
 msgid ""
 "Clear all Perastage caches? Geometry will be regenerated and the GDTF "
 "catalog will be downloaded again when online. Your settings, libraries and "
@@ -6649,12 +6721,12 @@ msgstr ""
 "catalogue GDTF téléchargé à nouveau lors de la prochaine connexion. Vos "
 "paramètres, bibliothèques et projets seront conservés."
 
-#: gui/preferences/cache_preferences_page.cpp:56
-#: gui/preferences/cache_preferences_page.cpp:66
+#: gui/preferences/cache_preferences_page.cpp:60
+#: gui/preferences/cache_preferences_page.cpp:71
 msgid "Clear Cache"
 msgstr "Vider le cache"
 
-#: gui/preferences/cache_preferences_page.cpp:65
+#: gui/preferences/cache_preferences_page.cpp:70
 #, c-format
 msgid ""
 "Some cache contents could not be cleared:\n"
@@ -6663,11 +6735,11 @@ msgstr ""
 "Certains éléments du cache n’ont pas pu être supprimés :\n"
 "%s"
 
-#: gui/preferences/cache_preferences_page.cpp:74
+#: gui/preferences/cache_preferences_page.cpp:79
 msgid "The cache folder could not be opened."
 msgstr "Impossible d’ouvrir le dossier du cache."
 
-#: gui/preferences/cache_preferences_page.cpp:74 gui/preferencesdialog.cpp:93
+#: gui/preferences/cache_preferences_page.cpp:79 gui/preferencesdialog.cpp:102
 msgid "Cache"
 msgstr "Cache"
 
@@ -6713,14 +6785,14 @@ msgid "Always"
 msgstr "Toujours"
 
 #: gui/preferences/gdtf_credentials_panel.cpp:49
-#: gui/preferences/gdtf_credentials_panel.cpp:109
-#: gui/preferences/gdtf_credentials_panel.cpp:119
-#: gui/preferences/gdtf_credentials_panel.cpp:129
-#: gui/preferences/gdtf_credentials_panel.cpp:133
+#: gui/preferences/gdtf_credentials_panel.cpp:121
+#: gui/preferences/gdtf_credentials_panel.cpp:138
+#: gui/preferences/gdtf_credentials_panel.cpp:148
+#: gui/preferences/gdtf_credentials_panel.cpp:154
 msgid "Validate credentials"
 msgstr "Valider les identifiants"
 
-#: gui/preferences/gdtf_credentials_panel.cpp:83
+#: gui/preferences/gdtf_credentials_panel.cpp:92
 msgid ""
 "Only the username was saved. Enter a password to update the stored GDTF "
 "Share credentials."
@@ -6728,7 +6800,7 @@ msgstr ""
 "Seul le nom d’utilisateur a été enregistré. Saisissez un mot de passe pour "
 "mettre à jour les identifiants GDTF Share stockés."
 
-#: gui/preferences/gdtf_credentials_panel.cpp:94
+#: gui/preferences/gdtf_credentials_panel.cpp:106
 msgid ""
 "The username was saved, but secure password storage is unavailable. The "
 "password must be entered again after restart."
@@ -6736,16 +6808,16 @@ msgstr ""
 "Le nom d’utilisateur a été enregistré, mais le stockage sécurisé du mot de "
 "passe est indisponible. Le mot de passe devra être saisi après redémarrage."
 
-#: gui/preferences/gdtf_credentials_panel.cpp:98
+#: gui/preferences/gdtf_credentials_panel.cpp:110
 #, c-format
 msgid "GDTF Share credentials were not saved (%s)."
 msgstr "Les identifiants GDTF Share n’ont pas été enregistrés (%s)."
 
-#: gui/preferences/gdtf_credentials_panel.cpp:108
+#: gui/preferences/gdtf_credentials_panel.cpp:120
 msgid "Please enter username and password first."
 msgstr "Saisissez d’abord le nom d’utilisateur et le mot de passe."
 
-#: gui/preferences/gdtf_credentials_panel.cpp:126
+#: gui/preferences/gdtf_credentials_panel.cpp:145
 msgid ""
 "The credentials are valid, but secure storage is unavailable, so the "
 "password was not saved."
@@ -6753,14 +6825,97 @@ msgstr ""
 "Les identifiants sont valides, mais le stockage sécurisé est indisponible ; "
 "le mot de passe n’a donc pas été enregistré."
 
-#: gui/preferences/gdtf_credentials_panel.cpp:127
+#: gui/preferences/gdtf_credentials_panel.cpp:146
 #, c-format
 msgid "The credentials are valid, but they were not saved (%s)."
 msgstr "Les identifiants sont valides, mais n’ont pas été enregistrés (%s)."
 
-#: gui/preferences/gdtf_credentials_panel.cpp:132
+#: gui/preferences/gdtf_credentials_panel.cpp:153
 msgid "Credentials are valid and were saved."
 msgstr "Les identifiants sont valides et ont été enregistrés."
+
+#: gui/preferences/gdtf_preferences_page.cpp:27
+msgid "Revision priority"
+msgstr "Priorité des révisions"
+
+#: gui/preferences/gdtf_preferences_page.cpp:27
+msgid "Latest compatible"
+msgstr "Dernière compatible"
+
+#: gui/preferences/gdtf_preferences_page.cpp:27
+msgid "Prefer manufacturer"
+msgstr "Privilégier le fabricant"
+
+#: gui/preferences/gdtf_preferences_page.cpp:28
+msgid "Manufacturer only"
+msgstr "Fabricant uniquement"
+
+#: gui/preferences/gdtf_preferences_page.cpp:28
+msgid "Highest rating"
+msgstr "Mieux notée"
+
+#: gui/preferences/gdtf_preferences_page.cpp:29
+msgid "Matching"
+msgstr "Correspondance"
+
+#: gui/preferences/gdtf_preferences_page.cpp:29
+msgid "Strict"
+msgstr "Stricte"
+
+#: gui/preferences/gdtf_preferences_page.cpp:29
+msgid "Balanced"
+msgstr "Équilibrée"
+
+#: gui/preferences/gdtf_preferences_page.cpp:29
+msgid "Extended suggestions"
+msgstr "Suggestions étendues"
+
+#: gui/preferences/gdtf_preferences_page.cpp:30
+msgid "Review"
+msgstr "Vérification"
+
+#: gui/preferences/gdtf_preferences_page.cpp:30
+msgid "Automatic when safe"
+msgstr "Automatique si fiable"
+
+#: gui/preferences/gdtf_preferences_page.cpp:30
+msgid "Ask when uncertain"
+msgstr "Demander en cas de doute"
+
+#: gui/preferences/gdtf_preferences_page.cpp:30
+msgid "Always review"
+msgstr "Toujours vérifier"
+
+#: gui/preferences/gdtf_preferences_page.cpp:31
+msgid "Result detail"
+msgstr "Détail des résultats"
+
+#: gui/preferences/gdtf_preferences_page.cpp:31
+msgid "Compact"
+msgstr "Compact"
+
+#: gui/preferences/gdtf_preferences_page.cpp:31
+#: gui/preferences/viewer3d_rendering_preferences_panel.cpp:21
+#: gui/preferences/viewer3d_rendering_preferences_panel.cpp:41
+#: gui/viewport_context_menu.cpp:209
+msgid "Standard"
+msgstr "Standard"
+
+#: gui/preferences/gdtf_preferences_page.cpp:31 gui/viewer2dprintdialog.cpp:60
+msgid "Detailed"
+msgstr "Détaillé"
+
+#: gui/preferences/gdtf_preferences_page.cpp:33
+msgid "Remember confirmed mappings on project save"
+msgstr "Mémoriser les associations confirmées à l’enregistrement du projet"
+
+#: gui/preferences/gdtf_preferences_page.cpp:35
+msgid "Infer compatible DMX modes"
+msgstr "Déduire les modes DMX compatibles"
+
+#: gui/preferences/gdtf_preferences_page.cpp:36
+msgid "Refresh the catalog on every MVR download request"
+msgstr "Actualiser le catalogue à chaque demande de téléchargement MVR"
 
 #: gui/preferences/language_preferences_page.cpp:49
 #: tests/localization_catalog_integration_test.cpp:249
@@ -6768,7 +6923,7 @@ msgid "Interface language:"
 msgstr "Langue de l’interface :"
 
 #: gui/preferences/language_preferences_page.cpp:59
-#: gui/preferencesdialog.cpp:222
+#: gui/preferencesdialog.cpp:246
 msgid "Language changes will be applied after restarting Perastage."
 msgstr ""
 "Le changement de langue prendra effet après le redémarrage de Perastage."
@@ -6851,7 +7006,7 @@ msgid "LX%d margin (%s):"
 msgstr "Marge LX%d (%s) :"
 
 #: gui/preferences/selection_movement_preferences_page.cpp:18
-#: gui/preferencesdialog.cpp:101
+#: gui/preferencesdialog.cpp:110
 msgid "Selection & Movement"
 msgstr "Sélection & déplacement"
 
@@ -6929,7 +7084,7 @@ msgstr ""
 "jour."
 
 #: gui/preferences/viewer3d_preferences_page.cpp:20
-#: gui/preferencesdialog.cpp:100
+#: gui/preferencesdialog.cpp:109
 msgid "3D Viewer"
 msgstr "Vue 3D"
 
@@ -6991,12 +7146,6 @@ msgstr "Détail des modèles :"
 msgid "Low"
 msgstr "Faible"
 
-#: gui/preferences/viewer3d_rendering_preferences_panel.cpp:21
-#: gui/preferences/viewer3d_rendering_preferences_panel.cpp:41
-#: gui/viewport_context_menu.cpp:209
-msgid "Standard"
-msgstr "Standard"
-
 #: gui/preferences/viewer3d_rendering_preferences_panel.cpp:22
 msgid "High"
 msgstr "Élevé"
@@ -7049,8 +7198,8 @@ msgstr "Par calque"
 msgid "By universe"
 msgstr "Par univers"
 
-#: gui/preferencesdialog.cpp:75 gui/preferencesdialog.cpp:159
-#: gui/preferencesdialog.cpp:182 gui/table_presentation_controls.cpp:272
+#: gui/preferencesdialog.cpp:78 gui/preferencesdialog.cpp:183
+#: gui/preferencesdialog.cpp:206 gui/table_presentation_controls.cpp:272
 #: gui/table_presentation_editor.cpp:436
 #: tests/localization_catalog_integration_test.cpp:123
 #: tests/localization_catalog_integration_test.cpp:144
@@ -7059,58 +7208,58 @@ msgstr "Par univers"
 msgid "Preferences"
 msgstr "Préférences"
 
-#: gui/preferencesdialog.cpp:89
+#: gui/preferencesdialog.cpp:98
 #: tests/localization_catalog_integration_test.cpp:177
 #: tests/localization_catalog_integration_test.cpp:245
 msgid "Language"
 msgstr "Langue"
 
-#: gui/preferencesdialog.cpp:92
+#: gui/preferencesdialog.cpp:101
 msgid "Updates"
 msgstr "Mises à jour"
 
-#: gui/preferencesdialog.cpp:95
+#: gui/preferencesdialog.cpp:104
 msgid "Import"
 msgstr "Import"
 
-#: gui/preferencesdialog.cpp:97
+#: gui/preferencesdialog.cpp:106
 msgid "Rider Import"
 msgstr "Import de fiche technique"
 
-#: gui/preferencesdialog.cpp:99
+#: gui/preferencesdialog.cpp:108
 msgid "Viewer"
 msgstr "Vue"
 
-#: gui/preferencesdialog.cpp:104
+#: gui/preferencesdialog.cpp:113
 msgid "Formats"
 msgstr "Formats"
 
-#: gui/preferencesdialog.cpp:106
+#: gui/preferencesdialog.cpp:115
 msgid "MVR Import / Export"
 msgstr "Import / export MVR"
 
-#: gui/preferencesdialog.cpp:108
+#: gui/preferencesdialog.cpp:117
 msgid "Interface"
 msgstr "Interface"
 
-#: gui/preferencesdialog.cpp:111
+#: gui/preferencesdialog.cpp:120
 msgid "Tables"
 msgstr "Tableaux"
 
-#: gui/preferencesdialog.cpp:126 gui/scene_object_primitive_dialogs.cpp:167
+#: gui/preferencesdialog.cpp:149 gui/scene_object_primitive_dialogs.cpp:167
 msgid "Apply"
 msgstr "Appliquer"
 
-#: gui/preferencesdialog.cpp:159 gui/table_presentation_controls.cpp:272
+#: gui/preferencesdialog.cpp:183 gui/table_presentation_controls.cpp:272
 #: gui/table_presentation_editor.cpp:436
 msgid "Could not save table preferences."
 msgstr "Impossible d’enregistrer les préférences des tableaux."
 
-#: gui/preferencesdialog.cpp:182
+#: gui/preferencesdialog.cpp:206
 msgid "Could not save preferences."
 msgstr "Impossible d’enregistrer les préférences."
 
-#: gui/preferencesdialog.cpp:223
+#: gui/preferencesdialog.cpp:247
 msgid "Restart required"
 msgstr "Redémarrage nécessaire"
 
@@ -7189,55 +7338,55 @@ msgstr "Appuyez sur Entrée pour appliquer ou sur Échap pour annuler."
 msgid "The property could not be changed."
 msgstr "La propriété n’a pas pu être modifiée."
 
-#: gui/rider_fixture_resolution_dialog.cpp:41
-#: gui/rider_fixture_resolution_workflow.cpp:321
+#: gui/rider_fixture_resolution_dialog.cpp:42
+#: gui/rider_fixture_resolution_workflow.cpp:322
 msgid "Resolve fixture types"
 msgstr "Résoudre les types de projecteurs"
 
-#: gui/rider_fixture_resolution_dialog.cpp:83
+#: gui/rider_fixture_resolution_dialog.cpp:84
 msgid "Review unknown rider fixture types before creating the scene."
 msgstr ""
 "Vérifiez les types de projecteurs inconnus de la fiche technique avant de "
 "créer la scène."
 
-#: gui/rider_fixture_resolution_dialog.cpp:86
-#: gui/rider_fixture_resolution_dialog.cpp:587
+#: gui/rider_fixture_resolution_dialog.cpp:87
+#: gui/rider_fixture_resolution_dialog.cpp:592
 msgid "Checking cached GDTF catalog..."
 msgstr "Vérification du catalogue GDTF en cache…"
 
-#: gui/rider_fixture_resolution_dialog.cpp:102 gui/ridertextdialog.cpp:151
+#: gui/rider_fixture_resolution_dialog.cpp:103 gui/ridertextdialog.cpp:151
 msgid "Create"
 msgstr "Créer"
 
-#: gui/rider_fixture_resolution_dialog.cpp:106
+#: gui/rider_fixture_resolution_dialog.cpp:107
 msgid "Qty"
 msgstr "Qté"
 
-#: gui/rider_fixture_resolution_dialog.cpp:108 gui/scene_navigator_panel.cpp:36
+#: gui/rider_fixture_resolution_dialog.cpp:109 gui/scene_navigator_panel.cpp:36
 msgid "Positions"
 msgstr "Positions"
 
-#: gui/rider_fixture_resolution_dialog.cpp:121
+#: gui/rider_fixture_resolution_dialog.cpp:122
 msgid "Use suggested"
 msgstr "Utiliser la suggestion"
 
-#: gui/rider_fixture_resolution_dialog.cpp:122
+#: gui/rider_fixture_resolution_dialog.cpp:123
 msgid "Search..."
 msgstr "Rechercher…"
 
-#: gui/rider_fixture_resolution_dialog.cpp:123
+#: gui/rider_fixture_resolution_dialog.cpp:124
 msgid "Use generic"
 msgstr "Utiliser un générique"
 
-#: gui/rider_fixture_resolution_dialog.cpp:131
+#: gui/rider_fixture_resolution_dialog.cpp:132
 msgid "Accept all suggestions"
 msgstr "Accepter toutes les suggestions"
 
-#: gui/rider_fixture_resolution_dialog.cpp:134
+#: gui/rider_fixture_resolution_dialog.cpp:135
 msgid "Resolve and create"
 msgstr "Résoudre et créer"
 
-#: gui/rider_fixture_resolution_dialog.cpp:193
+#: gui/rider_fixture_resolution_dialog.cpp:194
 #, c-format
 msgid ""
 "%zu fixture types will be created | %zu automatic matches | %zu generic | "
@@ -7246,33 +7395,33 @@ msgstr ""
 "%zu types de projecteurs seront créés | %zu correspondances automatiques | "
 "%zu génériques | %zu ignorés"
 
-#: gui/rider_fixture_resolution_dialog.cpp:204
+#: gui/rider_fixture_resolution_dialog.cpp:205
 msgid "Automatic matching complete | No additional matches found"
 msgstr "Recherche automatique terminée | Aucune correspondance supplémentaire"
 
-#: gui/rider_fixture_resolution_dialog.cpp:208
+#: gui/rider_fixture_resolution_dialog.cpp:209
 #, c-format
 msgid "Automatic matching complete | %zu matches | %zu generic fallbacks"
 msgstr ""
 "Recherche automatique terminée | %zu correspondances | %zu profils "
 "génériques de secours"
 
-#: gui/rider_fixture_resolution_dialog.cpp:275
+#: gui/rider_fixture_resolution_dialog.cpp:276
 msgid "Choose a valid mode for this fixture row."
 msgstr "Choisissez un mode valide pour cette ligne de projecteur."
 
-#: gui/rider_fixture_resolution_dialog.cpp:348
+#: gui/rider_fixture_resolution_dialog.cpp:349
 msgid ""
 "The cached catalog is still loading. Generic fallback remains available."
 msgstr ""
 "Le catalogue en cache est encore en cours de chargement. Le profil générique "
 "de secours reste disponible."
 
-#: gui/rider_fixture_resolution_dialog.cpp:349
+#: gui/rider_fixture_resolution_dialog.cpp:350
 msgid "GDTF catalog"
 msgstr "Catalogue GDTF"
 
-#: gui/rider_fixture_resolution_dialog.cpp:356
+#: gui/rider_fixture_resolution_dialog.cpp:357
 msgid ""
 "The GDTF catalog is unavailable. You can use generic or cancel without "
 "changing the scene."
@@ -7280,46 +7429,41 @@ msgstr ""
 "Le catalogue GDTF est indisponible. Vous pouvez utiliser un profil générique "
 "ou annuler sans modifier la scène."
 
-#: gui/rider_fixture_resolution_dialog.cpp:452
+#: gui/rider_fixture_resolution_dialog.cpp:455
 msgid "Catalog unavailable; generic fallback remains available."
 msgstr ""
 "Catalogue indisponible ; le profil générique de secours reste disponible."
 
-#: gui/rider_fixture_resolution_dialog.cpp:468
-#: gui/rider_fixture_resolution_dialog.cpp:591
+#: gui/rider_fixture_resolution_dialog.cpp:471
+#: gui/rider_fixture_resolution_dialog.cpp:596
 msgid "Waiting for GDTF Share credentials..."
 msgstr "En attente des identifiants GDTF Share…"
 
-#: gui/rider_fixture_resolution_dialog.cpp:475
+#: gui/rider_fixture_resolution_dialog.cpp:478
 msgid "GDTF catalog sign-in cancelled - generic fallback remains available"
 msgstr ""
 "Connexion au catalogue GDTF annulée — le profil générique de secours reste "
 "disponible"
 
-#: gui/rider_fixture_resolution_dialog.cpp:480
+#: gui/rider_fixture_resolution_dialog.cpp:483
 msgid "Connecting to GDTF Share..."
 msgstr "Connexion à GDTF Share…"
 
-#: gui/rider_fixture_resolution_dialog.cpp:559
-#: gui/rider_fixture_resolution_dialog.cpp:623
+#: gui/rider_fixture_resolution_dialog.cpp:564
+#: gui/rider_fixture_resolution_dialog.cpp:628
 msgid "GDTF catalog unavailable - generic fallback remains available"
 msgstr ""
 "Catalogue GDTF indisponible — le profil générique de secours reste disponible"
 
-#: gui/rider_fixture_resolution_dialog.cpp:595
-#: gui/rider_fixture_resolution_workflow.cpp:77
-msgid "Signing in to GDTF Share..."
-msgstr "Authentification sur GDTF Share…"
-
-#: gui/rider_fixture_resolution_dialog.cpp:599
+#: gui/rider_fixture_resolution_dialog.cpp:604
 msgid "Downloading GDTF catalog..."
 msgstr "Téléchargement du catalogue GDTF…"
 
-#: gui/rider_fixture_resolution_dialog.cpp:603
+#: gui/rider_fixture_resolution_dialog.cpp:608
 msgid "Parsing GDTF catalog..."
 msgstr "Analyse du catalogue GDTF…"
 
-#: gui/rider_fixture_resolution_dialog.cpp:610
+#: gui/rider_fixture_resolution_dialog.cpp:615
 #, c-format
 msgid "Matching GDTF candidates... %zu / %zu"
 msgstr "Recherche de correspondances GDTF… %zu / %zu"
@@ -7332,8 +7476,8 @@ msgstr "Profil générique de secours"
 msgid "-"
 msgstr "-"
 
-#: gui/rider_fixture_resolution_workflow.cpp:86
-#: gui/rider_fixture_resolution_workflow.cpp:252
+#: gui/rider_fixture_resolution_workflow.cpp:90
+#: gui/rider_fixture_resolution_workflow.cpp:257
 msgid ""
 "GDTF Share authentication succeeded, but the credentials could not be saved "
 "securely. You may need to enter them again after restart."
@@ -7342,15 +7486,15 @@ msgstr ""
 "être enregistrés de façon sécurisée. Vous devrez peut-être les saisir après "
 "redémarrage."
 
-#: gui/rider_fixture_resolution_workflow.cpp:92
+#: gui/rider_fixture_resolution_workflow.cpp:96
 msgid "GDTF Share sign-in unavailable"
 msgstr "Connexion à GDTF Share indisponible"
 
-#: gui/rider_fixture_resolution_workflow.cpp:321
+#: gui/rider_fixture_resolution_workflow.cpp:322
 msgid "Downloading selected GDTF..."
 msgstr "Téléchargement du GDTF sélectionné…"
 
-#: gui/rider_fixture_resolution_workflow.cpp:452
+#: gui/rider_fixture_resolution_workflow.cpp:477
 #, c-format
 msgid ""
 "%zu fixture types used generic fallback because GDTF resolution failed. See "
@@ -7359,7 +7503,7 @@ msgstr ""
 "%zu types de projecteurs ont utilisé un profil générique de secours car la "
 "résolution GDTF a échoué. Consultez le journal de diagnostic."
 
-#: gui/rider_fixture_resolution_workflow.cpp:454
+#: gui/rider_fixture_resolution_workflow.cpp:479
 msgid "Fixture resolution warning"
 msgstr "Avertissement de résolution des projecteurs"
 
@@ -8202,31 +8346,31 @@ msgstr "Choisissez un type de projecteur :"
 msgid "Add from file..."
 msgstr "Ajouter depuis un fichier…"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:672
+#: gui/services/fixture_symbol_preparation_service.cpp:681
 msgid "fixture resource"
 msgstr "ressource du projecteur"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:675
+#: gui/services/fixture_symbol_preparation_service.cpp:684
 msgid "Preparing"
 msgstr "Préparation"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:679
+#: gui/services/fixture_symbol_preparation_service.cpp:688
 msgid "Capturing fixture views"
 msgstr "Capture des vues du projecteur"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:682
+#: gui/services/fixture_symbol_preparation_service.cpp:691
 msgid "Processing"
 msgstr "Traitement"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:685
+#: gui/services/fixture_symbol_preparation_service.cpp:694
 msgid "Publishing"
 msgstr "Publication"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:688
+#: gui/services/fixture_symbol_preparation_service.cpp:697
 msgid "Refreshing"
 msgstr "Actualisation"
 
-#: gui/services/fixture_symbol_preparation_service.cpp:692
+#: gui/services/fixture_symbol_preparation_service.cpp:701
 #, c-format
 msgid "Preparing fixture symbols: %s - %s - %zu pending"
 msgstr "Préparation des symboles de projecteur : %s - %s - %zu en attente"
@@ -8552,10 +8696,6 @@ msgstr "Impossible de copier le fichier multimédia dans le projet."
 msgid "Elements detail"
 msgstr "Détail des éléments"
 
-#: gui/viewer2dprintdialog.cpp:60
-msgid "Detailed"
-msgstr "Détaillé"
-
 #: gui/viewer2dprintdialog.cpp:63
 msgid "Schematic"
 msgstr "Schématique"
@@ -8693,19 +8833,19 @@ msgstr ""
 "Les vues du symbole ont été appliquées au projet. Enregistrez le projet pour "
 "conserver le remplacement du symbole."
 
-#: mvr/mvrimporter.cpp:306
+#: mvr/mvrimporter.cpp:311
 msgid "Resolve GDTF source conflicts"
 msgstr "Résoudre les conflits de sources GDTF"
 
-#: mvr/mvrimporter.cpp:309
+#: mvr/mvrimporter.cpp:315
 msgid "Choose which source to keep for each fixture type."
 msgstr "Choisissez la source à conserver pour chaque type de projecteur."
 
-#: mvr/mvrimporter.cpp:318
+#: mvr/mvrimporter.cpp:326
 msgid "App"
 msgstr "Application"
 
-#: mvr/mvrimporter.cpp:332 mvr/mvrimporter.cpp:333 mvr/mvrimporter.cpp:335
+#: mvr/mvrimporter.cpp:340 mvr/mvrimporter.cpp:341 mvr/mvrimporter.cpp:343
 msgid "Select all"
 msgstr "Tout sélectionner"
 
@@ -8820,6 +8960,10 @@ msgstr "Impossible d’enregistrer l’image PNG."
 #, c-format
 msgid "Measure: %s"
 msgstr "Mesure : %s"
+
+#
+#~ msgid "Loading GDTF catalog and signing in..."
+#~ msgstr "Chargement du catalogue GDTF et connexion..."
 
 #~ msgid "Rotation (°)"
 #~ msgstr "Rotation (°)"
@@ -8974,9 +9118,6 @@ msgstr "Mesure : %s"
 #
 #~ msgid "Apply selections"
 #~ msgstr "Appliquer les sélections"
-
-#~ msgid "Close automatically when finished"
-#~ msgstr "Fermer automatiquement à la fin"
 
 #~ msgid "Queue canceled. Keeping downloaded fixtures."
 #~ msgstr "File annulée. Les projecteurs téléchargés sont conservés."

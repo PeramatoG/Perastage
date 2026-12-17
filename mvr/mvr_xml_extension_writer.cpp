@@ -197,6 +197,14 @@ void AppendProjectFixtures(tinyxml2::XMLDocument &document,
     entry->SetAttribute("fixtureId", fixture->fixtureId);
     entry->SetAttribute("fixtureIdNumeric", fixture->fixtureIdNumeric);
     entry->SetAttribute("fixtureIdText", fixture->fixtureIdText.c_str());
+    if (!fixture->originalMvrGdtfSpec.empty())
+      entry->SetAttribute("sourceGdtfReference", fixture->originalMvrGdtfSpec.c_str());
+    if (fixture->package.Matches(fixture->gdtfSpec) && !fixture->physicalPropertiesDirty) {
+      entry->SetAttribute("packageName", fixture->package.filename.c_str());
+      entry->SetAttribute("packageSource", fixture->package.source.c_str());
+      if (!fixture->package.revisionId.empty())
+        entry->SetAttribute("packageRevisionId", fixture->package.revisionId.c_str());
+    }
     entry->SetAttribute("unitNumber", fixture->unitNumber);
     const std::string color = TrimAscii(fixture->visualColorHex);
     if (fixture->visualColorState != FixtureProjectColorState::Missing ||

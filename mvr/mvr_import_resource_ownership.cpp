@@ -8,35 +8,42 @@ namespace mvr {
 // Commit external selections to the same leased workspace as imported resources.
 // One physical definition is copied once, independently of instance modes.
 bool MvrImportResourceResolver::RetainSceneGdtfs(
-    MvrScene &scene, std::string &diagnostic) const {
+    MvrScene &scene, std::string &diagnostic) {
   namespace fs = std::filesystem;
   std::unordered_map<std::string, std::string> retained;
+  auto retain = [&](const std::string &spec) -> std::string {
+    const auto source = ResolveScenePath(spec);
+    if (source.empty() || !FixtureMetadata(PathUtils::PathToUtf8(source)).hasProperties)
+      return {};
+    const auto relative = MakeSceneRelative(source);
+    if (!PathUtils::PathFromUtf8(relative).is_absolute())
+      return relative;
+    const auto destination = PathUtils::ResolveSceneResourcePath(
+        "resolved-gdtf/" + GenerateUuid() + ".gdtf", sceneBasePath_);
+    std::error_code error;
+    if (!destination.empty()) fs::create_directories(destination.parent_path(), error);
+    if (destination.empty() || error || !fs::copy_file(source, destination, error))
+      return {};
+    return MakeSceneRelative(destination);
+  };
   for (auto &[uuid, fixture] : scene.fixtures) {
     if (fixture.gdtfSpec.empty()) continue;
-    const auto source = ResolveScenePath(fixture.gdtfSpec);
-    if (source.empty()) {
-      diagnostic = "Unsafe selected GDTF reference: " + fixture.gdtfSpec;
-      return false;
+    auto [entry, inserted] = retained.try_emplace(fixture.gdtfSpec);
+    if (inserted) {
+      entry->second = retain(fixture.gdtfSpec);
+      if (entry->second.empty())
+        diagnostic += "Could not retain GDTF for " + uuid + ": " + fixture.gdtfSpec + "\n";
     }
-    const auto relative = MakeSceneRelative(source);
-    if (!PathUtils::PathFromUtf8(relative).is_absolute()) {
-      fixture.gdtfSpec = relative;
-      continue;
+    if (entry->second.empty() && fixture.originalMvrGdtfSpec.empty())
+      fixture.originalMvrGdtfSpec = fixture.gdtfSpec;
+    if (!entry->second.empty()) {
+      if (!fixture.package.Matches(fixture.gdtfSpec) &&
+          !gdtf_package::InternalName(gdtf_package::Leaf(fixture.gdtfSpec)))
+        fixture.package = {fixture.gdtfSpec, gdtf_package::SafeName(fixture.gdtfSpec), "local", {}};
+      if (fixture.package.Matches(fixture.gdtfSpec))
+        fixture.package.binding = entry->second;
     }
-    const auto key = GdtfIdentityKey(PathUtils::PathToUtf8(source));
-    auto found = retained.find(key);
-    if (found == retained.end()) {
-      const auto destination = PathUtils::ResolveSceneResourcePath(
-          "resolved-gdtf/" + GenerateUuid() + ".gdtf", sceneBasePath_);
-      std::error_code error;
-      if (!destination.empty()) fs::create_directories(destination.parent_path(), error);
-      if (destination.empty() || error || !fs::copy_file(source, destination, error)) {
-        diagnostic = "Could not retain selected GDTF '" + fixture.gdtfSpec + "': " + error.message();
-        return false;
-      }
-      found = retained.emplace(key, MakeSceneRelative(destination)).first;
-    }
-    fixture.gdtfSpec = found->second;
+    fixture.gdtfSpec = entry->second;
   }
   return true;
 }

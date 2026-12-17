@@ -253,8 +253,8 @@ void MvrGdtfResolutionDialog::LoadLocal() {
     return;
   }
   choice.path = PathUtils::PathToUtf8(destination);
-  profileLabels[choice.path] = profile.manufacturer + " / " + profile.model +
-      " / " + PathUtils::PathToUtf8(source.filename());
+  profileLabels[choice.path] = profile.manufacturer + " / " + profile.model;
+  rows[*row].resolution.packageNames[choice.path] = PathUtils::PathToUtf8(source.filename());
   rows[*row].resolution.availableResources.push_back(choice);
   rows[*row].replacement = choice;
   rows[*row].catalogProposalPending = false;

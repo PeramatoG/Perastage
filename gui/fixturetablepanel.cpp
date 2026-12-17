@@ -371,7 +371,7 @@ void FixtureTablePanel::ReloadData() {
     }
     wxString gdtfFull = wxString::FromUTF8(fullPath);
     gdtfPaths.push_back(gdtfFull);
-    wxString gdtf = wxFileName(gdtfFull).GetFullName();
+    wxString gdtf = wxString::FromUTF8(fixture->ModelFileName());
     wxString type = wxString::FromUTF8(fixture->typeName);
     if (type.empty())
       type = wxFileName(gdtfFull).GetName();

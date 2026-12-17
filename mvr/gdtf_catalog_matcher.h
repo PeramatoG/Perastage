@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "gdtf_matching_policy.h"
 
 #include <string>
 #include <functional>
@@ -29,6 +30,7 @@ namespace gdtf_catalog_matcher {
 struct GdtfCatalogModeCandidate {
   std::string name;
   int footprint = 0;
+  bool unsupportedBreaks = false;
 };
 
 struct GdtfCatalogEntry {
@@ -49,6 +51,7 @@ struct GdtfCatalogEntry {
   std::vector<GdtfCatalogModeCandidate> modes;
   long long lastModifiedUnix = 0;
   float rating = 0.0f;
+  std::string longName;
   std::string uuid;
   std::string uploader;
   std::string url;
@@ -87,6 +90,13 @@ struct GdtfDownloadRequest {
   std::size_t catalogParsedEntryCount = 0;
   std::string displayTypeKey;
   std::string resolvedFixtureName;
+  MatchingPolicy policy;
+  std::string embeddedMode;
+  bool internalComponent = false;
+  bool genericColour = false;
+  int patchCapacity = 0; // Zero means no patch data. Negative means unsafe.
+  std::string embeddedShortName;
+  bool operator==(const GdtfDownloadRequest &) const = default;
 };
 
 enum class FixtureIdentitySource {
@@ -118,7 +128,8 @@ enum class GdtfModeMatchTier {
   None = 0,
   Footprint = 1,
   DigitSignature = 2,
-  ExactNormalized = 3
+  Semantic = 3,
+  ExactNormalized = 4
 };
 
 enum class NumericTokenCompatibility {
@@ -159,6 +170,7 @@ struct RankedCandidate {
   std::string selectedMode;
   int footprint = 0;
   DownloadCandidateRank rank;
+  std::string uploader, creator, modified, rating;
   std::string canonicalModel;
   MatchConfidence confidence = MatchConfidence::Review;
   bool automaticSafe = false;
@@ -201,7 +213,8 @@ FixtureNameMatchTier ComputeFixtureNameMatchTier(
 GdtfModeMatchScore ComputeGdtfModeMatchScore(
     const std::string &requestedMode,
     const std::vector<GdtfCatalogModeCandidate> &catalogModes,
-    int requestedFootprint = 0);
+    int requestedFootprint = 0,
+    const std::vector<std::string> *normalizedModes = nullptr);
 bool IsBetterDownloadCandidate(const DownloadCandidateRank &candidate,
                                const DownloadCandidateRank &currentBest);
 std::string SelectDownloadSearchFixtureName(const std::string &requestedFixtureName,

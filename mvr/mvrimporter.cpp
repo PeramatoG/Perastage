@@ -29,6 +29,7 @@
 #include "mvr_scene_node_reader.h"
 #ifdef PERASTAGE_ENABLE_MVR_GDTF_DOWNLOAD_API
 #include "../gui/mvr_gdtf_resolution_workflow.h"
+#include "file_import_utils.h"
 #endif
 #include "dummyprofilelibrary.h"
 #include "gdtfdictionary.h"
@@ -37,6 +38,7 @@
 #include "gdtf_fixture_category.h"
 #include "gdtf_import_matching.h"
 #include "gdtf_patch_evidence.h"
+#include "fixture_patch_service.h"
 #include "gdtfloader.h"
 #include "geometry_bounds_resolver.h"
 #include "groupobject.h"
@@ -56,7 +58,9 @@
 #include "consolepanel.h"
 #include "json.hpp"
 #include "logger.h"
+
 #include <algorithm>
+#include <map>
 #include <array>
 #include <cctype>
 #include <cerrno>
@@ -83,6 +87,7 @@
 #include <vector>
 
 #include <wx/filename.h>
+#include <wx/scrolwin.h>
 #include <wx/intl.h>
 #include <wx/mstream.h>
 #include <wx/stdpaths.h>
@@ -303,21 +308,24 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
     }
   };
 
-  wxDialog dlg(nullptr, wxID_ANY, _("Resolve GDTF source conflicts"));
+  wxDialog dlg(nullptr, wxID_ANY, _("Resolve GDTF source conflicts"),
+               wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
   wxBoxSizer *topSizer = new wxBoxSizer(wxVERTICAL);
   wxStaticText *subtitle = new wxStaticText(
       &dlg, wxID_ANY, _("Choose which source to keep for each fixture type."));
   subtitle->SetForegroundColour(wxColour(145, 145, 145));
   topSizer->Add(subtitle, 0, wxLEFT | wxRIGHT | wxTOP, 10);
 
+  auto *scroll = new wxScrolledWindow(&dlg, wxID_ANY);
+  scroll->SetScrollRate(dlg.FromDIP(12), dlg.FromDIP(20));
   wxFlexGridSizer *grid = new wxFlexGridSizer(4, 8, 10);
   grid->AddGrowableCol(0, 1);
 
-  wxStaticText *typeHeader = new wxStaticText(&dlg, wxID_ANY, _("Type"));
-  wxStaticText *mvrHeader = new wxStaticText(&dlg, wxID_ANY, _("MVR"));
-  wxStaticText *appHeader = new wxStaticText(&dlg, wxID_ANY, _("App"));
+  wxStaticText *typeHeader = new wxStaticText(scroll, wxID_ANY, _("Type"));
+  wxStaticText *mvrHeader = new wxStaticText(scroll, wxID_ANY, _("MVR"));
+  wxStaticText *appHeader = new wxStaticText(scroll, wxID_ANY, _("App"));
   wxStaticText *downloadHeader =
-      new wxStaticText(&dlg, wxID_ANY, _("Download GDTF"));
+      new wxStaticText(scroll, wxID_ANY, _("Download GDTF"));
   wxFont headerFont = typeHeader->GetFont();
   headerFont.SetWeight(wxFONTWEIGHT_BOLD);
   typeHeader->SetFont(headerFont);
@@ -329,11 +337,11 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
   grid->Add(appHeader, 0, wxALIGN_CENTER_HORIZONTAL);
   grid->Add(downloadHeader, 0, wxALIGN_CENTER_HORIZONTAL);
 
-  wxButton *selectAllMvrButton = new wxButton(&dlg, wxID_ANY, _("Select all"));
-  wxButton *selectAllAppButton = new wxButton(&dlg, wxID_ANY, _("Select all"));
+  wxButton *selectAllMvrButton = new wxButton(scroll, wxID_ANY, _("Select all"));
+  wxButton *selectAllAppButton = new wxButton(scroll, wxID_ANY, _("Select all"));
   wxButton *selectAllDownloadButton =
-      new wxButton(&dlg, wxID_ANY, _("Select all"));
-  grid->Add(new wxStaticText(&dlg, wxID_ANY, wxEmptyString));
+      new wxButton(scroll, wxID_ANY, _("Select all"));
+  grid->Add(new wxStaticText(scroll, wxID_ANY, wxEmptyString));
   grid->Add(selectAllMvrButton, 0, wxALIGN_CENTER_HORIZONTAL);
   grid->Add(selectAllAppButton, 0, wxALIGN_CENTER_HORIZONTAL);
   grid->Add(selectAllDownloadButton, 0, wxALIGN_CENTER_HORIZONTAL);
@@ -343,18 +351,18 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
   std::vector<wxRadioButton *> downloadBtns;
   for (const auto &c : conflicts) {
     grid->Add(
-        new wxStaticText(&dlg, wxID_ANY, wxString::FromUTF8(c.type.c_str())));
+        new wxStaticText(scroll, wxID_ANY, wxString::FromUTF8(c.type.c_str())));
     wxRadioButton *mvr = new wxRadioButton(
-        &dlg, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+        scroll, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
     wxRadioButton *app = nullptr;
-    wxRadioButton *download = new wxRadioButton(&dlg, wxID_ANY, "");
+    wxRadioButton *download = new wxRadioButton(scroll, wxID_ANY, "");
     grid->Add(mvr, 0, wxALIGN_CENTER);
     if (c.hasDictionaryEntry) {
-      app = new wxRadioButton(&dlg, wxID_ANY, "");
+      app = new wxRadioButton(scroll, wxID_ANY, "");
       app->SetValue(true);
       grid->Add(app, 0, wxALIGN_CENTER);
     } else {
-      grid->Add(new wxStaticText(&dlg, wxID_ANY, "-"), 0, wxALIGN_CENTER);
+      grid->Add(new wxStaticText(scroll, wxID_ANY, "-"), 0, wxALIGN_CENTER);
     }
     grid->Add(download, 0, wxALIGN_CENTER);
     mvrBtns.push_back(mvr);
@@ -378,7 +386,14 @@ PromptGdtfConflicts(const std::vector<GdtfConflict> &conflicts) {
                                 [&downloadBtns, &selectAll](wxCommandEvent &) {
                                   selectAll(downloadBtns);
                                 });
-  topSizer->Add(grid, 1, wxEXPAND | wxALL, 10);
+  scroll->SetSizer(grid);
+  const auto content = grid->GetMinSize();
+  const auto area = wxGetClientDisplayRect();
+  const int margin = dlg.FromDIP(28);
+  scroll->SetMinSize(wxSize(std::min(content.x + margin, area.width * 4 / 5),
+                            std::min(content.y + margin, area.height * 3 / 5)));
+  scroll->FitInside();
+  topSizer->Add(scroll, 1, wxEXPAND | wxALL, 10);
   topSizer->Add(dlg.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0,
                 wxEXPAND | wxALL, 10);
   dlg.SetSizerAndFit(topSizer);
@@ -496,14 +511,15 @@ static void ApplyApplicationDictionaryMappings(
         conflict.fixtureName = f.typeName;
       if (conflict.modeName.empty())
         conflict.modeName = f.gdtfMode;
-      if (conflict.fixtureTypeId.empty()) {
-        if (reportedMetadataTypes.insert(conflict.type).second)
-          reportProgress("Reading GDTF metadata: " + conflict.type,
-                         scannedFixturesForConflictScan, totalFixturesForConflictScan);
-        const std::string resolvedGdtfPath =
-            resolveFixtureGdtfPathForRead(f.gdtfSpec);
-        conflict.fixtureTypeId =
-            getFixtureMetadata(resolvedGdtfPath).fixtureTypeId;
+      if ((conflict.fixtureTypeId.empty() || conflict.manufacturer.empty()) &&
+          reportedMetadataTypes.insert(conflict.type).second) {
+        reportProgress("Reading GDTF metadata: " + conflict.type,
+                       scannedFixturesForConflictScan, totalFixturesForConflictScan);
+        const auto &metadata = getFixtureMetadata(resolveFixtureGdtfPathForRead(conflict.mvrPath));
+        if (conflict.fixtureTypeId.empty())
+          conflict.fixtureTypeId = metadata.fixtureTypeId;
+        if (conflict.manufacturer.empty())
+          conflict.manufacturer = metadata.manufacturer;
       }
       if (conflict.footprint <= 0) {
         const std::string resolvedGdtfPath =
@@ -536,6 +552,10 @@ static void ApplyApplicationDictionaryMappings(
         if (!choices.empty()) {
           std::unordered_map<std::string, std::string> selectedPathByType;
           std::unordered_map<std::string, std::string> selectedModeByType;
+          std::unordered_map<std::string, std::string> confirmed;
+          std::map<std::pair<std::string, std::string>,
+                   std::pair<std::string, std::string>> perMode;
+          std::unordered_map<std::string, gdtf_package::Provenance> packages;
           std::vector<GdtfConflict> downloadRequests;
           for (const auto &conflict : gdtfConflicts) {
             const auto it = choices.find(conflict.type);
@@ -558,11 +578,33 @@ static void ApplyApplicationDictionaryMappings(
             std::vector<mvr::gdtf_patch_evidence::Entry> patch;
             for (const auto &[uuid, fixture] : scene.fixtures) {
               (void)uuid;
-              patch.push_back({fixture.typeName, fixture.gdtfMode, fixture.address});
+              const auto &addresses = fixture.dmxAddresses;
+              if (!addresses || addresses->entries.empty()) {
+                patch.push_back({fixture.typeName, fixture.gdtfMode, fixture.address});
+                continue;
+              }
+              for (const auto &entry : addresses->entries) {
+                const auto start = perastage::patch::DmxPrimaryProjection(entry.value);
+                const bool unsupported = addresses->entries.size() > 1 || start.empty() ||
+                    perastage::patch::DmxInteger(entry.breakId.value_or("0"), true) != "0";
+                patch.push_back({fixture.typeName, fixture.gdtfMode, start, unsupported});
+              }
             }
+            // Other patched nodes occupy space even though they are not download targets.
+            const auto reserveStarts = [&](const auto &nodes) {
+              for (const auto &[id, node] : nodes)
+                if (node.dmxAddresses)
+                  for (const auto &entry : node.dmxAddresses->entries)
+                    patch.push_back({{}, {}, perastage::patch::DmxPrimaryProjection(entry.value), true});
+            };
+            reserveStarts(scene.supports);
+            reserveStarts(scene.trusses);
+            const auto space = mvr::gdtf_patch_evidence::AvailableSpace(patch);
             const auto patchHints = mvr::gdtf_patch_evidence::RepeatedSpacing(patch);
             // Resolve existing resources before handing presentation to the GUI.
             for (auto &request : downloadRequests) {
+              if (const auto limit = space.find(request.type); limit != space.end())
+                request.patchCapacity = limit->second;
               if (const auto hint = patchHints.find(request.type); hint != patchHints.end())
                 request.patchSpacingHint = hint->second;
               request.mvrPath = resources.ResolveGdtfPath(request.mvrPath);
@@ -578,11 +620,35 @@ static void ApplyApplicationDictionaryMappings(
             const auto resolutions = RunMvrGdtfResolution(
                 wxTheApp ? wxTheApp->GetTopWindow() : nullptr, downloadRequests,
                 resources.ResolveScenePath({}),
-                [&](const std::string &message) { reportProgress(message); }, importedModes);
+                [](std::string message) {
+                  if (message.empty())
+                    return;
+                  std::replace(message.begin(), message.end(), '\n', ' ');
+                  std::replace(message.begin(), message.end(), '\r', ' ');
+                  Logger::Instance().Log(Logger::Level::Info, message);
+                }, importedModes);
             for (const auto &[type, resolution] : resolutions) {
+              for (const auto &choice : resolution.availableResources) {
+                const auto name = resolution.packageNames.find(choice.path);
+                if (name != resolution.packageNames.end())
+                  packages[choice.path] = {{}, name->second, choice.revisionId.empty() ? "local" : "share",
+                                           choice.revisionId};
+              }
+              if (resolution.status != gdtf_resolution::Status::Canceled)
+                for (const auto &[name, choice] : resolution.perImportedMode)
+                  perMode[{type, name}] = {choice.path, choice.mode};
               if (!resolution.applied.path.empty()) {
                 selectedPathByType[type] = resolution.applied.path;
                 selectedModeByType[type] = resolution.applied.mode;
+                using namespace gdtf_resolution;
+                if (resolution.origin == SelectionOrigin::User &&
+                    (resolution.status == Status::Local || resolution.status == Status::Downloaded ||
+                     resolution.status == Status::Reused || resolution.status == Status::Identical) &&
+                    !resolution.applied.mode.empty() && resolution.perImportedMode.empty()) {
+                  if (auto hash = FileImportUtils::ComputeFileSha256(
+                          PathUtils::PathFromUtf8(resolution.applied.path)))
+                    confirmed[type] = *hash;
+                }
               } else {
                 selectedPathByType.erase(type);
                 selectedModeByType.erase(type);
@@ -617,6 +683,21 @@ static void ApplyApplicationDictionaryMappings(
                       ? getGdtfModeChannelCountCached(resolvedGdtfPath,
                                                       f.gdtfMode)
                       : -1;
+              const auto bindPackage = [&](const std::string &path) {
+                if (const auto found = packages.find(path); found != packages.end()) {
+                  f.package = found->second;
+                  f.package.binding = f.gdtfSpec;
+                }
+              };
+              if (const auto match = perMode.find({typeKey, f.gdtfMode}); match != perMode.end()) {
+                const auto &[path, mode] = match->second;
+                if (const auto check = fixture_network::InspectReferences(f, PathUtils::PathFromUtf8(path)); check) {
+                  f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(path));
+                  bindPackage(path);
+                  f.gdtfMode = mode;
+                } else reportProgress(check.detail);
+                continue;
+              }
               const auto selectedPathIt = selectedPathByType.find(typeKey);
               if (selectedPathIt == selectedPathByType.end())
                 continue;
@@ -630,10 +711,16 @@ static void ApplyApplicationDictionaryMappings(
               f.gdtfSpec = selectedPathIt->second;
               f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(
                   resolveFixtureGdtfPathForRead(f.gdtfSpec)));
+              bindPackage(selectedPathIt->second);
               const auto selectedModeIt = selectedModeByType.find(typeKey);
               if (selectedModeIt != selectedModeByType.end()) {
                 if (!selectedModeIt->second.empty())
                   f.gdtfMode = selectedModeIt->second;
+                if (const auto match = confirmed.find(typeKey); match != confirmed.end()) {
+                  f.confirmedProfileHash = match->second;
+                  f.confirmedProfileType = typeKey;
+                  f.confirmedProfileMode = f.gdtfMode;
+                }
                 continue;
               }
               const auto &dictEntry = getDictionaryEntryCached(typeKey);
@@ -715,32 +802,29 @@ static void ApplyApplicationDictionaryMappings(
 // Logs application-specific GDTF resolution results after mapping policy.
 static void
 LogApplicationGdtfResolutionSummary(const MvrImportResult &result,
-                                    mvr::MvrImportResourceResolver &resources,
+                                    size_t originalAvailable,
                                     const MvrImportOptions &options) {
-  int fixturesWithGdtfSpec = 0;
-  int resolvedFixtureGdtfs = 0;
+  std::unordered_set<std::string> originals, effective;
+  size_t available = 0, missing = 0;
   std::vector<std::string> unresolvedExamples;
   for (const auto &[uuid, fixture] : result.scene.fixtures) {
-    (void)uuid;
-    const std::string spec = fixture.originalMvrGdtfSpec.empty()
-                                 ? fixture.gdtfSpec
-                                 : fixture.originalMvrGdtfSpec;
-    if (spec.empty())
-      continue;
-    ++fixturesWithGdtfSpec;
-    const std::string resolved = resources.ResolveGdtfPath(spec);
-    if (!resolved.empty() && resources.GdtfFileExists(resolved)) {
-      ++resolvedFixtureGdtfs;
-    } else if (unresolvedExamples.size() < 5) {
-      unresolvedExamples.push_back(spec);
+    const auto &source = fixture.originalMvrGdtfSpec;
+    if (!source.empty()) originals.insert(source);
+    if (!fixture.gdtfSpec.empty()) {
+      effective.insert(fixture.gdtfSpec);
+      ++available;
+    } else {
+      ++missing;
+      if (unresolvedExamples.size() < 5) unresolvedExamples.push_back(source);
     }
   }
   std::ostringstream summary;
-  summary << "MVR import GDTF diagnostics: basePath='" << result.scene.basePath
-          << "', fixturesWithGdtfSpec=" << fixturesWithGdtfSpec
-          << ", resolvedFixtureGdtfs=" << resolvedFixtureGdtfs
-          << ", unresolvedFixtureGdtfs="
-          << (fixturesWithGdtfSpec - resolvedFixtureGdtfs)
+  summary << "MVR import GDTF diagnostics: fixtures=" << result.scene.fixtures.size()
+          << ", originalReferences=" << originals.size()
+          << ", originalFilesAvailable=" << originalAvailable
+          << ", effectiveDefinitions=" << effective.size()
+          << ", resolvedFixtureGdtfs=" << available
+          << ", unresolvedFixtureGdtfs=" << missing
           << ", dictionaryMapping="
           << (options.applyDictionary ? "enabled" : "disabled");
   if (!unresolvedExamples.empty()) {
@@ -756,7 +840,7 @@ LogApplicationGdtfResolutionSummary(const MvrImportResult &result,
 
 // Applies application-only category, mode, and default-layer enrichment.
 static void
-ApplyApplicationSceneEnrichment(MvrImportResult &result,
+ApplyApplicationSceneEnrichment(MvrImportResult &result, bool applyDictionary,
                                 mvr::MvrImportResourceResolver &resources,
                                 MvrImporter::ProgressCallback progress) {
   std::unordered_map<std::string, mvr::SceneReadCachedCategory> byType;
@@ -773,7 +857,7 @@ ApplyApplicationSceneEnrichment(MvrImportResult &result,
     (void)uuid;
     const std::string key =
         !fixture.typeName.empty() ? fixture.typeName : fixture.gdtfSpec;
-    if (fixture.category.empty() && !fixture.typeName.empty()) {
+    if (applyDictionary && fixture.category.empty() && !fixture.typeName.empty()) {
       const auto &entry = resources.DictionaryEntry(fixture.typeName);
       if (entry)
         fixture.category =
@@ -789,7 +873,8 @@ ApplyApplicationSceneEnrichment(MvrImportResult &result,
       fixture.categorySource = cached.source;
       fixture.categorySourceReason = cached.reason;
     }
-    if (fixture.category.empty() && !fixture.gdtfSpec.empty()) {
+    if (fixture.category.empty() && (!fixture.gdtfSpec.empty() ||
+                                     !fixture.originalMvrGdtfSpec.empty())) {
       const std::string resolved = resources.ResolveGdtfPath(fixture.gdtfSpec);
       auto [it, inserted] = byResolvedPath.try_emplace(resolved);
       if (inserted) {
@@ -1061,6 +1146,20 @@ bool MvrImporter::ImportFromStreamIntoResult(
       });
   if (!parsed)
     return false;
+  // Snapshot only scene-owned bindings before applying external selections.
+  std::unordered_map<std::string, std::pair<std::string, std::string>> originals;
+  std::unordered_map<std::string, bool> available;
+  for (const auto &[id, fixture] : importResult.scene.fixtures) {
+    if (fixture.gdtfSpec.empty()) continue;
+    auto [entry, first] = available.try_emplace(fixture.gdtfSpec);
+    if (first)
+      entry->second = resources.FixtureMetadata(
+          resources.ResolveGdtfPath(fixture.gdtfSpec)).hasProperties;
+    if (entry->second)
+      originals.emplace(id, std::make_pair(fixture.gdtfSpec, fixture.gdtfMode));
+  }
+  const auto originalAvailable = std::count_if(available.begin(), available.end(),
+      [](const auto &entry) { return entry.second; });
   ApplyApplicationDictionaryMappings(importResult, resources, readContext,
                                      options, progressCallback);
   std::string retentionDiagnostic;
@@ -1069,8 +1168,23 @@ bool MvrImporter::ImportFromStreamIntoResult(
     reportProgress(retentionDiagnostic);
     return false;
   }
-  ApplyApplicationSceneEnrichment(importResult, resources, progressCallback);
-  LogApplicationGdtfResolutionSummary(importResult, resources, options);
+  if (!retentionDiagnostic.empty()) {
+    for (const auto &[id, binding] : originals) {
+      auto &fixture = importResult.scene.fixtures.at(id);
+      if (!fixture.gdtfSpec.empty()) continue;
+      const auto &path = resources.ResolveGdtfPath(binding.first);
+      const auto &modes = resources.GdtfModes(path);
+      if (resources.GdtfFileExists(path) &&
+          std::count(modes.begin(), modes.end(), binding.second) == 1) {
+        fixture.gdtfSpec = binding.first;
+        fixture.gdtfMode = binding.second;
+        retentionDiagnostic += "Restored original binding for " + id + "\n";
+      }
+    }
+    importResult.diagnostics.push_back({"gdtf_retention_failed", retentionDiagnostic});
+  }
+  ApplyApplicationSceneEnrichment(importResult, options.applyDictionary, resources, progressCallback);
+  LogApplicationGdtfResolutionSummary(importResult, originalAvailable, options);
   PersistManualFixtureCategories(importResult);
 
   importResult.scene.runtimeResourceLeases.push_back(

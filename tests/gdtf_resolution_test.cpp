@@ -1,4 +1,5 @@
 #include "gdtf_resolution.h"
+#include "gdtf_catalog_index.h"
 #include "gdtf_patch_evidence.h"
 #include "gdtf_import_matching.h"
 #include <algorithm>
@@ -175,7 +176,136 @@ static void ExplicitDownloadIntent() {
        {"b", "Other", "Beam 200", {{"Standard",16}}, 1, 1}}).downloadRid);
 }
 
+static void IndexedPolicy() {
+  using namespace catalog;
+  std::vector<GdtfCatalogEntry> entries = {
+      {"official", "Martin", "MAC Aura XB", {{"Standard", 16}}, 2, 4},
+      {"latest", "Martin", "MAC Aura XB", {{"Standard", 16}}, 3, 2},
+      {"rated", "Martin", "MAC Aura XB", {{"Standard", 16}}, 1, 5},
+      {"wrong", "Martin", "MAC Aura XB (IP65)", {{"Standard", 16}}, 6, 5}};
+  entries[0].uploader = "Manuf.";
+  entries[1].uploader = "User";
+  entries[2].uploader = "Martin";
+  entries[3].uploader = "Manuf.";
+  auto req = Request("MAC Aura XB", "Martin");
+  const CatalogIndex index(entries);
+  CatalogSearch search(index);
+  assert(search.Rank(req).recommendedRid == "latest");
+  for (auto priority : {RevisionPriority::ManufacturerFirst, RevisionPriority::ManufacturerOnly,
+                        RevisionPriority::Rating}) {
+    req.policy.priority = priority;
+    const auto result = search.Rank(req);
+    assert(result.recommendedRid == RankDownloadCandidates(req, entries).recommendedRid);
+    assert(result.recommendedRid == (priority == RevisionPriority::Rating ? "rated" : "official"));
+  }
+  req.policy.review = Review::Always;
+  assert(!search.Rank(req).downloadRid && !search.Rank(req).recommendedRid);
+  assert(ComputeNumericTokenCompatibility(BuildCanonicalFixtureModel("Beam 200 IP65"),
+      BuildCanonicalFixtureModel("Beam 300 IP65")) == NumericTokenCompatibility::Different);
+
+  std::vector<GdtfCatalogEntry> large;
+  for (int i = 0; i < 14000; ++i)
+    large.emplace_back(std::to_string(i), "Acme", "Luminaire " + std::to_string(1000 + i / 7),
+                       std::vector<GdtfCatalogModeCandidate>{{"Standard", 16}}, i, 3);
+  const CatalogIndex snapshot(large);
+  CatalogSearch batch(snapshot);
+  for (int i = 0; i < 200; ++i) {
+    auto query = Request("Luminaire " + std::to_string(1000 + i), "Acme");
+    assert(snapshot.Lookup(query).size() == 7);
+    assert(batch.Rank(query).recommendedRid == std::to_string(i * 7 + 6));
+    assert(batch.Rank(query).recommendedRid == std::to_string(i * 7 + 6));
+  }
+}
+
+static void EmbeddedProfileEvidence() {
+  using namespace catalog;
+  auto request = Request("Rivale Profile", "", "Standard_540", 42);
+  request.fixtureTypeId = "159972D3-4E9C-48B2-9840-B912F7547FB9";
+  request.patchCapacity = 42;
+  request.importedModes = {"Standard_540"};
+  GdtfCatalogEntry revision{"161767", "Ayrton", "Rivale Profile", {{"Standard_540", 42}}, 1, 1};
+  revision.uuid = "159972d3-4e9c-48b2-9840-b912f7547fb9";
+  const std::vector<GdtfCatalogEntry> entries{
+      revision, {"other", "Other", "Rivale Profile", {{"Standard_540", 42}}, 2, 1}};
+  const CatalogIndex index(entries);
+  CatalogSearch search(index);
+  const auto ambiguous = search.Rank(request);
+  assert(!ambiguous.downloadRid);
+  assert(ambiguous.diagnostics.find("ambiguous-model-candidates") != std::string::npos);
+  request.manufacturer = "Ayrton";
+  assert(search.Rank(request).downloadRid == revision.rid);
+
+  // Simulate a catalog exposing only the embedded ShortName.
+  revision.fixtureName = "Rivale";
+  const std::vector<GdtfCatalogEntry> abbreviated{revision};
+  const CatalogIndex shortIndex(abbreviated);
+  CatalogSearch shortSearch(shortIndex);
+  assert(!shortSearch.Rank(request).downloadRid);
+  request.embeddedShortName = "Rivale";
+  auto match = shortSearch.Rank(request);
+  assert(match.downloadRid == revision.rid && !match.recommendedRid);
+  assert(match.diagnostics.find("embedded-short-name-for-validation") != std::string::npos);
+  auto full = revision;
+  full.rid = "full";
+  full.fixtureName = "Rivale Profile";
+  assert(RankDownloadCandidates(request, {revision, full}).downloadRid == full.rid);
+  auto reject = [&](auto changed) { assert(!shortSearch.Rank(changed).downloadRid); };
+  auto changed = request;
+  changed.fixtureTypeId.clear();
+  reject(changed);
+  changed = request;
+  changed.manufacturer = "Other";
+  reject(changed);
+  changed = request;
+  changed.requestedFootprint = 41;
+  reject(changed);
+  changed = request;
+  changed.requestedMode = "Extended";
+  reject(changed);
+  changed = request;
+  changed.policy.review = Review::Always;
+  reject(changed);
+  changed = request;
+  changed.policy.acceptance = Acceptance::Strict;
+  reject(changed);
+  changed = request;
+  changed.policy.priority = RevisionPriority::ManufacturerOnly;
+  reject(changed);
+  assert(shortSearch.Rank(changed).diagnostics.find("reason=manufacturer-only") != std::string::npos);
+}
+
 int main() {
+  EmbeddedProfileEvidence();
+  IndexedPolicy();
+  using namespace mvr::gdtf_import_matching;
+  assert(ExtractFixtureNameFromGdtfSpec("Look_Solutions@Viper_2.6") == "Look_Solutions@Viper_2.6");
+  assert(ExtractFixtureNameFromGdtfSpec("Custom@Oz_/_Alice.gdtf") == "Custom@Oz_/_Alice");
+  auto mini = BuildDownloadRequest("", "Clay_Paky@Mini_B_Extended_RGBW_16B", "", "", 0);
+  assert(mini.manufacturer == "Clay_Paky" && mini.authoritativeFixtureNames.front() == "Mini_B");
+  auto ranked = catalog::RankDownloadCandidates(mini,
+      {{"one", "Clay Paky", "Mini-B", {{"Extended RGBW16bit",29}}, 1, 1},
+       {"two", "Clay Paky", "Mini-B", {{"Basic",10}}, 9, 5}});
+  assert(ranked.recommendedRid == "one");
+  assert(ranked.candidates.front().rank.modeTier == catalog::GdtfModeMatchTier::Semantic);
+  for (const auto &identity : {"Generic@LED_RGB_8B", "Generic@LED_RGBW_16B"}) {
+    const auto request = BuildDownloadRequest("", identity, "", "", 0);
+    const bool rgb = request.embeddedMode == "RGB_8B";
+    const std::string model = rgb ? "LED RGB8" : "RGBW 16bit";
+    auto result = catalog::RankDownloadCandidates(request,
+        {{"safe", "Generic", model, {{model, rgb ? 3 : 8}}, 1, 1},
+         {"other", "Other", model, {{model, rgb ? 3 : 8}}, 9, 5}});
+    assert(result.recommendedRid == "safe");
+  }
+  assert(BuildDownloadRequest("", "Fixture_Internal_Parts@Bar", "", "", 0).internalComponent);
+  assert(BuildDownloadRequest("", "Maker@Unit_M1_MC", "", "", 0).internalComponent);
+  const auto limits = mvr::gdtf_patch_evidence::AvailableSpace({
+      {"A","","1.500"}, {"A","","2.1"}, {"B","","2.10"}, {"C","","3.512"},
+      {"D","","1.20",true}, {"E","","1.2"}, {"F","","1.2"}});
+  assert(limits.at("A") == 9 && limits.at("C") == 1 && limits.at("D") < 0 && limits.at("E") < 0);
+  const auto family = catalog::RankDownloadCandidates(
+      Request("Mini_B_Extended_RGBW_16B", "Clay_Paky"),
+      {{"mini", "Clay Paky", "Mini B", {{"Standard", 16}}, 1, 1}});
+  assert(!family.candidates.empty() && !family.downloadRid && !family.recommendedRid);
   using mvr::gdtf_patch_evidence::RepeatedSpacing;
   assert(RepeatedSpacing({{"Aura", "DMX Mode", "1.1"}, {"Aura", "DMX Mode", "1.26"},
                           {"Aura", "DMX Mode", "1.51"}}).at("Aura") == 25);
@@ -186,6 +316,10 @@ int main() {
                           {"Aura", "B", "1.51"}}).empty());
   assert(RepeatedSpacing({{"Aura", "A", "1.1"}, {"Aura", "A", "1.26"},
                           {"Aura", "A", "1.51"}, {"Other", "A", "1.26"}}).empty());
+  assert(RepeatedSpacing({{"A","", "1.1"}, {"A","", "1.5"}, {"A","", "1.9"},
+                          {"A","", "1.20"}, {"A","", "1.24"}}).at("A") == 4);
+  assert(RepeatedSpacing({{"A","", "1.1"}, {"A","", "1.5"}, {"A","", "1.9"},
+                          {"A","", "2.20"}}).empty());
   int cancelChecks = 0;
   std::vector<catalog::GdtfCatalogEntry> largeCatalog(10000,
       {"a", "Acme", "Beam 200", {{"Standard",16}}, 1, 1});

@@ -2,6 +2,12 @@
 
 Mit **Tools → Download GDTF** suchen und laden Sie Scheinwerferprofile von GDTF Share. Online-Katalog und Downloads benötigen ein GDTF-Share-Konto und eine Internetverbindung.
 
+Die GDTF-Auswahl zeigt Hersteller, Gerät und DMX-Modus. Die Revisions-ID steht in den Details. Nach dem Download wird der Dateiname von GDTF Share oder ein Name aus Hersteller und Modell vorgeschlagen. Die Modelldatei zeigt den Paketnamen. Ein Moduswechsel lässt das Paket unverändert. Beim MVR-Export werden gleiche Namen durch Zusätze unterschieden. Bewahren Sie die PSTG-Datei mit den Herkunftsdaten auf.
+
+Unter **Einstellungen → GDTF** lassen sich Revisionspriorität, Abgleich, Überprüfung und Ergebnisdetails festlegen. Standardmäßig wird die neueste kompatible Revision bevorzugt. Der Herstellerfilter schließt unbekannte Quellen aus. Gleiche Kanalzahlen garantieren keinen kompatiblen Modus. Der temporäre Katalog ist weniger als 24 Stunden offline verfügbar. Projekt- und Bibliotheksprofile bleiben erhalten.
+
+Beim Speichern merkt sich das Wörterbuch standardmäßig ausdrücklich bestätigte, geprüfte Ersetzungen für einen einzelnen Modus. Bestehende Zuordnungen bleiben erhalten. Diese Option lässt sich deaktivieren. Powered by [GDTF](https://gdtf-share.com/).
+
 ## Profil finden
 
 1. Öffnen Sie **Tools → Download GDTF**. Ein nutzbarer Cache-Katalog öffnet sofort; andernfalls melden Sie sich zum Laden des Katalogs an. Der Abbruch der ersten Anmeldung beendet den Vorgang.
@@ -11,7 +17,7 @@ Mit **Tools → Download GDTF** suchen und laden Sie Scheinwerferprofile von GDT
 
 ## Zwischengespeicherte und Offline-Suche
 
-Ein aktueller Katalog wird eine Stunde lang wiederverwendet. Veraltete Cache-Daten werden im Hintergrund aktualisiert, während die Suche verfügbar bleibt. Bei fehlgeschlagener Aktualisierung bleiben Cache-Ergebnisse nutzbar. Die Cache-Suche funktioniert offline ohne Anmeldung. Downloads benötigen Online-Authentifizierung und warten auf den Abschluss einer laufenden Aktualisierung.
+Ein aktueller Katalog wird zwei Stunden lang wiederverwendet. Veraltete Cache-Daten werden im Hintergrund aktualisiert, während die Suche verfügbar bleibt. Bei fehlgeschlagener Aktualisierung bleiben Cache-Ergebnisse nutzbar. Die Cache-Suche funktioniert offline ohne Anmeldung. Downloads benötigen Online-Authentifizierung und warten auf den Abschluss einer laufenden Aktualisierung.
 
 Ein fehlgeschlagener oder abgebrochener Download erhält ein vorhandenes Zielprofil.
 
@@ -90,3 +96,5 @@ abgeschlossene Downloads und lokale Auswahlen. **OK** übernimmt die Ergebnisse.
 **OK** wiederholt auch fehlgeschlagene Downloads. Um nach einem Fehler mit dem
 Originalprofil fortzufahren, wählen Sie dessen **MVR**-Quelle und drücken **OK**.
 Ein Abbruch der Anmeldung beendet die übrigen Versuche ohne wiederholte Anmeldedialoge.
+
+Der ausgewogene Abgleich kann einen passenden DMX-Modus ableiten. Orange Zeilen unterscheiden abgeleitete Modi von offenen Entscheidungen. In den GDTF-Einstellungen können Sie die Ableitung deaktivieren oder den Katalog aktualisieren. Für strikte MVR-Leser speichern Sie zuerst eine PSTG-Datei und lassen beim Export erweiterte UserData aus. Diese Kopie enthält keine gefüllten Anbieterblöcke, auch nicht von Dritten.

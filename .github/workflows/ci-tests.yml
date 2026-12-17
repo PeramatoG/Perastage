@@ -124,6 +124,8 @@ jobs:
           echo "baseline=${baseline}" >> "$GITHUB_OUTPUT"
           echo "VCPKG_BASELINE=${baseline}" >> "$GITHUB_ENV"
       - name: Install Linux test dependencies
+        env:
+          PERASTAGE_UBUNTU_SOURCES_ONLY: 'true'
         run: |
           .github/scripts/install_vcpkg_build_prerequisites.sh linux
           sudo apt-get install -y poppler-utils
@@ -277,6 +279,7 @@ jobs:
         with:
           version: v0.15.0
       - name: Initialize Linux sccache statistics
+        id: linux-sccache-init
         run: |
           "$SCCACHE_PATH" --version | tee "$CI_LOG_DIR/sccache-linux-debug-version.txt"
           "$SCCACHE_PATH" --version | grep -F 'sccache 0.15.0'
@@ -323,7 +326,7 @@ jobs:
         shell: bash
         run: python .github/scripts/ci_telemetry.py --state "$CI_LOG_DIR/ci-telemetry-linux-debug.state.json" snapshot --label "after build" --workspace "$GITHUB_WORKSPACE" --directory "$VCPKG_DOWNLOADS" --directory "$VCPKG_INSTALLED" --directory "$VCPKG_PACKAGES" --directory "$VCPKG_BINARY_CACHE" --directory "build/linux-debug"
       - name: Capture Linux sccache statistics
-        if: ${{ always() }}
+        if: ${{ always() && steps.linux-sccache-init.outcome == 'success' }}
         run: |
           "$SCCACHE_PATH" --show-stats > "$CI_LOG_DIR/sccache-linux-debug.txt"
           "$SCCACHE_PATH" --show-stats --stats-format json > "$CI_LOG_DIR/sccache-linux-debug.json"

@@ -1,4 +1,5 @@
 #pragma once
+#include "preferences_task.h"
 
 #include <wx/panel.h>
 
@@ -13,6 +14,7 @@ public:
   bool ApplyCredentials();
 
 private:
+  PreferencesTask task;
   void OnValidateCredentials(wxCommandEvent &event);
 
   wxTextCtrl *usernameCtrl = nullptr;

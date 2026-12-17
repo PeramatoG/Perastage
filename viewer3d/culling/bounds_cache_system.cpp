@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "fixture_pose_bounds.h"
 #include "layer_identity.h"
 #include "performance_metrics.h"
@@ -183,7 +184,8 @@ void BoundsCacheSystem::RebuildIfDirty(
     }
 
 #ifndef NDEBUG
-    Logger::Instance().Log(
+    static const bool traceBounds = std::getenv("PERASTAGE_TRACE_FIXTURE_BOUNDS") != nullptr;
+    if (traceBounds) Logger::Instance().Log(
         Logger::Level::Debug,
         "fixture_bounds fixture_uuid=" + uuid + " gdtf_spec=\"" +
             f.gdtfSpec + "\" reference_key=\"" + referenceKey +

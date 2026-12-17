@@ -1899,8 +1899,9 @@ bool LayoutViewerPanel::RebuildCachedTexture() {
       postRenderProgressStatus("Rendering legends", legendStageIndex,
                                currentLayout.legendViews.size());
       LegendCache &cache = GetLegendCache(legend.id);
-      const std::vector<LegendItem> legendItems = BuildLegendItems(&legend);
-      const size_t legendContentHash = HashLegendItems(legendItems, &legend);
+      const auto &snapshot = LegendSnapshot(legend);
+      const auto &legendItems = snapshot.items;
+      const size_t legendContentHash = snapshot.hash;
       const bool contentChanged = cache.contentHash != legendContentHash;
       const bool requiresSymbolRefresh = !cache.symbols;
       if (requiresSymbolRefresh && legendSymbols &&

@@ -17,6 +17,7 @@ public:
 private:
   MvrExportOptions preferred_;
   MvrExportOptions selected_ = CanonicalMvrExportOptions();
+  wxFileDialogCheckBox *strict_ = nullptr;
   wxFileDialogCheckBox *compatibility_ = nullptr;
   wxFileDialogChoice *representation_ = nullptr;
 };

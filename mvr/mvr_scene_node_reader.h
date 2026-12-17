@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 #pragma once
+#include "recovery_profile.h"
 
 #include "fixture.h"
 #include "gdtf_fixture_category.h"
@@ -30,6 +31,7 @@ class XMLElement;
 namespace mvr {
 
 struct ImportGdtfMetadata {
+  std::optional<recovery::Definition> provisional;
   std::string fixtureName;
   std::string manufacturer;
   std::string fixtureTypeId;
@@ -55,7 +57,24 @@ struct SceneReadFixtureIdentifiers {
   int fixtureIdNumeric = 0;
   int unitNumber = 0;
   std::string fixtureIdText;
+  std::string sourceGdtfReference;
+  std::string packageName, packageSource, revisionId;
 };
+
+// Provider metadata describes the selected package but never selects a file.
+inline void RestorePackageProvenance(Fixture &fixture, const std::string &archiveReference,
+                                     const SceneReadFixtureIdentifiers *saved) {
+  if (saved && !saved->sourceGdtfReference.empty())
+    fixture.originalMvrGdtfSpec = saved->sourceGdtfReference;
+  if (fixture.gdtfSpec.empty()) return;
+  if (saved && !saved->packageName.empty()) {
+    fixture.package = {fixture.gdtfSpec, saved->packageName, saved->packageSource, saved->revisionId};
+    return;
+  }
+  auto name = gdtf_package::SafeName(archiveReference);
+  if (!gdtf_package::InternalName(name))
+    fixture.package = {fixture.gdtfSpec, std::move(name), "mvr", {}};
+}
 
 struct SceneReadCachedCategory {
   std::string category;
@@ -75,6 +94,7 @@ struct SceneReadGdtfConflict {
   int footprint = 0;
   bool hasDictionaryEntry = false;
   int patchSpacingHint = 0;
+  int patchCapacity = 0;
 };
 
 // Retains source facts for standard nodes not represented by editable models.

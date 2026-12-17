@@ -164,7 +164,7 @@ ConversionResult ConvertFixtureToSupport(MvrScene &scene,
     support.customIdType = fixture.customIdType;
   support.matrixSource = fixture.matrixSource;
   support.dmxAddresses = ConversionAddresses(fixture).addresses;
-  support.gdtfSpec = fixture.gdtfSpec.empty() ? fixture.originalMvrGdtfSpec : fixture.gdtfSpec;
+  support.gdtfSpec = fixture.gdtfSpec;
   support.gdtfMode = fixture.gdtfMode;
   support.function = fixture.function.empty() ? "Hoist" : fixture.function;
   support.position = fixture.position;

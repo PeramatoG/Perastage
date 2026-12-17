@@ -457,7 +457,16 @@ void LayoutViewerPanel::RefreshAfterFixtureLabelUpdate() {
 
 // Invalidates render data after fixture symbol changes.
 void LayoutViewerPanel::RefreshAfterFixtureSymbolUpdate() {
-  RefreshAfterSceneContentUpdate();
+  // OnShow validates the scene fingerprint. Avoid walking an inactive Layout.
+  legendPopulations_.clear();
+  legendDataDirty_ = true;
+  hasSceneContentHash = false;
+  for (auto &[id, cache] : legendCaches_) {
+    cache.renderDirty = true;
+    cache.symbols.reset();
+  }
+  if (IsShownOnScreen()) RefreshLegendData();
+  RefreshAfterFixtureLabelUpdate();
 }
 
 // Viewports use the ordinary scene renderer when their saved raster no

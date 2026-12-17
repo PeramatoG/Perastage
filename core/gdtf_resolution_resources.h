@@ -29,6 +29,7 @@ struct Profile {
   std::vector<mvr::gdtf_catalog_matcher::GdtfCatalogModeCandidate> modes;
   std::vector<std::string> diagnostics;
   bool usable = false;
+  std::string shortName;
 };
 
 // Uses the shared archive, description and mode readers; never mutates the source.
@@ -43,7 +44,7 @@ bool AutomaticProfileCompatible(
     const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,
     const std::string &mode);
 bool HasMode(const Profile &profile, const std::string &mode);
-enum class ModeEvidence { None, ImportedName, OriginalFootprint, PatchSpacing };
+enum class ModeEvidence { None, ImportedName, ChannelDescription, OriginalFootprint, PatchSpacing, Inferred };
 struct AutomaticMode {
   std::string mode;
   ModeEvidence evidence = ModeEvidence::None;

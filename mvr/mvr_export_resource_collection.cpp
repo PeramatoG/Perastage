@@ -26,7 +26,7 @@
 #include <map>
 
 #include "filesystem_path_utils.h"
-#include "gdtf_filename_policy.h"
+#include "../models/gdtf_package.h"
 #include "primitive_model_resources.h"
 
 #include <algorithm>
@@ -63,12 +63,14 @@ std::string TruncateFileNamePreservingExtension(const std::string &fileName,
                                                 std::size_t maxLength) {
   if (fileName.size() <= maxLength)
     return fileName;
-  const fs::path path(fileName);
-  const std::string extension = path.extension().string();
+  const auto path = PathUtils::PathFromUtf8(fileName);
+  const auto extension = PathUtils::PathToUtf8(path.extension());
   if (extension.size() >= maxLength)
     return fileName.substr(0, maxLength);
-  std::string stem = path.stem().string();
-  stem.resize(maxLength - extension.size());
+  auto stem = PathUtils::PathToUtf8(path.stem());
+  auto end = maxLength - extension.size();
+  while (end && (static_cast<unsigned char>(stem[end]) & 0xc0) == 0x80) --end;
+  stem.resize(end);
   return stem + extension;
 }
 
@@ -93,19 +95,20 @@ std::string EnsureUniqueArchivePath(const std::string &proposed,
     reserved.insert(normalized);
     return normalized;
   }
-  fs::path path(normalized);
-  std::string stem = path.stem().string();
+  const auto path = PathUtils::PathFromUtf8(normalized);
+  auto stem = PathUtils::PathToUtf8(path.stem());
   if (stem.empty())
     stem = "resource";
-  const std::string extension = path.extension().string();
+  const auto extension = PathUtils::PathToUtf8(path.extension());
   for (int suffix = 2;; ++suffix) {
     const std::string suffixText = "_" + std::to_string(suffix);
     std::string adjustedStem = stem;
     constexpr std::size_t kMaximumFileNameLength = 120;
     if (adjustedStem.size() + suffixText.size() + extension.size() >
         kMaximumFileNameLength) {
-      adjustedStem.resize(kMaximumFileNameLength - suffixText.size() -
-                          extension.size());
+      auto end = kMaximumFileNameLength - suffixText.size() - extension.size();
+      while (end && (static_cast<unsigned char>(adjustedStem[end]) & 0xc0) == 0x80) --end;
+      adjustedStem.resize(end);
     }
     if (adjustedStem.empty())
       adjustedStem = "resource";
@@ -148,7 +151,7 @@ std::string ResourceCollection::SanitizeArchiveFileName(
     const std::string &input, const std::string &fallback) {
   std::string candidate = TrimAscii(mvr::publication::XmlText(input));
   std::replace(candidate.begin(), candidate.end(), '\\', '/');
-  std::string value = fs::path(candidate).filename().generic_string();
+  std::string value = gdtf_package::Leaf(candidate);
   if (value.empty()) value = fallback;
   for (char &ch : value) {
     const unsigned char uch = static_cast<unsigned char>(ch);
@@ -220,7 +223,8 @@ std::string ResourceCollection::RegisterGdtfResource(const std::string &objectUu
     bool allowReuseBySource, bool usePreferredDerivativeName, bool required) {
   if (rawGdtfPath.empty()) return {};
   std::string resolved = ResolveExistingResourceSourcePath(rawGdtfPath);
-  ResourceProvenance provenance = ResourceProvenance::StandardPreserved;
+  const auto provenance = usePreferredDerivativeName ? ResourceProvenance::StandardGenerated
+                                                     : ResourceProvenance::StandardPreserved;
   if (resolved.empty() && required) {
     m_resourceRegistrationFailed = true;
     if (m_diagnosticSink) m_diagnosticSink({MvrExportDiagnosticCode::ResourceMissing,
@@ -238,14 +242,8 @@ std::string ResourceCollection::RegisterGdtfResource(const std::string &objectUu
     return {};
   }
   const std::string source = resolved.empty() ? rawGdtfPath : resolved;
-  std::string fileName = preferredName;
-  if (!usePreferredDerivativeName && ToLowerAscii(PathUtils::PathFromUtf8(rawGdtfPath).extension().string()) == ".gdtf" &&
-      !gdtf_filename_policy::IsPerastageNamedFile(
-          PathUtils::PathFromUtf8(rawGdtfPath)))
-    fileName = gdtf_filename_policy::BuildCanonicalFileName(
-        PathUtils::PathFromUtf8(source));
-  if (fileName.empty()) fileName = SanitizeArchiveFileName(rawGdtfPath, "fixture.gdtf");
-  const std::string archive = RegisterResource(source, fileName, ResourceKind::Gdtf, provenance, allowReuseBySource);
+  const auto fileName = gdtf_package::SafeName(preferredName.empty() ? rawGdtfPath : preferredName);
+  const std::string archive = RegisterResource(source, fileName.empty() ? "fixture.gdtf" : fileName, ResourceKind::Gdtf, provenance, allowReuseBySource);
   if (!objectUuid.empty() && !archive.empty()) m_plan.gdtfArchiveByObjectUuid[objectUuid] = archive;
   return archive;
 }

@@ -8,6 +8,7 @@ target_include_directories(perastage_gdtf_matching PUBLIC ${CMAKE_CURRENT_SOURCE
 
 add_library(perastage_mvr_read STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_import_package.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/recovery_profile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_import_reference_resolver.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_import_reference_repair.h
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_import_reference_repair.cpp

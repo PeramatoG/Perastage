@@ -1,4 +1,5 @@
 #include "gdtf_download_filename.h"
+#include "../models/gdtf_package.h"
 
 #include <algorithm>
 #include <cctype>
@@ -79,20 +80,34 @@ std::string BuildReadableFileName(const std::string &manufacturer,
     stem = safeManufacturer;
   else
     stem = "GDTF Share fixture";
-  return ProtectReservedStem(stem) + ".gdtf";
+  return gdtf_package::SafeName(ProtectReservedStem(stem) + ".gdtf");
 }
 
 // Chooses the readable name first and adds a stable revision only on collision.
 std::filesystem::path ChooseDestination(
     const std::filesystem::path &directory, const std::string &manufacturer,
-    const std::string &fixtureName, const std::string &revisionId) {
-  const std::filesystem::path readable =
-      directory / BuildReadableFileName(manufacturer, fixtureName);
+    const std::string &fixtureName, const std::string &revisionId,
+    const std::string &originalFilename) {
+  const auto original = gdtf_package::SafeName(originalFilename);
+  const auto name = original.empty() ? BuildReadableFileName(manufacturer, fixtureName) : original;
+  const auto readable = directory / std::u8string(name.begin(), name.end());
   std::error_code error;
   if (!std::filesystem::exists(readable, error))
     return readable;
-  const std::string stem = readable.stem().string();
-  return directory / (stem + " - " + RevisionSuffix(revisionId) + ".gdtf");
+  auto stem = readable.stem().u8string();
+  if (stem.size() > 190) {
+    size_t end = 190;
+    while ((stem[end] & 0xc0) == 0x80) --end;
+    stem.resize(end);
+  }
+  const auto base = directory / std::filesystem::path(stem);
+  const auto suffix = " - " + RevisionSuffix(revisionId).substr(0, 32);
+  for (int i = 1; ; ++i) {
+    auto candidate = base;
+    candidate += suffix + (i == 1 ? "" : "_" + std::to_string(i)) + ".gdtf";
+    if (!std::filesystem::exists(candidate, error) || error)
+      return candidate;
+  }
 }
 
 } // namespace gdtf_download_filename
