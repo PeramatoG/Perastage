@@ -267,8 +267,10 @@ void CheckCellDispatch(wxWindow *parent) {
   assert(std::get<double>(*ParseCell(x, "++2", 3.0, 0, 1, metric)) == 2003.0);
   assert(std::get<double>(*ParseCell(x, "1 thru 3", 0.0, 1, 3, metric)) == 2000.0);
   for (auto id : {tables::Id::FocusPoints, tables::Id::VideoDevices}) {
-    auto *table = new wxDataViewListCtrl(parent, wxID_ANY);
+    auto *table = new wxDataViewListCtrl(parent, wxID_ANY, wxDefaultPosition,
+                                         wxSize(320, 220), wxDV_MULTIPLE);
     auto *store = new gui::SceneEntityStore(id);
+    store->BindSortSelection(*table);
     table->AssociateModel(store);
     store->DecRef();
     AppendColumns(*table, id, Labels(id));
@@ -294,8 +296,13 @@ void CheckCellDispatch(wxWindow *parent) {
     assert(store->Compare(a, b, 0, true) > 0);
     assert(store->Compare(table->RowToItem(2), a, pos, true) < 0);
     table->Select(a);
+    assert(table->IsSelected(a));
     ColumnUtils::FindModelColumn(*table, pos)->SetSortOrder(false);
-    assert(identities.UuidForKey(gui::StableItemKey(*table, table->GetSelection())) == "0");
+    wxTheApp->ProcessPendingEvents();
+    wxDataViewItemArray selected;
+    assert(table->GetSelections(selected) == 1);
+    assert(table->GetSelection() == a);
+    assert(selected[0] == a && identities.UuidForKey(gui::StableItemKey(*table, selected[0])) == "0");
   }
 }
 

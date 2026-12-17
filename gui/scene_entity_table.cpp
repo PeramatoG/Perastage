@@ -106,12 +106,15 @@ SceneEntityTable::SceneEntityTable(wxWindow &parent, IGuiConfigServices &service
   auto *store = new SceneEntityStore(id);
   table_->AssociateModel(store);
   store->DecRef();
+  store->BindSortSelection(*table_);
   const auto labels = scene_tables::Labels(id);
   scene_tables::AppendColumns(*table_, id, labels, true);
   scene_tables::AddTablePresentationControls(*sizer, *table_, id, services.Preferences());
   sizer->Add(table_, 1, wxEXPAND);
   SetSizer(sizer);
-  table_->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, [this](wxDataViewEvent &) { SelectFromTable(); });
+  table_->Bind(wxEVT_DATAVIEW_SELECTION_CHANGED, [this, store](wxDataViewEvent &) {
+    if (!store->RestoringSelection()) SelectFromTable();
+  });
   table_->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &SceneEntityTable::Activate, this);
   subscription_ = services_.LegacyConfigManager().SubscribeChanges([this](auto change) {
     if (change == ConfigManager::Change::Selection) QueueRefresh(false);

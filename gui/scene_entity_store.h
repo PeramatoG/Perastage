@@ -15,7 +15,34 @@ class SceneEntityStore final : public wxDataViewListStore {
 public:
   using Numbers = std::vector<std::optional<std::variant<std::int64_t, double>>>;
   explicit SceneEntityStore(perastage::tables::Id id) : schema(perastage::tables::GetSchema(id)) {}
+  // Cocoa sends COLUMN_SORTED before reloading its outline. Native row
+  // numbers can then refer to different items. Retain the model identities
+  // until the reload finishes, unless a newer snapshot supersedes them.
+  void BindSortSelection(wxDataViewListCtrl &table) {
+#ifdef __WXOSX__
+    table.Bind(wxEVT_DATAVIEW_COLUMN_SORTED, [this, &table](wxDataViewEvent &event) {
+      event.Skip();
+      if (restoring) return;
+      wxDataViewItemArray selected;
+      table.GetSelections(selected);
+      if (selected.empty()) return;
+      restoring = true;
+      table.CallAfter([this, &table, selected, snapshot = generation] {
+        if (table.GetModel() != this || snapshot != generation) return;
+        wxEventBlocker blocker(&table, wxEVT_DATAVIEW_SELECTION_CHANGED);
+        table.SetSelections(selected);
+        restoring = false;
+      });
+    });
+#else
+    (void)table;
+#endif
+  }
+  bool RestoringSelection() const { return restoring; }
+
   void ResetRows() {
+    ++generation;
+    restoring = false;
     DeleteAllItems();
     keys.clear();
   }
@@ -48,6 +75,8 @@ public:
   }
 
 private:
+  bool restoring = false;
+  size_t generation = 0;
   struct Key { std::string uuid; Numbers numbers; };
   const perastage::tables::Schema &schema;
   std::vector<Key> keys;
