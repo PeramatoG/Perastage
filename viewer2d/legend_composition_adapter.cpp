@@ -52,6 +52,14 @@ Rect SvgBounds(const PerastageSvgSymbolData &svg) {
 }
 }
 
+bool HasLegendGeometry(const SymbolDefinitionSnapshot *snapshot,
+                       const std::string &key, SymbolViewKind view) {
+  const auto *match = Find(snapshot, key, view);
+  return match && (view != SymbolViewKind::Bottom ||
+      match->key.viewKind == SymbolViewKind::Bottom ||
+      match->key.viewKind == SymbolViewKind::Top);
+}
+
 LegendCompositionResources ResolveLegendComposition(
     const std::vector<layouts::LegendResolvedItem> &items,
     const SymbolDefinitionSnapshot *snapshot, const LegendSvgResolver &resolveSvg) {

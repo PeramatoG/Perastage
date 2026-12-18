@@ -273,9 +273,8 @@ void LayoutViewerPanel::DrawImageElement(
   const int frameRight = frameRect.GetLeft() + frameRect.GetWidth();
   const int frameBottom = frameRect.GetTop() + frameRect.GetHeight();
 
-  const wxSize renderSize = GetFrameSizeForZoom(image.frame, cache.renderZoom);
-  if (cache.texture != 0 && renderSize.GetWidth() > 0 &&
-      renderSize.GetHeight() > 0 && cache.textureSize == renderSize) {
+  // Stretch the previous texture while a resize or Undo is being refined.
+  if (cache.texture && cache.sourceImagePath == image.imagePath) {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, cache.texture);
     glColor4ub(255, 255, 255, 255);

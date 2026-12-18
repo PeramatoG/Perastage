@@ -86,6 +86,7 @@ void FixtureSymbolPreparationService::BeginProjectEpoch(bool scheduleScan) {
   scanFixtureUuids_.clear();
   scanKeys_.clear();
   scanPaths_.clear();
+  pendingLayoutFixtures_.clear();
   pendingPlaceholderRefresh_ = false;
   scanScheduled_ = false;
   stepScheduled_ = false;
@@ -198,7 +199,7 @@ void FixtureSymbolPreparationService::Request(
       cfg.GetScene(), cfg.GetProjectFixtureSymbols(), fixtureUuid);
   if (inherited.projectSymbolsUpdated) {
     cfg.MarkFixtureSymbolsDirty();
-    window_.RefreshAfterFixtureSymbolUpdate();
+    PublishAutomaticSymbol(fixtureUuid);
   }
   for (const auto &warning : inherited.warnings)
     diagnostics::DiagnosticLogger::Warning(warning);
@@ -227,7 +228,7 @@ void FixtureSymbolPreparationService::Request(
         key.effectiveGdtfPath);
     if (placeholder.projectSymbolsUpdated) {
       cfg.MarkFixtureSymbolsDirty();
-      window_.RefreshAfterFixtureSymbolUpdate();
+      PublishAutomaticSymbol(fixtureUuid);
     }
     if (!placeholder.success)
       diagnostics::DiagnosticLogger::Warning(placeholder.diagnostic);
@@ -337,6 +338,13 @@ void FixtureSymbolPreparationService::ScanCurrentProject() {
   ScheduleNextStep();
 }
 
+// Standalone rendering sees each publication. Layout waits for the idle drain.
+void FixtureSymbolPreparationService::PublishAutomaticSymbol(const std::string &fixtureUuid) {
+  pendingLayoutFixtures_.insert(fixtureUuid);
+  window_.RefreshAutomaticSymbolViewer();
+  ScheduleNextStep();
+}
+
 // Requests one low-priority idle slice after normal GUI events are processed.
 void FixtureSymbolPreparationService::ScheduleNextStep() {
   if (stepScheduled_)
@@ -396,6 +404,7 @@ void FixtureSymbolPreparationService::OnIdle(wxIdleEvent &event) {
         if (placeholder.projectSymbolsUpdated) {
           if (!pendingPlaceholderRefresh_) cfg.MarkFixtureSymbolsDirty();
           pendingPlaceholderRefresh_ = true;
+          pendingLayoutFixtures_.insert(fixtureUuid);
           symbols::diagnostics::Count(symbols::diagnostics::Operation::Placeholder);
         }
       }
@@ -406,9 +415,15 @@ void FixtureSymbolPreparationService::OnIdle(wxIdleEvent &event) {
   if (scanFixtureUuids_.empty() && pendingPlaceholderRefresh_) {
     pendingPlaceholderRefresh_ = false;
     symbols::diagnostics::Count(symbols::diagnostics::Operation::PlaceholderRefresh);
-    window_.RefreshAfterFixtureSymbolUpdate();
+    window_.RefreshAutomaticSymbolViewer();
   }
   RunNextStep();
+  if (!pendingLayoutFixtures_.empty() && !scanScheduled_ && scanFixtureUuids_.empty() &&
+      deferredRequests_.empty() && !currentKey_ && !workerPending_ &&
+      coordinator_.PendingCount() == 0) {
+    auto changed = std::exchange(pendingLayoutFixtures_, {});
+    window_.RefreshAutomaticLayoutSymbols(changed);
+  }
   if (stepScheduled_)
     event.RequestMore();
 }
@@ -607,7 +622,10 @@ void FixtureSymbolPreparationService::RunNextStep() {
     }
     for (const auto &warning : applied.warnings)
       diagnostics::DiagnosticLogger::Warning("Fixture project symbols: " + warning);
-    work.projectSymbolsUpdated = applied.projectSymbolsUpdated;
+    if (applied.projectSymbolsUpdated) {
+      cfg.MarkFixtureSymbolsDirty();
+      PublishAutomaticSymbol(work.fixtureUuid);
+    }
     work.processedSymbols.clear();
     coordinator_.Complete(*currentKey_, epoch_, true);
     work.stage = WorkStage::Finalizing;
@@ -615,10 +633,6 @@ void FixtureSymbolPreparationService::RunNextStep() {
     return;
   }
 
-  if (work.projectSymbolsUpdated) {
-    cfg.MarkFixtureSymbolsDirty();
-    window_.RefreshAfterFixtureSymbolUpdate();
-  }
   diagnostics::DiagnosticLogger::Info(
       "Fixture symbol preparation completed for resource '" +
       currentKey_->effectiveGdtfPath + "' mode '" +

@@ -18,6 +18,7 @@
 #pragma once
 #include "layout_2d_view_rasterizer.h"
 #include "LayoutCollection.h"
+#include "layout_viewer_viewport_state.h"
 #include <cmath>
 #include <string>
 namespace gui::layoutraster {
@@ -29,7 +30,7 @@ inline size_t GetExpectedRgbaBytes(const wxSize &size) {
          static_cast<size_t>(size.GetHeight()) * 4;
 }
 
-// Checks whether the persistent RGBA cache exactly matches this raster request.
+// Checks whether the persistent RGBA cache can satisfy this raster request.
 inline bool HasMatchingPersistentRaster(const Layout2DViewRasterRequest &request,
                                  const Layout2DViewRasterCacheInput &cacheInput,
                                  std::string &diagnostic) {
@@ -37,19 +38,28 @@ inline bool HasMatchingPersistentRaster(const Layout2DViewRasterRequest &request
     diagnostic = "missing persistent raster data";
     return false;
   }
-  const size_t expectedBytes = GetExpectedRgbaBytes(request.renderSize);
-  if (cacheInput.persistentRgbaSize != request.renderSize) {
+  const auto size = cacheInput.persistentRgbaSize;
+  const auto zoom = cacheInput.persistentRgbaRenderZoom;
+  const size_t expectedBytes = GetExpectedRgbaBytes(size);
+  if (!request.view || !expectedBytes || !std::isfinite(zoom) ||
+      !std::isfinite(request.renderZoom) || request.renderZoom <= 0 ||
+      zoom < request.renderZoom || size.x > layoutviewport::kMaxRenderDimension ||
+      size.y > layoutviewport::kMaxRenderDimension ||
+      expectedBytes > layoutviewport::kMaxRenderBytes) {
+    diagnostic = "invalid or insufficient raster resolution";
+    return false;
+  }
+  const auto frame = layouts::ResolveViewportFrame(*request.view);
+  auto matches = [&](wxSize pixels, double scale) {
+    return pixels.x == std::round(frame.width * scale) &&
+           pixels.y == std::round(frame.height * scale);
+  };
+  if (!matches(size, zoom) || !matches(request.renderSize, request.renderZoom)) {
     diagnostic = "persistent raster rejected due to size mismatch";
     return false;
   }
   if (cacheInput.persistentRgbaContentHash != request.contentHash) {
     diagnostic = "persistent raster rejected due to content hash mismatch";
-    return false;
-  }
-  if (!std::isfinite(cacheInput.persistentRgbaRenderZoom) ||
-      std::abs(cacheInput.persistentRgbaRenderZoom - request.renderZoom) >=
-      0.000001) {
-    diagnostic = "persistent raster rejected due to zoom mismatch";
     return false;
   }
   if (cacheInput.persistentRgba->size() != expectedBytes) {

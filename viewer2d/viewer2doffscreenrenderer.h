@@ -30,9 +30,18 @@ public:
   Viewer2DPanel *GetPanel() const { return panel_; }
   void SetViewportSize(const wxSize &size);
   void PrepareForCapture();
+  void PrepareForPreview(size_t epoch, size_t revision) {
+    if (!previewScene_ || *previewScene_ != std::make_pair(epoch, revision)) {
+      PrepareForCapture();
+      previewScene_ = std::make_pair(epoch, revision);
+    } else if (panel_) {
+      panel_->SetRenderOverrides(std::nullopt);
+    }
+  }
   void ApplySymbolCaptureDefaults();
 
 private:
+  std::optional<std::pair<size_t, size_t>> previewScene_;
   wxWindow *host_ = nullptr;
   Viewer2DPanel *panel_ = nullptr;
 };

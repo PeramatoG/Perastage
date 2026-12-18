@@ -379,6 +379,13 @@ void MainWindow::CreateToolBars() {
                           "scale-label", wxART_TIP, _("Add Scale Label"));
   addToolWithDisabledIcon(layoutToolBar, ID_View_Layout_ScaleBar, _("Add Scale Bar"),
                           "scale-bar", wxART_LIST_VIEW, _("Add Scale Bar"));
+  layoutToolBar->AddSeparator();
+  addToolWithDisabledIcon(layoutToolBar, ID_View_Layout_SnapGrid,
+                          _("Snap to grid"), "grid-3x3", wxART_LIST_VIEW,
+                          _("Snap to grid"), wxITEM_CHECK);
+  layoutToolBar->Bind(wxEVT_TOOL, [this](wxCommandEvent &event) {
+    if (layoutViewerPanel) layoutViewerPanel->SetSnapToGrid(event.IsChecked());
+  }, ID_View_Layout_SnapGrid);
   layoutToolBar->Realize();
   auiManager->AddPane(layoutToolBar, wxAuiPaneInfo()
                                          .Name("LayoutToolbar")

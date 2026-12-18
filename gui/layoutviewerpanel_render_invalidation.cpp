@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "layouts/LayoutContentJson.h"
+#include "layouts/LayoutVisibility.h"
 #include "FixtureLabelPresentationSerialization.h"
 #include "fixture_label_composition.h"
 #include "fixture_identifier_values.h"
@@ -247,6 +248,15 @@ size_t LayoutViewerPanel::HashViewContent(
 
 // Discards scene-dependent capture and raster data for one Layout 2D view.
 void LayoutViewerPanel::InvalidateViewCacheForSceneContent(ViewCache &cache) {
+  if (pendingPreview_) {
+    const auto active = viewCaches_.find(pendingPreview_->viewId);
+    if (active == viewCaches_.end() || &active->second == &cache) {
+      pendingPreview_.reset();
+      readback_.reset();
+    }
+  }
+  cache.hasCapture = cache.hasRenderState = cache.hasCaptureContentHash = false;
+  cache.contentHash = 0;
   cache.captureVersion = -1;
   cache.captureInProgress = false;
   cache.persistentRgba.clear();
@@ -258,7 +268,7 @@ void LayoutViewerPanel::InvalidateViewCacheForSceneContent(ViewCache &cache) {
 
 // Marks cached layout rasters dirty only when content or LOD changes require it.
 void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
-    bool includeSceneContent) {
+    bool includeSceneContent, bool resolutionOnly) {
   const double renderZoom = GetRenderZoom();
   const double pageWidth = currentLayout.pageSetup.PageWidthPt();
   const double pageHeight = currentLayout.pageSetup.PageHeightPt();
@@ -273,6 +283,7 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
     sceneContentChanged =
         hasSceneContentHash && sceneContentHash != lastSceneContentHash;
   }
+  if (sceneContentChanged) legendFallback_.reset();
   auto markDirty = [&](bool &cacheDirty) {
     if (cacheDirty)
       return;
@@ -281,7 +292,7 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
 
   for (const auto &view : currentLayout.view2dViews) {
     ViewCache &cache = GetViewCache(view.id);
-    const size_t contentHash = HashViewContent(view);
+    const size_t contentHash = resolutionOnly ? cache.contentHash : HashViewContent(view);
     if (cache.contentHash != 0 && cache.contentHash != contentHash) {
       markDirty(cache.renderDirty);
     }
@@ -300,8 +311,8 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
     }
     const wxSize renderSize = GetFrameSizeForZoom(layouts::ResolveViewportFrame(view), renderZoom);
     if (cache.texture == 0 ||
-        ShouldRebuildCacheForRenderZoom(cache.renderZoom, renderZoom) ||
-        renderSize != cache.textureSize) {
+        cache.renderZoom < renderZoom || cache.textureSize.x < renderSize.x ||
+        cache.textureSize.y < renderSize.y) {
       markDirty(cache.renderDirty);
     }
   }
@@ -309,8 +320,7 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
   for (const auto &legend : currentLayout.legendViews) {
     LegendCache &cache = GetLegendCache(legend.id);
     if (sceneContentChanged) {
-      cache.symbols.reset();
-      markDirty(cache.renderDirty);
+      cache.InvalidateResources();
     }
     wxRect frameRect;
     if (!GetFrameRect(legend.frame, frameRect)) {
@@ -323,9 +333,9 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
       continue;
     }
     const wxSize renderSize = GetFrameSizeForZoom(legend.frame, renderZoom);
-    if (cache.texture == 0 ||
-        ShouldRebuildCacheForRenderZoom(cache.renderZoom, renderZoom) ||
-        renderSize != cache.textureSize) {
+    if (!cache.texture || cache.uploadedLogical != wxSize(legend.frame.width, legend.frame.height) ||
+        cache.renderZoom < renderZoom || cache.textureSize.x < renderSize.x ||
+        cache.textureSize.y < renderSize.y) {
       markDirty(cache.renderDirty);
     }
   }
@@ -390,7 +400,7 @@ void LayoutViewerPanel::InvalidateRenderIfFrameChanged(
     }
   }
 
-  if (zoomChanged || pageChanged || sceneContentChanged) {
+  if ((!resolutionOnly && zoomChanged) || pageChanged || sceneContentChanged) {
     renderDirty = true;
   }
   lastRenderZoom = renderZoom;
@@ -411,7 +421,7 @@ void LayoutViewerPanel::CheckTypographyRefresh() {
   ++viewRenderVersion;
   captureInProgress = false;
   for (auto &entry : viewCaches_) InvalidateViewCacheForSceneContent(entry.second);
-  for (auto &entry : legendCaches_) entry.second.renderDirty = true;
+  for (auto &entry : legendCaches_) entry.second.InvalidateResources();
   for (auto &entry : eventTableCaches_) entry.second.renderDirty = true;
   for (auto &entry : textCaches_) entry.second.renderDirty = true;
   for (auto &entry : scaleTextures_) entry.second.raster.renderDirty = true;
@@ -420,6 +430,7 @@ void LayoutViewerPanel::CheckTypographyRefresh() {
 
 // Invalidates render data after scene content changes and queues a rebuild.
 void LayoutViewerPanel::RefreshAfterSceneContentUpdate() {
+  legendFallback_.reset();
   legendPopulations_.clear();
   legendDataDirty_ = true;
   RefreshLegendData();
@@ -431,8 +442,7 @@ void LayoutViewerPanel::RefreshAfterSceneContentUpdate() {
   }
 
   for (auto &entry : legendCaches_) {
-    entry.second.renderDirty = true;
-    entry.second.symbols.reset();
+    entry.second.InvalidateResources();
   }
 
   renderDirty = true;
@@ -455,15 +465,48 @@ void LayoutViewerPanel::RefreshAfterFixtureLabelUpdate() {
   Refresh(false);
 }
 
+// A publication changes symbol identities without changing label settings.
+void LayoutViewerPanel::RefreshAutomaticSymbols(const std::unordered_set<std::string> &fixtureIds) {
+  const auto &scene = GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
+  std::unordered_set<std::string> bindings;
+  for (const auto &id : fixtureIds) {
+    auto it = scene.fixtures.find(id);
+    if (it != scene.fixtures.end() && !it->second.projectSymbolDefinitionId.empty())
+      bindings.insert(it->second.projectSymbolDefinitionId);
+  }
+  auto affected = [&](const layouts::LayoutContentFilter &filter) {
+    const auto hidden = layouts::ResolveContent(scene, filter);
+    for (const auto &[id, fixture] : scene.fixtures)
+      if ((fixtureIds.contains(id) || bindings.contains(fixture.projectSymbolDefinitionId)) &&
+          (!hidden || !hidden->Contains(MvrNodeType::Fixture, id))) return true;
+    return false;
+  };
+  for (const auto &view : currentLayout.view2dViews)
+    if (affected(view.layers)) InvalidateViewCacheForSceneContent(GetViewCache(view.id));
+  for (const auto &legend : currentLayout.legendViews) {
+    const auto *filter = layouts::LegendFilter(currentLayout, legend.options);
+    if (!filter || !affected(*filter)) continue;
+    legendPopulations_.erase(legend.id);
+    legendDataDirty_ = true;
+  }
+  // Keep the next visibility check from treating this batch as a scene edit.
+  if (hasSceneContentHash) lastSceneContentHash = ComputeSceneContentHash();
+  if (IsShownOnScreen()) {
+    if (legendDataDirty_) RefreshLegendData();
+    if (NeedsRenderRebuild()) RequestRenderRebuild();
+    Refresh(false);
+  }
+}
+
 // Invalidates render data after fixture symbol changes.
 void LayoutViewerPanel::RefreshAfterFixtureSymbolUpdate() {
+  legendFallback_.reset();
   // OnShow validates the scene fingerprint. Avoid walking an inactive Layout.
   legendPopulations_.clear();
   legendDataDirty_ = true;
   hasSceneContentHash = false;
   for (auto &[id, cache] : legendCaches_) {
-    cache.renderDirty = true;
-    cache.symbols.reset();
+    cache.InvalidateResources();
   }
   if (IsShownOnScreen()) RefreshLegendData();
   RefreshAfterFixtureLabelUpdate();

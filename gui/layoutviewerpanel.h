@@ -16,6 +16,9 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include <unordered_set>
+#include "layout_preview_schedule.h"
+#include "layout_render_profiler.h"
 #include "layouts/LegendContent.h"
 #include "mouse_capture_ownership.h"
 
@@ -45,6 +48,7 @@
 wxDECLARE_EVENT(EVT_LAYOUT_VIEW_EDIT, wxCommandEvent);
 wxDECLARE_EVENT(EVT_LAYOUT_RENDER_READY, wxCommandEvent);
 
+namespace gui { class LegendPreview; }
 class Viewer2DOffscreenRenderer;
 namespace startup {
 struct Metrics;
@@ -55,6 +59,8 @@ public:
   explicit LayoutViewerPanel(wxWindow *parent);
   ~LayoutViewerPanel();
 
+  void SetGridStep(double mm) { currentLayout.gridStepMm = mm; }
+  void SetSnapToGrid(bool enabled) { snapToGrid_ = enabled; }
   void SetLayoutDefinition(const layouts::LayoutDefinition &layout);
   void RequestFitToViewport();
   void ResetPreviewCachesForProjectLoad();
@@ -77,6 +83,7 @@ public:
   void RefreshAfterSelectionOnlyUpdate();
   void RefreshAfterSceneContentUpdate();
   void RefreshAfterFixtureSymbolUpdate();
+  void RefreshAutomaticSymbols(const std::unordered_set<std::string> &fixtureIds);
   void RefreshAfterFixtureLabelUpdate();
   void RefreshEditedViewById(int viewId);
   std::vector<ProjectSession::ArchiveResource>
@@ -139,6 +146,27 @@ private:
   };
 
   struct LegendCache {
+    std::shared_ptr<gui::LegendPreview> preview;
+    bool drafting = false;
+    bool draftAttempted = false;
+    PersistentRasterSnapshot draft;
+    size_t previewHash = 0;
+    wxSize logical, uploadedLogical;
+    wxImage converting;
+    std::vector<unsigned char> converted;
+    double conversionZoom = 0;
+    int nextRow = 0;
+    void InvalidateResources() {
+      draftAttempted = false;
+      draft = {};
+      preview.reset();
+      symbols.reset();
+      converting = {};
+      converted.clear();
+      persistentRaster = {};
+      contentHash = 0;
+      renderDirty = true;
+    }
     unsigned int texture = 0;
     unsigned int pixelUnpackPbo = 0;
     size_t pboBytes = 0;
@@ -221,10 +249,11 @@ private:
   void DrawElementOutline(const wxRect &frameRect,
                           const layouts::LayoutElementAppearance &appearance,
                           bool visible, bool selected) const;
-  bool DrawViewElement(const layouts::Layout2DViewDefinition &view,
-                       Viewer2DPanel *capturePanel,
-                       Viewer2DOffscreenRenderer *offscreenRenderer,
-                       int activeViewId);
+  bool CaptureViewForPreview(const layouts::Layout2DViewDefinition &view,
+                             Viewer2DPanel *capturePanel,
+                             Viewer2DOffscreenRenderer *offscreenRenderer,
+                             size_t viewContentHash);
+  bool DrawViewElement(const layouts::Layout2DViewDefinition &view, int activeViewId);
   void DrawLegendElement(const layouts::LayoutLegendDefinition &legend,
                          int activeLegendId);
   void DrawEventTableElement(const layouts::LayoutEventTableDefinition &table);
@@ -276,7 +305,7 @@ private:
   bool HandleSelectionMotion(wxMouseEvent &event, const wxPoint &pos);
 
   bool InitGL();
-  bool RebuildCachedTexture();
+  bool RebuildCachedTexture(bool &legendPending);
   void ClearCachedTexture();
   void ClearCachedTexture(ViewCache &cache);
   void ClearCachedTexture(LegendCache &cache);
@@ -294,7 +323,8 @@ private:
   void CheckTypographyRefresh();
   std::string typographySignature_;
   void InvalidateViewCacheForSceneContent(ViewCache &cache);
-  void InvalidateRenderIfFrameChanged(bool includeSceneContent = true);
+  void InvalidateRenderIfFrameChanged(bool includeSceneContent = true,
+                                      bool resolutionOnly = false);
   size_t ComputeSceneContentHash() const;
   size_t HashViewContent(const layouts::Layout2DViewDefinition &view) const;
   void OnLoadingTimer(wxTimerEvent &event);
@@ -337,11 +367,9 @@ private:
   size_t
   ComputeLegendContentHash(const layouts::LayoutLegendDefinition &legend) const;
   void EnsureLegendDataCurrentForCacheValidation();
-  wxImage BuildLegendImage(const wxSize &size, const wxSize &logicalSize,
-                           double renderZoom,
-                           const std::vector<LegendItem> &items,
-                           const layouts::LayoutLegendDefinition &legend,
-                           const SymbolDefinitionSnapshot *symbols) const;
+  bool AdvanceLegendRaster(LegendCache &cache, const layouts::LayoutLegendDefinition &legend,
+      wxSize size, double zoom, const LegendPopulation &population,
+      gui::layoutperf::LayoutRenderProfiler &profiler);
   size_t
   HashEventTableFields(const layouts::LayoutEventTableDefinition &table) const;
   wxImage
@@ -387,6 +415,7 @@ private:
   layouts::LayoutDefinition currentLayout;
   gui::layoutviewport::LayoutViewerViewportState viewportState_;
   gui::layoutinteraction::LayoutViewerInteractionSession interactionSession_;
+  bool snapToGrid_ = false;
   gui::layoutinteraction::LayoutViewerGroupGesture groupGesture_;
   std::optional<layouts::LayoutElementRef> groupClick_;
   std::optional<wxPoint> marqueeStart_;
@@ -406,6 +435,18 @@ private:
   double lastPageHeightPt = 0.0;
   size_t lastSceneContentHash = 0;
   bool hasSceneContentHash = false;
+  struct PreviewKey {
+    int viewId, layout, scene;
+    size_t hash, epoch, revision;
+    double zoom;
+    wxSize size;
+  };
+  std::optional<PreviewKey> pendingPreview_;
+  std::shared_ptr<const int> readback_;
+  gui::layoutpreview::Schedule previewSchedule_;
+  bool PollViewportReadback(gui::layoutperf::LayoutRenderProfiler &profiler);
+  bool PreviewGestureActive() const;
+  void DeferZoomRefinement();
   bool renderPending = false;
   bool isLoading = false;
   bool loadingRequested = false;
@@ -421,6 +462,7 @@ private:
   std::optional<std::chrono::steady_clock::time_point> renderQueuedAt_;
   bool initialRenderScheduled_ = false;
   std::unordered_map<int, ViewCache> viewCaches_;
+  std::shared_ptr<const SymbolDefinitionSnapshot> legendFallback_;
   std::unordered_map<int, LegendCache> legendCaches_;
   std::unordered_map<int, EventTableCache> eventTableCaches_;
   struct ScaleTexture {

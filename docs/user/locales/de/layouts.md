@@ -2,6 +2,8 @@
 
 Layouts ordnen Szenenansichten und ergänzende Informationen auf druckbaren Seiten an.
 
+Aktivieren Sie **Am Raster ausrichten** in der Layout-Werkzeugleiste, um Rahmen auf dem Papier in festen Schritten zu verschieben oder ihre Größe zu ändern. Bei einer Mehrfachauswahl dient das zuerst ausgewählte Element als Bezugspunkt. Die Abstände bleiben erhalten. Klicken Sie auf eine freie Stelle der Seite und ändern Sie den **Rasterabstand** unter **Eigenschaften**. Jede Seite speichert ihren eigenen Abstand. Der Standardwert beträgt 2 mm.
+
 ## Seite vorbereiten
 
 1. Öffnen Sie **View → Layout Views → Layout Mode View**. Blenden Sie bei Bedarf **Layouts** über **View** ein.

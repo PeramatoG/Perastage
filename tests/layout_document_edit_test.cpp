@@ -28,6 +28,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <wx/init.h>
 
 using namespace layouts;
@@ -151,6 +152,22 @@ int main() {
   gesture.Begin(page,refs,100,200,2);
   gesture.Preview(126,184); gesture.Cancel(); // Same cancellation for capture loss.
   assert(!gesture.Active());
+
+  gesture.Begin(page,refs,100,200,2,true);
+  const auto snapped = gesture.Preview(126,184);
+  const auto origin = ResolveElementFrame(page,refs.front());
+  const auto target = ResolveElementFrame(snapped,refs.front());
+  constexpr double step = 2 * 72.0 / 25.4;
+  assert(std::abs(std::remainder(target.x,step)) <= 0.5);
+  assert(std::abs(std::remainder(target.y,step)) <= 0.5);
+  for (auto ref : refs) {
+    auto before = ResolveElementFrame(page,ref), after = ResolveElementFrame(snapped,ref);
+    assert(std::abs(after.x-before.x-(target.x-origin.x)) < 1e-6);
+    assert(std::abs(after.y-before.y-(target.y-origin.y)) < 1e-6);
+  }
+  gesture.SamplePointer(100,200);
+  assert(gesture.DeltaX() == 0 && gesture.DeltaY() == 0);
+  gesture.Cancel();
 
   auto &cfg=ConfigManager::Get();
   cfg.SetValue("ui_layout_properties_visible", "0");
@@ -380,11 +397,33 @@ int main() {
   const auto &converted = legacyCollection.Items().front().scaleAnnotations.front();
   assert(converted.paperLengthPt == annotation.paperLengthPt);
   assert(ResolveScaleAnnotation(legacyCollection.Items().front(), converted).length == freeMapping.length);
+  assert(current().gridStepMm == 2.0);
+  assert(!ToJson(current()).at("pageSetup").contains("gridStepMm"));
+  const auto gridRevision = manager.Revision();
+  const auto sceneRevision = cfg.GetRenderRevision();
+  assert(!manager.SetLayoutGridStep(page.name, 0));
+  assert(!manager.SetLayoutGridStep(page.name, 51));
+  assert(!manager.SetLayoutGridStep(page.name, std::numeric_limits<double>::quiet_NaN()));
+  assert(manager.SetLayoutGridStep(page.name, 2));
+  assert(manager.Revision() == gridRevision);
+  assert(manager.SetLayoutGridStep(page.name, 5));
+  assert(manager.Revision() == gridRevision + 1 && cfg.GetRenderRevision() == sceneRevision);
+  cfg.Undo();
+  assert(current().gridStepMm == 2.0);
+  cfg.Redo();
+  assert(current().gridStepMm == 5.0);
+  gesture.Begin(current(), refs, 100, 200, 2, true);
+  const auto shifted = gesture.Preview(127, 188);
+  const auto anchor = ResolveElementFrame(shifted, refs.front());
+  assert(std::abs(std::remainder(anchor.x, 5 * print::kPointsPerMillimeter)) <= 0.5);
+  assert(std::abs(std::remainder(anchor.y, 5 * print::kPointsPerMillimeter)) <= 0.5);
+  gesture.Cancel();
   const auto packaged = current();
 
   assert(manager.ExportLayoutTemplate(page.name,(dir/"mixed.pslayout").string(),&error));
   LayoutTemplateImportResult imported;
   assert(LayoutTemplatePackageService::ImportFile((dir/"mixed.pslayout").string(),imported,&error));
+  assert(imported.layout.gridStepMm == 5.0);
   auto expected=ToJson(packaged), actual=ToJson(imported.layout);
   expected["imageViews"][0]["path"]=actual["imageViews"][0]["path"];
   // Portable packages intentionally omit the author-machine source path.
@@ -414,6 +453,7 @@ int main() {
         const std::string bytes(std::istreambuf_iterator<char>(in),{});
         assert(bytes==canonicalScene); return true;
       }));
+  assert(current().gridStepMm == 5.0);
   actual=ToJson(current()); expected=ToJson(packaged);
   expected["imageViews"][0]["path"]=actual["imageViews"][0]["path"];
   assert(actual==expected);

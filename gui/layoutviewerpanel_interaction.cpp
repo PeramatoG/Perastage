@@ -234,7 +234,7 @@ void LayoutViewerPanel::OnMouseMove(wxMouseEvent &event) {
         gui::layoutinteraction::ComputeDraggedFrame(
             dragMode, interactionSession_.DragStartFrame(),
             interactionSession_.DragStartPointer(), pointer,
-            viewportState_.Zoom(), imageAspectRatio);
+            viewportState_.Zoom(), imageAspectRatio, snapToGrid_, currentLayout.gridStepMm);
     const bool updatePosition = dragMode == FrameDragMode::Move;
     if (updatePosition) {
       ApplyFrameUpdateToSelection(frame, true);
@@ -266,8 +266,7 @@ void LayoutViewerPanel::OnMouseWheel(wxMouseEvent &event) {
           {mousePos.x, mousePos.y}, {size.GetWidth(), size.GetHeight()},
           layoutviewerpanel::GetLayoutSafeMaxZoom(currentLayout)))
     return;
-  InvalidateRenderIfFrameChanged(false);
-  RequestRenderRebuild();
+  DeferZoomRefinement();
   Refresh();
 }
 

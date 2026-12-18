@@ -10,7 +10,7 @@ test -f "$inspector_icon"
 grep -Fq '<!-- @license lucide-static v0.562.0 - ISC -->' "$inspector_icon"
 rg -U -q 'ID_View_Layout_Inspector[^;]*loadToolbarIcon\("code-xml"' "$menu_source"
 
-for icon in scale-label scale-bar; do
+for icon in scale-label scale-bar grid-3x3; do
   for variant in "$icon" "$icon-disabled"; do
     test -f "$repo_root/resources/icons/outline/$variant.svg"
     grep -Fq 'viewBox="0 0 24 24"' "$repo_root/resources/icons/outline/$variant.svg"
@@ -50,7 +50,7 @@ sections = [
     ("editToolBar", "layoutViewsToolBar", 5),
     ("layoutViewsToolBar", "toolsToolBar", 16),
     ("toolsToolBar", "layoutToolBar", 5),
-    ("layoutToolBar", "UpdateToolBarAvailability();", 7),
+    ("layoutToolBar", "UpdateToolBarAvailability();", 8),
 ]
 for toolbar, next_marker, expected in sections:
     section_start = body.index(toolbar + " =")
@@ -65,6 +65,8 @@ for toolbar, next_marker, expected in sections:
         )
 
 layout_tools = body[body.index("layoutToolBar ="):body.index("CreateAlignmentToolBar();")]
+if not re.search(r'ID_View_Layout_SnapGrid[^;]*"grid-3x3"[^;]*wxITEM_CHECK', layout_tools):
+    raise SystemExit("Layout grid tool must be a toggle")
 for tool_id, asset in (("ID_View_Layout_ScaleLabel", "scale-label"),
                        ("ID_View_Layout_ScaleBar", "scale-bar")):
     if not re.search(rf"addToolWithDisabledIcon\s*\(\s*layoutToolBar\s*,\s*{tool_id}\b[^;]*\"{asset}\"", layout_tools):

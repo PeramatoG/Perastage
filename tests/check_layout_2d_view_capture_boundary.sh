@@ -32,3 +32,16 @@ if ! rg -Fq 'capture.captureScheduled && !InitGL()' "$panel_file"; then
   echo "Layout drawing must restore its OpenGL context after offscreen capture" >&2
   exit 1
 fi
+
+# A cached paint must never enter the scene capture or hashing path.
+draw_body="$(sed -n '/^bool LayoutViewerPanel::DrawViewElement(/,/^}/p' "$panel_file")"
+if [[ -z "$draw_body" ]] || rg -q 'HashViewContent|CaptureViewForPreview|ScheduleLayout2DViewCapture|GetOffscreenRenderer|Rasterize\(' <<<"$draw_body"; then
+  echo "Layout viewport painting must only composite cached previews" >&2
+  exit 1
+fi
+
+wheel_body="$(sed -n '/^void LayoutViewerPanel::OnMouseWheel(/,/^}/p' "$repo_root/gui/layoutviewerpanel_interaction.cpp")"
+if [[ "$wheel_body" != *"DeferZoomRefinement()"* ]] || rg -q 'InvalidateRenderIfFrameChanged|RequestRenderRebuild' <<<"$wheel_body"; then
+  echo "Wheel changes must restart deferred refinement without content preflight" >&2
+  exit 1
+fi

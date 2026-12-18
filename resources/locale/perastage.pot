@@ -8504,3 +8504,15 @@ msgstr ""
 #, c-format
 msgid "Measure: %s"
 msgstr ""
+
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:384
+msgid "Snap to grid"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:175
+msgid "Grid spacing (mm)"
+msgstr ""
+
+#: gui/layout_properties_provider.cpp:175
+msgid "Grid spacing (in)"
+msgstr ""

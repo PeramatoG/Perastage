@@ -61,6 +61,7 @@ void Viewer2DOffscreenRenderer::SetViewportSize(const wxSize &size) {
 
 // Resets capture overrides and refreshes scene data before a new capture.
 void Viewer2DOffscreenRenderer::PrepareForCapture() {
+  previewScene_.reset();
   if (!panel_)
     return;
   panel_->UpdateScene();

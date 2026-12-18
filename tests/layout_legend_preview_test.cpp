@@ -6,6 +6,8 @@
 #include "symbols/fixture_symbol_availability.h"
 
 #include <cassert>
+#include <chrono>
+#include <thread>
 #include <cmath>
 #include <cstring>
 #include <filesystem>
@@ -100,9 +102,79 @@ static void TestSvgContours() {
   }
 }
 
+// Exercise the same staged path as Layout, including the immutable CPU work.
+static void TestIncrementalLegend() {
+  layouts::LegendResolvedItem project;
+  project.typeName = project.displayName = "Project";
+  project.symbolKey = "pstg-symbol:test:content";
+  project.gdtfPath = "missing.gdtf";
+  project.showSideSymbol = true;
+  auto stored = project;
+  stored.typeName = stored.displayName = "Stored";
+  stored.symbolKey = "pstg-symbol:absent";
+  stored.gdtfPath = "legend-test.gdtf";
+  auto missing = project;
+  missing.typeName = missing.displayName = "Missing";
+  missing.symbolKey = "mesh";
+  missing.showBottomSymbol = missing.showFrontSymbol = false;
+  auto disabled = missing;
+  disabled.symbolKey = "disabled";
+  disabled.showSideSymbol = false;
+  int captures = 0;
+  auto capture = [&](const layouts::LegendResolvedItem &row, SymbolViewKind view) {
+    ++captures;
+    assert(row.symbolKey == "mesh" && view == SymbolViewKind::Right);
+    return gui::LegendPreview::Snapshot{};
+  };
+  gui::LegendPreview draft({300, 180}, {project, stored, missing, disabled}, {}, {},
+                           gui::LegendPreview::Detail::Markers);
+  const auto timeout = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+  while (!draft.Step({300, 180}, 1, capture)) {
+    assert(std::chrono::steady_clock::now() < timeout);
+    std::this_thread::yield();
+  }
+  assert(draft.TakeImage().IsOk() && !draft.Plan().text.empty());
+  assert(captures == 0 && draft.Plan().symbols.size() == 3);
+  gui::LegendPreview preview({300, 180}, {project, stored, missing, disabled}, {});
+  auto finish = [&](int zoom) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+    const wxSize size(300 * zoom, 180 * zoom);
+    while (!preview.Step(size, zoom, capture)) {
+      assert(std::chrono::steady_clock::now() < deadline);
+      std::this_thread::yield();
+    }
+    const auto image = preview.TakeImage();
+    assert(image.IsOk() && image.GetSize() == size);
+    assert(preview.Plan().symbols.size() == 6);
+    assert(captures == 1);
+    return image;
+  };
+  const auto initial = finish(1);
+  // Interrupt a partly drawn surface and resume at a different target size.
+  assert(!preview.Step({600, 360}, 2, capture));
+  assert(!preview.Step({600, 360}, 2, capture));
+  finish(3);
+  const auto repeated = finish(1);
+  assert(!std::memcmp(initial.GetData(), repeated.GetData(), 300 * 180 * 3));
+
+  auto geometry = std::make_shared<SymbolDefinitionSnapshot>();
+  SymbolDefinition mesh;
+  mesh.key = {"mesh|legend-geometry", SymbolViewKind::Left, 1};
+  mesh.localCommands.commands.emplace_back(LineCommand{});
+  geometry->emplace(1, mesh);
+  assert(viewer2d::HasLegendGeometry(geometry.get(), "mesh", SymbolViewKind::Right));
+  assert(!viewer2d::HasLegendGeometry(geometry.get(), "mesh", SymbolViewKind::Front));
+  assert(!viewer2d::HasLegendGeometry(geometry.get(), "mesh", SymbolViewKind::Bottom));
+  gui::LegendPreview cancelled({300,180}, {missing}, {}, geometry);
+  assert(!cancelled.Step({300,180}, 1, capture));
+  assert(!cancelled.Step({300,180}, 1, capture));
+  assert(captures == 1);
+}
+
 int main(int argc, char **argv) {
   assert(wxEntryStart(argc, argv)); assert(wxTheApp->CallOnInit());
   {
+    TestIncrementalLegend();
     TestFallbackStrokes();
     TestSvgContours();
     const typography::FontPair bundled(PERASTAGE_TEST_RESOURCE_DIR);

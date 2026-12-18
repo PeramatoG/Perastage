@@ -1225,6 +1225,7 @@ void MainWindow::UpdateToolBarAvailability() {
         {ID_View_Layout_Text, "Add text box to layout"},
         {ID_View_Layout_Image, "Add image to layout"},
         {ID_View_Layout_ScaleLabel, wxTRANSLATE("Add Scale Label")},
+        {ID_View_Layout_SnapGrid, wxTRANSLATE("Snap to grid")},
         {ID_View_Layout_ScaleBar, wxTRANSLATE("Add Scale Bar")},
     };
 
@@ -1384,30 +1385,14 @@ bool MainWindow::HasActiveLayout2DView() const {
   return false;
 }
 
-// Shows layout-loading status text and enables the busy cursor when the layout
-// viewer is visible.
 void MainWindow::ShowLayoutLoadingIndicator(const wxString &message) {
   if (GetStatusBar())
     SetStatusText(message, 0);
-
-  bool layoutViewerVisible = true;
-  if (auiManager) {
-    auto &layoutPane = auiManager->GetPane("LayoutViewer");
-    if (layoutPane.IsOk() && !layoutPane.IsShown())
-      layoutViewerVisible = false;
-  }
-  if (layoutViewerPanel && !layoutViewerPanel->IsShownOnScreen())
-    layoutViewerVisible = false;
-
-  if (layoutViewerVisible && !layoutRenderCursor)
-    layoutRenderCursor = std::make_unique<wxBusyCursor>();
 }
 
-// Clears layout-loading status text and releases the busy cursor indicator.
 void MainWindow::ClearLayoutLoadingIndicator() {
   if (GetStatusBar())
     SetStatusText("", 0);
-  layoutRenderCursor.reset();
 }
 
 // Clears the loading indicator when the layout render pipeline reports
@@ -1743,6 +1728,16 @@ void MainWindow::RefreshAfterFixtureSymbolUpdate() {
   }
   if (layoutViewerPanel)
     layoutViewerPanel->RefreshAfterFixtureSymbolUpdate();
+}
+
+void MainWindow::RefreshAutomaticSymbolViewer() {
+  if (!viewport2DPanel) return;
+  viewport2DPanel->InvalidateBottomSymbolCache();
+  viewport2DPanel->Refresh(false);
+}
+
+void MainWindow::RefreshAutomaticLayoutSymbols(const std::unordered_set<std::string> &fixtureIds) {
+  if (layoutViewerPanel) layoutViewerPanel->RefreshAutomaticSymbols(fixtureIds);
 }
 
 // Advances fixture-symbol lifetime state after project replacement or close.

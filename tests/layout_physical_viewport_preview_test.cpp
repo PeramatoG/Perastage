@@ -464,6 +464,17 @@ void TestNativePhysicalPreviewContract() {
   cache.persistentRgba=&saved; cache.persistentRgbaSize={300,200};
   cache.persistentRgbaRenderZoom=1; cache.persistentRgbaContentHash=5;
   assert(!NeedsLiveViewportScene(request,cache));
+  request.renderZoom = 0.5;
+  request.renderSize = {150,100};
+  assert(!NeedsLiveViewportScene(request,cache));
+  ++request.contentHash;
+  assert(NeedsLiveViewportScene(request,cache));
+  --request.contentHash;
+  saved.pop_back();
+  assert(NeedsLiveViewportScene(request,cache));
+  saved.push_back(255);
+  request.renderZoom = 1;
+  request.renderSize = {300,200};
   cache.persistentRgbaRenderZoom = std::numeric_limits<double>::quiet_NaN();
   assert(NeedsLiveViewportScene(request,cache));
   cache.persistentRgbaRenderZoom = request.renderZoom;

@@ -86,6 +86,10 @@ public:
   }
 
   using SceneVisibilityProvider = std::function<perastage::scene_access::VisibilitySnapshot()>;
+  SceneVisibilityProvider ExchangeSceneVisibilityProvider(SceneVisibilityProvider provider) {
+    sceneVisibilityProvider_.swap(provider);
+    return provider;
+  }
   void SetSceneVisibilityProvider(SceneVisibilityProvider provider) {
     sceneVisibilityProvider_ = std::move(provider);
   }

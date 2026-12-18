@@ -9,6 +9,13 @@ the left, the editable sheet is in the center, and **Properties** is on the
 right. The icons below the list add, rename, delete, import, and export pages.
 The same commands are available from a page's context menu.
 
+Toggle **Snap to grid** on the Layout toolbar to align dragged frames
+and resize handles to the page grid. Click empty paper and set **Grid spacing**
+under **Properties → Page setup**. Each page saves its own spacing, from 0.5 to
+50 mm (default 2 mm). Imperial mode shows inches. Zoom does not change spacing.
+For a group, the first selected element anchors the move and the others keep
+their relative positions. The grid starts off and does not print.
+
 Use **View → Properties** to show or hide the panel. Drag its caption to float
 or dock it and drag the divider to resize it. The Layout workspace remembers
 its docking and visibility between visits. To restore the default docking,

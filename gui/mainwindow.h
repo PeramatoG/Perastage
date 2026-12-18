@@ -129,6 +129,8 @@ public:
   bool IsLayout2DViewEditing() const;
   void PersistLayout2DViewState();
   void RefreshAfterFixtureSymbolUpdate();
+  void RefreshAutomaticSymbolViewer();
+  void RefreshAutomaticLayoutSymbols(const std::unordered_set<std::string> &fixtureIds);
   void RefreshAfterFixtureLabelUpdate();
   void NotifyFixtureSymbolProjectReplaced(bool scheduleScan = true);
   void PromoteManualFixtureSymbolPreparation(const std::string &fixtureUuid);
@@ -408,7 +410,6 @@ private:
   Viewer2DPanel *layout2DViewEditPanel = nullptr;
   Viewer2DRenderPanel *layout2DViewEditRenderPanel = nullptr;
   std::optional<viewer2d::Viewer2DState> standalone2DState;
-  std::unique_ptr<wxBusyCursor> layoutRenderCursor;
   bool startupSplashInitializationPending = true;
   bool startupSplashCloseRequested = false;
   bool startupProjectLoadPending = true;

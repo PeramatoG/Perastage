@@ -1,4 +1,5 @@
 #include "layout_viewer_viewport_state.h"
+#include "layout_preview_schedule.h"
 
 #include <cassert>
 #include <cmath>
@@ -111,6 +112,18 @@ void TestSafeZoom() {
 
 // Runs deterministic viewport policy checks without a GUI runtime.
 int main() {
+  using namespace std::chrono_literals;
+  gui::layoutpreview::Schedule schedule;
+  const auto start = gui::layoutpreview::Schedule::Clock::time_point{};
+  assert(!schedule.Pending());
+  schedule.Wheel(start);
+  schedule.Wheel(start + 150ms);
+  assert(schedule.WaitMs(start + 180ms, false) == 150);
+  assert(schedule.WaitMs(start + 329ms + 500us, false) == 1);
+  assert(schedule.WaitMs(start + 330ms, true) > 0);
+  assert(schedule.WaitMs(start + 330ms, false) == 0);
+  schedule.Reset();
+  assert(!schedule.Pending() && !schedule.WaitMs(start, false));
   TestStateAndFit();
   TestWheelZoom();
   TestGeometry();

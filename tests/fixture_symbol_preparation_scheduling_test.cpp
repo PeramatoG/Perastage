@@ -163,7 +163,7 @@ int main(int argc, char **argv) {
       }
       for (const auto &[id, f] : scene.fixtures)
         assert(!f.projectSymbolDefinitionId.empty());
-      assert(window.refreshes == 1 && config.config.dirtyUpdates == 1);
+      assert(window.refreshes == 1 && window.layoutRefreshes == 1 && config.config.dirtyUpdates == 1);
       assert(inspections == 0 && captures == 0 && processing == 0);
     }
     service.reset();
@@ -289,6 +289,7 @@ int main(int argc, char **argv) {
     assert(processing == (scenario == "retry" ? 2 : 1));
   } else if (scenario == "modes") {
     assert(publications == 2 && config.config.dirtyUpdates == 2);
+    assert(window.refreshes == 2 && window.layoutRefreshes == 1);
     assert(processing == 2 && captures == 2 && inspections == 2);
   } else {
     assert(publications == 0 && config.config.dirtyUpdates == 0);

@@ -104,6 +104,15 @@ bool Edit(layouts::LayoutManager &manager, const Context &context,
   const auto *page = FindPage(manager.GetLayouts(), context.page);
   if (!page) return false;
   if (context.selection.empty()) {
+    if (property == GridStep) {
+      const auto *amount = std::get_if<double>(&value);
+      if (!amount || !std::isfinite(*amount)) return false;
+      const double scale = print::kPointsPerMillimeter * PaperUnitsPerPoint(context.units);
+      const double factor = std::pow(10.0, PaperNumberFormat(context.units).decimals);
+      if (std::round(*amount * factor) == std::round(page->gridStepMm * scale * factor))
+        return true;
+      return manager.SetLayoutGridStep(context.page, *amount / scale);
+    }
     if (property == Name) {
       if (const auto *name = std::get_if<wxString>(&value)) {
         auto trimmed = *name;

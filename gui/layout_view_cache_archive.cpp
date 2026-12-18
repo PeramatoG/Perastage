@@ -1233,15 +1233,16 @@ void LayoutViewerPanel::HydratePendingPersistentViewCache() {
           std::isfinite(captured.zoom) && captured.zoom > 0 &&
           std::isfinite(captured.offsetPixelsX) && std::isfinite(captured.offsetPixelsY) &&
           HasReplaySymbols(cache.buffer, cache.symbols);
-      if (hasReplay) {
+      if (hasReplay || hasUsableRaster) {
         cache.renderState = viewer2d::FromLayoutDefinition(*viewIt);
         cache.renderState.renderOptions.darkMode = false;
-      } else {
+      }
+      if (!hasReplay) {
         cache.buffer = {};
         cache.symbols.reset();
       }
       cache.hasCapture = hasReplay;
-      cache.hasRenderState = hasReplay;
+      cache.hasRenderState = hasReplay || hasUsableRaster;
       cache.hasCaptureContentHash = hasReplay;
       cache.captureVersion = hasReplay ? viewRenderVersion : -1;
       if (!hasUsableRaster && !hasReplay)

@@ -148,6 +148,14 @@ void TestDistanceUnits() {
   page.view2dViews.push_back(view);
   Context imperial{page.name, {}, 1, Units::DistanceUnitSystem::Imperial};
   const auto document = Build(&page, imperial);
+  const auto &spacing = FindRow(document, GridStep);
+  assert(spacing.editable && spacing.label == "Grid spacing (in)");
+  assert(std::abs(std::get<double>(spacing.value) - 2.0 / 25.4) < 1e-9);
+  page.gridStepMm = 5;
+  const auto metricDocument = Build(&page, Context{page.name});
+  const auto &mm = FindRow(metricDocument, GridStep);
+  assert(mm.label == "Grid spacing (mm)" && std::get<double>(mm.value) == 5);
+  assert(mm.number.minimum == 0.5 && mm.number.maximum == 50);
   const auto &paper = document.sections.front().rows;
   assert(paper[3].label == "Width (in)" &&
          std::abs(std::get<double>(paper[3].value) - 210.0 / 25.4) < 1e-9);

@@ -2,6 +2,8 @@
 
 Les mises en page organisent les vues de scène et les informations complémentaires sur des pages imprimables.
 
+Activez **Accrocher à la grille** dans la barre d’outils de mise en page pour déplacer ou redimensionner les cadres par pas réguliers sur le papier. En sélection multiple, le premier élément sélectionné sert de repère et les autres conservent leurs positions relatives. Cliquez sur une zone vide de la page et réglez le **Pas de la grille** dans **Propriétés**. Chaque page conserve son propre pas, de 2 mm par défaut.
+
 ## Préparer une page
 
 1. Ouvrez **View → Layout Views → Layout Mode View**. Affichez le panneau **Layouts** depuis **View** si nécessaire.

@@ -57,6 +57,7 @@ public:
   bool RenameLayout(const std::string &currentName,
                     const std::string &newName);
   bool RemoveLayout(const std::string &name);
+  bool SetLayoutGridStep(const std::string &name, double mm);
   bool SetLayoutPageSize(const std::string &name, print::PageSize size);
   bool SetLayoutOrientation(const std::string &name, bool landscape);
   bool UpdateLayout2DView(const std::string &name,

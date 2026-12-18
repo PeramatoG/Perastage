@@ -162,12 +162,18 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
     const auto count = page->view2dViews.size() + page->legendViews.size() +
         page->eventTables.size() + page->textViews.size() + page->imageViews.size() + page->scaleAnnotations.size();
     sheet.title = _("Document");
+    auto gridFormat = paperFormat;
+    const double displayPerMm = print::kPointsPerMillimeter * paperScale;
+    gridFormat.minimum = layouts::kMinGridStepMm * displayPerMm;
+    gridFormat.maximum = layouts::kMaxGridStepMm * displayPerMm;
     sheet.sections.push_back({_("Page setup"), {
       {Name, _("Layout name"), wxString::FromUTF8(page->name), true},
       {Paper, _("Page size"), Choice{{_("A3"), _("A4")}, int(page->pageSetup.pageSize)}, true},
       {Orientation, _("Orientation"), Choice{{_("Portrait"), _("Landscape")}, int(page->pageSetup.landscape)}, true},
       {Info, widthLabel, page->pageSetup.PageWidthPt() * paperScale, false, false, paperFormat},
       {Info, heightLabel, page->pageSetup.PageHeightPt() * paperScale, false, false, paperFormat},
+      {GridStep, imperial ? _("Grid spacing (in)") : _("Grid spacing (mm)"),
+       page->gridStepMm * displayPerMm, true, false, gridFormat},
       {Info, _("Elements"), wxString::Format("%zu", count)},
     }});
     return sheet;
