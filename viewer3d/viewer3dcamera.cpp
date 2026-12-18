@@ -190,6 +190,14 @@ void Viewer3DCamera::Zoom(float deltaSteps)
 }
 
 // Moves the camera target laterally in the current horizontal view basis.
+void Viewer3DCamera::PanScreen(float horizontal, float vertical) {
+    const float a = yaw * kPi / 180.f, b = pitch * kPi / 180.f;
+    targetTargetX += horizontal * std::cos(a) - vertical * std::sin(a) * std::sin(b);
+    targetTargetY += horizontal * std::sin(a) + vertical * std::cos(a) * std::sin(b);
+    targetTargetZ += vertical * std::cos(b);
+    SanitizeTargetState("PanScreen");
+}
+
 void Viewer3DCamera::Pan(float deltaX, float deltaY)
 {
     if (!IsFiniteCameraValue(deltaX) || !IsFiniteCameraValue(deltaY)) {

@@ -31,6 +31,9 @@ static void VerifyProjectedDragPan() {
       for (const auto &[dx, dy] : drags) {
         const auto result =
             Viewer2DNavigationPolicy::ApplyDragPan(initial, dx, dy);
+        const auto flipped = Viewer2DNavigationPolicy::ApplyDragPan(initial, dx, dy, true);
+        assert(flipped.view.offsetY == initial.offsetY + static_cast<float>(dy) / initial.zoom);
+        assert(flipped.view.offsetX == initial.offsetX + static_cast<float>(dx) / initial.zoom);
         assert(result.handled == (dx != 0 || dy != 0));
         assert(Near(result.view.zoom, zoom));
         const auto after = viewer2d::WorldToFramebuffer(

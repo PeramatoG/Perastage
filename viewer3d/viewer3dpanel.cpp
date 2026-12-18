@@ -1719,9 +1719,9 @@ void Viewer3DPanel::OnMouseDown(wxMouseEvent &event) {
     }
     if (m_continuousPlacementSession.IsActive() && event.LeftDown()) {
         UpdateContinuousPlacementPointer(event.GetPosition());
-        m_navigationSession.Begin(
+        BeginNavigation(
             event.ShiftDown() ? viewer3d::interaction::NavigationMode::Pan
-                              : viewer3d::interaction::NavigationMode::Orbit);
+                              : viewer3d::interaction::NavigationMode::Orbit, event.GetPosition());
         m_navigationSession.ClearMoved();
         m_lastMousePos = event.GetPosition();
         SetFocus();
@@ -1774,7 +1774,7 @@ void Viewer3DPanel::OnMouseDown(wxMouseEvent &event) {
                 event.ShiftDown()) == viewport_navigation::Viewer3DAction::Pan
                 ? viewer3d::interaction::NavigationMode::Pan
                 : viewer3d::interaction::NavigationMode::Orbit;
-        m_navigationSession.Begin(navigationMode);
+        BeginNavigation(navigationMode, event.GetPosition());
         m_controller.SetInteracting(true);
         m_runtimeState.BeginInteraction(std::chrono::steady_clock::now());
         m_navigationSession.ClearMoved();
@@ -2433,9 +2433,11 @@ std::array<float, 3> Viewer3DPanel::GetSelectionDragAxisVector(
     viewer3d::SelectionDragAxis axis) const {
     const auto worldAxis = AxisVectorFromSelectionDragAxis(axis);
     const auto constrain = [this](const auto &direction) {
-      return m_continuousPlacementSession.IsActive() ? direction :
+      return m_continuousPlacementSession.IsActive() || !viewer3d::PlaneConstraint(m_movementAxes) ? direction :
           viewer3d::ProjectDragAxisToPlane(direction,m_sceneWorkPlane);
     };
+    if (viewer3d::SingleAxis(m_movementAxes) && !m_continuousPlacementSession.IsActive())
+        return viewer3d::ConstrainDelta(worldAxis, m_movementAxes);
     if (m_transformSpace != transform_space::TransformSpace::Local ||
       axis == viewer3d::SelectionDragAxis::None ||
       m_selectionDragSession.Uuids().empty()) {
@@ -2613,7 +2615,7 @@ Viewer3DPanel::ProjectMouseToSelectionDragViewPlane(
     std::array<double, 3> planeNormal{centerFar[0] - centerNear[0],
                                            centerFar[1] - centerNear[1],
                                            centerFar[2] - centerNear[2]};
-    if (!m_continuousPlacementSession.IsActive())
+    if (!m_continuousPlacementSession.IsActive() && viewer3d::PlaneConstraint(m_movementAxes))
         planeNormal = viewer3d::WorkPlaneNormal(m_sceneWorkPlane);
   const std::array<double, 3> planePoint{planePointMeters[0],
                                          planePointMeters[1],
@@ -2710,8 +2712,13 @@ Viewer3DPanel::FindActiveMagnetSnap() const {
     auto source = BuildActiveMagnetSource();
     if (!source)
         return std::nullopt;
-    return magnet_snap::FindSnap(ConfigManager::Get().GetScene(), *source,
-                                 BuildActiveMagnetSettings(*source));
+    auto snap = magnet_snap::FindSnap(ConfigManager::Get().GetScene(), *source,
+                                      BuildActiveMagnetSettings(*source));
+    if (snap && !m_continuousPlacementSession.IsActive() && m_movementAxes)
+        for (unsigned i = 0; i < 3; ++i)
+            if (!(m_movementAxes & (1u << i)) && std::abs(snap->translationDeltaMm[i]) > 0.001)
+                return std::nullopt;
+    return snap;
 }
 
 // Restores the raw mouse-following transform before applying the next 3D drag delta.
@@ -3298,6 +3305,27 @@ void Viewer3DPanel::DrawSelectionDragGizmo(const RenderSize &renderSize) {
 }
 
 // Translates wx pointer state into a GUI-independent camera drag intent.
+void Viewer3DPanel::BeginNavigation(viewer3d::interaction::NavigationMode mode, wxPoint point) {
+    m_navigationSession.Begin(mode);
+    if (mode != viewer3d::interaction::NavigationMode::Pan) return;
+    const auto size = ResolveRenderSize(this);
+    const auto pixel = ToFramebufferPoint(this, point);
+    float depth = 1;
+    if (size.IsValid() && pixel.x >= 0 && pixel.y >= 0 && pixel.x < size.width &&
+        pixel.y < size.height && TryBindGlContextForInteraction("BeginNavigation")) {
+        glReadPixels(pixel.x, size.height - 1 - pixel.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+    }
+    m_panScale = viewer3d::interaction::PanScale(depth, m_camera.GetDistance(), GetClientSize().y);
+}
+
+void Viewer3DPanel::ToggleMovementAxis(unsigned index) {
+    if (index >= 3 || m_selectionDragActivation.IsArmed()) return;
+    m_movementAxes ^= 1u << index;
+    for (auto plane : {alignment::Plane::XY, alignment::Plane::XZ, alignment::Plane::YZ})
+        if (viewer3d::PlaneAxes(plane) == m_movementAxes) m_sceneWorkPlane = plane;
+    Refresh();
+}
+
 std::optional<viewer3d::interaction::CameraDragIntent>
 Viewer3DPanel::ResolveCameraDragIntent(const wxMouseEvent& event,
                                       const wxPoint& mousePos) const
@@ -3308,7 +3336,7 @@ Viewer3DPanel::ResolveCameraDragIntent(const wxMouseEvent& event,
         event.LeftIsDown() || event.RightIsDown(),
         event.MiddleIsDown() || event.RightIsDown() || event.ShiftDown(),
         {IsHorizontalOrbitInversionEnabled(),
-         IsVerticalOrbitInversionEnabled()}});
+         IsVerticalOrbitInversionEnabled()}, m_panScale});
 }
 
 
@@ -3330,7 +3358,7 @@ void Viewer3DPanel::UpdateSelectionDragPointer(const wxPoint &pos) {
     if (dx != 0 || dy != 0) {
         const RenderSize renderSize = ResolveRenderSize(this);
         if (PrepareTransformProjection(renderSize)) {
-            if (m_axisConstrainedMovementEnabled) {
+            if (m_axisConstrainedMovementEnabled || viewer3d::SingleAxis(m_movementAxes)) {
                 const auto projectedAxes = BuildProjectedDragAxes(renderSize, CurrentRawSelectionDragAnchor());
                 if (m_selectionDragSession.Axis() == viewer3d::SelectionDragAxis::None) {
                     m_selectionDragSession.SetAxis(
@@ -3544,7 +3572,8 @@ bool Viewer3DPanel::FrameSceneToFit() {
 
 // Applies a standard orthographic-style orientation to the 3D camera.
 void Viewer3DPanel::SetStandardView(Viewer2DView view) {
-    m_sceneWorkPlane = viewer3d::WorkPlaneForView(view);
+    if (!viewer3d::PlaneConstraint(m_movementAxes))
+        m_sceneWorkPlane = viewer3d::WorkPlaneForView(view);
     switch (view) {
         case Viewer2DView::Top:
             m_camera.SetOrientation(0.0f, 89.0f);

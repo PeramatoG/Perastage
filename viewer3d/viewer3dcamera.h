@@ -44,6 +44,7 @@ public:
     void Zoom(float deltaDistance);
 
     // Moves the target point laterally (pan)
+    void PanScreen(float horizontal, float vertical);
     void Pan(float deltaX, float deltaY);
 
     // Sets yaw and pitch directly

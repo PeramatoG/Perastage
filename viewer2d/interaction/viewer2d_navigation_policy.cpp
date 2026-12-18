@@ -13,9 +13,9 @@ namespace viewer2d::interaction {
 
 NavigationResult
 Viewer2DNavigationPolicy::ApplyDragPan(NavigationViewState view, int deltaX,
-                                       int deltaY) {
+                                       int deltaY, bool invertVertical) {
   view.offsetX += static_cast<float>(deltaX) / view.zoom;
-  view.offsetY -= static_cast<float>(deltaY) / view.zoom;
+  view.offsetY -= (invertVertical ? -1.f : 1.f) * static_cast<float>(deltaY) / view.zoom;
   return {deltaX != 0 || deltaY != 0, view};
 }
 

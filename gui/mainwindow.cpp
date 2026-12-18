@@ -323,6 +323,7 @@ const std::vector<std::string> &GetPreferencesDialogConfigKeys() {
       "gdtf_match_detail", "gdtf_match_remember",
       "app_update_startup_mode", "viewer3d_render_style", "gdtf_mutation_policy",
       model_detail::kDetailConfigKey, model_detail::kMovingProxyConfigKey,
+      "viewer2d_invert_pan_vertical",
       "viewer3d_invert_orbit",   "viewer3d_invert_orbit_horizontal",
       "rider_lx1_height",
       "rider_lx2_height",        "rider_lx3_height",

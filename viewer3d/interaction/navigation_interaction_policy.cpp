@@ -1,4 +1,5 @@
 #include "navigation_interaction_policy.h"
+#include <cmath>
 
 #include <cmath>
 
@@ -30,6 +31,16 @@ void NavigationSession::Reset() {
   m_moved = false;
 }
 
+float PanScale(double depth, double target, double height, double ortho) {
+  if (!(height > 0) || !std::isfinite(height)) return 0;
+  if (ortho > 0 && std::isfinite(ortho)) return static_cast<float>(ortho / height);
+  constexpr double nearZ = 0.05, farZ = 2000;
+  if (depth > 0 && depth < 1)
+    target = nearZ * farZ / (farZ - depth * (farZ - nearZ));
+  if (!(target > 0) || !std::isfinite(target)) return 0;
+  return static_cast<float>(2 * target * std::tan(std::acos(-1.) / 8) / height);
+}
+
 // Resolves a pointer movement into a camera action without widget dependencies.
 std::optional<CameraDragIntent>
 ResolveCameraDrag(const CameraDragInput &input) {
@@ -48,8 +59,8 @@ ResolveCameraDrag(const CameraDragInput &input) {
   }
   if (input.mode == NavigationMode::Pan && input.panGestureActive) {
     return CameraDragIntent{CameraDragIntent::Action::Pan,
-                            -static_cast<float>(deltaX) * 0.01f,
-                            static_cast<float>(deltaY) * 0.01f};
+                            -static_cast<float>(deltaX) * input.panScale,
+                            static_cast<float>(deltaY) * input.panScale};
   }
   return std::nullopt;
 }

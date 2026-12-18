@@ -64,12 +64,15 @@ SelectionMovementPreferencesPage::SelectionMovementPreferencesPage(wxWindow *par
   magnetSizer->Add(magnetAnchorReferencesCheck, 0, wxALL, 8);
   selectionSizer->Add(magnetSizer, 0, wxLEFT | wxRIGHT | wxBOTTOM | wxEXPAND,
                       10);
+  invertPan = new wxCheckBox(this, wxID_ANY, _("Invert vertical panning in 2D Viewer"));
+  selectionSizer->Add(invertPan, 0, wxALL, FromDIP(10));
   SetSizer(selectionSizer);
 
   PrepareLayout();
 }
 
 void SelectionMovementPreferencesPage::LoadPreferences(const IGuiPreferencesService &cfg) {
+  invertPan->SetValue(cfg.GetValue("viewer2d_invert_pan_vertical") == "1");
   const auto groupMovePolicy =
       selection_movement_settings::LoadInteractiveTransformPolicy(cfg);
   groupMoveFixtureCheck->SetValue(groupMovePolicy.promoteFixturesToGroup);
@@ -84,6 +87,7 @@ void SelectionMovementPreferencesPage::LoadPreferences(const IGuiPreferencesServ
 }
 
 void SelectionMovementPreferencesPage::ApplyPreferences(IGuiPreferencesService &cfg) {
+  cfg.SetValue("viewer2d_invert_pan_vertical", invertPan->GetValue() ? "1" : "0");
   selection_movement_settings::SaveInteractiveTransformPolicy(
       cfg,
       {.promoteFixturesToGroup = groupMoveFixtureCheck->GetValue(),

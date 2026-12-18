@@ -41,6 +41,10 @@ struct OrbitPreferences {
   bool invertVertical = false;
 };
 
+// World units per logical pixel at the initial depth. Orthographic cameras
+// supply the visible vertical extent instead of a perspective field of view.
+float PanScale(double depth, double target, double logicalHeight,
+               double orthographicHeight = 0);
 struct CameraDragInput {
   NavigationMode mode = NavigationMode::None;
   PointerPosition previous;
@@ -48,6 +52,7 @@ struct CameraDragInput {
   bool orbitButtonDown = false;
   bool panGestureActive = false;
   OrbitPreferences orbitPreferences;
+  float panScale = 0.01f;
 };
 
 struct CameraDragIntent {
