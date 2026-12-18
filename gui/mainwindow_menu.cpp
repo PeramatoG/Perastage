@@ -381,8 +381,8 @@ void MainWindow::CreateToolBars() {
                           "scale-bar", wxART_LIST_VIEW, _("Add Scale Bar"));
   layoutToolBar->AddSeparator();
   addToolWithDisabledIcon(layoutToolBar, ID_View_Layout_SnapGrid,
-                          _("Snap to grid (2 mm)"), "grid-3x3", wxART_LIST_VIEW,
-                          _("Snap to grid (2 mm)"), wxITEM_CHECK);
+                          _("Snap to grid"), "grid-3x3", wxART_LIST_VIEW,
+                          _("Snap to grid"), wxITEM_CHECK);
   layoutToolBar->Bind(wxEVT_TOOL, [this](wxCommandEvent &event) {
     if (layoutViewerPanel) layoutViewerPanel->SetSnapToGrid(event.IsChecked());
   }, ID_View_Layout_SnapGrid);

@@ -164,6 +164,8 @@ void TestGrid() {
   auto drag = [&](FrameDragMode mode, int x, int y, double zoom, bool grid) {
     return ComputeDraggedFrame(mode, frame, {0, 0}, {x, y}, zoom, 2.0, grid);
   };
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeRight, frame,
+      {0, 0}, {24, 0}, 2, 2.0, true, 5.0), {12, -7, 116, 58}));
   assert(FramesEqual(drag(FrameDragMode::Move, 0, 0, 1, true), frame));
   assert(FramesEqual(drag(FrameDragMode::Move, 12, -7, 1, false), {24, -14, 100, 50}));
   assert(FramesEqual(drag(FrameDragMode::Move, 24, -14, 2, true), {23, -11, 100, 50}));

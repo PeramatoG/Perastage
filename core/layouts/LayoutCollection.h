@@ -175,6 +175,14 @@ struct LayoutImageDefinition {
   LayoutElementAppearance appearance;
 };
 
+inline constexpr double kDefaultGridStepMm = 2.0;
+inline constexpr double kMinGridStepMm = 0.5;
+inline constexpr double kMaxGridStepMm = 50.0;
+
+inline bool ValidGridStep(double mm) {
+  return mm >= kMinGridStepMm && mm <= kMaxGridStepMm;
+}
+
 struct LayoutDefinition {
   std::string name;
   // Portable dependency closure; empty in the authoritative project collection.
@@ -186,6 +194,7 @@ struct LayoutDefinition {
   std::vector<LayoutTextDefinition> textViews;
   std::vector<LayoutImageDefinition> imageViews;
   std::vector<LayoutScaleAnnotation> scaleAnnotations;
+  double gridStepMm = kDefaultGridStepMm;
 };
 
 inline const LayoutContentFilter *LegendFilter(const LayoutDefinition &page,

@@ -9344,6 +9344,14 @@ msgstr "测量：%s"
 #~ msgid "Login failed. Verify credentials in Preferences."
 #~ msgstr "登录失败。请在首选项中检查凭据。"
 
-#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:383
-msgid "Snap to grid (2 mm)"
-msgstr "吸附到网格（2 毫米）"
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:384
+msgid "Snap to grid"
+msgstr "吸附到网格"
+
+#: gui/layout_properties_provider.cpp:175
+msgid "Grid spacing (mm)"
+msgstr "网格间距（毫米）"
+
+#: gui/layout_properties_provider.cpp:175
+msgid "Grid spacing (in)"
+msgstr "网格间距（英寸）"

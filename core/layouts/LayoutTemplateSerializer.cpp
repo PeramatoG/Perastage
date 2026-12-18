@@ -872,6 +872,8 @@ nlohmann::json ToJson(const LayoutDefinition &layout) {
                       {"resources",
                        {{"imagePathPolicy", kImagePathPolicy}}}};
 
+  if (layout.gridStepMm != kDefaultGridStepMm)
+    data["pageSetup"]["gridStepMm"] = layout.gridStepMm;
   if (!layout.portableLabelProfiles.empty()) data["fixtureLabelProfiles"] = LabelProfilesJson(layout.portableLabelProfiles);
   if (!layout.view2dViews.empty()) {
     data["view2dViews"] = nlohmann::json::array();
@@ -932,6 +934,9 @@ static bool ParseLayoutJson(const nlohmann::json &value, LayoutDefinition &out,
 
     if (const auto pageSetupIt = value.find("pageSetup");
         pageSetupIt != value.end() && pageSetupIt->is_object()) {
+      const auto grid = pageSetupIt->find("gridStepMm");
+      if (grid != pageSetupIt->end() && grid->is_number() && ValidGridStep(grid->get<double>()))
+        out.gridStepMm = grid->get<double>();
       const auto sizeIt = pageSetupIt->find("pageSize");
       if (sizeIt != pageSetupIt->end() && sizeIt->is_string())
         out.pageSetup.pageSize = PageSizeFromString(sizeIt->get<std::string>());

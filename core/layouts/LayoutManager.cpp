@@ -251,6 +251,18 @@ bool LayoutManager::RemoveLayout(const std::string &name) {
   });
 }
 
+bool LayoutManager::SetLayoutGridStep(const std::string &name, double mm) {
+  if (!ValidGridStep(mm)) return false;
+  return ApplyMutation("change layout grid spacing", [&](LayoutCollection &candidate) {
+    for (auto &page : candidate.Items()) {
+      if (page.name != name) continue;
+      page.gridStepMm = mm;
+      return true;
+    }
+    return false;
+  }, true, true);
+}
+
 // Changes paper geometry without fitting, moving or scaling document content.
 bool LayoutManager::SetLayoutPageSize(const std::string &name, print::PageSize size) {
   if (size != print::PageSize::A3 && size != print::PageSize::A4) return false;

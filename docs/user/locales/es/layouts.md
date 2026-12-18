@@ -2,7 +2,7 @@
 
 Los layouts organizan las vistas de escena y la información complementaria en páginas imprimibles.
 
-Activa **Ajustar a la rejilla (2 mm)** en la barra de Layout para mover o redimensionar marcos en pasos de 2 mm sobre el papel. Al mover varios elementos, el primero seleccionado sirve de referencia y los demás conservan su posición relativa.
+Activa **Ajustar a la rejilla** en la barra de Layout para mover o redimensionar marcos por pasos sobre el papel. Al mover varios elementos, el primero seleccionado sirve de referencia y los demás conservan su posición relativa. Haz clic en una zona vacía del papel y cambia **Paso de rejilla** en **Propiedades**. Cada página guarda su propio paso, de 2 mm por defecto.
 
 ## Preparar una página
 

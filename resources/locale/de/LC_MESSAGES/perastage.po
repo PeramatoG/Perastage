@@ -9207,6 +9207,14 @@ msgstr "Messung: %s"
 #~ "Laden des Katalogs fehlgeschlagen. %s. Verfügbare Ersatzquellen bleiben "
 #~ "erhalten."
 
-#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:383
-msgid "Snap to grid (2 mm)"
-msgstr "Am Raster ausrichten (2 mm)"
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:384
+msgid "Snap to grid"
+msgstr "Am Raster ausrichten"
+
+#: gui/layout_properties_provider.cpp:175
+msgid "Grid spacing (mm)"
+msgstr "Rasterabstand (mm)"
+
+#: gui/layout_properties_provider.cpp:175
+msgid "Grid spacing (in)"
+msgstr "Rasterabstand (Zoll)"

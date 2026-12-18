@@ -86,6 +86,10 @@ void MainWindow::CreateLayoutProperties() {
     }
     for (const auto &page : Manager().GetLayouts().Items()) {
       if (page.name != context.page) continue;
+      if (property == GridStep) {
+        layoutViewerPanel->SetGridStep(page.gridStepMm);
+        return true;
+      }
       const bool outline = property >= Frame && property <= OutlineWidth;
       const auto kind = context.selection.empty() ? layouts::LayoutElementKind::None
                                                   : context.selection.front().kind;

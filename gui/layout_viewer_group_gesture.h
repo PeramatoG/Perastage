@@ -38,8 +38,8 @@ public:
     dx_ = (x - startX_) / zoom_;
     dy_ = (y - startY_) / zoom_;
     if (snap_) {
-      dx_ = GridDelta(anchor_.x, dx_);
-      dy_ = GridDelta(anchor_.y, dy_);
+      dx_ = GridDelta(anchor_.x, dx_, original_->gridStepMm);
+      dy_ = GridDelta(anchor_.y, dy_, original_->gridStepMm);
     }
   }
   layouts::LayoutDefinition Preview(double x, double y) {

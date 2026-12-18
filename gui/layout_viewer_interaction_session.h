@@ -62,6 +62,7 @@ FrameDragMode HitTestFrame(Point pointer, Rect frame);
 layouts::Layout2DViewFrame ComputeDraggedFrame(
     FrameDragMode mode, const layouts::Layout2DViewFrame &startFrame,
     Point startPointer, Point currentPointer, double zoom,
-    std::optional<double> imageAspectRatio = std::nullopt, bool snap = false);
+    std::optional<double> imageAspectRatio = std::nullopt, bool snap = false,
+    double gridStepMm = layouts::kDefaultGridStepMm);
 
 } // namespace gui::layoutinteraction

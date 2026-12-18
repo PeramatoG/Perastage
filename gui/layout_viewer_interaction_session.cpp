@@ -155,11 +155,11 @@ FrameDragMode HitTestFrame(Point pointer, Rect frame) {
 layouts::Layout2DViewFrame ComputeDraggedFrame(
     FrameDragMode mode, const layouts::Layout2DViewFrame &startFrame,
     Point startPointer, Point currentPointer, double zoom,
-    std::optional<double> imageAspectRatio, bool snap) {
+    std::optional<double> imageAspectRatio, bool snap, double gridStepMm) {
   const bool moving = mode == FrameDragMode::Move;
   auto delta = [&](int origin, int pixels) {
     const double points = pixels / zoom;
-    return static_cast<int>(std::lround(snap ? GridDelta(origin, points) : points));
+    return static_cast<int>(std::lround(snap ? GridDelta(origin, points, gridStepMm) : points));
   };
   const Point logicalDelta{
       delta(startFrame.x + (moving ? 0 : startFrame.width), currentPointer.x - startPointer.x),

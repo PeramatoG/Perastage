@@ -59,6 +59,7 @@ public:
   explicit LayoutViewerPanel(wxWindow *parent);
   ~LayoutViewerPanel();
 
+  void SetGridStep(double mm) { currentLayout.gridStepMm = mm; }
   void SetSnapToGrid(bool enabled) { snapToGrid_ = enabled; }
   void SetLayoutDefinition(const layouts::LayoutDefinition &layout);
   void RequestFitToViewport();
