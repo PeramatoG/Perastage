@@ -185,13 +185,15 @@ def only_positions(before, after):
     assert a == b, 'A non-position document property changed'
 
 
-# The Layout bar and viewport split button leave Alignment on the same row of the fixed
-# 1600x1000 test display. Use the same targets after switching workspaces.
+# wxGTK on the fixed 1600x1000 display uses 24 px per tool and 9 px per
+# separator. The grid toggle and its separator precede the Alignment toolbar.
+TOOL, SEPARATOR = 24, 9
+ALIGNMENT_START = 1119 + SEPARATOR + TOOL
 ALIGNMENT_TOOLS = {
-    'first': (1143, 66),
-    'last': (1167, 66),
-    'top': (1338, 66),
-    'left': (1386, 66),
+    'first': (ALIGNMENT_START + TOOL, 66),
+    'last': (ALIGNMENT_START + 2 * TOOL, 66),
+    'top': (ALIGNMENT_START + 8 * TOOL + 3 * SEPARATOR, 66),
+    'left': (ALIGNMENT_START + 10 * TOOL + 3 * SEPARATOR, 66),
 }
 
 
@@ -257,7 +259,7 @@ def exercise(app, directory, native):
             selected, payload = save()
             assert viewport_rasterizations() == captures, 'Selecting a Layout viewport rasterized it again'
             assert scene_grid_setting() == unchanged_grid, 'Selecting a Layout viewport applied its scene grid settings'
-            assert page(selected) == page(baseline) and payload == scene
+            assert page(selected) == page(baseline) and payload == scene, "Selection changed saved content"
             for (x, y), modifier in [((105, 85), None), ((310, 210), 'Control_L'),
                                      ((450, 320), 'Shift_L'), ((600, 415), 'Control_L'),
                                      ((720, 100), 'Shift_L')]:
@@ -268,9 +270,9 @@ def exercise(app, directory, native):
             aligned, payload = save()
             only_positions(baseline, aligned)
             a, b = frames(baseline), frames(aligned)
-            assert b[('view2dViews', 1)] == a[('view2dViews', 1)]
+            assert b[('view2dViews', 1)] == a[('view2dViews', 1)], f"Align Left moved the first frame: {b}"
             assert all(abs(f[0] - 40.25) <= .5 and f[1:] == a[ref][1:] for ref, f in b.items()), b
-            assert payload == scene
+            assert payload == scene, "Layout edit changed MVR payloads"
             native.move(*point(105, 85))
             native.button()
             native.move(*point(125, 100))
@@ -279,22 +281,22 @@ def exercise(app, directory, native):
             only_positions(aligned, dragged)
             deltas = {(f[0] - b[ref][0], f[1] - b[ref][1]) for ref, f in frames(dragged).items()}
             assert len(deltas) == 1 and all(abs(dx - 20) <= 1 and abs(dy - 15) <= 1 for dx, dy in deltas), deltas
-            assert payload == scene
+            assert payload == scene, "Layout edit changed MVR payloads"
             native.chord('Control_L', 'z')
             undone, _ = save()
             assert page(undone) == page(aligned), (page(undone), page(aligned))
             native.chord('Control_L', 'y')
-            assert page(save()[0]) == page(dragged)
+            assert page(save()[0]) == page(dragged), "Redo did not restore the drag"
             native.move(*point(125, 100))
             native.button()
             native.move(*point(150, 125))
             native.chord('Escape')
             native.button(False)
-            assert page(save()[0]) == page(dragged)
+            assert page(save()[0]) == page(dragged), "Escape committed a drag"
             for row in [1, 0, 2]:  # Scene 2D, scene 3D, Layout.
                 native.workspace(row)
                 doc, payload = save()
-                assert page(doc) == page(dragged) and payload == scene
+                assert page(doc) == page(dragged) and payload == scene, f"Workspace {row} changed content"
             point = native.paper()
             native.click(*point(810, 550))
             native.key('Shift_L')
@@ -307,17 +309,17 @@ def exercise(app, directory, native):
             native.click(*ALIGNMENT_TOOLS['top'])  # Top.
             top, payload = save()
             expected = frames(dragged)[('imageViews', 1)][1]
-            assert all(abs(f[1] - expected) <= .5 for f in frames(top).values())
-            assert frames(top)[('imageViews', 1)] == frames(dragged)[('imageViews', 1)]
-            assert payload == scene
+            assert all(abs(f[1] - expected) <= .5 for f in frames(top).values()), f"Align Top missed target: {frames(top)}"
+            assert frames(top)[('imageViews', 1)] == frames(dragged)[('imageViews', 1)], 'Align Top moved the last frame'
+            assert payload == scene, "Layout edit changed MVR payloads"
             native.click(*ALIGNMENT_TOOLS['top'])  # Repeat must not add another Undo entry.
             native.chord('Control_L', 'z')
-            assert page(save()[0]) == page(dragged)
+            assert page(save()[0]) == page(dragged), "Undo did not restore dragged positions"
             native.chord('Delete')
             deleted, payload = save()
-            assert not frames(deleted) and payload == scene
+            assert not frames(deleted) and payload == scene, "Delete did not remove only the selection"
             native.chord('Control_L', 'z')
-            assert page(save()[0]) == page(dragged)
+            assert page(save()[0]) == page(dragged), "Undo did not restore dragged positions"
             # Restore a mixed selection after deletion/Undo before changing pages.
             point = native.paper()
             native.key('Shift_L')
@@ -331,7 +333,7 @@ def exercise(app, directory, native):
                 native.click(*ALIGNMENT_TOOLS['left'])
                 native.chord('Delete')  # Empty document selection must consume Delete.
                 doc, payload = save()
-                assert doc['layouts'] == dragged['layouts'] and payload == scene
+                assert doc['layouts'] == dragged['layouts'] and payload == scene, 'Page switch leaked selection'
             print('PASS: native mixed selection, shared toolbar, group move, Undo/Redo, Escape, '
                   'workspace/page switching, marquee chronology and unchanged canonical MVR payloads.')
         except Exception:
