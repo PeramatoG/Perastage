@@ -52,7 +52,7 @@ void TestSessionLifecycle() {
   assert(session.HoverMode() == FrameDragMode::None);
 }
 
-// Verifies clicks, pointer round trips, snapping no-ops and cancellation.
+// Verifies clicks, pointer round trips, free movement and cancellation.
 void TestGestureCommit() {
   LayoutViewerInteractionSession session;
   const layouts::Layout2DViewFrame unsnapped{12, 17, 102, 79};
@@ -64,16 +64,16 @@ void TestGestureCommit() {
   assert(!session.FinalFrame({32, 17, 102, 79}));
   const layouts::Layout2DViewFrame snapped{10, 20, 100, 80};
   session.BeginFrameDrag(FrameDragMode::Move, {0, 0}, snapped);
-  assert(!session.FinalFrame({11, 20, 100, 80}));
+  assert(session.FinalFrame({11, 20, 100, 80}));
   const auto move = session.FinalFrame({24, 26, 100, 80});
-  assert(move && FramesEqual(*move, {25, 25, 100, 80}));
+  assert(move && FramesEqual(*move, {24, 26, 100, 80}));
   session.CompleteFrameDrag();
   assert(!session.FinalFrame({24, 26, 100, 80}));
   session.BeginFrameDrag(FrameDragMode::ResizeCorner, {0, 0}, unsnapped);
   assert(!session.FinalFrame(unsnapped));
   session.SetDeferredResize({12, 17, 121, 94});
   const auto resize = session.FinalFrame(*session.DeferredResize());
-  assert(resize && FramesEqual(*resize, {12, 17, 120, 95}));
+  assert(resize && FramesEqual(*resize, {12, 17, 121, 94}));
   session.CancelAfterCaptureLoss();
   assert(!session.DeferredResize());
 }
@@ -157,17 +157,20 @@ void TestAspectRatioGeometry() {
                      {10, 20, 24, 24}));
 }
 
-// Verifies grid snapping occurs only in explicit finalization helpers.
-void TestFinalization() {
-  assert(FramesEqual(gui::layoutinteraction::FinalizeMovedFrame(
-                         {12, -7, 101, 79}),
-                     {10, -5, 101, 79}));
-  assert(FramesEqual(gui::layoutinteraction::FinalizeResizedFrame(
-                         {12, -7, 102, 78}),
-                     {12, -7, 100, 80}));
-  assert(FramesEqual(gui::layoutinteraction::FinalizeResizedFrame(
-                         {0, 0, 23, 1}),
-                     {0, 0, 25, 24}));
+// Snap paper coordinates during the preview, never a second time on release.
+void TestGrid() {
+  using gui::layoutinteraction::ComputeDraggedFrame;
+  const layouts::Layout2DViewFrame frame{12, -7, 100, 50};
+  auto drag = [&](FrameDragMode mode, int x, int y, double zoom, bool grid) {
+    return ComputeDraggedFrame(mode, frame, {0, 0}, {x, y}, zoom, 2.0, grid);
+  };
+  assert(FramesEqual(drag(FrameDragMode::Move, 0, 0, 1, true), frame));
+  assert(FramesEqual(drag(FrameDragMode::Move, 12, -7, 1, false), {24, -14, 100, 50}));
+  assert(FramesEqual(drag(FrameDragMode::Move, 24, -14, 2, true), {23, -11, 100, 50}));
+  assert(FramesEqual(drag(FrameDragMode::ResizeRight, 12, 0, 1, true),
+                     {12, -7, 113, 57}));
+  assert(FramesEqual(drag(FrameDragMode::ResizeBottom, 0, 12, 1, true),
+                     {12, -7, 128, 64}));
 }
 
 // Verifies frame candidates can be applied without changing sibling elements.
@@ -214,7 +217,7 @@ int main() {
   TestHitTesting();
   TestFrameGeometry();
   TestAspectRatioGeometry();
-  TestFinalization();
+  TestGrid();
   TestElementFrameIsolation();
   return 0;
 }

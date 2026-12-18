@@ -468,6 +468,7 @@ struct LegendPreview::State {
   std::map<ResourceKey, Svg> handles;
   size_t slot = 0;
   bool composed = false;
+  bool markers = false;
   typography::FontPair fonts;
   LegendCompositionPlan plan;
   struct Prepared {
@@ -545,7 +546,7 @@ struct LegendPreview::State {
 
   void Compose(bool background) {
     // All adapter pointers remain inside the task, backed by immutable owners.
-    auto compile = [rows = items, svgOwners = handles, snapshot = symbols,
+    auto compile = [markers = markers, rows = items, svgOwners = handles, snapshot = symbols,
                     options = legend.options, channels = legend.showChannelColumn,
                     family = legend.fontFamily, width = logical.x, height = logical.y,
                     fontPair = fonts, cancel = stop] {
@@ -553,11 +554,22 @@ struct LegendPreview::State {
       const auto start = Clock::now();
       auto resources = viewer2d::ResolveLegendComposition(rows, snapshot.get(),
           [&](const std::string &key, const std::string &path, SymbolViewKind view) {
+            if (markers) return static_cast<const PerastageSvgSymbolData *>(nullptr);
             return svgOwners.at({key, path, view}).get();
           });
       if (*cancel) return result;
       result.boundsUs = Micros(start);
       auto &input = resources.input;
+      if (markers) {
+        for (size_t i = 0; i < rows.size(); ++i) {
+          const auto &row = rows[i];
+          if (row.symbolKey.empty() || !(row.showBottomSymbol || row.showFrontSymbol ||
+                                         row.showSideSymbol)) continue;
+          auto &marker = input.rows[i].symbols.front();
+          marker.kind = SymbolGeometryKind::Svg;
+          marker.bounds = {0, 0, 1, 1};
+        }
+      }
       input.width = width;
       input.height = height;
       input.showChannelColumn = channels;
@@ -565,6 +577,7 @@ struct LegendPreview::State {
       result.plan = ComposeLegend(input, {fontPair.regular, fontPair.bold,
                                           fontPair.catalog.get(), family});
       result.composeUs = Micros(start) - result.boundsUs;
+      if (markers) return result;
       result.paper.reserve(result.plan.symbols.size());
       for (const auto &placement : result.plan.symbols) {
         if (*cancel) break;
@@ -606,6 +619,17 @@ struct LegendPreview::State {
     auto *gc = owner->GetGraphicsContext();
     const auto &placement = plan.symbols[index];
     const auto &item = items[placement.row];
+    if (markers) {
+      const auto &box = placement.draw;
+      gc->PushState();
+      gc->Scale(zoom, zoom);
+      gc->SetBrush(wxBrush(ResolveLegendSvgFillColor(item.symbolFillHex)));
+      gc->SetPen(*wxBLACK_PEN);
+      gc->DrawEllipse(box.x, box.y, box.width, box.height);
+      gc->PopState();
+      ++index;
+      return;
+    }
     const auto &compiled = paper[index];
     auto &cached = paths[index];
     const auto fill = ResolveLegendSvgFillColor(item.symbolFillHex);
@@ -668,7 +692,7 @@ struct LegendPreview::State {
 
   bool Step(wxSize size, double renderZoom, const Capture &capture) {
     if (!composed) {
-      if (Lookup(capture)) return false;
+      if (!markers && Lookup(capture)) return false;
       Compose(bool(capture));
       return false;
     }
@@ -742,9 +766,11 @@ struct LegendPreview::State {
 };
 
 LegendPreview::LegendPreview(wxSize logical, std::vector<layouts::LegendResolvedItem> items,
-    layouts::LayoutLegendDefinition legend, Snapshot symbols)
+    layouts::LayoutLegendDefinition legend, Snapshot symbols, Detail detail)
     : state_(std::make_unique<State>(logical, std::move(items), std::move(legend),
-                                     std::move(symbols))) {}
+                                     std::move(symbols))) {
+  state_->markers = detail == Detail::Markers;
+}
 LegendPreview::~LegendPreview() = default;
 bool LegendPreview::Step(wxSize size, double zoom, const Capture &capture) {
   return state_->Step(size, zoom, capture);

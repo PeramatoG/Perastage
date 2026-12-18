@@ -8504,3 +8504,7 @@ msgstr ""
 #, c-format
 msgid "Measure: %s"
 msgstr ""
+
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:383
+msgid "Snap to grid (2 mm)"
+msgstr ""

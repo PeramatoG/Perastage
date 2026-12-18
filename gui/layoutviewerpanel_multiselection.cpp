@@ -79,7 +79,7 @@ bool LayoutViewerPanel::HandleSelectionDown(wxMouseEvent &event, const wxPoint &
     }
   }
   try {
-    groupGesture_.Begin(currentLayout, selectionState_.Ordered(), pos.x, pos.y, viewportState_.Zoom());
+    groupGesture_.Begin(currentLayout, selectionState_.Ordered(), pos.x, pos.y, viewportState_.Zoom(), snapToGrid_);
     groupClick_ = hit;
     if (!mouseCapture_.TryAcquire("frame-drag")) groupGesture_.Cancel();
   } catch (const std::exception &e) {

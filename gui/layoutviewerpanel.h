@@ -59,6 +59,7 @@ public:
   explicit LayoutViewerPanel(wxWindow *parent);
   ~LayoutViewerPanel();
 
+  void SetSnapToGrid(bool enabled) { snapToGrid_ = enabled; }
   void SetLayoutDefinition(const layouts::LayoutDefinition &layout);
   void RequestFitToViewport();
   void ResetPreviewCachesForProjectLoad();
@@ -145,6 +146,9 @@ private:
 
   struct LegendCache {
     std::shared_ptr<gui::LegendPreview> preview;
+    bool drafting = false;
+    bool draftAttempted = false;
+    PersistentRasterSnapshot draft;
     size_t previewHash = 0;
     wxSize logical, uploadedLogical;
     wxImage converting;
@@ -152,6 +156,8 @@ private:
     double conversionZoom = 0;
     int nextRow = 0;
     void InvalidateResources() {
+      draftAttempted = false;
+      draft = {};
       preview.reset();
       symbols.reset();
       converting = {};
@@ -408,6 +414,7 @@ private:
   layouts::LayoutDefinition currentLayout;
   gui::layoutviewport::LayoutViewerViewportState viewportState_;
   gui::layoutinteraction::LayoutViewerInteractionSession interactionSession_;
+  bool snapToGrid_ = false;
   gui::layoutinteraction::LayoutViewerGroupGesture groupGesture_;
   std::optional<layouts::LayoutElementRef> groupClick_;
   std::optional<wxPoint> marqueeStart_;

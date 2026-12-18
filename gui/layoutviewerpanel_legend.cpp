@@ -411,12 +411,21 @@ bool LayoutViewerPanel::AdvanceLegendRaster(LegendCache &cache,
   const wxSize logical(legend.frame.width, legend.frame.height);
   if (!cache.preview || cache.previewHash != population.hash ||
       cache.logical != logical) {
-    cache.preview = std::make_shared<gui::LegendPreview>(
-        logical, population.items, legend, cache.symbols);
+    cache.drafting = !cache.texture && !cache.draftAttempted && !population.items.empty();
+    cache.draftAttempted |= cache.drafting;
+    cache.draft = {};
+    using Preview = gui::LegendPreview;
+    cache.preview = std::make_shared<Preview>(
+        logical, population.items, legend, cache.drafting ? nullptr : cache.symbols,
+        cache.drafting ? Preview::Detail::Markers : Preview::Detail::Full);
     cache.logical = logical;
     cache.previewHash = population.hash;
     cache.converting = {};
     symbols::diagnostics::Count(symbols::diagnostics::Operation::LegendRaster);
+  }
+  if (cache.drafting && zoom > 1.0) {
+    zoom = 1.0;
+    size = logical;
   }
   if (cache.converting.IsOk() &&
       (cache.converting.GetSize() != size || cache.conversionZoom != zoom))
@@ -446,9 +455,12 @@ bool LayoutViewerPanel::AdvanceLegendRaster(LegendCache &cache,
       return result;
     };
     if (!cache.preview->Step(size, zoom, capture)) return true;
-    cache.symbols = cache.preview->Symbols();
+    if (!cache.drafting) cache.symbols = cache.preview->Symbols();
     cache.converting = cache.preview->TakeImage();
-    if (!cache.converting.IsOk()) return false;
+    if (!cache.converting.IsOk()) {
+      cache.preview.reset();
+      return cache.drafting;
+    }
     cache.conversionZoom = zoom;
     cache.nextRow = 0;
     cache.converted.resize(static_cast<size_t>(size.x) * size.y * 4);
@@ -469,7 +481,8 @@ bool LayoutViewerPanel::AdvanceLegendRaster(LegendCache &cache,
     }
   }
   if (cache.nextRow == size.y) {
-    cache.persistentRaster = {std::move(cache.converted), size, zoom, population.hash};
+    auto &output = cache.drafting ? cache.draft : cache.persistentRaster;
+    output = {std::move(cache.converted), size, zoom, population.hash};
     cache.converting = {};
   }
   return true;

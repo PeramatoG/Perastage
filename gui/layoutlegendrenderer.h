@@ -11,10 +11,12 @@ namespace gui {
 // One logical composition per legend. Only the image surface depends on zoom.
 class LegendPreview {
 public:
+  enum class Detail { Full, Markers };
   using Snapshot = std::shared_ptr<const SymbolDefinitionSnapshot>;
   using Capture = std::function<Snapshot(const layouts::LegendResolvedItem &, SymbolViewKind)>;
   LegendPreview(wxSize logical, std::vector<layouts::LegendResolvedItem> items,
-                layouts::LayoutLegendDefinition legend, Snapshot symbols = {});
+                layouts::LayoutLegendDefinition legend, Snapshot symbols = {},
+                Detail detail = Detail::Full);
   ~LegendPreview();
   bool Step(wxSize size, double zoom, const Capture &capture);
   wxImage TakeImage();

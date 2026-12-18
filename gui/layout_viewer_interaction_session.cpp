@@ -1,5 +1,6 @@
 #include "layout_viewer_interaction_session.h"
 
+#include "layout_snap_grid.h"
 #include <algorithm>
 #include <cmath>
 
@@ -8,7 +9,6 @@ constexpr int kHandleSize = 10;
 constexpr int kHandleHalf = kHandleSize / 2;
 constexpr int kHandleHoverPadding = 6;
 constexpr int kMinimumFrameSize = 24;
-constexpr int kLayoutGridStep = 5;
 
 // Reports whether a point lies in a rectangle using inclusive pixel origins.
 bool Contains(gui::layoutinteraction::Rect rect,
@@ -18,12 +18,6 @@ bool Contains(gui::layoutinteraction::Rect rect,
          point.y < rect.y + rect.height;
 }
 
-// Snaps an integer coordinate to the layout editor grid.
-int SnapToGrid(int value) {
-  return static_cast<int>(
-      std::lround(static_cast<double>(value) / kLayoutGridStep) *
-      kLayoutGridStep);
-}
 } // namespace
 
 namespace gui::layoutinteraction {
@@ -48,12 +42,7 @@ LayoutViewerInteractionSession::FinalFrame(
   };
   if (dragMode_ == FrameDragMode::None || equal(preview, dragStartFrame_))
     return std::nullopt;
-  const auto final = dragMode_ == FrameDragMode::Move
-                         ? FinalizeMovedFrame(preview)
-                         : FinalizeResizedFrame(preview);
-  if (equal(final, dragStartFrame_))
-    return std::nullopt;
-  return final;
+  return preview;
 }
 
 // Returns the session to a neutral state after a completed frame edit.
@@ -166,10 +155,16 @@ FrameDragMode HitTestFrame(Point pointer, Rect frame) {
 layouts::Layout2DViewFrame ComputeDraggedFrame(
     FrameDragMode mode, const layouts::Layout2DViewFrame &startFrame,
     Point startPointer, Point currentPointer, double zoom,
-    std::optional<double> imageAspectRatio) {
+    std::optional<double> imageAspectRatio, bool snap) {
+  const bool moving = mode == FrameDragMode::Move;
+  auto delta = [&](int origin, int pixels) {
+    const double points = pixels / zoom;
+    return static_cast<int>(std::lround(snap ? GridDelta(origin, points) : points));
+  };
   const Point logicalDelta{
-      static_cast<int>(std::lround((currentPointer.x - startPointer.x) / zoom)),
-      static_cast<int>(std::lround((currentPointer.y - startPointer.y) / zoom))};
+      delta(startFrame.x + (moving ? 0 : startFrame.width), currentPointer.x - startPointer.x),
+      delta(startFrame.y + (moving ? 0 : startFrame.height), currentPointer.y - startPointer.y)};
+  if (!logicalDelta.x && !logicalDelta.y) return startFrame;
   layouts::Layout2DViewFrame frame = startFrame;
   if (mode == FrameDragMode::Move) {
     frame.x += logicalDelta.x;
@@ -229,26 +224,6 @@ layouts::Layout2DViewFrame ComputeDraggedFrame(
         std::max(kMinimumFrameSize, startFrame.height + logicalDelta.y);
   }
   return frame;
-}
-
-// Snaps a completed move while preserving the frame dimensions.
-layouts::Layout2DViewFrame FinalizeMovedFrame(
-    const layouts::Layout2DViewFrame &frame) {
-  layouts::Layout2DViewFrame result = frame;
-  result.x = SnapToGrid(result.x);
-  result.y = SnapToGrid(result.y);
-  return result;
-}
-
-// Snaps a completed resize while enforcing the editor minimum dimensions.
-layouts::Layout2DViewFrame FinalizeResizedFrame(
-    const layouts::Layout2DViewFrame &frame) {
-  layouts::Layout2DViewFrame result = frame;
-  result.width =
-      std::max(kMinimumFrameSize, SnapToGrid(result.width));
-  result.height =
-      std::max(kMinimumFrameSize, SnapToGrid(result.height));
-  return result;
 }
 
 } // namespace gui::layoutinteraction

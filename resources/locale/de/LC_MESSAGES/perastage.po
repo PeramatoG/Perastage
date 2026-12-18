@@ -9206,3 +9206,7 @@ msgstr "Messung: %s"
 #~ msgstr ""
 #~ "Laden des Katalogs fehlgeschlagen. %s. Verfügbare Ersatzquellen bleiben "
 #~ "erhalten."
+
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:383
+msgid "Snap to grid (2 mm)"
+msgstr "Am Raster ausrichten (2 mm)"

@@ -1690,7 +1690,17 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
                       std::min(processedRenderItems, safeTotal), safeTotal));
     };
 
-    const bool needsViewSceneCapture = NeedsViewSceneCapture();
+    // Give lightweight elements a turn before starting another expensive slice.
+    const auto dirty = [](const auto &entries, const auto &caches) {
+      return std::any_of(entries.begin(), entries.end(), [&](const auto &entry) {
+        const auto it = caches.find(entry.id);
+        return it == caches.end() || it->second.renderDirty;
+      });
+    };
+    const bool textFirst = dirty(currentLayout.textViews, textCaches_);
+    const bool lightweight = textFirst || dirty(currentLayout.imageViews, imageCaches_) ||
+                             dirty(currentLayout.eventTables, eventTableCaches_);
+    const bool needsViewSceneCapture = !lightweight && NeedsViewSceneCapture();
     const double renderZoom = GetRenderZoom();
     profiler.BeginPhase("prepare_capture_panel");
     if (needsViewSceneCapture) {
@@ -1726,6 +1736,10 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
         wxString::Format("Rendering 2D views (%zu)...",
                          currentLayout.view2dViews.size()));
     for (const auto &view : currentLayout.view2dViews) {
+      if (lightweight) {
+        processedRenderItems += currentLayout.view2dViews.size();
+        break;
+      }
       ++processedRenderItems;
       postRenderProgressStatus("Rendering 2D views", processedRenderItems,
                                currentLayout.view2dViews.size());
@@ -1836,6 +1850,7 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
         profiler.Finish("viewport_rasterized");
         return true;
       }
+      profiler.BeginPhase("viewport_upload");
       const int width = rasterResult.width;
       const int height = rasterResult.height;
       if (!ensureGlReady()) {
@@ -1892,18 +1907,30 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
       return hasMoreWork;
     }
 
+    // Give each empty legend a first image before refining any existing one.
+    const bool missingLegend = std::any_of(
+        currentLayout.legendViews.begin(), currentLayout.legendViews.end(),
+        [&](const auto &legend) {
+          const auto it = legendCaches_.find(legend.id);
+          return it == legendCaches_.end() || (!it->second.texture && it->second.renderDirty);
+        });
     profiler.BeginPhase("legends");
     gui::layoutstatus::PostLayoutRenderStatus(
         this, wxTheApp ? wxTheApp->GetTopWindow() : nullptr,
         wxString::Format("Rendering legends (%zu)...",
                          currentLayout.legendViews.size()));
     for (const auto &legend : currentLayout.legendViews) {
+      if (lightweight) {
+        processedRenderItems += currentLayout.legendViews.size();
+        break;
+      }
       ++processedRenderItems;
       const size_t legendStageIndex =
           processedRenderItems - currentLayout.view2dViews.size();
       postRenderProgressStatus("Rendering legends", legendStageIndex,
                                currentLayout.legendViews.size());
       LegendCache &cache = GetLegendCache(legend.id);
+      if (missingLegend && cache.texture) continue;
       if (!cache.renderDirty) {
         profiler.RecordReusedElement();
         continue;
@@ -1921,10 +1948,12 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
         profiler.RecordReusedElement();
         continue;
       }
-      const auto &saved = cache.persistentRaster;
-      if (!saved.IsValid() || saved.contentHash != legendContentHash ||
+      const bool draft = cache.draft.IsValid() && cache.draft.contentHash == legendContentHash &&
+                         cache.logical == logical;
+      const auto &saved = draft ? cache.draft : cache.persistentRaster;
+      if (!draft && (!saved.IsValid() || saved.contentHash != legendContentHash ||
           !gui::AdequateLegendRaster(legend.frame, saved.size.x, saved.size.y,
-                                     saved.renderZoom, renderZoom)) {
+                                     saved.renderZoom, renderZoom))) {
         cache.renderDirty = AdvanceLegendRaster(cache, legend, renderSize, renderZoom,
                                                 snapshot, profiler);
         legendPending = cache.renderDirty;
@@ -1953,6 +1982,11 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
       if (!replacement || !UploadRgbaToTexture(replacement, width, height,
               saved.rgba.data(), wxSize(0, 0), true) || glGetError() != GL_NO_ERROR) {
         if (replacement) glDeleteTextures(1, &replacement);
+        if (draft) {
+          cache.draft = {};
+          cache.preview.reset();
+          cache.renderDirty = true;
+        }
         profiler.Finish("legend_upload_failed");
         return NeedsRenderRebuild();
       }
@@ -1961,7 +1995,12 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
       cache.textureSize = saved.size;
       cache.uploadedLogical = logical;
       cache.renderZoom = saved.renderZoom;
-      cache.contentHash = legendContentHash;
+      cache.contentHash = draft ? 0 : legendContentHash;
+      if (draft) {
+        cache.draft = {};
+        cache.preview.reset();
+        cache.renderDirty = true;
+      }
       profiler.RecordRenderedElement();
       const bool hasMoreWork = NeedsRenderRebuild();
       if (!hasMoreWork) NotifyRenderReady();
@@ -1975,6 +2014,10 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
         wxString::Format("Rendering event tables (%zu)...",
                          currentLayout.eventTables.size()));
     for (const auto &table : currentLayout.eventTables) {
+      if (textFirst) {
+        processedRenderItems += currentLayout.eventTables.size();
+        break;
+      }
       ++processedRenderItems;
       const size_t tableStageIndex = processedRenderItems -
                                      currentLayout.view2dViews.size() -
@@ -2334,6 +2377,10 @@ bool LayoutViewerPanel::RebuildCachedTexture(bool &legendPending) {
       return hasMoreWork;
     }
 
+    if ((lightweight || missingLegend) && NeedsRenderRebuild()) {
+      profiler.Finish("incremental_pending");
+      return true;
+    }
     clearLoadingState();
     NotifyRenderReady();
     profiler.Finish("completed");

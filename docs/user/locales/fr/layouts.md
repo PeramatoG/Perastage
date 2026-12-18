@@ -2,6 +2,8 @@
 
 Les mises en page organisent les vues de scène et les informations complémentaires sur des pages imprimables.
 
+Activez **Accrocher à la grille (2 mm)** dans la barre d’outils de mise en page pour déplacer ou redimensionner les cadres par pas de 2 mm sur le papier. En sélection multiple, le premier élément sélectionné sert de repère et les autres conservent leurs positions relatives.
+
 ## Préparer une page
 
 1. Ouvrez **View → Layout Views → Layout Mode View**. Affichez le panneau **Layouts** depuis **View** si nécessaire.

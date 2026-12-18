@@ -126,6 +126,15 @@ static void TestIncrementalLegend() {
     assert(row.symbolKey == "mesh" && view == SymbolViewKind::Right);
     return gui::LegendPreview::Snapshot{};
   };
+  gui::LegendPreview draft({300, 180}, {project, stored, missing, disabled}, {}, {},
+                           gui::LegendPreview::Detail::Markers);
+  const auto timeout = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+  while (!draft.Step({300, 180}, 1, capture)) {
+    assert(std::chrono::steady_clock::now() < timeout);
+    std::this_thread::yield();
+  }
+  assert(draft.TakeImage().IsOk() && !draft.Plan().text.empty());
+  assert(captures == 0 && draft.Plan().symbols.size() == 3);
   gui::LegendPreview preview({300, 180}, {project, stored, missing, disabled}, {});
   auto finish = [&](int zoom) {
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);

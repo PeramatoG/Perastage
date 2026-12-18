@@ -31,7 +31,9 @@
 - Layout keeps the previous view and legend visible during navigation. Zooming
   out reuses sharper previews, and automatic symbol updates refresh affected
   layouts together after preparation finishes. Layout rendering reports progress
-  in the status bar without changing the mouse pointer.
+  in the status bar without changing the mouse pointer. Text and images load
+  before detailed symbols. Legends show temporary color markers while loading.
+- Use the Layout toolbar to toggle 2 mm snapping when moving or resizing frames.
 
 - Choose from 19 fixture label fields, including MVR Fixture ID, hang position,
   focus, DMX mode and technical data. Edit Function in Properties or the optional

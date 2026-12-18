@@ -9343,3 +9343,7 @@ msgstr "测量：%s"
 
 #~ msgid "Login failed. Verify credentials in Preferences."
 #~ msgstr "登录失败。请在首选项中检查凭据。"
+
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:383
+msgid "Snap to grid (2 mm)"
+msgstr "吸附到网格（2 毫米）"

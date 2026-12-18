@@ -234,7 +234,7 @@ void LayoutViewerPanel::OnMouseMove(wxMouseEvent &event) {
         gui::layoutinteraction::ComputeDraggedFrame(
             dragMode, interactionSession_.DragStartFrame(),
             interactionSession_.DragStartPointer(), pointer,
-            viewportState_.Zoom(), imageAspectRatio);
+            viewportState_.Zoom(), imageAspectRatio, snapToGrid_);
     const bool updatePosition = dragMode == FrameDragMode::Move;
     if (updatePosition) {
       ApplyFrameUpdateToSelection(frame, true);

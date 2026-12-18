@@ -1225,6 +1225,7 @@ void MainWindow::UpdateToolBarAvailability() {
         {ID_View_Layout_Text, "Add text box to layout"},
         {ID_View_Layout_Image, "Add image to layout"},
         {ID_View_Layout_ScaleLabel, wxTRANSLATE("Add Scale Label")},
+        {ID_View_Layout_SnapGrid, wxTRANSLATE("Snap to grid (2 mm)")},
         {ID_View_Layout_ScaleBar, wxTRANSLATE("Add Scale Bar")},
     };
 

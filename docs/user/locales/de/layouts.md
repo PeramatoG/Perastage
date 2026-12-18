@@ -2,6 +2,8 @@
 
 Layouts ordnen Szenenansichten und ergänzende Informationen auf druckbaren Seiten an.
 
+Aktivieren Sie **Am Raster ausrichten (2 mm)** in der Layout-Werkzeugleiste, um Rahmen auf dem Papier in Schritten von 2 mm zu verschieben oder ihre Größe zu ändern. Bei einer Mehrfachauswahl dient das zuerst ausgewählte Element als Bezugspunkt. Die Abstände bleiben erhalten.
+
 ## Seite vorbereiten
 
 1. Öffnen Sie **View → Layout Views → Layout Mode View**. Blenden Sie bei Bedarf **Layouts** über **View** ein.

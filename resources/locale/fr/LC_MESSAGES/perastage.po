@@ -9212,3 +9212,7 @@ msgstr "Mesure : %s"
 #~ msgstr ""
 #~ "Échec de chargement du catalogue. %s. Les sources de secours disponibles "
 #~ "sont conservées."
+
+#: gui/mainwindow.cpp:1228 gui/mainwindow_menu.cpp:383
+msgid "Snap to grid (2 mm)"
+msgstr "Accrocher à la grille (2 mm)"

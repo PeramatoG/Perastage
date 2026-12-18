@@ -152,6 +152,22 @@ int main() {
   gesture.Preview(126,184); gesture.Cancel(); // Same cancellation for capture loss.
   assert(!gesture.Active());
 
+  gesture.Begin(page,refs,100,200,2,true);
+  const auto snapped = gesture.Preview(126,184);
+  const auto origin = ResolveElementFrame(page,refs.front());
+  const auto target = ResolveElementFrame(snapped,refs.front());
+  constexpr double step = 2 * 72.0 / 25.4;
+  assert(std::abs(std::remainder(target.x,step)) <= 0.5);
+  assert(std::abs(std::remainder(target.y,step)) <= 0.5);
+  for (auto ref : refs) {
+    auto before = ResolveElementFrame(page,ref), after = ResolveElementFrame(snapped,ref);
+    assert(std::abs(after.x-before.x-(target.x-origin.x)) < 1e-6);
+    assert(std::abs(after.y-before.y-(target.y-origin.y)) < 1e-6);
+  }
+  gesture.SamplePointer(100,200);
+  assert(gesture.DeltaX() == 0 && gesture.DeltaY() == 0);
+  gesture.Cancel();
+
   auto &cfg=ConfigManager::Get();
   cfg.SetValue("ui_layout_properties_visible", "0");
   cfg.SetValue("ui_layout_mode_perspective", "layout2|");

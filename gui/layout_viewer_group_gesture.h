@@ -17,6 +17,7 @@
  */
 #pragma once
 #include "layouts/LayoutDocumentEdit.h"
+#include "layout_snap_grid.h"
 #include <optional>
 
 namespace gui::layoutinteraction {
@@ -25,8 +26,10 @@ class LayoutViewerGroupGesture {
 public:
   void Begin(const layouts::LayoutDefinition &page,
              const std::vector<layouts::LayoutElementRef> &refs,
-             double x, double y, double zoom) {
-    layouts::SnapshotFrames(page, refs);
+             double x, double y, double zoom, bool snap = false) {
+    const auto frames = layouts::SnapshotFrames(page, refs);
+    anchor_ = frames.front().frame;
+    snap_ = snap;
     if (!std::isfinite(zoom) || zoom <= 0) throw std::invalid_argument("Invalid page zoom.");
     original_ = page; refs_ = refs;
     startX_ = x; startY_ = y; zoom_ = zoom; dx_ = dy_ = 0;
@@ -34,6 +37,10 @@ public:
   void SamplePointer(double x, double y) {
     dx_ = (x - startX_) / zoom_;
     dy_ = (y - startY_) / zoom_;
+    if (snap_) {
+      dx_ = GridDelta(anchor_.x, dx_);
+      dy_ = GridDelta(anchor_.y, dy_);
+    }
   }
   layouts::LayoutDefinition Preview(double x, double y) {
     SamplePointer(x, y);
@@ -48,6 +55,8 @@ public:
 private:
   std::optional<layouts::LayoutDefinition> original_;
   std::vector<layouts::LayoutElementRef> refs_;
+  layouts::ViewportFramePoints anchor_{};
+  bool snap_ = false;
   double startX_ = 0, startY_ = 0, zoom_ = 1, dx_ = 0, dy_ = 0;
 };
 } // namespace gui::layoutinteraction

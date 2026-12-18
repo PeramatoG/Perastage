@@ -2,6 +2,8 @@
 
 Los layouts organizan las vistas de escena y la información complementaria en páginas imprimibles.
 
+Activa **Ajustar a la rejilla (2 mm)** en la barra de Layout para mover o redimensionar marcos en pasos de 2 mm sobre el papel. Al mover varios elementos, el primero seleccionado sirve de referencia y los demás conservan su posición relativa.
+
 ## Preparar una página
 
 1. Abre **View → Layout Views → Layout Mode View**. Si es necesario, muestra **Layouts** desde **View**.

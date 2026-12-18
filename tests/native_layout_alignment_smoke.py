@@ -210,7 +210,7 @@ def exercise(app, directory, native):
                 return sum('operation=layout_render_rebuild' in line
                            and 'active_layout="Alignment smoke"' in line
                            and 'rendered_elements=1' in line
-                           and '2d_views=' in line.rsplit(',', 1)[-1]
+                           and 'viewport_upload=' in line
                            for line in render_log())
 
             deadline = time.monotonic() + 90

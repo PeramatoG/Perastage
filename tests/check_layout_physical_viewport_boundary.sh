@@ -46,6 +46,6 @@ assert 'previewOverrides.physicalViewport = mappedState.physicalMapping;' in ras
 assert 'ResolveLayoutProjectionBounds' in Path('viewer2d/viewer2dpanel.cpp').read_text()
 policy = Path('gui/layout_view_raster_policy.h').read_text()
 assert 'NeedsLiveViewportScene' in policy and 'HasMatchingPersistentRaster' in policy
-assert 'const bool needsViewSceneCapture = NeedsViewSceneCapture();' in Path('gui/layoutviewerpanel.cpp').read_text()
+assert 'const bool needsViewSceneCapture = !lightweight && NeedsViewSceneCapture();' in Path('gui/layoutviewerpanel.cpp').read_text()
 print('Layout physical viewport boundary passed.')
 PY
