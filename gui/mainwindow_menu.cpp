@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "recent_files.h"
 #include "creation_layer.h"
 #include "layer_identity.h"
 #include "fixture_patch_workflow.h"
@@ -400,7 +401,33 @@ void MainWindow::CreateToolBars() {
 }
 
 // Builds and assigns the main application menu bar.
-void MainWindow::CreateMenuBar() { SetMenuBar(BuildMainWindowMenuBar()); }
+void MainWindow::CreateMenuBar() {
+  recentFilesMenu = new wxMenu();
+  SetMenuBar(BuildMainWindowMenuBar(recentFilesMenu));
+  recentFiles = recent_files::Read(guiConfigServices->Preferences().GetValue("ui_recent_files").value_or(""));
+  RefreshRecentFiles();
+  recentFilesMenu->Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+    if (event.GetId() == wxID_CLEAR) {
+      recentFiles.clear();
+      SaveRecentFiles();
+      return;
+    }
+    for (size_t i = 0; i < recentFiles.size() && i < recentFilesMenu->GetMenuItemCount(); ++i) {
+      if (recentFilesMenu->FindItemByPosition(i)->GetId() != event.GetId()) continue;
+      const auto path = recentFiles[i];
+      const auto file = wxString::FromUTF8(path);
+      if (!wxFileExists(file)) {
+        wxMessageBox(wxString::Format(_("File not found: %s"), file), _("Recent Files"), wxOK | wxICON_WARNING, this);
+      } else if (wxFileName(file).GetExt().Lower() == "mvr") {
+        if (GuardStartupProjectLoadAction(_("opening another project"))) OpenPathFromCommandLine(path);
+      } else {
+        OpenProjectAtRuntime(path);
+      }
+      return;
+    }
+    event.Skip();
+  });
+}
 
 // Starts a new project after guarding startup and save state.
 void MainWindow::OnNew(wxCommandEvent &WXUNUSED(event)) {

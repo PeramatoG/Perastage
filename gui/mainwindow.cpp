@@ -975,6 +975,7 @@ bool MainWindow::LoadProjectFromPath(const std::string &path,
   reportProjectLoadProgress(_("Refreshing rigging..."), true);
   RefreshRigging();
   if (!loadedConfig.IsOpenedRecoveryProject()) {
+    RecordRecentFile(path);
     loadedConfig.MarkSaved();
     ConsolidateLoadedProjectGdtfs(loadedConfig);
   }

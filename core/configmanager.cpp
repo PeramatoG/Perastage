@@ -78,6 +78,7 @@ std::vector<RestoredUserPreference> CaptureUserInteractionPreferences(
       {"ui_position_tool_sidebar_initialized", config.GetValue("ui_position_tool_sidebar_initialized")},
       {"ui_layout_mode_perspective", config.GetValue("ui_layout_mode_perspective")},
       {"viewer2d_invert_pan_vertical", config.GetValue("viewer2d_invert_pan_vertical")},
+      {"ui_recent_files", config.GetValue("ui_recent_files")},
       {"ui_layout_properties_visible", config.GetValue("ui_layout_properties_visible")},
       {object_properties_preferences::kVisible, config.GetValue(object_properties_preferences::kVisible)},
       {object_properties_preferences::kPaneLayout, config.GetValue(object_properties_preferences::kPaneLayout)},
@@ -799,6 +800,7 @@ bool ConfigManager::WriteProject(const std::string &path,
         UserPreferencesStore serializationSnapshot = preferencesStore;
         serializationSnapshot.RemoveKey("ui_layout_mode_perspective");
         serializationSnapshot.RemoveKey("viewer2d_invert_pan_vertical");
+        serializationSnapshot.RemoveKey("ui_recent_files");
         serializationSnapshot.RemoveKey("ui_layout_properties_visible");
         serializationSnapshot.RemoveKey(object_properties_preferences::kVisible);
         serializationSnapshot.RemoveKey(object_properties_preferences::kPaneLayout);
@@ -1152,6 +1154,7 @@ void ConfigManager::Reset() {
   RevisionGuard guard(*this);
   const auto layoutWorkspace = GetValue("ui_layout_mode_perspective");
   const auto invertPan = GetValue("viewer2d_invert_pan_vertical");
+  const auto recentFiles = GetValue("ui_recent_files");
   const auto layoutProperties = GetValue("ui_layout_properties_visible");
   const auto objectPropertiesVisible = GetValue(object_properties_preferences::kVisible);
   const auto objectPropertiesPaneLayout = GetValue(object_properties_preferences::kPaneLayout);
@@ -1171,6 +1174,7 @@ void ConfigManager::Reset() {
   if (showDimensions3D) preferencesStore.SetValue(dimensions::kShowIn3DKey, *showDimensions3D);
   if (layoutWorkspace) preferencesStore.SetValue("ui_layout_mode_perspective", *layoutWorkspace);
   if (invertPan) preferencesStore.SetValue("viewer2d_invert_pan_vertical", *invertPan);
+  if (recentFiles) preferencesStore.SetValue("ui_recent_files", *recentFiles);
   if (layoutProperties) preferencesStore.SetValue("ui_layout_properties_visible", *layoutProperties);
   if (objectPropertiesVisible) preferencesStore.SetValue(object_properties_preferences::kVisible, *objectPropertiesVisible);
   if (objectPropertiesPaneLayout) preferencesStore.SetValue(object_properties_preferences::kPaneLayout, *objectPropertiesPaneLayout);

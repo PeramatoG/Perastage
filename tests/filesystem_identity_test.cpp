@@ -1,3 +1,4 @@
+#include "recent_files.h"
 #include "filesystem_path_utils.h"
 #include "trussloader.h"
 
@@ -40,6 +41,16 @@ int main() {
          BuildGdtfExtractionCacheDirForTesting(path));
 #endif
 
+  recent_files::List files;
+  for (int i = 0; i < 12; ++i)
+    recent_files::Record(files, PathUtils::PathToUtf8(root / (std::to_string(i) + ".pstg")));
+  assert(files.size() == 10 && files.front().ends_with("11.pstg"));
+  const auto mvr = WriteTempFile(root / "Show.mvr");
+  recent_files::Record(files, PathUtils::PathToUtf8(mvr));
+  recent_files::Record(files, PathUtils::PathToUtf8(root / "." / "Show.mvr"));
+  assert(files.size() == 10 && files[1].ends_with("11.pstg"));
   fs::remove_all(root);
+  assert(recent_files::Read(recent_files::Write(files)) == files);
+  assert(recent_files::Read("invalid").empty());
   return 0;
 }

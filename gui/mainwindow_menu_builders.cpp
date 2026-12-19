@@ -8,11 +8,12 @@
 namespace {
 
 // Builds the File menu with project and import/export actions.
-wxMenu *BuildFileMenu() {
+wxMenu *BuildFileMenu(wxMenu *recent) {
   wxMenu *fileMenu = new wxMenu();
   fileMenu->Append(ID_File_New, _("New\tCtrl+N"));
   fileMenu->AppendSeparator();
   fileMenu->Append(ID_File_Load, _("Load\tCtrl+L"));
+  if (recent) fileMenu->AppendSubMenu(recent, _("Recent Files"));
   fileMenu->Append(ID_File_Save, _("Save\tCtrl+S"));
   fileMenu->Append(ID_File_SaveAs, _("Save As..."));
   fileMenu->AppendSeparator();
@@ -158,9 +159,9 @@ wxMenu *BuildHelpMenu() {
 } // namespace
 
 // Builds the complete main window menu bar structure with all top-level menus.
-wxMenuBar *BuildMainWindowMenuBar() {
+wxMenuBar *BuildMainWindowMenuBar(wxMenu *recent) {
   wxMenuBar *menuBar = new wxMenuBar();
-  menuBar->Append(BuildFileMenu(), _("&File"));
+  menuBar->Append(BuildFileMenu(recent), _("&File"));
   menuBar->Append(BuildEditMenu(), _("&Edit"));
   menuBar->Append(BuildViewMenu(), _("&View"));
   menuBar->Append(BuildToolsMenu(), _("&Tools"));
