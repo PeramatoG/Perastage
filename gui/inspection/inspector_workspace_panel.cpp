@@ -1,3 +1,4 @@
+#include "outline_icon.h"
 #include "inspection/inspector_workspace_panel.h"
 
 #include "diagnostics/DiagnosticLogger.h"
@@ -454,9 +455,9 @@ void InspectorWorkspacePanel::Activate() {
 void InspectorWorkspacePanel::BuildLayout() {
   auto *root = new wxBoxSizer(wxVERTICAL);
   auto *header = new wxBoxSizer(wxHORIZONTAL);
-  auto *refresh = new wxButton(this, wxID_REFRESH, _("Refresh"));
-  auto *open = new wxButton(this, wxID_OPEN, _("Open external..."));
-  back_ = new wxButton(this, wxID_BACKWARD, _("Back to parent MVR"));
+  auto *refresh = gui::CreateOutlineAction(this, wxID_REFRESH, _("Refresh"), "refresh-cw");
+  auto *open = gui::CreateOutlineAction(this, wxID_OPEN, _("Open external..."), "folder-open");
+  back_ = gui::CreateOutlineAction(this, wxID_BACKWARD, _("Back to parent MVR"), "undo-2");
   identity_ = new wxStaticText(this, wxID_ANY, _("Source: Current project MVR"));
   sourceType_ = new wxStaticText(this, wxID_ANY, _("Active project"));
   auto *identityBox = new wxBoxSizer(wxVERTICAL);
@@ -490,15 +491,18 @@ void InspectorWorkspacePanel::BuildLayout() {
       wxSP_LIVE_UPDATE | wxSP_3D);
   detailsSplitter_->SetMinimumPaneSize(FromDIP(180));
   auto *xmlPanel = new wxPanel(detailsSplitter_);
+  xmlPanel->SetMinSize(FromDIP(wxSize(340, -1)));
+  detailsSplitter_->SetSashGravity(1.0);
   auto *xmlColumn = new wxBoxSizer(wxVERTICAL);
   auto *findRow = new wxBoxSizer(wxHORIZONTAL);
   search_ = new wxTextCtrl(xmlPanel, wxID_ANY, {}, wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
-  auto *previous = new wxButton(xmlPanel, wxID_ANY, _("Find previous"));
-  auto *next = new wxButton(xmlPanel, wxID_ANY, _("Find next"));
-  auto *copyAll = new wxButton(xmlPanel, wxID_ANY, _("Copy all"));
-  foldAll_ = new wxButton(xmlPanel, wxID_ANY, _("Fold all"));
-  unfoldAll_ = new wxButton(xmlPanel, wxID_ANY, _("Unfold all"));
-  loadCompleteXml_ = new wxButton(xmlPanel, wxID_ANY, _("Load complete XML"));
+  search_->SetMinSize(FromDIP(wxSize(64, -1)));
+  auto *previous = gui::CreateOutlineAction(xmlPanel, wxID_ANY, _("Find previous"), "chevron-up");
+  auto *next = gui::CreateOutlineAction(xmlPanel, wxID_ANY, _("Find next"), "chevron-down");
+  auto *copyAll = gui::CreateOutlineAction(xmlPanel, wxID_ANY, _("Copy all"), "copy");
+  foldAll_ = gui::CreateOutlineAction(xmlPanel, wxID_ANY, _("Fold all"), "fold-vertical");
+  unfoldAll_ = gui::CreateOutlineAction(xmlPanel, wxID_ANY, _("Unfold all"), "unfold-vertical");
+  loadCompleteXml_ = gui::CreateOutlineAction(xmlPanel, wxID_ANY, _("Load complete XML"), "code-xml");
   xmlStatus_ = new wxStaticText(xmlPanel, wxID_ANY, {});
   findRow->Add(new wxStaticText(xmlPanel, wxID_ANY, _("Find:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 5);
   findRow->Add(search_, 1, wxRIGHT, 5); findRow->Add(previous, 0, wxRIGHT, 5);
@@ -536,7 +540,7 @@ void InspectorWorkspacePanel::BuildLayout() {
   diagnostics_->AppendColumn(_("Code"), wxLIST_FORMAT_LEFT, 160);
   diagnostics_->AppendColumn(_("Message"), wxLIST_FORMAT_LEFT, 300);
   diagnostics_->AppendColumn(_("Location"), wxLIST_FORMAT_LEFT, 140);
-  auto *copyDiagnostic = new wxButton(diagnosticPage_, wxID_ANY, _("Copy diagnostic"));
+  auto *copyDiagnostic = gui::CreateOutlineAction(diagnosticPage_, wxID_ANY, _("Copy diagnostic"), "copy");
   diagnosticSizer->Add(diagnostics_, 1, wxEXPAND | wxBOTTOM, 6); diagnosticSizer->Add(copyDiagnostic, 0, wxALIGN_RIGHT);
   diagnosticPage_->SetSizer(diagnosticSizer); notebook_->AddPage(diagnosticPage_, _("Diagnostics"));
   previewPage_ = new wxPanel(previewSplitter_);
@@ -562,6 +566,10 @@ void InspectorWorkspacePanel::BuildLayout() {
   SetSizer(root);
 
   Bind(wxEVT_SIZE, [this](wxSizeEvent &event) {
+    const auto width = GetClientSize().x;
+    const auto center = std::clamp(width - FromDIP(360), FromDIP(180), FromDIP(340));
+    if (detailsSplitter_->GetWindow1()->GetMinWidth() != center)
+      detailsSplitter_->GetWindow1()->SetMinSize(wxSize(center, -1));
     if (!splitterRatiosApplied_ && navigationSplitter_->GetClientSize().x > 0 &&
         detailsSplitter_->GetClientSize().x > 0 &&
         previewSplitter_->GetClientSize().y > 0) {

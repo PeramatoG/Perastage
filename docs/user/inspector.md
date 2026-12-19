@@ -2,6 +2,9 @@
 
 Open **View → Layout Views → MVR / GDTF Inspector** to examine the current project's snapshot. Inspection is read-only: it does not modify the project or the inspected file, change project selection, or mark the project as edited.
 
+Hover over the square action buttons to see their names. Drag either vertical
+divider to allocate more space to the XML source or preview.
+
 ## Choose what to inspect
 
 - The current-project view is a snapshot, not a continuously updating scene. Use **Refresh** after editing to capture the latest project state.

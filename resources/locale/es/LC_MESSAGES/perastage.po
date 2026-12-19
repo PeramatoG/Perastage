@@ -3401,18 +3401,6 @@ msgstr "Color de capa"
 msgid "Enter new layer name:"
 msgstr "Introduzca el nombre de la nueva capa:"
 
-#: gui/layerpanel.cpp:471 gui/layerpanel.cpp:512
-msgid "Layer no longer exists."
-msgstr "La capa ya no existe."
-
-#: gui/layerpanel.cpp:482
-msgid "Cannot delete default layer."
-msgstr "No se puede eliminar la capa predeterminada."
-
-#: gui/layerpanel.cpp:502
-msgid "Layer is not empty. Delete all elements?"
-msgstr "La capa no está vacía. ¿Desea eliminar todos los elementos?"
-
 #: gui/layerpanel.cpp:607
 msgid "Cannot rename default layer."
 msgstr "No se puede cambiar el nombre de la capa predeterminada."
@@ -4399,18 +4387,6 @@ msgstr "Primero seleccionado"
 #: gui/mainwindow_alignment.cpp:81
 msgid "Last selected"
 msgstr "Último seleccionado"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XY work plane (Top)"
-msgstr "Plano de trabajo XY (Superior)"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XZ work plane (Front)"
-msgstr "Plano de trabajo XZ (Frontal)"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "YZ work plane (Side)"
-msgstr "Plano de trabajo YZ (Lateral)"
 
 #: gui/mainwindow_alignment.cpp:114 gui/mainwindow_alignment.cpp:128
 msgid "Align using geometric bounds"
@@ -6991,36 +6967,6 @@ msgstr "Crear capas automáticamente según la posición"
 #: gui/preferences/rider_import_preferences_page.cpp:23
 msgid "Auto-create layers by fixture type"
 msgstr "Crear capas automáticamente según el tipo de aparato"
-
-#: gui/preferences/rider_import_preferences_page.cpp:31
-#, c-format
-msgid "LX%d height:"
-msgstr "Altura LX%d:"
-
-#: gui/preferences/rider_import_preferences_page.cpp:37
-#, c-format
-msgid "LX%d position:"
-msgstr "Posición LX%d:"
-
-#: gui/preferences/rider_import_preferences_page.cpp:43
-#, c-format
-msgid "LX%d margin:"
-msgstr "Margen LX%d:"
-
-#: gui/preferences/rider_import_preferences_page.cpp:111
-#, c-format
-msgid "LX%d height (%s):"
-msgstr "Altura LX%d (%s):"
-
-#: gui/preferences/rider_import_preferences_page.cpp:114
-#, c-format
-msgid "LX%d position (%s):"
-msgstr "Posición LX%d (%s):"
-
-#: gui/preferences/rider_import_preferences_page.cpp:117
-#, c-format
-msgid "LX%d margin (%s):"
-msgstr "Margen LX%d (%s):"
 
 #: gui/preferences/selection_movement_preferences_page.cpp:18
 #: gui/preferencesdialog.cpp:110
@@ -9660,3 +9606,36 @@ msgstr "Paso de rejilla (mm)"
 #: gui/layout_properties_provider.cpp:175
 msgid "Grid spacing (in)"
 msgstr "Paso de rejilla (pulg)"
+
+msgid "Recent Files"
+msgstr "Archivos recientes"
+
+msgid "Clear Recent Files"
+msgstr "Borrar lista de recientes"
+
+msgid "File not found: %s"
+msgstr "Archivo no encontrado: %s"
+
+msgid "Invert vertical panning in 2D Viewer"
+msgstr "Invertir el desplazamiento vertical en el visor 2D"
+
+msgid "Delete %zu layers and %zu elements?\n%s"
+msgstr "¿Eliminar %zu capas y %zu elementos?\n%s"
+
+msgid "Height (%s)"
+msgstr "Altura (%s)"
+
+msgid "Position (%s)"
+msgstr "Posición (%s)"
+
+msgid "Margin (%s)"
+msgstr "Margen (%s)"
+
+msgid "Constrain movement to X"
+msgstr "Restringir el movimiento a X"
+
+msgid "Constrain movement to Y"
+msgstr "Restringir el movimiento a Y"
+
+msgid "Constrain movement to Z"
+msgstr "Restringir el movimiento a Z"

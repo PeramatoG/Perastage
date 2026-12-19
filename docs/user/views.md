@@ -31,6 +31,15 @@ is ambiguous, affected totals are unavailable and automatic loads are left
 unchanged. Use **Resolve Extra Weight…** in Rigging to assign a legacy extra
 weight to one position. Existing manual loads are preserved.
 
+Select one editable layer to place new objects and dimensions there. **No Layer**
+is a valid destination. Ctrl/Cmd-click or Shift-click to select several layers
+without changing the creation layer. Delete removes those layers and their
+contents together. Locked layers and No Layer are protected. Undo restores the batch.
+
+Double-click a fixture in either viewer to edit its name, layer, ID and address
+in one step. Moving a grouped fixture to another layer requires confirmation.
+Right-click fixtures in either viewer or the Fixtures table for **Replace fixtures...**.
+
 In Layers, **No Layer** stays first. Use the Layers action menu to **Show all layers** or **Hide all layers**, including No Layer. Both actions can be undone.
 
 Use **Show entire scene** from the action menu on any Navigator tab to also clear the Summary fixture-type filter. **Hide entire scene** hides all layers.
@@ -230,20 +239,19 @@ least two effective scene targets in a viewer or in the scene tables. Choose
 the reference stays fixed. Removing and selecting an object again makes it newest.
 Bulk additions use stable UUID order, while table sorting preserves prior order.
 
-The reference and plane controls are exclusive icon buttons: one reference and
-one plane remain active. Hover an icon for its tooltip. In 2D, the plane follows
-the viewport automatically: **XY** for Top, **XZ** for Front and **YZ** for Side.
-In 3D, choose **XY**, **XZ** or **YZ**; this plane is shared by alignment and
-selection dragging. Standard Top/Front/Side views select the corresponding plane;
-orbiting in perspective retains the chosen plane. XY is the initial 3D plane.
-The third coordinate, rotation and scale stay unchanged during alignment.
-Side left/right follows the mirrored Y view. Axis Lock chooses an axis within
-the selected plane; Local Axes projects local directions onto that plane.
-Free dragging intersects the pointer ray with the plane through the selection.
-An edge-on plane cannot be dragged freely; orbit or choose a matching view.
-Magnet is an exception: snapping can move outside the selected plane to reach
-a nearby element. Continuous placement
-and fixture distribution retain their existing movement behavior.
+In 2D the X, Y and Z indicators follow the view (XY for Top, XZ for Front and
+YZ for Side). In 3D select one axis to move along it or two to move in that
+world plane. With none or all three selected, free drag follows the screen.
+The separate Axis Lock option still chooses the drag direction automatically.
+Turn it off for free dragging. Magnet skips snaps outside the allowed axes.
+If a plane is edge-on, orbit before dragging. Alignment always uses a plane,
+starting with XY and retaining the last plane when the toggles do not specify
+one. Standard views also set the alignment plane unless two axes are selected.
+Alignment preserves the third coordinate, rotation and scale.
+
+3D panning uses the depth under the pointer at the start of the gesture,
+falling back to the camera target over empty space.
+
 Groups follow the same movement preferences as dragging; a group and its selected
 children are never moved twice.
 

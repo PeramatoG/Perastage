@@ -98,7 +98,7 @@ void AddViewport(Sheet &sheet, const layouts::Layout2DViewDefinition &view,
                 (bounds.minY + bounds.maxY) / 2);
     }
   }
-  rows.push_back({Content, _("Content filters"), Action{"pencil"}, true});
+  rows.push_back({Content, _("Content filters"), Action{"list-filter"}, true});
   rows.push_back({Advanced, _("Edit View..."), Action{"pencil"}, true});
 }
 
@@ -254,7 +254,7 @@ properties::Sheet Build(const layouts::LayoutDefinition *page,
           {Advanced, _("Edit Legend and Symbols..."), Action{"pencil"}, true},
       }});
       if (options.source == layouts::LegendSource::Custom)
-        sheet.sections.back().rows.push_back({Content, _("Content filters"), Action{"pencil"}, true});
+        sheet.sections.back().rows.push_back({Content, _("Content filters"), Action{"list-filter"}, true});
     } else if constexpr (std::is_same_v<T, layouts::LayoutEventTableDefinition>) {
       sheet.sections.push_back({_("Event Table"), {
           {Font, _("Font family"), properties::Font{item.fontFamily, false, false}, true},

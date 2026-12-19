@@ -3411,18 +3411,6 @@ msgstr "Couleur du calque"
 msgid "Enter new layer name:"
 msgstr "Saisissez le nom du nouveau calque :"
 
-#: gui/layerpanel.cpp:471 gui/layerpanel.cpp:512
-msgid "Layer no longer exists."
-msgstr "Le calque n’existe plus."
-
-#: gui/layerpanel.cpp:482
-msgid "Cannot delete default layer."
-msgstr "Impossible de supprimer le calque par défaut."
-
-#: gui/layerpanel.cpp:502
-msgid "Layer is not empty. Delete all elements?"
-msgstr "Le calque n’est pas vide. Supprimer tous ses éléments ?"
-
 #: gui/layerpanel.cpp:607
 msgid "Cannot rename default layer."
 msgstr "Impossible de renommer le calque par défaut."
@@ -4410,18 +4398,6 @@ msgstr "Premier sélectionné"
 #: gui/mainwindow_alignment.cpp:81
 msgid "Last selected"
 msgstr "Dernier sélectionné"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XY work plane (Top)"
-msgstr "Plan de travail XY (Dessus)"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XZ work plane (Front)"
-msgstr "Plan de travail XZ (Face)"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "YZ work plane (Side)"
-msgstr "Plan de travail YZ (Côté)"
 
 #: gui/mainwindow_alignment.cpp:114 gui/mainwindow_alignment.cpp:128
 msgid "Align using geometric bounds"
@@ -6995,36 +6971,6 @@ msgstr "Créer automatiquement les calques par position"
 msgid "Auto-create layers by fixture type"
 msgstr "Créer automatiquement les calques par type de projecteur"
 
-#: gui/preferences/rider_import_preferences_page.cpp:31
-#, c-format
-msgid "LX%d height:"
-msgstr "Hauteur LX%d :"
-
-#: gui/preferences/rider_import_preferences_page.cpp:37
-#, c-format
-msgid "LX%d position:"
-msgstr "Position LX%d :"
-
-#: gui/preferences/rider_import_preferences_page.cpp:43
-#, c-format
-msgid "LX%d margin:"
-msgstr "Marge LX%d :"
-
-#: gui/preferences/rider_import_preferences_page.cpp:111
-#, c-format
-msgid "LX%d height (%s):"
-msgstr "Hauteur LX%d (%s) :"
-
-#: gui/preferences/rider_import_preferences_page.cpp:114
-#, c-format
-msgid "LX%d position (%s):"
-msgstr "Position LX%d (%s) :"
-
-#: gui/preferences/rider_import_preferences_page.cpp:117
-#, c-format
-msgid "LX%d margin (%s):"
-msgstr "Marge LX%d (%s) :"
-
 #: gui/preferences/selection_movement_preferences_page.cpp:18
 #: gui/preferencesdialog.cpp:110
 msgid "Selection & Movement"
@@ -9224,3 +9170,36 @@ msgstr "Pas de la grille (mm)"
 #: gui/layout_properties_provider.cpp:175
 msgid "Grid spacing (in)"
 msgstr "Pas de la grille (po)"
+
+msgid "Recent Files"
+msgstr "Fichiers récents"
+
+msgid "Clear Recent Files"
+msgstr "Effacer la liste des fichiers récents"
+
+msgid "File not found: %s"
+msgstr "Fichier introuvable : %s"
+
+msgid "Invert vertical panning in 2D Viewer"
+msgstr "Inverser le déplacement vertical dans la vue 2D"
+
+msgid "Delete %zu layers and %zu elements?\n%s"
+msgstr "Supprimer %zu calques et %zu éléments ?\n%s"
+
+msgid "Height (%s)"
+msgstr "Hauteur (%s)"
+
+msgid "Position (%s)"
+msgstr "Position (%s)"
+
+msgid "Margin (%s)"
+msgstr "Marge (%s)"
+
+msgid "Constrain movement to X"
+msgstr "Limiter le déplacement à X"
+
+msgid "Constrain movement to Y"
+msgstr "Limiter le déplacement à Y"
+
+msgid "Constrain movement to Z"
+msgstr "Limiter le déplacement à Z"

@@ -3411,18 +3411,6 @@ msgstr "Ebenenfarbe"
 msgid "Enter new layer name:"
 msgstr "Namen der neuen Ebene eingeben:"
 
-#: gui/layerpanel.cpp:471 gui/layerpanel.cpp:512
-msgid "Layer no longer exists."
-msgstr "Ebene existiert nicht mehr."
-
-#: gui/layerpanel.cpp:482
-msgid "Cannot delete default layer."
-msgstr "Standardebene kann nicht gelöscht werden."
-
-#: gui/layerpanel.cpp:502
-msgid "Layer is not empty. Delete all elements?"
-msgstr "Ebene ist nicht leer. Alle Elemente löschen?"
-
 #: gui/layerpanel.cpp:607
 msgid "Cannot rename default layer."
 msgstr "Standardebene kann nicht umbenannt werden."
@@ -4415,18 +4403,6 @@ msgstr "Zuerst ausgewählt"
 #: gui/mainwindow_alignment.cpp:81
 msgid "Last selected"
 msgstr "Zuletzt ausgewählt"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XY work plane (Top)"
-msgstr "Arbeitsebene XY (Oben)"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XZ work plane (Front)"
-msgstr "Arbeitsebene XZ (Vorne)"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "YZ work plane (Side)"
-msgstr "Arbeitsebene YZ (Seite)"
 
 #: gui/mainwindow_alignment.cpp:114 gui/mainwindow_alignment.cpp:128
 msgid "Align using geometric bounds"
@@ -7000,36 +6976,6 @@ msgstr "Ebenen automatisch nach Position erstellen"
 msgid "Auto-create layers by fixture type"
 msgstr "Ebenen automatisch nach Scheinwerfertyp erstellen"
 
-#: gui/preferences/rider_import_preferences_page.cpp:31
-#, c-format
-msgid "LX%d height:"
-msgstr "LX%d-Höhe:"
-
-#: gui/preferences/rider_import_preferences_page.cpp:37
-#, c-format
-msgid "LX%d position:"
-msgstr "LX%d-Position:"
-
-#: gui/preferences/rider_import_preferences_page.cpp:43
-#, c-format
-msgid "LX%d margin:"
-msgstr "LX%d-Rand:"
-
-#: gui/preferences/rider_import_preferences_page.cpp:111
-#, c-format
-msgid "LX%d height (%s):"
-msgstr "LX%d-Höhe (%s):"
-
-#: gui/preferences/rider_import_preferences_page.cpp:114
-#, c-format
-msgid "LX%d position (%s):"
-msgstr "LX%d-Position (%s):"
-
-#: gui/preferences/rider_import_preferences_page.cpp:117
-#, c-format
-msgid "LX%d margin (%s):"
-msgstr "LX%d-Rand (%s):"
-
 #: gui/preferences/selection_movement_preferences_page.cpp:18
 #: gui/preferencesdialog.cpp:110
 msgid "Selection & Movement"
@@ -9218,3 +9164,36 @@ msgstr "Rasterabstand (mm)"
 #: gui/layout_properties_provider.cpp:175
 msgid "Grid spacing (in)"
 msgstr "Rasterabstand (Zoll)"
+
+msgid "Recent Files"
+msgstr "Zuletzt verwendete Dateien"
+
+msgid "Clear Recent Files"
+msgstr "Liste leeren"
+
+msgid "File not found: %s"
+msgstr "Datei nicht gefunden: %s"
+
+msgid "Invert vertical panning in 2D Viewer"
+msgstr "Vertikales Verschieben in der 2D-Ansicht umkehren"
+
+msgid "Delete %zu layers and %zu elements?\n%s"
+msgstr "%zu Ebenen und %zu Elemente löschen?\n%s"
+
+msgid "Height (%s)"
+msgstr "Höhe (%s)"
+
+msgid "Position (%s)"
+msgstr "Position (%s)"
+
+msgid "Margin (%s)"
+msgstr "Abstand (%s)"
+
+msgid "Constrain movement to X"
+msgstr "Bewegung nur entlang X"
+
+msgid "Constrain movement to Y"
+msgstr "Bewegung nur entlang Y"
+
+msgid "Constrain movement to Z"
+msgstr "Bewegung nur entlang Z"

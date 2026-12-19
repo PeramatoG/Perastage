@@ -23,29 +23,21 @@ RiderImportPreferencesPage::RiderImportPreferencesPage(wxWindow *parent)
                                      _("Auto-create layers by fixture type"));
   riderSizer->Add(layerPosRadio, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
   riderSizer->Add(layerTypeRadio, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
-  wxFlexGridSizer *grid = new wxFlexGridSizer(2, 5, 10);
-  grid->AddGrowableCol(1, 1);
-
-  for (int i = 0; i < 6; ++i) {
-    lxHeightLabels[i] = new wxStaticText(
-        this, wxID_ANY, wxString::Format(_("LX%d height:"), i + 1));
-    grid->Add(lxHeightLabels[i], 0, wxALIGN_CENTER_VERTICAL);
-    lxHeightCtrls[i] = new wxTextCtrl(this, wxID_ANY);
-    grid->Add(lxHeightCtrls[i], 1, wxEXPAND);
-
-    lxPosLabels[i] = new wxStaticText(
-        this, wxID_ANY, wxString::Format(_("LX%d position:"), i + 1));
-    grid->Add(lxPosLabels[i], 0, wxALIGN_CENTER_VERTICAL);
-    lxPosCtrls[i] = new wxTextCtrl(this, wxID_ANY);
-    grid->Add(lxPosCtrls[i], 1, wxEXPAND);
-
-    lxMarginLabels[i] = new wxStaticText(
-        this, wxID_ANY, wxString::Format(_("LX%d margin:"), i + 1));
-    grid->Add(lxMarginLabels[i], 0, wxALIGN_CENTER_VERTICAL);
-    lxMarginCtrls[i] = new wxTextCtrl(this, wxID_ANY);
-    grid->Add(lxMarginCtrls[i], 1, wxEXPAND);
+  auto *grid = new wxFlexGridSizer(4, FromDIP(5), FromDIP(10));
+  grid->AddSpacer(1);
+  for (auto &label : headers) {
+    label = new wxStaticText(this, wxID_ANY, {});
+    grid->Add(label, 0, wxALIGN_CENTER_HORIZONTAL);
   }
-  riderSizer->Add(grid, 1, wxALL | wxEXPAND, 10);
+  for (int i = 0; i < 6; ++i) {
+    const auto row = wxString::Format("LX%d", i + 1);
+    grid->Add(new wxStaticText(this, wxID_ANY, row), 0, wxALIGN_CENTER_VERTICAL);
+    for (auto **field : {&lxHeightCtrls[i], &lxPosCtrls[i], &lxMarginCtrls[i]}) {
+      *field = new wxTextCtrl(this, wxID_ANY, {}, wxDefaultPosition, FromDIP(wxSize(106, -1)));
+      grid->Add(*field, 0, wxEXPAND);
+    }
+  }
+  riderSizer->Add(grid, 0, wxALL, FromDIP(10));
   SetSizer(riderSizer);
 
   PrepareLayout();
@@ -105,17 +97,16 @@ void RiderImportPreferencesPage::RefreshDistanceLabels() {
   const auto unitSystem = displayedDistanceUnit;
   const wxString unitSuffix =
       wxString::FromUTF8(Units::DistanceUnitSuffix(unitSystem));
-  for (int i = 0; i < 6; ++i) {
-    if (lxHeightLabels[i])
-      lxHeightLabels[i]->SetLabel(
-          wxString::Format(_("LX%d height (%s):"), i + 1, unitSuffix));
-    if (lxPosLabels[i])
-      lxPosLabels[i]->SetLabel(
-          wxString::Format(_("LX%d position (%s):"), i + 1, unitSuffix));
-    if (lxMarginLabels[i])
-      lxMarginLabels[i]->SetLabel(
-          wxString::Format(_("LX%d margin (%s):"), i + 1, unitSuffix));
+  headers[0]->SetLabel(wxString::Format(_("Height (%s)"), unitSuffix));
+  headers[1]->SetLabel(wxString::Format(_("Position (%s)"), unitSuffix));
+  headers[2]->SetLabel(wxString::Format(_("Margin (%s)"), unitSuffix));
+  for (size_t i = 0; i < lxHeightCtrls.size(); ++i) {
+    const auto row = wxString::Format("LX%d ", static_cast<int>(i + 1));
+    lxHeightCtrls[i]->SetName(row + headers[0]->GetLabel());
+    lxPosCtrls[i]->SetName(row + headers[1]->GetLabel());
+    lxMarginCtrls[i]->SetName(row + headers[2]->GetLabel());
   }
+  Layout();
 }
 
 void RiderImportPreferencesPage::SetDistanceUnit(Units::DistanceUnitSystem unit) {

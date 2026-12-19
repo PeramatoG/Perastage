@@ -1,5 +1,9 @@
 # Perastage 1.8.0
 
+- Pan at the picked depth in 3D, constrain drags with X, Y and Z, and optionally invert vertical panning in 2D.
+- Choose a creation layer, delete several layers in one undoable step, and edit fixture names and layers by double-clicking. Replace fixtures from either viewer or the fixture table.
+- Reopen recent projects, browse Inspector actions by icon and edit Rider positions in a compact grid.
+
 - Review proposed GDTF revisions and numbered modes before applying them with OK.
   Share downloads restore encoded filename characters such as `@`.
 - Preserve Focus Point and Video selection across native macOS table sorting.

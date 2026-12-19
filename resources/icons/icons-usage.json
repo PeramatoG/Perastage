@@ -149,6 +149,90 @@
       "icon": "outline/notepad-text.svg",
       "description": "Creates elements from text input.",
       "group": "ToolsToolbar"
+    },
+    {
+      "name": "Refresh",
+      "icon": "outline/refresh-cw.svg",
+      "description": "Refresh.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Open external...",
+      "icon": "outline/folder-open.svg",
+      "description": "Open external.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Back to parent MVR",
+      "icon": "outline/undo-2.svg",
+      "description": "Back to parent MVR.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Find previous",
+      "icon": "outline/chevron-up.svg",
+      "description": "Find previous.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Find next",
+      "icon": "outline/chevron-down.svg",
+      "description": "Find next.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Copy all",
+      "icon": "outline/copy.svg",
+      "description": "Copy all.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Fold all",
+      "icon": "outline/fold-vertical.svg",
+      "description": "Fold all.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Unfold all",
+      "icon": "outline/unfold-vertical.svg",
+      "description": "Unfold all.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Load complete XML",
+      "icon": "outline/code-xml.svg",
+      "description": "Load complete XML.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Copy diagnostic",
+      "icon": "outline/copy.svg",
+      "description": "Copy diagnostic.",
+      "group": "Inspector"
+    },
+    {
+      "name": "Content filters",
+      "icon": "outline/list-filter.svg",
+      "description": "Content filters.",
+      "group": "Layout Properties"
+    },
+    {
+      "name": "Constrain movement to X",
+      "icon": "outline/axis-x.svg",
+      "description": "Constrain movement to X.",
+      "group": "AlignmentToolbar"
+    },
+    {
+      "name": "Constrain movement to Y",
+      "icon": "outline/axis-y.svg",
+      "description": "Constrain movement to Y.",
+      "group": "AlignmentToolbar"
+    },
+    {
+      "name": "Constrain movement to Z",
+      "icon": "outline/axis-z.svg",
+      "description": "Constrain movement to Z.",
+      "group": "AlignmentToolbar"
     }
   ]
 }

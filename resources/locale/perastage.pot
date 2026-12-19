@@ -3196,18 +3196,6 @@ msgstr ""
 msgid "Enter new layer name:"
 msgstr ""
 
-#: gui/layerpanel.cpp:471 gui/layerpanel.cpp:512
-msgid "Layer no longer exists."
-msgstr ""
-
-#: gui/layerpanel.cpp:482
-msgid "Cannot delete default layer."
-msgstr ""
-
-#: gui/layerpanel.cpp:502
-msgid "Layer is not empty. Delete all elements?"
-msgstr ""
-
 #: gui/layerpanel.cpp:607
 msgid "Cannot rename default layer."
 msgstr ""
@@ -4177,18 +4165,6 @@ msgstr ""
 
 #: gui/mainwindow_alignment.cpp:81
 msgid "Last selected"
-msgstr ""
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XY work plane (Top)"
-msgstr ""
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XZ work plane (Front)"
-msgstr ""
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "YZ work plane (Side)"
 msgstr ""
 
 #: gui/mainwindow_alignment.cpp:114 gui/mainwindow_alignment.cpp:128
@@ -6619,36 +6595,6 @@ msgstr ""
 msgid "Auto-create layers by fixture type"
 msgstr ""
 
-#: gui/preferences/rider_import_preferences_page.cpp:31
-#, c-format
-msgid "LX%d height:"
-msgstr ""
-
-#: gui/preferences/rider_import_preferences_page.cpp:37
-#, c-format
-msgid "LX%d position:"
-msgstr ""
-
-#: gui/preferences/rider_import_preferences_page.cpp:43
-#, c-format
-msgid "LX%d margin:"
-msgstr ""
-
-#: gui/preferences/rider_import_preferences_page.cpp:111
-#, c-format
-msgid "LX%d height (%s):"
-msgstr ""
-
-#: gui/preferences/rider_import_preferences_page.cpp:114
-#, c-format
-msgid "LX%d position (%s):"
-msgstr ""
-
-#: gui/preferences/rider_import_preferences_page.cpp:117
-#, c-format
-msgid "LX%d margin (%s):"
-msgstr ""
-
 #: gui/preferences/selection_movement_preferences_page.cpp:18
 #: gui/preferencesdialog.cpp:110
 msgid "Selection & Movement"
@@ -8515,4 +8461,37 @@ msgstr ""
 
 #: gui/layout_properties_provider.cpp:175
 msgid "Grid spacing (in)"
+msgstr ""
+
+msgid "Recent Files"
+msgstr ""
+
+msgid "Clear Recent Files"
+msgstr ""
+
+msgid "File not found: %s"
+msgstr ""
+
+msgid "Invert vertical panning in 2D Viewer"
+msgstr ""
+
+msgid "Delete %zu layers and %zu elements?\n%s"
+msgstr ""
+
+msgid "Height (%s)"
+msgstr ""
+
+msgid "Position (%s)"
+msgstr ""
+
+msgid "Margin (%s)"
+msgstr ""
+
+msgid "Constrain movement to X"
+msgstr ""
+
+msgid "Constrain movement to Y"
+msgstr ""
+
+msgid "Constrain movement to Z"
 msgstr ""
