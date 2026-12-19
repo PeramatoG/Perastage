@@ -116,6 +116,14 @@ std::vector<Control *> FindControls(wxWindow *parent) {
   return found;
 }
 
+wxCheckBox *SelectionCheck(wxWindow *page, const wxString &label) {
+  const auto checks = FindControls<wxCheckBox>(page);
+  const auto match = std::find_if(checks.begin(), checks.end(),
+                                  [&](auto *check) { return check->GetLabel() == label; });
+  assert(match != checks.end());
+  return *match;
+}
+
 void DumpSizes(wxWindow *window, int depth = 0) {
   std::cerr << std::string(depth, ' ') << wxString(window->GetClassInfo()->GetClassName()).ToStdString()
             << " size=" << window->GetSize().x
@@ -435,11 +443,16 @@ int main(int argc, char **argv) {
     auto *autoCloseQueue = FindControls<wxCheckBox>(Page(book, "MVR Import / Export")).at(0);
     assert(!autoCloseQueue->GetValue());
     autoCloseQueue->SetValue(true);
-    auto selectionChecks = FindControls<wxCheckBox>(Page(book, "Selection & Movement"));
-    assert(selectionChecks.size() == 5);
-    assert(selectionChecks[0]->GetValue() && !selectionChecks[1]->GetValue());
-    assert(selectionChecks[2]->GetValue() && selectionChecks[3]->GetValue());
-    assert(!selectionChecks[4]->GetValue());
+    auto *movement = Page(book, "Selection & Movement");
+    const auto selectionChecks = FindControls<wxCheckBox>(movement);
+    assert(selectionChecks.size() == 6);
+    assert(SelectionCheck(movement, "Fixtures move the containing group")->GetValue());
+    assert(!SelectionCheck(movement, "Trusses move the containing group")->GetValue());
+    assert(SelectionCheck(movement, "Supports move the containing group")->GetValue());
+    assert(SelectionCheck(movement, "Scene Objects move the containing group")->GetValue());
+    assert(!SelectionCheck(movement, "Show anchor references while moving or inserting elements")->GetValue());
+    auto *invertPan = SelectionCheck(movement, "Invert vertical panning in 2D Viewer");
+    assert(!invertPan->GetValue());
     auto *focusPage = Page(book, "Focus Points");
     auto focusRadios = FindControls<wxRadioBox>(focusPage);
     auto *wholeModel = FindControls<wxCheckBox>(focusPage).at(0);
@@ -527,6 +540,7 @@ int main(int argc, char **argv) {
     assert(preferences.GetValue("selection_group_move_support") == "0");
     assert(preferences.GetValue("selection_group_move_scene_object") == "0");
     assert(preferences.GetValue("viewport_magnet_show_anchor_references") == "1");
+    assert(preferences.GetValue("viewer2d_invert_pan_vertical") == "1");
     assert(preferences.GetValue("viewer3d_invert_orbit_horizontal") == "0");
     assert(preferences.GetValue("viewer3d_invert_orbit") == "0");
     assert(preferences.GetValue("viewer3d_render_style") == "wireframe");
@@ -542,6 +556,7 @@ int main(int argc, char **argv) {
     Select(detailChoice, 2, true);
     assert(viewerChecks[2]->GetValue() && viewerChecks[2]->IsEnabled());
     riderFields[0]->ChangeValue("100");
+    invertPan->SetValue(false);
     focusRadios[0]->SetSelection(static_cast<int>(focus::Mode::Disabled));
     Select(languageChoice, localizedBuild ? 1 : 0);
     dialog.Hide();
@@ -591,10 +606,14 @@ int main(int argc, char **argv) {
   {
     PreferencesDialog dialog(frame, preferences, commit);
     auto *book = FindControls<wxTreebook>(&dialog).at(0);
+    auto *invertPan = SelectionCheck(Page(book, "Selection & Movement"), "Invert vertical panning in 2D Viewer");
+    assert(invertPan->GetValue());
+    invertPan->SetValue(false);
     Select(FindControls<wxChoice>(Page(book, "3D Viewer")).at(0), 2);
     wxTheApp->CallAfter([&] { SendButton(dialog, wxID_OK); });
     assert(dialog.ShowModal() == wxID_OK);
     assert(preferences.saves == 3 && appliedEvents == 3 && unitEvents == 1);
+    assert(preferences.GetValue("viewer2d_invert_pan_vertical") == "0");
     assert(model_detail::ReadPreferences(preferences).level == model_detail::Level::High);
   }
   // Exercise actual catalog loading and actual standard-ID Preferences buttons.
