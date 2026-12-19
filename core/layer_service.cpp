@@ -78,15 +78,14 @@ std::optional<std::string> FindLayerLabel(const MvrScene &scene,
   return PresentationName(scene, uuid);
 }
 
-// Generates a canonical UUID that does not collide with existing layers.
-// Deletes all objects assigned to the given layer UUID and cleans selections.
-void DeleteLayerContents(ConfigManager &config, const std::string &layerUuid) {
+// Delete assigned objects and clean references once for the whole batch.
+void DeleteLayerContents(ConfigManager &config, const std::unordered_set<std::string> &layers) {
   MvrScene &scene = config.GetScene();
   std::map<MvrNodeType, std::unordered_set<std::string>> removed;
   const auto eraseLayer = [&](auto &objects, MvrNodeType type) {
     auto &ids = removed[type];
     std::erase_if(objects, [&](const auto &entry) {
-      if (entry.second.layerUuid != layerUuid)
+      if (!layers.contains(entry.second.layerUuid))
         return false;
       ids.insert(entry.first);
       return true;
@@ -98,6 +97,10 @@ void DeleteLayerContents(ConfigManager &config, const std::string &layerUuid) {
   eraseLayer(scene.sceneObjects, MvrNodeType::SceneObject);
   eraseLayer(scene.groupObjects, MvrNodeType::GroupObject);
 
+  for (auto &[id, layer] : scene.layers)
+    std::erase_if(layer.childUUIDs, [&](const auto &child) {
+      return std::ranges::any_of(removed, [&](const auto &bucket) { return bucket.second.contains(child); });
+    });
   const auto rootSurvivors = [&](auto &objects) {
     for (auto &[id, object] : objects) {
       if (removed.at(MvrNodeType::GroupObject).contains(object.parentGroupUuid)) {
@@ -217,37 +220,51 @@ LayerResult RenameLayer(ConfigManager &config, const std::string &uuid,
 
 // Deletes one existing layer by UUID together with its assigned objects.
 LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid) {
+  return DeleteLayers(config, {uuid});
+}
+
+LayerResult DeleteLayers(ConfigManager &config, const std::vector<std::string> &uuids) {
   MvrScene &scene = config.GetScene();
-  const auto name = FindLayerLabel(scene, uuid);
-  if (!name)
-    return {LayerStatus::NotFound, "Layer UUID was not found", uuid};
-  if (uuid == DefaultLayerUuid())
-    return {LayerStatus::ValidationFailure, "Default layer cannot be deleted", uuid};
+  if (uuids.empty()) return {LayerStatus::NoChange};
+  const std::unordered_set<std::string> layers(uuids.begin(), uuids.end());
+  for (const auto &id : uuids) {
+    if (id == DefaultLayerUuid())
+      return {LayerStatus::ValidationFailure, "Default layer cannot be deleted", id};
+    if (!scene.layers.contains(id))
+      return {LayerStatus::NotFound, "Layer UUID was not found", id};
+  }
   for (const auto &source : scene.sourceStructures)
-    if (source && std::ranges::any_of(source->nodes, [&](const auto &node) {
-          return !node.modeled && node.valid && node.layerUuid == uuid;
-        }))
-      return {LayerStatus::ValidationFailure, "Layer contains retained source objects", uuid};
+    if (source)
+      for (const auto &node : source->nodes)
+        if (!node.modeled && node.valid && layers.contains(node.layerUuid))
+          return {LayerStatus::ValidationFailure, "Layer contains retained source objects", node.layerUuid};
+  const auto removed = [&](const auto &object) {
+    return layers.contains(ResolveLayerReference(scene, object.layerUuid.empty() ? object.layer : object.layerUuid));
+  };
   for (const auto &[id, fixture] : scene.fixtures)
-    if (fixture.layerUuid != uuid && !fixture.focus.empty()) {
+    if (!fixture.focus.empty() && !removed(fixture)) {
       const auto point = scene.sceneObjects.find(fixture.focus);
-      if (point != scene.sceneObjects.end() && point->second.layerUuid == uuid &&
+      if (point != scene.sceneObjects.end() && removed(point->second) &&
           point->second.kind == SceneObjectKind::FocusPoint)
-        return {LayerStatus::ValidationFailure, "Layer contains focus points linked from another layer", uuid};
+        return {LayerStatus::ValidationFailure, "Layer contains focus points linked from another layer", point->second.layerUuid};
     }
+  LayerResult result{LayerStatus::Success, {}, uuids.front(), PresentationName(scene, uuids.front()), {}};
   config.PushUndoState("delete layer");
   MigrateLayerMembership(scene);
-  DeleteLayerContents(config, uuid);
-  scene.layers.erase(uuid);
-  auto annotations = dimensions::Read(config.GetValue(dimensions::kProjectKey));
-  const auto deleted = std::erase_if(annotations.records, [&](const auto &d) { return d.layerUuid == uuid; });
-  RefreshLayerLabels(scene);
+  DeleteLayerContents(config, layers);
   auto hidden = config.GetHiddenLayers();
-  hidden.erase(uuid);
+  for (const auto &id : layers) {
+    scene.layers.erase(id);
+    hidden.erase(id);
+  }
+  RefreshLayerLabels(scene);
   config.SetHiddenLayers(hidden);
-  if (config.GetCurrentLayer() == uuid)
+  if (layers.contains(config.GetCurrentLayer()))
     config.SetCurrentLayer(DefaultLayerUuid());
-  LayerResult result{LayerStatus::Success, {}, uuid, *name, {}};
+  auto annotations = dimensions::Read(config.GetValue(dimensions::kProjectKey));
+  const auto deleted = std::erase_if(annotations.records, [&](const auto &d) {
+    return layers.contains(d.layerUuid);
+  });
   result.changes.layerStructureChanged = true;
   result.changes.sceneContentChanged = true;
   result.changes.selectionChanged = true;
@@ -302,7 +319,8 @@ LayerResult SetLayerVisibility(ConfigManager &config, const std::string &uuid,
 
 // Sets the current layer by UUID.
 LayerResult SetCurrentLayer(ConfigManager &config, const std::string &uuid) {
-  const auto name = FindLayerLabel(config.GetScene(), uuid);
+  auto name = FindLayerLabel(config.GetScene(), uuid);
+  if (!name && uuid == DefaultLayerUuid()) name = DEFAULT_LAYER_NAME;
   if (!name)
     return {LayerStatus::NotFound, "Layer UUID was not found", uuid};
   if (config.GetCurrentLayer() == uuid)

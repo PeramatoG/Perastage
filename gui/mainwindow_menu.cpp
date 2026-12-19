@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "creation_layer.h"
 #include "layer_identity.h"
 #include "fixture_patch_workflow.h"
 #include "about_dialog.h"
@@ -1104,7 +1105,7 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
   if (qty <= 0)
     return;
 
-  if (!gui::organization::CheckScopeEditable(*this, cfg,
+  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
   cfg.CancelScenePreview();
@@ -1306,7 +1307,7 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
     return;
 
   namespace fs = std::filesystem;
-  if (!gui::organization::CheckScopeEditable(*this, cfg,
+  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return;
   cfg.CancelScenePreview();
@@ -1397,9 +1398,9 @@ void MainWindow::OnAddPrimitiveSphere(wxCommandEvent &WXUNUSED(event)) {
     return;
 
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  if (!gui::organization::CheckScopeEditable(*this, cfg,
+  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer,
-           scene_object_primitives::ResolvePrimitiveLayer(cfg.GetScene())}))
+           cfg.GetCurrentLayer()}))
     return;
   cfg.PushUndoState("add primitive sphere");
   scene_object_primitives::AddSphereObjects(cfg, request);
@@ -1420,9 +1421,9 @@ void MainWindow::OnAddPrimitiveCube(wxCommandEvent &WXUNUSED(event)) {
     return;
 
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  if (!gui::organization::CheckScopeEditable(*this, cfg,
+  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer,
-           scene_object_primitives::ResolvePrimitiveLayer(cfg.GetScene())}))
+           cfg.GetCurrentLayer()}))
     return;
   cfg.PushUndoState("add primitive cube");
   scene_object_primitives::AddCubeObjects(cfg, request);
@@ -1443,9 +1444,9 @@ void MainWindow::OnAddPrimitiveCylinder(wxCommandEvent &WXUNUSED(event)) {
     return;
 
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  if (!gui::organization::CheckScopeEditable(*this, cfg,
+  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer,
-           scene_object_primitives::ResolvePrimitiveLayer(cfg.GetScene())}))
+           cfg.GetCurrentLayer()}))
     return;
   cfg.PushUndoState("add primitive cylinder");
   scene_object_primitives::AddCylinderObjects(cfg, request);

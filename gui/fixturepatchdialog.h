@@ -21,12 +21,21 @@
 
 class FixturePatchDialog : public wxDialog {
 public:
-    FixturePatchDialog(wxWindow* parent, const Fixture& fixture);
+    FixturePatchDialog(wxWindow* parent, const Fixture& fixture,
+                       const std::vector<std::pair<wxString, std::string>>& layers,
+                       const std::string& current);
+    std::string FixtureName() const { return nameCtrl->GetValue().utf8_string(); }
+    std::string LayerId() const {
+        return layerCtrl->GetSelection() == wxNOT_FOUND ? std::string{} : layerIds.at(layerCtrl->GetSelection());
+    }
     int GetFixtureId() const;
     int GetUniverse() const;
     int GetChannel() const;
     bool Validate() override;
 private:
+    wxTextCtrl* nameCtrl;
+    wxChoice* layerCtrl;
+    std::vector<std::string> layerIds;
     wxTextCtrl* idCtrl;
     wxTextCtrl* uniCtrl;
     wxTextCtrl* chCtrl;

@@ -1,3 +1,4 @@
+#include "creation_layer.h"
 #include "layer_identity.h"
 #include "scene_object_primitive_creation.h"
 
@@ -15,7 +16,7 @@
 
 namespace scene_object_primitives {
 namespace {
-constexpr const char *kSceneObjectsLayerName = "3D Objects";
+
 constexpr double kCylinderRoundToleranceMeters = 1e-6;
 
 std::string EnsureCurrentLayerExists(MvrScene &scene, const std::string &layerName) {
@@ -47,14 +48,11 @@ void AddPrimitiveObjects(MvrScene &scene, const std::string &layerName,
 
 } // namespace
 
-std::string ResolvePrimitiveLayer(const MvrScene &scene) {
-  return layerdomain::ResolveLayerReference(scene, kSceneObjectsLayerName);
-}
-
 void AddSphereObjects(ConfigManager &cfg, const SphereRequest &request) {
   auto &scene = cfg.GetScene();
   const long long baseId = NextBaseId();
-  const std::string layerName = kSceneObjectsLayerName;
+  const std::string layerName = layerdomain::CreationLayer(cfg);
+  if (layerName.empty()) return;
 
   const auto layerUuid = EnsureCurrentLayerExists(scene, layerName);
   AddPrimitiveObjects(scene, layerUuid, request.name, "primitive:sphere",
@@ -65,7 +63,8 @@ void AddSphereObjects(ConfigManager &cfg, const SphereRequest &request) {
 void AddCubeObjects(ConfigManager &cfg, const CubeRequest &request) {
   auto &scene = cfg.GetScene();
   const long long baseId = NextBaseId();
-  const std::string layerName = kSceneObjectsLayerName;
+  const std::string layerName = layerdomain::CreationLayer(cfg);
+  if (layerName.empty()) return;
 
   const auto layerUuid = EnsureCurrentLayerExists(scene, layerName);
   AddPrimitiveObjects(scene, layerUuid, request.name, "primitive:cube",
@@ -78,7 +77,8 @@ void AddCubeObjects(ConfigManager &cfg, const CubeRequest &request) {
 void AddCylinderObjects(ConfigManager &cfg, const CylinderRequest &request) {
   auto &scene = cfg.GetScene();
   const long long baseId = NextBaseId();
-  const std::string layerName = kSceneObjectsLayerName;
+  const std::string layerName = layerdomain::CreationLayer(cfg);
+  if (layerName.empty()) return;
 
   EnsureCurrentLayerExists(scene, layerName);
   const bool isRoundCylinder =

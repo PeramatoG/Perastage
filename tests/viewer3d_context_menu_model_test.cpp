@@ -22,6 +22,9 @@ void TestClickedIdentityAndChronology() {
   assert(model.selection == std::vector<Target>{input.hit});
   assert(Has(model, Action::EditFixture) && Has(model, Action::EditPatch));
   assert(Has(model, Action::EditLabels));
+  assert(!Has(model, Action::ReplaceFixtures));
+  input.capabilities.replaceFixtures = true;
+  assert(Has(Build(input), Action::ReplaceFixtures));
   input.capabilities.editLabels = false;
   assert(!Has(Build(input), Action::EditLabels));
   input.capabilities.editLabels = true;

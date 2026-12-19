@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "creation_layer.h"
 #include "scene_navigator_actions.h"
 #include "layer_identity.h"
 #include "filesystem_path_utils.h"
@@ -170,7 +171,7 @@ FixtureInsertionResult MainWindow::AddFixtureFromGdtfPath(
   if (context && (cfg.GetSceneEpoch() != epoch || cfg.HasScenePreview() ||
                   (!target2D && !target3D)))
     return Result::Rejected;
-  if (!gui::organization::CheckScopeEditable(*this, cfg,
+  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
           {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
     return Result::Rejected;
   cfg.CancelScenePreview();

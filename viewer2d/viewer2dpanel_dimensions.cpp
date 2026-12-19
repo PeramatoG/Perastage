@@ -1,4 +1,5 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "creation_layer.h"
 #include "layouts/LayoutVisibility.h"
 #include "viewer2dpanel.h"
 
@@ -115,7 +116,8 @@ bool Viewer2DPanel::HandleDimensionPointer(const wxPoint &position, bool click) 
         auto document = dimensions::Read(expected);
         if (document.supported && document.records.size() < dimensions::kMaxDimensions) {
           confirmed->id = GenerateUuid();
-          confirmed->layerUuid = layerdomain::DefaultLayerUuid();
+          confirmed->layerUuid = layerdomain::CreationLayer(config);
+          if (confirmed->layerUuid.empty()) return true;
           if (!dimensions::Editable(config, *confirmed)) return true;
           confirmed->name = wxString::Format(_("Dimension %zu"), document.records.size() + 1).ToStdString(wxConvUTF8);
           document.records.push_back(*confirmed);

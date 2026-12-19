@@ -134,6 +134,7 @@ wxString Label(Action action) {
   switch (action) {
   case Action::EditFixture: return _("Edit Fixture...");
   case Action::EditLabels: return _("Edit Fixture Labels...");
+  case Action::ReplaceFixtures: return _("Replace fixtures...");
   case Action::EditPatch: return _("Edit DMX Patch...");
   case Action::EditTruss: return _("Edit Truss...");
   case Action::EditPrimitive: return _("Edit Object...");
@@ -252,6 +253,7 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
   const auto &effective = alreadySelected || uuid.empty() ? current : clicked;
   auto &c = input.capabilities;
   c.editFixture = FixtureTablePanel::Instance(); c.editPatch = true;
+  c.replaceFixtures = input.hit.kind == Kind::Fixture && CanEditFixtureSelection(config, effective.fixtures);
   c.editLabels = input.hit.kind == Kind::Fixture && CanEditFixtureLabels(config, effective.fixtures);
   c.editTruss = TrussTablePanel::Instance();
   if (input.hit.kind == Kind::SceneObject) {
@@ -286,6 +288,10 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
           EditPanelFixtureLabels(&window, panel, panel ? static_cast<int>(panel->GetView()) : 0);
         break;
       }
+      case Action::ReplaceFixtures:
+        if (effective.fixtures == config.GetSelectedFixtures() && CanEditFixtureSelection(config, effective.fixtures))
+          Dispatch(ID_Edit_ReplaceFixtures);
+        break;
       case Action::EditPatch: EditFixturePatch(&window, uuid); break;
       case Action::EditTruss: TrussTablePanel::Instance()->EditByUuid(uuid); break;
       case Action::EditPrimitive:
