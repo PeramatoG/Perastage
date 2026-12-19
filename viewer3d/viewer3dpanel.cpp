@@ -41,6 +41,7 @@
 #endif
 
 #include "viewer3dpanel.h"
+#include "picking/selectionsystem.h"
 #include "performance_metrics.h"
 #include "../core/pixel_coordinate_math.h"
 #include "mainwindow.h"
@@ -3310,12 +3311,20 @@ void Viewer3DPanel::BeginNavigation(viewer3d::interaction::NavigationMode mode, 
     if (mode != viewer3d::interaction::NavigationMode::Pan) return;
     const auto size = ResolveRenderSize(this);
     const auto pixel = ToFramebufferPoint(this, point);
-    float depth = 1;
-    if (size.IsValid() && pixel.x >= 0 && pixel.y >= 0 && pixel.x < size.width &&
-        pixel.y < size.height && TryBindGlContextForInteraction("BeginNavigation")) {
-        glReadPixels(pixel.x, size.height - 1 - pixel.y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+    double depth = 0;
+    double verticalScale = 1.0 / std::tan(kDefaultFovYDegrees * std::acos(-1.0) / 360.0);
+    bool orthographic = false;
+    if (size.IsValid() && TryBindGlContextForInteraction("BeginNavigation")) {
+        ApplyCameraMatrices(size);
+        GLdouble projection[16]{};
+        glGetDoublev(GL_PROJECTION_MATRIX, projection);
+        verticalScale = projection[5];
+        orthographic = projection[15] == 1;
+        if (!orthographic)
+            depth = SelectionSystem::PickPanDepth(m_controller, pixel.x, pixel.y, size.height);
     }
-    m_panScale = viewer3d::interaction::PanScale(depth, m_camera.GetDistance(), GetClientSize().y);
+    m_panScale = viewer3d::interaction::PanScale(depth, m_camera.GetDistance(),
+        GetClientSize().y, verticalScale, orthographic);
 }
 
 void Viewer3DPanel::ToggleMovementAxis(unsigned index) {

@@ -17,6 +17,7 @@ public:
 
   explicit SelectionSystem(ISelectionContext &controller) : m_controller(controller) {}
 
+  static double PickPanDepth(const ISelectionContext &controller, int x, int y, int height);
   void SetHighlightUuid(const std::string &uuid);
   void SetSelectedUuids(const std::vector<std::string> &uuids);
   bool GetFixtureLabelAt(int mouseX, int mouseY, int width, int height,

@@ -31,14 +31,13 @@ void NavigationSession::Reset() {
   m_moved = false;
 }
 
-float PanScale(double depth, double target, double height, double ortho) {
-  if (!(height > 0) || !std::isfinite(height)) return 0;
-  if (ortho > 0 && std::isfinite(ortho)) return static_cast<float>(ortho / height);
-  constexpr double nearZ = 0.05, farZ = 2000;
-  if (depth > 0 && depth < 1)
-    target = nearZ * farZ / (farZ - depth * (farZ - nearZ));
-  if (!(target > 0) || !std::isfinite(target)) return 0;
-  return static_cast<float>(2 * target * std::tan(std::acos(-1.) / 8) / height);
+float PanScale(double depth, double target, double height, double projectionY, bool orthographic) {
+  if (!(height > 0) || !std::isfinite(height) ||
+      !(projectionY > 0) || !std::isfinite(projectionY)) return 0;
+  if (orthographic) depth = 1;
+  else if (!(depth > 0) || !std::isfinite(depth)) depth = target;
+  if (!(depth > 0) || !std::isfinite(depth)) return 0;
+  return static_cast<float>(2 * depth / (projectionY * height));
 }
 
 // Resolves a pointer movement into a camera action without widget dependencies.

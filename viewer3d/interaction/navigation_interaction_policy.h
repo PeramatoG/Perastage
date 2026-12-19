@@ -41,10 +41,9 @@ struct OrbitPreferences {
   bool invertVertical = false;
 };
 
-// World units per logical pixel at the initial depth. Orthographic cameras
-// supply the visible vertical extent instead of a perspective field of view.
+// World units per logical pixel at the initial eye-space depth.
 float PanScale(double depth, double target, double logicalHeight,
-               double orthographicHeight = 0);
+               double projectionY, bool orthographic = false);
 struct CameraDragInput {
   NavigationMode mode = NavigationMode::None;
   PointerPosition previous;
