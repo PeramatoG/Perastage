@@ -171,6 +171,7 @@ public:
         const auto ordered = config.GetOrderedSelection();
         config.ClearHistory(); const auto dirty = config.CaptureDirtyState();
         Popup(*panel,point,"Edit Fixture...");
+        Require(labels_.contains("Find replacement in GDTF Share..."),"Missing Share replacement");
         Require(labels_.contains("Replace fixtures..."),"Missing contextual replacement");
         Require(config.GetSelectedFixtures() == std::vector<std::string>({b,a}),"Context collapsed multi-selection");
         const auto after = config.GetOrderedSelection();

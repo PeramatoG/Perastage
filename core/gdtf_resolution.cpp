@@ -52,10 +52,12 @@ Resolution Analyze(const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request
         result.ranking.candidates.end(), [&](const auto &item) {
           return item.rid == *result.ranking.downloadRid;
         });
+    if (candidate == result.ranking.candidates.end()) return result;
     Select(result, {Source::Catalog, candidate->rid, {},
                     candidate->automaticSafe ? candidate->selectedMode : std::string{}},
            SelectionOrigin::DownloadRequested);
   } else if (intent == CatalogIntent::SafeAutomatic && result.ranking.recommendedRid) {
+    if (result.ranking.candidates.empty()) return result;
     const auto &candidate = result.ranking.candidates.front();
     Select(result, {Source::Catalog, candidate.rid, {}, candidate.selectedMode},
            SelectionOrigin::Automatic);

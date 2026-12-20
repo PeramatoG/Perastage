@@ -1432,13 +1432,20 @@ void FixtureTablePanel::OnItemActivated(wxDataViewEvent &event) {
     const auto selection = config.GetSelectedFixtures();
     wxMenu menu;
     const auto edit = menu.Append(wxID_ANY, _("Edit Fixture..."))->GetId();
-    if (gui::CanEditFixtureSelection(config, selection))
+    int share = wxID_NONE;
+    if (gui::CanEditFixtureSelection(config, selection)) {
       menu.Append(ID_Edit_ReplaceFixtures, _("Replace fixtures..."));
+      share = menu.Append(wxID_ANY, _("Find replacement in GDTF Share..."))->GetId();
+    }
     if (gui::CanEditFixtureLabels(config, selection))
       menu.Append(wxID_ANY, _("Edit Fixture Labels..."));
     const int action = GetPopupMenuSelectionFromUser(menu);
     if (action == wxID_NONE || generation != identityIndex.Generation() ||
         UuidForItem(item) != uuid) return;
+    if (action == share) {
+      if (auto *main = MainWindow::Instance()) main->FindFixtureProfiles(selection);
+      return;
+    }
     if (action == ID_Edit_ReplaceFixtures) {
       if (auto *main = MainWindow::Instance(); main && selection == config.GetSelectedFixtures() &&
           gui::CanEditFixtureSelection(config, selection)) {

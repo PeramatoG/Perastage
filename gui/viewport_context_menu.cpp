@@ -134,6 +134,7 @@ wxString Label(Action action) {
   switch (action) {
   case Action::EditFixture: return _("Edit Fixture...");
   case Action::EditLabels: return _("Edit Fixture Labels...");
+  case Action::FindFixtureProfile: return _("Find replacement in GDTF Share...");
   case Action::ReplaceFixtures: return _("Replace fixtures...");
   case Action::EditPatch: return _("Edit DMX Patch...");
   case Action::EditTruss: return _("Edit Truss...");
@@ -288,6 +289,10 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
           EditPanelFixtureLabels(&window, panel, panel ? static_cast<int>(panel->GetView()) : 0);
         break;
       }
+      case Action::FindFixtureProfile:
+        if (auto *main = MainWindow::Instance())
+          main->FindFixtureProfiles(effective.fixtures);
+        break;
       case Action::ReplaceFixtures:
         if (effective.fixtures == config.GetSelectedFixtures() && CanEditFixtureSelection(config, effective.fixtures))
           Dispatch(ID_Edit_ReplaceFixtures);

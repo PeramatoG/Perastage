@@ -23,8 +23,10 @@ void TestClickedIdentityAndChronology() {
   assert(Has(model, Action::EditFixture) && Has(model, Action::EditPatch));
   assert(Has(model, Action::EditLabels));
   assert(!Has(model, Action::ReplaceFixtures));
+  assert(!Has(model, Action::FindFixtureProfile));
   input.capabilities.replaceFixtures = true;
   assert(Has(Build(input), Action::ReplaceFixtures));
+  assert(Has(Build(input), Action::FindFixtureProfile));
   input.capabilities.editLabels = false;
   assert(!Has(Build(input), Action::EditLabels));
   input.capabilities.editLabels = true;

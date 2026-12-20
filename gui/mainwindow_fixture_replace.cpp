@@ -33,6 +33,14 @@
 #include "gdtf_description_reader.h"
 #include "guiconfigservices.h"
 #include "projectutils.h"
+#include "fixture_replacement_target.h"
+#include "gdtf/fixture_profile_replacement.h"
+#include "mvr_gdtf_resolution_workflow.h"
+#include "runtime_storage.h"
+#include "diagnostics/DiagnosticLogger.h"
+#include "../mvr/fixture_share_requests.h"
+#include "gdtf_cancelable_task.h"
+#include <wx/richmsgdlg.h>
 
 namespace {
 
@@ -114,54 +122,6 @@ std::optional<std::string> ChooseFixtureMode(wxWindow *parent,
   if (dlg.ShowModal() != wxID_OK)
     return std::nullopt;
   return std::string(dlg.GetStringSelection().ToUTF8());
-}
-
-std::string ValidateReplacementPatch(
-    const Fixture &candidate, const gdtf::GdtfDmxModeNode &mode,
-    const std::optional<fixture_network::WireNames> &wireNames) {
-  using namespace perastage::patch;
-  const auto network = fixture_network::CheckReferences(candidate, wireNames);
-  if (!network)
-    return network.detail;
-  const auto patch = ResolveFixturePatch(candidate);
-  if (!patch)
-    return patch.detail;
-  if (!patch.addresses)
-    return {};
-  for (const auto &entry : patch.addresses->entries) {
-    const auto key = DmxInteger(entry.breakId.value_or("0"), false);
-    int index = -1;
-    if (key) {
-      const auto number = std::from_chars(key->data(), key->data() + key->size(), index);
-      if (number.ec != std::errc{})
-        index = -1;
-    }
-    const auto footprint = index < 0 || index == std::numeric_limits<int>::max()
-        ? mode.footprintsByBreak.end() : mode.footprintsByBreak.find(index + 1);
-    // Primary addresses may represent planning for a zero-channel fixture.
-    if (index != 0 && footprint == mode.footprintsByBreak.end())
-      return "DMX break " + entry.breakId.value_or("0") +
-             " does not exist in mode " + candidate.gdtfMode;
-    if (footprint != mode.footprintsByBreak.end()) {
-      // Computing a channel does not require the universe to fit in the
-      // legacy editable integer range.
-      const auto value = TrimDmx(entry.value);
-      const auto dot = value.find('.');
-      const auto digits = DmxInteger(dot == std::string_view::npos
-                                        ? value : value.substr(dot + 1), false);
-      if (!digits)
-        return "Invalid DMX address: " + entry.value;
-      int channel = 0;
-      for (const char digit : *digits)
-        channel = (channel * 10 + digit - '0') % 512;
-      if (channel == 0)
-        channel = 512;
-      if (footprint->second > 513 - channel)
-        return "DMX address " + entry.value + " exceeds the universe in mode " +
-               candidate.gdtfMode;
-    }
-  }
-  return {};
 }
 
 } // namespace
@@ -346,13 +306,8 @@ void MainWindow::OnReplaceSelectedFixtures(wxCommandEvent &WXUNUSED(event)) {
     if (candidate.originalMvrGdtfSpec.empty())
       candidate.originalMvrGdtfSpec = reference;
     candidate.gdtfMode = *selectedMode;
-    candidate.weightKg = description.weightKg;
-    candidate.SetSourcePlanningPower(description.electricalPower.planningW);
-    candidate.physicalPropertiesSource = candidate.planningPowerOverrideW
-        ? FixturePhysicalPropertiesSource::Manual : FixturePhysicalPropertiesSource::Gdtf;
-    candidate.physicalPropertiesDirty = candidate.planningPowerOverrideW.has_value();
-    candidate.automaticVisualColorHex = replacementColor;
-    const auto error = ValidateReplacementPatch(candidate, *mode, wireNames);
+    fixture_replacement::ApplyPhysicalProperties(candidate, description, replacementColor);
+    const auto error = fixture_replacement::ValidateReplacementPatch(candidate, *mode, wireNames);
     if (!error.empty()) {
       wxMessageBox(wxString::Format(
                        _("The existing fixture patch is incompatible with the selected GDTF.\n\n%s"),
@@ -374,18 +329,93 @@ void MainWindow::OnReplaceSelectedFixtures(wxCommandEvent &WXUNUSED(event)) {
     }
   }
 
-  cfg.PushUndoState("replace selected fixtures");
-  for (auto &[uuid, candidate] : candidates) {
-    candidate.gdtfSpec = reference;
-    candidate.package.binding = reference;
-    scene.fixtures.at(uuid) = std::move(candidate);
+  for (auto &item : candidates) {
+    item.second.gdtfSpec = reference;
+    item.second.package.binding = reference;
   }
-
-  // Restores the fixture selection so replacement keeps internal UUID targeting
-  // stable.
-  cfg.SetSelectedFixtures(selectedUuids);
+  fixture_replacement::Commit(cfg, candidates, selectedUuids);
   if (fixturePanel)
     fixturePanel->SelectByUuid(selectedUuids, false);
 
   RefreshAfterSceneChange();
+}
+
+void MainWindow::FindFixtureProfiles(std::vector<std::string> selection) {
+  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  const gui::FixtureReplacementTarget target(cfg);
+  if (!target.Current(cfg, selection)) return;
+  cfg.CancelScenePreview();
+  const auto valid = [&] { return target.Current(cfg, selection); };
+  if (!valid()) return;
+  runtime_storage::TemporaryWorkspace staging("fixture-share-replacement");
+  if (!staging.IsValid()) {
+    wxMessageBox(_("Could not create temporary directory."), _("Error"), wxOK | wxICON_ERROR, this);
+    return;
+  }
+  const auto batch = mvr::BuildFixtureShareRequests(cfg.GetScene(), selection);
+  const auto results = RunMvrGdtfResolution(this, batch.rows, staging.Path(),
+      [](const std::string &message) { diagnostics::DiagnosticLogger::Info(message); }, {}, true);
+  if (!valid() || results.empty() ||
+      std::ranges::any_of(results, [](const auto &item) {
+        return item.second.status == gdtf_resolution::Status::Canceled;
+      })) return;
+
+  // Copy only selected instances. No scene reference crosses the validation dialog.
+  std::vector<std::pair<std::string, Fixture>> candidates;
+  for (const auto &uuid : selection)
+    candidates.emplace_back(uuid, cfg.GetScene().fixtures.at(uuid));
+  std::string details;
+  const bool finished = gui::RunGdtfTask(this, _("Validating the downloaded profile..."),
+      [&](auto canceled) {
+        struct Package {
+          gdtf::GdtfDescriptionSnapshot description;
+          gdtf::GdtfModeChannelDocument modes;
+          std::optional<fixture_network::WireNames> wires;
+        };
+        std::unordered_map<std::string, Package> packages;
+        std::erase_if(candidates, [&](auto &item) {
+          if (canceled()) return true;
+          auto &[uuid, fixture] = item;
+          const auto &result = results.at(batch.rowByUuid.at(uuid));
+          if (!fixture_replacement::Accepted(result)) return true;
+          const auto &choice = result.applied;
+          const auto path = PathUtils::PathFromUtf8(choice.path);
+          auto [cached, inserted] = packages.try_emplace(choice.path);
+          auto &[description, modes, wires] = cached->second;
+          if (inserted) {
+            const auto archive = gdtf::ReadGdtfArchive(path, canceled);
+            if (archive.Success() && !canceled()) {
+              description = gdtf::ReadGdtfDescription(archive.descriptionXml);
+              modes = gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml);
+              wires = fixture_network::ReadWireNames(path);
+            }
+          }
+          const auto *mode = modes.FindMode(choice.mode);
+          if (!description.Success() || !mode ||
+              std::ranges::count(description.dmxModeNames, choice.mode) != 1) {
+            details += uuid + ": Invalid GDTF or DMX mode\n";
+            return true;
+          }
+          if (!fixture_replacement::Bind(fixture, result)) return true;
+          fixture.typeName = description.fixtureTypeName;
+          fixture_replacement::ApplyPhysicalProperties(fixture, description,
+              description.modelColorHex.empty() ? fixture.automaticVisualColorHex : description.modelColorHex);
+          const auto error = fixture_replacement::ValidateReplacementPatch(fixture, *mode, wires);
+          if (!error.empty()) details += uuid + ": " + error + "\n";
+          return !error.empty();
+        });
+      });
+  if (!finished || !valid()) return;
+  if (!candidates.empty()) {
+    auto lease = staging.TransferToSceneLease();
+    if (!lease) return;
+    fixture_replacement::Commit(cfg, candidates, selection, std::move(lease));
+    if (fixturePanel) fixturePanel->SelectByUuid(selection, false);
+    RefreshAfterSceneChange();
+  }
+  wxRichMessageDialog summary(this, wxString::Format(_("Replaced %d   Unchanged %d"),
+      static_cast<int>(candidates.size()), static_cast<int>(selection.size() - candidates.size())),
+      _("Replace Fixtures"), wxOK | (details.empty() ? wxICON_INFORMATION : wxICON_WARNING));
+  if (!details.empty()) summary.ShowDetailedText(wxString::FromUTF8(details));
+  summary.ShowModal();
 }

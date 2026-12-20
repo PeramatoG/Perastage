@@ -1,4 +1,5 @@
 #include "mvr_gdtf_resolution_dialog.h"
+#include "mvr_import_report.h"
 #include "ui_feature_flags.h"
 #include "runtime_storage.h"
 #include "filesystem_path_utils.h"
@@ -501,7 +502,7 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
   assert(confirmations == 0);
 }
 
-static void SharedRevisionWithOverlappingPatch() {
+static void SharedRevisionWithOverlappingPatch(bool keepMissing = false) {
   runtime_storage::TemporaryWorkspace workspace("shared-review");
   const auto file = workspace.Path() / "revision.gdtf";
   std::string error;
@@ -517,6 +518,7 @@ static void SharedRevisionWithOverlappingPatch() {
   custom.type = custom.fixtureName = "Custom@Sully_/_Tibo_HE_-_Mode_4";
   named.patchCapacity = custom.patchCapacity = 1;
   MvrGdtfResolutionCallbacks callbacks;
+  callbacks.replacing = keepMissing;
   callbacks.loadCatalog = [](auto) {
     MvrGdtfCatalog catalog;
     catalog.entries = {{"73815", "Robert Juliat", "Sully",
@@ -540,6 +542,10 @@ static void SharedRevisionWithOverlappingPatch() {
     assert(rows.at(named.type).applied.mode == "Mode 5 - Full - RGB");
     assert(rows.at(custom.type).status == Status::Proposed);
     assert(rows.at(custom.type).selected.mode == "Mode 4 - Full - HS");
+    if (keepMissing) {
+      auto *table = Find<GdtfDownloadQueueTable>(dialog);
+      assert(table->SourceEnabled(1, 0) && ToggleSource(*table, 0, 1));
+    }
     Click(*Button(dialog, "OK"));
   });
   timer.Start(10);
@@ -548,6 +554,12 @@ static void SharedRevisionWithOverlappingPatch() {
   deadline.StartOnce(10000);
   assert(dialog.RunResolution() == wxID_OK);
   const auto results = dialog.Results();
+  if (keepMissing) {
+    assert(downloads == 1 && results.at(custom.type).origin == SelectionOrigin::User);
+    assert(results.at(custom.type).applied.source == Source::OriginalMvr);
+    assert(results.at(named.type).applied.mode == "Mode 5 - Full - RGB");
+    return;
+  }
   assert(downloads == 1 && results.at(custom.type).origin == SelectionOrigin::ReviewProposal);
   assert(results.at(custom.type).applied.mode == "Mode 4 - Full - HS");
   assert(results.at(named.type).applied.mode == "Mode 5 - Full - RGB");
@@ -633,7 +645,25 @@ int main(int argc, char **argv) {
     return 77;
   if (!wxTheApp || !wxTheApp->CallOnInit())
     return 77;
+  for (int operation = 0; operation < 2; ++operation) {
+    gui::MvrImportReport report;
+    auto *before = wxLog::GetActiveTarget();
+    {
+      gui::MvrImportReport::Capture capture(report);
+      wxLogError("First");
+      wxLogError("Second");
+      wxLogError("Third");
+    }
+    assert(before == wxLog::GetActiveTarget());
+    int prompts = 0;
+    auto prompt = [&](const wxString &) { ++prompts; return operation == 0; };
+    report.Review(false, prompt);
+    assert(prompts == 0);
+    report.Review(true, prompt);
+    assert(prompts == operation + 1);
+  }
   SharedRevisionWithOverlappingPatch();
+  SharedRevisionWithOverlappingPatch(true);
   ReviewSelection(false, true, false);
   ReviewSelection(true, true, false);
   ReviewSelection(true, true, true);
