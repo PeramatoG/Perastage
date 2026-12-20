@@ -43,8 +43,10 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
   std::sort(fixtures.begin(), fixtures.end(), [](auto a, auto b) { return a->uuid < b->uuid; });
   for (const auto *fixture : fixtures) {
     const auto &f = *fixture;
+    auto &allocation = result.allocations[f.uuid];
     std::set<std::pair<Issue, std::string>> reported;
     auto issue = [&](Issue code, const std::string &detail = {}) {
+      if (code == Issue::InvalidBreak || code == Issue::InvalidAddress) allocation.invalid = true;
       if (reported.emplace(code, detail).second)
         result.diagnostics.push_back({f.uuid, code, detail});
     };
@@ -55,14 +57,23 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
     // Even malformed source data stays untouched. Unambiguous valid breaks can
     // still be visualized alongside diagnostics for the incomplete assignment.
     const auto &addresses = resolved ? resolved.addresses : f.dmxAddresses;
-    std::map<std::string, Address> starts;
+    auto &starts = allocation.starts;
+    allocation.invalid = !resolved;
     std::set<std::string> seen, ambiguous;
     if (addresses) {
       for (const auto &entry : addresses->entries) {
         const auto key = perastage::patch::DmxInteger(entry.breakId.value_or("0"), true);
-        if (!key || key->front() == '-') { issue(Issue::InvalidBreak); continue; }
-        if (!seen.insert(*key).second) ambiguous.insert(*key);
         const auto start = ReadAddress(entry.value);
+        if (!key || key->front() == '-') {
+          if (start) allocation.ambiguousStarts.push_back(*start);
+          issue(Issue::InvalidBreak);
+          continue;
+        }
+        if (!seen.insert(*key).second) {
+          if (ambiguous.insert(*key).second && starts.contains(*key))
+            allocation.ambiguousStarts.push_back(starts.at(*key));
+          if (start) allocation.ambiguousStarts.push_back(*start);
+        }
         if (!start) { issue(Issue::InvalidAddress, entry.value); continue; }
         starts[*key] = *start;
         result.universes.insert(start->universe);
@@ -85,6 +96,7 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
         }
     }
     if (!mode) { issue(Issue::UnresolvedDefinition); continue; }
+    allocation.known = true;
     // Compatibility is an explicitly requested source-layout preview, never a
     // repair or an alternative physical break allocation. Only declared bytes
     // of unresolved channels are shown relative to the existing primary start.
@@ -114,12 +126,20 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
     for (const auto &channel : mode->channels) {
       if (channel.virtualChannel) continue;
       const SourceChannel source{channel.rawOffset, channel.rawDmxBreak, channel.geometry};
-      if (!channel.effectiveDmxBreak || channel.offsets.empty()) {
+      if (!channel.effectiveDmxBreak || *channel.effectiveDmxBreak < 1 || channel.offsets.empty()) {
+        allocation.unresolved = true;
         result.diagnostics.push_back({f.uuid, Issue::UnresolvedChannel, {}, source});
         previewChannel(channel);
         continue;
       }
       const auto key = std::to_string(*channel.effectiveDmxBreak - 1);
+      for (const auto &offset : channel.offsets) {
+        if (!offset.valid || !offset.normalized || *offset.normalized < 1 ||
+            *offset.normalized > std::numeric_limits<int>::max())
+          allocation.unresolved = true;
+        else
+          allocation.offsets[key].insert(static_cast<int>(*offset.normalized));
+      }
       const auto start = starts.find(key);
       if (start == starts.end()) {
         result.diagnostics.push_back({f.uuid, Issue::Unpatched, key, source});

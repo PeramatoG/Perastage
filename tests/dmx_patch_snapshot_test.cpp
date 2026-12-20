@@ -1,6 +1,6 @@
 /* This file is part of Perastage. License: GPL-3.0-or-later. */
 #include "patch/dmx_patch_snapshot.h"
-#include "fixture_patch_service.h"
+#include "patch/interactive_patch.h"
 #include "support/gdtf_channel_footprint_cases.h"
 #include <cassert>
 #include <algorithm>
@@ -25,8 +25,64 @@ bool Has(const Snapshot &snapshot, Issue issue) {
   return std::any_of(snapshot.diagnostics.begin(), snapshot.diagnostics.end(),
       [&](const auto &diagnostic) { return diagnostic.issue == issue; });
 }
+void CheckPlanning() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "1.1");
+  scene.fixtures["b"] = Make("b", "");
+  auto wide = Document(Channel("1,3", "Pan") + Channel("5", "Tilt"));
+  auto narrow = Document(Channel("1", "Dimmer"));
+  auto snapshot = [&] {
+    return BuildSnapshot(scene, 1, [&](const Fixture &f) { return f.uuid == "a" ? wide : narrow; });
+  };
+  auto prepare = [&] { return Prepare(scene, snapshot(), {"a", "b", "a"}, true, {}); };
+  auto plan = prepare().At({1, 508});
+  assert(plan.Changed() && plan.spans.size() == 2 && plan.spans.front().width == 5);
+  assert((plan.spans.back().start == Address{2, 1}));
+  assert(prepare().At({1, 509}).error == Rejection::FirstOverflow);
+  assert(prepare().At({std::numeric_limits<int>::max(), 508}).error == Rejection::Range);
+  assert(prepare().At({0, 1}).error == Rejection::Range);
+  assert(prepare().At({1, 513}).error == Rejection::Range);
+  assert(prepare().At({1, 3}).spans.back().start.channel == 8);
+  assert(a.address == "1.1" && scene.fixtures.at("b").address.empty());
+  assert(!Prepare(scene, snapshot(), {"a"}, true, {}).At({1, 1}).Changed());
+  assert(Prepare(scene, snapshot(), {"a", "b"}, false, {}).error == Rejection::Locked);
+  assert(Prepare(scene, snapshot(), {"a", "gone"}, true, {}).error == Rejection::Missing);
+  scene.fixtures["c"] = Make("c", "1.12");
+  assert(prepare().At({1, 11}).Changed()); // A physical gap at offset two.
+  assert(prepare().At({1, 10}).error == Rejection::Collision);
+  assert(prepare().At({1, 7}).error == Rejection::Collision);
+  scene.fixtures.at("c").gdtfMode.clear();
+  assert(prepare().At({1, 20}).error == Rejection::Uncertain);
+  assert(prepare().At({1, 2}).Changed());
+  scene.fixtures.at("c").dmxAddresses = FixtureDmxAddresses{{{"0", "12"}, {"00", "514"}}};
+  assert(prepare().At({1, 12}).error == Rejection::Uncertain);
+  assert(prepare().At({2, 2}).error == Rejection::Uncertain);
+  scene.fixtures.erase("c");
+  wide.reset();
+  assert(prepare().error == Rejection::UnknownMode);
+  wide = Document(Channel("None", "Virtual"));
+  assert(prepare().error == Rejection::NoPrimary);
+  wide = Document(Channel("1", "Dimmer") + Channel("1", "Red", 2));
+  a.dmxAddresses = FixtureDmxAddresses{{{"0", "1"}, {"1", "520"}}, {{"Port", "192.0.2.1"}}};
+  assert(prepare().error == Rejection::Network);
+  auto checked = Prepare(scene, snapshot(), {"a", "b"}, true, [](const Fixture &) { return true; });
+  assert(checked.At({2, 7}).error == Rejection::Collision);
+  assert(checked.At({2, 8}).error == Rejection::Collision);
+  auto changes = Stage(scene, checked.At({2, 10}));
+  assert(changes.size() == 2 && changes[0].patch.primary == "2.10");
+  assert(changes[0].patch.addresses->entries[1].value == "520");
+  assert(changes[0].patch.addresses->networks == a.dmxAddresses->networks);
+  scene.fixtures.erase("b");
+  assert(Stage(scene, checked.At({2, 10})).empty() && a.address == "1.1");
+  auto invalid = snapshot();
+  invalid.allocations.at("a").offsets["0"].insert(513);
+  assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::TooLarge);
+  invalid.allocations.at("a").unresolved = true;
+  assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::Unresolved);
+}
 }
 int main() {
+  CheckPlanning();
   MvrScene scene;
   auto document = Document(Channel("1", "Dimmer"));
   auto resolve = [&](const Fixture &) { return document; };

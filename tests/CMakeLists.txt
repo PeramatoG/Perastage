@@ -2222,7 +2222,7 @@ target_sources(project_preserved_fields_roundtrip_test PRIVATE project_integrity
 target_sources(project_preserved_fields_roundtrip_test PRIVATE
     project_scene_access_cases.cpp ../core/configmanager_scene_access.cpp
     ../gui/dimension_properties.cpp ../gui/fixturetable/fixture_table_parser.cpp ../core/units/units.cpp)
-target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE perastage_scene_organization)
+target_link_libraries(project_preserved_fields_roundtrip_test PRIVATE perastage_scene_organization perastage_dmx_patch)
 add_test(NAME ProjectSceneAccess COMMAND project_preserved_fields_roundtrip_test --scene-access)
 set_library_env(ProjectSceneAccess)
 set_perastage_test_labels(ProjectSceneAccess LAYER standard-strict DOMAINS mvr project)

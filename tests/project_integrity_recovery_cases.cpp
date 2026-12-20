@@ -4,6 +4,9 @@
 #include "filesystem_path_utils.h"
 #include "layer_identity.h"
 #include "mvrexporter.h"
+#include "mvrimporter.h"
+#include "patch/interactive_patch.h"
+#include "patch/patch_order.h"
 #include "project_recovery.h"
 #include "dimensions/DimensionDocument.h"
 #include "scene_transform_integrity.h"
@@ -114,6 +117,60 @@ void CheckNormalRepair(ConfigManager &cfg, const fs::path &gdtf, const fs::path 
   assert(scene_transform_integrity::ValidateAndRepair(scene).success);
 }
 
+void CheckPatchHistory(ConfigManager &cfg, const fs::path &dir) {
+  const auto group = DeriveDeterministicUuid("integrity:nested");
+  const auto &scene = cfg.GetScene();
+  auto first = DeriveDeterministicUuid("integrity:first");
+  scene_grouping::ObjectSelection selection;
+  selection.groupObjects = {group};
+  selection.fixtures = {first};
+  auto ids = dmx_patch::OrderedFixtures(scene, selection,
+      {{MvrNodeType::Fixture, first}, {MvrNodeType::GroupObject, group}});
+  assert(ids.size() == 8 && ids.front() == first);
+  selection.groupObjects.clear();
+  selection.fixtures = {ids.back(), first};
+  auto sorted = dmx_patch::OrderedFixtures(scene, selection, {});
+  assert(sorted.size() == 2 && sorted.front() < sorted.back());
+  cfg.SetSelectedFixtures(ids);
+  auto doc = std::make_shared<gdtf::GdtfModeChannelDocument>();
+  auto &mode = doc->modes.emplace_back();
+  mode.name = "Mode";
+  for (int br : {1, 3}) {
+    auto &channel = mode.channels.emplace_back();
+    channel.effectiveDmxBreak = br;
+    auto &offset = channel.offsets.emplace_back();
+    offset.normalized = 1;
+    offset.valid = true;
+  }
+  auto snapshot = dmx_patch::BuildSnapshot(scene, 3, [&](const Fixture &) { return doc; });
+  auto plan = dmx_patch::Prepare(scene, snapshot, ids, true, {}).At({3, 10});
+  const auto before = scene.fixtures;
+  assert(!cfg.CanUndo() && dmx_patch::Commit(cfg, plan));
+  assert(cfg.GetSelectedFixtures() == ids);
+  assert(cfg.Undo() == "interactive DMX patch" && !cfg.CanUndo());
+  for (const auto &id : ids) assert(scene.fixtures.at(id).address == before.at(id).address);
+  assert(cfg.Redo() == "interactive DMX patch");
+  auto check = [&](const MvrScene &result) {
+    for (size_t i = 0; i < ids.size(); ++i) {
+      const auto &f = result.fixtures.at(ids[i]);
+      assert(f.address == "3." + std::to_string(10 + i));
+      assert(f.dmxAddresses->entries.at(1).value == before.at(ids[i]).dmxAddresses->entries.at(1).value);
+    }
+  };
+  check(scene);
+  auto project = PathToUtf8(dir / "patched.pstg");
+  assert(cfg.SaveProject(project) && cfg.LoadProject(project));
+  check(cfg.GetScene());
+  const auto file = PathToUtf8(dir / "patched.mvr");
+  assert(MvrExporter().ExportCanonicalSnapshotToFile(cfg.GetScene(), file));
+  MvrScene imported;
+  MvrImportOptions options;
+  options.promptConflicts = false;
+  options.applyDictionary = false;
+  assert(MvrImporter().ImportSceneFromFile(file, imported, options));
+  check(imported);
+}
+
 void CheckEmergencyRecovery(ConfigManager &cfg, const fs::path &dir,
                             const fs::path &target) {
   const auto previous = Read(target);
@@ -210,6 +267,8 @@ int RunProjectIntegrityRecoveryCases() {
 
   auto &cfg = ConfigManager::Get();
   CheckNormalRepair(cfg, gdtf, target);
+  CheckPatchHistory(cfg, dir);
+  assert(cfg.LoadProject(PathToUtf8(target)));
   CheckEmergencyRecovery(cfg, dir, target);
   cfg.Reset();
   fs::remove_all(dir);
