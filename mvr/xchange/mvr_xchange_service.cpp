@@ -68,12 +68,17 @@ std::string StationRetryKey(const MvrXchangeRemoteStation &station) {
 MvrXchangeService::~MvrXchangeService() { Stop(); }
 
 // Starts the TCP publisher and advertises it through the mDNS abstraction.
-bool MvrXchangeService::Start(const MvrXchangeSettings &settings) {
+bool MvrXchangeService::Start(const MvrXchangeSettings &settings, perastage::BackgroundStopToken canceled) {
   std::lock_guard lifecycle(lifecycleMutex_);
   if (IsRunning()) return true;
   if (sessionActive_) StopLocked();
   discoveryStopRequested_ = false;
   tcpClient_.Resume();
+  // Stop can precede worker dispatch. Never revive that queued start.
+  if (canceled.StopRequested()) {
+    RequestStop();
+    return false;
+  }
   joinRetryAfter_.clear();
   { std::lock_guard lock(statusLogMutex_); lastStationCountsLog_.clear(); }
   settings_ = settings;
@@ -84,6 +89,10 @@ bool MvrXchangeService::Start(const MvrXchangeSettings &settings) {
     return false;
   }
   sessionActive_ = true;
+  if (discoveryStopRequested_) {
+    StopLocked();
+    return false;
+  }
   if (!mdnsService_.Start(settings_, tcpServer_.Port())) {
     Log("MVR-xchange mDNS advertisement failed: " + mdnsService_.LastError());
     StopLocked();
@@ -105,6 +114,10 @@ bool MvrXchangeService::Start(const MvrXchangeSettings &settings) {
   if (!mdnsDiscovery_.Start(settings_, mdnsService_.ServiceInstanceName(), settings_.stationUuid,
                             [this](const std::string &msg) { Log(msg); })) {
     Log("MVR-xchange persistent discovery is unavailable.");
+  }
+  if (discoveryStopRequested_) {
+    StopLocked();
+    return false;
   }
   try {
     discoveryThread_ = std::thread(&MvrXchangeService::DiscoveryLoop, this);

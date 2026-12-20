@@ -84,6 +84,7 @@ MvrXchangeDialog::~MvrXchangeDialog() {
   shuttingDown_ = true;
   logTimer_.Stop();
   if (service_) {
+    sessionStop_.RequestStop();
     service_->RequestStop();
     tasks_.Shutdown();
     service_->SetLogCallback(nullptr);
@@ -357,8 +358,10 @@ void MvrXchangeDialog::OnStart(wxCommandEvent &) {
   const int selectedInterfaceIndex = interfaceChoice_ ? interfaceChoice_->GetSelection() : 0;
   settings_.selectedInterfaceId = selectedInterfaceIndex > 0 && static_cast<std::size_t>(selectedInterfaceIndex - 1) < interfaces_.size() ? interfaces_[static_cast<std::size_t>(selectedInterfaceIndex - 1)].id : std::string{};
   SaveMvrXchangeSettings(settings_);
-  Run(startButton_->GetLabel(), [service = service_.get(), settings = settings_] {
-    return service->Start(settings);
+  sessionStop_ = {};
+  Run(startButton_->GetLabel(), [service = service_.get(), settings = settings_,
+                                 canceled = sessionStop_.GetToken()] {
+    return service->Start(settings, canceled);
   });
 }
 
@@ -401,6 +404,7 @@ void MvrXchangeDialog::StopSession() {
   const bool ready = activity_.RequestStop();
   statusText_->SetLabel(_("Canceling..."));
   RefreshState();
+  sessionStop_.RequestStop();
   service_->RequestStop();
   if (ready) FinishStop();
 }

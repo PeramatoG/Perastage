@@ -6,6 +6,7 @@
 #include "mvr_xchange_station_registry.h"
 #include "mvr_xchange_tcp_client.h"
 #include "mvr_xchange_tcp_server.h"
+#include "../../core/background_stop_token.h"
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -19,7 +20,7 @@ class MvrXchangeService {
 public:
   using LogCallback = std::function<void(const std::string &)>;
   ~MvrXchangeService();
-  bool Start(const MvrXchangeSettings &settings);
+  bool Start(const MvrXchangeSettings &settings, perastage::BackgroundStopToken canceled = {});
   void RequestStop();
   void Stop();
   bool IsRunning() const;

@@ -56,6 +56,7 @@ private:
 
   const std::function<std::size_t()> sceneEpoch_;
   perastage::BackgroundTasks tasks_;
+  perastage::BackgroundStopSource sessionStop_;
   mvr::xchange::Activity activity_;
   std::optional<int> closeCode_;
 

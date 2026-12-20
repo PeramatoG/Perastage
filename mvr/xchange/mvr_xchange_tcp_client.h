@@ -22,7 +22,7 @@ public:
   bool SendCommit(const MvrXchangeRemoteStation &station, const MvrXchangeCommit &commit, LogCallback logCallback);
   using Clock = std::chrono::steady_clock;
   bool SendLeave(const MvrXchangeRemoteStation &station, const std::string &stationUuid,
-                 LogCallback logCallback, Clock::time_point cutoff = Clock::time_point::max());
+                 LogCallback logCallback, Clock::time_point cutoff = (Clock::time_point::max)());
   static void NotifyDeparture(const std::vector<MvrXchangeRemoteStation> &members,
                               const std::string &localUuid, LogCallback log);
   std::optional<MvrXchangeCommit> RequestCommit(const MvrXchangeRemoteStation &station, const std::string &fileUuid, const std::string &sourceStationUuid, LogCallback logCallback);
