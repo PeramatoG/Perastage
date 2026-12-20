@@ -3686,7 +3686,7 @@ endforeach()
 add_executable(picking_coordinate_utils_test
                picking_coordinate_utils_test.cpp
                ../viewer3d/picking/picking_coordinate_utils.cpp)
-target_include_directories(picking_coordinate_utils_test PRIVATE ../viewer3d/picking)
+target_include_directories(picking_coordinate_utils_test PRIVATE ../viewer3d/picking ../viewer3d ../core ../models)
 add_test(NAME PickingCoordinateUtils COMMAND picking_coordinate_utils_test)
 
 add_executable(pick_mesh_validation_test

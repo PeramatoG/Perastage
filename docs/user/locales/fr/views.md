@@ -74,6 +74,7 @@ Les unités suivent **Preferences → Units** : mètres avec trois décimales ou
 - **Axis Lock** contraint le déplacement. Le désactiver permet un déplacement libre en 2D ou dans un plan face à la caméra en 3D.
 - **Local Axes** change les axes de transformation de la vue.
 - **Magnet** accroche les ancrages compatibles pendant le déplacement ou l’insertion.
+- En 3D, le survol et le clic ciblent par défaut la catégorie de la table active. Dans la table des projecteurs, une poutre qui croise un projecteur à l’écran ne bloque plus sa sélection.
 - **Cross-table Actions** permet de cibler des types d’objets hors de la table active ; il est désactivé par défaut.
 
 Le déplacement groupé suit les [préférences de sélection et déplacement](preferences.md#sélection-et-déplacement). Vérifiez la position finale dans les deux vues et utilisez Undo si nécessaire.

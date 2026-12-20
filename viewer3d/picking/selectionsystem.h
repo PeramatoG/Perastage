@@ -13,7 +13,7 @@
 
 class SelectionSystem {
 public:
-  enum class HoverPickTarget { Fixture, Truss, SceneObject };
+  using HoverPickTarget = viewer3d::picking::Target;
 
   explicit SelectionSystem(ISelectionContext &controller) : m_controller(controller) {}
 
@@ -35,10 +35,8 @@ public:
                              viewport_interaction_scope::SceneObjectScope scope =
                                  viewport_interaction_scope::SceneObjectScope::All);
   bool GetHoverUuidAt(int mouseX, int mouseY, int width, int height,
-                      HoverPickTarget target, std::string &outUuid,
-                      bool confirmDepth = false,
-                             viewport_interaction_scope::SceneObjectScope scope =
-                                 viewport_interaction_scope::SceneObjectScope::All);
+                      HoverPickTarget target, std::string &outUuid, bool confirmDepth,
+                      viewport_interaction_scope::SceneObjectScope scope, bool crossTable);
   std::vector<std::string> GetFixturesInScreenRect(int x1, int y1, int x2,
                                                    int y2, int width,
                                                    int height) const;

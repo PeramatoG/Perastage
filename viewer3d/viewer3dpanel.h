@@ -300,10 +300,8 @@ private:
     void ApplyCameraMatrices(const RenderSize& renderSize, double fovYDegrees = 45.0);
     bool ExportCurrentViewToPng();
 
-    // Hovered fixture label state
+    viewer3d::picking::PickScope m_lastHoverScope;
     bool m_hasHover = false;
-    wxPoint m_hoverPos;
-    wxString m_hoverText;
     std::string m_hoverUuid;
 
     bool m_paintInProgress = false;

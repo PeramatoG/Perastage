@@ -182,6 +182,7 @@ Distance units follow **Preferences → Units**: metres with three decimals, or 
 - **Axis Lock** constrains movement. Disabling it allows free 2D movement or movement on a camera-facing plane in 3D.
 - **Local Axes** changes viewport transform axes.
 - **Magnet** snaps compatible anchors while moving or inserting elements.
+- In 3D, hovering and clicking consider only the active table’s category by default. For example, a truss crossing a fixture on screen cannot intercept a pick in Fixtures.
 - **Cross-table Actions** allows viewport tools to target object types beyond the active table; it is disabled by default.
 
 Grouped movement follows [Selection & Movement preferences](preferences.md#selection--movement). Review the final position in both views and use Undo if needed.

@@ -1,5 +1,6 @@
 #include "layer_identity.h"
 #include "selectionsystem.h"
+#include "pick_ray.h"
 
 #include "picking_coordinate_utils.h"
 #include "render/opengl_state_guard.h"
@@ -49,10 +50,8 @@ struct ProjectionSnapshot {
   int viewport[4]{};
 };
 
-struct Ray {
-  std::array<double, 3> origin{0.0, 0.0, 0.0};
-  std::array<double, 3> direction{0.0, 0.0, 1.0};
-};
+using viewer3d::picking::Ray;
+using viewer3d::picking::IntersectRayWithAabb;
 
 std::unordered_set<std::string> SnapshotHiddenLayers(const ConfigManager &cfg) {
   return cfg.GetHiddenLayers();
@@ -379,40 +378,6 @@ double DistanceSquaredToAabbCenter(const std::array<double, 3> &point,
   return dx * dx + dy * dy + dz * dz;
 }
 
-bool IntersectRayWithAabb(const Ray &ray, const ISelectionContext::BoundingBox &bb,
-                          double &outHitDistance) {
-  constexpr double kEpsilon = 1e-9;
-  double tMin = 0.0;
-  double tMax = DBL_MAX;
-
-  for (int axis = 0; axis < 3; ++axis) {
-    const double origin = ray.origin[axis];
-    const double direction = ray.direction[axis];
-    const double minBound = bb.min[axis];
-    const double maxBound = bb.max[axis];
-
-    if (std::abs(direction) <= kEpsilon) {
-      if (origin < minBound || origin > maxBound)
-        return false;
-      continue;
-    }
-
-    const double invDirection = 1.0 / direction;
-    double t1 = (minBound - origin) * invDirection;
-    double t2 = (maxBound - origin) * invDirection;
-    if (t1 > t2)
-      std::swap(t1, t2);
-
-    tMin = std::max(tMin, t1);
-    tMax = std::min(tMax, t2);
-    if (tMin > tMax)
-      return false;
-  }
-
-  outHitDistance = tMin;
-  return true;
-}
-
 bool ProjectBoundingBoxCenter(const ISelectionContext::BoundingBox &bb,
                               const ProjectionSnapshot &projection,
                               int screenHeight, wxPoint &outPos) {
@@ -603,7 +568,9 @@ void SelectionSystem::SetSelectedUuids(const std::vector<std::string> &uuids) {
 bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
                                      int height, HoverPickTarget target,
                                      std::string &outUuid,
-                                     bool confirmDepth, SceneObjectScope scope) {
+                                     bool confirmDepth, SceneObjectScope scope,
+                                     bool crossTable) {
+  const auto filter = viewer3d::picking::PickScope::For(target, scope, crossTable);
   const auto queryStart = std::chrono::steady_clock::now();
   ConfigManager &cfg = ConfigManager::Get();
   if (m_controller.IsCameraMoving() && IsFastInteractionModeEnabled(cfg))
@@ -618,7 +585,7 @@ bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
     std::string pickedUuid;
     const ISelectionContext::PickReadResult pickResult =
         m_controller.ReadPickUuidAtDetailed(mouseX, mouseY, width, height,
-                                            hiddenLayers, pickedUuid);
+                                            hiddenLayers, pickedUuid, filter);
     if (pickResult == ISelectionContext::PickReadResult::Hit &&
         IsUuidValidForTarget(pickedUuid, target, hiddenLayers, m_controller,
                              nullptr, scope)) {
@@ -666,7 +633,10 @@ bool SelectionSystem::GetHoverUuidAt(int mouseX, int mouseY, int width,
   const auto depthReadStart = std::chrono::steady_clock::now();
   bool hasDepthWorldPoint = false;
   std::array<double, 3> depthWorldPoint{};
-  const bool allowDepthConfirmation = ShouldConfirmDepthForQuery(confirmDepth, cfg);
+  // The scene depth buffer includes other categories. Scoped clicks must
+  // rank the same eligible ray hits as hover when the ID pass is unavailable.
+  const bool allowDepthConfirmation =
+      ShouldConfirmDepthForQuery(filter.UseSceneDepth(confirmDepth), cfg);
   const bool shouldReadDepth = allowDepthConfirmation &&
                                (projectionChanged || m_queryCache.depthMouseX != mouseX ||
                                 m_queryCache.depthMouseY != mouseY ||

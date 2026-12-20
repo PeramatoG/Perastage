@@ -2,6 +2,7 @@
 
 #include "organization/scene_access_visibility.h"
 #include "viewer3d_types.h"
+#include "picking/pick_scope.h"
 #include "canvas2d.h"
 #include <cstdint>
 #include <string>
@@ -55,7 +56,7 @@ public:
   virtual PickReadResult ReadPickUuidAtDetailed(
       int mouseX, int mouseY, int width, int height,
       const std::unordered_set<std::string> &hiddenLayers,
-      std::string &outUuid) = 0;
+      std::string &outUuid, viewer3d::picking::PickScope filter = {}) = 0;
   virtual bool ReadPickUuidAt(int mouseX, int mouseY, int width, int height,
                               const std::unordered_set<std::string> &hiddenLayers,
                               std::string &outUuid) = 0;

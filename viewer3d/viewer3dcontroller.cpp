@@ -635,14 +635,15 @@ void Viewer3DController::RecordText(float x, float y, const std::string &text,
 // Reads and classifies the ID-buffer pick result at the requested pixel.
 ISelectionContext::PickReadResult Viewer3DController::ReadPickUuidAtDetailed(
     int mouseX, int mouseY, int width, int height,
-    const std::unordered_set<std::string> &hiddenLayers, std::string &outUuid) {
+    const std::unordered_set<std::string> &hiddenLayers, std::string &outUuid,
+    viewer3d::picking::PickScope filter) {
   if (!m_impl->idPickPass) {
     outUuid.clear();
     return ISelectionContext::PickReadResult::Unavailable;
   }
 
   switch (m_impl->idPickPass->ReadUuidAtDetailed(mouseX, mouseY, width, height,
-                                                 hiddenLayers, outUuid)) {
+                                                 hiddenLayers, outUuid, filter)) {
   case IdPickPass::ReadResult::Hit:
     return ISelectionContext::PickReadResult::Hit;
   case IdPickPass::ReadResult::Miss:
@@ -2092,26 +2093,12 @@ bool Viewer3DController::GetSceneObjectLabelAt(
 }
 
 // Returns hover UUID At.
-bool Viewer3DController::GetHoverUuidAt(int mouseX, int mouseY, int width,
-                                        int height, HoverPickTarget target,
-                                        std::string &outUuid,
-                                        bool confirmDepth,
-                                        viewport_interaction_scope::SceneObjectScope scope) {
-  SelectionSystem::HoverPickTarget selectionTarget =
-      SelectionSystem::HoverPickTarget::Fixture;
-  switch (target) {
-  case HoverPickTarget::Fixture:
-    selectionTarget = SelectionSystem::HoverPickTarget::Fixture;
-    break;
-  case HoverPickTarget::Truss:
-    selectionTarget = SelectionSystem::HoverPickTarget::Truss;
-    break;
-  case HoverPickTarget::SceneObject:
-    selectionTarget = SelectionSystem::HoverPickTarget::SceneObject;
-    break;
-  }
+bool Viewer3DController::GetHoverUuidAt(
+    int mouseX, int mouseY, int width, int height, HoverPickTarget target,
+    std::string &outUuid, bool confirmDepth,
+    viewport_interaction_scope::SceneObjectScope scope, bool crossTable) {
   return m_impl->selectionSystem->GetHoverUuidAt(
-      mouseX, mouseY, width, height, selectionTarget, outUuid, confirmDepth, scope);
+      mouseX, mouseY, width, height, target, outUuid, confirmDepth, scope, crossTable);
 }
 
 // Returns pick UUID At.

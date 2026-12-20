@@ -586,7 +586,7 @@ bool QueryHoverUuid(Viewer3DController& controller,
                                   : gui::SceneEntityTable::ActiveSceneObjectScope();
     const bool found = controller.GetHoverUuidAt(mouseX, mouseY, width, height,
                                                  ToHoverPickTarget(target),
-                                                 outUuid, confirmDepth, scope);
+                                                 outUuid, confirmDepth, scope, crossTable);
     viewer3d::diagnostics::Logf("Hover picking end found=%d uuid=%s",
                                 found ? 1 : 0, outUuid.c_str());
     if (!found)
@@ -641,29 +641,6 @@ std::optional<std::array<float, 2>> ProjectWorldToFramebuffer(
     }
     return std::array<float, 2>{static_cast<float>(winX),
                                 static_cast<float>(winY)};
-}
-
-// Runs a label pick query used to arm selection dragging.
-bool QueryDragLabelUuid(Viewer3DController& controller,
-                        Viewer3DPanel::HoverTargetTable target, int mouseX,
-                        int mouseY, int width, int height, std::string& outUuid) {
-    wxString label;
-    wxPoint labelPos;
-    switch (target) {
-    case Viewer3DPanel::HoverTargetTable::Fixtures:
-        return controller.GetFixtureLabelAt(mouseX, mouseY, width, height, label,
-                                            labelPos, &outUuid);
-    case Viewer3DPanel::HoverTargetTable::Trusses:
-        return controller.GetTrussLabelAt(mouseX, mouseY, width, height, label,
-                                          labelPos, &outUuid);
-    case Viewer3DPanel::HoverTargetTable::SceneObjects:
-        return controller.GetSceneObjectLabelAt(mouseX, mouseY, width, height,
-                                                label, labelPos, &outUuid, false,
-                                                gui::SceneEntityTable::ActiveSceneObjectScope());
-    case Viewer3DPanel::HoverTargetTable::None:
-    default:
-        return false;
-    }
 }
 
 // Returns the world-space unit vector for a selection drag axis.
@@ -1008,8 +985,6 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
     const int w = renderSize.width;
     const int h = renderSize.height;
 
-    wxString newLabel;
-    wxPoint newPos;
     std::string newUuid;
     const std::string oldHoverUuid = m_hoverUuid;
     const bool oldHasHover = m_hasHover;
@@ -1029,9 +1004,15 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
         HashCombine(hiddenLayersFingerprint, layer);
     m_runtimeState.ObserveHiddenLayersFingerprint(hiddenLayersFingerprint);
 
-  const HoverTargetTable activeTable = IsCrossTableViewportActionsEnabled()
-                                           ? HoverTargetTable::Fixtures
-                                           : ResolveActiveHoverTargetTable();
+    const bool acrossTables = IsCrossTableViewportActionsEnabled();
+    const auto activeTable = acrossTables ? HoverTargetTable::Fixtures : ResolveActiveHoverTargetTable();
+    // Objects, Focus Points and Video share a hover target but not a pick buffer.
+    const auto scope = viewer3d::picking::PickScope::For(
+        ToHoverPickTarget(activeTable), gui::SceneEntityTable::ActiveSceneObjectScope(), acrossTables);
+    if (scope != m_lastHoverScope) {
+        m_lastHoverScope = scope;
+        m_runtimeState.ForceHoverQuery();
+    }
     const wxPoint pickPos = ToFramebufferPoint(this, m_lastMousePos);
     const auto nowForHover = std::chrono::steady_clock::now();
     const viewer3d::interaction::HoverQueryInput hoverQueryInput{
@@ -1048,36 +1029,15 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
     if (hoverDecision.shouldRun) {
         const auto hoverQueryStart = std::chrono::steady_clock::now();
         HoverTargetTable pickedTable = activeTable;
-        if (IsCrossTableViewportActionsEnabled())
-      found = QueryHoverUuidAcrossTables(m_controller, pickPos.x, pickPos.y, w,
-                                         h, newUuid, pickedTable);
-        else
-      found = QueryHoverUuid(m_controller, activeTable, pickPos.x, pickPos.y, w,
-                             h, newUuid);
+        found = acrossTables
+            ? QueryHoverUuidAcrossTables(m_controller, pickPos.x, pickPos.y, w, h, newUuid, pickedTable)
+            : QueryHoverUuid(m_controller, activeTable, pickPos.x, pickPos.y, w, h, newUuid);
         const auto hoverQueryElapsedMs =
             std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - hoverQueryStart)
                 .count();
         m_runtimeState.RecordHoverQuery(hoverQueryElapsedMs);
         hoverQueryRan = true;
-        if (found) {
-            if (!skipLabelWork && activeTable != HoverTargetTable::Fixtures) {
-                wxString tooltipLabel;
-                wxPoint tooltipPos;
-                if (activeTable == HoverTargetTable::Trusses) {
-          m_controller.GetTrussLabelAt(pickPos.x, pickPos.y, w, h, tooltipLabel,
-                                       tooltipPos, nullptr);
-                } else if (activeTable == HoverTargetTable::SceneObjects) {
-          m_controller.GetSceneObjectLabelAt(pickPos.x, pickPos.y, w, h,
-                                             tooltipLabel, tooltipPos, nullptr, false,
-                                             gui::SceneEntityTable::ActiveSceneObjectScope());
-                }
-                newLabel = tooltipLabel;
-                newPos = tooltipPos;
-            } else {
-                newLabel.clear();
-            }
-        }
     }
 
     if (hoverQueryRan)
@@ -1086,20 +1046,10 @@ void Viewer3DPanel::OnPaint(wxPaintEvent &event) {
     if (hoverQueryRan && found) {
         m_hasHover = true;
         m_hoverUuid = newUuid;
-        if (!skipLabelWork) {
-            m_hoverText = newLabel;
-            m_hoverPos = newPos;
-        } else {
-            m_hoverText.clear();
-        }
-  } else if (hoverQueryRan && !skipLabelWork) {
+    } else if (hoverQueryRan || hoverDecision.shouldClearStaleHover ||
+               activeTable == HoverTargetTable::None) {
         m_hasHover = false;
         m_hoverUuid.clear();
-        m_hoverText.clear();
-    } else if (hoverDecision.shouldClearStaleHover) {
-        m_hasHover = false;
-        m_hoverUuid.clear();
-        m_hoverText.clear();
     }
 
     bool highlightChanged = false;
@@ -2357,12 +2307,12 @@ std::optional<std::string> Viewer3DPanel::PickPatchFixture(const wxPoint &point)
   if (!size.IsValid() || !TryBindGlContextForInteraction("Patch")) return {};
   const auto pixel = ToFramebufferPoint(this, point);
   std::string uuid;
-  if (!QueryDragLabelUuid(m_controller, HoverTargetTable::Fixtures, pixel.x, pixel.y,
+  if (!QueryHoverUuid(m_controller, HoverTargetTable::Fixtures, pixel.x, pixel.y,
                           size.width, size.height, uuid)) return {};
   return uuid;
 }
 
-// Prepares a selection drag when the cursor starts on a draggable label.
+// Resolve drag targets with the same category and hit test as selection.
 bool Viewer3DPanel::PrepareSelectionDrag(const wxPoint &mousePos) {
   viewer3d::diagnostics::Logf("Selection dragging prepare pos=(%d,%d)",
                               mousePos.x, mousePos.y);
@@ -2372,17 +2322,15 @@ bool Viewer3DPanel::PrepareSelectionDrag(const wxPoint &mousePos) {
     if (!TryBindGlContextForInteraction("PrepareSelectionDrag"))
         return false;
     const wxPoint pickPos = ToFramebufferPoint(this, mousePos);
-    const HoverTargetTable target = ResolveActiveHoverTargetTable();
-    if (target == HoverTargetTable::None)
-        return false;
-
+    auto target = ResolveActiveHoverTargetTable();
     std::string uuid;
-    if (!QueryDragLabelUuid(m_controller, target, pickPos.x, pickPos.y,
-                            renderSize.width, renderSize.height, uuid)) {
-    viewer3d::diagnostics::Log(
-        "Selection dragging prepare found no draggable label.");
+    const bool found = IsCrossTableViewportActionsEnabled()
+        ? QueryHoverUuidAcrossTables(m_controller, pickPos.x, pickPos.y,
+                                     renderSize.width, renderSize.height, uuid, target)
+        : QueryHoverUuid(m_controller, target, pickPos.x, pickPos.y,
+                         renderSize.width, renderSize.height, uuid);
+    if (!found)
         return false;
-    }
 
     ConfigManager& cfg = ConfigManager::Get();
     std::vector<std::string> selection;
@@ -2431,7 +2379,6 @@ bool Viewer3DPanel::PrepareSelectionDrag(const wxPoint &mousePos) {
         dragSelection, activeUuids, target, anchorMeters);
     m_hasHover = true;
     m_hoverUuid = uuid;
-    m_hoverText.clear();
     SynchronizeHoverHighlight();
 
     m_selectionDragActivation.Arm(std::chrono::steady_clock::now());
@@ -3514,17 +3461,10 @@ void Viewer3DPanel::OnMouseDClick(wxMouseEvent &event) {
     if (cameraWasMoving)
         m_controller.SetCameraMoving(false);
 
-    const bool sceneObjectsActive = ResolveActiveHoverTargetTable() == HoverTargetTable::SceneObjects;
-
-  const bool foundSceneObject =
-      sceneObjectsActive &&
-      QueryHoverUuid(m_controller, HoverTargetTable::SceneObjects, pickPos.x,
-                     pickPos.y, w, h, uuid);
-
-    bool found = foundSceneObject;
-    if (!found)
-    found = QueryHoverUuid(m_controller, HoverTargetTable::Fixtures, pickPos.x,
-                           pickPos.y, w, h, uuid);
+    auto target = ResolveActiveHoverTargetTable();
+    const bool found = IsCrossTableViewportActionsEnabled()
+        ? QueryHoverUuidAcrossTables(m_controller, pickPos.x, pickPos.y, w, h, uuid, target)
+        : QueryHoverUuid(m_controller, target, pickPos.x, pickPos.y, w, h, uuid);
 
     if (cameraWasMoving)
         m_controller.SetCameraMoving(true);
@@ -3533,7 +3473,7 @@ void Viewer3DPanel::OnMouseDClick(wxMouseEvent &event) {
         return;
 
     ConfigManager &cfg = ConfigManager::Get();
-    if (foundSceneObject) {
+    if (target == HoverTargetTable::SceneObjects) {
         if (auto *entities = gui::SceneEntityTable::Active()) {
             entities->Inspect(uuid);
             return;
@@ -3557,7 +3497,8 @@ void Viewer3DPanel::OnMouseDClick(wxMouseEvent &event) {
         return;
     }
 
-  gui::viewport::EditFixturePatch(this, uuid);
+    if (target == HoverTargetTable::Fixtures)
+        gui::viewport::EditFixturePatch(this, uuid);
 }
 
 

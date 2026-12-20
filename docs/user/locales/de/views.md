@@ -74,6 +74,7 @@ Die Einheiten folgen **Preferences → Units**: Meter mit drei Nachkommastellen 
 - **Axis Lock** beschränkt Bewegungen. Ohne Sperre bewegen Sie frei in 2D oder auf einer zur Kamera ausgerichteten Ebene in 3D.
 - **Local Axes** ändert die Transformationsachsen der Ansicht.
 - **Magnet** rastet beim Verschieben oder Einfügen an kompatiblen Ankern ein.
+- In 3D berücksichtigen Hervorhebung und Mausklick standardmäßig nur die Kategorie der aktiven Tabelle. In der Gerätetabelle blockiert eine kreuzende Traverse die Geräteauswahl daher nicht.
 - **Cross-table Actions** erlaubt Ansichtsaktionen für Objekttypen außerhalb der aktiven Tabelle; standardmäßig deaktiviert.
 
 Gruppenbewegungen folgen den [Einstellungen für Auswahl und Bewegung](preferences.md#auswahl-und-bewegung). Prüfen Sie die Endposition in beiden Ansichten und verwenden Sie bei Bedarf Undo.
