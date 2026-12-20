@@ -3,20 +3,36 @@ use super::*;
 use crate::arguments::{ObjectKind, SelectionObjectReference, SelectionOperation};
 use serde_json::{Value, json};
 
-#[test]
-fn discovery_queries_map_to_exact_cli_argv() {
+#[tokio::test]
+async fn discovery_queries_map_to_exact_cli_argv() {
     let (server, calls) = server(true);
     server
-        .live_objects_list(Parameters(LiveArgs { port: None }))
+        .live_objects_list(
+            CancellationToken::new(),
+            Parameters(LiveArgs { port: None }),
+        )
+        .await
         .unwrap();
     server
-        .live_layers_list(Parameters(LiveArgs { port: Some(5002) }))
+        .live_layers_list(
+            CancellationToken::new(),
+            Parameters(LiveArgs { port: Some(5002) }),
+        )
+        .await
         .unwrap();
     server
-        .live_groups_list(Parameters(LiveArgs { port: None }))
+        .live_groups_list(
+            CancellationToken::new(),
+            Parameters(LiveArgs { port: None }),
+        )
+        .await
         .unwrap();
     server
-        .live_current_selection(Parameters(LiveArgs { port: Some(5003) }))
+        .live_current_selection(
+            CancellationToken::new(),
+            Parameters(LiveArgs { port: Some(5003) }),
+        )
+        .await
         .unwrap();
     assert_eq!(
         *calls.lock().unwrap(),
@@ -29,8 +45,8 @@ fn discovery_queries_map_to_exact_cli_argv() {
     );
 }
 
-#[test]
-fn object_lookup_maps_all_kinds_and_uuids_to_exact_structured_cli_argv() {
+#[tokio::test]
+async fn object_lookup_maps_all_kinds_and_uuids_to_exact_structured_cli_argv() {
     let (server, calls) = server(true);
     for (kind, token) in [
         (ObjectKind::Fixture, "fixture"),
@@ -40,11 +56,15 @@ fn object_lookup_maps_all_kinds_and_uuids_to_exact_structured_cli_argv() {
         (ObjectKind::Group, "group"),
     ] {
         server
-            .live_object_get(Parameters(ObjectGetArgs {
-                kind,
-                uuid: "object-uuid".into(),
-                port: Some(5004),
-            }))
+            .live_object_get(
+                CancellationToken::new(),
+                Parameters(ObjectGetArgs {
+                    kind,
+                    uuid: "object-uuid".into(),
+                    port: Some(5004),
+                }),
+            )
+            .await
             .unwrap();
         assert_eq!(
             calls.lock().unwrap().last().unwrap(),
@@ -60,11 +80,15 @@ fn object_lookup_maps_all_kinds_and_uuids_to_exact_structured_cli_argv() {
         );
     }
     server
-        .live_object_get(Parameters(ObjectGetArgs {
-            kind: ObjectKind::Fixture,
-            uuid: "quote\"\\\n$(object)".into(),
-            port: None,
-        }))
+        .live_object_get(
+            CancellationToken::new(),
+            Parameters(ObjectGetArgs {
+                kind: ObjectKind::Fixture,
+                uuid: "quote\"\\\n$(object)".into(),
+                port: None,
+            }),
+        )
+        .await
         .unwrap();
     assert_eq!(
         calls.lock().unwrap().last().unwrap(),
@@ -78,8 +102,8 @@ fn object_lookup_maps_all_kinds_and_uuids_to_exact_structured_cli_argv() {
     );
 }
 
-#[test]
-fn selection_replace_add_and_remove_map_all_categories_to_exact_cli_requests() {
+#[tokio::test]
+async fn selection_replace_add_and_remove_map_all_categories_to_exact_cli_requests() {
     let (server, calls) = server(true);
     for kind in ["fixture", "truss", "support", "scene_object"] {
         for (preserve_existing, operation) in [(false, "add"), (true, "add"), (true, "remove")] {
@@ -90,7 +114,10 @@ fn selection_replace_add_and_remove_map_all_categories_to_exact_cli_requests() {
                 "port": 5005
             }))
             .unwrap();
-            server.live_selection_update(Parameters(input)).unwrap();
+            server
+                .live_selection_update(CancellationToken::new(), Parameters(input))
+                .await
+                .unwrap();
             let serialized = format!(
                 r#"{{"target_kind":"{kind}","preserve_existing":{preserve_existing},"operation_kinds":["{operation}"],"object_kinds":["{kind}"],"object_uuids":["object-uuid"]}}"#
             );
@@ -111,8 +138,8 @@ fn selection_replace_add_and_remove_map_all_categories_to_exact_cli_requests() {
     assert_eq!(calls.lock().unwrap().len(), 12);
 }
 
-#[test]
-fn selection_mapping_preserves_operation_order_and_empty_category_updates() {
+#[tokio::test]
+async fn selection_mapping_preserves_operation_order_and_empty_category_updates() {
     let (server, calls) = server(true);
     let input = serde_json::from_value(json!({
         "target_kind": "support",
@@ -125,14 +152,21 @@ fn selection_mapping_preserves_operation_order_and_empty_category_updates() {
         ]
     }))
     .unwrap();
-    server.live_selection_update(Parameters(input)).unwrap();
     server
-        .live_selection_update(Parameters(SelectionUpdateArgs {
-            target_kind: SelectionObjectKind::SceneObject,
-            preserve_existing: false,
-            operations: Vec::new(),
-            port: None,
-        }))
+        .live_selection_update(CancellationToken::new(), Parameters(input))
+        .await
+        .unwrap();
+    server
+        .live_selection_update(
+            CancellationToken::new(),
+            Parameters(SelectionUpdateArgs {
+                target_kind: SelectionObjectKind::SceneObject,
+                preserve_existing: false,
+                operations: Vec::new(),
+                port: None,
+            }),
+        )
+        .await
         .unwrap();
     assert_eq!(
         *calls.lock().unwrap(),
@@ -217,8 +251,8 @@ fn discovery_and_selection_schemas_require_explicit_typed_inputs() {
     );
 }
 
-#[test]
-fn malformed_selection_inputs_and_empty_uuids_never_invoke_the_cli() {
+#[tokio::test]
+async fn malformed_selection_inputs_and_empty_uuids_never_invoke_the_cli() {
     let (server, calls) = server(true);
     for value in [
         json!({"target_kind": "group", "preserve_existing": false, "operations": []}),
@@ -237,40 +271,48 @@ fn malformed_selection_inputs_and_empty_uuids_never_invoke_the_cli() {
     assert!(serde_json::from_value::<LiveArgs>(json!({"filter": "blinder"})).is_err());
     assert!(
         server
-            .live_object_get(Parameters(ObjectGetArgs {
-                kind: ObjectKind::Fixture,
-                uuid: String::new(),
-                port: None,
-            }))
+            .live_object_get(
+                CancellationToken::new(),
+                Parameters(ObjectGetArgs {
+                    kind: ObjectKind::Fixture,
+                    uuid: String::new(),
+                    port: None,
+                })
+            )
+            .await
             .is_err()
     );
     assert!(
         server
-            .live_selection_update(Parameters(SelectionUpdateArgs {
-                target_kind: SelectionObjectKind::Fixture,
-                preserve_existing: false,
-                operations: vec![SelectionOperation {
-                    kind: SelectionOperationKind::Add,
-                    objects: vec![
-                        SelectionObjectReference {
-                            kind: SelectionObjectKind::Fixture,
-                            uuid: "valid".into()
-                        },
-                        SelectionObjectReference {
-                            kind: SelectionObjectKind::Fixture,
-                            uuid: String::new()
-                        },
-                    ],
-                }],
-                port: None,
-            }))
+            .live_selection_update(
+                CancellationToken::new(),
+                Parameters(SelectionUpdateArgs {
+                    target_kind: SelectionObjectKind::Fixture,
+                    preserve_existing: false,
+                    operations: vec![SelectionOperation {
+                        kind: SelectionOperationKind::Add,
+                        objects: vec![
+                            SelectionObjectReference {
+                                kind: SelectionObjectKind::Fixture,
+                                uuid: "valid".into()
+                            },
+                            SelectionObjectReference {
+                                kind: SelectionObjectKind::Fixture,
+                                uuid: String::new()
+                            },
+                        ],
+                    }],
+                    port: None,
+                })
+            )
+            .await
             .is_err()
     );
     assert!(calls.lock().unwrap().is_empty());
 }
 
-#[test]
-fn missing_objects_and_kind_mismatches_are_validated_by_the_cli() {
+#[tokio::test]
+async fn missing_objects_and_kind_mismatches_are_validated_by_the_cli() {
     let (server, calls) = server(false);
     let input = serde_json::from_value(json!({
         "target_kind": "fixture",
@@ -278,7 +320,10 @@ fn missing_objects_and_kind_mismatches_are_validated_by_the_cli() {
         "operations": [{"kind": "add", "objects": [{"kind": "truss", "uuid": "missing"}]}]
     }))
     .unwrap();
-    let result = server.live_selection_update(Parameters(input)).unwrap();
+    let result = server
+        .live_selection_update(CancellationToken::new(), Parameters(input))
+        .await
+        .unwrap();
     assert_eq!(result.is_error, Some(true));
     assert_eq!(
         result.structured_content.unwrap()["result"]["diagnostics"][0]["code"],

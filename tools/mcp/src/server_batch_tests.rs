@@ -15,8 +15,8 @@ fn request() -> Value {
     json!({"targets": [{"kind": "fixture", "uuid": "fixture-a", "components": [component()]}]})
 }
 
-#[test]
-fn batch_mapping_flattens_mixed_components_and_repeated_targets_in_order() {
+#[tokio::test]
+async fn batch_mapping_flattens_mixed_components_and_repeated_targets_in_order() {
     let (server, calls) = server(true);
     let input = batch_input(json!({
         "targets": [
@@ -34,7 +34,10 @@ fn batch_mapping_flattens_mixed_components_and_repeated_targets_in_order() {
         ],
         "port": 5010
     }));
-    server.live_batch_transform(Parameters(input)).unwrap();
+    server
+        .live_batch_transform(CancellationToken::new(), Parameters(input))
+        .await
+        .unwrap();
     assert_eq!(
         *calls.lock().unwrap(),
         [args(&[
@@ -49,14 +52,17 @@ fn batch_mapping_flattens_mixed_components_and_repeated_targets_in_order() {
     );
 }
 
-#[test]
-fn batch_mapping_accepts_all_explicit_kinds_and_keeps_uuid_text_in_one_argv() {
+#[tokio::test]
+async fn batch_mapping_accepts_all_explicit_kinds_and_keeps_uuid_text_in_one_argv() {
     let (server, calls) = server(true);
     for kind in ["fixture", "truss", "support", "scene_object", "group"] {
         let input = batch_input(json!({
             "targets": [{"kind": kind, "uuid": "quote\"\\\n$(object)", "components": [component()]}]
         }));
-        server.live_batch_transform(Parameters(input)).unwrap();
+        server
+            .live_batch_transform(CancellationToken::new(), Parameters(input))
+            .await
+            .unwrap();
         assert_eq!(
             calls.lock().unwrap().last().unwrap(),
             &args(&[
@@ -123,8 +129,8 @@ fn batch_schema_requires_explicit_targets_and_components() {
     }
 }
 
-#[test]
-fn malformed_batch_shapes_and_enum_tokens_are_rejected() {
+#[tokio::test]
+async fn malformed_batch_shapes_and_enum_tokens_are_rejected() {
     let (server, calls) = server(true);
     for invalid in [
         json!({}),
@@ -159,13 +165,14 @@ fn malformed_batch_shapes_and_enum_tokens_are_rejected() {
     }
     assert!(calls.lock().unwrap().is_empty());
     server
-        .live_batch_transform(Parameters(batch_input(request())))
+        .live_batch_transform(CancellationToken::new(), Parameters(batch_input(request())))
+        .await
         .unwrap();
     assert_eq!(calls.lock().unwrap().len(), 1);
 }
 
-#[test]
-fn empty_batches_targets_and_nonfinite_values_never_invoke_the_cli() {
+#[tokio::test]
+async fn empty_batches_targets_and_nonfinite_values_never_invoke_the_cli() {
     let (server, calls) = server(true);
     for invalid in [
         json!({"targets": []}),
@@ -178,7 +185,8 @@ fn empty_batches_targets_and_nonfinite_values_never_invoke_the_cli() {
     ] {
         assert!(
             server
-                .live_batch_transform(Parameters(batch_input(invalid)))
+                .live_batch_transform(CancellationToken::new(), Parameters(batch_input(invalid)))
+                .await
                 .is_err()
         );
     }
@@ -188,19 +196,24 @@ fn empty_batches_targets_and_nonfinite_values_never_invoke_the_cli() {
             .components
             .push(serde_json::from_value(component()).unwrap());
         input.targets[0].components[1].value = value;
-        assert!(server.live_batch_transform(Parameters(input)).is_err());
+        assert!(
+            server
+                .live_batch_transform(CancellationToken::new(), Parameters(input))
+                .await
+                .is_err()
+        );
     }
     assert!(calls.lock().unwrap().is_empty());
 }
 
-#[test]
-fn batch_cli_diagnostics_and_results_are_preserved() {
+#[tokio::test]
+async fn batch_cli_diagnostics_and_results_are_preserved() {
     for success in [true, false] {
         let (server, calls) = server(success);
         let result = server
-            .live_batch_transform(Parameters(batch_input(json!({
+            .live_batch_transform(CancellationToken::new(), Parameters(batch_input(json!({
                 "targets": [{"kind": "truss", "uuid": "missing-or-mismatched", "components": [component()]}]
-            }))))
+            })))).await
             .unwrap();
         assert_eq!(result.is_error, Some(!success));
         let structured = result.structured_content.unwrap();

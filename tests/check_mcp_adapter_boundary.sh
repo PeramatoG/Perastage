@@ -21,7 +21,7 @@ if rg -n 'streamable|http|axum|reqwest|std::net|TcpStream|UdpSocket|resources|pr
   exit 1
 fi
 
-if ! rg -q 'Command::new\(&self\.executable\)\.args\(arguments\)' "$adapter/src/backend.rs" ||
+if ! rg -Uq 'Command::new\(&self\.executable\)\s*\.args\(arguments\)' "$adapter/src/backend.rs" ||
    rg -n '(sh -c|cmd /[cC]|powershell|Command::new\("(sh|bash|cmd|powershell))' "$adapter/src"; then
   echo "ERROR: MCP requests must execute perastage-cli directly without a shell." >&2
   exit 1
