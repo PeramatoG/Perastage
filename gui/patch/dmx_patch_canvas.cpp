@@ -56,11 +56,13 @@ void DmxPatchCanvas::UpdateMetrics() {
 }
 
 void DmxPatchCanvas::SetSnapshot(std::shared_ptr<const dmx_patch::Snapshot> snapshot) {
+  plan_.reset();
   snapshot_ = std::move(snapshot);
   if (snapshot_) blocks_.emplace(*snapshot_); else blocks_.reset();
   UpdateHoverFeedback(true); Refresh();
 }
 std::optional<dmx_patch::Address> DmxPatchCanvas::AddressAt(const wxPoint &point) const {
+  if (!GetClientRect().Contains(point)) return {};
   const auto virtualPoint = CalcUnscrolledPosition(point);
   const auto channel = geometry_.Hit(virtualPoint.x, virtualPoint.y);
   if (!channel || !snapshot_) return {};
@@ -171,6 +173,7 @@ void DmxPatchCanvas::Paint(wxPaintEvent &) {
     dc.SetFont(font);
   }
   PaintHighlights(dc, firstRow, lastRow);
+  PaintPlan(dc);
 }
 wxString DmxPatchCanvas::Tooltip(int channel) const {
   wxString result = wxString::Format(_("Universe %s | Channel %d"), Text(std::to_string(snapshot_->universe)), channel);
@@ -211,4 +214,40 @@ void DmxPatchCanvas::Hover(wxMouseEvent &event) {
   pointerPosition_ = event.GetPosition();
   UpdateHoverFeedback();
   event.Skip();
+}
+
+void DmxPatchCanvas::ShowPlan(const dmx_patch::Plan *plan) {
+  if (plan) plan_ = *plan;
+  else plan_.reset();
+  Refresh(false);
+}
+
+void DmxPatchCanvas::PaintPlan(wxDC &dc) {
+  if (!plan_) return;
+  const int w = geometry_.width, h = geometry_.height;
+  const bool invalid = plan_->error != dmx_patch::Rejection::None;
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  for (size_t i = 0; i < plan_->spans.size(); ++i) {
+    const auto &span = plan_->spans[i];
+    if (span.start.universe != snapshot_->universe) break;
+    const auto color = invalid ? wxColour(235, 65, 65) :
+        i % 2 ? wxColour(0, 174, 245) : wxColour(20, 198, 120);
+    dc.SetPen(wxPen(color, FromDIP(3)));
+    for (int j = 0; j < span.width; ++j) {
+      const int channel = span.start.channel + j - 1;
+      const int x = channel % geometry_.columns * w, y = channel / geometry_.columns * h;
+      dc.DrawLine(x, y + 2, x + w, y + 2);
+      dc.DrawLine(x, y + h - 2, x + w, y + h - 2);
+      if (!j) {
+        dc.DrawLine(x + 2, y, x + 2, y + h);
+        dc.DrawLine(x + 4, y + 4, x + FromDIP(12), y + FromDIP(12));
+      }
+      if (j == span.width - 1) dc.DrawLine(x + w - 2, y, x + w - 2, y + h);
+      if (plan_->conflict && plan_->conflict->universe == snapshot_->universe &&
+          plan_->conflict->channel == channel + 1) {
+        dc.DrawLine(x, y, x + w, y + h);
+        dc.DrawLine(x + w, y, x, y + h);
+      }
+    }
+  }
 }

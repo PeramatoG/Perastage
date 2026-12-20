@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if rg -n 'ConfigManager|wx/|wx[A-Z]|gui/|mvrimporter|mvrexporter|filesystem' \
+    core/patch/interactive_patch.{h,cpp} core/patch/patch_order.h \
     core/fixture_patch_service.h core/fixture_network_service.h models/fixture_dmx_addresses.h models/fixture_network_assignment.h core/fixture_support_conversion.h core/fixture_identifier_values.h core/truss_gdtf_binding.h; then
   echo "Fixture DMX patch policy must remain GUI-independent and free of I/O." >&2
   exit 1
@@ -24,4 +25,13 @@ rg -q 'ConversionAddresses' core/scene_node_operations.cpp
 rg -q 'ReadTrussAddresses' mvr/mvr_scene_node_reader.cpp
 rg -q 'CheckTrussAddressBindings' mvr/mvr_standard_preservation.cpp
 rg -q 'CheckSerializedTrussAddressBindings' mvr/mvrexporter.cpp
+rg -q 'PrepareFixturePrimaryPatch' core/patch/interactive_patch.cpp
+rg -q 'wxITEM_CHECK' <(rg -A2 'addToolWithDisabledIcon.*ID_View_InteractivePatch' gui/mainwindow_menu.cpp)
+rg -q 'if .*enable && .*ui_dmx_patch_visible' gui/mainwindow_dmx_patch.cpp
+rg -q '!active.*SetInteractive\(false\)' gui/mainwindow_dmx_patch.cpp
+if sed -n '/^void DmxPatchPanel::Motion(/,/^}/p' gui/patch/dmx_patch_drag.cpp |
+    rg 'ReadGdtf|ReadWireNames|RefreshSnapshot|PushUndo|Commit\('; then
+  echo "Patch motion must use cached definitions and leave history untouched." >&2
+  exit 1
+fi
 echo "Fixture patch preservation boundary check passed."

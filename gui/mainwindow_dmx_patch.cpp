@@ -5,6 +5,17 @@
 #include "patch/dmx_patch_panel.h"
 #include "patch/viewport_patch_workspace.h"
 #include <algorithm>
+#include <wx/aui/auibar.h>
+
+void MainWindow::OnInteractivePatch(wxCommandEvent &event) {
+  const bool enable = event.IsChecked();
+  if (enable && guiConfigServices->Preferences().GetValue("ui_dmx_patch_visible") != "1")
+    SaveDmxPatchPreference("ui_dmx_patch_visible", "1");
+  SyncDmxPatchWorkspace();
+  if (dmxPatchPanel && dmxPatchPanel->IsShown()) dmxPatchPanel->SetInteractive(enable);
+  layoutViewsToolBar->ToggleTool(ID_View_InteractivePatch,
+      dmxPatchPanel && dmxPatchPanel->Interactive());
+}
 
 void MainWindow::OnToggleDmxPatch(wxCommandEvent &) { ToggleDmxPatch(); }
 void MainWindow::SaveDmxPatchPreference(const std::string &key, const std::string &value) {
@@ -36,9 +47,15 @@ void MainWindow::SyncDmxPatchWorkspace() {
       : three.IsOk() && three.IsShown() ? viewport3DWorkspace : nullptr;
   const bool enabled = guiConfigServices->Preferences().GetValue("ui_dmx_patch_visible").value_or("0") == "1";
   const bool active = target && enabled;
+  if (dmxPatchPanel && !active) dmxPatchPanel->SetInteractive(false);
+  if (layoutViewsToolBar && layoutViewsToolBar->FindTool(ID_View_InteractivePatch)) {
+    layoutViewsToolBar->EnableTool(ID_View_InteractivePatch, target != nullptr);
+    layoutViewsToolBar->ToggleTool(ID_View_InteractivePatch, active && dmxPatchPanel && dmxPatchPanel->Interactive());
+  }
   GetMenuBar()->Enable(ID_View_ToggleDmxPatch, target != nullptr);
   GetMenuBar()->Check(ID_View_ToggleDmxPatch, active);
   if (dmxPatchPanel && dmxPatchPanel->GetParent() != target) {
+    dmxPatchPanel->CancelGesture();
     if (auto *old = dynamic_cast<ViewportPatchWorkspace *>(dmxPatchPanel->GetParent())) old->DetachPatch();
     dmxPatchPanel->Hide(); dmxPatchPanel->Reparent(this);
   }
@@ -51,18 +68,20 @@ void MainWindow::SyncDmxPatchWorkspace() {
   }
   if (!dmxPatchPanel)
     dmxPatchPanel = new DmxPatchPanel(this, guiConfigServices->LegacyConfigManager(),
-        [this](const scene_grouping::ObjectSelection &selection) {
+        [this](const scene_grouping::ObjectSelection &selection, bool record) {
           auto &config = guiConfigServices->LegacyConfigManager();
           if (selection.fixtures == config.GetSelectedFixtures() &&
               selection.trusses == config.GetSelectedTrusses() &&
               selection.supports == config.GetSelectedSupports() &&
               selection.sceneObjects == config.GetSelectedSceneObjects() &&
               selection.groupObjects == config.GetSelectedGroupObjects()) return;
-          const auto dirty = config.CaptureDirtyState();
-          config.PushUndoState("object selection");
-          config.RestoreDirtyState(dirty);
+          if (record) {
+            const auto dirty = config.CaptureDirtyState();
+            config.PushUndoState("object selection");
+            config.RestoreDirtyState(dirty);
+          }
           RefreshAfterToolSelectionUpdate(selection);
-        });
+        }, [this] { RefreshAfterSceneChange(true, true, false); });
   long height = 240;
   const auto stored = guiConfigServices->Preferences().GetValue("ui_dmx_patch_height");
   if (stored) wxString::FromUTF8(*stored).ToLong(&height);

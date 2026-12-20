@@ -191,6 +191,7 @@ private:
   DmxPatchPanel *dmxPatchPanel = nullptr;
   ViewportPatchWorkspace *viewport2DWorkspace = nullptr;
   ViewportPatchWorkspace *viewport3DWorkspace = nullptr;
+  void OnInteractivePatch(wxCommandEvent &event);
   void OnToggleDmxPatch(wxCommandEvent &event);
   void ToggleDmxPatch();
   void SyncDmxPatchWorkspace();

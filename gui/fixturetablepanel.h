@@ -81,6 +81,7 @@ public:
     void EditByUuid(const std::string& uuid);
     void UpdatePositionValues(const std::vector<std::string>& uuids);
     void ApplyPositionValueUpdates(const std::vector<PositionValueUpdate>& updates);
+    std::string UuidForItem(const wxDataViewItem& item) const;
     wxDataViewListCtrl* GetTableCtrl() const { return table; }
     const std::vector<wxString> &GetModelColumnTitles() const { return columnLabels; }
 
@@ -122,7 +123,6 @@ private:
     void OnItemActivated(wxDataViewEvent& event);
     void OnColumnSorted(wxDataViewEvent& event);
     void RebuildRowCachesFromRowKeys();
-    std::string UuidForItem(const wxDataViewItem& item) const;
     void SetGdtfPathForRow(unsigned int row, const wxString& path);
     void RestoreTableSelection(const std::vector<std::string>& selectedUuids);
     void OnLeftDown(wxMouseEvent& evt);

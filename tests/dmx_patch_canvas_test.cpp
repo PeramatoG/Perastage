@@ -1,5 +1,6 @@
 /* This file is part of Perastage. License: GPL-3.0-or-later. */
 #include "patch/dmx_patch_canvas.h"
+#include "patch/dmx_patch_gesture.h"
 #include "patch/viewport_patch_workspace.h"
 #include <cassert>
 #include <wx/app.h>
@@ -84,6 +85,37 @@ int main(int argc, char **argv) {
   patch->Scroll(0, 8); Flush();
   const auto top = patch->CalcUnscrolledPosition(wxPoint(1, 1));
   assert(patch->AddressAt(wxPoint(1, 1))->channel == (top.y / height) * patch->ColumnCount() + 1);
+  assert(!patch->AddressAt(wxPoint(1, -1)));
+  assert(!patch->AddressAt(wxPoint(1, patch->GetClientSize().y)));
+  const auto hit = patch->AddressAt(wxPoint(1, 1));
+  dmx_patch::Plan plan;
+  plan.spans.push_back({"a", *hit, 4, true});
+  {
+    using namespace dmx_patch_ui;
+    auto origin = [&](wxWindow *w, bool modified = false) {
+      return Locate(w, patch, twoView, threeView, sidebar, modified);
+    };
+    assert(origin(patch) == Origin::Grid && origin(twoView) == Origin::View2D);
+    assert(origin(threeView) == Origin::View3D && origin(new wxPanel(sidebar)) == Origin::Table);
+    assert(!origin(patch, true) && !origin(frame));
+    Gesture drag;
+    const Revision now{1, 2, 3, 4};
+    drag.revision = now;
+    drag.press = wxPoint(2, 2);
+    assert(!drag.Dragging({4, 4}, 4, 4) && drag.Dragging({6, 2}, 4, 4));
+    assert(!drag.Active(now, false, true) && !drag.Active(now, true, false));
+    assert(drag.Active(now, true, true));
+    drag.destination = hit;
+    drag.plan = plan;
+    assert(drag.CanDrop(now, hit, hit->universe));
+    assert(!drag.CanDrop(now, {}, hit->universe));
+    assert(!drag.CanDrop(now, hit, hit->universe + 1));
+    for (Revision stale : {Revision{0,2,3,4}, {1,1,3,4}, {1,2,2,4}, {1,2,3,5}})
+      assert(!drag.CanDrop(stale, hit, hit->universe));
+  }
+  patch->ShowPlan(&plan); Flush();
+  assert(patch->AddressAt(wxPoint(1, 1)) == hit);
+  patch->ShowPlan(nullptr);
   // Last partial row must not expose semantic channels beyond 512.
   dmx_patch_ui::GridGeometry layout{13, 52, 46};
   assert(layout.Hit(0, 39 * 46) == 508);

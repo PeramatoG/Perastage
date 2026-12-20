@@ -26,7 +26,7 @@ void DmxPatchPanel::RefreshHighlights() {
   canvas_->SetHighlights(std::move(colors));
 }
 
-void DmxPatchPanel::PickFixtures(const std::vector<std::string> &uuids, bool shift, bool control) {
+void DmxPatchPanel::PickFixtures(const std::vector<std::string> &uuids, bool shift, bool control, bool record) {
   if (!publishSelection_) return;
   using namespace viewer3d::interaction;
   const auto &scene = static_cast<const ConfigManager &>(config_).GetScene();
@@ -48,5 +48,5 @@ void DmxPatchPanel::PickFixtures(const std::vector<std::string> &uuids, bool shi
   selection.supports = ResolveClickedSelection(selection.supports, clicked.supports, additive, control);
   selection.sceneObjects = ResolveClickedSelection(selection.sceneObjects, clicked.sceneObjects, additive, control);
   if (!additive) selection.groupObjects.clear();
-  publishSelection_(selection);
+  publishSelection_(selection, record);
 }

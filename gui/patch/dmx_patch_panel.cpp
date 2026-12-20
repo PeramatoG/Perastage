@@ -6,6 +6,9 @@
 #include "performance_metrics.h"
 #include "fixtures/fixture_gdtf_resolution.h"
 #include "gdtf_archive_reader.h"
+#include "fixture_network_reference.h"
+#include "filesystem_path_utils.h"
+#include <wx/popupwin.h>
 #include <wx/combobox.h>
 #include <wx/bmpbuttn.h>
 #include <wx/checkbox.h>
@@ -19,8 +22,15 @@ namespace {
 wxString Text(const std::string &s) { return wxString::FromUTF8(s); }
 }
 
-DmxPatchPanel::DmxPatchPanel(wxWindow *parent, ConfigManager &config, SelectionPublisher publish)
-    : wxPanel(parent), config_(config), publishSelection_(std::move(publish)) {
+DmxPatchPanel::DmxPatchPanel(wxWindow *parent, ConfigManager &config, SelectionPublisher publish,
+                             std::function<void()> changed)
+    : wxPanel(parent), changed_(std::move(changed)), config_(config), publishSelection_(std::move(publish)) {
+  scrollTimer_.SetOwner(this);
+  Bind(wxEVT_TIMER, &DmxPatchPanel::EdgeScroll, this, scrollTimer_.GetId());
+  Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) {
+    capture_.AbandonOnLoss("patch");
+    CancelGesture();
+  });
   SetName(_("DMX Patch"));
   auto *outer = new wxBoxSizer(wxVERTICAL);
   auto *bar = new wxBoxSizer(wxHORIZONTAL);
@@ -62,6 +72,7 @@ DmxPatchPanel::DmxPatchPanel(wxWindow *parent, ConfigManager &config, SelectionP
   universeControl_->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) { DisplayUniverse(universeControl_->GetValue()); });
   universeControl_->Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &e) { DisplayUniverse(universeControl_->GetValue()); e.Skip(); });
   subscription_ = config_.SubscribeChanges([this](ConfigManager::Change change) {
+    if (gesture_ && gesture_->revision != Current()) CancelGesture();
     if (change == ConfigManager::Change::Scene) { stale_ = true; QueueRefresh(); }
     else if (change == ConfigManager::Change::Selection || change == ConfigManager::Change::Preferences)
       RefreshHighlights();
@@ -80,11 +91,14 @@ DmxPatchPanel::DmxPatchPanel(wxWindow *parent, ConfigManager &config, SelectionP
   QueueRefresh();
 }
 DmxPatchPanel::~DmxPatchPanel() {
+  SetInteractive(false);
+  if (badge_) badge_->Destroy();
   if (host_ && host_ != this) host_->Unbind(wxEVT_SHOW, &DmxPatchPanel::OnHostShow, this);
   if (host_) host_->Unbind(gui::FixtureHoverChanged, &DmxPatchPanel::OnHoverHighlight, this);
   config_.UnsubscribeChanges(subscription_);
 }
 void DmxPatchPanel::OnHostShow(wxShowEvent &event) {
+  if (!event.IsShown()) CancelGesture();
   if (event.IsShown() && stale_) QueueRefresh();
   event.Skip();
 }
@@ -99,6 +113,8 @@ void DmxPatchPanel::DisplayUniverse(const wxString &value) {
     universeControl_->SetToolTip(_("Enter a positive universe number."));
     return;
   }
+  if (universe_ == address->universe) return;
+  CancelGesture();
   universe_ = address->universe;
   universeControl_->SetToolTip(_("Choose a patched universe or enter any positive universe number."));
   stale_ = true;
@@ -114,20 +130,26 @@ std::shared_ptr<const gdtf::GdtfModeChannelDocument> DmxPatchPanel::Resolve(cons
   }
   if (path->second.empty()) return {};
   std::error_code error;
-  const auto modified = std::filesystem::last_write_time(path->second, error);
+  const auto physical = PathUtils::PathFromUtf8(path->second);
+  const auto modified = std::filesystem::last_write_time(physical, error);
   if (error) return {};
-  const auto size = std::filesystem::file_size(path->second, error);
+  const auto size = std::filesystem::file_size(physical, error);
   if (error) return {};
   auto &cached = cache_[path->second];
   if (!cached.document || cached.modified != modified || cached.size != size) {
-    const auto archive = gdtf::ReadGdtfArchive(path->second);
+    const auto archive = gdtf::ReadGdtfArchive(physical);
     auto document = std::make_shared<gdtf::GdtfModeChannelDocument>();
     if (archive.Success()) *document = gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml);
-    cached = {modified, size, std::move(document)};
+    cached = {modified, size, std::move(document), {}, false};
+  }
+  if (!cached.checkedWires && fixture.dmxAddresses && !fixture.dmxAddresses->networks.empty()) {
+    cached.wires = fixture_network::ReadWireNames(physical);
+    cached.checkedWires = true;
   }
   return cached.document;
 }
 void DmxPatchPanel::RefreshSnapshot() {
+  CancelGesture();
   const auto &scene = static_cast<const ConfigManager &>(config_).GetScene();
   const bool newProject = !projectKnown_ || projectBase_ != scene.basePath;
   projectKnown_ = true;

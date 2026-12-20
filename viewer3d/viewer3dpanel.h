@@ -94,6 +94,7 @@ public:
     std::shared_ptr<const SymbolDefinitionSnapshot>
     GetBottomSymbolCacheSnapshot() const;
 
+    std::optional<std::string> PickPatchFixture(const wxPoint &point);
     static Viewer3DPanel* Instance();
     static void SetInstance(Viewer3DPanel* panel);
 
