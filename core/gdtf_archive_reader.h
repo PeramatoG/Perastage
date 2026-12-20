@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 #include <optional>
@@ -78,6 +79,8 @@ struct ArchiveReadResult {
 };
 
 ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath);
+ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath,
+                                  const std::function<bool()> &canceled);
 
 GdtfResourceReadResult ReadGdtfArchiveResource(
     const std::filesystem::path &sourcePath,

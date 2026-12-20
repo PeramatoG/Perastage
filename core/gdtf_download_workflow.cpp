@@ -11,7 +11,8 @@ GdtfShareResult DownloadWithExpiredSessionRetry(
   GdtfShareResult result = client.DownloadRevision(
       revisionId, destination, progressCallback, shouldCancelCallback);
   if (result.category != GdtfShareResultCategory::AuthenticationRejected ||
-      !reauthenticate || !reauthenticate()) {
+      !reauthenticate || (shouldCancelCallback && shouldCancelCallback()) ||
+      !reauthenticate() || (shouldCancelCallback && shouldCancelCallback())) {
     return result;
   }
   return client.DownloadRevision(revisionId, destination,

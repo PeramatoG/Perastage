@@ -1,5 +1,7 @@
 /* This file is part of Perastage. */
 #include "gdtf/fixture_replacement_choices.h"
+#include "gdtf/fixture_profile_replacement.h"
+#include "../mvr/fixture_share_requests.h"
 #include "configmanager.h"
 #include "uuidutils.h"
 #include "file_import_utils.h"
@@ -252,6 +254,37 @@ void VerifyGdtfReplacementPersistence() {
       fixture.gdtfMode = i == 8 ? "Second mode" : "Mode";
       scene.fixtures.emplace(fixture.uuid, fixture);
     }
+    const auto single = mvr::BuildFixtureShareRequests(scene, {"0"});
+    assert(single.rows.size() == 1 && single.rowByUuid.size() == 1);
+    const auto mixed = mvr::BuildFixtureShareRequests(scene, {"0", "1", "8", "9"});
+    assert(mixed.rows.size() == 3 && mixed.rowByUuid.size() == 4);
+    assert(mixed.rowByUuid.at("0") == mixed.rowByUuid.at("1"));
+    assert(mixed.rowByUuid.at("0") != mixed.rowByUuid.at("9"));
+    assert(mixed.rowByUuid.at("0") != mixed.rowByUuid.at("8"));
+    gdtf_resolution::Resolution result;
+    result.selected = {gdtf_resolution::Source::Catalog, "42", "package.gdtf", "Mode"};
+    result.status = gdtf_resolution::Status::Proposed;
+    assert(!fixture_replacement::Accepted(result));
+    result.status = gdtf_resolution::Status::Downloaded;
+    assert(!fixture_replacement::Accepted(result));
+    result.applied = result.selected;
+    assert(fixture_replacement::Accepted(result));
+    result.status = gdtf_resolution::Status::Canceled;
+    assert(!fixture_replacement::Accepted(result));
+    auto fixture = scene.fixtures.at("0");
+    gdtf::GdtfDmxModeNode mode;
+    mode.footprintsByBreak[1] = 8;
+    fixture.address = "1.510";
+    assert(!fixture_replacement::ValidateReplacementPatch(fixture, mode, {}).empty());
+    fixture.address = "1.1";
+    fixture.dmxAddresses.emplace();
+    fixture.dmxAddresses->entries = {{"0", "1.1"}, {"1", "2.1"}};
+    assert(!fixture_replacement::ValidateReplacementPatch(fixture, mode, {}).empty());
+    mode.footprintsByBreak[2] = 4;
+    fixture.dmxAddresses->networks.push_back({"Port"});
+    assert(!fixture_replacement::ValidateReplacementPatch(fixture, mode, {}).empty());
+    assert(fixture_replacement::ValidateReplacementPatch(
+        fixture, mode, fixture_network::WireNames{{"Port", 1}}).empty());
     int resolutions = 0;
     const auto choices = fixture_replacement::CollectChoices(scene, [&](const Fixture &fixture) {
       ++resolutions;
@@ -297,6 +330,26 @@ void VerifyGdtfReplacementPersistence() {
   config.Reset();
   config.GetScene() = Import(imported);
   auto &scene = config.GetScene();
+  {
+    const std::vector<std::string> ids{FixtureId(1, 0), FixtureId(2, 1)};
+    config.SetSelectedFixtures(ids);
+    fixture_replacement::Batch changes;
+    for (const auto &id : ids) {
+      auto fixture = scene.fixtures.at(id);
+      fixture.gdtfMode = "Changed";
+      changes.emplace_back(id, std::move(fixture));
+    }
+    const auto other = scene.fixtures.at(FixtureId(1, 1)).gdtfMode;
+    fixture_replacement::Commit(config, changes, ids);
+    assert(config.CanUndo());
+    config.Undo();
+    for (const auto &id : ids) assert(scene.fixtures.at(id).gdtfMode != "Changed");
+    assert(config.CanRedo());
+    config.Redo();
+    for (const auto &id : ids) assert(scene.fixtures.at(id).gdtfMode == "Changed");
+    assert(scene.fixtures.at(FixtureId(1, 1)).gdtfMode == other);
+    config.Undo();
+  }
   mvr::MvrImportResourceResolver resolver(PathUtils::PathFromUtf8(scene.basePath));
   std::map<int, std::string> hashes;
   for (int type = 1; type <= 3; ++type) {
@@ -322,6 +375,46 @@ void VerifyGdtfReplacementPersistence() {
   fs::remove_all(root / "downloads");
   fs::remove(imported);
   CheckScene(scene, hashes);
+  {
+    runtime_storage::TemporaryWorkspace staging("fixture-share-test");
+    std::string error;
+    const auto id = FixtureId(1, 0);
+    auto fixture = scene.fixtures.at(id);
+    const auto path = gdtf_resolution::CopyIntoScene(
+        PathUtils::ResolveSceneResourcePath(fixture.gdtfSpec, PathUtils::PathFromUtf8(scene.basePath)),
+        staging.Path(), error);
+    assert(!path.empty());
+    gdtf_resolution::Resolution result;
+    result.status = gdtf_resolution::Status::Identical;
+    result.applied = {gdtf_resolution::Source::Catalog, "1", PathUtils::PathToUtf8(path), "Basic"};
+    result.packageNames[result.applied.path] = "Stage Spot.gdtf";
+    assert(!fixture_replacement::Bind(fixture, result));
+    fixture.gdtfMode = "Extended 17";
+    assert(fixture_replacement::Bind(fixture, result));
+    assert(fixture.gdtfSpec == scene.fixtures.at(id).gdtfSpec);
+    assert(fixture.gdtfMode == "Basic");
+    // All instances moving to a new binding must share one leased resource.
+    result.status = gdtf_resolution::Status::Downloaded;
+    fixture_replacement::Batch changes;
+    std::vector<std::string> ids;
+    for (int i = 0; i < 6; ++i) {
+      ids.push_back(FixtureId(1, i));
+      auto candidate = scene.fixtures.at(ids.back());
+      result.applied.mode = candidate.gdtfMode;
+      assert(fixture_replacement::Bind(candidate, result));
+      changes.emplace_back(ids.back(), std::move(candidate));
+    }
+    config.SetSelectedFixtures(ids);
+    fixture_replacement::Commit(config, changes, ids, staging.TransferToSceneLease());
+    config.Undo();
+    assert(scene.fixtures.at(id).gdtfSpec != result.applied.path);
+    config.Redo();
+    assert(scene.fixtures.at(id).gdtfSpec == result.applied.path);
+    const auto leased = root / "leased.pstg";
+    assert(config.SaveProject(leased.string()));
+    CheckProject(leased, hashes);
+    config.Undo();
+  }
   // Simulate old Windows stored references even on a Unix test host.
   for (auto &[uuid, fixture] : scene.fixtures) {
     const auto portable = fixture.gdtfSpec;

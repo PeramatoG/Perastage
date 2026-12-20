@@ -185,9 +185,10 @@ ParseModes(const Json &item) {
 } // namespace
 
 // Parses one catalog payload into displayable shared domain records.
-GdtfCatalogParseResult ParseCatalog(const std::string &payload) {
+GdtfCatalogParseResult ParseCatalog(const std::string &payload, const std::function<bool()> &canceled) {
   const auto started = std::chrono::steady_clock::now();
   GdtfCatalogParseResult result;
+  if (canceled && canceled()) return {};
   result.payloadBytes = payload.size();
   result.payloadFingerprint = FingerprintPayload(payload);
   Json list = Json::parse(payload, nullptr, false);
@@ -207,6 +208,7 @@ GdtfCatalogParseResult ParseCatalog(const std::string &payload) {
     result.catalogTimestamp = GetText(list, {"timestamp"});
 
   for (const auto &item : *catalogArray) {
+    if (canceled && canceled()) return {};
     if (!item.is_object())
       continue;
     gdtf_catalog_matcher::GdtfCatalogEntry entry;

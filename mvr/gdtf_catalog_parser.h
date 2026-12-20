@@ -2,6 +2,7 @@
 
 #include "gdtf_catalog_matcher.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -22,7 +23,7 @@ struct GdtfCatalogParseResult {
   }
 };
 
-GdtfCatalogParseResult ParseCatalog(const std::string &payload);
+GdtfCatalogParseResult ParseCatalog(const std::string &payload, const std::function<bool()> &canceled = {});
 
 // Compares the public records, ignoring JSON formatting and the root marker.
 bool CatalogsEquivalent(const GdtfCatalogParseResult &left,

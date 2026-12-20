@@ -57,6 +57,7 @@ struct MvrGdtfDownload {
 };
 enum class CatalogStage { Idle, Cache, Login, Transfer, Parse, Index, Validate };
 struct MvrGdtfResolutionCallbacks {
+  bool replacing = false;
   std::shared_ptr<std::atomic<CatalogStage>> stage =
       std::make_shared<std::atomic<CatalogStage>>(CatalogStage::Idle);
   std::function<void()> prepareCredentials;
@@ -127,6 +128,7 @@ private:
   void Search();
   void LoadLocal();
   void ApplyAndAccept();
+  void EndModal(int code) override;
   void RequestCancel() override;
   bool CancelDiscardsSelections() const override { return true; }
   void Acknowledge() override;

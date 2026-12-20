@@ -23,7 +23,7 @@
 #include <string>
 #include <utility>
 
-#include <wx/busyinfo.h>
+#include "gdtf_cancelable_task.h"
 #include <wx/datetime.h>
 #include <wx/filedlg.h>
 #include <wx/msgdlg.h>
@@ -54,7 +54,10 @@ void RunGdtfShareDownloadWorkflow(
   GdtfShareResult initialCatalogResult;
   bool initialLoginAttempted = false;
   GdtfCatalogRefreshResult catalogResult;
-  auto cachedCatalog = catalogService.GetParsedCatalogSnapshot();
+  std::optional<GdtfParsedCatalogSnapshot> cachedCatalog;
+  if (!gui::RunGdtfTask(parent, _("Checking the catalog cache..."), [&](auto canceled) {
+        cachedCatalog = catalogService.GetParsedCatalogSnapshot(canceled);
+      })) return;
   if (cachedCatalog && GdtfCatalogService::CacheAgeSeconds(cachedCatalog->snapshot, nowUtc) >= 86400)
     cachedCatalog.reset();
   const bool refreshCachedCatalog = cachedCatalog &&
@@ -68,10 +71,8 @@ void RunGdtfShareDownloadWorkflow(
     catalogResult.metrics.cacheAgeSeconds =
         GdtfCatalogService::CacheAgeSeconds(*catalogResult.snapshot, nowUtc);
   } else {
-    wxWindowDisabler refreshDisabler;
-    wxBusyInfo refreshOverlay(_("Updating online catalog..."));
-    wxYieldIfNeeded();
-    catalogResult = catalogService.RefreshCatalogIfStale(
+    if (!gui::RunGdtfTask(parent, _("Updating online catalog..."), [&](auto canceled) {
+      catalogResult = catalogService.RefreshCatalogIfStale(
           [&](std::string &onlineListData) {
             if (!activeCredentials || activeCredentials->username.empty() ||
                 activeCredentials->password.empty()) {
@@ -80,19 +81,20 @@ void RunGdtfShareDownloadWorkflow(
 
             initialLoginAttempted = true;
             initialLoginResult = gdtfClient.Login(activeCredentials->username,
-                                                  activeCredentials->password);
+                                                  activeCredentials->password, canceled);
             gdtfWorkflowState.lastAuthenticationResult = initialLoginResult;
             if (!initialLoginResult.Succeeded())
               return false;
             gdtfWorkflowState.sessionAuthenticated = true;
             gdtfWorkflowState.authenticatedUsername = activeCredentials->username;
 
-            initialCatalogResult = gdtfClient.GetCatalog();
+            initialCatalogResult = gdtfClient.GetCatalog(canceled);
             gdtfWorkflowState.lastCatalogResult = initialCatalogResult;
             onlineListData = initialCatalogResult.payload;
             return initialCatalogResult.Succeeded() && !onlineListData.empty();
           },
-          nowUtc);
+          nowUtc, 7200, canceled);
+    })) return;
 
   }
 
@@ -142,8 +144,10 @@ void RunGdtfShareDownloadWorkflow(
 
       initialLoginAttempted = true;
       gdtfClient.ResetSession();
-      initialLoginResult = gdtfClient.Login(activeCredentials->username,
-                                            activeCredentials->password);
+      if (!gui::RunGdtfTask(parent, _("Logging in to GDTF Share..."), [&](auto canceled) {
+        initialLoginResult = gdtfClient.Login(activeCredentials->username,
+            activeCredentials->password, canceled);
+      })) return;
       gdtfWorkflowState.lastAuthenticationResult = initialLoginResult;
       gdtfWorkflowState.credentialAvailability =
           gdtf_share_workflow::CredentialAvailability::Complete;
@@ -160,15 +164,17 @@ void RunGdtfShareDownloadWorkflow(
               _("GDTF Share credentials were authenticated for this operation, but the password could not be saved securely. You may need to enter it again after restart."),
               _("GDTF Share credentials"), wxOK | wxICON_WARNING, parent);
         }
-        catalogResult = catalogService.RefreshCatalogIfStale(
+        if (!gui::RunGdtfTask(parent, _("Updating online catalog..."), [&](auto canceled) {
+          catalogResult = catalogService.RefreshCatalogIfStale(
             [&](std::string &onlineListData) {
-              initialCatalogResult = gdtfClient.GetCatalog();
+              initialCatalogResult = gdtfClient.GetCatalog(canceled);
               gdtfWorkflowState.lastCatalogResult = initialCatalogResult;
               onlineListData = initialCatalogResult.payload;
               return initialCatalogResult.Succeeded() &&
                      !onlineListData.empty();
             },
-            nowUtc);
+            nowUtc, 7200, canceled);
+        })) return;
       }
       accessAction = gdtf_share_workflow::DetermineCatalogAccessAction(
           false, gdtfWorkflowState.credentialAvailability,
@@ -242,7 +248,7 @@ void RunGdtfShareDownloadWorkflow(
   if (refreshCachedCatalog) {
     // The worker owns its client/session and captures credentials by value.
     // The download client and mutable GUI workflow state remain UI-owned.
-    backgroundRefresh = [credentials = activeCredentials]() {
+    backgroundRefresh = [credentials = activeCredentials](auto canceled) {
       GdtfSearchDialog::RefreshResult result;
       GdtfShareClient refreshClient;
       GdtfCatalogService service;
@@ -250,13 +256,13 @@ void RunGdtfShareDownloadWorkflow(
           [&](std::string &payload) {
             if (!credentials || credentials->username.empty() || credentials->password.empty())
               return false;
-            const auto login = refreshClient.Login(credentials->username, credentials->password);
+            const auto login = refreshClient.Login(credentials->username, credentials->password, canceled);
             if (!login.Succeeded())
               return false;
-            const auto catalog = refreshClient.GetCatalog();
+            const auto catalog = refreshClient.GetCatalog(canceled);
             payload = catalog.payload;
             return catalog.Succeeded();
-          }, wxDateTime::UNow().FormatISOCombined(' ').ToStdString());
+          }, wxDateTime::UNow().FormatISOCombined(' ').ToStdString(), 7200, canceled);
       result.success = refreshed.snapshot && !refreshed.staleFallback;
       result.failureDetails = refreshed.failureMessage;
       if (refreshed.snapshot) {
@@ -283,20 +289,8 @@ void RunGdtfShareDownloadWorkflow(
 
   if (searchDialogResult == wxID_OK) {
 
-    std::unique_ptr<wxWindowDisabler> gdtfDownloadDisabler =
-        std::make_unique<wxWindowDisabler>();
-    std::unique_ptr<wxBusyInfo> gdtfDownloadBusyOverlay;
-    auto clearGdtfDownloadBlockingUi = [&]() {
-      gdtfDownloadBusyOverlay.reset();
-      gdtfDownloadDisabler.reset();
-    };
-    auto updateGdtfDownloadBusyOverlay = [&](const wxString &message) {
-      gdtfDownloadBusyOverlay = std::make_unique<wxBusyInfo>(message);
-      wxYieldIfNeeded();
-    };
     auto showGdtfDownloadError = [&](const wxString &message,
                                      const wxString &caption) {
-      clearGdtfDownloadBlockingUi();
       wxMessageBox(message, caption, wxOK | wxICON_ERROR, parent);
     };
     auto requestCredentialsFromDialog = [&]() -> bool {
@@ -306,12 +300,10 @@ void RunGdtfShareDownloadWorkflow(
       const std::string initialPassword =
           activeCredentials ? activeCredentials->password : std::string();
 
-      clearGdtfDownloadBlockingUi();
       GdtfLoginDialog loginDlg(parent, initialUser, initialPassword);
       if (loginDlg.ShowModal() != wxID_OK)
         return false;
 
-      gdtfDownloadDisabler = std::make_unique<wxWindowDisabler>();
 
       CredentialStore::Credentials dialogCredentials;
       dialogCredentials.username = WxToUtf8(
@@ -331,7 +323,6 @@ void RunGdtfShareDownloadWorkflow(
     auto showPersistenceWarning = [&](const CredentialStore::Result &result) {
       if (result.Succeeded())
         return;
-      clearGdtfDownloadBlockingUi();
       wxString message;
       if (result.status == CredentialStore::Status::SecureStoreUnavailable) {
         const wxString detail = wxString::FromUTF8(result.message);
@@ -348,6 +339,7 @@ void RunGdtfShareDownloadWorkflow(
       }
       wxMessageBox(message, _("GDTF Share credentials"), wxOK | wxICON_WARNING, parent);
     };
+    bool networkCanceled = false;
     auto ensureAuthenticated = [&](GdtfShareResult &loginResult) -> bool {
       if (activeCredentials && gdtfClient.IsAuthenticated() &&
           gdtfClient.AuthenticatedUsername() == activeCredentials->username) {
@@ -375,9 +367,10 @@ void RunGdtfShareDownloadWorkflow(
       if (callbacks.appendConsoleMessage)
         callbacks.appendConsoleMessage(
             "[INFO] Logging into GDTF Share using libcurl");
-      updateGdtfDownloadBusyOverlay(_("Logging in to GDTF Share..."));
-      loginResult = gdtfClient.Login(activeCredentials->username,
-                                     activeCredentials->password);
+      if (!gui::RunGdtfTask(parent, _("Logging in to GDTF Share..."), [&](auto canceled) {
+        loginResult = gdtfClient.Login(activeCredentials->username,
+            activeCredentials->password, canceled);
+      })) { networkCanceled = true; return false; }
       gdtfWorkflowState.lastAuthenticationResult = loginResult;
       gdtfWorkflowState.sessionAuthenticated = loginResult.Succeeded();
       if (loginResult.Succeeded()) {
@@ -393,8 +386,10 @@ void RunGdtfShareDownloadWorkflow(
         if (!requestCredentialsFromDialog())
           return false;
         gdtfClient.ResetSession();
-        loginResult = gdtfClient.Login(activeCredentials->username,
-                                       activeCredentials->password);
+        if (!gui::RunGdtfTask(parent, _("Logging in to GDTF Share..."), [&](auto canceled) {
+          loginResult = gdtfClient.Login(activeCredentials->username,
+              activeCredentials->password, canceled);
+        })) { networkCanceled = true; return false; }
         gdtfWorkflowState.lastAuthenticationResult = loginResult;
         gdtfWorkflowState.sessionAuthenticated = loginResult.Succeeded();
         if (loginResult.Succeeded()) {
@@ -411,6 +406,7 @@ void RunGdtfShareDownloadWorkflow(
 
     GdtfShareResult loginResult;
     if (!ensureAuthenticated(loginResult)) {
+      if (networkCanceled) return;
       showGdtfDownloadError(FormatLocalizedGdtfShareUserMessage(
                                 loginResult, GdtfShareGuiOperation::Login),
                             _("Login Error"));
@@ -428,30 +424,33 @@ void RunGdtfShareDownloadWorkflow(
     }
 
     if (rid.empty()) {
-      clearGdtfDownloadBlockingUi();
       wxMessageBox(_("Download information missing."), _("Error"), wxOK | wxICON_ERROR);
       return;
     }
     // The final HTTP response may supply a better filename than the catalog.
     runtime_storage::TemporaryWorkspace workspace("manual-gdtf-download");
     if (!workspace.IsValid()) {
-      clearGdtfDownloadBlockingUi();
       showGdtfDownloadError(_("Could not create temporary directory."), _("Error"));
       return;
     }
     const auto staged = workspace.Path() / "revision.gdtf";
-    gdtfDownloadDisabler = std::make_unique<wxWindowDisabler>();
-    updateGdtfDownloadBusyOverlay(_("Downloading GDTF from GDTF Share..."));
-    const auto download = gdtf_download_workflow::DownloadWithExpiredSessionRetry(
-        gdtfClient, WxToUtf8(rid), PathUtils::PathToUtf8(staged), [&]() {
-          activeCredentials.reset();
-          if (!requestCredentialsFromDialog())
-            return false;
-          gdtfClient.ResetSession();
-          GdtfShareResult retryLogin;
-          return ensureAuthenticated(retryLogin);
-        });
-    clearGdtfDownloadBlockingUi();
+    const auto revision = WxToUtf8(rid);
+    GdtfShareResult download;
+    const auto transfer = [&] {
+      return gui::RunGdtfTask(parent, _("Downloading GDTF from GDTF Share..."),
+          [&](auto canceled) {
+            download = gdtfClient.DownloadRevision(
+                revision, PathUtils::PathToUtf8(staged), {}, canceled);
+          });
+    };
+    if (!transfer()) return;
+    if (download.category == GdtfShareResultCategory::AuthenticationRejected) {
+      activeCredentials.reset();
+      if (!requestCredentialsFromDialog()) return;
+      gdtfClient.ResetSession();
+      GdtfShareResult retryLogin;
+      if (!ensureAuthenticated(retryLogin) || !transfer()) return;
+    }
     if (!download.Succeeded() || download.httpStatus != 200) {
       showGdtfDownloadError(FormatLocalizedGdtfShareUserMessage(
                                 download, GdtfShareGuiOperation::Download), _("Error"));

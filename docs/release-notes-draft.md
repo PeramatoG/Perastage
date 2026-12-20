@@ -232,6 +232,9 @@ Maintenance rules for Codex and contributors:
 
 ## MVR / GDTF
 
+- Find replacement profiles on GDTF Share directly from the Fixtures table or either viewer. Review mixed selections by profile and mode, then undo the accepted batch in one step.
+- Cancel catalog refreshes and downloads while keeping original profiles. Review recoverable import findings together and silence further prompts for that import.
+
 - MVR-xchange releases stalled connections and handles interrupted transfers without importing an incomplete scene. An explicit network interface selection now also limits the TCP listener to that address.
 
 - GDTF catalog loading handles unavailable and invalid ratings without repeated conversion exceptions, improving stability during profile resolution.

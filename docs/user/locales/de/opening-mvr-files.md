@@ -63,3 +63,5 @@ fehlende Originalressourcen und stellen Sie deren Verknüpfungen wieder her.
 Wenn beim Speichern Szenenreparaturen gemeldet werden, öffnen Sie das
 gespeicherte Projekt erneut, um mit der reparierten Szene weiterzuarbeiten.
 Das Diagnoseprotokoll führt die Reparaturen auf.
+
+Beim MVR-Import fasst **Alle weiteren Fehler ignorieren** behebbare Fehler für diesen Import in der Übersicht zusammen. Schwere Fehler stoppen den Import und erhalten die vorige Szene.

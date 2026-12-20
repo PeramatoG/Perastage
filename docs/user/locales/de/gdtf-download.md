@@ -98,3 +98,5 @@ Originalprofil fortzufahren, wählen Sie dessen **MVR**-Quelle und drücken **OK
 Ein Abbruch der Anmeldung beendet die übrigen Versuche ohne wiederholte Anmeldedialoge.
 
 Der ausgewogene Abgleich kann einen passenden DMX-Modus ableiten. Orange Zeilen unterscheiden abgeleitete Modi von offenen Entscheidungen. In den GDTF-Einstellungen können Sie die Ableitung deaktivieren oder den Katalog aktualisieren. Für strikte MVR-Leser speichern Sie zuerst eine PSTG-Datei und lassen beim Export erweiterte UserData aus. Diese Kopie enthält keine gefüllten Anbieterblöcke, auch nicht von Dritten.
+
+Wählen Sie in der Gerätetabelle oder in einer der Ansichten bearbeitbare Geräte und dann **Ersatz in GDTF Share suchen...** im Kontextmenü. Prüfen Sie Profil und Modus. **Bereit** kennzeichnet geprüfte Vorschläge vor der Bestätigung. Abbrechen behält die bisherigen Profile bei. Geräte mit nicht kompatiblen Adressen, Breaks oder Netzwerkverbindungen bleiben unverändert. Einmal Rückgängig macht den gesamten Austausch rückgängig.

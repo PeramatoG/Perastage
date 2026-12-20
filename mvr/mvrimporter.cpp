@@ -427,8 +427,7 @@ static std::string GetDownloadFallbackPath(const GdtfConflict &conflict) {
 
 // Logs each structured MVR import diagnostic exactly once for discarded
 // results.
-static void
-LogMvrImportDiagnostics(const std::vector<MvrImportDiagnostic> &diagnostics) {
+void MvrImporter::LogMvrImportDiagnostics(const std::vector<MvrImportDiagnostic> &diagnostics) {
   for (const MvrImportDiagnostic &diagnostic : diagnostics) {
     LogMessage(Logger::Level::Warn, "MVR metadata diagnostic [" +
                                         diagnostic.code +

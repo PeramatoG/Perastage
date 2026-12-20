@@ -31,6 +31,7 @@ class wxInputStream;
 class MvrImporter
 {
 public:
+    static void LogMvrImportDiagnostics(const std::vector<MvrImportDiagnostic> &diagnostics);
     struct ProgressState {
         std::string stage;
         int completed = 0;

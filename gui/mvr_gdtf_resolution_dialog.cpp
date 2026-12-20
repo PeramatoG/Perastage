@@ -75,6 +75,12 @@ MvrGdtfResolutionDialog::MvrGdtfResolutionDialog(wxWindow *parent,
     rows.push_back(std::move(row));
   }
   BuildLayout();
+  if (callbacks.replacing) {
+    table->GetColumn(1)->SetTitle(_("Keep current"));
+    table->GetColumn(1)->SetWidth(FromDIP(135));
+    table->GetColumn(2)->SetHidden(true);
+    table->SetToolTip(_("Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."));
+  }
   activityTimer.SetOwner(this);
   Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
     if (!busy)
@@ -253,7 +259,8 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
       state = DownloadRowState::Inferred;
     else if (!result.ranking.candidates.empty() && result.status == Status::Unresolved)
       state = DownloadRowState::ModeRequired;
-    const auto status = rows[i].automaticModeUnresolved && !result.diagnostics.empty()
+    const auto status = callbacks.replacing && result.selected.source == Source::OriginalMvr
+        ? _("Keep current") : rows[i].automaticModeUnresolved && !result.diagnostics.empty()
         ? _("Review required") : state == DownloadRowState::Inferred ? _("Inferred mode") :
         state == DownloadRowState::ModeRequired ? _("Review required") : !rows[i].automaticModeUnresolved ? StatusText(result.status)
         : result.status == Status::OriginalMvr
@@ -278,7 +285,8 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
   int applied = 0, review = 0, fallback = 0;
   for (const auto &row : rows) {
     const auto &result = row.resolution;
-    if (result.applied.source == Source::Catalog || !result.perImportedMode.empty()) ++applied;
+    if (result.applied.source == Source::Catalog || result.applied.source == Source::Local ||
+        !result.perImportedMode.empty()) ++applied;
     if (row.automaticModeUnresolved || result.status == Status::ModeRequired ||
         result.status == Status::Proposed ||
         (result.status == Status::Unresolved && !result.ranking.candidates.empty())) ++review;
@@ -286,7 +294,7 @@ void MvrGdtfResolutionDialog::RefreshRows(size_t begin, size_t end) {
         result.status == Status::DownloadFailed) ++fallback;
   }
   footerSummary->SetLabel(wxString::Format(
-      _("Downloaded %d   Applied %d   Review %d   Fallback %d"),
+      _("Downloaded %d   Ready %d   Review %d   Fallback %d"),
       static_cast<int>(packages.size()), applied, review, fallback));
   if (!SelectedRow() && !rows.empty())
     table->SelectRow(0);
@@ -332,6 +340,7 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
       candidates->SetSelection(candidates->GetCount() - 1);
   }
   for (const auto &resource : row.resolution.availableResources) {
+    if (callbacks.replacing && resource.source == Source::OriginalMvr) continue;
     resources->Append(wxString::Format(_("%s / %s"), SourceText(resource.source), resource.mode.empty() ? _("Preserve imported modes") : wxString::FromUTF8(resource.mode)));
     resourceChoices.push_back(resource);
     if (resource == row.resolution.selected ||
@@ -348,7 +357,8 @@ void MvrGdtfResolutionDialog::RefreshSelection() {
                  "Repeated patch spacing: %d channels. This is a hint; unused addresses may be included.",
                  row.request.patchSpacingHint),
         row.request.patchSpacingHint);
-  text += "\n" + SourceText(row.resolution.selected.source);
+  text += "\n" + (callbacks.replacing && row.resolution.selected.source == Source::OriginalMvr
+      ? _("Keep current") : SourceText(row.resolution.selected.source));
   if (row.automaticModeUnresolved && !row.resolution.diagnostics.empty())
     text += "\n" + _("Review required");
   else if (row.automaticModeUnresolved && row.resolution.status != Status::OriginalMvr)

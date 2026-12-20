@@ -18,10 +18,12 @@
 #include "mvr_gdtf_resolution_dialog.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_catalog_index.h"
+#include "gdtf_import_matching.h"
 #include "gdtf_compound_review.h"
 #include <wx/wx.h>
 #include <algorithm>
 #include <exception>
+#include <stdexcept>
 #include <chrono>
 #include <memory>
 #include <mutex>
@@ -61,6 +63,10 @@ auto IndexGeneration(const MvrGdtfCatalog &catalog, const std::function<bool()> 
 using namespace gdtf_resolution;
 
 void MvrGdtfResolutionDialog::StartCatalog() {
+  if (stop) {
+    ProcessNext();
+    return;
+  }
   SetBusy(true);
   SetWorkPhase(_("Checking the catalog cache..."));
   worker = std::thread([this] {
@@ -74,6 +80,7 @@ void MvrGdtfResolutionDialog::StartCatalog() {
     try {
       const auto catalogStarted = std::chrono::steady_clock::now();
       result.catalog = callbacks.loadCatalog(canceled);
+      if (stop) throw std::runtime_error("Canceled");
       *callbacks.stage = CatalogStage::Index;
       bool needsDownload = false;
       const auto catalogMs = milliseconds(catalogStarted);
@@ -99,7 +106,7 @@ void MvrGdtfResolutionDialog::StartCatalog() {
             continue;
           auto [cached, inserted] = profiles.try_emplace(path);
           if (inserted)
-            cached->second = ReadProfile(PathUtils::PathFromUtf8(path));
+            cached->second = ReadProfile(PathUtils::PathFromUtf8(path), canceled);
           const auto &profile = cached->second;
           if (!profile.usable)
             continue;
@@ -118,6 +125,13 @@ void MvrGdtfResolutionDialog::StartCatalog() {
               fallback = choice;
           }
           if (source == Source::OriginalMvr) {
+            if (callbacks.replacing) {
+              evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
+                  {request.type, profile.model, request.requestedFixtureName,
+                   profile.manufacturer, profile.fixtureTypeId, request.modeName, 0});
+              evidence.patchCapacity = request.patchCapacity;
+              evidence.policy = callbacks.policy;
+            }
             if (ProfileIdentityCompatible(profile, evidence))
               evidence.embeddedShortName = profile.shortName;
             const auto originalMode = ResolveAutomaticMode(profile, evidence);
@@ -137,6 +151,12 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         }
         if (stop)
           break;
+        // A missing binding is still a valid decision to keep this group
+        // unchanged when confirming replacements for other selected groups.
+        if (callbacks.replacing && fallback.source == Source::Unresolved) {
+          fallback = {Source::OriginalMvr, {}, {}, {}};
+          resources.push_back(fallback);
+        }
         evidence.catalogSnapshotSource = result.catalog.online ? "online" : "cache";
         evidence.catalogUpdatedAt = result.catalog.updatedAt;
         evidence.catalogPayloadFingerprint = result.catalog.fingerprint;
@@ -147,6 +167,7 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         auto resolution = Analyze(evidence, result.catalog.entries,
                                   std::move(resources), fallback, {}, canceled,
                                   CatalogIntent::DownloadRequested, search.Rank(evidence, canceled));
+        if (stop) break;
         if (!resolution.ranking.downloadRid &&
             resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
           if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(evidence, search, canceled)) {
@@ -202,6 +223,11 @@ void MvrGdtfResolutionDialog::OnWorkerDone(wxThreadEvent &event) {
   if (worker.joinable())
     worker.join();
   *callbacks.stage = CatalogStage::Idle;
+  if (stop) {
+    busy = false;
+    ProcessNext();
+    return;
+  }
   auto result = std::move(*event.GetPayload<std::shared_ptr<WorkerResult>>());
   if (result.catalogLoaded) {
     catalog = std::move(result.catalog);
@@ -292,7 +318,7 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
                 : "Downloaded package differs from catalog model evidence.";
           } else if (!stop) {
             result.identicalToOriginal = SameProfileBytes(PathUtils::PathFromUtf8(originalPath),
-                PathUtils::PathFromUtf8(result.download.path));
+                PathUtils::PathFromUtf8(result.download.path), [this] { return stop.load(); });
           }
         }
       } catch (const std::exception &error) {
@@ -364,6 +390,14 @@ void MvrGdtfResolutionDialog::ApplyAndAccept() {
     }
   }
   ProcessNext();
+}
+
+void MvrGdtfResolutionDialog::EndModal(int code) {
+  if (worker.joinable()) {
+    RequestCancel();
+    return;
+  }
+  wxDialog::EndModal(code);
 }
 
 void MvrGdtfResolutionDialog::RequestCancel() {

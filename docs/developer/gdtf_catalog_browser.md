@@ -123,3 +123,9 @@ To verify with Visual Studio 2022:
 5. If any exception remains, capture its Call Stack and investigate that origin
    independently; the reported 20,686 Windows exceptions have no supplied stack
    trace and cannot all be attributed to ratings from counts alone.
+
+## Scene replacement and cancellation
+
+The table and both viewers use the same editable selection gate. The Share command snapshots scene, render, access and selection revisions. It groups by binding, original identity and mode, then runs the import queue with automatic close disabled. The queue checks actual package modes. A second check validates each instance's breaks and network geometry before publication. Only accepted catalog or local bindings enter the transaction. The scene and its history own the staging lease after commit.
+
+Only worker completion ends a canceled modal search. The cancellation predicate reaches cache parsing, ranking, curl transfers, archive enumeration and byte comparison. Individual JSON/XML parser calls and filesystem operations are cancellation boundaries. Native reader error collection ends before scene refresh. Import success determines eligibility for review. Export and restore do not install this presentation layer.

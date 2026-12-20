@@ -16,7 +16,7 @@ struct Target {
   bool operator==(const Target &) const = default;
 };
 enum class Action {
-  EditFixture, EditPatch, ReplaceFixtures, EditLabels, EditTruss, EditPrimitive, ConvertToTruss,
+  EditFixture, EditPatch, ReplaceFixtures, FindFixtureProfile, EditLabels, EditTruss, EditPrimitive, ConvertToTruss,
   SelectType, SelectPosition, PositionTool, Group, Ungroup, Duplicate, Delete,
   RenderStyle, ExportImage, SelectionShortcuts
 };

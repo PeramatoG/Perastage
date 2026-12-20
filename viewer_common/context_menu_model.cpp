@@ -28,7 +28,9 @@ Model Build(const Input &input) {
   };
   add(hit && input.hit.kind == Kind::Fixture && c.editFixture, Action::EditFixture);
   add(hit && input.hit.kind == Kind::Fixture && c.editPatch, Action::EditPatch);
-  add(hit && input.hit.kind == Kind::Fixture && c.replaceFixtures, Action::ReplaceFixtures);
+  const bool replace = hit && input.hit.kind == Kind::Fixture && c.replaceFixtures;
+  add(replace, Action::ReplaceFixtures);
+  add(replace, Action::FindFixtureProfile);
   add(hit && input.hit.kind == Kind::Fixture && c.editLabels, Action::EditLabels);
   add(hit && input.hit.kind == Kind::Truss && c.editTruss, Action::EditTruss);
   add(hit && input.hit.kind == Kind::SceneObject && c.editPrimitive, Action::EditPrimitive);

@@ -2207,10 +2207,6 @@ msgstr ""
 msgid "0 processed  |  0 downloaded  |  0 fallback"
 msgstr ""
 
-#: gui/gdtf_download_queue_dialog.cpp:175
-msgid "Cancel requested. Finishing current transfer..."
-msgstr ""
-
 #: gui/gdtf_download_queue_dialog.cpp:189
 #, c-format
 msgid "%s - queue finished"
@@ -5855,11 +5851,6 @@ msgstr ""
 msgid "Downloaded; DMX mode unresolved"
 msgstr ""
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:289
-#, c-format
-msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
-msgstr ""
-
 #: gui/mvr_gdtf_resolution_dialog.cpp:317
 msgid "Mode and channel metadata unavailable"
 msgstr ""
@@ -8494,4 +8485,28 @@ msgid "Constrain movement to Y"
 msgstr ""
 
 msgid "Constrain movement to Z"
+msgstr ""
+
+msgid "Find replacement in GDTF Share..."
+msgstr ""
+
+#, c-format
+msgid "Replaced %d   Unchanged %d"
+msgstr ""
+
+#, c-format
+msgid "Downloaded %d   Ready %d   Review %d   Fallback %d"
+msgstr ""
+
+msgid "MVR import"
+msgstr ""
+
+msgid "Ignore all subsequent errors"
+msgstr ""
+
+#, c-format
+msgid "MVR import completed. Findings: %d"
+msgstr ""
+
+msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr ""

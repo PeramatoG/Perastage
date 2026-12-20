@@ -35,7 +35,8 @@ RunMvrGdtfResolution(wxWindow *parent,
     const std::vector<mvr::SceneReadGdtfConflict> &requests,
     const std::filesystem::path &sceneRoot,
     std::function<void(const std::string &)> log,
-    const std::unordered_map<std::string, std::vector<std::string>> &importedModes) {
+    const std::unordered_map<std::string, std::vector<std::string>> &importedModes,
+    bool replacing) {
   // Secure-store IO and network requests start after the modal queue is visible.
   CredentialStore::LoadResult loaded;
   std::optional<CredentialStore::Credentials> credentials;
@@ -96,7 +97,7 @@ RunMvrGdtfResolution(wxWindow *parent,
       *stage = CatalogStage::Parse;
       payload = std::move(response.payload);
       return response.Succeeded() && !payload.empty();
-    }, now, policy.refresh ? 0 : 7200);
+    }, now, policy.refresh ? 0 : 7200, canceled);
     if (result.snapshot) {
       catalog.payload = std::move(result.snapshot->listData);
       catalog.updatedAt = std::move(result.snapshot->updatedAt);
@@ -141,7 +142,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     if (canceled())
       return result;
     *stage = CatalogStage::Validate;
-    result.profile = gdtf_resolution::ReadProfile(temporary);
+    result.profile = gdtf_resolution::ReadProfile(temporary, canceled);
     if (!result.profile.usable) {
       result.diagnostic = "Downloaded GDTF is not a usable fixture profile.";
       for (const auto &message : result.profile.diagnostics)
@@ -158,7 +159,8 @@ RunMvrGdtfResolution(wxWindow *parent,
     return result;
   };
   callbacks.policy = policy;
-  const bool automaticClose = mvr::preferences::AutoCloseGdtfDownloadWindow(
+  callbacks.replacing = replacing;
+  const bool automaticClose = !replacing && mvr::preferences::AutoCloseGdtfDownloadWindow(
       GetDefaultGuiConfigServices().Preferences());
   MvrGdtfResolutionDialog dialog(parent, requests, sceneRoot, std::move(callbacks),
                                   automaticClose, importedModes);

@@ -18,6 +18,7 @@
 #pragma once
 #include "../mvr/gdtf_catalog_matcher.h"
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -33,12 +34,12 @@ struct Profile {
 };
 
 // Uses the shared archive, description and mode readers; never mutates the source.
-Profile ReadProfile(const std::filesystem::path &path);
+Profile ReadProfile(const std::filesystem::path &path, const std::function<bool()> &canceled = {});
 bool ProfileIdentityCompatible(
     const Profile &profile,
     const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request);
 // Exact byte comparison; names and FixtureTypeID never establish file equality.
-bool SameProfileBytes(const std::filesystem::path &left, const std::filesystem::path &right);
+bool SameProfileBytes(const std::filesystem::path &left, const std::filesystem::path &right, const std::function<bool()> &canceled = {});
 bool AutomaticProfileCompatible(
     const Profile &profile,
     const mvr::gdtf_catalog_matcher::GdtfDownloadRequest &request,

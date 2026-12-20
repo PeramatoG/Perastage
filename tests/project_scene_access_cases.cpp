@@ -2,6 +2,7 @@
 #include "dimension_project.h"
 #include "dimension_properties.h"
 #include "configmanager.h"
+#include "fixture_replacement_target.h"
 #include "creation_layer.h"
 #include "filesystem_path_utils.h"
 #include "layer_identity.h"
@@ -45,6 +46,12 @@ int RunProjectSceneAccessCases() {
   cfg.SetValue(object_properties_preferences::kCollapsed, "transform 1");
   assert(cfg.GetRenderRevision() == savedRender && !cfg.IsDirty());
   cfg.SetSelectedFixtures({fixtureUuid});
+  const gui::FixtureReplacementTarget pending(cfg);
+  assert(pending.Current(cfg, {fixtureUuid}));
+  cfg.SetSelectedFixtures({});
+  cfg.SetSelectedFixtures({fixtureUuid});
+  assert(!pending.Current(cfg, {fixtureUuid}));
+  const gui::FixtureReplacementTarget beforeLock(cfg);
   const scene_grouping::SceneTransformTarget dragTarget{MvrNodeType::Fixture, fixtureUuid};
   const auto drag = std::span(&dragTarget, 1);
   assert(cfg.CanTransformSceneTargets(drag, true));
@@ -76,6 +83,8 @@ int RunProjectSceneAccessCases() {
   cfg.SetSelectedFixtures({fixtureUuid});
   assert(!cfg.CanTransformSceneTargets(drag, true));
   assert(!cfg.CanTransformSceneTargets(drag, false));
+  assert(!beforeLock.Current(cfg, {fixtureUuid}));
+  assert(!gui::FixtureReplacementTarget(cfg).Current(cfg, {fixtureUuid}));
   assert(cfg.GetSelectedFixtures() == std::vector<std::string>{fixtureUuid});
   assert(cfg.SetSceneAccess(target, access::Action::Unlock) == access::ChangeResult::Changed);
   assert(cfg.CanTransformSceneTargets(drag, true));
@@ -128,6 +137,7 @@ int RunProjectSceneAccessCases() {
   assert(cfg.GetValue(object_properties_preferences::kPaneLayout) == objectPane);
   assert(!cfg.HasKey(dimensions::kProjectKey));
   assert(cfg.LoadProject(PathUtils::PathToUtf8(path)));
+  assert(!pending.Current(cfg, {fixtureUuid}));
   assert(cfg.GetValue("ui_recent_files") == R"(["private.pstg"])");
   assert(cfg.GetValue("viewer2d_invert_pan_vertical") == "1");
   const auto reopened = dimensions::Read(cfg.GetValue(dimensions::kProjectKey));

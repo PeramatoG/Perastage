@@ -172,7 +172,7 @@ void GdtfDownloadQueueDialog::RequestCancel() {
     return;
   cancelRequested.store(true);
   cancelButton->Disable();
-  SetPhase(_("Cancel requested. Finishing current transfer..."));
+  SetPhase(_("Canceling..."));
 }
 
 void GdtfDownloadQueueDialog::Acknowledge() {

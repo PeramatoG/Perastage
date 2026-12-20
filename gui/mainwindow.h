@@ -136,6 +136,7 @@ public:
   void PromoteManualFixtureSymbolPreparation(const std::string &fixtureUuid);
   void CompleteManualFixtureSymbolPreparation(const std::string &fixtureUuid,
                                                bool applied);
+  void FindFixtureProfiles(std::vector<std::string> selection);
   void RefreshAfterToolSceneUpdate();
   void RefreshAfterPublishedSceneUpdate(bool refreshViewport);
   void AddStandardSceneObject(SceneObjectKind kind);

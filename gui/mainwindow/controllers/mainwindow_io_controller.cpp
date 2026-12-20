@@ -1,4 +1,5 @@
 #include "mainwindow_io_controller.h"
+#include "mvr_import_report.h"
 
 #include "mainwindow.h"
 
@@ -208,8 +209,9 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
   }
 
   owner->LockViewportInteraction();
-  const bool imported = MvrImporter::ImportAndRegister(
-      pathUtf8, true, true, [&](const MvrImporter::ProgressState &progress) {
+  gui::MvrImportReport report;
+  MvrImportResult result;
+  const auto progressCallback = [&](const MvrImporter::ProgressState &progress) {
         // Ignores worker-thread progress callbacks to keep UI mutation strictly
         // main-thread only.
         if (!wxThread::IsMain())
@@ -264,7 +266,13 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
         if (importProgress)
           importProgress->Pulse(wxString::FromUTF8(stage));
         setImportStatus("MVR import: " + wxString::FromUTF8(stage));
-      });
+      };
+  bool imported;
+  {
+    gui::MvrImportReport::Capture capture(report);
+    imported = MvrImporter().ImportFromFile(pathUtf8, result, MvrImportMode::ReplaceProject,
+                                            true, true, progressCallback);
+  }
   owner->UnlockViewportInteraction();
 
   preservedModelDetail.Restore(cfg);
@@ -280,8 +288,10 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
     importDisabler.reset();
     if (owner->GetStatusBar())
       owner->SetStatusText(_("MVR import failed."), 0);
-    wxMessageBox(_("Failed to import MVR file."), _("Error"), wxOK | wxICON_ERROR,
-                 owner);
+    report.Present(owner, false, result.diagnostics);
+    MvrImporter::LogMvrImportDiagnostics(result.diagnostics);
+    if (result.diagnostics.empty())
+      wxMessageBox(_("Failed to import MVR file."), _("Error"), wxOK | wxICON_ERROR, owner);
     if (owner->consolePanel)
       owner->consolePanel->AppendMessage("Failed to import " + filePath);
     diagnostics::DiagnosticLogger::Error(
@@ -327,6 +337,8 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
       diagnostics::DiagnosticLogger::FileNameOnly(pathUtf8));
   owner->NotifyFixtureSymbolProjectReplaced(true);
   owner->RecordRecentFile(pathUtf8);
+  report.Present(owner, true, result.diagnostics);
+  MvrImporter::LogMvrImportDiagnostics(result.diagnostics);
   return true;
 }
 
@@ -438,16 +450,24 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
   owner->LockViewportInteraction();
   MvrImportOptions importOptions;
   importOptions.sourceKind = MvrImportSourceKind::MergeImport;
-  const bool imported = mergeImporter.ImportFromFile(
-      pathUtf8, importResult, MvrImportMode::ParseOnly, importOptions);
+  gui::MvrImportReport report;
+  bool imported;
+  {
+    gui::MvrImportReport::Capture capture(report);
+    imported = mergeImporter.ImportFromFile(
+        pathUtf8, importResult, MvrImportMode::ParseOnly, importOptions);
+  }
   owner->UnlockViewportInteraction();
+  report.Present(owner, imported, importResult.diagnostics);
+  MvrImporter::LogMvrImportDiagnostics(importResult.diagnostics);
 
   if (!imported) {
     owner->mvrImportPipelineActive = false;
     if (owner->GetStatusBar())
       owner->SetStatusText(_("MVR merge failed."), 0);
-    wxMessageBox(_("Failed to import MVR file for merge."), _("Error"),
-                 wxOK | wxICON_ERROR, owner);
+    if (importResult.diagnostics.empty())
+      wxMessageBox(_("Failed to import MVR file for merge."), _("Error"),
+                   wxOK | wxICON_ERROR, owner);
     if (owner->consolePanel)
       owner->consolePanel->AppendMessage("Failed to merge " +
                                          wxString::FromUTF8(pathUtf8));

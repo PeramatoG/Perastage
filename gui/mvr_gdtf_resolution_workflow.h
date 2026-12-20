@@ -28,4 +28,5 @@ RunMvrGdtfResolution(wxWindow *parent,
     const std::vector<mvr::SceneReadGdtfConflict> &requests,
     const std::filesystem::path &sceneRoot,
     std::function<void(const std::string &)> log,
-    const std::unordered_map<std::string, std::vector<std::string>> &importedModes = {});
+    const std::unordered_map<std::string, std::vector<std::string>> &importedModes = {},
+    bool replacing = false);
