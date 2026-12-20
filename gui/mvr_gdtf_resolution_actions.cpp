@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "mvr_gdtf_resolution_dialog.h"
+#include "gdtf_cancelable_task.h"
 #include "gdtfsearchdialog.h"
 #include "filesystem_path_utils.h"
 #include "wx_path_utils.h"
@@ -200,8 +201,8 @@ void MvrGdtfResolutionDialog::Search() {
   if (catalog.entries.empty() && !callbacks.authenticate())
     return;
   // The existing browser returns a selection; the import queue owns downloading.
-  GdtfSearchDialog dialog(this, catalog.payload, catalog.updatedAt, [this] {
-    auto loaded = callbacks.loadCatalog([this] { return stop.load(); });
+  GdtfSearchDialog dialog(this, catalog.payload, catalog.updatedAt, [this](auto canceled) {
+    auto loaded = callbacks.loadCatalog([this, canceled] { return stop.load() || canceled(); });
     GdtfSearchDialog::RefreshResult result;
     result.success = !loaded.entries.empty();
     result.listData = loaded.payload;
@@ -229,7 +230,10 @@ void MvrGdtfResolutionDialog::LoadLocal() {
   if (picker.ShowModal() != wxID_OK)
     return;
   const auto source = WxPathUtils::FilesystemPathFromWxString(picker.GetPath());
-  const auto profile = ReadProfile(source);
+  Profile profile;
+  if (!gui::RunGdtfTask(this, _("Validating the downloaded profile..."), [&](auto canceled) {
+        profile = ReadProfile(source, canceled);
+      })) return;
   if (!profile.usable) {
     wxString diagnostic = _("The selected GDTF package is not usable.");
     for (const auto &message : profile.diagnostics)

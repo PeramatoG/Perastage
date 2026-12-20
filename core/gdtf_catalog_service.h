@@ -46,7 +46,8 @@ public:
   using RefreshCatalogFn = std::function<bool(std::string &listData)>;
 
   std::optional<GdtfCatalogSnapshot> GetCatalogSnapshot() const;
-  std::optional<GdtfParsedCatalogSnapshot> GetParsedCatalogSnapshot() const;
+  std::optional<GdtfParsedCatalogSnapshot> GetParsedCatalogSnapshot(
+      const std::function<bool()> &canceled = {}) const;
 
   static bool IsCatalogStale(const GdtfCatalogSnapshot &snapshot,
                              const std::string &nowUtcIso,
@@ -57,5 +58,6 @@ public:
   GdtfCatalogRefreshResult
   RefreshCatalogIfStale(const RefreshCatalogFn &refreshCatalogFn,
                         const std::string &nowUtcIso,
-                        long long refreshThresholdSeconds = 7200) const;
+                        long long refreshThresholdSeconds = 7200,
+                        const std::function<bool()> &canceled = {}) const;
 };

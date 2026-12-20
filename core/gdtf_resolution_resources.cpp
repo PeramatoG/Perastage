@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "gdtf_resolution_resources.h"
+#include <unordered_set>
 #include "gdtf_archive_reader.h"
 #include "gdtf_description_reader.h"
 #include "gdtf/gdtf_mode_channel_browser.h"
@@ -26,12 +27,12 @@
 #include <fstream>
 
 namespace gdtf_resolution {
-Profile ReadProfile(const std::filesystem::path &path) {
+Profile ReadProfile(const std::filesystem::path &path, const std::function<bool()> &canceled) {
   Profile result;
-  const auto archive = gdtf::ReadGdtfArchive(path);
+  const auto archive = gdtf::ReadGdtfArchive(path, canceled);
   for (const auto &diagnostic : archive.diagnostics)
     result.diagnostics.push_back(diagnostic.message);
-  if (!archive.Success())
+  if ((canceled && canceled()) || !archive.Success())
     return result;
   std::vector<std::string> paths;
   for (const auto &entry : archive.entries)
@@ -39,13 +40,14 @@ Profile ReadProfile(const std::filesystem::path &path) {
   const auto description = gdtf::ReadGdtfDescription(archive.descriptionXml, paths);
   for (const auto &diagnostic : description.diagnostics)
     result.diagnostics.push_back(diagnostic.message);
-  if (!description.Success())
+  if ((canceled && canceled()) || !description.Success())
     return result;
   result.manufacturer = description.manufacturer;
   result.model = description.fixtureTypeName;
   result.shortName = description.shortName;
   result.fixtureTypeId = description.fixtureTypeId;
   const auto modes = gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml);
+  if (canceled && canceled()) return {};
   for (const auto &diagnostic : modes.diagnostics) {
     result.diagnostics.push_back(diagnostic.message);
     if (diagnostic.severity == gdtf::GdtfDiagnosticSeverity::Error)
@@ -60,12 +62,14 @@ Profile ReadProfile(const std::filesystem::path &path) {
             return !channel.virtualChannel && (channel.offsets.empty() ||
                    channel.effectiveDmxBreak.value_or(1) != 1 || channel.rawDmxBreak == "Overwrite");
           })});
-  for (std::size_t i = 0; i < result.modes.size(); ++i)
-    for (std::size_t j = i + 1; j < result.modes.size(); ++j)
-      if (result.modes[i].name == result.modes[j].name) {
-        result.diagnostics.push_back("Duplicate DMX mode names cannot identify a unique mode.");
-        return result;
-      }
+  std::unordered_set<std::string> names;
+  for (const auto &mode : result.modes) {
+    if (canceled && canceled()) return {};
+    if (!names.insert(mode.name).second) {
+      result.diagnostics.push_back("Duplicate DMX mode names cannot identify a unique mode.");
+      return result;
+    }
+  }
   result.usable = !result.model.empty() && !result.modes.empty();
   if (!result.usable)
     result.diagnostics.push_back("Profile requires a fixture identity and a usable DMX mode.");
@@ -95,7 +99,7 @@ bool ProfileIdentityCompatible(
   return identityCompatible;
 }
 
-bool SameProfileBytes(const std::filesystem::path &left, const std::filesystem::path &right) {
+bool SameProfileBytes(const std::filesystem::path &left, const std::filesystem::path &right, const std::function<bool()> &canceled) {
   std::error_code error;
   const auto size = std::filesystem::file_size(left, error);
   if (error)
@@ -108,6 +112,7 @@ bool SameProfileBytes(const std::filesystem::path &left, const std::filesystem::
     return false;
   std::array<char, 65536> a{}, b{};
   while (first && second) {
+    if (canceled && canceled()) return false;
     first.read(a.data(), a.size());
     second.read(b.data(), b.size());
     if (first.gcount() != second.gcount() ||

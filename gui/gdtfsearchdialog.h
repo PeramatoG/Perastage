@@ -22,6 +22,7 @@
 #include <functional>
 #include <optional>
 #include <thread>
+#include <atomic>
 #include <vector>
 #include "../mvr/gdtf_catalog_matcher.h"
 #include "../mvr/gdtf_catalog_parser.h"
@@ -47,7 +48,7 @@ public:
         long long parseMs = 0;
         GdtfCatalogDisplaySource source = GdtfCatalogDisplaySource::None;
     };
-    using RefreshCatalogFn = std::function<RefreshResult()>;
+    using RefreshCatalogFn = std::function<RefreshResult(const std::function<bool()> &)>;
 
     GdtfSearchDialog(wxWindow* parent, const std::string& listData,
                      const std::string& cachedUpdatedAt,
@@ -59,6 +60,7 @@ public:
                          initialParsedEntries = {},
                      bool selectionOnly = false);
     ~GdtfSearchDialog() override;
+    void EndModal(int code) override;
     std::string GetSelectedId() const;
     std::string GetSelectedUrl() const;
     std::string GetSelectedName() const;
@@ -108,6 +110,7 @@ private:
     RefreshCatalogFn refreshCatalogFn;
     GdtfCatalogDisplaySource catalogSource = GdtfCatalogDisplaySource::None;
     bool downloadRequiresAuthentication = false;
+    std::atomic<bool> cancelRefresh{false};
     bool autoRefreshInProgress = false;
     bool autoRefreshTriggered = false;
     std::thread autoRefreshThread;

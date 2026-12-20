@@ -84,7 +84,7 @@ void RunRefresh(bool changed, bool fail) {
     refreshed.entries.back().revision = "Changed";
   }
   std::atomic<bool> entered{false}, release{false};
-  GdtfSearchDialog dialog(nullptr, payload, "2026-10-08 10:00:00", [&] {
+  GdtfSearchDialog dialog(nullptr, payload, "2026-10-08 10:00:00", [&](auto) {
     entered = true;
     while (!release)
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -187,10 +187,32 @@ int main() {
   RunRefresh(true, false);
   RunRefresh(false, true);
   {
+    std::atomic<bool> entered{false}, observed{false};
+    auto parsed = mvr::gdtf_catalog_parser::ParseCatalog(payload);
+    GdtfSearchDialog dialog(nullptr, payload, "", [&](auto canceled) {
+      entered = true;
+      const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+      while (!canceled() && std::chrono::steady_clock::now() < limit)
+        std::this_thread::yield();
+      observed = canceled();
+      return GdtfSearchDialog::RefreshResult{};
+    }, GdtfCatalogDisplaySource::Cached, true, "", parsed.entries);
+    wxTimer timer(&dialog);
+    dialog.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+      if (entered) {
+        timer.Stop();
+        dialog.EndModal(wxID_CANCEL);
+      }
+    }, timer.GetId());
+    timer.Start(10);
+    assert(dialog.ShowModal() == wxID_CANCEL);
+    assert(observed);
+  }
+  {
     // Destruction joins the worker before its event target can disappear.
     std::atomic<bool> started{false}, finished{false};
     auto parsed = mvr::gdtf_catalog_parser::ParseCatalog(payload);
-    auto dialog = std::make_unique<GdtfSearchDialog>(nullptr, payload, "", [&] {
+    auto dialog = std::make_unique<GdtfSearchDialog>(nullptr, payload, "", [&](auto) {
       started = true;
       std::this_thread::sleep_for(std::chrono::milliseconds(30));
       finished = true;

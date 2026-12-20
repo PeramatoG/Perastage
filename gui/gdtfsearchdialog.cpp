@@ -149,8 +149,21 @@ GdtfSearchDialog::GdtfSearchDialog(wxWindow* parent, const std::string& listData
     UpdateStatusMessage(false);
 }
 
+void GdtfSearchDialog::EndModal(int code)
+{
+    if (autoRefreshInProgress) {
+        cancelRefresh = true;
+        statusLabel->SetLabel(_("Canceling..."));
+        if (auto *button = FindWindow(wxID_CANCEL))
+            button->Disable();
+        return;
+    }
+    wxDialog::EndModal(code);
+}
+
 GdtfSearchDialog::~GdtfSearchDialog()
 {
+    cancelRefresh = true;
     if (autoRefreshThread.joinable())
         autoRefreshThread.join();
 }
@@ -373,7 +386,7 @@ void GdtfSearchDialog::TriggerAutoRefreshOnce()
         const auto refreshStart = std::chrono::steady_clock::now();
         RefreshResult result;
         try {
-            result = refreshFn();
+            result = refreshFn([this] { return cancelRefresh.load(); });
         } catch (const std::exception &error) {
             result.failureDetails = error.what();
         } catch (...) {
@@ -392,6 +405,10 @@ void GdtfSearchDialog::OnAutoRefreshThreadEvent(wxThreadEvent& evt)
     if (autoRefreshThread.joinable())
         autoRefreshThread.join();
     autoRefreshInProgress = false;
+    if (cancelRefresh) {
+        if (IsModal()) EndModal(wxID_CANCEL);
+        return;
+    }
     OnAutoRefreshFinished(evt.GetPayload<RefreshResult>());
     downloadButton->Enable(selectedIndex >= 0 && selectedIndex < static_cast<int>(entries.size())
                            && entries[selectedIndex].downloadable);

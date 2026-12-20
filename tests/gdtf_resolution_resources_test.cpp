@@ -162,6 +162,10 @@ int main() {
   request.authoritativeFixtureNames = {"MAC Aura"};
   assert(!AutomaticProfileCompatible(profile, request, "Standard"));
 
+  int checks = 0;
+  assert(!ReadProfile(source, [&] { return ++checks >= 2; }).usable);
+  assert(checks >= 2 && ReadProfile(source).usable);
+  assert(!SameProfileBytes(source, source, [] { return true; }));
   assert(!ReadProfile(workspace.Path() / "missing.gdtf").usable);
   const auto broken = workspace.Path() / "broken.gdtf";
   std::ofstream(broken) << "not a ZIP";

@@ -57,13 +57,13 @@ std::optional<long long> ComputeAgeSeconds(const std::string &updatedAt,
 
 // Keep one parsed generation. Compare the entire payload so replacement,
 // clearing and migration cannot reuse results from an unrelated catalog.
-auto ParseGeneration(const std::string &payload) {
+auto ParseGeneration(const std::string &payload, const std::function<bool()> &canceled) {
   static std::mutex mutex;
   static std::string previous;
   static mvr::gdtf_catalog_parser::GdtfCatalogParseResult parsed;
   std::lock_guard lock(mutex);
   if (payload != previous) {
-    auto next = mvr::gdtf_catalog_parser::ParseCatalog(payload);
+    auto next = mvr::gdtf_catalog_parser::ParseCatalog(payload, canceled);
     if (!next.IsUsable())
       return next;
     previous = payload;
@@ -75,7 +75,8 @@ auto ParseGeneration(const std::string &payload) {
 // Loads the last validated catalog snapshot and optionally returns parsed data.
 std::optional<GdtfCatalogSnapshot> ReadCacheSnapshot(
     const fs::path &cachePath,
-    mvr::gdtf_catalog_parser::GdtfCatalogParseResult *parsedOut = nullptr) {
+    mvr::gdtf_catalog_parser::GdtfCatalogParseResult *parsedOut = nullptr,
+    const std::function<bool()> &canceled = {}) {
   std::error_code ec;
   if (!CacheService::IsSafeDirectory(cachePath.parent_path()) ||
       !fs::is_regular_file(fs::symlink_status(cachePath, ec)) || ec)
@@ -116,7 +117,8 @@ std::optional<GdtfCatalogSnapshot> ReadCacheSnapshot(
   if (snapshot.listData.empty())
     return std::nullopt;
 
-  auto parsed = ParseGeneration(snapshot.listData);
+  auto parsed = ParseGeneration(snapshot.listData, canceled);
+  if (canceled && canceled()) return std::nullopt;
   if (!parsed.IsUsable()) {
     Logger::Instance().Log(
         Logger::Level::Warn,
@@ -141,11 +143,14 @@ fs::path MakeUniqueCacheSibling(const fs::path &, const std::string &);
 // Migrate only validated snapshots, publish without overwriting a current cache,
 // and retain legacy data whenever publication fails.
 std::optional<GdtfCatalogSnapshot> LoadCacheSnapshot(
-    mvr::gdtf_catalog_parser::GdtfCatalogParseResult *parsedOut = nullptr) {
+    mvr::gdtf_catalog_parser::GdtfCatalogParseResult *parsedOut = nullptr,
+    const std::function<bool()> &canceled = {}) {
+  if (canceled && canceled()) return std::nullopt;
   const auto target = AppPaths::GetGdtfCatalogCachePath();
-  if (auto cached = ReadCacheSnapshot(target, parsedOut))
+  if (auto cached = ReadCacheSnapshot(target, parsedOut, canceled))
     return cached;
   std::error_code ec;
+  if (canceled && canceled()) return std::nullopt;
   if (fs::exists(target, ec) || ec ||
       fs::exists(AppPaths::GetCatalogCacheMigrationMarker(), ec) || ec)
     return std::nullopt;
@@ -175,7 +180,7 @@ std::optional<GdtfCatalogSnapshot> LoadCacheSnapshot(
     fs::remove(legacy, ec);
     if (ec)
       Logger::Instance().Log(Logger::Level::Warn, "Could not remove migrated catalog cache: " + ec.message());
-    return ReadCacheSnapshot(target, parsedOut);
+    return ReadCacheSnapshot(target, parsedOut, canceled);
   }
   return std::nullopt;
 }
@@ -264,9 +269,9 @@ std::optional<GdtfCatalogSnapshot> GdtfCatalogService::GetCatalogSnapshot() cons
 
 // Loads and validates one reusable parsed catalog snapshot.
 std::optional<GdtfParsedCatalogSnapshot>
-GdtfCatalogService::GetParsedCatalogSnapshot() const {
+GdtfCatalogService::GetParsedCatalogSnapshot(const std::function<bool()> &canceled) const {
   mvr::gdtf_catalog_parser::GdtfCatalogParseResult parsed;
-  auto snapshot = LoadCacheSnapshot(&parsed);
+  auto snapshot = LoadCacheSnapshot(&parsed, canceled);
   if (!snapshot)
     return std::nullopt;
   return GdtfParsedCatalogSnapshot{std::move(*snapshot), std::move(parsed)};
@@ -286,13 +291,14 @@ long long GdtfCatalogService::CacheAgeSeconds(const GdtfCatalogSnapshot &snapsho
 
 GdtfCatalogRefreshResult GdtfCatalogService::RefreshCatalogIfStale(
     const RefreshCatalogFn &refreshCatalogFn, const std::string &nowUtcIso,
-    long long refreshThresholdSeconds) const {
+    long long refreshThresholdSeconds, const std::function<bool()> &canceled) const {
   // A concurrent refresh may need the UI for authentication. Never wait for it.
   static std::mutex refresh;
   std::unique_lock lock(refresh, std::try_to_lock);
   GdtfCatalogRefreshResult result;
   mvr::gdtf_catalog_parser::GdtfCatalogParseResult cachedParsed;
-  result.snapshot = LoadCacheSnapshot(&cachedParsed);
+  result.snapshot = LoadCacheSnapshot(&cachedParsed, canceled);
+  if (canceled && canceled()) return {};
   if (result.snapshot)
     result.parsedCatalog = std::move(cachedParsed);
   result.metrics.cacheHit = result.snapshot.has_value();
@@ -329,7 +335,9 @@ GdtfCatalogRefreshResult GdtfCatalogService::RefreshCatalogIfStale(
     return result;
   }
 
-  auto parsedRefresh = ParseGeneration(refreshedListData);
+  if (canceled && canceled()) return {};
+  auto parsedRefresh = ParseGeneration(refreshedListData, canceled);
+  if (canceled && canceled()) return {};
   if (!parsedRefresh.IsUsable()) {
     result.staleFallback = result.snapshot.has_value();
     result.failureMessage = "Online catalog refresh returned no usable entries";

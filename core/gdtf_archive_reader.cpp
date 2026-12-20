@@ -400,6 +400,12 @@ bool ArchiveReadResult::Success() const {
 
 // Opens a GDTF archive, inventories entries, and reads description.xml only.
 ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath) {
+  return ReadGdtfArchive(sourcePath, {});
+}
+
+ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath,
+                                  const std::function<bool()> &canceled) {
+  if (canceled && canceled()) return {};
   ArchiveReadResult result;
   result.sourcePath = sourcePath;
   try {
@@ -443,6 +449,7 @@ ArchiveReadResult ReadGdtfArchive(const std::filesystem::path &sourcePath) {
     std::vector<DescriptionCandidate> descriptionCandidates;
     std::uint64_t retainedDescriptionBytes = 0;
     while (auto entry = zipInput.Next()) {
+      if (canceled && canceled()) return {};
       DecodedZipEntryName decodedName;
       if (entryIndex < rawNames.size()) {
         decodedName = DecodeZipEntryName(rawNames[entryIndex]);

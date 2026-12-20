@@ -28,6 +28,16 @@ int main() {
   assert(wx.IsOk());
   wxTheApp->SetAppName(testDirectory.filename().string());
   GdtfCatalogService service;
+  const auto canceled = service.RefreshCatalogIfStale([](std::string &) {
+    assert(false && "A canceled refresh must not start a transfer");
+    return true;
+  }, "2026-01-01 00:00:00", 0, [] { return true; });
+  assert(!canceled.snapshot && !canceled.parsedCatalog);
+  int checks = 0;
+  const auto partial = mvr::gdtf_catalog_parser::ParseCatalog(
+      R"([{"rid":"1","fixture":"Spot"},{"rid":"2","fixture":"Wash"}])",
+      [&] { return ++checks >= 3; });
+  assert(checks == 3 && partial.entries.empty());
   const auto cachePath = AppPaths::GetGdtfCatalogCachePath();
   const auto legacyPath = testDirectory / "gdtf_catalog_cache.json";
   assert(CacheService::EnsureDirectories());

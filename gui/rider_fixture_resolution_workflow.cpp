@@ -33,29 +33,14 @@
 #include <wx/utils.h>
 
 namespace rider_fixture_resolution_gui {
-namespace {
+#include "gdtf_cancelable_task.h"
 
-// Waits for a network task while keeping wxWidgets event processing responsive.
-template <typename Result>
-Result WaitForNetworkTask(wxWindow *parent, const wxString &title,
-                          const wxString &message,
-                          std::future<Result> future) {
-  wxProgressDialog progress(title, message, 100, parent,
-                            wxPD_APP_MODAL | wxPD_SMOOTH);
-  int pulse = 0;
-  while (future.wait_for(std::chrono::milliseconds(30)) !=
-         std::future_status::ready) {
-    progress.Update(++pulse % 100, message);
-    wxYieldIfNeeded();
-    std::this_thread::sleep_for(std::chrono::milliseconds(15));
-  }
-  return future.get();
-}
+namespace {
 
 // Prompts for credentials only when authenticated GDTF Share access is needed.
 bool EnsureAuthenticated(wxWindow *parent, ConfigManager &configManager,
                          GdtfShareClient &client,
-                         std::optional<CredentialStore::Credentials> &credentials) {
+                         std::optional<CredentialStore::Credentials> &credentials, bool &aborted) {
   if (client.IsAuthenticated())
     return true;
   const auto loaded = LoadGdtfCredentialsForGuiDetailed(configManager);
@@ -77,11 +62,10 @@ bool EnsureAuthenticated(wxWindow *parent, ConfigManager &configManager,
         credentials->password.empty())
       return false;
     client.ResetSession();
-    const auto result = WaitForNetworkTask(
-        parent, _("GDTF Share"), _("Signing in to GDTF Share..."),
-        std::async(std::launch::async, [&client, &credentials]() {
-          return client.Login(credentials->username, credentials->password);
-        }));
+    GdtfShareResult result;
+    if (!gui::RunGdtfTask(parent, _("Signing in to GDTF Share..."), [&](auto canceled) {
+          result = client.Login(credentials->username, credentials->password, canceled);
+        })) { aborted = true; return false; }
     if (result.Succeeded()) {
       const CredentialStore::Result persisted =
           PersistGdtfCredentialsForGui(*credentials, configManager);
@@ -181,7 +165,7 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
     report({rider_fixture_resolution::ProgressStage::Authenticating});
     GdtfShareClient catalogClient;
     const GdtfShareResult login = catalogClient.Login(
-        onlineCredentials.username, onlineCredentials.password);
+        onlineCredentials.username, onlineCredentials.password, [&] { return stopToken.stop_requested(); });
     if (!login.Succeeded()) {
       const auto action = gdtf_share_workflow::DetermineCatalogAccessAction(
           false, gdtf_share_workflow::CredentialAvailability::Complete, login,
@@ -198,13 +182,13 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
         [&](std::string &payload) {
           if (stopToken.stop_requested())
             return false;
-          const GdtfShareResult online = catalogClient.GetCatalog();
+          const GdtfShareResult online = catalogClient.GetCatalog([&] { return stopToken.stop_requested(); });
           payload = online.payload;
           if (online.Succeeded() && !payload.empty())
             report({rider_fixture_resolution::ProgressStage::ParsingCatalog});
           return online.Succeeded() && !payload.empty();
         },
-        catalogRefreshTime, 0);
+        catalogRefreshTime, 0, [&] { return stopToken.stop_requested(); });
     if (!result.snapshot)
       return {OnlineStatus::Unavailable, std::nullopt,
               result.failureMessage};
@@ -305,8 +289,10 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       continue;
     }
     const auto staged = staging.Path() / "revision.gdtf";
+    bool aborted = false;
     if (authenticationUnavailable ||
-        !EnsureAuthenticated(parent, configManager, client, credentials)) {
+        !EnsureAuthenticated(parent, configManager, client, credentials, aborted)) {
+      if (aborted) return PreflightResult::Cancelled;
       authenticationUnavailable = true;
       rider_fixture_resolution::Service::FallbackAfterFailure(
           item, "Authentication unavailable");
@@ -318,18 +304,15 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       continue;
     }
     const CredentialStore::Credentials downloadCredentials = *credentials;
-    GdtfShareResult download = WaitForNetworkTask(
-        parent, _("Resolve fixture types"), _("Downloading selected GDTF..."),
-        std::async(std::launch::async,
-                   [&client, &rid, &staged, downloadCredentials]() {
-          return gdtf_download_workflow::DownloadWithExpiredSessionRetry(
+    GdtfShareResult download;
+    if (!gui::RunGdtfTask(parent, _("Downloading selected GDTF..."), [&](auto canceled) {
+          download = gdtf_download_workflow::DownloadWithExpiredSessionRetry(
               client, rid, PathUtils::PathToUtf8(staged), [&]() {
                 client.ResetSession();
                 return client.Login(downloadCredentials.username,
-                                    downloadCredentials.password)
-                    .Succeeded();
-              });
-        }));
+                                    downloadCredentials.password, canceled).Succeeded();
+              }, {}, canceled);
+        })) return PreflightResult::Cancelled;
     if (!download.Succeeded() || !std::filesystem::exists(staged)) {
       diagnostics::DiagnosticLogger::Error(
           "Rider fixture GDTF download failed: alias=" +
