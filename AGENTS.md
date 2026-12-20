@@ -8,15 +8,11 @@ and `docs/developer/repository_layout.md` for repository paths and build ownersh
 
 ## Mandatory global rules
 
-1. **Modularity before growing large files**
-   - Avoid adding large logic blocks to hotspot files.
-   - If a change introduces a new responsibility, create/use adjacent files organized by responsibility.
+1. **Incremental maintenance**
+   - Preserve behavior and compatibility. Before growing a hotspot, look for a cohesive extraction or a narrower dependency in the touched path. Avoid unrelated rewrites, service locators and cosmetic changes to satisfy metrics.
 
-2. **File-size guardrail**
-   - `tests/check_source_file_size.py` enforces the default physical-line limit and reviewed hotspot baselines declared in `tests/source_file_size_policy.json` for tracked project C/C++ files.
-   - `tests/source_file_size_policy.json` is authoritative for the exact current threshold, exclusions, and hotspot inventory. Hotspots may stay the same size or shrink, but growth above the recorded baseline fails the guard.
-   - Baseline reductions are intentional, reviewable changes: the guard never rewrites the policy when a hotspot shrinks.
-   - When touching a file near the limit, prioritize responsibility extraction before adding major features. If extraction is not feasible in the same PR, include a short technical note in the PR description with the next recommended split.
+2. **Reviewed baselines**
+   - Use `tests/source_file_size_policy.json` for file limits and `tests/cpp_health_baseline.json` for functions and global access. Tighten verified reductions in the same PR. Never raise limits just to pass CI. Document any necessary exception, its safeguards and the next safe extraction.
 
 3. **Architecture and build conventions**
    - Keep explicit source ownership in CMake (no `GLOB_RECURSE` for project source registration).
@@ -28,11 +24,10 @@ and `docs/developer/repository_layout.md` for repository paths and build ownersh
      - `tests/check_no_configmanager_get_in_gui.sh`
      - `python3 tests/check_source_file_size.py`
      - `python3 tests/check_repository_hygiene.py`
-   - If a new architectural boundary is introduced, add a small `tests/check_*.sh` script in the same PR.
+   - Run the extended `--cpp` check for C/C++ changes as documented in Code Health. Reuse valid results and keep local validation proportional.
 
-5. **Refactoring strategy**
-   - Refactor incrementally around touched code paths.
-   - Avoid big-bang rewrites.
+5. **Test strategy**
+   - Prefer behavioral tests and characterize risky paths first. Extend existing structural checks for genuine boundaries. Explain any new standalone source check.
 
 6. **Language policy for contributions**
    - All new/updated code must be written in English.
@@ -62,13 +57,6 @@ and `docs/developer/repository_layout.md` for repository paths and build ownersh
     - Internal-only refactors, tests, CI maintenance, formatting changes, and other changes without meaningful user-facing impact do not require a release notes update.
     - When no update is needed, briefly explain the reason in the pull request description using the existing release notes checklist.
     - Keep the draft focused on the next public release. Do not create separate changelog files or modify previously published release notes.
-
-## Current hotspots (watch for growth)
-
-Do not maintain a parallel hotspot list in this file. The versioned
-`tests/source_file_size_policy.json` policy is authoritative for exact maximum
-line counts and the current inventory, including any oversized maintained test
-source.
 
 ## Repository hygiene policy
 

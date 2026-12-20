@@ -98,6 +98,7 @@ Documentation changed or reason not required:
 - [ ] The code and comments are written in English.
 - [ ] Business logic and file-format logic remain outside the GUI where practical.
 - [ ] New responsibilities were placed in an appropriate module instead of growing a hotspot unnecessarily.
+- [ ] Verified reductions are reflected in the baselines. Any new exception identifies its scope, reason, safeguards and next extraction above.
 - [ ] New dependencies, external material, and licensing have been documented.
 - [ ] I understand and take responsibility for all submitted code, including AI-assisted code.
 

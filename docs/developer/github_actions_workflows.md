@@ -15,7 +15,7 @@ Perastage uses separate workflows for validation, automatic test artifacts, comp
 Pull requests targeting `main` run `CI Debug Tests` from `.github/workflows/ci-tests.yml`.
 
 - The workflow resolves the requested ref to one exact commit SHA and every Debug job checks out that SHA.
-- Linux, Windows, and macOS Debug each build the complete registered test target set and run the complete, unfiltered CTest suite. Linux also runs repository policy tests.
+- Linux, Windows, and macOS Debug each build the complete registered test target set and run the complete, unfiltered CTest suite. Linux also runs the [extended source policy](code_health.md#automated-guardrails) and enables target-scoped compiler warnings. Review new warnings in the build log, especially missing returns, uninitialized data and lifetime issues. Historical warnings remain nonfatal.
 - Windows Debug initializes Visual Studio Hostx64/x64 explicitly, uses Ninja with MSVC and the `x64-windows` vcpkg triplet, and rejects MinGW, MSYS, or Strawberry toolchain selection.
 - macOS Debug remains on `macos-26` with arm64 AppleClang, Ninja, Debug configuration, and the `arm64-osx` vcpkg triplet. The shared Homebrew prerequisite path installs ripgrep for fail-closed policy tests. Its test-result artifact retains the complete CTest inventory, canonical CTest log, JUnit report, failure CSV, compact result summary, optional failed/disabled-test records, and sccache diagnostics.
 - Debug jobs configure with `BUILD_TESTING=ON` and do not define `NDEBUG`, because several tests rely on `assert()`. Linux CI uses `-g1` and compressed executable debug sections to retain line backtraces while fitting the complete test set on hosted-runner disks; its local sccache is capped at 2 GB. Local developer Debug presets retain their full debug information.
@@ -216,7 +216,8 @@ results are never cached; compare build duration separately from test duration.
 
 ## Runtime sanitizer diagnostics
 
-`Runtime Sanitizers` runs on demand on Linux with Clang. It builds and runs
-the targeted worker-lifecycle and PDF tests with ASan and UBSan. Any sanitizer
+`Runtime Sanitizers` runs on demand and weekly on the default branch
+(Tuesdays at 04:23 UTC). It uses Linux Clang to run the targeted worker,
+PDF and MVR-xchange protocol tests with ASan and UBSan. Any sanitizer
 finding fails the workflow. See [Runtime diagnostics](build.md#runtime-diagnostics)
 for the commands and the native shutdown checklist.

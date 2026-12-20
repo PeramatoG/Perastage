@@ -115,6 +115,11 @@ source. <strong>OK</strong> downloads missing revisions and checks the actual pa
 applying it. These suggestions never close the queue automatically or create
 confirmed dictionary mappings. Disable the option to keep the previous fallback
 selection. Strict matching and the inference setting still apply.</p>
+<p>When reviewing matches, the queue can ignore packaging labels such as <code>Boxed</code>
+if the manufacturer and model agree. It may propose a mode with one extra
+channel when the patch supports it. Repeated spacing is measured separately
+in each universe. A single gap can support a profile with just one mode.
+Check the suggestion before pressing <strong>OK</strong>. DMX addresses stay unchanged.</p>
 <p>When a console lists two alternative models and a numbered mode, the queue can
 propose the unique catalog model for review. Check the mode before pressing OK.
 The space between patched addresses is a hint. Insufficient space or overlapping
@@ -171,6 +176,9 @@ error and retains the previous saved file. Restore that selected resource or
 explicitly choose another profile; Perastage does not silently replace it with a
 dummy or the original imported definition.</p>
 <p>Balanced matching can infer a compatible DMX mode. Orange rows distinguish inferred modes from choices requiring review. Disable inference or request a fresh catalog in GDTF preferences. For strict MVR readers, save a PSTG first and choose <strong>Omit extended UserData</strong> during standalone export. This excludes populated provider blocks, including third-party data, from that copy.</p>
+<h2 id="replace-profiles-in-the-current-scene">Replace profiles in the current scene</h2>
+<p>Select editable fixtures in the Fixtures table or either viewer. Right-click a selected fixture and choose <strong>Find replacement in GDTF Share...</strong>. The manual <strong>Replace fixtures...</strong> command is still available. Different source profiles or modes get separate rows, even when the displayed model is identical.</p>
+<p><strong>Downloaded</strong> counts packages. <strong>Ready</strong> counts choices validated for the queue. Choose <strong>Keep current</strong> to skip one group, including a group without a profile. Check proposed modes before pressing <strong>OK</strong>. This command always waits for confirmation. <strong>Cancel</strong> leaves the bindings unchanged. An incompatible break, universe boundary or network connection keeps that instance on its current profile. Expand the result details to see affected UUIDs. One <strong>Undo</strong> restores the whole batch.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

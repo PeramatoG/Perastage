@@ -93,6 +93,13 @@ Group edits keep objects on their current layer.</p>
 is ambiguous, affected totals are unavailable and automatic loads are left
 unchanged. Use <strong>Resolve Extra Weight…</strong> in Rigging to assign a legacy extra
 weight to one position. Existing manual loads are preserved.</p>
+<p>Select one editable layer to place new objects and dimensions there. <strong>No Layer</strong>
+is a valid destination. Ctrl/Cmd-click or Shift-click to select several layers
+without changing the creation layer. Delete removes those layers and their
+contents together. Locked layers and No Layer are protected. Undo restores the batch.</p>
+<p>Double-click a fixture in either viewer to edit its name, layer, ID and address
+in one step. Moving a grouped fixture to another layer requires confirmation.
+Right-click fixtures in either viewer or the Fixtures table for <strong>Replace fixtures...</strong>.</p>
 <p>In Layers, <strong>No Layer</strong> stays first. Use the Layers action menu to <strong>Show all layers</strong> or <strong>Hide all layers</strong>, including No Layer. Both actions can be undone.</p>
 <p>Use <strong>Show entire scene</strong> from the action menu on any Navigator tab to also clear the Summary fixture-type filter. <strong>Hide entire scene</strong> hides all layers.</p>
 <p>Use the eye in <strong>Visible</strong> to show or hide a layer. Use the padlock in <strong>Editable</strong> to lock or unlock it. The name is dimmed when the layer is hidden or locked. Both controls are also available from the layer’s context menu.</p>
@@ -203,6 +210,7 @@ entry. Camera-only Layout view editors do not expose scene context editing.</p>
 <li><strong>Axis Lock</strong> constrains movement. Disabling it allows free 2D movement or movement on a camera-facing plane in 3D.</li>
 <li><strong>Local Axes</strong> changes viewport transform axes.</li>
 <li><strong>Magnet</strong> snaps compatible anchors while moving or inserting elements.</li>
+<li>In 3D, hovering and clicking consider only the active table’s category by default. For example, a truss crossing a fixture on screen cannot intercept a pick in Fixtures.</li>
 <li><strong>Cross-table Actions</strong> allows viewport tools to target object types beyond the active table; it is disabled by default.</li>
 </ul>
 <p>Grouped movement follows <a href="preferences.html#selection--movement">Selection &amp; Movement preferences</a>. Review the final position in both views and use Undo if needed.</p>
@@ -245,21 +253,18 @@ least two effective scene targets in a viewer or in the scene tables. Choose
 <strong>Center Vertically</strong>. First/last refers to selection order across object types;
 the reference stays fixed. Removing and selecting an object again makes it newest.
 Bulk additions use stable UUID order, while table sorting preserves prior order.</p>
-<p>The reference and plane controls are exclusive icon buttons: one reference and
-one plane remain active. Hover an icon for its tooltip. In 2D, the plane follows
-the viewport automatically: <strong>XY</strong> for Top, <strong>XZ</strong> for Front and <strong>YZ</strong> for Side.
-In 3D, choose <strong>XY</strong>, <strong>XZ</strong> or <strong>YZ</strong>; this plane is shared by alignment and
-selection dragging. Standard Top/Front/Side views select the corresponding plane;
-orbiting in perspective retains the chosen plane. XY is the initial 3D plane.
-The third coordinate, rotation and scale stay unchanged during alignment.
-Side left/right follows the mirrored Y view. Axis Lock chooses an axis within
-the selected plane; Local Axes projects local directions onto that plane.
-Free dragging intersects the pointer ray with the plane through the selection.
-An edge-on plane cannot be dragged freely; orbit or choose a matching view.
-Magnet is an exception: snapping can move outside the selected plane to reach
-a nearby element. Continuous placement
-and fixture distribution retain their existing movement behavior.
-Groups follow the same movement preferences as dragging; a group and its selected
+<p>In 2D the X, Y and Z indicators follow the view (XY for Top, XZ for Front and
+YZ for Side). In 3D select one axis to move along it or two to move in that
+world plane. With none or all three selected, free drag follows the screen.
+The separate Axis Lock option still chooses the drag direction automatically.
+Turn it off for free dragging. Magnet skips snaps outside the allowed axes.
+If a plane is edge-on, orbit before dragging. Alignment always uses a plane,
+starting with XY and retaining the last plane when the toggles do not specify
+one. Standard views also set the alignment plane unless two axes are selected.
+Alignment preserves the third coordinate, rotation and scale.</p>
+<p>3D panning uses the depth under the pointer at the start of the gesture,
+falling back to the camera target over empty space.</p>
+<p>Groups follow the same movement preferences as dragging; a group and its selected
 children are never moved twice.</p>
 <p>Choose <strong>Align using geometric bounds</strong> (default) to align physical edges and
 centers, or <strong>Align using insertion points</strong> to align object world origins. These

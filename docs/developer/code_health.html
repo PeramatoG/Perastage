@@ -61,13 +61,56 @@ Core owns reusable application behavior, while GUI modules own presentation
 and workflow wiring. Existing dependency directions and known debt are
 documented in <a href="architecture.html">Architecture</a>.</li>
 </ul>
+<h2 id="reviewing-changes">Reviewing changes</h2>
+<p>A focused change may leave existing debt unchanged. There is no improvement
+quota. Look first for responsibilities that can be isolated and tested safely
+within the task. Avoid moving logic, compressing lines or adding forwarding
+wrappers to satisfy a metric. Test behavior directly. Use a source check only
+for a lasting structural invariant that behavior tests cannot express well.
+Extend an existing guard first and explain the need for any new script.</p>
+<p>Keep centralized ownership where it belongs. Pass the required value, service
+or narrow interface into new consumers. Review new singleton definitions,
+service locators, hidden lookups and dependency direction even when the
+automated checks pass. The ban on direct GUI access to <code>ConfigManager::Get</code>
+continues to apply without exceptions.</p>
 <h2 id="automated-guardrails">Automated guardrails</h2>
-<p><a href="https://github.com/PeramatoG/Perastage/blob/main/tests/source_file_size_policy.json"><code>tests/source_file_size_policy.json</code></a>
-is authoritative for the current default source-size threshold and the exact
-hotspot baselines. <code>tests/check_source_file_size.py</code> applies that policy as a
-ratchet to tracked project C/C++ files: existing exceptions may stay within
-their reviewed baselines, while reductions are not automatically written back
-to the policy. Do not duplicate the volatile hotspot inventory in prose.</p>
+<p>The source-size check reads the tracked working tree. Stage new paths before
+running it. The portable check covers maintained C/C++ files including tests.
+The <a href="https://github.com/PeramatoG/Perastage/blob/main/tests/source_file_size_policy.json">file policy</a> lists exclusions,
+the ordinary limit and exact physical lengths for larger files.</p>
+<p>Linux Debug also runs <code>--cpp</code> once. The additional
+<a href="https://github.com/PeramatoG/Perastage/blob/main/tests/cpp_health_baseline.json">baseline</a> covers the same paths outside
+<code>tests/</code>. To reproduce locally in a Python virtual environment with binary
+wheels available, run the following from the repository root.</p>
+<pre><code class="language-sh">python3 -m pip install --only-binary=:all: -r tests/requirements-cpp-health.txt
+python3 tests/check_source_file_size.py --cpp
+python3 tests/check_source_file_size_test.py --cpp
+</code></pre>
+<ul>
+<li>Tree-sitter measures named function definitions with compound bodies from
+the first through last physical line, including internal comments and blank
+lines. Above 200 lines, review the function&#39;s responsibilities. Each path
+and declarator name has its own limit. Same-name bodies in a file are
+compared by descending length. Moving or renaming a large function requires
+reviewing both entries.</li>
+<li>Each file has a separate count per service for direct, qualified, zero-argument
+<code>Get</code>, <code>Instance</code> and <code>GetInstance</code> calls outside wx-prefixed types. A new
+pair starts at zero. These are review signals. The parser sees source syntax
+including conditional branches, without macro expansion or type resolution.
+Lambdas have no separate length budget. Aliases, macros, parse recovery,
+overloads and unrelated methods with these names require human review.</li>
+<li>A reduction fails with a request to verify it. Lower the affected value or
+delete the entry when the function or file reaches the ordinary limit, the
+count reaches zero or the path disappears. Remove empty maps. Check that the
+reduction reflects the intended change, particularly after parser upgrades.
+Validation never writes either baseline.</li>
+<li>Any increase requires a visible, narrowly scoped policy diff and explicit
+review. State the path and metric, old and new values, why extraction or
+passing a dependency is unsafe or disproportionate now, the behavior tests
+protecting the change and a concrete follow-up. Record only the measured
+value. Never reserve spare capacity, trade reductions across files, relax a
+general limit for one case or regenerate inventories to silence failures.</li>
+</ul>
 <p>Repository artifact and binary hygiene is owned by
 <a href="https://github.com/PeramatoG/Perastage/blob/main/tests/repository_hygiene_policy.json"><code>tests/repository_hygiene_policy.json</code></a>
 and enforced by

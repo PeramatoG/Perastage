@@ -21,14 +21,62 @@ Documentation ownership and maintenance rules remain in
   and workflow wiring. Existing dependency directions and known debt are
   documented in [Architecture](architecture.md).
 
+## Reviewing changes
+
+A focused change may leave existing debt unchanged. There is no improvement
+quota. Look first for responsibilities that can be isolated and tested safely
+within the task. Avoid moving logic, compressing lines or adding forwarding
+wrappers to satisfy a metric. Test behavior directly. Use a source check only
+for a lasting structural invariant that behavior tests cannot express well.
+Extend an existing guard first and explain the need for any new script.
+
+Keep centralized ownership where it belongs. Pass the required value, service
+or narrow interface into new consumers. Review new singleton definitions,
+service locators, hidden lookups and dependency direction even when the
+automated checks pass. The ban on direct GUI access to `ConfigManager::Get`
+continues to apply without exceptions.
+
 ## Automated guardrails
 
-[`tests/source_file_size_policy.json`](../../tests/source_file_size_policy.json)
-is authoritative for the current default source-size threshold and the exact
-hotspot baselines. `tests/check_source_file_size.py` applies that policy as a
-ratchet to tracked project C/C++ files: existing exceptions may stay within
-their reviewed baselines, while reductions are not automatically written back
-to the policy. Do not duplicate the volatile hotspot inventory in prose.
+The source-size check reads the tracked working tree. Stage new paths before
+running it. The portable check covers maintained C/C++ files including tests.
+The [file policy](../../tests/source_file_size_policy.json) lists exclusions,
+the ordinary limit and exact physical lengths for larger files.
+
+Linux Debug also runs `--cpp` once. The additional
+[baseline](../../tests/cpp_health_baseline.json) covers the same paths outside
+`tests/`. To reproduce locally in a Python virtual environment with binary
+wheels available, run the following from the repository root.
+
+```sh
+python3 -m pip install --only-binary=:all: -r tests/requirements-cpp-health.txt
+python3 tests/check_source_file_size.py --cpp
+python3 tests/check_source_file_size_test.py --cpp
+```
+
+- Tree-sitter measures named function definitions with compound bodies from
+  the first through last physical line, including internal comments and blank
+  lines. Above 200 lines, review the function's responsibilities. Each path
+  and declarator name has its own limit. Same-name bodies in a file are
+  compared by descending length. Moving or renaming a large function requires
+  reviewing both entries.
+- Each file has a separate count per service for direct, qualified, zero-argument
+  `Get`, `Instance` and `GetInstance` calls outside wx-prefixed types. A new
+  pair starts at zero. These are review signals. The parser sees source syntax
+  including conditional branches, without macro expansion or type resolution.
+  Lambdas have no separate length budget. Aliases, macros, parse recovery,
+  overloads and unrelated methods with these names require human review.
+- A reduction fails with a request to verify it. Lower the affected value or
+  delete the entry when the function or file reaches the ordinary limit, the
+  count reaches zero or the path disappears. Remove empty maps. Check that the
+  reduction reflects the intended change, particularly after parser upgrades.
+  Validation never writes either baseline.
+- Any increase requires a visible, narrowly scoped policy diff and explicit
+  review. State the path and metric, old and new values, why extraction or
+  passing a dependency is unsafe or disproportionate now, the behavior tests
+  protecting the change and a concrete follow-up. Record only the measured
+  value. Never reserve spare capacity, trade reductions across files, relax a
+  general limit for one case or regenerate inventories to silence failures.
 
 Repository artifact and binary hygiene is owned by
 [`tests/repository_hygiene_policy.json`](../../tests/repository_hygiene_policy.json)
