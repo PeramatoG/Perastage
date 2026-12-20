@@ -51,7 +51,7 @@ ownership remain defined by <a href="repository_layout.html">Repository Layout</
 <p>Pull requests targeting <code>main</code> run <code>CI Debug Tests</code> from <code>.github/workflows/ci-tests.yml</code>.</p>
 <ul>
 <li>The workflow resolves the requested ref to one exact commit SHA and every Debug job checks out that SHA.</li>
-<li>Linux, Windows, and macOS Debug each build the complete registered test target set and run the complete, unfiltered CTest suite. Linux also runs repository policy tests.</li>
+<li>Linux, Windows, and macOS Debug each build the complete registered test target set and run the complete, unfiltered CTest suite. Linux also runs the <a href="code_health.html#automated-guardrails">extended source policy</a> and enables target-scoped compiler warnings. Review new warnings in the build log, especially missing returns, uninitialized data and lifetime issues. Historical warnings remain nonfatal.</li>
 <li>Windows Debug initializes Visual Studio Hostx64/x64 explicitly, uses Ninja with MSVC and the <code>x64-windows</code> vcpkg triplet, and rejects MinGW, MSYS, or Strawberry toolchain selection.</li>
 <li>macOS Debug remains on <code>macos-26</code> with arm64 AppleClang, Ninja, Debug configuration, and the <code>arm64-osx</code> vcpkg triplet. The shared Homebrew prerequisite path installs ripgrep for fail-closed policy tests. Its test-result artifact retains the complete CTest inventory, canonical CTest log, JUnit report, failure CSV, compact result summary, optional failed/disabled-test records, and sccache diagnostics.</li>
 <li>Debug jobs configure with <code>BUILD_TESTING=ON</code> and do not define <code>NDEBUG</code>, because several tests rely on <code>assert()</code>. Linux CI uses <code>-g1</code> and compressed executable debug sections to retain line backtraces while fitting the complete test set on hosted-runner disks; its local sccache is capped at 2 GB. Local developer Debug presets retain their full debug information.</li>
@@ -210,8 +210,9 @@ duration against a trusted <code>main</code> run. Establish performance from cur
 GitHub Actions measurements rather than a stored point-in-time snapshot. CTest
 results are never cached; compare build duration separately from test duration.</p>
 <h2 id="runtime-sanitizer-diagnostics">Runtime sanitizer diagnostics</h2>
-<p><code>Runtime Sanitizers</code> runs on demand on Linux with Clang. It builds and runs
-the targeted worker-lifecycle and PDF tests with ASan and UBSan. Any sanitizer
+<p><code>Runtime Sanitizers</code> runs on demand and weekly on the default branch
+(Tuesdays at 04:23 UTC). It uses Linux Clang to run the targeted worker,
+PDF and MVR-xchange protocol tests with ASan and UBSan. Any sanitizer
 finding fails the workflow. See <a href="build.html#runtime-diagnostics">Runtime diagnostics</a>
 for the commands and the native shutdown checklist.</p>
 </div>

@@ -1,0 +1,560 @@
+{
+  "app/local_live_controller.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "app/osc_controller.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "app/perastage_app.cpp": {
+    "ConfigManager::Get": 3,
+    "LocalizationManager::Get": 1
+  },
+  "core/configmanager.cpp": {
+    "LayoutImageResourceRegistry::Get": 11,
+    "LayoutManager::Get": 12,
+    "Logger::Instance": 9,
+    "lines ConfigManager::WriteProject": 205
+  },
+  "core/configservices.cpp": {
+    "Logger::Instance": 11,
+    "lines ProjectSession::LoadProject": 312
+  },
+  "core/credentialstore.cpp": {
+    "ConfigManager::Get": 4
+  },
+  "core/diagnostics/DiagnosticLogger.cpp": {
+    "Logger::Instance": 8
+  },
+  "core/gdtf/editor/project_fixture_gdtf_apply_adapter.cpp": {
+    "lines ProjectFixtureGdtfApplyAdapter::Apply": 215
+  },
+  "core/gdtf_catalog_service.cpp": {
+    "Logger::Instance": 4
+  },
+  "core/gdtfdictionary.cpp": {
+    "ConfigManager::Get": 11,
+    "Logger::Instance": 1
+  },
+  "core/guiconfigservices.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "core/inspection/mvr_inspection.cpp": {
+    "lines BuildSnapshot": 208
+  },
+  "core/layouts/LayoutManager.cpp": {
+    "ConfigManager::Get": 2,
+    "LayoutImageResourceRegistry::Get": 10,
+    "Logger::Instance": 3
+  },
+  "core/layouts/LayoutTemplatePackageService.cpp": {
+    "LayoutImageResourceRegistry::Get": 2
+  },
+  "core/projectutils.cpp": {
+    "Logger::Instance": 4
+  },
+  "core/riderimporter.cpp": {
+    "ConfigManager::Get": 1,
+    "Logger::Instance": 3,
+    "lines ParseRiderImport": 459,
+    "lines RiderImporter::ImportText": 2155
+  },
+  "core/runtime_storage.cpp": {
+    "Logger::Instance": 4
+  },
+  "core/scenedatamanager.cpp": {
+    "ConfigManager::Get": 4
+  },
+  "core/symbols/Symbol2DImageBuilder.cpp": {
+    "lines ExtractFillPolygons": 201
+  },
+  "core/symbols/SymbolGeometrySimplifier.cpp": {
+    "Logger::Instance": 1
+  },
+  "core/truss_gdtf_builder.cpp": {
+    "Logger::Instance": 1
+  },
+  "core/trussdictionary.cpp": {
+    "ConfigManager::Get": 11
+  },
+  "core/trussloader.cpp": {
+    "Logger::Instance": 3
+  },
+  "gui/consolepanel.cpp": {
+    "FixtureTablePanel::Instance": 7,
+    "MainWindow::Instance": 6,
+    "SceneObjectTablePanel::Instance": 5,
+    "SupportTablePanel::Instance": 3,
+    "TrussTablePanel::Instance": 7,
+    "Viewer2DPanel::Instance": 6,
+    "Viewer3DPanel::Instance": 10
+  },
+  "gui/dimension_table.cpp": {
+    "MainWindow::Instance": 2
+  },
+  "gui/document_text_renderer.cpp": {
+    "Logger::Instance": 1
+  },
+  "gui/fixture_label_editor.cpp": {
+    "MainWindow::Instance": 1
+  },
+  "gui/fixture_patch_workflow.cpp": {
+    "ConsolePanel::Instance": 4
+  },
+  "gui/fixtureeditdialog.cpp": {
+    "Viewer2DPanel::Instance": 3,
+    "Viewer3DPanel::Instance": 3,
+    "lines FixtureEditDialog::ApplyChanges": 240,
+    "lines FixtureEditDialog::FixtureEditDialog": 306
+  },
+  "gui/fixturetable/fixture_table_edit_service.cpp": {
+    "ConsolePanel::Instance": 6,
+    "lines ApplyFullRowChanges": 204
+  },
+  "gui/fixturetable/fixture_table_highlight.cpp": {
+    "SceneObjectTablePanel::Instance": 1,
+    "SupportTablePanel::Instance": 1,
+    "TrussTablePanel::Instance": 1,
+    "Viewer2DPanel::Instance": 1,
+    "Viewer3DPanel::Instance": 1
+  },
+  "gui/fixturetablepanel.cpp": {
+    "FixtureTablePanel::Instance": 1,
+    "LayerPanel::Instance": 2,
+    "MainWindow::Instance": 2,
+    "RiggingPanel::Instance": 4,
+    "SummaryPanel::Instance": 6,
+    "Viewer2DPanel::Instance": 5,
+    "Viewer3DPanel::Instance": 7,
+    "lines FixtureTablePanel::OnContextMenu": 735
+  },
+  "gui/gdtf_share_download_workflow.cpp": {
+    "lines RunGdtfShareDownloadWorkflow": 447
+  },
+  "gui/hang_position_dialog.cpp": {
+    "MainWindow::Instance": 3
+  },
+  "gui/hoist_load_recalculation_prompt.cpp": {
+    "SupportTablePanel::Instance": 2
+  },
+  "gui/layerpanel.cpp": {
+    "FixtureTablePanel::Instance": 4,
+    "MainWindow::Instance": 1,
+    "SceneObjectTablePanel::Instance": 4,
+    "SupportTablePanel::Instance": 4,
+    "TrussTablePanel::Instance": 4,
+    "Viewer2DPanel::Instance": 3,
+    "Viewer3DPanel::Instance": 3
+  },
+  "gui/layout_fixture_labels.cpp": {
+    "LayoutManager::Get": 5
+  },
+  "gui/layout_render_profiler.cpp": {
+    "Logger::Instance": 1
+  },
+  "gui/layout_view_cache_archive.cpp": {
+    "LayoutManager::Get": 1,
+    "Logger::Instance": 15,
+    "lines LayoutViewerPanel::HydratePendingPersistentViewCache": 313
+  },
+  "gui/layoutlegendrenderer.cpp": {
+    "Logger::Instance": 5
+  },
+  "gui/layoutpanel.cpp": {
+    "LayoutManager::Get": 15
+  },
+  "gui/layouttextdialog.cpp": {
+    "lines LayoutTextDialog::LayoutTextDialog": 202
+  },
+  "gui/layoutviewerpanel.cpp": {
+    "LayoutManager::Get": 7,
+    "Logger::Instance": 8,
+    "MainWindow::Instance": 7,
+    "lines LayoutViewerPanel::OnPaint": 251,
+    "lines LayoutViewerPanel::RebuildCachedTexture": 761
+  },
+  "gui/layoutviewerpanel_eventtable.cpp": {
+    "LayoutManager::Get": 3
+  },
+  "gui/layoutviewerpanel_image.cpp": {
+    "LayoutManager::Get": 3
+  },
+  "gui/layoutviewerpanel_interaction.cpp": {
+    "LayoutManager::Get": 2
+  },
+  "gui/layoutviewerpanel_legend.cpp": {
+    "LayoutManager::Get": 5,
+    "MainWindow::Instance": 2
+  },
+  "gui/layoutviewerpanel_multiselection.cpp": {
+    "LayoutManager::Get": 3
+  },
+  "gui/layoutviewerpanel_render_invalidation.cpp": {
+    "LayoutManager::Get": 1
+  },
+  "gui/layoutviewerpanel_text.cpp": {
+    "LayoutManager::Get": 5
+  },
+  "gui/layoutviewerpanel_view.cpp": {
+    "LayoutManager::Get": 3
+  },
+  "gui/mainwindow.cpp": {
+    "ConsolePanel::Instance": 2,
+    "LayoutManager::Get": 7,
+    "Logger::Instance": 2,
+    "lines MainWindow::LoadProjectFromPath": 252
+  },
+  "gui/mainwindow/controllers/mainwindow_io_controller.cpp": {
+    "LayoutManager::Get": 2
+  },
+  "gui/mainwindow_fixture_replace.cpp": {
+    "lines MainWindow::OnReplaceSelectedFixtures": 211
+  },
+  "gui/mainwindow_grouping.cpp": {
+    "FixtureTablePanel::Instance": 2,
+    "SceneObjectTablePanel::Instance": 2,
+    "SupportTablePanel::Instance": 2,
+    "TrussTablePanel::Instance": 2,
+    "Viewer2DPanel::Instance": 2,
+    "Viewer3DPanel::Instance": 2
+  },
+  "gui/mainwindow_label_presentation.cpp": {
+    "Viewer2DPanel::Instance": 1
+  },
+  "gui/mainwindow_layout.cpp": {
+    "LayoutManager::Get": 19,
+    "Logger::Instance": 4,
+    "Viewer2DPanel::Instance": 1,
+    "Viewer2DRenderPanel::Instance": 1
+  },
+  "gui/mainwindow_layout_properties.cpp": {
+    "LayoutManager::Get": 1
+  },
+  "gui/mainwindow_layout_scale.cpp": {
+    "LayoutManager::Get": 1
+  },
+  "gui/mainwindow_menu.cpp": {
+    "ConsolePanel::Instance": 2,
+    "Logger::Instance": 3,
+    "Viewer3DPanel::Instance": 2,
+    "lines MainWindow::CreateToolBars": 298
+  },
+  "gui/mainwindow_print.cpp": {
+    "ConsolePanel::Instance": 5,
+    "LayoutManager::Get": 1,
+    "Logger::Instance": 1,
+    "lines MainWindow::OnPrintLayout": 295
+  },
+  "gui/mainwindow_scene_properties.cpp": {
+    "MainWindow::Instance": 1
+  },
+  "gui/patch/dmx_patch_drag.cpp": {
+    "FixtureTablePanel::Instance": 1,
+    "Viewer2DPanel::Instance": 1,
+    "Viewer3DPanel::Instance": 1
+  },
+  "gui/patch/dmx_patch_panel.cpp": {
+    "FixtureTablePanel::Instance": 2
+  },
+  "gui/preferencesdialog.cpp": {
+    "LocalizationManager::Get": 2
+  },
+  "gui/resource_path_utils.cpp": {
+    "Logger::Instance": 1
+  },
+  "gui/rider_fixture_resolution_workflow.cpp": {
+    "lines RunCreateFromTextPreflight": 361
+  },
+  "gui/ridertextdialog.cpp": {
+    "ConsolePanel::Instance": 4
+  },
+  "gui/riggingpanel.cpp": {
+    "MainWindow::Instance": 4
+  },
+  "gui/scene_entity_table.cpp": {
+    "MainWindow::Instance": 8,
+    "SceneObjectTablePanel::Instance": 2
+  },
+  "gui/scene_navigator_panel.cpp": {
+    "LayerPanel::Instance": 1,
+    "SummaryPanel::Instance": 1,
+    "Viewer2DPanel::Instance": 1,
+    "Viewer3DPanel::Instance": 1
+  },
+  "gui/scene_properties_value_edits.cpp": {
+    "RiggingPanel::Instance": 1
+  },
+  "gui/scene_view_refresh.cpp": {
+    "Viewer2DPanel::Instance": 5,
+    "Viewer3DPanel::Instance": 3
+  },
+  "gui/sceneobjecttablepanel.cpp": {
+    "LayerPanel::Instance": 2,
+    "SceneObjectTablePanel::Instance": 1,
+    "SummaryPanel::Instance": 8,
+    "Viewer2DPanel::Instance": 4,
+    "Viewer3DPanel::Instance": 4,
+    "lines SceneObjectTablePanel::OnContextMenu": 249
+  },
+  "gui/services/fixture_symbol_preparation_service.cpp": {
+    "lines FixtureSymbolPreparationService::RunNextStep": 212
+  },
+  "gui/splashscreen.cpp": {
+    "Logger::Instance": 1
+  },
+  "gui/summarypanel.cpp": {
+    "FixtureTablePanel::Instance": 3,
+    "SceneObjectTablePanel::Instance": 1,
+    "SupportTablePanel::Instance": 1,
+    "TrussTablePanel::Instance": 1,
+    "Viewer2DPanel::Instance": 1,
+    "Viewer3DPanel::Instance": 1
+  },
+  "gui/supporttablepanel.cpp": {
+    "LayerPanel::Instance": 2,
+    "RiggingPanel::Instance": 8,
+    "SummaryPanel::Instance": 8,
+    "Viewer2DPanel::Instance": 13,
+    "Viewer3DPanel::Instance": 18,
+    "lines SupportTablePanel::OnContextMenu": 333
+  },
+  "gui/trusseditdialog.cpp": {
+    "Viewer2DPanel::Instance": 2,
+    "Viewer3DPanel::Instance": 3,
+    "lines TrussEditDialog::TrussEditDialog": 234
+  },
+  "gui/trusstable/truss_table_edit_service.cpp": {
+    "lines UpdateSceneData": 234
+  },
+  "gui/trusstablepanel.cpp": {
+    "ConsolePanel::Instance": 1,
+    "LayerPanel::Instance": 2,
+    "RiggingPanel::Instance": 6,
+    "SummaryPanel::Instance": 8,
+    "Viewer2DPanel::Instance": 8,
+    "Viewer3DPanel::Instance": 11,
+    "lines TrussTablePanel::OnContextMenu": 334
+  },
+  "gui/video_device_dialog.cpp": {
+    "MainWindow::Instance": 1
+  },
+  "gui/viewport_context_menu.cpp": {
+    "FixtureTablePanel::Instance": 2,
+    "MainWindow::Instance": 4,
+    "TrussTablePanel::Instance": 2
+  },
+  "gui/viewport_scene_editing.cpp": {
+    "MainWindow::Instance": 2
+  },
+  "gui/windows/SymbolPreviewWindow.cpp": {
+    "MainWindow::Instance": 2
+  },
+  "mvr/gdtf_candidate_ranking.cpp": {
+    "lines CollectCandidates": 521
+  },
+  "mvr/mvr_import_package.cpp": {
+    "Logger::Instance": 6,
+    "lines ExtractArchive": 202
+  },
+  "mvr/mvr_import_project_application.cpp": {
+    "Logger::Instance": 1
+  },
+  "mvr/mvr_publication_repair.cpp": {
+    "lines RepairNative": 364
+  },
+  "mvr/mvr_publication_resource_repair.cpp": {
+    "lines RepairResources": 207
+  },
+  "mvr/mvr_publication_source_repair.cpp": {
+    "lines RepairSource": 281
+  },
+  "mvr/mvr_read_service.cpp": {
+    "lines ReadAcquiredMvrPackage": 1012
+  },
+  "mvr/mvr_scene_node_reader.cpp": {
+    "lines ReadMvrSceneNodes": 1395
+  },
+  "mvr/mvrexporter.cpp": {
+    "Logger::Instance": 13,
+    "lines MvrExporter::SerializeSnapshotToFile": 1280,
+    "lines ValidateMvr16Export": 591
+  },
+  "mvr/mvrexporter_application.cpp": {
+    "ConfigManager::Get": 3
+  },
+  "mvr/mvrimporter.cpp": {
+    "ConfigManager::Get": 3,
+    "ConsolePanel::Instance": 3,
+    "Logger::Instance": 2,
+    "lines ApplyApplicationDictionaryMappings": 361
+  },
+  "mvr/xchange/mvr_xchange_mdns_service.cpp": {
+    "Logger::Instance": 3
+  },
+  "mvr/xchange/mvr_xchange_service.cpp": {
+    "Logger::Instance": 1
+  },
+  "viewer2d/pdf/layout_pdf_exporter.cpp": {
+    "Logger::Instance": 2,
+    "lines ExportLayoutToPdf": 677,
+    "lines ExportViewer2DToPdf": 310
+  },
+  "viewer2d/render/viewer2d_performance.cpp": {
+    "Logger::Instance": 1
+  },
+  "viewer2d/viewer2d_label_presentation.cpp": {
+    "LayoutManager::Get": 1
+  },
+  "viewer2d/viewer2d_layout_label_selection.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "viewer2d/viewer2d_support_selection.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "viewer2d/viewer2dpanel.cpp": {
+    "ConfigManager::Get": 51,
+    "FixtureTablePanel::Instance": 23,
+    "Logger::Instance": 7,
+    "MainWindow::Instance": 10,
+    "SceneObjectTablePanel::Instance": 19,
+    "SupportTablePanel::Instance": 21,
+    "TrussTablePanel::Instance": 23,
+    "Viewer2DRenderPanel::Instance": 8,
+    "Viewer3DPanel::Instance": 13,
+    "lines Viewer2DPanel::OnMouseUp": 218,
+    "lines Viewer2DPanel::RenderInternal": 396
+  },
+  "viewer2d/viewer2dpanel_dimensions.cpp": {
+    "ConfigManager::Get": 6,
+    "MainWindow::Instance": 3
+  },
+  "viewer2d/viewer2dpanel_navigation.cpp": {
+    "ConfigManager::Get": 3
+  },
+  "viewer2d/viewer2dpanel_position_overlay.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "viewer2d/viewer2dpanel_presentation.cpp": {
+    "ConfigManager::Get": 2
+  },
+  "viewer2d/viewer2dpanel_rendering.cpp": {
+    "ConfigManager::Get": 2
+  },
+  "viewer2d/viewer2drenderpanel.cpp": {
+    "ConfigManager::Get": 18,
+    "MainWindow::Instance": 5,
+    "Viewer2DPanel::Instance": 22,
+    "lines Viewer2DRenderPanel::Viewer2DRenderPanel": 205
+  },
+  "viewer3d/culling/bounds_cache_system.cpp": {
+    "ConfigManager::Get": 1,
+    "Logger::Instance": 2,
+    "lines BoundsCacheSystem::RebuildIfDirty": 366
+  },
+  "viewer3d/culling/visibilitysystem.cpp": {
+    "ConfigManager::Get": 2,
+    "SceneDataManager::Instance": 6,
+    "lines VisibilitySystem::EnsureBoundsComputed": 349
+  },
+  "viewer3d/gdtfloader.cpp": {
+    "ConsolePanel::Instance": 20,
+    "Logger::Instance": 2,
+    "lines ParseGeometry": 244,
+    "lines ParseModes": 265
+  },
+  "viewer3d/labels/composed_fixture_labels.cpp": {
+    "ConfigManager::Get": 1,
+    "Logger::Instance": 1
+  },
+  "viewer3d/labels/label_render_system.cpp": {
+    "ConfigManager::Get": 4,
+    "SceneDataManager::Instance": 3
+  },
+  "viewer3d/loaderglb.cpp": {
+    "lines LoadGLB": 514
+  },
+  "viewer3d/picking/id_pick_pass.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "viewer3d/picking/selectionsystem.cpp": {
+    "ConfigManager::Get": 8,
+    "SceneDataManager::Instance": 9,
+    "lines SelectionSystem::GetFixtureLabelAt": 227
+  },
+  "viewer3d/render/fixture_focus_lines.cpp": {
+    "ConfigManager::Get": 2,
+    "SceneDataManager::Instance": 3
+  },
+  "viewer3d/render/hoist_symbol_renderer.cpp": {
+    "ConfigManager::Get": 1
+  },
+  "viewer3d/render/opaque_fixture_pass.cpp": {
+    "ConfigManager::Get": 2,
+    "Logger::Instance": 2,
+    "SceneDataManager::Instance": 2,
+    "lines OpaqueFixturePass::Render": 561
+  },
+  "viewer3d/render/opaque_object_pass.cpp": {
+    "SceneDataManager::Instance": 2,
+    "lines OpaqueObjectPass::Render": 297
+  },
+  "viewer3d/render/opaque_truss_pass.cpp": {
+    "SceneDataManager::Instance": 1,
+    "lines OpaqueTrussPass::Render": 231
+  },
+  "viewer3d/render/render_pipeline.cpp": {
+    "Logger::Instance": 1
+  },
+  "viewer3d/render/scenerenderer.cpp": {
+    "ConfigManager::Get": 4,
+    "lines SceneRenderer::DrawMesh": 247,
+    "lines SceneRenderer::DrawMeshWithOutline": 322
+  },
+  "viewer3d/render/selection_overlay_pass.cpp": {
+    "ConfigManager::Get": 1,
+    "SceneDataManager::Instance": 3
+  },
+  "viewer3d/resources/resource_sync_system.cpp": {
+    "Logger::Instance": 2,
+    "lines ResourceSyncSystem::Sync": 488
+  },
+  "viewer3d/viewer3dcontroller.cpp": {
+    "ConfigManager::Get": 9,
+    "ConsolePanel::Instance": 2,
+    "Logger::Instance": 10,
+    "SceneDataManager::Instance": 6
+  },
+  "viewer3d/viewer3dcontroller_model_detail.cpp": {
+    "ConfigManager::Get": 1,
+    "Logger::Instance": 1
+  },
+  "viewer3d/viewer3dpanel.cpp": {
+    "ConfigManager::Get": 56,
+    "ConsolePanel::Instance": 2,
+    "FixtureTablePanel::Instance": 15,
+    "MainWindow::Instance": 11,
+    "SceneObjectTablePanel::Instance": 14,
+    "SupportTablePanel::Instance": 9,
+    "TrussTablePanel::Instance": 15,
+    "Viewer2DPanel::Instance": 12,
+    "lines Viewer3DPanel::OnPaint": 330
+  },
+  "viewer3d/viewer3dpanel_camera_input.cpp": {
+    "MainWindow::Instance": 2
+  },
+  "viewer3d/viewer3dpanel_dimensions.cpp": {
+    "ConfigManager::Get": 2,
+    "MainWindow::Instance": 2
+  },
+  "viewer3d/viewer3dpanel_presentation.cpp": {
+    "ConfigManager::Get": 2
+  },
+  "viewer3d/viewer3dpanel_resource_loading.cpp": {
+    "Logger::Instance": 1
+  },
+  "viewer_common/dimension_snapshot.h": {
+    "Logger::Instance": 1
+  },
+  "viewer_common/placement_performance.cpp": {
+    "Logger::Instance": 1
+  }
+}

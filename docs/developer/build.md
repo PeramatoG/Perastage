@@ -474,15 +474,16 @@ CC=clang CXX=clang++ cmake -S . -B build/runtime-sanitizers -G Ninja \
   -DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON -DPERASTAGE_ENABLE_SANITIZERS=ON
 cmake --build build/runtime-sanitizers --target background_tasks_test \
   inspector_async_worker_test pdf_writer_test layout_legend_pdf_test \
-  layout_page_mapping_pdf_test
+  layout_page_mapping_pdf_test mvr_xchange_protocol_test
 ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
   ctest --test-dir build/runtime-sanitizers --output-on-failure --no-tests=error \
-  -R '^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf)$'
+  -R '^(BackgroundTasksLifecycle|InspectorAsyncWorker|PdfWriterSerialization|LayoutLegendPdf|LayoutPageMappingPdf|MvrXchangeProtocol)$'
 ```
 
-The manually dispatched **Runtime Sanitizers** GitHub Actions workflow uses
-the pinned Linux dependencies and runs the same tests. Normal CI and installers
-use the usual build settings.
+The weekly and manually dispatched **Runtime Sanitizers** workflow uses
+the pinned Linux dependencies and runs the same tests. Linux Debug CI enables
+compiler warnings in its existing build. Sanitizers remain outside normal
+PR builds and release packaging.
 
 ### Verify update and PDF shutdown in the GUI
 

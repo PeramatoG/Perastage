@@ -2,6 +2,8 @@ name: Runtime Sanitizers
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 2'
 
 permissions:
   contents: read

@@ -96,6 +96,11 @@ def audit(root: Path, files: list[str], policy: dict[str, Any]) -> tuple[list[st
                 f"{normalized}: {line_count} physical lines exceeds its {rule} of {maximum}; "
                 "extract responsibility or explicitly review and update tests/source_file_size_policy.json"
             )
+        elif normalized in hotspots and line_count < maximum:
+            change = (f"lower the baseline to {line_count}" if line_count > policy["default_max_lines"]
+                      else "remove the hotspot entry")
+            errors.append(f"{normalized}: reduced from {maximum} to {line_count} lines; "
+                          f"verify the change and {change} in source_file_size_policy.json")
     for relative in sorted(set(hotspots) - inspected):
         errors.append(f"hotspot baseline references a missing, excluded, or untracked source file: {relative}; remove or correct the stale entry")
     return errors, len(inspected)
@@ -107,12 +112,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
     parser.add_argument("--tracked-manifest", type=Path, help="newline-separated tracked paths for isolated tests")
+    parser.add_argument("--cpp", action="store_true", help="also check production functions and global access")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     try:
         policy = load_policy(args.policy.resolve())
         files = tracked_files(root, args.tracked_manifest.resolve() if args.tracked_manifest else None)
         errors, inspected = audit(root, files, policy)
+        if args.cpp:
+            from cpp_health import BASELINE, audit_cpp
+            production = {path for path in files if is_project_source(path, policy)
+                          and not path.startswith("tests/")}
+            baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
+            errors.extend(audit_cpp(root, production, baseline))
+            if not errors:
+                print(f"C++ health passed: inspected {len(production)} production files.")
+    except ImportError as error:
+        print(f"{error}. Install tests/requirements-cpp-health.txt with pip for --cpp.", file=sys.stderr)
+        return 2
     except (OSError, ValueError) as error:
         print(f"Source-size policy error: {error}", file=sys.stderr)
         return 2

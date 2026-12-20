@@ -294,7 +294,7 @@ jobs:
       - name: Configure Debug tests
         id: cmake-configure
         run: |
-          python3 .github/scripts/run_and_log.py --log "$CI_LOG_DIR/cmake-configure-linux-debug.log" -- cmake -S . -B build/linux-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-linux -DVCPKG_INSTALLED_DIR="$VCPKG_INSTALLED" -DVCPKG_MANIFEST_MODE=OFF -DBUILD_TESTING=ON -DPERASTAGE_REQUIRE_POPPLER_TESTS=ON -DCMAKE_C_FLAGS_DEBUG=-g1 -DCMAKE_CXX_FLAGS_DEBUG=-g1 -DCMAKE_EXE_LINKER_FLAGS_DEBUG=-Wl,--compress-debug-sections=zlib -DPERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON -DPERASTAGE_ENABLE_COMPILER_CACHE=ON -C "$CI_LOG_DIR/cmake-compiler-cache-linux-debug.cmake"
+          python3 .github/scripts/run_and_log.py --log "$CI_LOG_DIR/cmake-configure-linux-debug.log" -- cmake -S . -B build/linux-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-linux -DVCPKG_INSTALLED_DIR="$VCPKG_INSTALLED" -DVCPKG_MANIFEST_MODE=OFF -DBUILD_TESTING=ON -DPERASTAGE_REQUIRE_POPPLER_TESTS=ON -DPERASTAGE_ENABLE_COMPILER_WARNINGS=ON -DCMAKE_C_FLAGS_DEBUG=-g1 -DCMAKE_CXX_FLAGS_DEBUG=-g1 -DCMAKE_EXE_LINKER_FLAGS_DEBUG=-Wl,--compress-debug-sections=zlib -DPERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON -DPERASTAGE_ENABLE_COMPILER_CACHE=ON -C "$CI_LOG_DIR/cmake-compiler-cache-linux-debug.cmake"
           test -f build/linux-debug/compile_commands.json || { echo "Debug compile_commands.json was not generated"; exit 1; }
           if grep -Eq '(^|[[:space:]])-DNDEBUG([[:space:]]|$)' build/linux-debug/compile_commands.json; then echo "Debug tests must not compile with NDEBUG"; exit 1; fi
           python3 .github/scripts/validate_cmake_toolchain.py --build-dir build/linux-debug --expected-c-id GNU --expected-cxx-id GNU --expected-generator Ninja --expected-build-type Debug --expected-launcher "$SCCACHE_PATH"
@@ -353,8 +353,9 @@ jobs:
       - name: Run repository policy tests
         run: |
           export PERASTAGE_TEST_PYTHON="$(command -v python3)"
-          python3 tests/check_source_file_size.py
-          python3 tests/check_source_file_size_test.py
+          python3 -m pip install --only-binary=:all: --target "$RUNNER_TEMP/cpp-health" -r tests/requirements-cpp-health.txt
+          PYTHONPATH="$RUNNER_TEMP/cpp-health" python3 tests/check_source_file_size.py --cpp
+          PYTHONPATH="$RUNNER_TEMP/cpp-health" python3 tests/check_source_file_size_test.py --cpp
           python3 tests/check_repository_hygiene.py
           python3 tests/check_repository_hygiene_test.py
           python3 -m unittest discover -s tests/ci -p test_vcpkg_cache_contract.py
