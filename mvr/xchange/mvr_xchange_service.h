@@ -25,7 +25,8 @@ public:
   bool IsRunning() const;
   int Port() const;
   std::string AdvertisedIpAddress() const;
-  bool PublishCurrentScene(const std::string &comment, const std::string &fileNameBase = {});
+  bool Publish(MvrXchangeCommit commit);
+  std::optional<MvrXchangeCommit> CaptureCurrentScene(const std::string &comment, const std::string &fileNameBase = {});
   std::vector<MvrXchangeCommit> GetLocalCommits() const;
   std::vector<MvrXchangeRemoteStation> GetKnownStations() const;
   void DiscoverNow();

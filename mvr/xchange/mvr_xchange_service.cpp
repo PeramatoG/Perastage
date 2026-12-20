@@ -165,10 +165,9 @@ int MvrXchangeService::Port() const { return tcpServer_.Port(); }
 // Returns the IP address advertised for incoming MVR-xchange connections.
 std::string MvrXchangeService::AdvertisedIpAddress() const { return mdnsService_.AdvertisedIpAddress(); }
 
-// Exports the current scene, stores it as a bounded commit, and announces it.
-bool MvrXchangeService::PublishCurrentScene(const std::string &comment, const std::string &fileNameBase) {
-  std::lock_guard command(commandMutex_);
-  if (!IsRunning()) return false;
+// Capture only on the scene owner thread. Network work receives owned bytes.
+std::optional<MvrXchangeCommit> MvrXchangeService::CaptureCurrentScene(const std::string &comment, const std::string &fileNameBase) {
+  if (!IsRunning()) return {};
   std::vector<uint8_t> bytes;
   MvrExporter exporter;
   const auto exported = mvr_export_transport::WriteToBuffer(
@@ -178,11 +177,11 @@ bool MvrXchangeService::PublishCurrentScene(const std::string &comment, const st
     Log("MVR-xchange publish failed: " +
         (exported.reason.empty() ? std::string("the current scene could not be exported.") :
                                    exported.reason));
-    return false;
+    return {};
   }
   if (!ContainsGeneralSceneDescription(bytes)) {
     Log("MVR-xchange publish failed because the exported MVR archive does not contain GeneralSceneDescription.xml.");
-    return false;
+    return {};
   }
   MvrXchangeCommit commit;
   commit.fileUuid = GenerateMvrXchangeUuid();
@@ -191,6 +190,12 @@ bool MvrXchangeService::PublishCurrentScene(const std::string &comment, const st
   commit.timestampUtc = CurrentUtcTimestamp();
   commit.fileName = BuildCommitFileName(fileNameBase.empty() ? settings_.stationName : fileNameBase, commit.timestampUtc);
   commit.payload = mvr::xchange::Payload(std::move(bytes));
+  return commit;
+}
+
+bool MvrXchangeService::Publish(MvrXchangeCommit commit) {
+  std::lock_guard command(commandMutex_);
+  if (!IsRunning() || commit.stationUuid != settings_.stationUuid) return false;
   std::vector<MvrXchangeRemoteStation> previouslyJoined;
   {
     // Freeze membership and inventory atomically against background discovery JOINs.
