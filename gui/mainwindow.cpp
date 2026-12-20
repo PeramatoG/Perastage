@@ -139,7 +139,6 @@ using json = nlohmann::json;
 #include "trussloader.h"
 #include "trusstablepanel.h"
 #include "units/units.h"
-#include "update/update_check_preferences.h"
 #include "viewer2doffscreenrenderer.h"
 #include "viewer2dpanel.h"
 #include "viewer2dpdfexporter.h"
@@ -546,13 +545,7 @@ MainWindow::MainWindow(const wxString &title, IGuiConfigServices *services,
   UpdateTitle();
   windowTasks = std::make_unique<gui::WindowTasks>();
 
-  auto &preferences = guiConfigServices->Preferences();
-  const auto now = std::chrono::system_clock::now();
-  if (gui::update::ShouldRunStartupCheckNow(preferences, now)) {
-    gui::update::MarkStartupCheckRun(preferences, now);
-    preferences.SaveUserConfig();
-    BeginUpdateCheck(false);
-  }
+  BeginUpdateCheck(false);
 }
 
 MainWindow::~MainWindow() {

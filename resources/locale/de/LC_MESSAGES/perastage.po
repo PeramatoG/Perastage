@@ -9269,3 +9269,24 @@ msgstr "Kanalbelegung ungeprüft"
 #, c-format
 msgid "Primary DMX | %d selected"
 msgstr "Primärer DMX-Patch | %d ausgewählt"
+
+#: gui/mainwindow_update.cpp:35
+msgid ""
+"Could not open Microsoft Store. Open the official Store listing in your "
+"browser?"
+msgstr ""
+"Microsoft Store konnte nicht geöffnet werden. Offizielle Store-Seite im "
+"Browser öffnen?"
+
+#: gui/mainwindow_update.cpp:41
+#: gui/preferences/updates_preferences_page.cpp:22
+msgid "Update source unavailable. Contact your package provider."
+msgstr "Updatequelle nicht verfügbar. Wenden Sie sich an den Paketanbieter."
+
+#: gui/preferences/updates_preferences_page.cpp:21
+msgid ""
+"Microsoft Store manages updates. Use Help > Check for Updates to open the "
+"Store."
+msgstr ""
+"Microsoft Store verwaltet Updates. Öffnen Sie den Store über Hilfe > Nach "
+"Updates suchen."

@@ -290,6 +290,7 @@ private:
   void OnExportDiagnosticReport(wxCommandEvent &event); // Export diagnostics report
   void OnShowAbout(wxCommandEvent &event);            // Show about dialog
   void BeginUpdateCheck(bool manual);
+  void BeginDirectUpdateCheck(bool manual);
   void StopBackgroundTasks();
   void OnCheckForUpdates(wxCommandEvent &event);      // Check online for new releases
   void OnSelectFixtures(wxCommandEvent &event);       // Switch to fixtures tab

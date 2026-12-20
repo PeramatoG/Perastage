@@ -9711,3 +9711,26 @@ msgstr "Ocupación de canales sin verificar"
 #, c-format
 msgid "Primary DMX | %d selected"
 msgstr "DMX primario | Selección de %d"
+
+#: gui/mainwindow_update.cpp:35
+msgid ""
+"Could not open Microsoft Store. Open the official Store listing in your "
+"browser?"
+msgstr ""
+"No se pudo abrir Microsoft Store. ¿Quieres abrir la ficha oficial de la "
+"tienda en el navegador?"
+
+#: gui/mainwindow_update.cpp:41
+#: gui/preferences/updates_preferences_page.cpp:22
+msgid "Update source unavailable. Contact your package provider."
+msgstr ""
+"Origen de actualizaciones no disponible. Contacta con el proveedor del "
+"paquete."
+
+#: gui/preferences/updates_preferences_page.cpp:21
+msgid ""
+"Microsoft Store manages updates. Use Help > Check for Updates to open the "
+"Store."
+msgstr ""
+"Microsoft Store gestiona las actualizaciones. Usa Ayuda > Buscar "
+"actualizaciones para abrir la tienda."

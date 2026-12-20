@@ -9,10 +9,22 @@
 #include <wx/statline.h>
 #include <wx/textctrl.h>
 #include "update/update_check_preferences.h"
+#include "update/update_channel.h"
+#include <wx/stattext.h>
 
-UpdatesPreferencesPage::UpdatesPreferencesPage(wxWindow *parent)
+UpdatesPreferencesPage::UpdatesPreferencesPage(wxWindow *parent, gui::update::Channel channel)
     : PreferencesPage(parent) {
   wxBoxSizer *updatesSizer = new wxBoxSizer(wxVERTICAL);
+  if (channel != gui::update::Channel::Direct) {
+    auto *notice = new wxStaticText(this, wxID_ANY, channel == gui::update::Channel::Store
+        ? _("Microsoft Store manages updates. Use Help > Check for Updates to open the Store.")
+        : _("Update source unavailable. Contact your package provider."));
+    notice->Wrap(FromDIP(350));
+    updatesSizer->Add(notice, 0, wxALL, 10);
+    SetSizer(updatesSizer);
+    PrepareLayout();
+    return;
+  }
   wxFlexGridSizer *updatesGrid = new wxFlexGridSizer(1, 2, 10, 10);
   updatesGrid->AddGrowableCol(1, 1);
   updatesGrid->Add(
@@ -33,6 +45,7 @@ UpdatesPreferencesPage::UpdatesPreferencesPage(wxWindow *parent)
 }
 
 void UpdatesPreferencesPage::LoadPreferences(const IGuiPreferencesService &cfg) {
+  if (!updateCheckModeChoice) return;
   const auto startupMode = gui::update::ReadStartupCheckMode(
       cfg);
   if (startupMode == gui::update::StartupCheckMode::ManualOnly)
@@ -42,7 +55,8 @@ void UpdatesPreferencesPage::LoadPreferences(const IGuiPreferencesService &cfg) 
 }
 
 void UpdatesPreferencesPage::ApplyPreferences(IGuiPreferencesService &cfg) {
-  if (updateCheckModeChoice && updateCheckModeChoice->GetSelection() == 1)
+  if (!updateCheckModeChoice) return;
+  if (updateCheckModeChoice->GetSelection() == 1)
     gui::update::WriteStartupCheckMode(
         cfg, gui::update::StartupCheckMode::ManualOnly);
   else

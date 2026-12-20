@@ -78,21 +78,42 @@ CheckResult AppUpdateService::CheckForUpdates(perastage::BackgroundStopToken sto
   result.currentVersion = ReadCurrentVersion();
   result.changelogUrl = releasesPageUrl;
 
-  std::string latestVersion;
-  std::string releaseUrl;
-  std::string changelogUrl;
-  std::string error;
-  if (!QueryLatestStableRelease(latestVersion, releaseUrl, changelogUrl, error, stop)) {
-    result.status = CheckStatus::CheckFailed;
-    result.errorMessage = error.empty() ? "Unable to retrieve release information." : error;
+  std::string responseBody;
+  if (!QueryLatestStableRelease(responseBody, result.errorMessage, stop)) {
     result.releaseUrl = releasesPageUrl;
     return result;
   }
+  return EvaluateRelease(result.currentVersion, responseBody);
+}
 
-  result.latestVersion = latestVersion;
-  result.releaseUrl = releaseUrl.empty() ? releasesPageUrl : releaseUrl;
-  result.changelogUrl = changelogUrl.empty() ? releasesPageUrl : changelogUrl;
+CheckResult AppUpdateService::EvaluateRelease(const std::string &current,
+                                              const std::string &responseBody) const {
+  CheckResult result;
+  result.currentVersion = current;
+  result.changelogUrl = releasesPageUrl;
+  result.releaseUrl = releasesPageUrl;
+  const nlohmann::json parsed = nlohmann::json::parse(responseBody, nullptr, false);
+  if (!parsed.is_object()) {
+    result.errorMessage = "Release data format was not recognized.";
+    return result;
+  }
 
+  const bool prerelease = parsed.value("prerelease", false);
+  const bool draft = parsed.value("draft", false);
+  if (prerelease || draft) {
+    result.errorMessage = "No stable release was found.";
+    return result;
+  }
+
+  const std::string tag = parsed.value("tag_name", "");
+  const std::string htmlUrl = parsed.value("html_url", "");
+  if (tag.empty()) {
+    result.errorMessage = "No stable release was found.";
+    return result;
+  }
+
+  result.latestVersion = NormalizeVersionString(tag);
+  if (!htmlUrl.empty()) result.releaseUrl = result.changelogUrl = htmlUrl;
   const int compare = CompareMajorMinorVersions(result.currentVersion, result.latestVersion);
   result.status = compare < 0 ? CheckStatus::UpdateAvailable : CheckStatus::UpToDate;
   return result;
@@ -104,9 +125,7 @@ std::string AppUpdateService::ReadCurrentVersion() const {
 }
 
 // Retrieves the latest non-draft, non-prerelease GitHub release and extracts its fields.
-bool AppUpdateService::QueryLatestStableRelease(std::string &versionOut,
-                                                std::string &releaseUrlOut,
-                                                std::string &changelogUrlOut,
+bool AppUpdateService::QueryLatestStableRelease(std::string &responseBody,
                                                 std::string &errorOut, perastage::BackgroundStopToken stop) const {
   if (stop.StopRequested()) return false;
   std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> handle(curl_easy_init(), curl_easy_cleanup);
@@ -116,7 +135,6 @@ bool AppUpdateService::QueryLatestStableRelease(std::string &versionOut,
     return false;
   }
 
-  std::string responseBody;
   struct curl_slist *headers = nullptr;
   headers = curl_slist_append(headers, "Accept: application/vnd.github+json");
   std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> headerOwner(headers, curl_slist_free_all);
@@ -155,29 +173,6 @@ bool AppUpdateService::QueryLatestStableRelease(std::string &versionOut,
     return false;
   }
 
-  const nlohmann::json parsed = nlohmann::json::parse(responseBody, nullptr, false);
-  if (!parsed.is_object()) {
-    errorOut = "Release data format was not recognized.";
-    return false;
-  }
-
-  const bool prerelease = parsed.value("prerelease", false);
-  const bool draft = parsed.value("draft", false);
-  if (prerelease || draft) {
-    errorOut = "No stable release was found.";
-    return false;
-  }
-
-  const std::string tag = parsed.value("tag_name", "");
-  const std::string htmlUrl = parsed.value("html_url", "");
-  if (tag.empty()) {
-    errorOut = "No stable release was found.";
-    return false;
-  }
-
-  versionOut = NormalizeVersionString(tag);
-  releaseUrlOut = htmlUrl;
-  changelogUrlOut = htmlUrl;
   return true;
 }
 

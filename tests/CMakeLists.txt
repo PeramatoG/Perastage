@@ -4599,6 +4599,7 @@ add_executable(preferences_dialog_test
                ../gui/preferences/mvr_preferences_page.cpp
                ../gui/preferences/viewer3d_rendering_preferences_panel.cpp
                ../gui/update/update_check_preferences.cpp
+               ../gui/update/update_channel.cpp
                ../core/gdtf_mutation_policy.cpp
                ../core/localization/app_language.cpp
                ../core/units/units.cpp
@@ -5288,6 +5289,12 @@ set_tests_properties(LayoutScaleAnnotation PROPERTIES LABELS "layout;unit")
 add_bash_policy_test(LayoutScaleCompositionBoundary
     ${CMAKE_CURRENT_SOURCE_DIR}/check_layout_scale_composition_boundary.sh
     LABELS "architecture;layout;pdf")
+
+add_executable(update_channel_test update_channel_test.cpp build_info_stub.cpp
+               ../gui/update/app_update_service.cpp ../gui/update/update_channel.cpp)
+target_include_directories(update_channel_test PRIVATE ../gui ../core ../third_party)
+target_link_libraries(update_channel_test PRIVATE CURL::libcurl)
+add_test(NAME UpdateChannel COMMAND update_channel_test)
 
 add_executable(background_tasks_test background_tasks_test.cpp)
 target_include_directories(background_tasks_test PRIVATE ../core)

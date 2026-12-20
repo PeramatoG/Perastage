@@ -9406,3 +9406,20 @@ msgstr "通道占用情况未验证"
 #, c-format
 msgid "Primary DMX | %d selected"
 msgstr "主 DMX | 已选 %d"
+
+#: gui/mainwindow_update.cpp:35
+msgid ""
+"Could not open Microsoft Store. Open the official Store listing in your "
+"browser?"
+msgstr "无法打开 Microsoft Store。是否在浏览器中打开官方商店页面？"
+
+#: gui/mainwindow_update.cpp:41
+#: gui/preferences/updates_preferences_page.cpp:22
+msgid "Update source unavailable. Contact your package provider."
+msgstr "更新来源不可用。请联系安装包提供商。"
+
+#: gui/preferences/updates_preferences_page.cpp:21
+msgid ""
+"Microsoft Store manages updates. Use Help > Check for Updates to open the "
+"Store."
+msgstr "更新由 Microsoft Store 管理。选择“帮助 > 检查更新”即可打开商店。"

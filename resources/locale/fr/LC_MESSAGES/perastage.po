@@ -9275,3 +9275,25 @@ msgstr "Occupation des canaux non vérifiée"
 #, c-format
 msgid "Primary DMX | %d selected"
 msgstr "DMX principal | Sélection de %d"
+
+#: gui/mainwindow_update.cpp:35
+msgid ""
+"Could not open Microsoft Store. Open the official Store listing in your "
+"browser?"
+msgstr ""
+"Impossible d’ouvrir le Microsoft Store. Ouvrir la fiche officielle dans le "
+"navigateur ?"
+
+#: gui/mainwindow_update.cpp:41
+#: gui/preferences/updates_preferences_page.cpp:22
+msgid "Update source unavailable. Contact your package provider."
+msgstr ""
+"Source de mises à jour indisponible. Contactez le fournisseur du paquet."
+
+#: gui/preferences/updates_preferences_page.cpp:21
+msgid ""
+"Microsoft Store manages updates. Use Help > Check for Updates to open the "
+"Store."
+msgstr ""
+"Le Microsoft Store gère les mises à jour. Pour l’ouvrir, choisissez Aide > "
+"Rechercher des mises à jour."

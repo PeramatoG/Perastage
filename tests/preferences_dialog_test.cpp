@@ -1,4 +1,6 @@
 #include "preferencesdialog.h"
+#include "update/update_check_preferences.h"
+#include "preferences/updates_preferences_page.h"
 #include "scene_table_columns.h"
 #include "table_presentation_controls.h"
 #include "table_presentation_preferences.h"
@@ -312,7 +314,24 @@ void CheckTablePreferences(wxFrame &frame, Notices &notices) {
   frame.Hide();
 }
 
+void CheckReminderPolicy() {
+  using namespace gui::update;
+  Preferences prefs;
+  const auto now = std::chrono::system_clock::now();
+  WriteStartupCheckMode(prefs, StartupCheckMode::ManualOnly);
+  assert(!ShouldRunStartupCheckNow(prefs, now));
+  WriteStartupCheckMode(prefs, StartupCheckMode::StartupRecommended);
+  assert(ShouldRunStartupCheckNow(prefs, now));
+  MarkStartupCheckRun(prefs, now);
+  assert(!ShouldRunStartupCheckNow(prefs, now + std::chrono::hours(23)));
+  assert(ShouldRunStartupCheckNow(prefs, now + std::chrono::hours(24)));
+  WriteDismissedStartupReminderVersion(prefs, "1.8.0");
+  assert(!ShouldShowStartupUpdateReminder(prefs, "1.8.0"));
+  assert(ShouldShowStartupUpdateReminder(prefs, "1.9.0"));
+}
+
 int main(int argc, char **argv) {
+  CheckReminderPolicy();
   assert(wxEntryStart(argc, argv));
   assert(wxTheApp->CallOnInit());
   auto *frame = new wxFrame(nullptr, wxID_ANY, "Preferences regression");
@@ -581,6 +600,18 @@ int main(int argc, char **argv) {
     assert(dialog.ShowModal() == wxID_CANCEL);
     assert(preferences.values == appliedValues && preferences.floats == appliedFloats);
     assert(preferences.saves == 2);
+  }
+  for (const auto channel : {gui::update::Channel::Store, gui::update::Channel::Unknown}) {
+    Preferences shared;
+    gui::update::WriteStartupCheckMode(shared, gui::update::StartupCheckMode::ManualOnly);
+    gui::update::MarkStartupCheckRun(shared, std::chrono::system_clock::now());
+    gui::update::WriteDismissedStartupReminderVersion(shared, "1.8.0");
+    const auto saved = shared.values;
+    UpdatesPreferencesPage page(frame, channel);
+    page.LoadPreferences(shared);
+    assert(FindControls<wxChoice>(&page).empty());
+    page.ApplyPreferences(shared);
+    assert(shared.values == saved && shared.saves == 0);
   }
   // Each release language survives page recreation and applies its canonical code.
   if (localizedBuild) {
