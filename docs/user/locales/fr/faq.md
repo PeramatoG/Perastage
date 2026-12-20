@@ -39,3 +39,9 @@ Utilisez **Help → Open Logs Folder** et **Help → Export Diagnostic Report...
 ## L’automatisation externe est-elle disponible ?
 
 OSC et MCP sont des intégrations locales expérimentales nécessitant une configuration séparée. Consultez la [documentation d’intégration](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/index.md) et l’[adaptateur MCP](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/mcp_adapter.md). Pour les commandes intégrées quotidiennes, consultez [Raccourcis et barre de commandes](shortcuts-and-command-bar.md).
+
+Installez séparément l’adaptateur MCP expérimental. Si le client ne trouve pas `perastage-cli` dans PATH, indiquez le chemin complet de l’exécutable dans `PERASTAGE_CLI`. Essayez d’abord `discover_capabilities`. Les commandes en direct nécessitent Perastage sur `127.0.0.1:49155` par défaut. En cas d’échec, vérifiez le port, le code de sortie, les diagnostics JSON et stderr. Après expiration du délai, vérifiez la scène avant de répéter une modification.
+
+## Comment échanger des fichiers MVR sur un réseau local ?
+
+Sur un réseau de confiance, ouvrez **File → MVR-xchange...** sur les deux stations. Sélectionnez l’interface reliée à ce réseau et le même groupe. Cliquez sur **Start**, puis **Discover Now**. Publiez sur une station et demandez le fichier annoncé depuis l’autre. La préparation de l’export peut brièvement suspendre l’interface. **Stop** ou la fermeture de la fenêtre annule les transferts en attente. Au besoin, vérifiez le journal et le pare-feu, redémarrez le service et répétez la demande.

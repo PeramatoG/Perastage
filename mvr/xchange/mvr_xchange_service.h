@@ -6,6 +6,7 @@
 #include "mvr_xchange_station_registry.h"
 #include "mvr_xchange_tcp_client.h"
 #include "mvr_xchange_tcp_server.h"
+#include "../../core/background_stop_token.h"
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -19,12 +20,14 @@ class MvrXchangeService {
 public:
   using LogCallback = std::function<void(const std::string &)>;
   ~MvrXchangeService();
-  bool Start(const MvrXchangeSettings &settings);
+  bool Start(const MvrXchangeSettings &settings, perastage::BackgroundStopToken canceled = {});
+  void RequestStop();
   void Stop();
   bool IsRunning() const;
   int Port() const;
   std::string AdvertisedIpAddress() const;
-  bool PublishCurrentScene(const std::string &comment, const std::string &fileNameBase = {});
+  bool Publish(MvrXchangeCommit commit);
+  std::optional<MvrXchangeCommit> CaptureCurrentScene(const std::string &comment, const std::string &fileNameBase = {});
   std::vector<MvrXchangeCommit> GetLocalCommits() const;
   std::vector<MvrXchangeRemoteStation> GetKnownStations() const;
   void DiscoverNow();
@@ -32,6 +35,7 @@ public:
   void SetLogCallback(LogCallback callback);
 
 private:
+  void StopLocked();
   std::optional<MvrXchangeCommit> ResolveRequest(const std::string &fileUuid) const;
   std::string HandleIncomingJoin(MvrXchangeRemoteStation station);
   std::string HandleIncomingLeave(const std::string &stationUuid);
@@ -50,11 +54,14 @@ private:
   MvrXchangeMdnsDiscovery mdnsDiscovery_;
   MvrXchangeStationRegistry stationRegistry_;
   MvrXchangeTcpClient tcpClient_;
-  std::atomic<bool> discoveryStopRequested_{false};
+  std::atomic<bool> sessionActive_{false};
+  std::atomic<bool> discoveryStopRequested_{true};
   std::thread discoveryThread_;
   mutable std::mutex logCallbackMutex_;
   LogCallback logCallback_;
   mutable std::mutex mutex_;
+  std::mutex lifecycleMutex_;
+  std::mutex commandMutex_;
   std::mutex discoveryMutex_;
   std::unordered_map<std::string, std::chrono::steady_clock::time_point> joinRetryAfter_;
   mutable std::mutex statusLogMutex_;

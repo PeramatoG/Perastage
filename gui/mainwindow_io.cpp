@@ -995,7 +995,9 @@ void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
 
 // Opens the MVR-xchange publisher dialog.
 void MainWindow::OnMvrXchange(wxCommandEvent &WXUNUSED(event)) {
-  MvrXchangeDialog dialog(this);
+  MvrXchangeDialog dialog(this, [this] {
+    return guiConfigServices->LegacyConfigManager().GetSceneEpoch();
+  });
   dialog.ShowModal();
 }
 

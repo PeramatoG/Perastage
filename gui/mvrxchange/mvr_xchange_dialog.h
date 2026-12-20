@@ -1,6 +1,8 @@
 #pragma once
 #include "xchange/mvr_xchange_service.h"
 #include "xchange/mvr_xchange_network_interfaces.h"
+#include "background_tasks.h"
+#include "mvr_xchange_activity.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -17,8 +19,9 @@
 
 class MvrXchangeDialog : public wxDialog {
 public:
-  explicit MvrXchangeDialog(wxWindow *parent);
+  MvrXchangeDialog(wxWindow *parent, std::function<std::size_t()> sceneEpoch);
   ~MvrXchangeDialog() override;
+  void EndModal(int code) override;
 
 private:
   struct AvailableMvrFile {
@@ -45,7 +48,17 @@ private:
   void OnAvailableFileActivated(wxDataViewEvent &event);
   void OnCopyLog(wxCommandEvent &event);
   std::optional<AvailableMvrFile> SelectedAvailableFile() const;
-  bool ImportRequestedCommit(const AvailableMvrFile &file, const MvrXchangeCommit &commit);
+  void Run(const wxString &activity, std::function<bool()> work,
+           std::function<void()> complete = {});
+  void StopSession();
+  void FinishStop();
+  bool Idle() const { return activity_.Idle() && !closeCode_; }
+
+  const std::function<std::size_t()> sceneEpoch_;
+  perastage::BackgroundTasks tasks_;
+  perastage::BackgroundStopSource sessionStop_;
+  mvr::xchange::Activity activity_;
+  std::optional<int> closeCode_;
 
   MvrXchangeSettings settings_;
   std::unique_ptr<MvrXchangeService> service_;

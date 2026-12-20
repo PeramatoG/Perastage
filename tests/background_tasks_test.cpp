@@ -1,4 +1,5 @@
 #include "background_tasks.h"
+#include "../gui/mvrxchange/mvr_xchange_activity.h"
 
 #include <future>
 #include <stdexcept>
@@ -60,6 +61,31 @@ void CheckCancellationWhilePending() {
   Require(!dispatched);
 }
 
+void CheckExchangeStopAndRestart() {
+  perastage::BackgroundTasks owner;
+  mvr::xchange::Activity activity;
+  int imports = 0;
+  auto start = [&](std::size_t current) {
+    Require(activity.Begin());
+    Require(!activity.Begin());
+    Require(owner.Start([](auto) { return 7u; }, [&, current](auto &result) {
+      if (activity.Accepts(result.get(), current)) ++imports;
+    }));
+    return AwaitCompletion(owner);
+  };
+  auto queued = start(7);
+  Require(!activity.RequestStop() && !activity.RequestStop());
+  queued();
+  Require(imports == 0 && activity.FinishWork());
+  Require(!activity.Begin() && !activity.RequestStop());
+  activity.FinishStop();
+  start(8)();
+  Require(imports == 0 && !activity.FinishWork());
+  start(7)();
+  Require(imports == 1 && !activity.FinishWork());
+  Require(activity.RequestStop() && !activity.RequestStop());
+}
+
 void CheckCanceledCloseResumesDelivery() {
   perastage::BackgroundTasks owner;
   std::promise<void> updateRequested;
@@ -106,6 +132,7 @@ void CheckExceptionAndRepeatedUse() {
 int main() {
   CheckCompletionAndOwnerInvalidation();
   CheckCancellationWhilePending();
+  CheckExchangeStopAndRestart();
   CheckCanceledCloseResumesDelivery();
   CheckExceptionAndRepeatedUse();
 }

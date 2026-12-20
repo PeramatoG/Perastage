@@ -3,6 +3,7 @@
 #include "../mainwindow.h"
 #include "xchange/mvr_xchange_import.h"
 #include "filesystem_path_utils.h"
+#include <algorithm>
 #include <wx/clipbrd.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
@@ -63,10 +64,10 @@ wxString RequestedMvrFileName(const std::string &fileName, const std::string &fi
 } // namespace
 
 // Creates the MVR-xchange dialog and loads persisted settings.
-MvrXchangeDialog::MvrXchangeDialog(wxWindow *parent)
+MvrXchangeDialog::MvrXchangeDialog(wxWindow *parent, std::function<std::size_t()> sceneEpoch)
     : wxDialog(parent, wxID_ANY, "MVR-xchange", wxDefaultPosition,
                wxSize(1150, 850), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-      settings_(LoadMvrXchangeSettings()), service_(std::make_unique<MvrXchangeService>()) {
+      sceneEpoch_(std::move(sceneEpoch)), settings_(LoadMvrXchangeSettings()), service_(std::make_unique<MvrXchangeService>()) {
   service_->SetLogCallback([this](const std::string &message) {
     std::lock_guard lock(pendingLogsMutex_);
     if (pendingLogs_.size() == 128) pendingLogs_.pop_front();
@@ -83,6 +84,9 @@ MvrXchangeDialog::~MvrXchangeDialog() {
   shuttingDown_ = true;
   logTimer_.Stop();
   if (service_) {
+    sessionStop_.RequestStop();
+    service_->RequestStop();
+    tasks_.Shutdown();
     service_->SetLogCallback(nullptr);
     service_->Stop();
   }
@@ -209,6 +213,8 @@ void MvrXchangeDialog::BuildLayout() {
   copyLogButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnCopyLog, this);
   availableFilesList_->Bind(wxEVT_DATAVIEW_ITEM_ACTIVATED, &MvrXchangeDialog::OnAvailableFileActivated, this);
   Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Close(); }, wxID_CLOSE);
+  Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &) { EndModal(wxID_CANCEL); });
+  Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { EndModal(wxID_CANCEL); }, wxID_CANCEL);
   startButton_->SetFocus();
   CallAfter([this] {
     if (shuttingDown_ || IsBeingDeleted() || !stationNameCtrl_) return;
@@ -220,6 +226,15 @@ void MvrXchangeDialog::BuildLayout() {
 // Refreshes status labels, remote file rows, and button enablement from the service state.
 void MvrXchangeDialog::RefreshState() {
   if (shuttingDown_ || IsBeingDeleted() || !statusText_) return;
+  const bool idle = Idle();
+  if (!idle) {
+    startButton_->Disable();
+    requestButton_->Disable();
+    publishButton_->Disable();
+    discoverButton_->Disable();
+    stopButton_->Enable(!activity_.Stopping());
+    return;
+  }
   const bool running = service_->IsRunning();
   const wxString endpoint = wxString::FromUTF8(service_->AdvertisedIpAddress()) + wxString::Format(":%d", service_->Port());
   statusText_->SetLabel(running ? wxString(_("Running on ")) + endpoint : wxString(_("Stopped")));
@@ -265,7 +280,7 @@ void MvrXchangeDialog::RefreshStations(const std::vector<MvrXchangeRemoteStation
 // Rebuilds the remote MVR file list from advertised station commit metadata.
 void MvrXchangeDialog::RefreshAvailableFiles(const std::vector<MvrXchangeRemoteStation> &stations) {
   if (!availableFilesList_) return;
-  const int selectedRow = availableFilesList_->GetSelectedRow();
+  const auto selected = SelectedAvailableFile();
   availableFiles_.clear();
   availableFilesList_->DeleteAllItems();
   for (const auto &station : stations) {
@@ -288,8 +303,10 @@ void MvrXchangeDialog::RefreshAvailableFiles(const std::vector<MvrXchangeRemoteS
     }
   }
   if (!availableFiles_.empty()) {
-    const unsigned rowToSelect = selectedRow >= 0 && static_cast<std::size_t>(selectedRow) < availableFiles_.size() ? static_cast<unsigned>(selectedRow) : 0;
-    availableFilesList_->SelectRow(rowToSelect);
+    const auto found = std::find_if(availableFiles_.begin(), availableFiles_.end(), [&](const auto &file) {
+      return selected && file.stationUuid == selected->stationUuid && file.fileUuid == selected->fileUuid;
+    });
+    availableFilesList_->SelectRow(found == availableFiles_.end() ? 0 : found - availableFiles_.begin());
   }
 }
 
@@ -305,6 +322,10 @@ void MvrXchangeDialog::ApplyConsoleLogStyle() {
 }
 
 void MvrXchangeDialog::FlushLogs(wxTimerEvent &) {
+  if (auto complete = tasks_.TakeReady()) {
+    complete();
+    if (closeCode_) return;
+  }
   std::deque<std::string> logs;
   {
     std::lock_guard lock(pendingLogsMutex_);
@@ -329,6 +350,7 @@ void MvrXchangeDialog::AppendLog(const wxString &message) {
 
 // Starts the MVR-xchange publisher with the current dialog settings.
 void MvrXchangeDialog::OnStart(wxCommandEvent &) {
+  if (!Idle()) return;
   settings_.stationName = stationNameCtrl_->GetValue().ToStdString();
   settings_.groupName = groupNameCtrl_->GetValue().ToStdString();
   long port = 0;
@@ -336,39 +358,136 @@ void MvrXchangeDialog::OnStart(wxCommandEvent &) {
   const int selectedInterfaceIndex = interfaceChoice_ ? interfaceChoice_->GetSelection() : 0;
   settings_.selectedInterfaceId = selectedInterfaceIndex > 0 && static_cast<std::size_t>(selectedInterfaceIndex - 1) < interfaces_.size() ? interfaces_[static_cast<std::size_t>(selectedInterfaceIndex - 1)].id : std::string{};
   SaveMvrXchangeSettings(settings_);
-  if (!service_->Start(settings_)) AppendLog("Service failed to start.");
-  RefreshState();
+  sessionStop_ = {};
+  Run(startButton_->GetLabel(), [service = service_.get(), settings = settings_,
+                                 canceled = sessionStop_.GetToken()] {
+    return service->Start(settings, canceled);
+  });
 }
 
-// Stops the MVR-xchange publisher.
-void MvrXchangeDialog::OnStop(wxCommandEvent &) { service_->Stop(); RefreshState(); }
-
-// Runs an immediate MVR-xchange station discovery pass.
-void MvrXchangeDialog::OnDiscover(wxCommandEvent &) { service_->DiscoverNow(); RefreshState(); }
-
-// Publishes the current scene as a new MVR revision.
-void MvrXchangeDialog::OnPublish(wxCommandEvent &) {
-  std::string projectName;
-  if (auto *mainWindow = dynamic_cast<MainWindow *>(GetParent())) projectName = mainWindow->GetCurrentProjectDisplayName().ToStdString();
-  if (!service_->PublishCurrentScene("Manual publish from Perastage", projectName)) AppendLog("Publish failed.");
+// Deliver results only from the owner timer. A pending stop takes priority
+// over every completion, including a download that already finished.
+void MvrXchangeDialog::Run(const wxString &activity, std::function<bool()> work,
+                            std::function<void()> complete) {
+  if (!activity_.Begin()) return;
+  statusText_->SetLabel(activity + _("..."));
   RefreshState();
-}
-
-// Requests the selected advertised remote MVR payload and imports it into the project.
-void MvrXchangeDialog::OnRequest(wxCommandEvent &) {
-  const auto selectedFile = SelectedAvailableFile();
-  if (!selectedFile) {
-    AppendLog("Select an advertised remote MVR file before requesting it.");
-    return;
-  }
-  auto commit = service_->RequestRemoteCommit(selectedFile->stationUuid, selectedFile->fileUuid);
-  if (!commit || commit->payload.Bytes().empty()) {
-    AppendLog(wxString("MVR-xchange request failed for FileUUID=") + wxString::FromUTF8(selectedFile->fileUuid) + ".");
+  try {
+    tasks_.Start([work = std::move(work)](auto) { return work(); },
+                 [this, activity, complete = std::move(complete)](auto &result) {
+      try {
+        const bool ok = result.get();
+        if (!activity_.Stopping() && !ok) AppendLog(activity + " - " + _("Error"));
+        if (!activity_.Stopping() && ok && complete) complete();
+      } catch (const std::exception &error) {
+        AppendLog(wxString::FromUTF8(error.what()));
+      } catch (...) {
+        AppendLog(_("Error"));
+      }
+      if (activity_.FinishWork()) FinishStop();
+      else RefreshState();
+    });
+  } catch (const std::exception &error) {
+    if (activity_.FinishWork()) return FinishStop();
+    AppendLog(wxString::FromUTF8(error.what()));
     RefreshState();
-    return;
   }
-  ImportRequestedCommit(*selectedFile, *commit);
+}
+
+void MvrXchangeDialog::EndModal(int code) {
+  closeCode_ = code;
+  StopSession();
+}
+
+void MvrXchangeDialog::StopSession() {
+  if (activity_.Stopping()) return;
+  const bool ready = activity_.RequestStop();
+  statusText_->SetLabel(_("Canceling..."));
   RefreshState();
+  sessionStop_.RequestStop();
+  service_->RequestStop();
+  if (ready) FinishStop();
+}
+
+void MvrXchangeDialog::FinishStop() {
+  try {
+    tasks_.Start([service = service_.get()](auto) { service->Stop(); },
+                 [this](auto &result) {
+      try {
+        result.get();
+      } catch (...) {
+        AppendLog(_("Error"));
+      }
+      activity_.FinishStop();
+      if (closeCode_) wxDialog::EndModal(*closeCode_);
+      else RefreshState();
+    });
+  } catch (const std::exception &error) {
+    activity_.FinishStop();
+    closeCode_.reset();
+    AppendLog(wxString::FromUTF8(error.what()));
+    RefreshState();
+  }
+}
+
+void MvrXchangeDialog::OnStop(wxCommandEvent &) { StopSession(); }
+
+void MvrXchangeDialog::OnDiscover(wxCommandEvent &) {
+  if (!Idle()) return;
+  Run(discoverButton_->GetLabel(), [service = service_.get()] {
+    service->DiscoverNow();
+    return true;
+  });
+}
+
+void MvrXchangeDialog::OnPublish(wxCommandEvent &) {
+  if (!activity_.Begin()) return;
+  statusText_->SetLabel(publishButton_->GetLabel() + _("..."));
+  RefreshState();
+  std::optional<MvrXchangeCommit> snapshot;
+  try {
+    std::string name;
+    if (auto *window = dynamic_cast<MainWindow *>(GetParent()))
+      name = window->GetCurrentProjectDisplayName().ToStdString();
+    snapshot = service_->CaptureCurrentScene("Manual publish from Perastage", name);
+  } catch (const std::exception &error) {
+    AppendLog(wxString::FromUTF8(error.what()));
+  }
+  if (activity_.FinishWork()) return FinishStop();
+  if (!snapshot) return RefreshState();
+  Run(publishButton_->GetLabel(), [service = service_.get(), commit = std::move(*snapshot)]() mutable {
+    return service->Publish(std::move(commit));
+  });
+}
+
+void MvrXchangeDialog::OnRequest(wxCommandEvent &) {
+  if (!Idle()) return;
+  const auto selected = SelectedAvailableFile();
+  if (!selected) return;
+  const auto epoch = sceneEpoch_();
+  const auto name = PathUtils::PathFromUtf8(
+      std::string(RequestedMvrFileName(selected->fileName, selected->fileUuid).ToUTF8()));
+  struct Received {
+    std::optional<MvrXchangeCommit> commit;
+    std::optional<runtime_storage::TemporaryWorkspace> workspace;
+  };
+  auto received = std::make_shared<Received>();
+  Run(requestButton_->GetLabel(), [service = service_.get(), file = *selected, received, name] {
+    received->commit = service->RequestRemoteCommit(file.stationUuid, file.fileUuid);
+    if (!received->commit || !service->IsRunning()) return false;
+    received->workspace.emplace("mvr-xchange-receive");
+    return received->workspace->IsValid() &&
+           mvr::xchange::StageReceivedMvr(received->workspace->Path(), name,
+                                          received->commit->payload.Bytes());
+  }, [this, received, epoch, name] {
+    if (!activity_.Accepts(epoch, sceneEpoch_())) {
+      AppendLog("MVR-xchange discarded a download after the project changed.");
+      return;
+    }
+    const auto utf8Path = PathUtils::PathToUtf8(received->workspace->Path() / name);
+    if (auto *mainWindow = dynamic_cast<MainWindow *>(GetParent()))
+      mainWindow->ImportMvrWithUserChoice(utf8Path);
+  });
 }
 
 // Requests the activated remote MVR row.
@@ -390,22 +509,4 @@ std::optional<MvrXchangeDialog::AvailableMvrFile> MvrXchangeDialog::SelectedAvai
   const int row = availableFilesList_->GetSelectedRow();
   if (row < 0 || static_cast<std::size_t>(row) >= availableFiles_.size()) return std::nullopt;
   return availableFiles_[static_cast<std::size_t>(row)];
-}
-
-// Writes a requested MVR payload to a temporary file and runs the normal import choice flow.
-bool MvrXchangeDialog::ImportRequestedCommit(const AvailableMvrFile &file, const MvrXchangeCommit &commit) {
-  runtime_storage::TemporaryWorkspace workspace("mvr-xchange-receive");
-  const auto fileName = PathUtils::PathFromUtf8(
-      std::string(RequestedMvrFileName(file.fileName, file.fileUuid).ToUTF8()));
-  if (!workspace.IsValid() ||
-      !mvr::xchange::StageReceivedMvr(workspace.Path(), fileName, commit.payload.Bytes())) {
-    AppendLog("MVR-xchange could not write the requested MVR payload to a temporary file.");
-    return false;
-  }
-  const auto utf8Path = PathUtils::PathToUtf8(workspace.Path() / fileName);
-  if (auto *mainWindow = dynamic_cast<MainWindow *>(GetParent())) {
-    AppendLog(wxString("Importing requested MVR-xchange file ") + wxString::FromUTF8(file.fileUuid) + ".");
-    return mainWindow->ImportMvrWithUserChoice(utf8Path);
-  }
-  return false;
 }

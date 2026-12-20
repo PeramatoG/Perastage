@@ -10,6 +10,7 @@ use serde::Serialize;
 use serde_json::to_value;
 use std::ffi::OsString;
 use std::sync::Arc;
+use tokio_util::sync::CancellationToken;
 
 #[derive(Clone)]
 pub struct PerastageMcp {
@@ -23,40 +24,58 @@ impl PerastageMcp {
         }
     }
 
-    fn run(&self, arguments: Vec<OsString>) -> Result<CallToolResult, McpError> {
-        let response = self.backend.invoke(&arguments);
-        let structured = to_value(&response)
-            .map_err(|error| McpError::internal_error(error.to_string(), None))?;
-        Ok(if response.success {
-            CallToolResult::structured(structured)
-        } else {
-            CallToolResult::structured_error(structured)
+    async fn run(
+        &self,
+        cancel: CancellationToken,
+        arguments: Vec<OsString>,
+    ) -> Result<CallToolResult, McpError> {
+        let response = self.backend.invoke(&arguments, cancel).await;
+        // Large inspection reports also need JSON encoding for MCP text content.
+        tokio::task::spawn_blocking(move || {
+            let success = response.success;
+            let structured = to_value(response)
+                .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+            Ok(if success {
+                CallToolResult::structured(structured)
+            } else {
+                CallToolResult::structured_error(structured)
+            })
         })
+        .await
+        .map_err(|error| McpError::internal_error(error.to_string(), None))?
     }
 
-    fn live(
+    async fn live(
         &self,
+        cancel: CancellationToken,
         operation: &str,
         value: &str,
         port: Option<u16>,
     ) -> Result<CallToolResult, McpError> {
         let mut arguments = args(&["live", operation, value]);
         append_port(&mut arguments, port);
-        self.run(arguments)
+        self.run(cancel, arguments).await
     }
 
-    fn inspect(&self, path: String, extension: &str) -> Result<CallToolResult, McpError> {
+    async fn inspect(
+        &self,
+        cancel: CancellationToken,
+        path: String,
+        extension: &str,
+    ) -> Result<CallToolResult, McpError> {
         if !path.to_ascii_lowercase().ends_with(extension) {
             return Err(McpError::invalid_params(
                 format!("Expected a {extension} package path."),
                 None,
             ));
         }
-        self.run(vec!["inspect".into(), path.into(), "--json".into()])
+        self.run(cancel, vec!["inspect".into(), path.into(), "--json".into()])
+            .await
     }
 
-    fn live_structured(
+    async fn live_structured(
         &self,
+        cancel: CancellationToken,
         operation: &str,
         id: &str,
         input: impl Serialize,
@@ -66,7 +85,7 @@ impl PerastageMcp {
             .map_err(|error| McpError::internal_error(error.to_string(), None))?;
         let mut arguments = args(&["live", operation, id, "--args", &serialized]);
         append_port(&mut arguments, port);
-        self.run(arguments)
+        self.run(cancel, arguments).await
     }
 }
 
@@ -85,14 +104,18 @@ mod tests {
     }
 
     impl CliBackend for RecordingBackend {
-        fn invoke(&self, arguments: &[OsString]) -> CliResponse {
+        fn invoke<'a>(
+            &'a self,
+            arguments: &'a [OsString],
+            _: CancellationToken,
+        ) -> crate::backend::ResponseFuture<'a> {
             self.calls.lock().unwrap().push(arguments.to_vec());
-            CliResponse {
+            Box::pin(std::future::ready(CliResponse {
                 success: self.response.success,
                 exit_code: self.response.exit_code,
                 result: self.response.result.clone(),
                 stderr: self.response.stderr.clone(),
-            }
+            }))
         }
     }
 
@@ -186,32 +209,47 @@ mod tests {
         }
     }
 
-    #[test]
-    fn typed_requests_map_to_exact_cli_argv_without_a_shell() {
+    #[tokio::test]
+    async fn typed_requests_map_to_exact_cli_argv_without_a_shell() {
         let (server, calls) = server(true);
-        server.discover_capabilities().unwrap();
         server
-            .live_scene_summary(Parameters(LiveArgs { port: Some(5001) }))
+            .discover_capabilities(CancellationToken::new())
+            .await
             .unwrap();
         server
-            .live_position_transform(Parameters(PositionArgs {
-                axis: Axis::Y,
-                millimeters: 1250.0,
-                relative: true,
-                space: TransformSpace::Local,
-                group: true,
-                port: None,
-            }))
+            .live_scene_summary(
+                CancellationToken::new(),
+                Parameters(LiveArgs { port: Some(5001) }),
+            )
+            .await
             .unwrap();
         server
-            .live_rotation_transform(Parameters(RotationArgs {
-                axis: Axis::Z,
-                degrees: -45.0,
-                relative: false,
-                space: TransformSpace::World,
-                group: false,
-                port: None,
-            }))
+            .live_position_transform(
+                CancellationToken::new(),
+                Parameters(PositionArgs {
+                    axis: Axis::Y,
+                    millimeters: 1250.0,
+                    relative: true,
+                    space: TransformSpace::Local,
+                    group: true,
+                    port: None,
+                }),
+            )
+            .await
+            .unwrap();
+        server
+            .live_rotation_transform(
+                CancellationToken::new(),
+                Parameters(RotationArgs {
+                    axis: Axis::Z,
+                    degrees: -45.0,
+                    relative: false,
+                    space: TransformSpace::World,
+                    group: false,
+                    port: None,
+                }),
+            )
+            .await
             .unwrap();
         assert_eq!(
             *calls.lock().unwrap(),
@@ -224,11 +262,15 @@ mod tests {
         );
     }
 
-    #[test]
-    fn structured_cli_failures_are_preserved_as_tool_errors() {
+    #[tokio::test]
+    async fn structured_cli_failures_are_preserved_as_tool_errors() {
         let (server, _) = server(false);
         let result = server
-            .live_current_selection(Parameters(LiveArgs { port: None }))
+            .live_current_selection(
+                CancellationToken::new(),
+                Parameters(LiveArgs { port: None }),
+            )
+            .await
             .unwrap();
         assert_eq!(result.is_error, Some(true));
         let structured = result.structured_content.unwrap();
@@ -237,11 +279,15 @@ mod tests {
         assert_eq!(structured["result"]["diagnostics"][0]["code"], "test");
     }
 
-    #[test]
-    fn structured_cli_success_is_preserved_as_a_successful_tool_result() {
+    #[tokio::test]
+    async fn structured_cli_success_is_preserved_as_a_successful_tool_result() {
         let (server, _) = server(true);
         let result = server
-            .live_selection_clear(Parameters(LiveArgs { port: None }))
+            .live_selection_clear(
+                CancellationToken::new(),
+                Parameters(LiveArgs { port: None }),
+            )
+            .await
             .unwrap();
         assert_eq!(result.is_error, Some(false));
         let structured = result.structured_content.unwrap();
@@ -250,12 +296,20 @@ mod tests {
         assert_eq!(structured["result"]["ok"], true);
     }
 
-    #[test]
-    fn inspection_tools_reject_mismatched_package_types_before_execution() {
+    #[tokio::test]
+    async fn inspection_tools_reject_mismatched_package_types_before_execution() {
         let (server, calls) = server(true);
-        assert!(server.inspect("scene.gdtf".into(), ".mvr").is_err());
+        assert!(
+            server
+                .inspect(CancellationToken::new(), "scene.gdtf".into(), ".mvr")
+                .await
+                .is_err()
+        );
         assert!(calls.lock().unwrap().is_empty());
-        server.inspect("SCENE.MVR".into(), ".mvr").unwrap();
+        server
+            .inspect(CancellationToken::new(), "SCENE.MVR".into(), ".mvr")
+            .await
+            .unwrap();
         assert_eq!(
             calls.lock().unwrap()[0],
             args(&["inspect", "SCENE.MVR", "--json"])
@@ -335,8 +389,11 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn discover_capabilities(&self) -> Result<CallToolResult, McpError> {
-        self.run(args(&["capabilities", "--json"]))
+    async fn discover_capabilities(
+        &self,
+        cancel: CancellationToken,
+    ) -> Result<CallToolResult, McpError> {
+        self.run(cancel, args(&["capabilities", "--json"])).await
     }
 
     #[tool(
@@ -348,11 +405,12 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn inspect_mvr(
+    async fn inspect_mvr(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<InspectionArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.inspect(input.path, ".mvr")
+        self.inspect(cancel, input.path, ".mvr").await
     }
 
     #[tool(
@@ -364,11 +422,12 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn inspect_gdtf(
+    async fn inspect_gdtf(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<InspectionArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.inspect(input.path, ".gdtf")
+        self.inspect(cancel, input.path, ".gdtf").await
     }
 
     #[tool(
@@ -380,11 +439,13 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_scene_summary(
+    async fn live_scene_summary(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<LiveArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.live("query", "scene.summary", input.port)
+        self.live(cancel, "query", "scene.summary", input.port)
+            .await
     }
 
     #[tool(
@@ -396,11 +457,13 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_current_selection(
+    async fn live_current_selection(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<LiveArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.live("query", "scene.selection.get", input.port)
+        self.live(cancel, "query", "scene.selection.get", input.port)
+            .await
     }
 
     #[tool(
@@ -412,11 +475,13 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_objects_list(
+    async fn live_objects_list(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<LiveArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.live("query", "scene.objects.list", input.port)
+        self.live(cancel, "query", "scene.objects.list", input.port)
+            .await
     }
 
     #[tool(
@@ -428,8 +493,9 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_object_get(
+    async fn live_object_get(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<ObjectGetArgs>,
     ) -> Result<CallToolResult, McpError> {
         require_uuid(&input.uuid)?;
@@ -439,6 +505,7 @@ impl PerastageMcp {
             uuid: &'a str,
         }
         self.live_structured(
+            cancel,
             "query",
             "scene.object.get",
             Lookup {
@@ -447,6 +514,7 @@ impl PerastageMcp {
             },
             input.port,
         )
+        .await
     }
 
     #[tool(
@@ -458,11 +526,13 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_layers_list(
+    async fn live_layers_list(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<LiveArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.live("query", "scene.layers.list", input.port)
+        self.live(cancel, "query", "scene.layers.list", input.port)
+            .await
     }
 
     #[tool(
@@ -474,11 +544,13 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_groups_list(
+    async fn live_groups_list(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<LiveArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.live("query", "scene.groups.list", input.port)
+        self.live(cancel, "query", "scene.groups.list", input.port)
+            .await
     }
 
     #[tool(
@@ -490,8 +562,9 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_selection_update(
+    async fn live_selection_update(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<SelectionUpdateArgs>,
     ) -> Result<CallToolResult, McpError> {
         let mut request = SelectionRequest {
@@ -509,7 +582,14 @@ impl PerastageMcp {
                 request.object_uuids.push(&object.uuid);
             }
         }
-        self.live_structured("execute", "scene.selection.update", request, input.port)
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.selection.update",
+            request,
+            input.port,
+        )
+        .await
     }
 
     #[tool(
@@ -521,11 +601,12 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_selection_clear(
+    async fn live_selection_clear(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<LiveArgs>,
     ) -> Result<CallToolResult, McpError> {
-        self.live("command", "clear", input.port)
+        self.live(cancel, "command", "clear", input.port).await
     }
 
     #[tool(
@@ -537,8 +618,9 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_position_transform(
+    async fn live_position_transform(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<PositionArgs>,
     ) -> Result<CallToolResult, McpError> {
         let axis = input.axis.token();
@@ -550,7 +632,7 @@ impl PerastageMcp {
             input.space,
             input.group,
         )?;
-        self.live("command", &command, input.port)
+        self.live(cancel, "command", &command, input.port).await
     }
 
     #[tool(
@@ -562,12 +644,20 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_batch_transform(
+    async fn live_batch_transform(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<BatchTransformArgs>,
     ) -> Result<CallToolResult, McpError> {
         let request = crate::batch_transform::flatten(&input)?;
-        self.live_structured("execute", "scene.transform.batch", request, input.port)
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.transform.batch",
+            request,
+            input.port,
+        )
+        .await
     }
 
     #[tool(
@@ -579,8 +669,9 @@ impl PerastageMcp {
             open_world_hint = false
         )
     )]
-    fn live_rotation_transform(
+    async fn live_rotation_transform(
         &self,
+        cancel: CancellationToken,
         Parameters(input): Parameters<RotationArgs>,
     ) -> Result<CallToolResult, McpError> {
         let axis = input.axis.token();
@@ -592,6 +683,6 @@ impl PerastageMcp {
             input.space,
             input.group,
         )?;
-        self.live("command", &command, input.port)
+        self.live(cancel, "command", &command, input.port).await
     }
 }

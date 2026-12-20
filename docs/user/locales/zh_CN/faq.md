@@ -39,3 +39,9 @@ Windows、macOS 和 Linux。参阅[安装](installation.md)及所用版本提供
 ## 支持外部自动化吗？
 
 OSC 和 MCP 是实验性本地集成，需要单独配置。参阅开发者[集成文档](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/index.md)和 [MCP 适配器](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/mcp_adapter.md)。日常内置命令见[快捷键与命令栏](shortcuts-and-command-bar.md)。
+
+请单独安装实验性 MCP 适配器。如果客户端在 PATH 中找不到 `perastage-cli`，请将 `PERASTAGE_CLI` 设置为可执行文件的完整路径。先测试 `discover_capabilities`。实时命令默认需要 Perastage 在 `127.0.0.1:49155` 上运行。失败时请检查端口、退出码、JSON 诊断和 stderr。超时后请先检查场景再决定是否重复编辑。
+
+## 如何在局域网中交换 MVR 文件？
+
+在可信网络中，在两台工作站上打开 **File → MVR-xchange...**，选择连接到同一网络的接口及相同的组。依次点击 **Start** 和 **Discover Now**。在一台工作站发布文件，在另一台请求该文件。准备导出时界面可能短暂停顿。点击 **Stop** 或关闭对话框会取消待处理的传输。必要时检查日志和防火墙，重启服务并重新请求。

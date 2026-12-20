@@ -88,20 +88,21 @@ class Deadline {
 public:
   explicit Deadline(const TransferTiming &timing)
       : first_(Clock::now() + timing.firstByte), progress_(timing.progress),
-        total_(timing.file) {}
+        total_(timing.file), cutoff_(timing.cutoff) {}
   void LimitTotal(Milliseconds total) { total_ = total; }
   void Progress() {
     last_ = Clock::now();
     if (!start_) start_ = last_;
   }
   Clock::time_point End() const {
-    return start_ ? std::min(*start_ + total_, last_ + progress_) : first_;
+    return std::min(cutoff_, start_ ? std::min(*start_ + total_, last_ + progress_) : first_);
   }
 private:
   Clock::time_point first_;
   Clock::time_point last_;
   std::optional<Clock::time_point> start_;
   Milliseconds progress_, total_;
+  Clock::time_point cutoff_;
 };
 
 bool CheckReady(Ready ready, std::string &error) {

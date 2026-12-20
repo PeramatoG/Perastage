@@ -47,6 +47,8 @@ The intended backend does not require a manual Bonjour or Avahi installation. If
 6. In a compatible client such as grandMA3, open the MVR-xchange view, select the same group name, select the same physical network interface, enable MVR-xchange, and request the published MVR revision.
 
 
+7. Select an advertised file and choose **Request Selected MVR**. A complete staged download opens the existing import choice. Stop or close the dialog to cancel pending work. After Stop finishes, start again, discover and explicitly repeat any interrupted request.
+
 ## TCP Mode join flow
 
 The current MVR-xchange specification says TCP Mode uses mDNS discovery, the `_mvrxchange._tcp.local.` service, a group subservice such as `Default._mvrxchange._tcp.local.`, TXT records with `StationName` and `StationUUID`, and peer-to-peer `MVR_JOIN` messages to stations registered in the same group. Perastage follows that flow for the minimal publisher path:
@@ -134,7 +136,7 @@ Run this checklist with Perastage on Windows, Linux and macOS. Pair it with a se
 3. Open and merge a remote revision, then save and reopen the PSTG. Also cancel an import and confirm the active project and selection remain intact.
 4. Let a persistent peer sit idle for two minutes and request a revision after it reconnects. Confirm that another station can still exchange a revision, including during simultaneous requests.
 5. Interrupt a large download by stopping the publishing station. Verify that the receiver reports a failed request and keeps the current project. Restart the service, discover it again, and request a complete revision.
-6. Stop the service and check that its listener closes and the DNS-SD advertisement disappears. Repeat Start/Stop and close the dialog with a connected peer. Repeat a same-machine exchange using explicit loopback.
+6. Stop during a download, then close during discovery. Confirm that no stale import opens. Check for one canonical LEAVE per reachable membership within the departure budget, including incoming-only membership with a resolved endpoint. Verify the listener closes and the DNS-SD advertisement disappears. Repeat Start/Stop and close the dialog with a connected peer. Repeat a same-machine exchange using explicit loopback.
 
 ## Troubleshooting
 
@@ -151,7 +153,9 @@ Perastage persists the station name, group name, station UUID, and optional port
 
 ## Limitations
 
-Manual requests and publisher exports still run from the dialog. A slow transfer with ongoing progress can keep the dialog occupied until it completes or reaches its deadline.
+The dialog serializes actions and drains log messages and finished jobs on its owner timer. The canonical exporter still reads the live scene on that thread, so preparing a large revision can briefly occupy the dialog. Reconciliation, announcements, requests, staging and shutdown run on owned workers. The received payload reservation and workspace survive the GUI import choice. A changed project epoch or pending stop invalidates a queued import.
+
+Stop and close cancel normal transactions and quiesce discovery and TCP workers. A separate client attempts one LEAVE per distinct joined remote StationUUID with a resolved endpoint, in either direction. Acknowledgements use the existing LEAVE_RET validation. Each attempt gets at most 250 ms within a shared one-second departure window. Local teardown and mDNS shutdown take additional time. Unreachable peers, missing endpoints and a depleted budget can prevent delivery. A failed notification never forces a JOIN or a retry.
 
 - TCP Mode publisher/server only.
 - Manual publishing only; scene edits and saves do not publish automatically.
