@@ -668,15 +668,25 @@ static void ReviewPackagedModel() {
     return MvrGdtfDownload{PathUtils::PathToUtf8(file), ReadProfile(file), {}};
   };
   MvrGdtfResolutionDialog dialog(nullptr, {request}, workspace.Path(), callbacks, true);
+  bool reviewed = false;
   wxTimer timer;
   timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
-    if (!Button(dialog, "OK")->IsEnabled()) return;
+    auto *ok = Button(dialog, "OK");
+    if (reviewed || !ok->IsEnabled()) return;
+    // OK becomes enabled again as the download finishes, before modal teardown.
+    timer.Stop();
     const auto row = dialog.Results().at(request.type);
     assert(row.status == Status::Proposed && row.selected.mode == "Default");
-    Click(*Button(dialog, "OK"));
+    assert(row.selected.revisionId == "26768");
+    reviewed = true;
+    Click(*ok);
   });
   timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Packaged model review timed out"); });
+  deadline.StartOnce(10000);
   assert(dialog.RunResolution() == wxID_OK);
+  assert(reviewed);
   const auto result = dialog.Results().at(request.type);
   assert(result.origin == SelectionOrigin::ReviewProposal);
   assert(result.applied.revisionId == "26768" && result.applied.mode == "Default");
