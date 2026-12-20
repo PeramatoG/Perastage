@@ -29,7 +29,7 @@ public:
 
   // Applies a top-origin framebuffer drag delta to the current view.
   static NavigationResult ApplyDragPan(NavigationViewState view, int deltaX,
-                                       int deltaY);
+                                       int deltaY, bool invertVertical = false);
   // Applies normalized mouse-wheel steps to the current zoom.
   static NavigationResult ApplyWheelZoom(NavigationViewState view, float steps);
   // Applies an arrow-key pan or Alt+arrow zoom decision.

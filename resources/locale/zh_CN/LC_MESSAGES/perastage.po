@@ -3325,18 +3325,6 @@ msgstr "类型颜色"
 msgid "Enter new layer name:"
 msgstr "输入新图层名称："
 
-#: gui/layerpanel.cpp:471 gui/layerpanel.cpp:512
-msgid "Layer no longer exists."
-msgstr "图层已存在。"
-
-#: gui/layerpanel.cpp:482
-msgid "Cannot delete default layer."
-msgstr "无法删除默认图层。"
-
-#: gui/layerpanel.cpp:502
-msgid "Layer is not empty. Delete all elements?"
-msgstr "图层不为空。是否删除其中的所有元素？"
-
 #: gui/layerpanel.cpp:607
 msgid "Cannot rename default layer."
 msgstr "无法重命名默认图层。"
@@ -4312,18 +4300,6 @@ msgstr "首先选中"
 #: gui/mainwindow_alignment.cpp:81
 msgid "Last selected"
 msgstr "最后选中"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XY work plane (Top)"
-msgstr "XY 工作平面（顶视）"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "XZ work plane (Front)"
-msgstr "XZ 工作平面（前视）"
-
-#: gui/mainwindow_alignment.cpp:97
-msgid "YZ work plane (Side)"
-msgstr "YZ 工作平面（侧视）"
 
 #: gui/mainwindow_alignment.cpp:114 gui/mainwindow_alignment.cpp:128
 msgid "Align using geometric bounds"
@@ -6809,36 +6785,6 @@ msgstr "按位置自动创建图层"
 #: gui/preferences/rider_import_preferences_page.cpp:23
 msgid "Auto-create layers by fixture type"
 msgstr "按灯具类型自动创建图层"
-
-#: gui/preferences/rider_import_preferences_page.cpp:31
-#, c-format
-msgid "LX%d height:"
-msgstr "LX%d 高度："
-
-#: gui/preferences/rider_import_preferences_page.cpp:37
-#, c-format
-msgid "LX%d position:"
-msgstr "LX%d 位置："
-
-#: gui/preferences/rider_import_preferences_page.cpp:43
-#, c-format
-msgid "LX%d margin:"
-msgstr "LX%d 间距："
-
-#: gui/preferences/rider_import_preferences_page.cpp:111
-#, c-format
-msgid "LX%d height (%s):"
-msgstr "LX%d 高度（%s）："
-
-#: gui/preferences/rider_import_preferences_page.cpp:114
-#, c-format
-msgid "LX%d position (%s):"
-msgstr "LX%d 位置（%s）："
-
-#: gui/preferences/rider_import_preferences_page.cpp:117
-#, c-format
-msgid "LX%d margin (%s):"
-msgstr "LX%d 间距（%s）："
 
 #: gui/preferences/selection_movement_preferences_page.cpp:18
 #: gui/preferencesdialog.cpp:110
@@ -9355,3 +9301,36 @@ msgstr "网格间距（毫米）"
 #: gui/layout_properties_provider.cpp:175
 msgid "Grid spacing (in)"
 msgstr "网格间距（英寸）"
+
+msgid "Recent Files"
+msgstr "最近使用的文件"
+
+msgid "Clear Recent Files"
+msgstr "清空最近文件列表"
+
+msgid "File not found: %s"
+msgstr "找不到文件：%s"
+
+msgid "Invert vertical panning in 2D Viewer"
+msgstr "反转二维视图的垂直平移方向"
+
+msgid "Delete %zu layers and %zu elements?\n%s"
+msgstr "删除 %zu 个图层和 %zu 个元素？\n%s"
+
+msgid "Height (%s)"
+msgstr "高度 (%s)"
+
+msgid "Position (%s)"
+msgstr "位置 (%s)"
+
+msgid "Margin (%s)"
+msgstr "边距 (%s)"
+
+msgid "Constrain movement to X"
+msgstr "限制移动方向为 X"
+
+msgid "Constrain movement to Y"
+msgstr "限制移动方向为 Y"
+
+msgid "Constrain movement to Z"
+msgstr "限制移动方向为 Z"

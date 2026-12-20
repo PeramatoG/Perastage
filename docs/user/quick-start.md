@@ -8,3 +8,10 @@
 6. [Export MVR](opening-mvr-files.md#export-mvr) for exchange, or prepare [Layouts and PDF](layouts.md) for printing and sharing.
 
 If profiles are missing, see [GDTF Download](gdtf-download.md). See [Preferences](preferences.md) for units and import settings, and [Troubleshooting](troubleshooting.md) for runtime problems.
+
+## Return to a project
+
+**File → Recent Files** lists up to ten successfully opened PSTG and MVR files
+and Save As destinations. Merging a file leaves the list unchanged. If a file
+has moved, open it from its new location. **Clear Recent Files** clears this
+user preference and leaves the files on disk.

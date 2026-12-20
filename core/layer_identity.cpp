@@ -83,6 +83,7 @@ Layer &EnsureDefaultLayer(MvrScene &scene) {
 }
 
 std::string EnsureLayerReference(MvrScene &scene, const std::string &reference) {
+  if (reference == DefaultLayerUuid()) return EnsureDefaultLayer(scene).uuid;
   if (const auto uuid = ResolveLayerReference(scene, reference); !uuid.empty())
     return uuid;
   if (reference.empty() || reference == "layer_default" || reference == kDefaultName)

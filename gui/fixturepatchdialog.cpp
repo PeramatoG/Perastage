@@ -19,7 +19,8 @@
 #include <wx/tokenzr.h>
 #include <limits>
 
-FixturePatchDialog::FixturePatchDialog(wxWindow* parent, const Fixture& fixture)
+FixturePatchDialog::FixturePatchDialog(wxWindow* parent, const Fixture& fixture,
+    const std::vector<std::pair<wxString, std::string>>& layers, const std::string& current)
     : wxDialog(parent, wxID_ANY,
         wxString::FromUTF8(fixture.instanceName),
         wxDefaultPosition, wxDefaultSize)
@@ -45,6 +46,18 @@ FixturePatchDialog::FixturePatchDialog(wxWindow* parent, const Fixture& fixture)
     chCtrl = new wxTextCtrl(this, wxID_ANY, wxString::Format("%ld", ch));
     grid->Add(chCtrl, 1, wxEXPAND);
 
+    grid->Add(new wxStaticText(this, wxID_ANY, _("Name")), 0, wxALIGN_CENTER_VERTICAL);
+    nameCtrl = new wxTextCtrl(this, wxID_ANY, wxString::FromUTF8(fixture.instanceName),
+                              wxDefaultPosition, FromDIP(wxSize(190, -1)));
+    grid->Add(nameCtrl, 1, wxEXPAND);
+    grid->Add(new wxStaticText(this, wxID_ANY, _("Layer")), 0, wxALIGN_CENTER_VERTICAL);
+    layerCtrl = new wxChoice(this, wxID_ANY);
+    for (const auto &[label, id] : layers) {
+        const auto index = layerCtrl->Append(label);
+        layerIds.push_back(id);
+        if (id == current) layerCtrl->SetSelection(index);
+    }
+    grid->Add(layerCtrl, 1, wxEXPAND);
     grid->AddGrowableCol(1, 1);
     sizer->Add(grid, 0, wxALL | wxEXPAND, 10);
 

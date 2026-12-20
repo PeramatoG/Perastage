@@ -41,6 +41,9 @@ struct OrbitPreferences {
   bool invertVertical = false;
 };
 
+// World units per logical pixel at the initial eye-space depth.
+float PanScale(double depth, double target, double logicalHeight,
+               double projectionY, bool orthographic = false);
 struct CameraDragInput {
   NavigationMode mode = NavigationMode::None;
   PointerPosition previous;
@@ -48,6 +51,7 @@ struct CameraDragInput {
   bool orbitButtonDown = false;
   bool panGestureActive = false;
   OrbitPreferences orbitPreferences;
+  float panScale = 0.01f;
 };
 
 struct CameraDragIntent {

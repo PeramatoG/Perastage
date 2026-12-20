@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "configmanager.h"
+#include "creation_layer.h"
 
 #include "organization/scene_access_persistence.h"
 
@@ -120,6 +121,7 @@ access::ChangeResult ConfigManager::SetSceneAccess(const access::ScopeSelection 
     selectionState.RestoreOrderedSelection(selected);
     NotifyChange(Change::Selection);
   }
+  layerdomain::CreationLayer(*this);
   NotifyChange(Change::SceneAccess);
   return result;
 }

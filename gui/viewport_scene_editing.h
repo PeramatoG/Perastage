@@ -5,9 +5,10 @@
 class ConfigManager;
 class wxWindow;
 namespace gui::viewport {
+struct QuickEdit { std::string name, layer; };
 bool ApplyFixturePatch(ConfigManager &config, const std::string &uuid,
                        int fixtureId, const std::string &address,
-                       std::string &error);
+                       std::string &error, const QuickEdit *edit = nullptr);
 bool ApplyFixtureMode(ConfigManager &config, const std::string &uuid,
                       const std::string &mode);
 bool EditFixturePatch(wxWindow *parent, const std::string &uuid,

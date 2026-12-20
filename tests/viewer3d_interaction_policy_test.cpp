@@ -18,6 +18,11 @@ int main() {
   assert(invertedOrbit && invertedOrbit->horizontal == -2.0f &&
          invertedOrbit->vertical == 3.0f);
 
+  const auto scale = PanScale(0, 10, 500, 2);
+  assert(scale == .02f && PanScale(0, 20, 500, 2) == 2 * scale);
+  assert(PanScale(10, 25, 500, 2) == scale && PanScale(5, 10, 500, 2) == scale / 2);
+  assert(PanScale(20, 10, 500, .2, true) == scale && PanScale(1, 10, 0, 2) == 0);
+  assert(PanScale(-1, 10, 500, 2) == scale && PanScale(1, 10, 500, 0) == 0);
   const auto pan = ResolveCameraDrag(
       {NavigationMode::Pan, {10, 20}, {14, 26}, false, true, {}});
   assert(pan && pan->action == CameraDragIntent::Action::Pan);

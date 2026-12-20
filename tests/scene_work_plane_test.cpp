@@ -5,6 +5,12 @@
 
 int main() {
   using alignment::Plane;
+  for (unsigned mask = 0; mask <= 7; ++mask) {
+    const auto moved = viewer3d::ConstrainDelta({1,2,3},mask);
+    for (unsigned i=0;i<3;++i)
+      assert(moved[i] == (!mask || (mask & (1u<<i)) ? i+1 : 0));
+    assert(viewer3d::PlaneConstraint(mask) == (mask == 3 || mask == 5 || mask == 6));
+  }
   assert(viewer3d::WorkPlaneForView(Viewer2DView::Top) == Plane::XY);
   assert(viewer3d::WorkPlaneForView(Viewer2DView::Bottom) == Plane::XY);
   assert(viewer3d::WorkPlaneForView(Viewer2DView::Front) == Plane::XZ);

@@ -16,7 +16,7 @@ struct Target {
   bool operator==(const Target &) const = default;
 };
 enum class Action {
-  EditFixture, EditPatch, EditLabels, EditTruss, EditPrimitive, ConvertToTruss,
+  EditFixture, EditPatch, ReplaceFixtures, EditLabels, EditTruss, EditPrimitive, ConvertToTruss,
   SelectType, SelectPosition, PositionTool, Group, Ungroup, Duplicate, Delete,
   RenderStyle, ExportImage, SelectionShortcuts
 };
@@ -25,7 +25,7 @@ struct Capabilities {
   bool editPrimitive = false, convertToTruss = false, positionTool = false;
   bool group = false, ungroup = false, duplicate = false, remove = false;
   bool renderStyle = false, exportImage = false;
-  bool selectionShortcuts = false, editLabels = false;
+  bool selectionShortcuts = false, editLabels = false, replaceFixtures = false;
 };
 struct Input {
   Target hit;

@@ -57,6 +57,7 @@ private:
     void UpdateActions();
     void SetLayerVisible(const std::string &uuid, bool visible);
     void SetLayerEditable(const std::string &uuid, bool editable);
+    std::vector<std::string> SelectedLayers() const;
     bool IsLayerLocked(const std::string &uuid) const;
     std::string LayerUuidForRow(int row) const;
     wxDataViewListCtrl* list = nullptr;

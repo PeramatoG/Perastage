@@ -110,7 +110,8 @@ public:
         return m_controller.IsResourceSyncPending() || m_controller.GetResourceLoadProgress().Pending();
     }
     alignment::Plane GetSceneWorkPlane() const { return m_sceneWorkPlane; }
-    void SetSceneWorkPlane(alignment::Plane plane) { m_sceneWorkPlane = plane; }
+    unsigned MovementAxes() const { return m_movementAxes; }
+    void ToggleMovementAxis(unsigned index);
     void SetStandardView(Viewer2DView view);
     bool FrameSceneToFit();
     bool ResetCameraToIsometric();
@@ -174,10 +175,13 @@ public:
 
 private:
     wxGLContext* m_glContext;
+    unsigned m_movementAxes = 0;
     alignment::Plane m_sceneWorkPlane = alignment::Plane::XY;
     Viewer3DCamera m_camera;
 
     // Mouse interaction state
+    void BeginNavigation(viewer3d::interaction::NavigationMode mode, wxPoint point);
+    float m_panScale = 0;
     viewer3d::interaction::NavigationSession m_navigationSession;
     ui::MouseCaptureOwner m_mouseCapture{*this, "Viewer3DPanel"};
     bool m_mouseInside = false;

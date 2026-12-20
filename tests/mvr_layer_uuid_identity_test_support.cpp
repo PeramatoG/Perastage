@@ -220,6 +220,17 @@ void TestDomainOperations(const fs::path &directory) {
   assert(scene.groupObjects.contains(kObjectB));
   cfg.Undo();
   check(scene);
+  cfg.ClearHistory();
+  assert(layerdomain::DeleteLayers(cfg, {kLayerA, layerdomain::DefaultLayerUuid()}).status ==
+         layerdomain::LayerStatus::ValidationFailure);
+  assert(!cfg.CanUndo());
+  check(scene);
+  assert(layerdomain::DeleteLayers(cfg, {kLayerB, kLayerA}).status == layerdomain::LayerStatus::Success);
+  assert(scene.groupObjects.empty() && scene.fixtures.empty());
+  assert(cfg.GetCurrentLayer() == layerdomain::DefaultLayerUuid());
+  cfg.Undo();
+  assert(!cfg.CanUndo() && scene.groupObjects.contains(kObjectB));
+  check(scene);
 }
 
 void TestLegacyAndDefensiveRecovery() {

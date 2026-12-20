@@ -1,4 +1,5 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
+#include "creation_layer.h"
 #include "mainwindow.h"
 
 #include "configmanager.h"
@@ -19,8 +20,8 @@ void MainWindow::AddStandardSceneObject(SceneObjectKind kind) {
   auto &config = guiConfigServices->LegacyConfigManager();
   config.CancelScenePreview();
   auto &scene = config.GetScene();
-  auto layer = config.GetCurrentLayer();
-  if (layer.empty()) layer = layerdomain::DefaultLayerUuid();
+  auto layer = layerdomain::CreationLayer(config);
+  if (layer.empty()) return;
   if (!gui::organization::CheckScopeEditable(*this, config,
         {perastage::query::OrganizationKind::Layer, layer})) return;
 

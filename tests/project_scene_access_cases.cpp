@@ -2,6 +2,7 @@
 #include "dimension_project.h"
 #include "dimension_properties.h"
 #include "configmanager.h"
+#include "creation_layer.h"
 #include "filesystem_path_utils.h"
 #include "layer_identity.h"
 #include "layer_service.h"
@@ -113,16 +114,22 @@ int RunProjectSceneAccessCases() {
   assert(cfg.Undo() == "Edit dimension");
   assert(cfg.GetValue(dimensions::kProjectKey) == drawingMetadata);
 
+  cfg.SetValue("ui_recent_files", R"(["private.pstg"])");
+  cfg.SetValue("viewer2d_invert_pan_vertical", "1");
   assert(cfg.SaveProject(PathUtils::PathToUtf8(path)));
   assert(tests::zip::ReadEntry(path, "scene.mvr", nullptr));
   std::string configBytes;
   assert(tests::zip::ReadEntry(path, "config.json", &configBytes));
+  assert(configBytes.find("ui_recent_files") == std::string::npos);
+  assert(configBytes.find("viewer2d_invert_pan_vertical") == std::string::npos);
   assert(configBytes.find("ui_object_properties_") == std::string::npos);
   cfg.Reset();
   assert(cfg.GetHiddenLayers().empty() && cfg.GetSceneAccessFlags().locked.empty());
   assert(cfg.GetValue(object_properties_preferences::kPaneLayout) == objectPane);
   assert(!cfg.HasKey(dimensions::kProjectKey));
   assert(cfg.LoadProject(PathUtils::PathToUtf8(path)));
+  assert(cfg.GetValue("ui_recent_files") == R"(["private.pstg"])");
+  assert(cfg.GetValue("viewer2d_invert_pan_vertical") == "1");
   const auto reopened = dimensions::Read(cfg.GetValue(dimensions::kProjectKey));
   assert(reopened.records == drawing.records && reopened.retained == drawing.retained);
   assert(!cfg.LoadProject(PathUtils::PathToUtf8(path.parent_path() / "missing.pstg")));
@@ -250,7 +257,10 @@ int RunProjectSceneAccessCases() {
       assert((d.lineColor == dimensions::Color{3, 7, 11}));
     }
     const access::OrganizationReference targetLayer{access::OrganizationKind::Layer, annotationLayer.layerUuid};
+    cfg.SetCurrentLayer(annotationLayer.layerUuid);
+    assert(layerdomain::CreationLayer(cfg) == annotationLayer.layerUuid);
     assert(cfg.SetSceneAccess(targetLayer, access::Action::Lock) == access::ChangeResult::Changed);
+    assert(cfg.GetCurrentLayer() == layerdomain::DefaultLayerUuid());
     assert(!Apply(cfg, ids, field::Layer, gui::properties::ReferenceSelection{annotationLayer.layerUuid}));
     assert(read() == styled);
     assert(cfg.SetSceneAccess(targetLayer, access::Action::Unlock) == access::ChangeResult::Changed);

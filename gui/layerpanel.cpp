@@ -19,6 +19,8 @@
 #include "dataview_item_identity.h"
 #include "layer_identity.h"
 #include "layerpanel.h"
+#include "mainwindow.h"
+#include "creation_layer.h"
 #include "dimensions/DimensionDocument.h"
 #include "access_toggle_renderer.h"
 #include "colorstore.h"
@@ -93,7 +95,7 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
                        gui::InitialPopulationPolicy populationPolicy, bool configurable)
     : wxPanel(parent, wxID_ANY), configManager(config ? config : &GetDefaultGuiConfigServices().LegacyConfigManager())
 {
-    list = new wxDataViewListCtrl(this, wxID_ANY);
+    list = new wxDataViewListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxDV_MULTIPLE | wxDV_ROW_LINES);
     store = new ColorfulDataViewListStore();
     list->AssociateModel(store);
     store->DecRef();
@@ -171,7 +173,7 @@ void LayerPanel::ReloadLayers() {
 
   auto &scene = (*configManager).GetScene();
   const auto flags = configManager->GetSceneAccessFlags();
-  std::string current = (*configManager).GetCurrentLayer();
+  std::string current = layerdomain::CreationLayer(*configManager);
   int idx = 0;
   int sel = -1;
   int defaultRow = -1;
@@ -216,7 +218,7 @@ void LayerPanel::ReloadLayers() {
   if (sel >= 0) {
     list->SelectRow(sel);
     const std::string uuid = LayerUuidForRow(sel);
-    if (!uuid.empty())
+    if (!uuid.empty() && !IsLayerLocked(uuid))
       layerdomain::SetCurrentLayer(*configManager, uuid);
   }
   RefreshAccessFlags();
@@ -326,23 +328,32 @@ void LayerPanel::OnAccessHover(wxMouseEvent &event) {
 }
 
 // Updates the current layer when the selected row changes.
-void LayerPanel::OnSelect(wxDataViewEvent &evt) {
+std::vector<std::string> LayerPanel::SelectedLayers() const {
+    wxDataViewItemArray items;
+    list->GetSelections(items);
+    std::vector<std::string> ids;
+    for (const auto &item : items)
+        ids.push_back(identityIndex.UuidForKey(gui::StableItemKey(*list, item)));
+    std::ranges::sort(ids);
+    return ids;
+}
+
+void LayerPanel::OnSelect(wxDataViewEvent &) {
     UpdateActions();
-    unsigned int idx = list->ItemToRow(evt.GetItem());
-    if (idx == wxNOT_FOUND)
-        return;
-  const std::string uuid = LayerUuidForRow(static_cast<int>(idx));
-    if (!uuid.empty())
-        layerdomain::SetCurrentLayer(*configManager, uuid);
+    const auto ids = SelectedLayers();
+    if (ids.size() == 1 && !ids.front().empty() && !IsLayerLocked(ids.front()))
+        layerdomain::SetCurrentLayer(*configManager, ids.front());
 }
 
 void LayerPanel::UpdateActions() {
     if (!actions.menu)
         return;
-    const auto uuid = LayerUuidForRow(list->GetSelectedRow());
-    const bool exists = !uuid.empty() && configManager->GetScene().layers.contains(uuid);
-    const bool editable = exists && uuid != layerdomain::DefaultLayerUuid() && !IsLayerLocked(uuid);
-    actions.rename->Enable(editable);
+    const auto ids = SelectedLayers();
+    const bool editable = !ids.empty() && std::ranges::all_of(ids, [&](const auto &uuid) {
+        return configManager->GetScene().layers.contains(uuid) &&
+               uuid != layerdomain::DefaultLayerUuid() && !IsLayerLocked(uuid);
+    });
+    actions.rename->Enable(editable && ids.size() == 1);
     actions.remove->Enable(editable);
     actions.menu->Enable();
 }
@@ -461,63 +472,25 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
 {
     if (!list)
         return;
-    int sel = list->GetSelectedRow();
-    if (sel == wxNOT_FOUND)
-        return;
-    const std::string uuid = LayerUuidForRow(sel);
-    auto &scene = (*configManager).GetScene();
-    auto layerIt = scene.layers.find(uuid);
-    if (uuid.empty() || layerIt == scene.layers.end()) {
-        wxMessageBox(_("Layer no longer exists."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
-        return;
+    const auto selected = SelectedLayers();
+    if (selected.empty()) return;
+    const std::unordered_set<std::string> layers(selected.begin(), selected.end());
+    auto &scene = configManager->GetScene();
+    wxString names;
+    for (const auto &id : selected) {
+        if (!scene.layers.contains(id) || id == layerdomain::DefaultLayerUuid() || IsLayerLocked(id))
+            return;
+        if (!names.empty()) names += ", ";
+        names += wxtext::FromUtf8(layerdomain::PresentationName(scene, id));
     }
-    if (IsLayerLocked(uuid))
-        return;
     const auto epoch = configManager->GetSceneEpoch();
     const auto revision = configManager->GetRenderRevision();
     const auto dimensionMetadata = configManager->GetValue(dimensions::kProjectKey);
     const auto annotations = dimensions::Read(dimensionMetadata);
-    if (uuid == layerdomain::DefaultLayerUuid())
-    {
-        wxMessageBox(_("Cannot delete default layer."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
-        return;
-    }
-
-    bool empty = true;
-    auto contains = [&](const auto &container) {
-        for (const auto &[u, obj] : container) {
-            (void)u;
-            if (obj.layerUuid == uuid)
-                return true;
-        }
-        return false;
-    };
-    empty = !(contains(scene.fixtures) || contains(scene.trusses) ||
-              contains(scene.sceneObjects) || contains(scene.supports) ||
-              contains(scene.groupObjects) ||
-              std::ranges::any_of(annotations.records, [&](const auto &d) { return d.layerUuid == uuid; }));
-
-    if (!empty)
-    {
-        int res = wxMessageBox(_("Layer is not empty. Delete all elements?"),
-                               _("Delete Layer"), wxYES_NO | wxICON_WARNING, this);
-        if (res != wxYES)
-            return;
-    }
-
-    if (configManager->GetSceneEpoch() != epoch || configManager->GetRenderRevision() != revision ||
-        configManager->GetValue(dimensions::kProjectKey) != dimensionMetadata)
-        return;
-    if (scene.layers.find(uuid) == scene.layers.end()) {
-        wxMessageBox(_("Layer no longer exists."), _("Delete Layer"), wxOK | wxICON_ERROR, this);
-        return;
-    }
-    if (IsLayerLocked(uuid))
-        return;
     using namespace perastage::scene_identity;
     const auto belongsToLayer = [&](const auto &object) {
-        return layerdomain::ResolveLayerReference(
-                   scene, object.layerUuid.empty() ? object.layer : object.layerUuid) == uuid;
+        return layers.contains(layerdomain::ResolveLayerReference(
+                   scene, object.layerUuid.empty() ? object.layer : object.layerUuid));
     };
     std::unordered_set<std::string> fixtures, groups, objects, supports, trusses;
     std::vector<ObjectReference> targets;
@@ -534,6 +507,18 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
     collect(scene.sceneObjects, ObjectKind::SceneObject, objects);
     collect(scene.supports, ObjectKind::Support, supports);
     collect(scene.trusses, ObjectKind::Truss, trusses);
+    const auto count = targets.size() + std::ranges::count_if(annotations.records,
+        [&](const auto &d) { return layers.contains(d.layerUuid); });
+    if ((count || selected.size() > 1) &&
+        wxMessageBox(wxString::Format(_("Delete %zu layers and %zu elements?\n%s"),
+                     selected.size(), count, names), _("Delete Layer"),
+                     wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
+        return;
+    if (configManager->GetSceneEpoch() != epoch || configManager->GetRenderRevision() != revision ||
+        configManager->GetValue(dimensions::kProjectKey) != dimensionMetadata ||
+        selected != SelectedLayers() || std::ranges::any_of(selected, [&](const auto &id) {
+            return !scene.layers.contains(id) || IsLayerLocked(id);
+        })) return;
     const auto collectSurvivingChildren = [&](const auto &container, ObjectKind kind) {
         for (const auto &[id, object] : container)
             if (groups.contains(object.parentGroupUuid))
@@ -565,7 +550,7 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
             targets.push_back({ObjectKind::Fixture, id});
     if (!gui::organization::CheckTargetsEditable(*this, *configManager, targets, false))
         return;
-    auto result = layerdomain::DeleteLayer(*configManager, uuid);
+    auto result = layerdomain::DeleteLayers(*configManager, selected);
     if (result.status != layerdomain::LayerStatus::Success) {
         wxMessageBox(wxtext::FromUtf8(result.message.empty() ? layerdomain::StatusMessage(result.status) : result.message),
                      _("Delete Layer"), wxOK | wxICON_ERROR, this);
@@ -573,6 +558,10 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
     }
 
     ReloadLayers();
+    if (auto *main = MainWindow::Instance()) {
+        main->RefreshAfterPublishedSceneUpdate(true);
+        return;
+    }
     if (FixtureTablePanel::Instance())
         FixtureTablePanel::Instance()->ReloadData();
     if (TrussTablePanel::Instance())

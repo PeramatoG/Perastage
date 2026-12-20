@@ -326,6 +326,7 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
       "MVR import completed: " +
       diagnostics::DiagnosticLogger::FileNameOnly(pathUtf8));
   owner->NotifyFixtureSymbolProjectReplaced(true);
+  owner->RecordRecentFile(pathUtf8);
   return true;
 }
 

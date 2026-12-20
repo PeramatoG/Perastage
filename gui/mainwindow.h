@@ -153,6 +153,11 @@ public:
 
 private:
   void SetupLayout();   // Set up main window layout
+  wxMenu *recentFilesMenu = nullptr;
+  std::vector<std::string> recentFiles;
+  void RecordRecentFile(const std::string &path);
+  void RefreshRecentFiles();
+  void SaveRecentFiles();
   void CreateMenuBar(); // Create menus
   void CreateAlignmentToolBar();
   void CreateToolBars(); // Create toolbars

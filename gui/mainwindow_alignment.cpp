@@ -94,21 +94,25 @@ void MainWindow::CreateAlignmentToolBar() {
     },id);
   }
   bar->AddSeparator();
-  const wxString planes[] = {_("XY work plane (Top)"),_("XZ work plane (Front)"),_("YZ work plane (Side)")};
-  const char *planeIcons[] = {"work-plane-xy","work-plane-xz","work-plane-yz"};
-  for (int index = 0; index < 3; ++index) {
+  const wxString axes[] = {_("Constrain movement to X"), _("Constrain movement to Y"),
+                           _("Constrain movement to Z")};
+  const char *axisIcons[] = {"axis-x", "axis-y", "axis-z"};
+  for (unsigned index = 0; index < 3; ++index) {
     const int id = wxWindow::NewControlId();
-    bar->AddTool(id,planes[index],AlignmentIcon(planeIcons[index]),planes[index],wxITEM_RADIO);
-    SetAlignmentDisabledIcon(bar,id,planeIcons[index]);
-    bar->ToggleTool(id,index == 0);
-    Bind(wxEVT_TOOL,[this,index](wxCommandEvent &) {
-      if (viewportPanel) viewportPanel->SetSceneWorkPlane(static_cast<alignment::Plane>(index));
-    },id);
-    Bind(wxEVT_UPDATE_UI,[this,controls,currentPlane,index](wxUpdateUIEvent &event) {
+    bar->AddTool(id, axes[index], AlignmentIcon(axisIcons[index]), axes[index], wxITEM_CHECK);
+    SetAlignmentDisabledIcon(bar, id, axisIcons[index]);
+    Bind(wxEVT_TOOL, [this, controls, currentPlane, index](wxCommandEvent &) {
+      currentPlane();
+      if (!layoutModeActive && !controls->use2D && viewportPanel)
+        viewportPanel->ToggleMovementAxis(index);
+    }, id);
+    Bind(wxEVT_UPDATE_UI, [this, controls, currentPlane, index](wxUpdateUIEvent &event) {
       const auto plane = currentPlane();
-      event.Enable(!layoutModeActive && !controls->use2D && viewportPanel);
-      event.Check(plane == static_cast<alignment::Plane>(index));
-    },id);
+      const bool editable = !layoutModeActive && !controls->use2D && viewportPanel;
+      event.Enable(editable);
+      const unsigned mask = editable ? viewportPanel->MovementAxes() : viewer3d::PlaneAxes(plane);
+      event.Check((mask & (1u << index)) != 0);
+    }, id);
   }
   bar->AddSeparator();
   const wxString anchors[] = {_("Align using geometric bounds"),_("Align using insertion points")};

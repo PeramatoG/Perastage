@@ -11,6 +11,7 @@ public:
   void ApplyPreferences(IGuiPreferencesService &preferences) override;
 
 private:
+  wxCheckBox *invertPan = nullptr;
   wxCheckBox *groupMoveFixtureCheck = nullptr;
   wxCheckBox *groupMoveTrussCheck = nullptr;
   wxCheckBox *groupMoveSupportCheck = nullptr;

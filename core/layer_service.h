@@ -23,6 +23,7 @@ std::vector<LayerEntry> EnumerateLayers(const MvrScene &scene);
 LayerResult CreateLayer(ConfigManager &config, const std::string &name);
 LayerResult RenameLayer(ConfigManager &config, const std::string &uuid,
                         const std::string &newName);
+LayerResult DeleteLayers(ConfigManager &config, const std::vector<std::string> &uuids);
 LayerResult DeleteLayer(ConfigManager &config, const std::string &uuid);
 LayerResult SetLayerColor(ConfigManager &config, const std::string &uuid,
                           const std::string &color);

@@ -21,7 +21,7 @@ void Viewer3DPanel::ApplyCameraIntent(
   if (intent.action == viewer3d::interaction::CameraDragIntent::Action::Orbit)
     m_camera.Orbit(intent.horizontal, intent.vertical);
   else
-    m_camera.Pan(intent.horizontal, intent.vertical);
+    m_camera.PanScreen(intent.horizontal, intent.vertical);
   m_lastMousePos = mousePos;
   m_continuousPlacementSession.InvalidateView();
 }

@@ -20,9 +20,7 @@ private:
   std::array<wxTextCtrl *, 6> lxHeightCtrls{};
   std::array<wxTextCtrl *, 6> lxPosCtrls{};
   std::array<wxTextCtrl *, 6> lxMarginCtrls{};
-  std::array<wxStaticText *, 6> lxHeightLabels{};
-  std::array<wxStaticText *, 6> lxPosLabels{};
-  std::array<wxStaticText *, 6> lxMarginLabels{};
+  std::array<wxStaticText *, 3> headers{};
   wxCheckBox *autopatchCheck = nullptr;
   wxRadioButton *layerPosRadio = nullptr;
   wxRadioButton *layerTypeRadio = nullptr;

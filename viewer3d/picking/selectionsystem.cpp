@@ -567,6 +567,31 @@ void LogQueryMetrics(const char *label, const SelectionSystem::QueryMetrics &met
 
 } // namespace
 
+// Resolve a gesture anchor from visible bounds without reading a swapped depth buffer.
+double SelectionSystem::PickPanDepth(const ISelectionContext &controller, int x, int y, int height) {
+  const auto projection = CaptureProjectionSnapshot();
+  Ray ray;
+  if (!BuildMouseRay(x, y, height, projection, ray)) return 0;
+  const auto hidden = SnapshotHiddenLayers(ConfigManager::Get());
+  const auto &visible = controller.GetVisibleSet(BuildFrustumSnapshot(projection), hidden, true, 0.0f);
+  double nearest = DBL_MAX;
+  for (auto target : {HoverPickTarget::Fixture, HoverPickTarget::Truss, HoverPickTarget::SceneObject}) {
+    for (const auto &uuid : VisibleUuidsForTarget(visible, target)) {
+      const ISelectionContext::BoundingBox *bounds = nullptr;
+      if (!IsUuidValidForTarget(uuid, target, hidden, controller, &bounds, SceneObjectScope::All))
+        continue;
+      double hit = 0;
+      if (IntersectRayWithAabb(ray, *bounds, hit) && hit > 0 && hit < nearest)
+        nearest = hit;
+    }
+  }
+  if (nearest == DBL_MAX) return 0;
+  double eyeZ = projection.model[14];
+  for (int i = 0; i < 3; ++i)
+    eyeZ += projection.model[4 * i + 2] * (ray.origin[i] + nearest * ray.direction[i]);
+  return -eyeZ;
+}
+
 void SelectionSystem::SetHighlightUuid(const std::string &uuid) {
   m_controller.ApplyHighlightUuid(uuid);
 }

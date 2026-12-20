@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "recent_files.h"
 #include "mainwindow.h"
 #include "mvr_export_dialog.h"
 #include "mvrxchange/mvr_xchange_dialog.h"
@@ -466,6 +467,7 @@ void MainWindow::OnSaveAs(wxCommandEvent &event) {
     project_save_ui::ShowFailure(*this, message, reason);
   } else {
     currentProjectPath = destinationPath;
+    RecordRecentFile(destinationPath);
     currentProjectDisplayName.clear();
     diagnostics::DiagnosticLogger::Info(
         "Project save-as completed: " +
@@ -995,4 +997,35 @@ void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
 void MainWindow::OnMvrXchange(wxCommandEvent &WXUNUSED(event)) {
   MvrXchangeDialog dialog(this);
   dialog.ShowModal();
+}
+
+void MainWindow::RecordRecentFile(const std::string &path) {
+  recent_files::Record(recentFiles, path);
+  SaveRecentFiles();
+}
+
+void MainWindow::SaveRecentFiles() {
+  auto &cfg = guiConfigServices->LegacyConfigManager();
+  const auto dirty = cfg.CaptureDirtyState();
+  auto &preferences = guiConfigServices->Preferences();
+  preferences.SetValue("ui_recent_files", recent_files::Write(recentFiles));
+  cfg.RestoreDirtyState(dirty);
+  preferences.SaveUserConfig();
+  // Defer replacement until the native menu has finished dispatching.
+  CallAfter([this] { if (!IsBeingDeleted()) RefreshRecentFiles(); });
+}
+
+void MainWindow::RefreshRecentFiles() {
+  if (!recentFilesMenu) return;
+  while (recentFilesMenu->GetMenuItemCount())
+    recentFilesMenu->Destroy(recentFilesMenu->FindItemByPosition(0));
+  for (const auto &path : recentFiles) {
+    auto label = wxString::FromUTF8(path);
+    label.Replace("&", "&&");
+    label.Replace("\t", " ");
+    label.Replace("\n", " ");
+    recentFilesMenu->Append(wxID_ANY, label);
+  }
+  if (!recentFiles.empty()) recentFilesMenu->AppendSeparator();
+  recentFilesMenu->Append(wxID_CLEAR, _("Clear Recent Files"))->Enable(!recentFiles.empty());
 }

@@ -1,3 +1,4 @@
+#include "configmanager.h"
 #include "layer_service.h"
 #include "layer_identity.h"
 #include "utf8_utils.h"
@@ -71,5 +72,23 @@ int main() {
   assert(second.status == layerdomain::LayerStatus::NoChange);
   assert(IsValidUtf8("Vídeo"));
   assert(IsValidUtf8("照明"));
+  auto &config = ConfigManager::Get();
+  auto &project = config.GetScene();
+  const auto first = layerdomain::CreateLayer(config, "Front").layerUuid;
+  const auto last = layerdomain::CreateLayer(config, "Back").layerUuid;
+  const auto empty = layerdomain::DefaultLayerUuid();
+  assert(layerdomain::SetCurrentLayer(config, empty).status == layerdomain::LayerStatus::Success);
+  auto &survivor = project.fixtures["survivor"];
+  layerdomain::AssignLayer(project, survivor, config.GetCurrentLayer());
+  assert(survivor.layerUuid == empty);
+  config.SetCurrentLayer(last);
+  layerdomain::AssignLayer(project, project.fixtures["front"], first);
+  layerdomain::AssignLayer(project, project.supports["back"], last);
+  assert(layerdomain::DeleteLayers(config, {first, empty}).status == layerdomain::LayerStatus::ValidationFailure);
+  assert(layerdomain::DeleteLayers(config, {last, "missing"}).status == layerdomain::LayerStatus::NotFound);
+  assert(project.fixtures.size() == 2 && project.supports.size() == 1);
+  assert(layerdomain::DeleteLayers(config, {first, last}).status == layerdomain::LayerStatus::Success);
+  assert(project.fixtures.size() == 1 && project.fixtures.contains("survivor"));
+  assert(project.supports.empty() && config.GetCurrentLayer() == empty);
   return 0;
 }

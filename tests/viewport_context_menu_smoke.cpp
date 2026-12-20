@@ -4,6 +4,7 @@
  * License: GNU General Public License version 3 or later
  */
 // Native popup/command coverage using the production application objects.
+#include "layer_identity.h"
 #include <wx/wx.h>
 #include <wx/apptrait.h>
 #include <wx/stdpaths.h>
@@ -115,6 +116,16 @@ class ContextSmoke : public wxApp {
             config.GetScene().fixtures.at(a).address == original.address,"Patch Undo was not atomic");
     config.Redo(); Require(config.GetScene().fixtures.at(a).address == "2.100","Patch Redo failed");
     config.Undo(); config.ClearHistory();
+    const auto destination = layerdomain::EnsureLayerReference(config.GetScene(), "Quick destination");
+    const gui::viewport::QuickEdit edit{"Renamed", destination};
+    Require(gui::viewport::ApplyFixturePatch(config,a,20,"2.100",error,&edit),"Quick edit rejected");
+    const auto &changed = config.GetScene().fixtures.at(a);
+    Require(changed.instanceName == edit.name && changed.layerUuid == edit.layer &&
+            changed.transform.o[0] == original.transform.o[0], "Quick edit lost placement");
+    config.Undo();
+    Require(!config.CanUndo() && config.GetScene().fixtures.at(a).instanceName == original.instanceName,
+            "Quick edit Undo was not atomic");
+    config.ClearHistory();
   }
 public:
   wxAppTraits *CreateTraits() override { return new Traits; }
@@ -160,6 +171,7 @@ public:
         const auto ordered = config.GetOrderedSelection();
         config.ClearHistory(); const auto dirty = config.CaptureDirtyState();
         Popup(*panel,point,"Edit Fixture...");
+        Require(labels_.contains("Replace fixtures..."),"Missing contextual replacement");
         Require(config.GetSelectedFixtures() == std::vector<std::string>({b,a}),"Context collapsed multi-selection");
         const auto after = config.GetOrderedSelection();
         Require(ordered.size() == after.size(),"Context changed selection chronology length");

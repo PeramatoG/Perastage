@@ -59,7 +59,9 @@ void Viewer2DPanel::PanViewTo(const wxPoint &position) {
     return;
   const auto navigation =
       viewer2d::interaction::Viewer2DNavigationPolicy::ApplyDragPan(
-          {m_offsetX, m_offsetY, m_zoom}, delta.x, delta.y);
+          {m_offsetX, m_offsetY, m_zoom}, delta.x, delta.y,
+          m_persistViewState && !m_layoutEditAspect &&
+          ConfigManager::Get().GetValue("viewer2d_invert_pan_vertical") == "1");
   m_offsetX = navigation.view.offsetX;
   m_offsetY = navigation.view.offsetY;
   m_interaction.MarkNavigationMoved({position.x, position.y});

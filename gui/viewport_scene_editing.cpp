@@ -5,6 +5,9 @@
  */
 #include "viewport_scene_editing.h"
 #include "configmanager.h"
+#include "properties/object_property_values.h"
+#include "scene_properties_provider.h"
+#include "layer_identity.h"
 #include "fixture_patch_service.h"
 #include "fixture_network_reference.h"
 #include "filesystem_path_utils.h"
@@ -40,15 +43,19 @@ void TrussTablePanel::EditByUuid(const std::string &uuid) {
 namespace gui::viewport {
 bool ApplyFixturePatch(ConfigManager &config, const std::string &uuid,
                        int fixtureId, const std::string &address,
-                       std::string &error) {
+                       std::string &error, const QuickEdit *edit) {
   auto &scene = config.GetScene();
   const auto found = scene.fixtures.find(uuid);
   if (found == scene.fixtures.end() || fixtureId < 0) return false;
   Fixture candidate = found->second;
-  const auto result = perastage::patch::SetFixturePrimaryPatch(candidate, address);
-  if (!result) { error = result.detail; return false; }
+  if (address != candidate.address) {
+    const auto result = perastage::patch::SetFixturePrimaryPatch(candidate, address);
+    if (!result) { error = result.detail; return false; }
+  }
+  const bool move = edit && !edit->layer.empty() && edit->layer != candidate.layerUuid;
+  const bool rename = edit && edit->name != candidate.instanceName;
   candidate.fixtureId = fixtureId;
-  if (candidate.fixtureId == found->second.fixtureId &&
+  if (!move && !rename && candidate.fixtureId == found->second.fixtureId &&
       candidate.address == found->second.address &&
       candidate.dmxAddresses == found->second.dmxAddresses) return false;
   const perastage::scene_identity::ObjectReference target{
@@ -64,6 +71,16 @@ bool ApplyFixturePatch(ConfigManager &config, const std::string &uuid,
       config.GetSelectedGroupObjects()};
   GuiProjectMutationHost host(config);
   const MvrScene before = scene;
+  if (move) {
+    if (edit->layer == layerdomain::DefaultLayerUuid()) layerdomain::EnsureDefaultLayer(scene);
+    if (!perastage::object_properties::MoveToLayer(scene, config.GetSceneAccessIndex(),
+            config.GetSceneAccessFlags(), target, edit->layer, [] {})) {
+      if (!before.layers.contains(edit->layer)) scene.layers.erase(edit->layer);
+      error = _("The selection contains protected scene elements.").utf8_string();
+      return false;
+    }
+  }
+  if (rename) found->second.instanceName = edit->name;
   found->second.fixtureId = candidate.fixtureId;
   found->second.address = std::move(candidate.address);
   found->second.dmxAddresses = std::move(candidate.dmxAddresses);
@@ -104,14 +121,35 @@ bool EditFixturePatch(wxWindow *parent, const std::string &uuid,
   if (found == config.GetScene().fixtures.end()) return false;
   const auto epoch = config.GetSceneEpoch();
   const auto revision = config.GetRenderRevision();
-  FixturePatchDialog dialog(parent, found->second);
+  const perastage::scene_identity::ObjectReference target{
+      perastage::scene_identity::ObjectKind::Fixture, uuid};
+  if (config.GetSceneAccessIndex().Validate(std::span(&target, 1), false, false)) return false;
+  const auto flags = config.GetSceneAccessFlags();
+  std::vector<std::pair<wxString, std::string>> layers;
+  const auto fallback = layerdomain::DefaultLayerUuid();
+  if (!config.GetScene().layers.contains(fallback) &&
+      !flags.locked.contains({perastage::scene_access::OrganizationKind::Layer, fallback}))
+    layers.emplace_back(_("No Layer"), fallback);
+  for (const auto &option : sceneproperties::LayerChoices(config.GetScene(), flags).options)
+    if (option.id) layers.emplace_back(option.label, *option.id);
+  const auto current = found->second.layerUuid.empty() ? fallback : found->second.layerUuid;
+  const bool grouped = !found->second.parentGroupUuid.empty();
+  FixturePatchDialog dialog(parent, found->second, layers, current);
   if (dialog.ShowModal() != wxID_OK || config.GetSceneEpoch() != epoch ||
       config.GetRenderRevision() != revision || (contextCurrent && !contextCurrent())) return false;
   const int universe = dialog.GetUniverse(), channel = dialog.GetChannel();
   const std::string address = universe == 0 ? std::string{}
       : std::to_string(universe) + "." + std::to_string(channel);
   std::string error;
-  if (!ApplyFixturePatch(config, uuid, dialog.GetFixtureId(), address, error)) {
+  QuickEdit edit{dialog.FixtureName(), dialog.LayerId()};
+  if (edit.layer == current) edit.layer.clear();
+  if (grouped && !edit.layer.empty() &&
+      wxMessageBox(_("Moving to another layer removes this object from its current group. Continue?"),
+                   _("Object Properties"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, parent) != wxYES)
+    return false;
+  if (config.GetSceneEpoch() != epoch || config.GetRenderRevision() != revision ||
+      (contextCurrent && !contextCurrent())) return false;
+  if (!ApplyFixturePatch(config, uuid, dialog.GetFixtureId(), address, error, &edit)) {
     if (!error.empty()) wxMessageBox(wxString::FromUTF8(error),
         _("Edit DMX Patch"), wxOK | wxICON_ERROR, parent);
     return false;
