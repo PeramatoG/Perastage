@@ -4,6 +4,7 @@
 #include <functional>
 
 #include "viewer3d_types.h"
+#include "viewport_interaction_scope.h"
 #include "symbolcache.h"
 
 class Viewer3DController;
@@ -15,5 +16,7 @@ public:
       const Viewer3DVisibleSet &visibleSet,
       const std::function<std::array<float, 3>(const std::string &)> &getLayerColor,
       const std::function<SymbolViewKind(Viewer2DView)> &resolveSymbolView,
-      const std::function<std::array<float, 3>(const std::string &)> &getPickColor);
+      const std::function<std::array<float, 3>(const std::string &)> &getPickColor,
+      viewport_interaction_scope::SceneObjectScope pickScope =
+          viewport_interaction_scope::SceneObjectScope::All);
 };

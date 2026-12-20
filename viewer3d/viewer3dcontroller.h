@@ -101,7 +101,7 @@ public:
   using VisibleSet = Viewer3DVisibleSet;
   using ViewFrustumSnapshot = Viewer3DViewFrustumSnapshot;
   using BoundingBox = Viewer3DBoundingBox;
-  enum class HoverPickTarget { Fixture, Truss, SceneObject };
+  using HoverPickTarget = viewer3d::picking::Target;
 
   Viewer3DController();
   ~Viewer3DController();
@@ -174,10 +174,8 @@ public:
                              viewport_interaction_scope::SceneObjectScope scope =
                                  viewport_interaction_scope::SceneObjectScope::All);
   bool GetHoverUuidAt(int mouseX, int mouseY, int width, int height,
-                      HoverPickTarget target, std::string &outUuid,
-                      bool confirmDepth = false,
-                             viewport_interaction_scope::SceneObjectScope scope =
-                                 viewport_interaction_scope::SceneObjectScope::All);
+                      HoverPickTarget target, std::string &outUuid, bool confirmDepth,
+                      viewport_interaction_scope::SceneObjectScope scope, bool crossTable);
   bool GetPickUuidAt(int mouseX, int mouseY, int width, int height,
                      const std::unordered_set<std::string> &hiddenLayers,
                      std::string &outUuid);
@@ -319,7 +317,7 @@ private:
   PickReadResult ReadPickUuidAtDetailed(
       int mouseX, int mouseY, int width, int height,
       const std::unordered_set<std::string> &hiddenLayers,
-      std::string &outUuid) override;
+      std::string &outUuid, viewer3d::picking::PickScope filter = {}) override;
   bool ReadPickUuidAt(int mouseX, int mouseY, int width, int height,
                       const std::unordered_set<std::string> &hiddenLayers,
                       std::string &outUuid) override;

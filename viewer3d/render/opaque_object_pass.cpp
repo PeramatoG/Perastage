@@ -307,13 +307,15 @@ void OpaqueObjectPass::Render(
         &getLayerColor,
     const std::function<SymbolViewKind(Viewer2DView)> &resolveSymbolView,
     const std::function<std::array<float, 3>(const std::string &)>
-        &getPickColor) {
+        &getPickColor,
+    viewport_interaction_scope::SceneObjectScope pickScope) {
   if (context.idOnlyPass) {
     glShadeModel(GL_FLAT);
     const auto &sceneObjects = SceneDataManager::Instance().GetSceneObjects();
     for (const auto &uuid : visibleSet.objectUuids) {
       auto sceneIt = sceneObjects.find(uuid);
-      if (sceneIt == sceneObjects.end())
+      if (sceneIt == sceneObjects.end() ||
+          !viewport_interaction_scope::AcceptsSceneObject(pickScope, sceneIt->second.kind))
         continue;
       const auto pickColor = getPickColor(uuid);
       glColor3f(pickColor[0], pickColor[1], pickColor[2]);

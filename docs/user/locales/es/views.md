@@ -72,6 +72,7 @@ Las unidades siguen **Preferences → Units**: metros con tres decimales o el fo
 - **Axis Lock** restringe el movimiento. Al desactivarlo, permite movimiento libre en 2D o sobre un plano orientado a la cámara en 3D.
 - **Local Axes** cambia los ejes de transformación del visor.
 - **Magnet** ajusta a anclajes compatibles al mover o insertar elementos.
+- En 3D, al pasar el ratón o hacer clic se tiene en cuenta por defecto solo la categoría de la tabla activa. Por ejemplo, con la tabla de aparatos activa, un truss que se cruza en pantalla no impide seleccionar el aparato.
 - **Cross-table Actions** permite que las herramientas del visor actúen sobre tipos de objeto fuera de la tabla activa; está desactivado por defecto.
 
 El movimiento agrupado sigue las [preferencias de selección y movimiento](preferences.md#selección-y-movimiento). Revisa la posición final en ambas vistas y utiliza Undo si es necesario.

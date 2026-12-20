@@ -111,7 +111,8 @@ void IdPickPass::EnsureFramebufferSize(int width, int height) {
 
 void IdPickPass::RebuildIfNeeded(
     int width, int height,
-    const std::unordered_set<std::string> &hiddenLayers) {
+    const std::unordered_set<std::string> &hiddenLayers,
+    viewer3d::picking::PickScope filter) {
   viewer3d::render::OpenGLStateGuard stateGuard;
   EnsureFramebufferSize(width, height);
   if (m_fbo == 0 || !m_framebufferUsable || width <= 0 || height <= 0)
@@ -140,7 +141,7 @@ void IdPickPass::RebuildIfNeeded(
   const bool layersChanged = hiddenLayers != m_lastHiddenLayers ||
       m_lastSceneVisibility != sceneVisibility || m_lastHiddenTypes != hiddenTypes;
   const bool sceneChanged = m_lastSceneVersion != m_controller.GetSceneVersion();
-  if (!m_dirty && !cameraChanged && !layersChanged && !sceneChanged)
+  if (!m_dirty && !cameraChanged && !layersChanged && !sceneChanged && filter == m_lastFilter)
     return;
 
   glBindFramebuffer(GL_FRAMEBUFFER, m_fbo);
@@ -185,12 +186,16 @@ void IdPickPass::RebuildIfNeeded(
     return GetPickColor(uuid);
   };
 
-  OpaqueObjectPass::Render(m_controller, context, visibleSet, getLayerColor,
-                           resolveSymbolView, getPickColor);
-  OpaqueTrussPass::Render(m_controller, context, visibleSet, getLayerColor,
-                          resolveSymbolView, getPickColor);
-  OpaqueFixturePass::Render(m_controller, context, visibleSet, getTypeColor,
-                            getLayerColor, resolveSymbolView, getPickColor);
+  using viewer3d::picking::Target;
+  if (filter.Includes(Target::SceneObject))
+    OpaqueObjectPass::Render(m_controller, context, visibleSet, getLayerColor,
+                             resolveSymbolView, getPickColor, filter.objects);
+  if (filter.Includes(Target::Truss))
+    OpaqueTrussPass::Render(m_controller, context, visibleSet, getLayerColor,
+                            resolveSymbolView, getPickColor);
+  if (filter.Includes(Target::Fixture))
+    OpaqueFixturePass::Render(m_controller, context, visibleSet, getTypeColor,
+                              getLayerColor, resolveSymbolView, getPickColor);
 
   glPopMatrix();
   glMatrixMode(GL_PROJECTION);
@@ -200,6 +205,7 @@ void IdPickPass::RebuildIfNeeded(
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 
+  m_lastFilter = filter;
   m_lastViewport = currentViewport;
   m_lastModel = currentModel;
   m_lastProjection = currentProjection;
@@ -213,9 +219,10 @@ void IdPickPass::RebuildIfNeeded(
 // Reads the UUID encoded in the ID-picking framebuffer at the requested pixel.
 IdPickPass::ReadResult IdPickPass::ReadUuidAtDetailed(
     int mouseX, int mouseY, int width, int height,
-    const std::unordered_set<std::string> &hiddenLayers, std::string &outUuid) {
+    const std::unordered_set<std::string> &hiddenLayers, std::string &outUuid,
+    viewer3d::picking::PickScope filter) {
   outUuid.clear();
-  RebuildIfNeeded(width, height, hiddenLayers);
+  RebuildIfNeeded(width, height, hiddenLayers, filter);
   if (m_fbo == 0 || !m_framebufferUsable)
     return ReadResult::Unavailable;
 

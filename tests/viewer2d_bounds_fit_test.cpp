@@ -52,7 +52,7 @@ public:
                   const CanvasTextStyle &) const override {}
   PickReadResult ReadPickUuidAtDetailed(
       int, int, int, int, const std::unordered_set<std::string> &,
-      std::string &) override {
+      std::string &, viewer3d::picking::PickScope) override {
     return PickReadResult::Unavailable;
   }
   bool ReadPickUuidAt(int, int, int, int,
