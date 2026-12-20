@@ -7,7 +7,7 @@
 namespace dmx_patch {
 enum class Rejection {
   None, Missing, Locked, UnknownMode, Unresolved, NoPrimary, TooLarge,
-  InvalidAssignment, Network, FirstOverflow, Range, Collision, Uncertain
+  InvalidAssignment, Network, FirstOverflow, Range, Uncertain
 };
 struct Span {
   std::string uuid;
@@ -18,6 +18,7 @@ struct Span {
 struct Plan {
   Rejection error = Rejection::None;
   std::vector<Span> spans;
+  // First shared channel for an allowed drop, or the blocking uncertain address.
   std::optional<Address> conflict;
   bool Changed() const;
 };

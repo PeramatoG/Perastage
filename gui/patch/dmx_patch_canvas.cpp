@@ -231,6 +231,7 @@ void DmxPatchCanvas::PaintPlan(wxDC &dc) {
     const auto &span = plan_->spans[i];
     if (span.start.universe != snapshot_->universe) break;
     const auto color = invalid ? wxColour(235, 65, 65) :
+        plan_->conflict ? wxColour(244, 166, 25) :
         i % 2 ? wxColour(0, 174, 245) : wxColour(20, 198, 120);
     dc.SetPen(wxPen(color, FromDIP(3)));
     for (int j = 0; j < span.width; ++j) {

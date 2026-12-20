@@ -48,9 +48,20 @@ void CheckPlanning() {
   assert(Prepare(scene, snapshot(), {"a", "b"}, false, {}).error == Rejection::Locked);
   assert(Prepare(scene, snapshot(), {"a", "gone"}, true, {}).error == Rejection::Missing);
   scene.fixtures["c"] = Make("c", "1.12");
-  assert(prepare().At({1, 11}).Changed()); // A physical gap at offset two.
-  assert(prepare().At({1, 10}).error == Rejection::Collision);
-  assert(prepare().At({1, 7}).error == Rejection::Collision);
+  auto gap = prepare().At({1, 11});
+  assert(gap.Changed() && !gap.conflict);
+  for (int start : {10, 7}) {
+    auto shared = prepare().At({1, start});
+    assert(shared.Changed() && (shared.conflict == Address{1, 12}));
+    const auto writes = Stage(scene, shared);
+    assert(writes.size() == 2 && writes[1].patch.primary == "1." + std::to_string(start + 5));
+  }
+  auto batch = prepare();
+  batch.occupied[1].uncertain.set(14);
+  auto blocked = batch.At({1, 10});
+  assert(blocked.error == Rejection::Uncertain && Stage(scene, blocked).empty());
+  assert((blocked.conflict == Address{1, 15}));
+  assert(scene.fixtures.at("c").address == "1.12");
   scene.fixtures.at("c").gdtfMode.clear();
   assert(prepare().At({1, 20}).error == Rejection::Uncertain);
   assert(prepare().At({1, 2}).Changed());
@@ -66,10 +77,12 @@ void CheckPlanning() {
   a.dmxAddresses = FixtureDmxAddresses{{{"0", "1"}, {"1", "520"}}, {{"Port", "192.0.2.1"}}};
   assert(prepare().error == Rejection::Network);
   auto checked = Prepare(scene, snapshot(), {"a", "b"}, true, [](const Fixture &) { return true; });
-  assert(checked.At({2, 7}).error == Rejection::Collision);
-  assert(checked.At({2, 8}).error == Rejection::Collision);
-  auto changes = Stage(scene, checked.At({2, 10}));
-  assert(changes.size() == 2 && changes[0].patch.primary == "2.10");
+  for (int start : {7, 8}) {
+    const auto shared = checked.At({2, start});
+    assert(shared.Changed() && (shared.conflict == Address{2, 8}));
+  }
+  auto changes = Stage(scene, checked.At({2, 7}));
+  assert(changes.size() == 2 && changes[0].patch.primary == "2.7");
   assert(changes[0].patch.addresses->entries[1].value == "520");
   assert(changes[0].patch.addresses->networks == a.dmxAddresses->networks);
   scene.fixtures.erase("b");

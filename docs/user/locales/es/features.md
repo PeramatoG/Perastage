@@ -54,4 +54,4 @@ Activa **Patch** en la barra de la escena y elige el universo de destino. Arrast
 
 Los grupos se expanden en el orden de sus hijos sin duplicados. Si falta el orden se usa el UUID. El primer aparato debe caber desde la celda elegida, incluidos los huecos. Los siguientes pueden empezar en el canal 1 del universo siguiente. Comprueba el rango antes de soltar. Acerca el puntero al borde superior o inferior para desplazarte.
 
-El rojo indica conflictos, ocupación incierta, bloqueos o modos sin resolver. Para cancelar, pulsa Escape o suelta fuera de la rejilla. Deshacer restaura todo el lote. Desactiva **Patch** para volver a mover objetos sin cerrar la rejilla. Cerrar el panel o salir de la escena desactiva la herramienta.
+El aviso ámbar señala el primer canal compartido. Puedes soltar para que ambos aparatos usen ese canal. El rojo bloquea la asignación por ocupación incierta, bloqueos o modos sin resolver. Para cancelar, pulsa Escape o suelta fuera de la rejilla. Deshacer restaura todo el lote. Desactiva **Patch** para volver a mover objetos sin cerrar la rejilla. Cerrar el panel o salir de la escena desactiva la herramienta.

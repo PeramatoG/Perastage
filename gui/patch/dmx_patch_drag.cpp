@@ -31,7 +31,6 @@ wxString Reason(dmx_patch::Rejection error) {
   case Network: return _("Cannot verify network geometry");
   case FirstOverflow: return _("First fixture exceeds this universe");
   case Range: return _("Universe outside editable range");
-  case Collision: return _("Channel already occupied");
   case Uncertain: return _("Unverified channel occupancy");
   }
   return {};
@@ -195,11 +194,14 @@ void DmxPatchPanel::Motion(wxPoint screen) {
       }
     }
     if (address || reason != dmx_patch::Rejection::None) text += "\n" + Reason(reason);
-    if (drag.plan.conflict) text += " " + AddressText(*drag.plan.conflict);
+    const bool overlap = drag.plan.conflict && reason == dmx_patch::Rejection::None;
+    if (overlap) text += " - " + _("Channel already occupied");
+    if (overlap || reason == dmx_patch::Rejection::Uncertain)
+      text += " " + AddressText(*drag.plan.conflict);
     caption_->SetLabel(text);
     caption_->SetForegroundColour(*wxWHITE);
     badge_->SetBackgroundColour(reason != dmx_patch::Rejection::None ? wxColour(150, 36, 36) :
-        address ? wxColour(12, 106, 76) : wxColour(43, 48, 57));
+        overlap ? wxColour(143, 84, 0) : address ? wxColour(12, 106, 76) : wxColour(43, 48, 57));
     caption_->SetBackgroundColour(badge_->GetBackgroundColour());
     caption_->SetSize(caption_->GetBestSize());
     badge_->SetClientSize(caption_->GetSize() + FromDIP(wxSize(12, 8)));

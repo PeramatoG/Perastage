@@ -97,8 +97,12 @@ Plan Prepared::At(Address start) const {
       for (const int offset : target.offsets) {
         const int index = start.channel + offset - 2;
         const auto &cells = found->second;
-        if (cells.physical[index] || cells.uncertain[index]) {
-          plan.error = cells.physical[index] ? Rejection::Collision : Rejection::Uncertain;
+        // Sharing a known channel is intentional in some rigs. Keep checking
+        // the entire batch so a warning cannot mask a later invalid address.
+        if (cells.physical[index] && !plan.conflict)
+          plan.conflict = Address{start.universe, index + 1};
+        if (cells.uncertain[index]) {
+          plan.error = Rejection::Uncertain;
           plan.conflict = Address{start.universe, index + 1};
           return plan;
         }
