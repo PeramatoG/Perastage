@@ -103,3 +103,5 @@ editing with the repaired scene. The diagnostic log lists the repairs.
 [Preferences](preferences.md#mvr-import--export) offers a truss-geometry compatibility option. Project symbols saved in PSTG are not exported into MVR or embedded GDTFs.
 
 Normal export always uses canonical MVR, matching `scene.mvr` saved in PSTG for the same scene state. To create an alternate file, enable **Use compatibility export for this file** in the export dialog and choose the representation. The saved preference suggests that choice; it does not enable compatibility export automatically. Direct Geometry3D expands truss Symbol/Symdef references without changing the project scene or its identifiers.
+
+During import, **Ignore all subsequent errors** groups remaining recoverable reader messages in the completion details. The choice expires with this import. Fatal failures still stop import and leave the previous scene in place. Canceling the GDTF queue keeps the original MVR profiles or the existing fallback.

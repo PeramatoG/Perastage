@@ -96,3 +96,5 @@ original tras un fallo, seleccione su origen **MVR** y pulse **Aceptar**. Cancel
 autenticación detiene los intentos pendientes sin repetir el diálogo de acceso por fila.
 
 La coincidencia equilibrada puede inferir un modo DMX compatible. Las filas naranjas distinguen los modos inferidos de las decisiones pendientes. En las preferencias GDTF puedes desactivar la inferencia o actualizar el catálogo en cada solicitud. Para lectores MVR estrictos, guarda primero un PSTG y elige **Omitir UserData extendido** al exportar. Esa copia excluye los bloques con datos de proveedores, incluidos los de terceros.
+
+En la tabla de aparatos o en los visores 2D y 3D, selecciona aparatos editables y elige **Buscar sustitución en GDTF Share...** en el menú contextual. Revisa cada perfil y modo. **Listos** indica elecciones validadas pendientes de confirmación. Cancelar conserva los originales. Las direcciones, los breaks y las conexiones incompatibles impiden sustituir ese aparato. Puedes deshacer el lote en un paso.

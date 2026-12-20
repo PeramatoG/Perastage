@@ -2326,10 +2326,6 @@ msgstr "正在准备下载队列..."
 msgid "0 processed  |  0 downloaded  |  0 fallback"
 msgstr "已处理 0 个  |  已下载 0 个  |  回退 0 个"
 
-#: gui/gdtf_download_queue_dialog.cpp:175
-msgid "Cancel requested. Finishing current transfer..."
-msgstr "已请求取消。正在完成当前传输..."
-
 #: gui/gdtf_download_queue_dialog.cpp:189
 #, c-format
 msgid "%s - queue finished"
@@ -6027,11 +6023,6 @@ msgstr "已下载；保留原始 MVR（DMX 模式未确定）"
 msgid "Downloaded; DMX mode unresolved"
 msgstr "已下载，DMX 模式未确定"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:289
-#, c-format
-msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
-msgstr "已下载 %d   已应用 %d   待审核 %d   回退 %d"
-
 #
 #: gui/mvr_gdtf_resolution_dialog.cpp:317
 msgid "Mode and channel metadata unavailable"
@@ -9334,3 +9325,27 @@ msgstr "限制移动方向为 Y"
 
 msgid "Constrain movement to Z"
 msgstr "限制移动方向为 Z"
+
+msgid "Find replacement in GDTF Share..."
+msgstr "在 GDTF Share 中查找替代配置..."
+
+#, c-format
+msgid "Replaced %d   Unchanged %d"
+msgstr "已替换 %d   未更改 %d"
+
+#, c-format
+msgid "Downloaded %d   Ready %d   Review %d   Fallback %d"
+msgstr "已下载 %d   就绪 %d   待审核 %d   回退 %d"
+
+msgid "MVR import"
+msgstr "MVR 导入"
+
+msgid "Ignore all subsequent errors"
+msgstr "忽略所有后续错误"
+
+#, c-format
+msgid "MVR import completed. Findings: %d"
+msgstr "MVR 导入完成。问题数：%d"
+
+msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
+msgstr "替换配置前请检查所选灯具。取消将保留所有当前绑定。"

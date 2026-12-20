@@ -129,3 +129,9 @@ explicitly choose another profile; Perastage does not silently replace it with a
 dummy or the original imported definition.
 
 Balanced matching can infer a compatible DMX mode. Orange rows distinguish inferred modes from choices requiring review. Disable inference or request a fresh catalog in GDTF preferences. For strict MVR readers, save a PSTG first and choose **Omit extended UserData** during standalone export. This excludes populated provider blocks, including third-party data, from that copy.
+
+## Replace profiles in the current scene
+
+Select editable fixtures in the Fixtures table or either viewer. Right-click a selected fixture and choose **Find replacement in GDTF Share...**. The manual **Replace fixtures...** command is still available. Different source profiles or modes get separate rows, even when the displayed model is identical.
+
+**Downloaded** counts packages. **Ready** counts choices validated for the queue. Choose **Keep current** to skip one group, including a group without a profile. Check proposed modes before pressing **OK**. This command always waits for confirmation. **Cancel** leaves the bindings unchanged. An incompatible break, universe boundary or network connection keeps that instance on its current profile. Expand the result details to see affected UUIDs. One **Undo** restores the whole batch.

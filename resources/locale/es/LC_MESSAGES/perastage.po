@@ -2370,10 +2370,6 @@ msgstr "Preparando la cola de descarga..."
 msgid "0 processed  |  0 downloaded  |  0 fallback"
 msgstr "0 procesados  |  0 descargados  |  0 fallback"
 
-#: gui/gdtf_download_queue_dialog.cpp:175
-msgid "Cancel requested. Finishing current transfer..."
-msgstr "Cancelación solicitada. Terminando la transferencia actual..."
-
 #: gui/gdtf_download_queue_dialog.cpp:189
 #, c-format
 msgid "%s - queue finished"
@@ -6165,11 +6161,6 @@ msgstr "Descargado; se conserva el MVR original (modo DMX sin resolver)"
 msgid "Downloaded; DMX mode unresolved"
 msgstr "Descargado con modo DMX sin resolver"
 
-#: gui/mvr_gdtf_resolution_dialog.cpp:289
-#, c-format
-msgid "Downloaded %d   Applied %d   Review %d   Fallback %d"
-msgstr "Descargados %d   Aplicados %d   Revisar %d   Alternativos %d"
-
 #
 #: gui/mvr_gdtf_resolution_dialog.cpp:317
 msgid "Mode and channel metadata unavailable"
@@ -9639,3 +9630,27 @@ msgstr "Restringir el movimiento a Y"
 
 msgid "Constrain movement to Z"
 msgstr "Restringir el movimiento a Z"
+
+msgid "Find replacement in GDTF Share..."
+msgstr "Buscar sustitución en GDTF Share..."
+
+#, c-format
+msgid "Replaced %d   Unchanged %d"
+msgstr "Sustituidos %d   Sin cambios %d"
+
+#, c-format
+msgid "Downloaded %d   Ready %d   Review %d   Fallback %d"
+msgstr "Descargados %d   Listos %d   Revisar %d   Alternativos %d"
+
+msgid "MVR import"
+msgstr "Importación MVR"
+
+msgid "Ignore all subsequent errors"
+msgstr "Ignorar todos los errores siguientes"
+
+#, c-format
+msgid "MVR import completed. Findings: %d"
+msgstr "Importación MVR finalizada. Incidencias: %d"
+
+msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
+msgstr "Revisa los aparatos seleccionados antes de sustituir sus perfiles. Cancelar conserva todas las asignaciones actuales."

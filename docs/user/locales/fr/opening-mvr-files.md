@@ -62,3 +62,5 @@ manquait déjà, retrouvez le fichier original et rétablissez son lien.
 Si l’enregistrement indique que la scène a été réparée, rouvrez le projet
 enregistré pour travailler sur la scène réparée. Le journal de diagnostic
 détaille les réparations.
+
+Pendant un import MVR, **Ignorer toutes les erreurs suivantes** regroupe les erreurs récupérables dans les détails du bilan de cet import. Les erreurs graves interrompent l’import et préservent la scène précédente.
