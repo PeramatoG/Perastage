@@ -8510,3 +8510,60 @@ msgstr ""
 
 msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr ""
+
+#: gui/mainwindow_menu.cpp
+msgid "Drag fixtures to the DMX Patch grid to assign primary addresses"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Ready to patch"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "No fixture selected"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Missing or ambiguous GDTF mode"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Unresolved physical offsets"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "No primary DMX channels"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Footprint exceeds 512 channels"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Cannot preserve the DMX assignments"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Cannot verify network geometry"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "First fixture exceeds this universe"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Universe outside editable range"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Channel already occupied"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Unverified channel occupancy"
+msgstr ""
+
+#: gui/patch/dmx_patch_drag.cpp
+#, c-format
+msgid "Primary DMX | %d selected"
+msgstr ""

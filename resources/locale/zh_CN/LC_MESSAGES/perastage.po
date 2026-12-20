@@ -9349,3 +9349,60 @@ msgstr "MVR 导入完成。问题数：%d"
 
 msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr "替换配置前请检查所选灯具。取消将保留所有当前绑定。"
+
+#: gui/mainwindow_menu.cpp
+msgid "Drag fixtures to the DMX Patch grid to assign primary addresses"
+msgstr "将灯具拖到 DMX 配接网格以分配主地址"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Ready to patch"
+msgstr "可以配接"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "No fixture selected"
+msgstr "未选择灯具"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Missing or ambiguous GDTF mode"
+msgstr "GDTF 模式缺失或不明确"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Unresolved physical offsets"
+msgstr "物理偏移量未解析"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "No primary DMX channels"
+msgstr "没有主 DMX 通道"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Footprint exceeds 512 channels"
+msgstr "灯具占用超过 512 个通道"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Cannot preserve the DMX assignments"
+msgstr "无法保留 DMX 分配"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Cannot verify network geometry"
+msgstr "无法验证网络几何体"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "First fixture exceeds this universe"
+msgstr "当前宇宙容不下第一个灯具"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Universe outside editable range"
+msgstr "宇宙超出可编辑范围"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Channel already occupied"
+msgstr "通道已占用"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Unverified channel occupancy"
+msgstr "通道占用情况未验证"
+
+#: gui/patch/dmx_patch_drag.cpp
+#, c-format
+msgid "Primary DMX | %d selected"
+msgstr "主 DMX | 已选 %d"
