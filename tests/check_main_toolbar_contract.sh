@@ -10,7 +10,7 @@ test -f "$inspector_icon"
 grep -Fq '<!-- @license lucide-static v0.562.0 - ISC -->' "$inspector_icon"
 rg -U -q 'ID_View_Layout_Inspector[^;]*loadToolbarIcon\("code-xml"' "$menu_source"
 
-for icon in scale-label scale-bar grid-3x3; do
+for icon in scale-label scale-bar grid-3x3 patch-cable; do
   for variant in "$icon" "$icon-disabled"; do
     test -f "$repo_root/resources/icons/outline/$variant.svg"
     grep -Fq 'viewBox="0 0 24 24"' "$repo_root/resources/icons/outline/$variant.svg"
@@ -48,7 +48,7 @@ body = text[start:end]
 sections = [
     ("fileToolBar", "editToolBar", 7),
     ("editToolBar", "layoutViewsToolBar", 5),
-    ("layoutViewsToolBar", "toolsToolBar", 16),
+    ("layoutViewsToolBar", "toolsToolBar", 17),
     ("toolsToolBar", "layoutToolBar", 5),
     ("layoutToolBar", "UpdateToolBarAvailability();", 8),
 ]
@@ -75,6 +75,8 @@ for tool_id, asset in (("ID_View_Layout_ScaleLabel", "scale-label"),
 layout_start = body.index("layoutViewsToolBar =")
 layout_end = body.index("toolsToolBar", layout_start)
 layout_section = body[layout_start:layout_end]
+if not re.search(r'ID_View_InteractivePatch[^;]*"patch-cable"[^;]*wxITEM_CHECK', layout_section):
+    raise SystemExit("Interactive DMX Patch must be a toggle on the scene toolbar")
 switch_ids = [
     "ID_View_Layout_Default",
     "ID_View_Layout_2D",

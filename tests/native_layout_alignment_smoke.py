@@ -186,9 +186,10 @@ def only_positions(before, after):
 
 
 # wxGTK on the fixed 1600x1000 display uses 24 px per tool and 9 px per
-# separator. The grid toggle and its separator precede the Alignment toolbar.
+# separator. The scene Patch toggle stays in the row when disabled in Layout.
+# The Layout grid toggle also adds one separator before Alignment.
 TOOL, SEPARATOR = 24, 9
-ALIGNMENT_START = 1119 + SEPARATOR + TOOL
+ALIGNMENT_START = 1119 + 2 * TOOL + SEPARATOR
 ALIGNMENT_TOOLS = {
     'first': (ALIGNMENT_START + TOOL, 66),
     'last': (ALIGNMENT_START + 2 * TOOL, 66),
