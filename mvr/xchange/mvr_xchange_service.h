@@ -20,6 +20,7 @@ public:
   using LogCallback = std::function<void(const std::string &)>;
   ~MvrXchangeService();
   bool Start(const MvrXchangeSettings &settings);
+  void RequestStop();
   void Stop();
   bool IsRunning() const;
   int Port() const;
@@ -32,6 +33,7 @@ public:
   void SetLogCallback(LogCallback callback);
 
 private:
+  void StopLocked();
   std::optional<MvrXchangeCommit> ResolveRequest(const std::string &fileUuid) const;
   std::string HandleIncomingJoin(MvrXchangeRemoteStation station);
   std::string HandleIncomingLeave(const std::string &stationUuid);
@@ -50,11 +52,14 @@ private:
   MvrXchangeMdnsDiscovery mdnsDiscovery_;
   MvrXchangeStationRegistry stationRegistry_;
   MvrXchangeTcpClient tcpClient_;
-  std::atomic<bool> discoveryStopRequested_{false};
+  std::atomic<bool> sessionActive_{false};
+  std::atomic<bool> discoveryStopRequested_{true};
   std::thread discoveryThread_;
   mutable std::mutex logCallbackMutex_;
   LogCallback logCallback_;
   mutable std::mutex mutex_;
+  std::mutex lifecycleMutex_;
+  std::mutex commandMutex_;
   std::mutex discoveryMutex_;
   std::unordered_map<std::string, std::chrono::steady_clock::time_point> joinRetryAfter_;
   mutable std::mutex statusLogMutex_;

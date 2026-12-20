@@ -918,13 +918,14 @@ static void TestTcpTransactions() {
   settings.port = 0;
   std::atomic<int> joins{0};
   std::atomic<int> commits{0};
+  std::atomic<int> departures{0};
   std::string leftStation;
   std::mutex leftStationMutex;
   MvrXchangeTcpServer server;
   assert(server.Start(settings,
                       [&](const std::string &fileUuid) { return fileUuid.empty() || fileUuid == available.fileUuid ? std::optional<MvrXchangeCommit>(available) : std::nullopt; },
                       [&] { return std::vector<MvrXchangeCommit>{available}; }, {},
-                      [&](const MvrXchangeRemoteStation &) { ++joins; return std::string{}; }, [&](const std::string &uuid) { std::lock_guard lock(leftStationMutex); leftStation = uuid; return std::string{}; },
+                      [&](const MvrXchangeRemoteStation &) { ++joins; return std::string{}; }, [&](const std::string &uuid) { std::lock_guard lock(leftStationMutex); leftStation = uuid; ++departures; return std::string{}; },
                       [&](const MvrXchangeCommit &) { ++commits; return std::string{}; }));
   MvrXchangeRemoteStation endpoint;
   endpoint.stationName = "Server";
@@ -956,7 +957,27 @@ static void TestTcpTransactions() {
   assert(std::none_of(requestLogs.begin(), requestLogs.end(), [&](const std::string &message) {
     return message.find("from StationUUID=" + remoteUuid) != std::string::npos;
   }));
+  client.RequestStop();
+  assert(!client.RequestCommit(endpoint, available.fileUuid, localUuid, {}));
+  assert(client.SendLeave(endpoint, remoteUuid, {}) == false);
+  client.Resume();
+  assert(client.RequestCommit(endpoint, available.fileUuid, localUuid, {}));
   assert(client.SendLeave(endpoint, remoteUuid, {}));
+  auto incoming = endpoint;
+  incoming.incomingJoined = true;
+  auto outgoing = endpoint;
+  outgoing.outgoingJoined = true;
+  outgoing.stationUuid = "{" + localUuid + "}";
+  auto left = incoming;
+  left.left = true;
+  auto self = incoming;
+  self.stationUuid = remoteUuid;
+  auto missing = incoming;
+  missing.port = 0;
+  MvrXchangeTcpClient::NotifyDeparture({endpoint, left, missing, self, incoming, outgoing}, remoteUuid, {});
+  assert(departures == 2);
+  MvrXchangeTcpClient::NotifyDeparture({outgoing}, remoteUuid, {});
+  assert(departures == 3);
   {
     std::lock_guard lock(leftStationMutex);
     assert(leftStation == remoteUuid);
@@ -964,9 +985,61 @@ static void TestTcpTransactions() {
   const auto stopStarted = std::chrono::steady_clock::now();
   server.Stop();
   assert(std::chrono::steady_clock::now() - stopStarted < std::chrono::seconds(2));
+  int failures = 0;
+  MvrXchangeTcpClient::NotifyDeparture({incoming}, remoteUuid, [&](const auto &) { ++failures; });
+  assert(failures == 1);
 }
 
-// Verifies joined peers can issue multiple messages on one persistent TCP connection.
+// Hold responses until cancellation and the shared departure deadline have expired.
+static void TestStalledPeers() {
+  using namespace std::chrono_literals;
+  MvrXchangeSettings settings;
+  settings.stationUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  settings.stationName = "Stalled";
+  std::mutex mutex;
+  std::condition_variable changed;
+  bool release = false, requested = false;
+  auto stall = [&](bool request) {
+    std::unique_lock lock(mutex);
+    requested |= request;
+    changed.notify_all();
+    changed.wait_for(lock, 5s, [&] { return release; });
+  };
+  MvrXchangeTcpServer server;
+  assert(server.Start(settings, [&](const auto &) { stall(true); return std::optional<MvrXchangeCommit>{}; },
+                      {}, {}, {}, [&](const auto &) { stall(false); return std::string{}; }, {}));
+  MvrXchangeRemoteStation peer;
+  peer.ipAddress = "127.0.0.1";
+  peer.port = server.Port();
+  peer.outgoingJoined = true;
+  peer.stationUuid = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff";
+  MvrXchangeTcpClient client;
+  std::thread request([&] { assert(!client.RequestCommit(peer, "", peer.stationUuid, {})); });
+  {
+    std::unique_lock lock(mutex);
+    assert(changed.wait_for(lock, 2s, [&] { return requested; }));
+  }
+  const auto start = std::chrono::steady_clock::now();
+  client.RequestStop();
+  request.join();
+  std::vector<MvrXchangeRemoteStation> peers;
+  for (int i = 0; i < 10; ++i) {
+    peer.stationUuid.back() = static_cast<char>('0' + i);
+    peers.push_back(peer);
+  }
+  int failures = 0;
+  MvrXchangeTcpClient::NotifyDeparture(peers, settings.stationUuid, [&](const auto &) { ++failures; });
+  assert(failures > 0 && failures < 10);
+  assert(std::chrono::steady_clock::now() - start < 2s);
+  {
+    std::lock_guard lock(mutex);
+    release = true;
+  }
+  changed.notify_all();
+  server.Stop();
+}
+
+// Verifies multiple messages on one persistent TCP connection.
 static void TestPersistentTcpConnection() {
   const std::string localUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   const std::string peerUuid = "11111111-2222-3333-4444-555555555555";
@@ -1381,6 +1454,7 @@ int main() {
   RunNamedTest("TestPublicationDestinationPolicy", TestPublicationDestinationPolicy);
   RunNamedTest("TestNetworkInterfaces", TestNetworkInterfaces);
   RunNamedTest("TestTcpTransactions", TestTcpTransactions);
+  RunNamedTest("TestStalledPeers", TestStalledPeers);
   RunNamedTest("TestPersistentTcpConnection", TestPersistentTcpConnection);
   RunNamedTest("TestTcpServerStopLifecycle", TestTcpServerStopLifecycle);
   RunNamedTest("TestTcpServerIdleStop", TestTcpServerIdleStop);

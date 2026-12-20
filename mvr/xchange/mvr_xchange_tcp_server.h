@@ -34,6 +34,7 @@ public:
   explicit MvrXchangeTcpServer(Options options);
   ~MvrXchangeTcpServer();
   bool Start(const MvrXchangeSettings &settings, CommitResolver resolver, CommitListProvider commitListProvider, LogCallback logCallback, JoinCallback joinCallback = {}, LeaveCallback leaveCallback = {}, CommitCallback commitCallback = {});
+  void RequestStop() { stopRequested_ = true; }
   void Stop();
   bool IsRunning() const;
   int Port() const;

@@ -2,6 +2,9 @@
 #include "mvr_xchange_message.h"
 #include "mvr_xchange_transport.h"
 #include "../../core/uuidutils.h"
+#include <algorithm>
+#include <cctype>
+#include <set>
 #ifdef _WIN32
 #include <winsock2.h>
 #else
@@ -83,15 +86,59 @@ bool MvrXchangeTcpClient::SendCommit(const MvrXchangeRemoteStation &station, con
   return ok;
 }
 
+// Checks whether a station identity matches grandMA3's MVR-xchange endpoint behavior.
+static bool IsGrandMa3Station(const MvrXchangeRemoteStation &station) {
+  std::string identity = station.provider + " " + station.stationName + " " + station.serviceInstanceName;
+  std::transform(identity.begin(), identity.end(), identity.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+  return identity.find("grandma3") != std::string::npos || identity.find("gma3") != std::string::npos;
+}
+
+// Returns a reachable outgoing endpoint, including known compatibility fallbacks.
+MvrXchangeRemoteStation ResolveOutgoingEndpoint(MvrXchangeRemoteStation station) {
+  static constexpr int kGrandMa3MvrXchangePort = 42424;
+  if (!station.ipAddress.empty() && station.port <= 0 && IsGrandMa3Station(station)) station.port = kGrandMa3MvrXchangePort;
+  return station;
+}
+
+// Use a fresh cancellation context and one budget for the entire snapshot.
+void MvrXchangeTcpClient::NotifyDeparture(const std::vector<MvrXchangeRemoteStation> &members,
+                                           const std::string &localUuid, LogCallback log) {
+  const auto local = CanonicalizeUuid(localUuid);
+  if (local.empty() || members.empty()) return;
+  MvrXchangeTcpClient client;
+  std::set<std::string> attempted;
+  const auto deadline = Clock::now() + Milliseconds{1000};
+  for (const auto &member : members) {
+    const auto now = Clock::now();
+    if (now >= deadline) break;
+    if (member.left || !(member.incomingJoined || member.outgoingJoined)) continue;
+    const auto id = CanonicalizeUuid(member.stationUuid);
+    if (id.empty() || id == local) continue;
+    const auto peer = ResolveOutgoingEndpoint(member);
+    if (peer.ipAddress.empty() || peer.port <= 0 || peer.port > 65535 ||
+        !attempted.insert(id).second) continue;
+    if (!client.SendLeave(peer, local, {}, std::min(deadline, now + Milliseconds{250})) && log)
+      log("MVR-xchange LEAVE was not acknowledged by " + id + ".");
+  }
+}
+
 // Sends one outgoing MVR_LEAVE transaction and validates its acknowledgement.
-bool MvrXchangeTcpClient::SendLeave(const MvrXchangeRemoteStation &station, const std::string &stationUuid, LogCallback logCallback) {
+bool MvrXchangeTcpClient::SendLeave(const MvrXchangeRemoteStation &station, const std::string &stationUuid,
+                                    LogCallback logCallback, Clock::time_point cutoff) {
   std::intptr_t fd = -1;
-  if (!Connect(station, fd, logCallback)) return false;
+  const auto now = Clock::now();
+  if (now >= cutoff || !Connect(station, fd, logCallback,
+          std::min(Milliseconds{2000}, std::chrono::duration_cast<Milliseconds>(cutoff - now)))) return false;
   const OwnedSocket socket(fd);
-  const bool sent = SendJson(fd, mvr::xchange::BuildLeave(stationUuid));
-  std::string response;
-  const bool received = sent && ReceiveJson(fd, response);
-  const auto message = received ? mvr::xchange::ParseMessage(response) : std::nullopt;
+  TransferTiming timing;
+  timing.cutoff = cutoff;
+  std::string error;
+  if (!SendFramedMessage(fd, PacketType::Json, JsonBytes(BuildLeave(stationUuid)),
+                         timing, error, &stopRequested_)) return false;
+  const auto reply = ReceiveFramedMessage(fd, false, IncomingPayloadBudget(), timing, error, &stopRequested_);
+  if (!reply) return false;
+  const auto bytes = reply->payload.Bytes();
+  const auto message = ParseMessage(std::string(bytes.begin(), bytes.end()));
   return message && message->type == "MVR_LEAVE_RET" && message->ok && mvr::xchange::ValidateMessage(*message).empty();
 }
 
@@ -141,12 +188,12 @@ std::optional<MvrXchangeCommit> MvrXchangeTcpClient::RequestCommit(const MvrXcha
 }
 
 bool MvrXchangeTcpClient::Connect(const MvrXchangeRemoteStation &station, Socket &fd,
-                                  LogCallback logCallback) {
+                                  LogCallback logCallback, Milliseconds timeout) {
   if (!networkReady_ || stopRequested_) return false;
   OwnedSocket socketOwner(static_cast<Socket>(socket(AF_INET, SOCK_STREAM, 0)));
   const Socket candidate = socketOwner.Get();
   if (candidate == kInvalidSocket || !ConfigureSocket(candidate) ||
-      !ConnectIpv4(candidate, station.ipAddress, station.port, Milliseconds{2000}, &stopRequested_)) {
+      !ConnectIpv4(candidate, station.ipAddress, station.port, timeout, &stopRequested_)) {
     if (logCallback) logCallback("MVR-xchange connection failed or timed out to " + StationDisplayName(station) + ".");
     return false;
   }

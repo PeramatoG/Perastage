@@ -41,6 +41,7 @@ struct TransferTiming {
   Milliseconds progress{2000};
   Milliseconds control{30000};
   Milliseconds file{1200000};
+  std::chrono::steady_clock::time_point cutoff = std::chrono::steady_clock::time_point::max();
 };
 
 struct ReceivedMessage {
