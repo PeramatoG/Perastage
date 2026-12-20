@@ -93,9 +93,9 @@ void CheckPlanning() {
   invalid.allocations.at("a").unresolved = true;
   assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::Unresolved);
 }
-}
-int main() {
-  CheckPlanning();
+
+// Keep the 512-cell snapshots from independent cases in separate stack frames.
+void CheckOccupancy() {
   MvrScene scene;
   auto document = Document(Channel("1", "Dimmer"));
   auto resolve = [&](const Fixture &) { return document; };
@@ -140,9 +140,13 @@ int main() {
   auto overflow = BuildSnapshot(scene, 1, resolve);
   assert(overflow.occupied == 113 && Has(overflow, Issue::Overflow));
   assert(BuildSnapshot(scene, 2, resolve).occupied == 0);
-  document = Document(Channel("1,2", "Pan") + Channel("10", "Dimmer", 2));
-  auto &a = scene.fixtures.at("a");
-  a.address = "1.1";
+}
+
+void CheckBreaksAndAddresses() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "1.1");
+  auto document = Document(Channel("1,2", "Pan") + Channel("10", "Dimmer", 2));
+  auto resolve = [&](const Fixture &) { return document; };
   a.dmxAddresses = FixtureDmxAddresses{{{std::string("0"), "1.1"}, {std::string("1"), "70000.501"}}};
   auto breaks = BuildSnapshot(scene, 70000, resolve);
   assert(breaks.occupied == 1 && breaks.cells[509].occupants[0].gdtfBreak == 2);
@@ -174,9 +178,13 @@ int main() {
   assert(BuildSnapshot(scene, 1, resolve).occupied == 0);
   assert(ReadAddress("18000000000.512")->universe == 18000000000ULL);
   assert(ReadAddress("400")->channel == 400 && !ReadAddress("1.513"));
+}
+
+void CheckDeclaredOffsets() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "1.273");
   // Orphan Overwrite and a genuinely unassigned secondary break cannot be
   // interpreted as primary bytes. Keep their declared offsets in diagnostics.
-  a.dmxAddresses.reset(); a.address = "1.273";
   std::string inconsistent = Channel("1,2", "Tilt") + Channel("3", "Dimmer") +
       Channel("4", "Duration") + Channel("5", "Rate") + Channel("7", "Control") +
       Channel("8", "PlateDimmer", 2) + Channel("12", "Red") + Channel("13", "Green") + Channel("14", "Blue");
@@ -185,7 +193,8 @@ int main() {
     orphan.replace(orphan.find("DMXBreak='1'"), 12, "DMXBreak='Overwrite'");
     inconsistent += orphan;
   }
-  document = Document(inconsistent);
+  auto document = Document(inconsistent);
+  auto resolve = [&](const Fixture &) { return document; };
   const auto incomplete = BuildSnapshot(scene, 1, resolve);
   assert(incomplete.occupied == 9 && incomplete.diagnostics.size() == 5);
   const auto declared = std::find_if(incomplete.diagnostics.begin(), incomplete.diagnostics.end(),
@@ -204,11 +213,16 @@ int main() {
   const auto clippedPreview = BuildSnapshot(scene, 1, resolve, Preview::DeclaredOffsets);
   assert(clippedPreview.occupied == 2 && clippedPreview.provisional == 0);
   assert(a.address == "1.511" && !a.dmxAddresses);
-  a.address = "1.273";
+}
+
+void CheckFootprintCorpus() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "");
   // The shared footprint corpus covers GeometryReference breaks, sparse bytes,
   // virtual channels, invalid offsets and partially resolvable geometries.
   for (const auto &test : tests::gdtf::FootprintCases()) {
-    document = std::make_shared<gdtf::GdtfModeChannelDocument>(gdtf::ReadGdtfModeChannelDocument(test.xml));
+    auto document = std::make_shared<gdtf::GdtfModeChannelDocument>(gdtf::ReadGdtfModeChannelDocument(test.xml));
+    auto resolve = [&](const Fixture &) { return document; };
     a.address = test.bytes.contains(1) ? "1.1" : "";
     a.dmxAddresses = FixtureDmxAddresses{};
     for (const auto &[br, bytes] : test.bytes)
@@ -221,4 +235,13 @@ int main() {
       for (auto byte : expected) assert(!actual.cells[byte - 1].occupants.empty());
     }
   }
+}
+} // namespace
+
+int main() {
+  CheckPlanning();
+  CheckOccupancy();
+  CheckBreaksAndAddresses();
+  CheckDeclaredOffsets();
+  CheckFootprintCorpus();
 }

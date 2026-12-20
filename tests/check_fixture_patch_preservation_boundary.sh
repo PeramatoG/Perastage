@@ -26,7 +26,7 @@ rg -q 'ReadTrussAddresses' mvr/mvr_scene_node_reader.cpp
 rg -q 'CheckTrussAddressBindings' mvr/mvr_standard_preservation.cpp
 rg -q 'CheckSerializedTrussAddressBindings' mvr/mvrexporter.cpp
 rg -q 'PrepareFixturePrimaryPatch' core/patch/interactive_patch.cpp
-rg -q 'wxITEM_CHECK' <(rg -A2 'addToolWithDisabledIcon.*ID_View_InteractivePatch' gui/mainwindow_menu.cpp)
+rg -U -q 'addToolWithDisabledIcon\(layoutViewsToolBar, ID_View_InteractivePatch,[^;]*wxITEM_CHECK' gui/mainwindow_menu.cpp
 rg -q 'if .*enable && .*ui_dmx_patch_visible' gui/mainwindow_dmx_patch.cpp
 rg -q '!active.*SetInteractive\(false\)' gui/mainwindow_dmx_patch.cpp
 if sed -n '/^void DmxPatchPanel::Motion(/,/^}/p' gui/patch/dmx_patch_drag.cpp |
