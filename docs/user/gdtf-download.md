@@ -62,6 +62,12 @@ applying it. These suggestions never close the queue automatically or create
 confirmed dictionary mappings. Disable the option to keep the previous fallback
 selection. Strict matching and the inference setting still apply.
 
+When reviewing matches, the queue can ignore packaging labels such as `Boxed`
+if the manufacturer and model agree. It may propose a mode with one extra
+channel when the patch supports it. Repeated spacing is measured separately
+in each universe. A single gap can support a profile with just one mode.
+Check the suggestion before pressing **OK**. DMX addresses stay unchanged.
+
 When a console lists two alternative models and a numbered mode, the queue can
 propose the unique catalog model for review. Check the mode before pressing OK.
 The space between patched addresses is a hint. Insufficient space or overlapping

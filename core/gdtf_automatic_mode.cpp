@@ -1,6 +1,7 @@
 /* This file is part of Perastage, licensed under GPL-3.0-or-later. */
 #include "gdtf_resolution_resources.h"
 #include "../mvr/gdtf_mode_identity.h"
+#include <algorithm>
 #include <set>
 #include <charconv>
 
@@ -115,17 +116,35 @@ std::string ReviewMode(const Profile &profile,
   const auto number = ExplicitModeNumber(normalized);
   const auto automatic = ResolveAutomaticMode(profile, request, patchSpacing);
   const bool infer = request.policy.infer && request.policy.acceptance != Acceptance::Strict;
+  // Console profiles sometimes omit a trailing slot. Allow a review-only
+  // near match when the patch independently supports a unique catalog mode.
+  const bool generic = normalized.empty() || normalized == "dmxmode";
+  const bool knownMaker = !IsUnknownManufacturer(request.manufacturer) ||
+      std::any_of(request.authoritativeFixtureNames.begin(), request.authoritativeFixtureNames.end(),
+          [&](const auto &model) {
+            return BuildCanonicalFixtureModel(model).canonicalText !=
+                   BuildCanonicalFixtureModel(model, profile.manufacturer).canonicalText;
+          });
   int best = 0;
   std::string selected;
   for (const auto &mode : profile.modes) {
-    if (mode.name.empty() || mode.unsupportedBreaks ||
-        (request.requestedFootprint > 0 && mode.footprint != request.requestedFootprint))
-      continue;
+    if (mode.name.empty() || mode.unsupportedBreaks) continue;
     const auto key = NormalizeMode(mode.name);
     const auto ordinal = ExplicitModeNumber(key);
     if (!number.empty() && !ordinal.empty() && ordinal != number) continue;
     int score = 0;
-    if (!automatic.mode.empty() && automatic.mode == mode.name)
+    if (request.requestedFootprint > 0 && mode.footprint != request.requestedFootprint) {
+      // A single gap is weaker than repeated spacing. Only use available
+      // space to corroborate a sole mode, never to choose among variants.
+      const bool spacing = patchSpacing > 0 ? patchSpacing == mode.footprint :
+          profile.modes.size() == 1 && request.patchCapacity == mode.footprint;
+      if (!infer || !knownMaker || !spacing || mode.footprint <= 0 ||
+          mode.footprint > 512 || mode.footprint - request.requestedFootprint != 1 ||
+          (!generic && ModeIdentity(name) != ModeIdentity(mode.name) &&
+           (number.empty() || number != ordinal)))
+        continue;
+      score = 2;
+    } else if (!automatic.mode.empty() && automatic.mode == mode.name)
       score = 8;
     else if (infer && !number.empty() && ordinal == number)
       score = 6;

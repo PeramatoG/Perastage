@@ -48,6 +48,12 @@ l’espacement répété et égal du patch. Les détails indiquent la preuve uti
 Choisir un autre candidat ou rechercher dans le catalogue complet utilise la même
 attribution automatique ; les modes absents du catalogue sont lus dans le paquet téléchargé.
 
+Si le fabricant et le modèle correspondent, la file peut ignorer les mentions
+d’emballage comme `Boxed` et proposer un mode avec un canal supplémentaire si le
+patch le justifie. Les espacements répétés sont mesurés dans chaque univers.
+Un seul intervalle peut conforter le choix d’un profil à mode unique. Vérifiez
+la proposition avant de cliquer sur **OK**. Les adresses DMX sont conservées.
+
 Si le mode reste ambigu, le fichier reste téléchargé et le profil et les modes MVR
 d’origine restent sélectionnés. La ligne explique ce repli ; **OK** permet de continuer
 sans choisir de mode. **Choisir le mode DMX...** reste un réglage manuel facultatif.

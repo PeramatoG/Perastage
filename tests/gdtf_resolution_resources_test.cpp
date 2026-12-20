@@ -12,6 +12,30 @@ using namespace gdtf_resolution;
 static void AutomaticModes() {
   {
     auto evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
+        "Instance", "Acme Studio PAR", "DMX Mode", "Custom", 13);
+    Profile actual;
+    actual.model = "Studio PAR";
+    actual.manufacturer = "Acme";
+    actual.usable = true;
+    actual.modes = {{"Compact", 8}, {"Basic", 14}};
+    assert(ResolveAutomaticMode(actual, evidence, 14).mode.empty());
+    assert(ReviewMode(actual, evidence, 14) == "Basic");
+    evidence.patchCapacity = 14;
+    assert(ReviewMode(actual, evidence, 0).empty());
+    assert(ReviewMode(actual, evidence, 15).empty());
+    evidence.requestedMode = "Compact";
+    assert(ReviewMode(actual, evidence, 14).empty());
+    evidence.requestedMode = "DMX Mode";
+    evidence.policy.infer = false;
+    assert(ReviewMode(actual, evidence, 14).empty());
+    evidence.policy.infer = true;
+    actual.modes.push_back({"Other", 14});
+    assert(ReviewMode(actual, evidence, 14).empty());
+    actual.modes.back().footprint = 13;
+    assert(ReviewMode(actual, evidence, 14) == "Other");
+  }
+  {
+    auto evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
         "Instance", "Dalis 860", "Mode 2", "Robert Juliat", 0);
     Profile actual;
     actual.model = "Dalis 860";

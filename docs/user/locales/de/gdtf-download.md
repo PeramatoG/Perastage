@@ -48,6 +48,12 @@ gleichen Patch-Abständen folgen. Die Details zeigen die verwendete Grundlage.
 Auch ein anderer Katalogkandidat oder die Vollkatalogsuche nutzt diese automatische
 Zuordnung. Fehlende Katalogmodi werden aus dem heruntergeladenen Paket gelesen.
 
+Stimmen Hersteller und Modell überein, kann die Warteschlange Verpackungsangaben
+wie `Boxed` ignorieren und bei passendem Patch einen Modus mit einem zusätzlichen
+Kanal vorschlagen. Wiederholte Abstände werden je Universum ermittelt. Ein einzelner
+Abstand kann ein Profil mit nur einem Modus stützen. Prüfen Sie den Vorschlag
+vor dem Klick auf **OK**. Die DMX-Adressen bleiben erhalten.
+
 Bei Mehrdeutigkeit bleibt die Datei heruntergeladen; das ursprüngliche MVR-Profil und
 seine Modi bleiben ausgewählt. Die Zeile erklärt den Grund. **OK** setzt den Import
 ohne Moduswahl fort. **DMX-Modus wählen...** bleibt als freiwillige manuelle Änderung
