@@ -245,12 +245,44 @@ codes, relative paths, spaces/Unicode and concurrent CLI invocations. Do not
 manually edit PATH. A real clean install test must have no existing Perastage
 package and no VS/VCRedist masking dependency mistakes.
 
+## 1.8.0 release order
+
+1. Run **Minor Draft Release** with `dry_run` enabled and confirm the computed version.
+   Then run it once with dry run and prerelease disabled. Keep GitHub in draft.
+   Verify the exact commit, test results, hashes and inventory for Inno, AppImage
+   (Ubuntu 22.04 minimum), experimental Arch, every macOS build including
+   compatibility, and separate developer symbols. Smoke-test CLI, offline Help,
+   catalogs and unsigned macOS guidance on each applicable platform.
+2. Use the unsigned 1.8.0.0 submission from `Store-Perastage-windows-msix`.
+   Confirm the same Windows stage supplied Inno. Never attach the MSIX to
+   the public release or submit a development package or certificate.
+   Run the runtime checklist and repeat STORE-110 WACK checks on a signed
+   test copy. Record Application Count, blocked executable and mixed-DPI results.
+3. Upload the unsigned package manually in Partner Center, review validation,
+   obtain certification and control publication. Verify Store availability
+   and update an actual Store 1.7.0 installation with the same identity.
+   Check projects including embedded resources, credentials, writable library,
+   caches, HKCU preferences, CLI alias, Unicode paths and file associations again.
+4. Ideally allow 48–72 hours after Store availability before publishing the
+   GitHub draft. Verify actual rollout even after that interval. Store 1.7.0
+   can still prompt for GitHub until upgraded. Direct Store users to the
+   [official listing](https://apps.microsoft.com/detail/9NM4CFTK4H6Z).
+   There is no 1.7.1 bridge or automatic Partner Center submission.
+
 ## Runtime/upgrade checklist (manual release gate)
 
 Record package SHA-256, exact Name/Publisher/PublisherDisplayName/PFN, framework,
 SDK/compiler, OS build, account and each result. Back up user data first.
 
-- Clean install; GUI launch from Start; create/save/load a project in Documents.
+- Clean install on supported Windows without Visual Studio or a developer
+  runtime masking missing VCLibs. Launch from Start and save/reopen in Documents.
+- With Inno alongside MSIX, verify Store startup makes no GitHub release
+  request and leaves direct settings and timestamps unchanged. Help opens
+  Microsoft Store or offers its official web listing if the handler fails.
+  Confirm the Store notice in Preferences. In Inno verify manual checks,
+  startup cooldown, manual-only mode and version dismissal across restarts.
+  Repeat direct checks on Linux and macOS. Check Italian and Brazilian
+  Portuguese after restart, offline Help and DPI changes across monitors.
 - Change Preferences, restart, and confirm `%LOCALAPPDATA%\Perastage` files and
   legacy `%APPDATA%\Perastage` persistence. Inspect both from an unpackaged process;
   check package `LocalCache` for unexpected redirected copies.
@@ -389,11 +421,9 @@ every-PR hosted-runner test. Review the desktop test workflow/report and record
 any actionable failure before submission. **WACK has not been executed as part
 of the Linux source implementation.** See [WACK procedure][wack].
 
-Partner Center manual steps: confirm the committed exact identity, reserve the Perastage
-display name, enable Store packaging, build the actual 1.7.0 stage, complete the
-runtime/upgrade checklist and WACK, explain restricted capabilities, upload the
-unsigned MSIX, complete listing screenshots/descriptions/age ratings/privacy and
-availability fields as applicable, review validation and submit manually.
+For Partner Center, verify the committed identity and restricted capability
+justifications, screenshots, descriptions, age ratings, privacy and availability
+before manual submission following the release order above.
 
 Plain `.msix` is the scoped first submission path. `.msixupload` can include
 `.appxsym` public PDBs to improve Store crash analytics; existing release PDBs
