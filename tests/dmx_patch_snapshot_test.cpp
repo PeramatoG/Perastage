@@ -1,6 +1,6 @@
 /* This file is part of Perastage. License: GPL-3.0-or-later. */
 #include "patch/dmx_patch_snapshot.h"
-#include "fixture_patch_service.h"
+#include "patch/interactive_patch.h"
 #include "support/gdtf_channel_footprint_cases.h"
 #include <cassert>
 #include <algorithm>
@@ -25,8 +25,77 @@ bool Has(const Snapshot &snapshot, Issue issue) {
   return std::any_of(snapshot.diagnostics.begin(), snapshot.diagnostics.end(),
       [&](const auto &diagnostic) { return diagnostic.issue == issue; });
 }
+void CheckPlanning() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "1.1");
+  scene.fixtures["b"] = Make("b", "");
+  auto wide = Document(Channel("1,3", "Pan") + Channel("5", "Tilt"));
+  auto narrow = Document(Channel("1", "Dimmer"));
+  auto snapshot = [&] {
+    return BuildSnapshot(scene, 1, [&](const Fixture &f) { return f.uuid == "a" ? wide : narrow; });
+  };
+  auto prepare = [&] { return Prepare(scene, snapshot(), {"a", "b", "a"}, true, {}); };
+  auto plan = prepare().At({1, 508});
+  assert(plan.Changed() && plan.spans.size() == 2 && plan.spans.front().width == 5);
+  assert((plan.spans.back().start == Address{2, 1}));
+  assert(prepare().At({1, 509}).error == Rejection::FirstOverflow);
+  assert(prepare().At({std::numeric_limits<int>::max(), 508}).error == Rejection::Range);
+  assert(prepare().At({0, 1}).error == Rejection::Range);
+  assert(prepare().At({1, 513}).error == Rejection::Range);
+  assert(prepare().At({1, 3}).spans.back().start.channel == 8);
+  assert(a.address == "1.1" && scene.fixtures.at("b").address.empty());
+  assert(!Prepare(scene, snapshot(), {"a"}, true, {}).At({1, 1}).Changed());
+  assert(Prepare(scene, snapshot(), {"a", "b"}, false, {}).error == Rejection::Locked);
+  assert(Prepare(scene, snapshot(), {"a", "gone"}, true, {}).error == Rejection::Missing);
+  scene.fixtures["c"] = Make("c", "1.12");
+  auto gap = prepare().At({1, 11});
+  assert(gap.Changed() && !gap.conflict);
+  for (int start : {10, 7}) {
+    auto shared = prepare().At({1, start});
+    assert(shared.Changed() && (shared.conflict == Address{1, 12}));
+    const auto writes = Stage(scene, shared);
+    assert(writes.size() == 2 && writes[1].patch.primary == "1." + std::to_string(start + 5));
+  }
+  auto batch = prepare();
+  batch.occupied[1].uncertain.set(14);
+  auto blocked = batch.At({1, 10});
+  assert(blocked.error == Rejection::Uncertain && Stage(scene, blocked).empty());
+  assert((blocked.conflict == Address{1, 15}));
+  assert(scene.fixtures.at("c").address == "1.12");
+  scene.fixtures.at("c").gdtfMode.clear();
+  assert(prepare().At({1, 20}).error == Rejection::Uncertain);
+  assert(prepare().At({1, 2}).Changed());
+  scene.fixtures.at("c").dmxAddresses = FixtureDmxAddresses{{{"0", "12"}, {"00", "514"}}};
+  assert(prepare().At({1, 12}).error == Rejection::Uncertain);
+  assert(prepare().At({2, 2}).error == Rejection::Uncertain);
+  scene.fixtures.erase("c");
+  wide.reset();
+  assert(prepare().error == Rejection::UnknownMode);
+  wide = Document(Channel("None", "Virtual"));
+  assert(prepare().error == Rejection::NoPrimary);
+  wide = Document(Channel("1", "Dimmer") + Channel("1", "Red", 2));
+  a.dmxAddresses = FixtureDmxAddresses{{{"0", "1"}, {"1", "520"}}, {{"Port", "192.0.2.1"}}};
+  assert(prepare().error == Rejection::Network);
+  auto checked = Prepare(scene, snapshot(), {"a", "b"}, true, [](const Fixture &) { return true; });
+  for (int start : {7, 8}) {
+    const auto shared = checked.At({2, start});
+    assert(shared.Changed() && (shared.conflict == Address{2, 8}));
+  }
+  auto changes = Stage(scene, checked.At({2, 7}));
+  assert(changes.size() == 2 && changes[0].patch.primary == "2.7");
+  assert(changes[0].patch.addresses->entries[1].value == "520");
+  assert(changes[0].patch.addresses->networks == a.dmxAddresses->networks);
+  scene.fixtures.erase("b");
+  assert(Stage(scene, checked.At({2, 10})).empty() && a.address == "1.1");
+  auto invalid = snapshot();
+  invalid.allocations.at("a").offsets["0"].insert(513);
+  assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::TooLarge);
+  invalid.allocations.at("a").unresolved = true;
+  assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::Unresolved);
 }
-int main() {
+
+// Keep the 512-cell snapshots from independent cases in separate stack frames.
+void CheckOccupancy() {
   MvrScene scene;
   auto document = Document(Channel("1", "Dimmer"));
   auto resolve = [&](const Fixture &) { return document; };
@@ -71,9 +140,13 @@ int main() {
   auto overflow = BuildSnapshot(scene, 1, resolve);
   assert(overflow.occupied == 113 && Has(overflow, Issue::Overflow));
   assert(BuildSnapshot(scene, 2, resolve).occupied == 0);
-  document = Document(Channel("1,2", "Pan") + Channel("10", "Dimmer", 2));
-  auto &a = scene.fixtures.at("a");
-  a.address = "1.1";
+}
+
+void CheckBreaksAndAddresses() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "1.1");
+  auto document = Document(Channel("1,2", "Pan") + Channel("10", "Dimmer", 2));
+  auto resolve = [&](const Fixture &) { return document; };
   a.dmxAddresses = FixtureDmxAddresses{{{std::string("0"), "1.1"}, {std::string("1"), "70000.501"}}};
   auto breaks = BuildSnapshot(scene, 70000, resolve);
   assert(breaks.occupied == 1 && breaks.cells[509].occupants[0].gdtfBreak == 2);
@@ -105,9 +178,13 @@ int main() {
   assert(BuildSnapshot(scene, 1, resolve).occupied == 0);
   assert(ReadAddress("18000000000.512")->universe == 18000000000ULL);
   assert(ReadAddress("400")->channel == 400 && !ReadAddress("1.513"));
+}
+
+void CheckDeclaredOffsets() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "1.273");
   // Orphan Overwrite and a genuinely unassigned secondary break cannot be
   // interpreted as primary bytes. Keep their declared offsets in diagnostics.
-  a.dmxAddresses.reset(); a.address = "1.273";
   std::string inconsistent = Channel("1,2", "Tilt") + Channel("3", "Dimmer") +
       Channel("4", "Duration") + Channel("5", "Rate") + Channel("7", "Control") +
       Channel("8", "PlateDimmer", 2) + Channel("12", "Red") + Channel("13", "Green") + Channel("14", "Blue");
@@ -116,7 +193,8 @@ int main() {
     orphan.replace(orphan.find("DMXBreak='1'"), 12, "DMXBreak='Overwrite'");
     inconsistent += orphan;
   }
-  document = Document(inconsistent);
+  auto document = Document(inconsistent);
+  auto resolve = [&](const Fixture &) { return document; };
   const auto incomplete = BuildSnapshot(scene, 1, resolve);
   assert(incomplete.occupied == 9 && incomplete.diagnostics.size() == 5);
   const auto declared = std::find_if(incomplete.diagnostics.begin(), incomplete.diagnostics.end(),
@@ -135,11 +213,16 @@ int main() {
   const auto clippedPreview = BuildSnapshot(scene, 1, resolve, Preview::DeclaredOffsets);
   assert(clippedPreview.occupied == 2 && clippedPreview.provisional == 0);
   assert(a.address == "1.511" && !a.dmxAddresses);
-  a.address = "1.273";
+}
+
+void CheckFootprintCorpus() {
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "");
   // The shared footprint corpus covers GeometryReference breaks, sparse bytes,
   // virtual channels, invalid offsets and partially resolvable geometries.
   for (const auto &test : tests::gdtf::FootprintCases()) {
-    document = std::make_shared<gdtf::GdtfModeChannelDocument>(gdtf::ReadGdtfModeChannelDocument(test.xml));
+    auto document = std::make_shared<gdtf::GdtfModeChannelDocument>(gdtf::ReadGdtfModeChannelDocument(test.xml));
+    auto resolve = [&](const Fixture &) { return document; };
     a.address = test.bytes.contains(1) ? "1.1" : "";
     a.dmxAddresses = FixtureDmxAddresses{};
     for (const auto &[br, bytes] : test.bytes)
@@ -152,4 +235,13 @@ int main() {
       for (auto byte : expected) assert(!actual.cells[byte - 1].occupants.empty());
     }
   }
+}
+} // namespace
+
+int main() {
+  CheckPlanning();
+  CheckOccupancy();
+  CheckBreaksAndAddresses();
+  CheckDeclaredOffsets();
+  CheckFootprintCorpus();
 }

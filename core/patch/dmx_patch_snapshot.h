@@ -10,7 +10,7 @@
 
 namespace dmx_patch {
 using Universe = std::uint64_t;
-struct Address { Universe universe; int channel; };
+struct Address { Universe universe; int channel; bool operator==(const Address &) const = default; };
 // Strict MVR syntax, using the shared address validator; no span normalization.
 std::optional<Address> ReadAddress(const std::string &text);
 struct Occupant {
@@ -41,7 +41,15 @@ struct FixtureInfo {
   std::string name, identifier, purpose;
   std::optional<std::string> colorHex;
 };
+// Derived from the very same normalized offsets as the displayed cells.
+struct Allocation {
+  std::map<std::string, Address> starts;
+  std::map<std::string, std::set<int>> offsets;
+  std::vector<Address> ambiguousStarts;
+  bool known = false, unresolved = false, invalid = false;
+};
 struct Snapshot {
+  std::map<std::string, Allocation> allocations;
   Universe universe = 1;
   std::array<Cell, 512> cells;
   std::map<std::string, FixtureInfo> fixtures;

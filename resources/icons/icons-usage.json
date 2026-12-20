@@ -79,6 +79,12 @@
       "group": "LayoutViewsToolbar"
     },
     {
+      "name": "Patch",
+      "icon": "outline/patch-cable.svg",
+      "description": "Enables fixture dragging to assign consecutive primary addresses in DMX Patch.",
+      "group": "LayoutViewsToolbar"
+    },
+    {
       "name": "Axis Lock",
       "icon": "outline/move-3d.svg",
       "description": "Toggles axis-constrained selection movement in the 2D and 3D viewports.",

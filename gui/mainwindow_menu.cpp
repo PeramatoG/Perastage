@@ -283,6 +283,10 @@ void MainWindow::CreateToolBars() {
                           _("Drag Move"), "move", wxART_MISSING_IMAGE,
                           _("Toggle left-click selection dragging"),
                           wxITEM_CHECK);
+  addToolWithDisabledIcon(layoutViewsToolBar, ID_View_InteractivePatch,
+                          _("Patch"), "patch-cable", wxART_MISSING_IMAGE,
+                          _("Drag fixtures to the DMX Patch grid to assign primary addresses"), wxITEM_CHECK);
+  Bind(wxEVT_TOOL, &MainWindow::OnInteractivePatch, this, ID_View_InteractivePatch);
   addToolWithDisabledIcon(layoutViewsToolBar, ID_View_Viewport_LocalAxes,
                           _("Local Axes"), "file-axis-3d",
                           wxART_MISSING_IMAGE,

@@ -103,6 +103,11 @@ class Viewer2DPanel : public wxGLCanvas {
 public:
   layouts::FixtureLabelPresentation labelPresentation;
   std::optional<std::vector<std::string>> layoutFixtureLabelSelection;
+  std::optional<std::string> PickPatchFixture(const wxPoint &point) {
+    if (m_placementSession.IsActive() || m_linePointSelectionSession.IsActive() ||
+        IsMeasureToolEnabled() || IsDimensionToolEnabled() || !m_enableSelection) return {};
+    return PickFixtureForLayoutLabels(point);
+  }
   std::optional<std::string> PickFixtureForLayoutLabels(const wxPoint &position);
   void ApplyLayoutContent(const layouts::LayoutContentFilter &, const ConfigManager &);
   void UseSceneVisibility(ConfigManager &project);

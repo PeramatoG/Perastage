@@ -9212,3 +9212,60 @@ msgstr "MVR-Import abgeschlossen. Hinweise: %d"
 
 msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr "Prüfen Sie die ausgewählten Geräte vor dem Profilwechsel. Abbrechen behält alle bisherigen Zuordnungen bei."
+
+#: gui/mainwindow_menu.cpp
+msgid "Drag fixtures to the DMX Patch grid to assign primary addresses"
+msgstr "Geräte auf das DMX-Raster ziehen, um primäre Adressen zuzuweisen"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Ready to patch"
+msgstr "Bereit zum Patchen"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "No fixture selected"
+msgstr "Kein Gerät ausgewählt"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Missing or ambiguous GDTF mode"
+msgstr "Fehlender oder mehrdeutiger GDTF-Modus"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Unresolved physical offsets"
+msgstr "Ungeklärte physische Offsets"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "No primary DMX channels"
+msgstr "Keine primären DMX-Kanäle"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Footprint exceeds 512 channels"
+msgstr "Gerät belegt mehr als 512 Kanäle"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Cannot preserve the DMX assignments"
+msgstr "DMX-Zuweisungen können nicht beibehalten werden"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Cannot verify network geometry"
+msgstr "Netzwerkgeometrie kann nicht überprüft werden"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "First fixture exceeds this universe"
+msgstr "Erstes Gerät passt nicht in dieses Universum"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Universe outside editable range"
+msgstr "Universum außerhalb des bearbeitbaren Bereichs"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Channel already occupied"
+msgstr "Kanal bereits belegt"
+
+#: gui/patch/dmx_patch_drag.cpp
+msgid "Unverified channel occupancy"
+msgstr "Kanalbelegung ungeprüft"
+
+#: gui/patch/dmx_patch_drag.cpp
+#, c-format
+msgid "Primary DMX | %d selected"
+msgstr "Primärer DMX-Patch | %d ausgewählt"

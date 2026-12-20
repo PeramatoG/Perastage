@@ -1,6 +1,6 @@
 /* This file is part of Perastage. License: GPL-3.0-or-later. */
 #pragma once
-#include "patch/dmx_patch_snapshot.h"
+#include "patch/interactive_patch.h"
 #include "patch/dmx_patch_grid_geometry.h"
 #include "patch/dmx_patch_grid_blocks.h"
 #include <wx/scrolwin.h>
@@ -14,6 +14,7 @@ public:
   void SetPickHandler(PickHandler handler) { pick_ = std::move(handler); }
   std::vector<std::string> FixturesAt(const wxPoint &clientPosition) const;
   void SetSnapshot(std::shared_ptr<const dmx_patch::Snapshot> snapshot);
+  void ShowPlan(const dmx_patch::Plan *plan);
   void SetHighlights(std::map<std::string, wxColour> highlights);
   const std::map<std::string, wxColour> &Highlights() const { return highlights_; }
   wxSize CellSize() const { return wxSize(geometry_.width, geometry_.height); }
@@ -27,6 +28,8 @@ private:
   void UpdateHoverFeedback(bool refreshTooltip = false);
   void PaintHighlights(wxDC &dc, int firstRow, int lastRow);
   wxString Tooltip(int channel) const;
+  void PaintPlan(wxDC &dc);
+  std::optional<dmx_patch::Plan> plan_;
   HoverHandler hover_;
   std::string publishedHover_;
   PickHandler pick_;

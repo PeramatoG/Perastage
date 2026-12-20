@@ -2350,6 +2350,18 @@ std::array<float, 3> Viewer3DPanel::ComputeSelectionCenterMeters(
     return center;
 }
 
+std::optional<std::string> Viewer3DPanel::PickPatchFixture(const wxPoint &point) {
+  if (m_modalDialogActive || IsMeasureToolEnabled() || IsContinuousPlacementActive() ||
+      m_linePointSelectionSession.IsActive()) return {};
+  const auto size = ResolveRenderSize(this);
+  if (!size.IsValid() || !TryBindGlContextForInteraction("Patch")) return {};
+  const auto pixel = ToFramebufferPoint(this, point);
+  std::string uuid;
+  if (!QueryDragLabelUuid(m_controller, HoverTargetTable::Fixtures, pixel.x, pixel.y,
+                          size.width, size.height, uuid)) return {};
+  return uuid;
+}
+
 // Prepares a selection drag when the cursor starts on a draggable label.
 bool Viewer3DPanel::PrepareSelectionDrag(const wxPoint &mousePos) {
   viewer3d::diagnostics::Logf("Selection dragging prepare pos=(%d,%d)",

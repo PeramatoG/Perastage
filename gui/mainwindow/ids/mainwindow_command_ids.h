@@ -108,13 +108,14 @@ enum MainWindowCommandId {
   ID_View_Layout_ScaleLabel,
   ID_View_Layout_ScaleBar,
   ID_View_Layout_SnapGrid,
+  ID_View_InteractivePatch,
   ID_MainWindowCommand_End
 };
 
 namespace mainwindow::commands {
 
 inline constexpr std::array kAllDistinctCommandIds = {
-    ID_File_New,
+    ID_View_InteractivePatch, ID_File_New,
     ID_File_Load, ID_File_Save, ID_File_SaveAs, ID_File_ImportRider,
     ID_File_ImportMVR, ID_File_ExportMVR, ID_File_MvrXchange,
     ID_File_PrintViewer2D, ID_File_PrintLayout, ID_File_PrintTable,
