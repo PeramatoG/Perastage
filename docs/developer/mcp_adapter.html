@@ -224,13 +224,32 @@ cargo build --locked
 cargo test --locked
 </code></pre>
 <p>Start the server on standard input/output with the CLI available on <code>PATH</code>:</p>
-<pre><code class="language-sh">tools/mcp/target/debug/perastage-mcp
+<pre><code class="language-sh">./target/debug/perastage-mcp
 </code></pre>
 <p>Alternatively, set <code>PERASTAGE_CLI</code> to the exact executable path. MCP protocol
 messages use stdin/stdout; the child CLI&#39;s streams are captured internally and
 never corrupt the MCP transport. For live tools, start Perastage normally so
 its loopback-only live endpoint is available. A client may provide a specific
-live port, otherwise the existing CLI default is used.</p>
+live port. The default is <code>127.0.0.1:49155</code>. The adapter is installed separately.
+Set the environment variable in the MCP client&#39;s launch configuration if it
+does not inherit your terminal environment.</p>
+<h2 id="failure-handling-and-smoke-check">Failure handling and smoke check</h2>
+<p>The adapter accepts four concurrent CLI children. Further calls fail immediately.
+Each inspection has ten minutes. Discovery and live operations have 30 seconds.
+The two pipes drain concurrently with limits of 64 MiB on stdout and 1 MiB on
+stderr. Cancellation, timeout and pipe failures terminate and reap the child.
+A live edit may already have reached the application. Inspect the scene before
+retrying an uncertain operation. The adapter never retries automatically.</p>
+<p>An exit code of zero still requires the operation&#39;s JSON envelope. Invalid output
+produces an adapter diagnostic and a bounded preview. Nonzero exits retain valid
+JSON findings, exit code and stderr. Check the inspection report even when the
+tool reports an error. For connection failures, verify that Perastage is running
+on the selected loopback port.</p>
+<p>On Windows, macOS and Linux, launch the adapter from an MCP client and list
+the 14 tools. Call <code>discover_capabilities</code> and inspect a Unicode path containing
+spaces. In a disposable project, query the scene, select by UUID, apply one
+position change and undo it in Perastage. Repeat a query with the application
+closed and check the reported connection error.</p>
 <p>The pinned <code>Cargo.lock</code> resolves <code>rmcp</code> 3.x, whose stable protocol support
 includes MCP 2026-07-28. Dependency upgrades should retain stdio-only features
 and rerun the adapter contract and architecture-boundary checks. Hosted Debug

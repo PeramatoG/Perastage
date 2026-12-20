@@ -39,3 +39,9 @@ Use **Help → Open Logs Folder** and **Help → Export Diagnostic Report...**. 
 ## Is external automation available?
 
 OSC and MCP integration are experimental local integrations requiring separate setup. See the developer [integration documentation](../developer/index.md) and [MCP adapter](../developer/mcp_adapter.md). For everyday embedded commands, see [Shortcuts and Command Bar](shortcuts-and-command-bar.md).
+
+Install the experimental MCP adapter separately. Set `PERASTAGE_CLI` to the full executable path if `perastage-cli` is absent from the client's PATH. Try `discover_capabilities` first. Live commands require Perastage on `127.0.0.1:49155` by default. Check the port, exit code, JSON diagnostics and stderr on failure. After a timeout, check the scene before repeating an edit.
+
+## How do I exchange MVR files on a local network?
+
+On a trusted network, open **File → MVR-xchange...** on both stations. Choose the interface connected to the same network and use the same group. Click **Start**, then **Discover Now**. Publish on one station and request the advertised file on the other. Preparing the export may briefly pause the interface. **Stop** or closing the dialog cancels pending transfers. Check the log and firewall, restart and request again if needed.

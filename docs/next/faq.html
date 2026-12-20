@@ -89,6 +89,9 @@
 <p>Use <strong>Help → Open Logs Folder</strong> and <strong>Help → Export Diagnostic Report...</strong>. Include reproduction steps and review files before sharing. See <a href="troubleshooting.html#logs-and-diagnostic-reports">Troubleshooting</a>.</p>
 <h2 id="is-external-automation-available">Is external automation available?</h2>
 <p>OSC and MCP integration are experimental local integrations requiring separate setup. See the developer <a href="../developer/index.html">integration documentation</a> and <a href="../developer/mcp_adapter.html">MCP adapter</a>. For everyday embedded commands, see <a href="shortcuts-and-command-bar.html">Shortcuts and Command Bar</a>.</p>
+<p>Install the experimental MCP adapter separately. Set <code>PERASTAGE_CLI</code> to the full executable path if <code>perastage-cli</code> is absent from the client&#39;s PATH. Try <code>discover_capabilities</code> first. Live commands require Perastage on <code>127.0.0.1:49155</code> by default. Check the port, exit code, JSON diagnostics and stderr on failure. After a timeout, check the scene before repeating an edit.</p>
+<h2 id="how-do-i-exchange-mvr-files-on-a-local-network">How do I exchange MVR files on a local network?</h2>
+<p>On a trusted network, open <strong>File → MVR-xchange...</strong> on both stations. Choose the interface connected to the same network and use the same group. Click <strong>Start</strong>, then <strong>Discover Now</strong>. Publish on one station and request the advertised file on the other. Preparing the export may briefly pause the interface. <strong>Stop</strong> or closing the dialog cancels pending transfers. Check the log and firewall, restart and request again if needed.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

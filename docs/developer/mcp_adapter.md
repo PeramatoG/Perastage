@@ -144,14 +144,37 @@ cargo test --locked
 Start the server on standard input/output with the CLI available on `PATH`:
 
 ```sh
-tools/mcp/target/debug/perastage-mcp
+./target/debug/perastage-mcp
 ```
 
 Alternatively, set `PERASTAGE_CLI` to the exact executable path. MCP protocol
 messages use stdin/stdout; the child CLI's streams are captured internally and
 never corrupt the MCP transport. For live tools, start Perastage normally so
 its loopback-only live endpoint is available. A client may provide a specific
-live port, otherwise the existing CLI default is used.
+live port. The default is `127.0.0.1:49155`. The adapter is installed separately.
+Set the environment variable in the MCP client's launch configuration if it
+does not inherit your terminal environment.
+
+## Failure handling and smoke check
+
+The adapter accepts four concurrent CLI children. Further calls fail immediately.
+Each inspection has ten minutes. Discovery and live operations have 30 seconds.
+The two pipes drain concurrently with limits of 64 MiB on stdout and 1 MiB on
+stderr. Cancellation, timeout and pipe failures terminate and reap the child.
+A live edit may already have reached the application. Inspect the scene before
+retrying an uncertain operation. The adapter never retries automatically.
+
+An exit code of zero still requires the operation's JSON envelope. Invalid output
+produces an adapter diagnostic and a bounded preview. Nonzero exits retain valid
+JSON findings, exit code and stderr. Check the inspection report even when the
+tool reports an error. For connection failures, verify that Perastage is running
+on the selected loopback port.
+
+On Windows, macOS and Linux, launch the adapter from an MCP client and list
+the 14 tools. Call `discover_capabilities` and inspect a Unicode path containing
+spaces. In a disposable project, query the scene, select by UUID, apply one
+position change and undo it in Perastage. Repeat a query with the application
+closed and check the reported connection error.
 
 The pinned `Cargo.lock` resolves `rmcp` 3.x, whose stable protocol support
 includes MCP 2026-07-28. Dependency upgrades should retain stdio-only features
