@@ -640,6 +640,58 @@ static void ReviewSelection(bool defer, bool enabled, bool cancel, bool mismatch
   }
 }
 
+static void ReviewPackagedModel() {
+  runtime_storage::TemporaryWorkspace workspace("packaged-model");
+  const auto file = workspace.Path() / "revision.gdtf";
+  std::string error;
+  assert(tests::archive::WriteStoredZipWithRawNames(file, {{"description.xml", R"(
+    <GDTF DataVersion="1.2"><FixtureType Name="Tour Hazer II" Manufacturer="Smoke Factory">
+    <DMXModes><DMXMode Name="Default"><DMXChannels>
+    <DMXChannel Offset="1,2" Geometry="Base"/></DMXChannels></DMXMode>
+    </DMXModes></FixtureType></GDTF>)"}}, error));
+  mvr::SceneReadGdtfConflict request;
+  request.type = request.fixtureName = "Smoke Factory Tour Hazer II Boxed";
+  request.manufacturer = "Custom";
+  request.modeName = "DMX Mode";
+  request.footprint = 1;
+  request.patchCapacity = 2;
+  MvrGdtfResolutionCallbacks callbacks;
+  callbacks.loadCatalog = [](auto) {
+    MvrGdtfCatalog catalog;
+    catalog.entries = {{"variant", "Smoke Factory", "Tour Hazer II (MEX)", {{"Default",2}}, 2, 1},
+                       {"26768", "Smoke Factory", "Tour Hazer II", {{"Default",2}}, 1, 1}};
+    return catalog;
+  };
+  callbacks.authenticate = [] { return true; };
+  callbacks.download = [&](const Choice &choice, auto, auto) {
+    assert(choice.revisionId == "26768");
+    return MvrGdtfDownload{PathUtils::PathToUtf8(file), ReadProfile(file), {}};
+  };
+  MvrGdtfResolutionDialog dialog(nullptr, {request}, workspace.Path(), callbacks, true);
+  bool reviewed = false;
+  wxTimer timer;
+  timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+    auto *ok = Button(dialog, "OK");
+    if (reviewed || !ok->IsEnabled()) return;
+    // OK becomes enabled again as the download finishes, before modal teardown.
+    timer.Stop();
+    const auto row = dialog.Results().at(request.type);
+    assert(row.status == Status::Proposed && row.selected.mode == "Default");
+    assert(row.selected.revisionId == "26768");
+    reviewed = true;
+    Click(*ok);
+  });
+  timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Packaged model review timed out"); });
+  deadline.StartOnce(10000);
+  assert(dialog.RunResolution() == wxID_OK);
+  assert(reviewed);
+  const auto result = dialog.Results().at(request.type);
+  assert(result.origin == SelectionOrigin::ReviewProposal);
+  assert(result.applied.revisionId == "26768" && result.applied.mode == "Default");
+}
+
 int main(int argc, char **argv) {
   if (!wxEntryStart(argc, argv))
     return 77;
@@ -664,6 +716,7 @@ int main(int argc, char **argv) {
   }
   SharedRevisionWithOverlappingPatch();
   SharedRevisionWithOverlappingPatch(true);
+  ReviewPackagedModel();
   ReviewSelection(false, true, false);
   ReviewSelection(true, true, false);
   ReviewSelection(true, true, true);

@@ -48,6 +48,12 @@ separación repetida e igual del patch. Los detalles indican la información uti
 Elegir otro candidato o buscar en el catálogo completo usa la misma asignación
 automática; si faltan modos en el catálogo, se leen del paquete descargado.
 
+Si coinciden el fabricante y el modelo, la cola puede ignorar indicaciones
+de embalaje como `Boxed` y proponer un modo con un canal adicional si el
+patch lo respalda. La separación repetida se mide en cada universo por separado.
+Un solo intervalo puede respaldar un perfil con un único modo. Revise la propuesta
+antes de pulsar **Aceptar**. Las direcciones DMX se conservan.
+
 Si persiste la ambigüedad, el archivo queda descargado y se mantienen seleccionados
 el perfil y los modos originales del MVR. La fila explica el motivo; **Aceptar**
 permite continuar sin elegir un modo. **Elegir modo DMX...** queda como ajuste manual

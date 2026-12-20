@@ -15,7 +15,7 @@ int PositiveInteger(const std::string &text) {
 struct Observation {
   int intervals = 0;
   std::map<int, int> gaps;
-  std::set<int> universes;
+  std::map<int, int> intervalsByUniverse;
   std::set<std::string> modes;
   bool invalid = false;
 };
@@ -66,11 +66,10 @@ std::unordered_map<std::string, int> RepeatedSpacing(const std::vector<Entry> &p
       observation.invalid = true;
       continue;
     }
-    observation.universes.insert(universe);
+    observation.intervalsByUniverse.try_emplace(universe, 0);
     universes[universe][address].push_back(&entry);
   }
   for (const auto &[universe, addresses] : universes) {
-    (void)universe;
     const Entry *previous = nullptr;
     int previousAddress = 0;
     for (const auto &[address, entries] : addresses) {
@@ -84,6 +83,7 @@ std::unordered_map<std::string, int> RepeatedSpacing(const std::vector<Entry> &p
       if (previous && previous->type == entry->type && previous->mode == entry->mode) {
         auto &observation = evidence[entry->type];
         ++observation.intervals;
+        ++observation.intervalsByUniverse[universe];
         ++observation.gaps[address - previousAddress];
       }
       previous = entry;
@@ -93,7 +93,14 @@ std::unordered_map<std::string, int> RepeatedSpacing(const std::vector<Entry> &p
   std::unordered_map<std::string, int> hints;
   for (const auto &[type, observation] : evidence) {
     if (observation.invalid || observation.intervals < 2 ||
-        observation.modes.size() != 1 || observation.universes.size() != 1)
+        observation.modes.size() != 1)
+      continue;
+    // Compare intervals within universes only. Independent runs must each
+    // repeat the same gap before we pool evidence across a universe boundary.
+    if (observation.intervalsByUniverse.size() > 1 &&
+        (observation.gaps.size() != 1 ||
+         std::any_of(observation.intervalsByUniverse.begin(), observation.intervalsByUniverse.end(),
+                     [](const auto &run) { return run.second < 2; })))
       continue;
     // Allow occasional unused slots only above a well-supported spacing.
     const auto [gap, votes] = *observation.gaps.begin();

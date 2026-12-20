@@ -1,5 +1,7 @@
 # Perastage 1.8.0
 
+- Review GDTF Share matches when a console adds a packaging suffix or reports one fewer channel than the patch suggests. Consistent spacing across multiple universes now counts as evidence.
+
 - Fixed 3D hover and selection when a diagonal truss overlaps a visible fixture. Picking now respects the active table before comparing depth.
 - Pan at the picked depth in 3D, constrain drags with X, Y and Z, and optionally invert vertical panning in 2D.
 - Choose a creation layer, delete several layers in one undoable step, and edit fixture names and layers by double-clicking. Replace fixtures from either viewer or the fixture table.

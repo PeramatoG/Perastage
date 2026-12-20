@@ -168,9 +168,16 @@ void MvrGdtfResolutionDialog::StartCatalog() {
                                   std::move(resources), fallback, {}, canceled,
                                   CatalogIntent::DownloadRequested, search.Rank(evidence, canceled));
         if (stop) break;
+        // Partial names can tie before a packaging suffix is removed.
+        // Never displace an eligible model, even under always-review.
+        const auto &candidates = resolution.ranking.candidates;
         if (!resolution.ranking.downloadRid &&
-            resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
-          if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(evidence, search, canceled)) {
+            std::none_of(candidates.begin(), candidates.end(),
+                         [](const auto &candidate) { return candidate.modelSafe; })) {
+          const bool ambiguous = resolution.ranking.confidence ==
+              mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous;
+          if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(
+                  evidence, search, canceled, ambiguous)) {
             evidence = std::move(review->evidence);
             resolution.ranking = std::move(review->ranking);
           }

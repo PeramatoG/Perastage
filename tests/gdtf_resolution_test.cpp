@@ -343,6 +343,12 @@ int main() {
                           {"A","", "1.20"}, {"A","", "1.24"}}).at("A") == 4);
   assert(RepeatedSpacing({{"A","", "1.1"}, {"A","", "1.5"}, {"A","", "1.9"},
                           {"A","", "2.20"}}).empty());
+  std::vector<mvr::gdtf_patch_evidence::Entry> runs = {
+      {"A","","1.1"}, {"A","","1.26"}, {"A","","1.51"},
+      {"A","","2.8"}, {"A","","2.33"}, {"A","","2.58"}};
+  assert(RepeatedSpacing(runs).at("A") == 25);
+  runs.back().address = "2.57";
+  assert(RepeatedSpacing(runs).empty());
   int cancelChecks = 0;
   std::vector<catalog::GdtfCatalogEntry> largeCatalog(10000,
       {"a", "Acme", "Beam 200", {{"Standard",16}}, 1, 1});
