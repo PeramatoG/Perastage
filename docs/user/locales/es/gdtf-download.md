@@ -54,6 +54,8 @@ patch lo respalda. La separación repetida se mide en cada universo por separado
 Un solo intervalo puede respaldar un perfil con un único modo. Revise la propuesta
 antes de pulsar **Aceptar**. Las direcciones DMX se conservan.
 
+Si la consola añade el modo DMX al nombre de una familia, la cola puede proponer la única variante óptica que coincida en fabricante, modo y número de canales. Para un modo numérico como `8` con ocho canales, se prefiere el modo nativo frente a una emulación identificada como tal. Revisa las funciones de los canales antes de aceptar. Si hay empate, elige manualmente.
+
 Si persiste la ambigüedad, el archivo queda descargado y se mantienen seleccionados
 el perfil y los modos originales del MVR. La fila explica el motivo; **Aceptar**
 permite continuar sin elegir un modo. **Elegir modo DMX...** queda como ajuste manual

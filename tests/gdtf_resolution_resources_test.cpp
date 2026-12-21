@@ -1,5 +1,7 @@
 #include "gdtf_resolution_resources.h"
 #include "gdtf_import_matching.h"
+#include "gdtf_compound_review.h"
+#include "gdtf_resolution.h"
 #include "runtime_storage.h"
 #include "support/archive_entry_test_utils.h"
 #include <wx/init.h>
@@ -9,7 +11,87 @@
 namespace fs = std::filesystem;
 using namespace gdtf_resolution;
 
+static void FamilyModeReview() {
+  using namespace mvr::gdtf_catalog_matcher;
+  auto request = mvr::gdtf_import_matching::BuildDownloadRequest(
+      "", "MAC Quantum Basic (Bulb=LED)", "Basic", "Martin", 17);
+  std::vector<GdtfCatalogEntry> entries{
+      {"93699", "Martin Professional", "MAC Quantum Wash", {{"Basic",17},{"Extended",33}}, 5, 1},
+      {"37128", "Martin Professional", "MAC Quantum Wash", {{"Basic",17}}, 3, 1},
+      {"36847", "Martin Professional", "MAC Quantum Profile", {{"Basic",19}}, 9, 1},
+      {"other", "Other", "MAC Quantum Profile", {{"Basic",17}}, 10, 5}};
+  const CatalogIndex index(entries);
+  CatalogSearch search(index);
+  const auto initial = search.Rank(request);
+  assert(!initial.downloadRid && !initial.recommendedRid);
+  auto review = ReviewConsoleAlternatives(request, search, {}, true);
+  assert(review && !review->ranking.downloadRid && !review->ranking.recommendedRid);
+  const auto &best = review->ranking.candidates.front();
+  assert(best.rid == "93699" && review->ranking.confidence == MatchConfidence::Review);
+  auto profile = CatalogProfile(best);
+  const auto mode = ReviewMode(profile, review->evidence, 17);
+  assert(mode == "Basic");
+  Resolution row;
+  row.ranking = review->ranking;
+  assert(Select(row, {Source::Catalog, best.rid, {}, mode}, SelectionOrigin::ReviewProposal));
+  assert(row.status == Status::Proposed && row.selected.mode == "Basic");
+  profile.model = "MAC Quantum Profile";
+  assert(ReviewMode(profile, review->evidence, 17).empty());
+  profile.model = best.fixtureName;
+  profile.modes.front().footprint = 18;
+  assert(ReviewMode(profile, review->evidence, 18).empty());
+
+  request.requestedFootprint = 19;
+  const auto profileReview = ReviewConsoleAlternatives(request, search);
+  assert(profileReview && profileReview->ranking.candidates.front().rid == "36847");
+  request.requestedFootprint = 0;
+  assert(!ReviewConsoleAlternatives(request, search));
+  request.requestedFootprint = 17;
+  request.policy.acceptance = Acceptance::Strict;
+  assert(!ReviewConsoleAlternatives(request, search));
+  request.policy.acceptance = Acceptance::Balanced;
+  request.policy.preselect = false;
+  assert(!ReviewConsoleAlternatives(request, search));
+  request.policy.preselect = true;
+  auto ambiguous = entries;
+  for (int i = 0; i < 10; ++i) {
+    auto revision = entries.front();
+    revision.rid = std::to_string(i);
+    ambiguous.push_back(revision);
+  }
+  ambiguous.push_back({"tie", "Martin", "MAC Quantum Spot", {{"Basic",17}}, 1, 1});
+  const CatalogIndex tiedIndex(ambiguous);
+  CatalogSearch tied(tiedIndex);
+  assert(!ReviewConsoleAlternatives(request, tied));
+}
+
+static void NumericModeReview() {
+  using namespace mvr::gdtf_catalog_matcher;
+  auto request = mvr::gdtf_import_matching::BuildDownloadRequest(
+      "", "Q-7 (Bulb=LED)", "8", "SGM", 8);
+  Profile profile;
+  profile.model = "Q-7";
+  profile.manufacturer = "SGM Light";
+  profile.usable = true;
+  profile.modes = {{"6 Channel RAW", 6}, {"8 Channel XC-5 Emulation", 8},
+                   {"8 Channel RAW", 8}, {"10 Channel CTC", 10}};
+  assert(ResolveAutomaticMode(profile, request, 8).mode.empty());
+  assert(ReviewMode(profile, request, 8) == "8 Channel RAW");
+  std::reverse(profile.modes.begin(), profile.modes.end());
+  assert(ReviewMode(profile, request, 0) == "8 Channel RAW");
+  request.policy.acceptance = Acceptance::Strict;
+  assert(ReviewMode(profile, request, 8).empty());
+  request.policy.acceptance = Acceptance::Balanced;
+  request.requestedMode = "8 Channel XC-5 Emulation";
+  assert(ReviewMode(profile, request, 8) == request.requestedMode);
+  request.requestedMode = "8";
+  profile.modes.push_back({"8 Channel CTC", 8});
+  assert(ReviewMode(profile, request, 8).empty());
+}
+
 static void AutomaticModes() {
+  NumericModeReview();
+  FamilyModeReview();
   {
     auto evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
         "Instance", "Acme Studio PAR", "DMX Mode", "Custom", 13);

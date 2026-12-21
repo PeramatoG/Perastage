@@ -41,6 +41,8 @@ Scegliere **Download** richiede un file di repository quando c'è una corrispond
 
 Quando si esaminano le corrispondenze, la coda può ignorare le etichette di imballaggio come `Boxed` se il produttore e il modello sono d'accordo. Può proporre una modalità con un canale in più quando la patch lo supporta. La spaziatura ripetuta viene misurata separatamente in ogni universo. Un singolo divario può supportare un profilo con una sola modalità. Controlla il suggerimento prima di premere **OK**. Gli indirizzi DMX rimangono invariati.
 
+Se la console aggiunge il modo DMX al nome della famiglia, la coda può proporre la sola variante ottica che corrisponde al produttore, al modo e al numero di canali. Per un modo numerico come `8` con otto canali, viene preferito il modo nativo rispetto a un’emulazione esplicita. Verifica le funzioni dei canali prima di accettare. In caso di parità scegli manualmente.
+
 Quando una console elenca due modelli alternativi e una modalità numerata, la coda può proporre il modello di catalogo unico per la revisione. Controllare la modalità prima di premere OK. Lo spazio tra gli indirizzi patchati è un suggerimento. Spazio insufficiente o indirizzi sovrapposti non impediscono l'assegnazione del profilo o spostare gli apparecchi ad altri indirizzi. Controllare la patch per i conflitti dopo l'importazione.
 
 Se la modalità rimane ambigua, il file rimane scaricato e il profilo e le modalità MVR originali rimangono selezionate. La fila spiega questo ripiego; **OK** può continuare senza scegliere una modalità. **Choose DMX mode...** rimane un override manuale opzionale. Diversi modi importati sono conservati piuttosto che collassati in uno.

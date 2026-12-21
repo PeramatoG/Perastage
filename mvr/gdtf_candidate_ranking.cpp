@@ -593,6 +593,50 @@ CandidateRanking RankDownloadCandidates(
   return ranking;
 }
 
+// A console can append the selected mode in place of the optical variant.
+// Match the entire family, retaining all numbers and technical qualifiers.
+std::string CatalogSearch::UniqueModeVariant(const GdtfDownloadRequest &request,
+                                             const std::function<bool()> &cancel) const {
+  if (request.authoritativeFixtureNames.size() != 1 || request.requestedFootprint <= 0 ||
+      request.importedModes.size() > 1 || request.patchCapacity < 0 ||
+      IsUnknownManufacturer(request.manufacturer))
+    return {};
+  const auto mode = NormalizeForGdtfMatch(request.requestedMode);
+  if (mode.empty() || mode == "dmxmode") return {};
+  const auto label = BuildCanonicalFixtureModel(request.authoritativeFixtureNames.front(),
+                                                request.manufacturer);
+  if (label.modelTerms.empty() || label.modelTerms.back() != mode ||
+      !label.canonicalText.ends_with(mode))
+    return {};
+  const auto family = label.canonicalText.substr(0, label.canonicalText.size() - mode.size());
+  if (family.size() < 5 || label.modelTerms.size() + label.numericModelTokens.size() < 3)
+    return {};
+
+  std::string variant, name;
+  for (const auto i : index.ManufacturerEntries(request.manufacturer)) {
+    if (cancel && cancel()) return {};
+    const auto &entry = index.entries[i];
+    const auto &model = index.Model(i);
+    if (!entry.downloadable || entry.rid.empty() || !model.canonicalText.starts_with(family))
+      continue;
+    const auto suffix = std::string_view(model.canonicalText).substr(family.size());
+    if (suffix.empty()) return {}; // A named base model must not be reinterpreted.
+    if (suffix != "wash" && suffix != "profile" && suffix != "spot" && suffix != "beam")
+      continue;
+    const auto &modes = index.Modes(i);
+    const auto match = std::find(modes.begin(), modes.end(), mode);
+    if (match == modes.end()) continue;
+    const auto &actual = entry.modes[match - modes.begin()];
+    if (actual.unsupportedBreaks || actual.footprint != request.requestedFootprint ||
+        std::count(modes.begin(), modes.end(), mode) != 1)
+      continue;
+    if (!variant.empty() && variant != model.canonicalText) return {};
+    variant = model.canonicalText;
+    name = entry.fixtureName;
+  }
+  return name;
+}
+
 CandidateRanking CatalogSearch::Rank(const GdtfDownloadRequest &request,
                                      const std::function<bool()> &cancel) {
   if (cancel && cancel())

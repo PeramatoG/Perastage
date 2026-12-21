@@ -640,6 +640,77 @@ static void ReviewSelection(bool defer, bool enabled, bool cancel, bool mismatch
   }
 }
 
+static void ReviewReplacementVariants() {
+  runtime_storage::TemporaryWorkspace workspace("replacement-variants");
+  auto makeOriginal = [&](const std::string &name, const std::string &maker,
+                          const std::string &mode, int footprint) {
+    mvr::SceneReadGdtfConflict request;
+    request.type = request.fixtureName = name;
+    request.modeName = mode;
+    request.patchSpacingHint = footprint;
+    const auto path = workspace.Path() / (maker + ".gdtf");
+    request.mvrPath = PathUtils::PathToUtf8(path);
+    const auto xml = "<GDTF DataVersion='1.2'><FixtureType Name='" + name +
+        "' Manufacturer='" + maker + "'><DMXModes><DMXMode Name='" + mode +
+        "'><DMXChannels><DMXChannel Offset='1," + std::to_string(footprint) +
+        "' Geometry='Base'/></DMXChannels></DMXMode></DMXModes></FixtureType></GDTF>";
+    std::string error;
+    assert(tests::archive::WriteStoredZipWithRawNames(path, {{"description.xml", xml}}, error));
+    return request;
+  };
+  auto wash = makeOriginal("MAC Quantum Basic (Bulb=LED)", "Martin", "Basic", 17);
+  auto flood = makeOriginal("Q-7 (Bulb=LED)", "SGM", "8", 8);
+  MvrGdtfResolutionCallbacks callbacks;
+  callbacks.replacing = true;
+  callbacks.loadCatalog = [](auto) {
+    MvrGdtfCatalog catalog;
+    catalog.entries = {{"93699", "Martin Professional", "MAC Quantum Wash", {{"Basic",17}}, 1, 1},
+                       {"36847", "Martin Professional", "MAC Quantum Profile", {{"Basic",19}}, 2, 1},
+                       {"95604", "SGM Light", "Q-7",
+                        {{"8 Channel RAW",8}, {"8 Channel XC-5 Emulation",8}}, 1, 1}};
+    return catalog;
+  };
+  callbacks.authenticate = [] { return true; };
+  callbacks.download = [&](const Choice &choice, auto, auto) {
+    Profile profile;
+    profile.usable = true;
+    if (choice.revisionId == "95604") {
+      profile.manufacturer = "SGM Light";
+      profile.model = "Q-7";
+      profile.modes = {{"8 Channel RAW",8}, {"8 Channel XC-5 Emulation",8}};
+    } else {
+      assert(choice.revisionId == "93699");
+      profile.manufacturer = "Martin Professional";
+      profile.model = "MAC Quantum Wash";
+      profile.modes = {{"Basic",17}};
+    }
+    return MvrGdtfDownload{PathUtils::PathToUtf8(workspace.Path() / (choice.revisionId + ".gdtf")),
+                           profile, {}};
+  };
+  MvrGdtfResolutionDialog dialog(nullptr, {wash, flood}, workspace.Path(), callbacks, true);
+  wxTimer timer;
+  timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+    if (!Button(dialog, "OK")->IsEnabled()) return;
+    timer.Stop();
+    const auto rows = dialog.Results();
+    assert(rows.at(wash.type).status == Status::Proposed);
+    assert(rows.at(wash.type).selected.mode == "Basic");
+    assert(rows.at(flood.type).status == Status::Proposed);
+    assert(rows.at(flood.type).selected.mode == "8 Channel RAW");
+    Click(*Button(dialog, "OK"));
+  });
+  timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Replacement review timed out"); });
+  deadline.StartOnce(10000);
+  assert(dialog.RunResolution() == wxID_OK);
+  const auto results = dialog.Results();
+  assert(results.at(wash.type).applied.revisionId == "93699");
+  assert(results.at(wash.type).applied.mode == "Basic");
+  assert(results.at(flood.type).applied.revisionId == "95604");
+  assert(results.at(flood.type).applied.mode == "8 Channel RAW");
+}
+
 static void ReviewPackagedModel() {
   runtime_storage::TemporaryWorkspace workspace("packaged-model");
   const auto file = workspace.Path() / "revision.gdtf";
@@ -716,6 +787,7 @@ int main(int argc, char **argv) {
   }
   SharedRevisionWithOverlappingPatch();
   SharedRevisionWithOverlappingPatch(true);
+  ReviewReplacementVariants();
   ReviewPackagedModel();
   ReviewSelection(false, true, false);
   ReviewSelection(true, true, false);

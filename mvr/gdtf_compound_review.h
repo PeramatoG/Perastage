@@ -57,6 +57,21 @@ inline std::optional<CompoundReview> ReviewConsoleAlternatives(
       request.authoritativeFixtureNames.size() != 1 || request.authoritativeIdentityIsPlaceholder)
     return {};
   if (auto review = ReviewPackagingSuffix(request, search, cancel)) return review;
+  if (const auto variant = search.UniqueModeVariant(request, cancel); !variant.empty()) {
+    auto evidence = request;
+    evidence.authoritativeFixtureNames = {variant};
+    evidence.policy.review = Review::Always;
+    // The inferred model consumes the available uncertainty. Require the
+    // actual package to confirm the imported mode and footprint exactly.
+    evidence.policy.infer = false;
+    auto ranked = search.Rank(evidence, cancel);
+    if (ranked.candidates.empty() || ranked.confidence == MatchConfidence::Ambiguous ||
+        !ranked.candidates.front().automaticSafe || (cancel && cancel()))
+      return {};
+    ranked.confidence = MatchConfidence::Review;
+    ranked.diagnostics += "; review-only family + mode + footprint=" + variant;
+    return CompoundReview{std::move(evidence), std::move(ranked)};
+  }
   if (ambiguous || !request.requestedMode.empty() || !IsUnknownManufacturer(request.manufacturer) ||
       !request.fixtureTypeId.empty())
     return {};

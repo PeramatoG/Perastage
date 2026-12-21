@@ -125,6 +125,10 @@ std::string ReviewMode(const Profile &profile,
             return BuildCanonicalFixtureModel(model).canonicalText !=
                    BuildCanonicalFixtureModel(model, profile.manufacturer).canonicalText;
           });
+  // A numeric console label corroborated by the actual footprint describes
+  // channel count, but cannot establish a request for another product's emulation.
+  const bool channelCountOnly = infer && knownMaker && request.requestedFootprint > 0 &&
+      normalized == std::to_string(request.requestedFootprint);
   int best = 0;
   std::string selected;
   for (const auto &mode : profile.modes) {
@@ -151,6 +155,8 @@ std::string ReviewMode(const Profile &profile,
     else if (infer && number.empty() && request.requestedFootprint > 0)
       score = 4;
     if (!score) continue;
+    if (channelCountOnly && score == 4 && key.find("emulation") != std::string::npos)
+      --score;
     // A repeated interval may distinguish otherwise equal suggestions.
     if (patchSpacing > 0 && mode.footprint == patchSpacing) ++score;
     if (score > best) {

@@ -1,6 +1,7 @@
 #pragma once
 #include "gdtf_catalog_matcher.h"
 #include <algorithm>
+#include <span>
 #include <unordered_map>
 
 namespace mvr::gdtf_catalog_matcher {
@@ -55,6 +56,14 @@ public:
   }
   const CanonicalFixtureModel &Model(size_t index) const { return models.at(index); }
 
+  // Check all revisions for a maker before the display queue is truncated.
+  std::span<const size_t> ManufacturerEntries(const std::string &name) const {
+    if (models.size() != entries.size()) return {};
+    const auto found = manufacturers.find(NormalizeForGdtfMatch(name));
+    if (found == manufacturers.end()) return {};
+    return found->second;
+  }
+
   // Include cross-manufacturer alternatives
   // and all requested aliases so ambiguous evidence stays visible.
   std::vector<size_t> Lookup(const GdtfDownloadRequest &request, bool broaden = false) const {
@@ -99,6 +108,8 @@ class CatalogSearch {
 public:
   explicit CatalogSearch(const CatalogIndex &snapshot) : index(snapshot) {}
   const GdtfCatalogEntry *Revision(const std::string &rid) const { return index.Revision(rid); }
+  std::string UniqueModeVariant(const GdtfDownloadRequest &request,
+                                const std::function<bool()> &cancel) const;
   CandidateRanking Rank(const GdtfDownloadRequest &request,
                         const std::function<bool()> &cancel = {});
 };
