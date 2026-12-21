@@ -74,6 +74,10 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     <GDTF DataVersion="1.2"><FixtureType Name="Beam 200" Manufacturer="Acme">
     <!-- Downloaded revision -->
     <DMXModes><DMXMode Name="Standard"/><DMXMode Name="Extended"/></DMXModes></FixtureType></GDTF>)"}}, error));
+  const auto alternate = workspace.Path() / "alternate.gdtf";
+  assert(tests::archive::WriteStoredZipWithRawNames(alternate, {{"description.xml", R"(
+    <GDTF DataVersion="1.2"><FixtureType Name="Beam 200" Manufacturer="Acme">
+    <DMXModes><DMXMode Name="Fine"/><DMXMode Name="Wide"/></DMXModes></FixtureType></GDTF>)"}}, error));
   const auto profile = ReadProfile(downloadedPath);
   assert(profile.usable);
   mvr::SceneReadGdtfConflict request;
@@ -113,10 +117,11 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       assert(cancel());
       return MvrGdtfDownload{};
     }
-    if (fail || (applyOutcome == ApplyOutcome::DownloadFails && choice.revisionId == "a") || (canceled && downloads == 2))
+    if (fail || (applyOutcome == ApplyOutcome::DownloadFails && choice.revisionId == "a"))
       return MvrGdtfDownload{{}, {}, "Simulated offline"};
-    if (canceled && downloads > 1)
-      assert(cancel());
+
+    if (applyOutcome == ApplyOutcome::MissingModeMetadata && choice.revisionId == "a")
+      return MvrGdtfDownload{PathUtils::PathToUtf8(alternate), ReadProfile(alternate), {}};
     return MvrGdtfDownload{PathUtils::PathToUtf8(downloadedPath), profile, {}, false, "Beam Original.gdtf"};
   };
   std::unordered_map<std::string, std::vector<std::string>> importedModes;
@@ -136,6 +141,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       assert(result.applied.revisionId == "b");
   };
   int step = 0;
+  int switches = 0;
   wxTimer timer;
   timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
     ApproveModal();
@@ -159,7 +165,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     if (automaticClose)
       return;
     auto *table = Find<GdtfDownloadQueueTable>(dialog);
-    if (step == 2 && applyOutcome == ApplyOutcome::CancelDuringDownload && replacementStarted) {
+    if (step == 1 && applyOutcome == ApplyOutcome::CancelDuringDownload && replacementStarted) {
       assert(!Button(dialog, "OK")->IsEnabled());
       ++step;
       Click(*Button(dialog, "Cancel"));
@@ -189,12 +195,48 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       wxCommandEvent event(wxEVT_CHOICE, candidates->GetId());
       ++step;
       candidates->GetEventHandler()->ProcessEvent(event);
-    } else if (step == 1 && results.at(request.type).status == Status::Pending) {
+      assert(!Button(dialog, "Choose DMX mode...")->IsEnabled());
+      assert(!Button(dialog, "OK")->IsEnabled());
+    } else if (step == 1 && (results.at(request.type).status == Status::Downloaded ||
+                             results.at(request.type).status == Status::Reused ||
+                             results.at(request.type).status == Status::ModeRequired)) {
       checkAlias(results.at(alias.type));
+      assert(downloads == 2 && Button(dialog, "Choose DMX mode...")->IsEnabled());
+      if (applyOutcome == ApplyOutcome::MissingModeMetadata) {
+        auto *catalog = Find<wxChoice>(dialog);
+        wxChoice *modes = nullptr;
+        for (auto *child : dialog.GetChildren())
+          if (auto *choice = dynamic_cast<wxChoice *>(child); choice && choice != catalog)
+            modes = choice;
+        assert(catalog && modes && modes->IsEnabled());
+        const bool originalRevision = switches == 1;
+        assert((modes->FindString("GDTF Share / Fine") != wxNOT_FOUND) == !originalRevision);
+        assert((modes->FindString("GDTF Share / Standard") != wxNOT_FOUND) == originalRevision);
+        assert(results.at(request.type).status ==
+               (originalRevision ? Status::Reused : Status::ModeRequired));
+        if (switches < 2) {
+          catalog->SetSelection(switches++);
+          wxCommandEvent event(wxEVT_CHOICE, catalog->GetId());
+          catalog->GetEventHandler()->ProcessEvent(event);
+          assert(!modes->IsEnabled());
+          return;
+        }
+        const int wide = modes->FindString("GDTF Share / Wide");
+        assert(wide != wxNOT_FOUND);
+        modes->SetSelection(wide);
+        wxCommandEvent event(wxEVT_CHOICE, modes->GetId());
+        modes->GetEventHandler()->ProcessEvent(event);
+        const auto applied = dialog.Results().at(request.type).applied;
+        assert(applied.revisionId == "a" && applied.mode == "Wide");
+        ++step;
+        Click(*Button(dialog, "OK"));
+        return;
+      }
+      assert(Find<wxTextCtrl>(dialog)->GetValue().Contains("DMX mode assigned automatically"));
       assert(ToggleSource(*table, 0));
       assert(ToggleSource(*table, 2));
       assert(dialog.Results().at(request.type).selected.revisionId == "a");
-      assert(dialog.Results().at(request.type).status == Status::Pending);
+      assert(dialog.Results().at(request.type).status == Status::Reused);
       ++step;
       if (canceled)
         Click(*Button(dialog, "Cancel"));
@@ -203,7 +245,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
         dialog.ProcessWindowEvent(accept); // Same route as native default-button activation.
       } else
         Click(*Button(dialog, "OK"));
-    } else if (step == 2 && applyOutcome == ApplyOutcome::DownloadFails &&
+    } else if (step == 1 && applyOutcome == ApplyOutcome::DownloadFails &&
                results.at(request.type).status == Status::DownloadFailed) {
       assert(dialog.IsModal() && results.at(alias.type).applied.revisionId == "b");
       ++step;
@@ -232,14 +274,14 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     assert(results.at(request.type).status == Status::OriginalMvr);
     assert(results.at(request.type).applied.source == Source::OriginalMvr);
   } else if (canceled || cancelFinished || applyOutcome == ApplyOutcome::CancelDuringDownload) {
-    assert(downloads == (applyOutcome == ApplyOutcome::CancelDuringDownload ? 2 : 1));
+    assert(downloads == (cancelFinished ? 1 : 2));
     assert(results.at(request.type).status == Status::Canceled);
     assert(results.at(request.type).applied.source == Source::OriginalMvr);
     assert(results.at(request.type).applied.mode.empty());
     assert(results.at(alias.type).status == Status::Canceled);
     assert(results.at(alias.type).applied.source == Source::OriginalMvr);
   } else if (applyOutcome == ApplyOutcome::DownloadFails) {
-    assert(downloads == 2 && step == 3);
+    assert(downloads == 2 && step == 2);
     assert(results.at(request.type).applied.source == Source::OriginalMvr);
     checkAlias(results.at(alias.type));
   } else {
@@ -248,9 +290,11 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     checkAlias(results.at(alias.type));
     assert(results.at(request.type).origin == (automaticClose ? SelectionOrigin::DownloadRequested
                                                              : SelectionOrigin::User));
-    if (!automaticClose) {
+    if (applyOutcome == ApplyOutcome::MissingModeMetadata)
+      assert(results.at(request.type).applied.mode == "Wide");
+    else if (!automaticClose) {
       const auto details = Find<wxTextCtrl>(dialog)->GetValue();
-      assert(details.Contains("User selection") && details.Contains("DMX mode assigned automatically"));
+      assert(details.Contains("User selection"));
     }
   }
   assert(multipleModes || logins >= 1);

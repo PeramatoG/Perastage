@@ -47,6 +47,60 @@ inline std::optional<CompoundReview> ReviewPackagingSuffix(
   return {};
 }
 
+// A console lens annotation can describe fitted optics on a stock fixture.
+// Keep the original identity for automatic matching and require independent
+// confirmation of the base model, mode and footprint for this review proposal.
+inline std::optional<CompoundReview> ReviewLensAnnotation(
+    const GdtfDownloadRequest &request, CatalogSearch &search,
+    const std::function<bool()> &cancel) {
+  if (request.authoritativeFixtureNames.size() != 1 || request.requestedFootprint <= 0 ||
+      request.importedModes.size() > 1 ||
+      request.patchCapacity < 0 || IsUnknownManufacturer(request.manufacturer))
+    return {};
+  const auto &label = request.authoritativeFixtureNames.front();
+  const auto lower = ToLowerAscii(label);
+  const auto at = lower.rfind("(lens=");
+  if (at == label.npos || !at || !label.ends_with(')') ||
+      lower.find_first_of("()", at + 6) != label.size() - 1 ||
+      NormalizeForGdtfMatch(label.substr(at + 6)).empty())
+    return {};
+  const auto &name = request.importedModes.empty() || request.importedModes.front().empty()
+      ? request.requestedMode : request.importedModes.front();
+  const auto mode = NormalizeForGdtfMatch(name);
+  if (mode.empty() || mode == "dmxmode") return {};
+  auto evidence = request;
+  evidence.authoritativeFixtureNames = {label.substr(0, at)};
+  evidence.policy.review = Review::Always;
+  auto ranked = search.Rank(evidence, cancel);
+  if (cancel && cancel()) return {};
+  for (const auto &candidate : ranked.candidates) {
+    if (!candidate.modelSafe || !candidate.rank.manufacturerMatch) continue;
+    std::string best;
+    bool exact = false;
+    for (const auto &available : candidate.modes) {
+      if (available.unsupportedBreaks || available.footprint != request.requestedFootprint)
+        continue;
+      const auto key = NormalizeForGdtfMatch(available.name);
+      if (key != mode && ExplicitModeNumber(key) != mode) continue;
+      const bool sameName = key == mode;
+      if (best.empty() || (sameName && !exact) || (sameName == exact && available.name < best)) {
+        best = available.name;
+        exact = sameName;
+      }
+    }
+    if (best.empty()) continue;
+    // Pin the validation evidence to this exact mode. The original request
+    // remains available for presentation and per-instance assignment.
+    evidence.policy.infer = false;
+    evidence.requestedMode = best;
+    evidence.importedModes.clear();
+    ranked.confidence = MatchConfidence::Review;
+    ranked.diagnostics += "; review-only lens annotation=" + label.substr(at);
+    return CompoundReview{std::move(evidence), std::move(ranked)};
+  }
+  return {};
+}
+
 // Console labels can list two models and an explicit mode instead of a
 // package name. Never use these alternatives for unattended matching.
 inline std::optional<CompoundReview> ReviewConsoleAlternatives(
@@ -56,6 +110,7 @@ inline std::optional<CompoundReview> ReviewConsoleAlternatives(
       request.policy.acceptance == Acceptance::Strict || request.internalComponent ||
       request.authoritativeFixtureNames.size() != 1 || request.authoritativeIdentityIsPlaceholder)
     return {};
+  if (auto review = ReviewLensAnnotation(request, search, cancel)) return review;
   if (auto review = ReviewPackagingSuffix(request, search, cancel)) return review;
   if (auto variants = search.ModeVariants(request, cancel); !variants.empty()) {
     auto evidence = request;

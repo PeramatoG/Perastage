@@ -29,6 +29,7 @@
 #include <wx/wx.h>
 #include <wx/datetime.h>
 #include <memory>
+#include <unordered_set>
 
 std::unordered_map<std::string, gdtf_resolution::Resolution>
 RunMvrGdtfResolution(wxWindow *parent,
@@ -110,6 +111,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     catalog.diagnostic = result.failureMessage;
     return catalog;
   };
+  std::unordered_set<std::string> stagedDownloads;
   callbacks.download = [&](const gdtf_resolution::Choice &choice,
       std::function<void(long long, long long)> progress, std::function<bool()> canceled) {
     MvrGdtfDownload result;
@@ -156,16 +158,43 @@ RunMvrGdtfResolution(wxWindow *parent,
         : downloaded.originalFilename;
     const auto destination = gdtf_resolution::CopyIntoScene(temporary, sceneRoot, result.diagnostic);
     result.path = PathUtils::PathToUtf8(destination);
+    if (!result.path.empty()) stagedDownloads.insert(result.path);
     return result;
   };
   callbacks.policy = policy;
   callbacks.replacing = replacing;
   const bool automaticClose = !replacing && mvr::preferences::AutoCloseGdtfDownloadWindow(
       GetDefaultGuiConfigServices().Preferences());
-  MvrGdtfResolutionDialog dialog(parent, requests, sceneRoot, std::move(callbacks),
-                                  automaticClose, importedModes);
-  const bool accepted = dialog.RunResolution() == wxID_OK;
-  auto results = dialog.Results();
+  std::unordered_map<std::string, gdtf_resolution::Resolution> results;
+  bool accepted;
+  {
+    MvrGdtfResolutionDialog dialog(parent, requests, sceneRoot, std::move(callbacks),
+                                    automaticClose, importedModes);
+    accepted = dialog.RunResolution() == wxID_OK;
+    results = dialog.Results();
+  }
+  // The dialog has joined its worker. Retain shared revisions used by any
+  // accepted row, including assignments for individual imported modes.
+  if (accepted) {
+    for (const auto &[type, result] : results) {
+      stagedDownloads.erase(result.applied.path);
+      for (const auto &[mode, choice] : result.perImportedMode)
+        stagedDownloads.erase(choice.path);
+    }
+  }
+  for (const auto &path : stagedDownloads) {
+    std::error_code error;
+    std::filesystem::remove(PathUtils::PathFromUtf8(path), error);
+    if (error) log("Unused GDTF download cleanup failed: " + error.message());
+  }
+  for (auto &[type, result] : results) {
+    std::erase_if(result.availableResources, [&](const auto &resource) {
+      return stagedDownloads.contains(resource.path);
+    });
+    std::erase_if(result.packageNames, [&](const auto &item) {
+      return stagedDownloads.contains(item.first);
+    });
+  }
   if (!accepted)
     for (const auto &request : requests) {
       auto &result = results[request.type];

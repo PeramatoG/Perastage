@@ -70,6 +70,8 @@ Check the suggestion before pressing **OK**. DMX addresses stay unchanged.
 
 When a console appends the DMX mode to a family name, the queue can suggest an optical variant matching the manufacturer, mode and channel count. For a numeric mode such as `8` with eight channels, it prefers a native mode over a named emulation. Check the channel functions before accepting. With review preselection enabled, equally supported models or modes get a stable selection and a review warning. Confirm or change the selection before accepting.
 
+Selecting a catalog revision loads its actual GDTF. The mode controls stay disabled during download and validation. Choose a mode from the file or switch sources before pressing **OK**. The queue reuses downloads and removes unused copies when closed. A trailing lens annotation can yield a review suggestion when the manufacturer, base model, mode and channel count match.
+
 When a console lists two alternative models and a numbered mode, the queue can
 propose a matching catalog model for review. Check the mode before pressing OK.
 The space between patched addresses is a hint. Insufficient space or overlapping

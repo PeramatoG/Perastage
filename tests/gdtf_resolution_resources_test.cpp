@@ -11,6 +11,39 @@
 namespace fs = std::filesystem;
 using namespace gdtf_resolution;
 
+static void LensAnnotationReview() {
+  using namespace mvr::gdtf_catalog_matcher;
+  auto request = mvr::gdtf_import_matching::BuildDownloadRequest(
+      "", "Studio 500 (Bulb=LED) (Lens=Wide)", "1", "Acme", 34);
+  const std::vector<GdtfCatalogEntry> entries{
+      {"base", "Acme", "Studio 500", {{"Mode 1 - Full",34},{"Mode 2 - Reduced",29}}, 1, 1},
+      {"other", "Other", "Studio 500", {{"Mode 1 - Full",34}}, 2, 1}};
+  const CatalogIndex index(entries);
+  CatalogSearch search(index);
+  assert(!search.Rank(request).downloadRid);
+  const auto review = ReviewConsoleAlternatives(request, search);
+  assert(review && !review->ranking.downloadRid && !review->ranking.recommendedRid);
+  const auto &best = review->ranking.candidates.front();
+  assert(best.rid == "base");
+  auto actual = CatalogProfile(best);
+  assert(ReviewMode(actual, review->evidence, 34) == "Mode 1 - Full");
+  actual.modes.front().footprint = 35;
+  assert(ReviewMode(actual, review->evidence, 35).empty());
+  request.requestedFootprint = 29;
+  assert(!ReviewConsoleAlternatives(request, search));
+  request.requestedFootprint = 34;
+  request.policy.acceptance = Acceptance::Strict;
+  assert(!ReviewConsoleAlternatives(request, search));
+  request.policy.acceptance = Acceptance::Balanced;
+  request.authoritativeFixtureNames = {"Studio 500 (IP65) (Lens=Wide)"};
+  assert(!ReviewConsoleAlternatives(request, search));
+
+  auto single = mvr::gdtf_import_matching::BuildDownloadRequest(
+      "", "Studio 500 (Bulb=LED)", "1", "Acme", 1);
+  actual.modes = {{"Default",3}, {"9CH",9}};
+  assert(ReviewMode(actual, single, 1).empty());
+}
+
 static void FamilyModeReview() {
   using namespace mvr::gdtf_catalog_matcher;
   auto request = mvr::gdtf_import_matching::BuildDownloadRequest(
@@ -99,6 +132,7 @@ static void NumericModeReview() {
 }
 
 static void AutomaticModes() {
+  LensAnnotationReview();
   NumericModeReview();
   FamilyModeReview();
   {

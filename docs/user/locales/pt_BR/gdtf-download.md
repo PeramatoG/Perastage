@@ -43,6 +43,8 @@ Ao revisar as correspondências, a fila pode ignorar etiquetas de embalagem, com
 
 Se o console acrescentar o modo DMX ao nome da família, a fila poderá sugerir uma variante óptica compatível com o fabricante, o modo e o número de canais. Para um modo numérico como `8` com oito canais, a preferência é pelo modo nativo em vez de uma emulação explícita. Confira as funções dos canais antes de aceitar. Com a pré-seleção ativa, em caso de empate a fila seleciona sempre o mesmo modelo ou modo compatível e exibe um aviso de revisão. Você pode alterar a seleção antes de confirmar.
 
+Selecionar uma revisão carrega o GDTF correspondente. Os seletores de modo ficam desativados durante o download e a validação. Escolha um modo do arquivo ou troque a fonte antes de clicar em **OK**. A fila reutiliza os downloads e remove cópias não utilizadas ao fechar. Com uma anotação de lente no fim do nome, é possível sugerir uma revisão se fabricante, modelo base, modo e número de canais coincidirem.
+
 Quando um console lista dois modelos alternativos e um modo numerado, a fila pode propor um modelo de catálogo compatível para revisão. Verifique o modo antes de pressionar OK. O espaço entre endereços corrigidos é uma dica. Espaço insuficiente ou endereços sobrepostos não impedem a atribuição de perfil ou movem luminárias para outros endereços. Verifique o patch para conflitos após a importação.
 
 Se não for possível sugerir um modo, o arquivo permanece baixado e o perfil e os modos originais do MVR permanecem selecionados. A disputa explica esse fallback; **OK** pode continuar sem escolher um modo. **Choose DMX mode...** continua a ser uma substituição manual opcional. Vários modos importados são preservados em vez de desmoronados em um.
