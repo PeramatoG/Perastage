@@ -1,10 +1,11 @@
 # Perastage Store packaging (STORE-100)
 
-This is an **additional, opt-in Store target** for the 1.7.0 release line.
-Inno Setup remains the official Windows direct/GitHub download. Both targets
-consume the same validated `out/install/Release` tree; MSIX never rebuilds it.
-The root `VERSION` remains canonical, including on pre-1.7.0 main. This change
-does not bump it to 1.7.0 or automatically publish anything to Microsoft Store.
+The Store package and the Inno Setup direct download share a single validated
+`out/install/Release` tree and the canonical root `VERSION`. The running
+process identity determines update routing. The official package family opens
+Microsoft Store, an unpackaged process checks stable GitHub releases, and an
+unknown identity disables direct checks. Neither installation changes the
+other's saved update preferences when bypassing GitHub.
 
 ## Identity and version
 
@@ -191,7 +192,7 @@ source and validated stage, independently of the repository variable. With
 `dry_run=true`, only preflight validation runs: no release commit, installers,
 MSIX, tags or releases are created. Partner Center submission remains manual.
 
-**1.7.0 policy: Store-only CI artifact (B).**
+**Store-only CI artifact (B).**
 `Store-Perastage-windows-msix` deliberately does not match the minor release's
 `Perastage-*` artifact download glob. The public artifact contract and minor
 release assembler stay unchanged. Normal users continue to receive the Inno
