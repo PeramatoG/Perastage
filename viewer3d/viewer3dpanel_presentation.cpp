@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include "configmanager.h"
+#include "organization/continuous_placement_scene.h"
 #include "selection_movement_settings.h"
 
 // Requests a paint so pending pointer events can be coalesced by the event loop.
@@ -223,4 +224,14 @@ void Viewer3DPanel::InitializeDroppedPlacement(const wxPoint &position,
     m_hasLastMousePos = true;
     UpdateContinuousPlacementPointer(position);
   }
+}
+
+// Explicit world coordinates supersede both the pointer and any snap grouping.
+void Viewer3DPanel::PlaceAtCoordinates(ConfigManager &config, const std::string &expected,
+                                        const std::array<float, 3> &metres) {
+  if (expected.empty() || PlacementTarget() != expected ||
+      config.GetSceneEpoch() != m_placementEpoch || !CanMoveDragSelection()) return;
+  m_selectionDragSession.ClearPendingSnap();
+  continuous_placement::SetPositionMeters(config.GetScene(), m_continuousPlacementSession.Type(), expected, metres);
+  ConfirmContinuousPlacement();
 }

@@ -301,7 +301,8 @@ constexpr Column DimensionColumn(dimensions::fields::Field field, const char *id
   const auto edit = numeric || field == Name ? Edit::Direct :
       field == Uuid ? Edit::ReadOnly : Edit::Specialized;
   return WithVisibility(Bind(field, id, label, 110, numeric ? Sort::Decimal : Sort::NaturalText,
-                             Suffix::None, field == Visible ? Role::Toggle : Role::Text, edit, Source::Session), visible);
+                             field == Distance ? Suffix::Distance : Suffix::None,
+                             field == Visible ? Role::Toggle : Role::Text, edit, Source::Session), visible);
 }
 using F = dimensions::fields::Field;
 constexpr Column kDimensions[] = {

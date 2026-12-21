@@ -6,6 +6,7 @@
 
 namespace gui {
 
+inline constexpr int kShortcutKeyAltEnter = 10008;
 inline constexpr int kShortcutKeyNumpad1 = 10001;
 inline constexpr int kShortcutKeyNumpad3 = 10003;
 inline constexpr int kShortcutKeyNumpad5 = 10005;
@@ -24,6 +25,7 @@ enum class ShortcutFocusPolicy {
 };
 
 enum class ShortcutAction {
+  ShowObjectProperties,
   FitView,
   CliPrefillPos,
   CliPrefillRot,

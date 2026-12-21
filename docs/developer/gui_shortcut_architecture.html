@@ -60,6 +60,14 @@ validated and consistent across modules.</p>
 <li><strong>Priority</strong> (used when multiple entries share the same key across scopes).</li>
 </ul>
 <h2 id="current-shortcut-map">Current shortcut map</h2>
+<p>The main character hook normalizes exact Alt+Enter (including keypad Enter)
+to <code>kShortcutKeyAltEnter</code> for the registry. It reveals Object Properties in
+the scene workspace. Editable widgets, modal dialogs and placement retain
+their own key handling. The menu displays the shortcut as a hint to avoid
+installing an unconditional native accelerator.</p>
+<p>With focus on a viewer placing one element, a numeric starter takes precedence
+over viewer shortcuts. The native coordinate field owns editing until focus
+leaves it. Enter validates and commits, Escape clears or cancels.</p>
 <p>Menu accelerators are owned by their menu entries and are not routed through <code>ShortcutAction</code>. The Edit menu includes <code>Ctrl+G</code> for Group and <code>Ctrl+U</code> for Ungroup; both commands are global menu accelerators, operate on the active cross-table selection, and keep the existing editable-widget behavior provided by wxWidgets menu accelerator handling.</p>
 <table>
 <thead>

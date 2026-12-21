@@ -47,6 +47,10 @@ bool ScopeMatchesFocus(const ShortcutScope scope,
 
 const std::vector<ShortcutDefinition> &GetShortcutRegistry() {
   static const std::vector<ShortcutDefinition> kRegistry = {
+      ShortcutDefinition{.keyCode = kShortcutKeyAltEnter,
+                         .action = ShortcutAction::ShowObjectProperties,
+                         .ownerModule = "ObjectProperties",
+                         .priority = 100},
       ShortcutDefinition{.keyCode = 'Z',
                          .action = ShortcutAction::FitView,
                          .ownerModule = "viewer2d",

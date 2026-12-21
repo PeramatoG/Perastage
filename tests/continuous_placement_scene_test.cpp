@@ -1,5 +1,6 @@
 #include "organization/continuous_placement_scene.h"
 #include "continuous_placement_state.h"
+#include "../core/organization/placement_coordinates.h"
 #include "mvrscene.h"
 #include "uuidutils.h"
 
@@ -9,6 +10,18 @@
 
 // Verifies cloning and removal for every supported continuous placement type.
 int main() {
+  using namespace continuous_placement;
+  using System = Units::DistanceUnitSystem;
+  assert((ParseCoordinates("-6, 3, 12", System::Metric) == Coordinates{-6, 3, 12}));
+  assert((ParseCoordinates("-,5; +2,5; 0", System::Metric) == Coordinates{-.5f, 2.5f, 0}));
+  assert((ParseCoordinates(".5, -10, 0", System::Imperial) == Coordinates{.1524f, -3.048f, 0}));
+  for (auto text : {"", "1,2", "1,,2", "1,2,3,4", "1,2;3", "nan,2,3", "1,2,inf",
+                    "1e9,2,3", "1,2,3x", "1,2,+-3", "10000001,0,0"})
+    assert(!ParseCoordinates(text, System::Metric));
+  assert(ResolveEntry(true, false, true) == EntryAction::Clear);
+  assert(ResolveEntry(true, true, false) == EntryAction::Cancel);
+  assert(ResolveEntry(false, false, false) == EntryAction::Correct);
+  assert(ResolveEntry(false, false, true) == EntryAction::Confirm);
   // A camera revision must force absolute re-alignment without retaining a
   // temporary snap preview or adding a stale pointer delta.
   continuous_placement::ViewRevisionState viewState;

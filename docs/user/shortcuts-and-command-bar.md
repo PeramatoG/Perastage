@@ -4,6 +4,10 @@ This reference page consolidates the most practical keyboard, mouse, and command
 
 ## Scene editing
 
+- `Alt+Enter` reveals Object Properties outside text editing and placement.
+- During single-element placement, type an absolute XYZ triple such as
+  `-6, 3, 12` and press Enter. Escape clears typed coordinates first, then cancels.
+
 - `Ctrl+X`: cut the selected fixtures, trusses, supports, and scene objects.
 - `Ctrl+C`: copy the selected scene elements.
 - `Ctrl+V`: paste copied scene elements into the current project.

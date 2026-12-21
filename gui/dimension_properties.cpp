@@ -13,11 +13,9 @@ namespace gui::dimension_properties {
 namespace {
 using namespace properties;
 
-::Units::DistanceUnitSystem UnitSystem(const ConfigManager &config, const dimensions::LinearDimension &d,
-                                      int field) {
-  if (field == Distance && d.units != dimensions::Units::Project)
-    return d.units == dimensions::Units::Metric ? ::Units::DistanceUnitSystem::Metric
-                                               : ::Units::DistanceUnitSystem::Imperial;
+::Units::DistanceUnitSystem UnitSystem(const ConfigManager &config) {
+  // Editing uses project coordinates. The annotation's unit override only
+  // controls the text drawn on the sheet.
   return ::Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system"));
 }
 
@@ -40,16 +38,16 @@ double Display(const ConfigManager &config, const dimensions::LinearDimension &d
   const auto number = Number(d, field);
   if (!IsLength(field)) return number;
   return ::Units::DistanceMillimetersToDisplay(number * 1000.0,
-                                                UnitSystem(config, d, field));
+                                                UnitSystem(config));
 }
 
-wxString LengthSuffix(const ConfigManager &config, const dimensions::LinearDimension &d, int field) {
-  return wxString::FromUTF8(::Units::DistanceUnitSuffix(UnitSystem(config, d, field)));
+wxString LengthSuffix(const ConfigManager &config) {
+  return wxString::FromUTF8(::Units::DistanceUnitSuffix(UnitSystem(config)));
 }
 
 Row Scalar(const ConfigManager &config, const dimensions::LinearDimension &d, int field, wxString label) {
   if (IsLength(field))
-    label += " (" + LengthSuffix(config, d, field) + ")";
+    label += " (" + LengthSuffix(config) + ")";
   Row row{field, label, Display(config, d, field), true};
   row.number.decimals = field == Precision ? 0 : IsLength(field) ? 4 : 2;
   row.number.increment = field == Precision ? 1 : IsLength(field) ? 0.01 : 0.1;
@@ -74,7 +72,7 @@ Sheet Single(const ConfigManager &config, const dimensions::LinearDimension &d) 
   const auto name = d.name.empty() ? _("Dimension") : wxString::FromUTF8(d.name);
   return {0, name, {
       {_("General"), {{Name, _("Name"), wxString::FromUTF8(d.name), true},
-                      {dimensions::fields::Layer, _("Layer"), std::move(layer), true},
+                      {dimensions::fields::Layer, _("Layer"), std::move(layer), true, false, {}, "dimension.layer"},
                       {Kind, _("Type"), Choice{{_("Horizontal"), _("Vertical"), _("Aligned")}, static_cast<int>(d.kind)}, true},
                       {Plane, _("Plane"), Choice{{"XY", "XZ", "YZ"}, static_cast<int>(d.plane)}, true}}},
       {_("Geometry"), {Scalar(config, d, Distance, _("Measured distance")),
@@ -125,7 +123,7 @@ wxString CellText(const ConfigManager &config, const dimensions::LinearDimension
     const auto row = Scalar(config, d, field, {});
     auto text = wxNumberFormatter::ToString(std::get<double>(row.value), row.number.decimals,
                                             wxNumberFormatter::Style_None);
-    if (IsLength(field)) text += " " + LengthSuffix(config, d, field);
+    if (IsLength(field) && field != Distance) text += " " + LengthSuffix(config);
     return text;
   }
   }
@@ -211,7 +209,7 @@ bool Apply(ConfigManager &config, std::span<const std::string> ids, int field, c
     if (const auto *text = std::get_if<wxString>(&value)) {
       wxString numeric = *text;
       if (IsLength(field))
-        numeric.EndsWith(" " + LengthSuffix(config, d, field), &numeric);
+        numeric.EndsWith(" " + LengthSuffix(config), &numeric);
       numeric.Trim().Trim(false);
       if (numeric == wxNumberFormatter::ToString(current, spec.number.decimals, wxNumberFormatter::Style_None))
         return true;
@@ -230,7 +228,7 @@ bool Apply(ConfigManager &config, std::span<const std::string> ids, int field, c
     if (!std::isfinite(number) || number < spec.number.minimum || number > spec.number.maximum ||
         (field == Precision && std::trunc(number) != number)) return false;
     if (IsLength(field))
-      number = ::Units::DistanceDisplayToMillimeters(number, UnitSystem(config, d, field))
+      number = ::Units::DistanceDisplayToMillimeters(number, UnitSystem(config))
                / 1000.0;
     if (field >= AX && field <= AZ) d.first[field - AX] = number;
     else if (field >= BX && field <= BZ) d.second[field - BX] = number;

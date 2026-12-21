@@ -105,7 +105,7 @@ public:
     auto *sizer = new wxBoxSizer(wxVERTICAL);
     view_->AssociateModel(store_);
     store_->DecRef();
-    scene_tables::AppendColumns(*view_, kTable, scene_tables::Labels(kTable, {}), true);
+    scene_tables::AppendColumns(*view_, kTable, Labels(), true);
     scene_tables::AddTablePresentationControls(*sizer, *view_, kTable, services.Preferences());
     sizer->Add(view_, 1, wxEXPAND);
     SetSizer(sizer);
@@ -115,9 +115,12 @@ public:
       view_->GetSelections(selected);
       std::vector<std::string> ids;
       for (const auto &item : selected) ids.push_back(store_->Record(item).id);
-      if (!ids.empty() && !config_.GetOrderedSelection().empty())
-        if (auto *main = MainWindow::Instance()) main->RefreshAfterToolSelectionUpdate({});
+      auto *main = MainWindow::Instance();
+      const bool reveal = !ids.empty() && ids != config_.GetSelectedDimensions();
+      if (main && !ids.empty() && !config_.GetOrderedSelection().empty())
+        main->RefreshAfterToolSelectionUpdate({});
       config_.SetSelectedDimensions(std::move(ids));
+      if (main && reveal) main->ShowSceneObjectProperties();
     });
     view_->Bind(wxEVT_DATAVIEW_ITEM_START_EDITING, [this](wxDataViewEvent &event) {
       if (!store_->BeginEdit(event.GetItem())) event.Veto();
@@ -198,6 +201,11 @@ public:
   ~Table() override { config_.UnsubscribeChanges(subscription_); }
 
 private:
+  std::vector<wxString> Labels() const {
+    return scene_tables::Labels(kTable, Units::ParseDistanceUnitSystem(
+        config_.GetValue("ui_distance_unit_system")));
+  }
+
   void QueueRefresh(bool rebuild) {
     rebuild_ |= rebuild;
     if (pending_) return;
@@ -206,6 +214,12 @@ private:
       pending_ = false;
       syncing_ = true;
       if (std::exchange(rebuild_, false)) {
+        const auto labels = Labels();
+        for (unsigned i = 0; i < view_->GetColumnCount(); ++i) {
+          auto *column = view_->GetColumn(i);
+          if (column->GetModelColumn() == fields::Distance)
+            column->SetTitle(labels.at(fields::Distance));
+        }
         view_->DeleteAllItems();
         store_->epoch = config_.GetSceneEpoch();
         const auto &snapshot = viewer_common::DimensionSnapshot(config_);

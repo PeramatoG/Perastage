@@ -8654,6 +8654,24 @@ msgid "Measure: %s"
 msgstr "测量：%s"
 
 #
+
+#: gui/mainwindow_menu_builders.cpp:81
+msgid "Object Properties    Alt+Enter"
+msgstr "对象属性    Alt+Enter"
+
+#: gui/mainwindow_placement_input.cpp:46
+#, c-format
+msgid "X; Y; Z (%s)"
+msgstr "X; Y; Z (%s)"
+
+#: gui/layerpanel.cpp:112 gui/layerpanel.cpp:115
+msgid "Active layer"
+msgstr "当前图层"
+
+#: gui/mainwindow_placement_input.cpp:75
+msgid "Enter three coordinates"
+msgstr "请输入三个坐标"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "正在加载 GDTF 目录并登录..."
 

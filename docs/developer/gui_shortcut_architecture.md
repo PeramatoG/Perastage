@@ -23,6 +23,16 @@ Each shortcut entry defines:
 
 ## Current shortcut map
 
+The main character hook normalizes exact Alt+Enter (including keypad Enter)
+to `kShortcutKeyAltEnter` for the registry. It reveals Object Properties in
+the scene workspace. Editable widgets, modal dialogs and placement retain
+their own key handling. The menu displays the shortcut as a hint to avoid
+installing an unconditional native accelerator.
+
+With focus on a viewer placing one element, a numeric starter takes precedence
+over viewer shortcuts. The native coordinate field owns editing until focus
+leaves it. Enter validates and commits, Escape clears or cancels.
+
 Menu accelerators are owned by their menu entries and are not routed through `ShortcutAction`. The Edit menu includes `Ctrl+G` for Group and `Ctrl+U` for Ungroup; both commands are global menu accelerators, operate on the active cross-table selection, and keep the existing editable-widget behavior provided by wxWidgets menu accelerator handling.
 
 

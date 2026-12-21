@@ -298,6 +298,7 @@ private:
   void OnSelectSupports(wxCommandEvent &event);       // Switch to supports tab
   void OnSelectObjects(wxCommandEvent &event);        // Switch to objects tab
   void OnNotebookPageChanged(wxBookCtrlEvent &event); // Update summary panel
+  bool StartPlacementInput(wxKeyEvent &event, wxWindow *focus);
   void OnGlobalCharHook(wxKeyEvent &event);
   void RefreshSummary();                              // Refresh summary counts
   void RefreshAfterSceneChange(bool refreshViewport = true, bool notify = true,

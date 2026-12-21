@@ -63,6 +63,7 @@
 
 wxDECLARE_EVENT(wxEVT_VIEWER_REFRESH, wxThreadEvent);
 
+class ConfigManager;
 class Viewer3DPanel : public wxGLCanvas
 {
 public:
@@ -170,6 +171,12 @@ public:
         return m_continuousPlacementSession.IsActive();
     }
     bool IsClipboardPlacementActive() const;
+    std::string PlacementTarget() const {
+      return IsContinuousPlacementActive() && !m_continuousPlacementSession.IsBatchActive()
+          ? m_continuousPlacementSession.Uuid() : std::string{};
+    }
+    void PlaceAtCoordinates(ConfigManager &config, const std::string &expected,
+                            const std::array<float, 3> &metres);
     void CancelClipboardPlacement();
 
     using HoverTargetTable = viewer3d::interaction::HoverTarget;
