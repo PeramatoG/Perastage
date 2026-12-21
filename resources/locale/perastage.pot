@@ -4026,14 +4026,6 @@ msgstr ""
 msgid "Import MVR"
 msgstr ""
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:234
-msgid "Importing MVR file..."
-msgstr ""
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:241
-msgid "MVR import progress"
-msgstr ""
-
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:290
 msgid "MVR import failed."
 msgstr ""
@@ -6099,10 +6091,6 @@ msgstr ""
 
 #: gui/mvr_import_report.h:44 gui/mvr_import_report.h:55
 msgid "MVR import"
-msgstr ""
-
-#: gui/mvr_import_report.h:45
-msgid "Ignore all subsequent errors"
 msgstr ""
 
 #: gui/mvr_import_report.h:53
@@ -8648,4 +8636,44 @@ msgstr ""
 
 #: gui/mainwindow_placement_input.cpp:75
 msgid "Enter three coordinates"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Saving settings"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Preparing scene"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Checking source data"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Generating scene XML"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Restoring scene hierarchy"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Preparing resources and GDTF"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Validating scene"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Packaging MVR"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Writing project archive"
+msgstr ""
+
+#: gui/project_save_ui.cpp
+msgid "Finalizing project"
 msgstr ""

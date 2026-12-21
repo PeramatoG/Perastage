@@ -4,13 +4,15 @@
 #include "mainwindow.h"
 
 #include <wx/arrstr.h>
-#include <wx/busyinfo.h>
+#include <wx/scopeguard.h>
+#include <wx/weakref.h>
+#include <chrono>
 #include <wx/choicdlg.h>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/intl.h>
 #include <wx/msgdlg.h>
-#include <wx/progdlg.h>
+
 #include <wx/utils.h>
 
 #include <algorithm>
@@ -179,6 +181,22 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
   // Marks the full MVR import pipeline as active to defer layout rendering
   // until data is stable.
   owner->mvrImportPipelineActive = true;
+  wxON_BLOCK_EXIT_SET(owner->mvrImportPipelineActive, false);
+  wxWeakRef<wxWindow> focus(wxWindow::FindFocus());
+  const auto restoreFocus = [&] {
+    if (owner->IsActive() && focus && !focus->IsBeingDeleted() &&
+        focus->IsShownOnScreen() && focus->IsEnabled())
+      focus->SetFocus();
+  };
+  wxON_BLOCK_EXIT0(restoreFocus);
+  using Clock = std::chrono::steady_clock;
+  const auto start = Clock::now();
+  const auto mark = [&](const std::string &phase) {
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        Clock::now() - start).count();
+    diagnostics::DiagnosticLogger::Info("MVR import +" + std::to_string(elapsed) +
+                                        " ms " + phase);
+  };
   const wxString filePath = wxString::FromUTF8(pathUtf8);
   ConfigManager &cfg = owner->guiConfigServices->LegacyConfigManager();
   const std::optional<std::string> preservedLayoutsConfig =
@@ -197,83 +215,43 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
   SplashScreen::Hide();
 
   const bool shouldShowBlockingImportUi = !owner->IsStartupProjectLoadPending();
-  const bool shouldUseBusyOverlay = false;
-  const bool shouldUseProgressDialog = false;
   std::unique_ptr<wxWindowDisabler> importDisabler;
-  std::unique_ptr<wxBusyInfo> importOverlay;
-  std::unique_ptr<wxProgressDialog> importProgress;
-  if (shouldShowBlockingImportUi) {
+  if (shouldShowBlockingImportUi)
     importDisabler = std::make_unique<wxWindowDisabler>();
-    if (shouldUseBusyOverlay)
-      importOverlay = std::make_unique<wxBusyInfo>("Importing MVR file...");
-  }
 
-  owner->LockViewportInteraction();
   gui::MvrImportReport report;
   MvrImportResult result;
   const auto progressCallback = [&](const MvrImporter::ProgressState &progress) {
-        // Ignores worker-thread progress callbacks to keep UI mutation strictly
-        // main-thread only.
-        if (!wxThread::IsMain())
-          return;
-        if (owner == nullptr)
-          return;
-        const std::string &stage = progress.stage;
-        if (stage == "Conflict dialog:show") {
-          importProgress.reset();
-          importOverlay.reset();
-          importDisabler.reset();
-          return;
-        }
-
-        if (stage == "Conflict dialog:hide") {
-          if (shouldShowBlockingImportUi) {
-            importDisabler = std::make_unique<wxWindowDisabler>();
-            if (shouldUseBusyOverlay)
-              importOverlay =
-                  std::make_unique<wxBusyInfo>(_("Importing MVR file..."));
-          }
-          importProgress.reset();
-          return;
-        }
-
-        if (progress.HasCount()) {
-          const wxString title = _("MVR import progress");
-          const wxString stageText = wxString::FromUTF8(stage);
-          const int safeTotal = std::max(progress.total, 1);
-          const int clampedCompleted =
-              std::clamp(progress.completed, 0, safeTotal);
-
-          if (shouldShowBlockingImportUi && shouldUseProgressDialog &&
-              !importProgress) {
-            importOverlay.reset();
-            importProgress = std::make_unique<wxProgressDialog>(
-                title, stageText, safeTotal + 1, owner,
-                wxPD_AUTO_HIDE | wxPD_SMOOTH | wxPD_APP_MODAL);
-          } else if (importProgress) {
-            importProgress->SetRange(safeTotal + 1);
-          }
-
-          const int dialogProgressValue =
-              std::clamp(clampedCompleted, 0, std::max(1, safeTotal));
-          if (importProgress)
-            importProgress->Update(dialogProgressValue, stageText);
-          setImportStatus(wxString::Format("MVR import: %s (%d/%d)", stageText,
-                                           clampedCompleted, safeTotal));
-          return;
-        }
-
-        if (importProgress)
-          importProgress->Pulse(wxString::FromUTF8(stage));
-        setImportStatus("MVR import: " + wxString::FromUTF8(stage));
-      };
+    if (!wxThread::IsMain())
+      return;
+    const auto &stage = progress.stage;
+    if (stage == "Conflict dialog:show") {
+      importDisabler.reset();
+      mark(stage);
+      return;
+    }
+    if (stage == "Conflict dialog:hide") {
+      mark(stage);
+      if (shouldShowBlockingImportUi && !importDisabler)
+        importDisabler = std::make_unique<wxWindowDisabler>();
+      return;
+    }
+    wxString message = "MVR import: " + wxString::FromUTF8(stage);
+    if (progress.HasCount())
+      message += wxString::Format(" (%d/%d)", std::clamp(progress.completed, 0,
+                                  progress.total), progress.total);
+    setImportStatus(message);
+  };
   bool imported;
   {
+    owner->LockViewportInteraction();
+    const auto unlock = [owner] { owner->UnlockViewportInteraction(); };
+    wxON_BLOCK_EXIT0(unlock);
     gui::MvrImportReport::Capture capture(report);
     imported = MvrImporter().ImportFromFile(pathUtf8, result, MvrImportMode::ReplaceProject,
                                             true, true, progressCallback);
   }
-  owner->UnlockViewportInteraction();
+  mark("reader returned");
 
   preservedModelDetail.Restore(cfg);
   if (!imported) {
@@ -283,15 +261,15 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
       cfg.RemoveKey(kLayoutsConfigKey);
     layouts::LayoutManager::Get().LoadFromConfig(cfg);
 
-    importProgress.reset();
-    importOverlay.reset();
     importDisabler.reset();
     if (owner->GetStatusBar())
       owner->SetStatusText(_("MVR import failed."), 0);
+    mark("failure report begin");
     report.Present(owner, false, result.diagnostics);
     MvrImporter::LogMvrImportDiagnostics(result.diagnostics);
     if (result.diagnostics.empty())
       wxMessageBox(_("Failed to import MVR file."), _("Error"), wxOK | wxICON_ERROR, owner);
+    mark("failure report end");
     if (owner->consolePanel)
       owner->consolePanel->AppendMessage("Failed to import " + filePath);
     diagnostics::DiagnosticLogger::Error(
@@ -318,14 +296,16 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
     cfg.SetValue(kViewer3DRenderStyleConfigKey, *preservedViewer3DRenderStyle);
   layouts::LayoutManager::Get().LoadFromConfig(cfg);
 
+  mark("panel refresh begin");
   RefreshPanelsAfterMvrSceneChange();
+  mark("panel refresh end");
+  if (owner->viewportPanel)
+    owner->viewportPanel->BeginImportPresentation();
 
   // Re-enables layout rendering before queuing the scene-dependent preview.
   owner->mvrImportPipelineActive = false;
   owner->NotifySceneVisualContentChanged();
 
-  importProgress.reset();
-  importOverlay.reset();
   importDisabler.reset();
 
   if (owner->GetStatusBar()) {
@@ -335,8 +315,11 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
   diagnostics::DiagnosticLogger::Info("MVR scene installed, finalizing import");
   owner->NotifyFixtureSymbolProjectReplaced(true);
   owner->RecordRecentFile(pathUtf8);
+  mark("modeless report begin");
   report.Present(owner, true, result.diagnostics);
+  mark("modeless report shown, diagnostics begin");
   MvrImporter::LogMvrImportDiagnostics(result.diagnostics);
+  mark("diagnostics queued");
   diagnostics::DiagnosticLogger::Info(
       "MVR import completed: " +
       diagnostics::DiagnosticLogger::FileNameOnly(pathUtf8));

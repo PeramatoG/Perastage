@@ -824,7 +824,9 @@ int main(int argc, char **argv) {
     return 77;
   if (!wxTheApp || !wxTheApp->CallOnInit())
     return 77;
-  for (int operation = 0; operation < 2; ++operation) {
+  {
+    wxDialog owner(nullptr, wxID_ANY, "Owner");
+    owner.Show();
     gui::MvrImportReport report;
     auto *before = wxLog::GetActiveTarget();
     {
@@ -834,12 +836,24 @@ int main(int argc, char **argv) {
       wxLogError("Third");
     }
     assert(before == wxLog::GetActiveTarget());
-    int prompts = 0;
-    auto prompt = [&](const wxString &) { ++prompts; return operation == 0; };
-    report.Review(false, prompt);
-    assert(prompts == 0);
-    report.Review(true, prompt);
-    assert(prompts == operation + 1);
+    std::vector<MvrImportDiagnostic> issues(1353, {"symbol_identity_recovery", "Recovered"});
+    auto *summary = report.Present(&owner, true, issues);
+    assert(summary && summary->IsShown() && !summary->IsModal());
+    assert(owner.IsEnabled() && issues.size() == 1356);
+    issues.clear();
+    auto *expand = summary->FindWindow(wxID_MORE);
+    wxCommandEvent click(wxEVT_BUTTON, wxID_MORE);
+    expand->GetEventHandler()->ProcessEvent(click);
+    bool found = false;
+    for (auto *child : summary->GetChildren())
+      if (auto *details = dynamic_cast<wxTextCtrl *>(child)) {
+        found = details->IsShown() && details->GetValue().Contains("Recovered") &&
+                details->GetValue().Contains("[native_reader] Third");
+      }
+    assert(found);
+    summary->Close();
+    wxTheApp->ProcessPendingEvents();
+    assert(owner.IsEnabled());
   }
   SharedRevisionWithOverlappingPatch();
   SharedRevisionWithOverlappingPatch(true);

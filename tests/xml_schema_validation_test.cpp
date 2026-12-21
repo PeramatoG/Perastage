@@ -46,6 +46,10 @@ int main() {
   const auto accepted = ValidateXmlAgainstSchema(valid, schema);
   assert(accepted.xml.status == ValidationStatus::Valid);
   assert(accepted.schema.status == ValidationStatus::Valid);
+  auto changed = schema;
+  changed.xsd = R"(<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="Other"/></xs:schema>)";
+  assert(ValidateXmlAgainstSchema(valid, changed).schema.status == ValidationStatus::Invalid);
+  assert(ValidateXmlAgainstSchema(valid, schema).schema.status == ValidationStatus::Valid);
 
   const auto missingAttribute = ValidateXmlAgainstSchema(
       "<GeneralSceneDescription verMajor=\"1\"/>", schema);

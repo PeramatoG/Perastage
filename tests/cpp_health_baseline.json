@@ -365,7 +365,7 @@
     "lines RepairResources": 207
   },
   "mvr/mvr_publication_source_repair.cpp": {
-    "lines RepairSource": 281
+    "lines RepairSource": 262
   },
   "mvr/mvr_read_service.cpp": {
     "lines ReadAcquiredMvrPackage": 1012
@@ -375,7 +375,7 @@
   },
   "mvr/mvrexporter.cpp": {
     "Logger::Instance": 13,
-    "lines MvrExporter::SerializeSnapshotToFile": 1280,
+    "lines MvrExporter::SerializeSnapshotToFile": 1276,
     "lines ValidateMvr16Export": 591
   },
   "mvr/mvrexporter_application.cpp": {
@@ -383,7 +383,7 @@
   },
   "mvr/mvrimporter.cpp": {
     "ConfigManager::Get": 3,
-    "ConsolePanel::Instance": 3,
+    "ConsolePanel::Instance": 2,
     "Logger::Instance": 2,
     "lines ApplyApplicationDictionaryMappings": 361
   },

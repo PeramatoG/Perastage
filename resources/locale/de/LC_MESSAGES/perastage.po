@@ -4205,14 +4205,6 @@ msgstr "Wählen Sie, wie Perastage die ausgewählte MVR-Datei importieren soll."
 msgid "Import MVR"
 msgstr "MVR importieren"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:232
-msgid "Importing MVR file..."
-msgstr "MVR-Datei wird importiert…"
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:239
-msgid "MVR import progress"
-msgstr "Fortschritt des MVR-Imports"
-
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:282
 msgid "MVR import failed."
 msgstr "MVR-Import fehlgeschlagen."
@@ -8932,6 +8924,46 @@ msgstr "Aktive Ebene"
 msgid "Enter three coordinates"
 msgstr "Drei Koordinaten eingeben"
 
+#: gui/project_save_ui.cpp
+msgid "Saving settings"
+msgstr "Einstellungen werden gespeichert"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing scene"
+msgstr "Szene wird vorbereitet"
+
+#: gui/project_save_ui.cpp
+msgid "Checking source data"
+msgstr "Quelldaten werden geprüft"
+
+#: gui/project_save_ui.cpp
+msgid "Generating scene XML"
+msgstr "Szenen-XML wird erstellt"
+
+#: gui/project_save_ui.cpp
+msgid "Restoring scene hierarchy"
+msgstr "Szenenhierarchie wird wiederhergestellt"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing resources and GDTF"
+msgstr "Ressourcen und GDTF werden vorbereitet"
+
+#: gui/project_save_ui.cpp
+msgid "Validating scene"
+msgstr "Szene wird validiert"
+
+#: gui/project_save_ui.cpp
+msgid "Packaging MVR"
+msgstr "MVR wird gepackt"
+
+#: gui/project_save_ui.cpp
+msgid "Writing project archive"
+msgstr "Projektarchiv wird geschrieben"
+
+#: gui/project_save_ui.cpp
+msgid "Finalizing project"
+msgstr "Projekt wird abgeschlossen"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "GDTF-Katalog wird geladen und Anmeldung erfolgt..."
 
@@ -9220,9 +9252,6 @@ msgstr "Heruntergeladen %d   Bereit %d   Prüfen %d   Ersatz %d"
 
 msgid "MVR import"
 msgstr "MVR-Import"
-
-msgid "Ignore all subsequent errors"
-msgstr "Alle weiteren Fehler ignorieren"
 
 #, c-format
 msgid "MVR import completed. Findings: %d"

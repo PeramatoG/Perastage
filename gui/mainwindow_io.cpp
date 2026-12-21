@@ -361,6 +361,7 @@ void MainWindow::ProcessDeferredStartupOpenPath() {
 
 // Save the current project to its existing path or route to Save As when no path exists.
 void MainWindow::OnSave(wxCommandEvent &event) {
+  if (project_save_ui::IsSaving()) return;
   diagnostics::DiagnosticLogger::Info("Project save requested.");
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
   if (currentProjectPath.empty() || cfg.IsOpenedRecoveryProject()) {
@@ -411,6 +412,7 @@ void MainWindow::OnSave(wxCommandEvent &event) {
 
 // Prompt for a destination path and save the current project under that file name.
 void MainWindow::OnSaveAs(wxCommandEvent &event) {
+  if (project_save_ui::IsSaving()) return;
   diagnostics::DiagnosticLogger::Info("Project save-as requested.");
   const wxString projectExtension =
       wxString::FromUTF8(ProjectUtils::PROJECT_EXTENSION);

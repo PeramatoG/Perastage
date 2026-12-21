@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <climits>
 #include <memory>
+#include <map>
 #include <mutex>
 #include <utility>
 
@@ -214,39 +215,54 @@ ValidateXmlAgainstSchema(std::string_view xml,
          sourceLocation});
     return result;
   }
-#if LIBXML_VERSION < 21500
-  if (HasExternalSchemaDependency(xsd)) {
-    result.schema.status = ValidationStatus::Unavailable;
-    result.schema.diagnostics.push_back(
-        {DiagnosticSeverity::Error, DiagnosticDomain::Xml,
-         DiagnosticClassification::Standards,
-         "validation.external_resource_denied",
-         "Schema validation denied an uncontrolled external resource.",
-         sourceLocation});
-    return result;
-  }
-#endif
-  SchemaParser schemaParser(
-      xmlSchemaNewMemParserCtxt(xsd.data(), static_cast<int>(xsd.size())),
-      &xmlSchemaFreeParserCtxt);
   ErrorSink schemaErrors{&result.schema.diagnostics, sourceLocation,
                          "schema.definition.invalid"};
   schemaErrors.externalResourceIsError = true;
-  if (schemaParser)
-    xmlSchemaSetParserStructuredErrors(schemaParser.get(),
-                                       CollectStructuredError, &schemaErrors);
-#if LIBXML_VERSION >= 21500
-  if (schemaParser)
-    xmlSchemaSetResourceLoader(schemaParser.get(), DenyExternalResource,
-                               &schemaErrors);
+  // Repeated MVR fragments alternate between a handful of type schemas.
+  // Share only clean compilations on this thread, never document results,
+  // validation contexts or error sinks. Key by the entire schema definition.
+  static thread_local std::map<std::string, Schema, std::less<>> schemas;
+  Schema fresh(nullptr, &xmlSchemaFree);
+  xmlSchema *compiled = nullptr;
+  if (auto it = schemas.find(xsd); it != schemas.end()) {
+    compiled = it->second.get();
+  } else {
+#if LIBXML_VERSION < 21500
+    if (HasExternalSchemaDependency(xsd)) {
+      result.schema.status = ValidationStatus::Unavailable;
+      result.schema.diagnostics.push_back(
+          {DiagnosticSeverity::Error, DiagnosticDomain::Xml,
+           DiagnosticClassification::Standards,
+           "validation.external_resource_denied",
+           "Schema validation denied an uncontrolled external resource.",
+           sourceLocation});
+      return result;
+    }
 #endif
-  Schema compiled(schemaParser ? xmlSchemaParse(schemaParser.get()) : nullptr,
-                  &xmlSchemaFree);
-  if (!compiled || schemaErrors.externalResourceDenied) {
-    result.schema.status = ValidationStatus::Unavailable;
-    return result;
+    SchemaParser schemaParser(
+        xmlSchemaNewMemParserCtxt(xsd.data(), static_cast<int>(xsd.size())),
+        &xmlSchemaFreeParserCtxt);
+    if (schemaParser)
+      xmlSchemaSetParserStructuredErrors(schemaParser.get(),
+                                         CollectStructuredError, &schemaErrors);
+#if LIBXML_VERSION >= 21500
+    if (schemaParser)
+      xmlSchemaSetResourceLoader(schemaParser.get(), DenyExternalResource,
+                                 &schemaErrors);
+#endif
+    fresh.reset(schemaParser ? xmlSchemaParse(schemaParser.get()) : nullptr);
+    if (!fresh || schemaErrors.externalResourceDenied) {
+      result.schema.status = ValidationStatus::Unavailable;
+      return result;
+    }
+    compiled = fresh.get();
+    if (result.schema.diagnostics.empty() && xsd.size() <= 256 * 1024) {
+      if (schemas.size() >= 8)
+        schemas.clear();
+      schemas.emplace(xsd, std::move(fresh));
+    }
   }
-  SchemaValidator validator(xmlSchemaNewValidCtxt(compiled.get()),
+  SchemaValidator validator(xmlSchemaNewValidCtxt(compiled),
                             &xmlSchemaFreeValidCtxt);
   schemaErrors.code = "schema.document.invalid";
   if (validator)

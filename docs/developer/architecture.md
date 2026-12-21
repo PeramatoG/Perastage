@@ -914,6 +914,15 @@ reference and records the reason so the original asset can be restored later.
 Update the recovery codec and round-trip tests when adding persistent scene
 fields.
 
+Native saves stay synchronous because configuration, layouts, symbol resources
+and the editable scene share application state. A scoped observer on the saving
+thread receives stage changes and work counts from the serializer. The overlay
+repaints directly without pumping the command queue. Timings use a monotonic
+clock and list repeated stages separately. Projection indexes generated UUIDs
+before moving nodes, excluding UserData and keeping instance and definition
+identities distinct. XML validation reuses a bounded set of cleanly compiled
+schemas per thread, with fresh validation contexts for every document.
+
 Both save paths close their staging ZIP and verify required entry bytes before
 atomic publication. The recovery path validates the typed payload with its
 decoder and gives each copy a unique destination. It tries the intended folder,

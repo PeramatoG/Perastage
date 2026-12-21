@@ -24,7 +24,7 @@
     "gui/layoutviewerpanel.cpp": 2886,
     "gui/mainwindow.cpp": 1767,
     "gui/mainwindow_menu.cpp": 1569,
-    "mvr/mvrexporter.cpp": 2724,
+    "mvr/mvrexporter.cpp": 2722,
     "tests/mvr_exporter_compliance_test.cpp": 1624,
     "viewer2d/viewer2dpanel.cpp": 3804,
     "viewer3d/gdtfloader.cpp": 2058,

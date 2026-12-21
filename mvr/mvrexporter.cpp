@@ -15,6 +15,8 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "project_save_progress.h"
+#include "mvr_fixture_export_summary.h"
 #include "mvr_identifier_preservation.h"
 #include "mvrexporter.h"
 #include "mvr_standard_field_projection.h"
@@ -1382,6 +1384,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
     LogLegacyPositionUuidWarning(message);
   if (!preparation.success)
     return false;
+  project_save::Timings::Report(project_save::Stage::Xml);
   const MvrScene &scene = preparation.scene;
   const MvrTrussGeometryAuthority trussGeometryAuthority =
       options.trussGeometryAuthority
@@ -2361,7 +2364,9 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
             .ToStdString());
   };
 
+  size_t layerIndex = 0;
   for (const auto &[layerUuid, layer] : scene.layers) {
+    project_save::Timings::Report(project_save::Stage::Xml, layerIndex++, scene.layers.size());
     const std::string exportLayerUuid =
         layerUuid.empty() ? std::string{} : preparation.layerUuids.at(layerUuid);
     tinyxml2::XMLElement *childList =
@@ -2443,8 +2448,10 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
         doc, data, primitiveGeometryMapEntries);
   }
 
+  project_save::Timings::Report(project_save::Stage::Xml, layerIndex, scene.layers.size());
   sceneNode->InsertEndChild(layersNode);
   mvr::WriteCanonicalMatrices(*sceneNode, scene);
+  project_save::Timings::Report(project_save::Stage::Project);
   const auto structureProjection = mvr::ProjectSourceStructure(
       doc, scene,
       registerStandardResource,
@@ -2490,25 +2497,13 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
   referencedArchivePaths.insert(sourceProjection.resources.begin(), sourceProjection.resources.end());
   referencedArchivePaths.insert(structureProjection.resources.begin(),
                                 structureProjection.resources.end());
-  std::ostringstream fixtureGdtfExportDiagnostics;
-  fixtureGdtfExportDiagnostics
-      << "MVR export fixture GDTF diagnostics: real="
-                                << exportedRealFixtureGdtfCount
-                                << ", dummyFallback=" << exportedDummyFixtureGdtfCount
-                                << ", provisionalBindings=" << provisionalFixtures.size();
-  if (!dummyFallbackFixtureExamples.empty()) {
-    fixtureGdtfExportDiagnostics << ", dummyExamples=";
-    for (size_t i = 0; i < dummyFallbackFixtureExamples.size(); ++i) {
-      if (i > 0)
-        fixtureGdtfExportDiagnostics << "; ";
-      fixtureGdtfExportDiagnostics << dummyFallbackFixtureExamples[i];
-    }
-  }
-  Logger::Instance().Log(Logger::Level::Info,
-                         fixtureGdtfExportDiagnostics.str());
+  Logger::Instance().Log(Logger::Level::Info, mvr::FixtureExportSummary(
+      exportedRealFixtureGdtfCount, exportedDummyFixtureGdtfCount,
+      provisionalFixtures.size(), dummyFallbackFixtureExamples));
 
   if (fatalFixtureResourceFailure)
     return false;
+  project_save::Timings::Report(project_save::Stage::Resources);
   resourceCollection.Finalize(referencedArchivePaths);
   if (resourceCollection.HasFatalResourceError())
     return false;
@@ -2527,6 +2522,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
   mvr_export_resources::ResourcePlan resourcePlan =
       std::move(gdtfPreparation.plan);
   auto &resourceEntries = resourcePlan.entries;
+  project_save::Timings::Report(project_save::Stage::Validate);
   const auto trussBindingDiagnostics = mvr::CheckSerializedTrussAddressBindings(
       *doc.RootElement(), scene,
       [&](const std::string &name) {
@@ -2618,6 +2614,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       }
     }
   }
+  project_save::Timings::Report(project_save::Stage::Xml);
   // Serialize XML
   tinyxml2::XMLPrinter printer;
   doc.Print(&printer);
@@ -2640,6 +2637,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       archiveRequest.resources.push_back(
           {resource.sourcePath, resource.archivePath});
   }
+  project_save::Timings::Report(project_save::Stage::Archive);
   const mvr_export_archive::Result archiveResult =
       mvr_export_archive::Write(archiveRequest);
   if (!archiveResult.success)

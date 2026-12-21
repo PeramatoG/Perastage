@@ -6,6 +6,7 @@
 #include <wx/string.h>
 class wxWindow;
 namespace project_save_ui {
+bool IsSaving();
 struct Result {
   bool saved = false;
   bool threw = false;

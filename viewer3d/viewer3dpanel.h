@@ -67,6 +67,11 @@ class ConfigManager;
 class Viewer3DPanel : public wxGLCanvas
 {
 public:
+    void BeginImportPresentation() {
+        m_importStart = std::chrono::steady_clock::now();
+        m_firstImportFrame = true;
+        m_loadCompletionReported = false;
+    }
     Viewer3DPanel(wxWindow* parent);
     ~Viewer3DPanel();
 
@@ -316,6 +321,8 @@ private:
     viewer3d::resources::ProgressiveLoadCadence m_loadPresentationCadence;
     bool ProcessProgressiveResourceRefresh();
     void ResourceLoadingPresented(bool paused);
+    std::optional<std::chrono::steady_clock::time_point> m_importStart;
+    bool m_firstImportFrame = false;
     bool m_loadCompletionReported = false;
     interactive_frame::PreviewPresentation m_transformPresentation;
     performance::PlacementPerformance m_placementPerformance;

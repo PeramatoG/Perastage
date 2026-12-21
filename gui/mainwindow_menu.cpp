@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "project_save_ui.h"
 #include "recent_files.h"
 #include "creation_layer.h"
 #include "layer_identity.h"
@@ -36,7 +37,6 @@
 #include <chrono>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <random>
 #include <set>
@@ -44,13 +44,9 @@
 #include <vector>
 #include <wx/artprov.h>
 #include <wx/choicdlg.h>
-#include <wx/choice.h>
-#include <wx/datetime.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
-#include <wx/html/htmlwin.h>
 #include <wx/numdlg.h>
-#include <wx/stdpaths.h>
 #include <wx/utils.h>
 #include <wx/window.h>
 
@@ -682,6 +678,10 @@ void MainWindow::OnClose(wxCommandEvent &event) {
 // destroying the main window. Finalizes shutdown by saving state and stopping
 // runtime services.
 void MainWindow::OnCloseWindow(wxCloseEvent &event) {
+  if (project_save_ui::IsSaving() && event.CanVeto()) {
+    event.Veto();
+    return;
+  }
   diagnostics::DiagnosticLogger::Info("Application close requested; viewport work paused.");
   LockViewportInteraction();
   if (windowTasks) windowTasks->Suspend();

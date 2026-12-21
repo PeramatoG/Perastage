@@ -56,6 +56,7 @@
 #include "uuidutils.h"
 
 #include "consolepanel.h"
+#include <chrono>
 #include "json.hpp"
 #include "logger.h"
 
@@ -260,12 +261,15 @@ static bool IsDetailedMvrImportLogEnabled() {
   return ConfigManager::Get().GetFloat("mvr_import_detailed_log") >= 0.5f;
 }
 
-static void LogMessage(Logger::Level level, const std::string &msg) {
+enum class ConsoleOutput { Normal, GroupedDiagnostic, LogOnly };
+
+static void LogMessage(Logger::Level level, const std::string &msg,
+                       ConsoleOutput output = ConsoleOutput::Normal) {
   if (level == Logger::Level::Debug && !IsDetailedMvrImportLogEnabled())
     return;
 
   Logger::Instance().Log(level, msg);
-  if (ConsolePanel::Instance() && wxTheApp) {
+  if (output != ConsoleOutput::LogOnly && ConsolePanel::Instance() && wxTheApp) {
     constexpr size_t kMaxConsoleMessageLength = 8 * 1024;
     const std::string suffix = "... (truncated)";
     std::string panelMsg = msg;
@@ -276,9 +280,18 @@ static void LogMessage(Logger::Level level, const std::string &msg) {
       panelMsg = panelMsg.substr(0, keepLength) + suffix;
     }
     wxString wmsg = wxString::FromUTF8(panelMsg.c_str());
-    wxTheApp->CallAfter([wmsg]() {
-      if (ConsolePanel::Instance())
-        ConsolePanel::Instance()->AppendMessage(wmsg);
+    const bool diagnostic = output == ConsoleOutput::GroupedDiagnostic;
+    wxTheApp->CallAfter([wmsg, diagnostic]() {
+      if (auto *panel = ConsolePanel::Instance()) {
+        const auto start = std::chrono::steady_clock::now();
+        panel->AppendMessage(wmsg);
+        if (diagnostic) {
+          const auto elapsed = std::chrono::steady_clock::now() - start;
+          LogMessage(Logger::Level::Info, "MVR grouped console append [us] " +
+              std::to_string(std::chrono::duration_cast<std::chrono::microseconds>(
+                  elapsed).count()), ConsoleOutput::LogOnly);
+        }
+      }
     });
   }
 }
@@ -428,10 +441,16 @@ static std::string GetDownloadFallbackPath(const GdtfConflict &conflict) {
 // Logs each structured MVR import diagnostic exactly once for discarded
 // results.
 void MvrImporter::LogMvrImportDiagnostics(const std::vector<MvrImportDiagnostic> &diagnostics) {
-  for (const MvrImportDiagnostic &diagnostic : diagnostics) {
-    LogMessage(Logger::Level::Warn, "MVR metadata diagnostic [" +
-                                        diagnostic.code +
-                                        "]: " + diagnostic.message);
+  // Keep the full log but enqueue just one console update per diagnostic code.
+  std::unordered_map<std::string, size_t> counts;
+  for (const auto &issue : diagnostics) ++counts[issue.code];
+  for (const auto &issue : diagnostics) {
+    auto &count = counts[issue.code];
+    const auto suffix = count > 1 ? " (" + std::to_string(count) + " total)" : "";
+    LogMessage(Logger::Level::Warn, "MVR metadata diagnostic [" + issue.code +
+               "]: " + issue.message + suffix,
+               count ? ConsoleOutput::GroupedDiagnostic : ConsoleOutput::LogOnly);
+    count = 0;
   }
 }
 
