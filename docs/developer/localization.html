@@ -5,18 +5,18 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Perastage Documentation • Localization</title>
-<meta name="description" content="Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (es), French (fr), German (de)…" />
+<meta name="description" content="Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (es), French (fr), German (de),…" />
 <link rel="canonical" href="https://perastage.luismaperamato.com/developer/localization.html" />
 <meta name="theme-color" content="#080808" />
 <meta property="og:site_name" content="Perastage" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Perastage Documentation • Localization" />
-<meta property="og:description" content="Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (es), French (fr), German (de)…" />
+<meta property="og:description" content="Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (es), French (fr), German (de),…" />
 <meta property="og:url" content="https://perastage.luismaperamato.com/developer/localization.html" />
 <meta property="og:image" content="https://perastage.luismaperamato.com/assets/images/screenshots/hero-main.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Perastage Documentation • Localization" />
-<meta name="twitter:description" content="Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (es), French (fr), German (de)…" />
+<meta name="twitter:description" content="Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (es), French (fr), German (de),…" />
 <meta name="twitter:image" content="https://perastage.luismaperamato.com/assets/images/screenshots/hero-main.png" />
 <link rel="icon" href="../assets/images/favicon.png" type="image/png" />
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png" />
@@ -41,13 +41,14 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../next/documentation.html">Documentation</a> / <a href="index.html">Developer</a> / <span id="pageTitle">Localization</span></nav>
 <div id="content" tabindex="-1"><h1 id="localization">Localization</h1>
-<p>Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (<code>es</code>), French (<code>fr</code>), German (<code>de</code>) and Simplified Chinese (<code>zh_CN</code>) are complete release languages. The display order is English, Español, Français, Deutsch, 简体中文.</p>
+<p>Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (<code>es</code>), French (<code>fr</code>), German (<code>de</code>), Simplified Chinese (<code>zh_CN</code>), Italian (<code>it</code>) and Brazilian Portuguese (<code>pt_BR</code>) are complete release languages. The display order is English, Español, Français, Deutsch, 简体中文, Italiano, Português do Brasil.</p>
 <p>This guide owns localization policy and procedures. Repository and build-module
 ownership remain defined by <a href="repository_layout.html">Repository Layout</a> and
 <a href="architecture.html">Architecture</a>.</p>
 <h2 id="user-manual-ownership">User manual ownership</h2>
 <p><code>docs/user/*.md</code> is the canonical English manual; <code>docs/user/locales/es/</code>,
-<code>docs/user/locales/fr/</code>, <code>docs/user/locales/de/</code> and <code>docs/user/locales/zh_CN/</code>
+<code>docs/user/locales/fr/</code>, <code>docs/user/locales/de/</code>, <code>docs/user/locales/zh_CN/</code>,
+<code>docs/user/locales/it/</code> and <code>docs/user/locales/pt_BR/</code>
 are complete translated mirrors with matching pages
 and links. Repository browsing, the website, offline Help, and Console help
 consume this unified source. Generated Help is not an independent prose owner.
@@ -62,7 +63,13 @@ catalogs and manual Markdown remain separate translation assets.</p>
 <li><code>fr</code> for French</li>
 <li><code>de</code> for German</li>
 <li><code>zh_CN</code> for Simplified Chinese</li>
+<li><code>it</code> for Italian (also accepts <code>it-IT</code>)</li>
+<li><code>pt_BR</code> for Brazilian Portuguese (also accepts <code>pt-BR</code> and case variants)</li>
 </ul>
+<p>Generic Portuguese and European Portuguese remain unsupported. Resource directories
+use <code>pt_BR</code> while the MSIX manifest declares <code>pt-BR</code> after English and other
+registered languages. Both new translations are machine-assisted and would
+benefit from native review of lighting terminology.</p>
 <p>Missing, empty, malformed, or unsupported values fall back to English. Simplified Chinese accepts <code>zh_CN</code>, <code>zh-cn</code>, <code>zh_cn</code>, <code>ZH_CN</code>, <code>zh-Hans</code>, and <code>zh_Hans</code>, but persists the canonical <code>zh_CN</code> value only. The selected language is applied after restarting Perastage; the current UI is not rebuilt live.</p>
 <h2 id="runtime-catalog-locations">Runtime catalog locations</h2>
 <p>Catalogs use the standard gettext layout <code>locale/&lt;language&gt;/LC_MESSAGES/perastage.mo</code>. The application searches deterministic runtime roots for development and packaged builds:</p>
@@ -98,9 +105,9 @@ cmake --build build --target perastage_translations
 <p><code>PERASTAGE_ENABLE_LOCALIZATION</code> defaults to <code>ON</code>. With localization enabled, gettext <code>msgfmt</code> is required at CMake configure time as a build-time tool only; it is not a Perastage runtime dependency. On macOS, Homebrew installs gettext as a keg-only package, so add <code>$(brew --prefix gettext)/bin</code> to <code>PATH</code> or otherwise make the tools visible before configuring CMake. On Windows, local builds should resolve gettext tools from the classic <code>$env{VCPKG_ROOT}/installed/x64-windows/tools/gettext/bin</code> tree; CI gets the same tools from the root vcpkg manifest host dependency. Do not add gettext or libintl as Perastage runtime dependencies, and end users do not need gettext installed. After dependency changes, clear the affected CMake cache or run the public root command <code>setup_windows.ps1 -CleanBuild -SkipBuild</code> so CMake resolves the vcpkg-provided tool from the active classic installation. The generated <code>perastage.mo</code> file is the only localization catalog artifact used at runtime. The application target depends on <code>perastage_translations</code>, then copies the generated <code>.mo</code> into the runtime locale directory for development builds and verifies that the runtime file exists. Install and packaging rules install the same generated file into the packaged runtime locale directory. Developers may explicitly configure with <code>-DPERASTAGE_ENABLE_LOCALIZATION=OFF</code> for an English-only development build that exposes only English in Preferences.</p>
 <p>Localization startup diagnostics report the requested language, active language, catalog-found state, catalog-load result, and the selected or expected catalog path suffixes. For Spanish startup, a successful run reports <code>requested=es active=es</code> and <code>catalog_loaded=1</code>. For Simplified Chinese startup with the complete catalog present, a successful run reports <code>Localization initialized: requested=zh_CN active=zh_CN catalog_found=1 catalog_loaded=1</code>.</p>
 <h2 id="complete-language-review">Complete-language review</h2>
-<p>Spanish, French, German and Simplified Chinese catalogs must keep every active entry translated and non-fuzzy. Before a localization pull request is marked ready to merge:</p>
+<p>Spanish, French, German, Simplified Chinese, Italian and Brazilian Portuguese catalogs must keep every active entry translated and non-fuzzy. Before a localization pull request is marked ready to merge:</p>
 <ol>
-<li>Fill every active <code>msgstr</code> in each COMPLETE release catalog (<code>es</code>, <code>fr</code>, <code>de</code> and <code>zh_CN</code>).</li>
+<li>Fill every active <code>msgstr</code> in each COMPLETE release catalog (<code>es</code>, <code>fr</code>, <code>de</code>, <code>zh_CN</code>, <code>it</code> and <code>pt_BR</code>).</li>
 <li>Validate placeholders, accelerator markers, line breaks, and format flags against the source text.</li>
 <li>Keep release languages in <code>PERASTAGE_TRANSLATION_LANGUAGES</code>; <code>scripts/localization_catalog.py</code> derives its COMPLETE list from that registry.</li>
 <li>Run strict catalog checks with <code>cmake --build build --target perastage_check_translations</code> or <code>python3 scripts/localization_catalog.py check-po</code>.</li>

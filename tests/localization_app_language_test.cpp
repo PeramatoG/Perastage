@@ -68,15 +68,20 @@ int main() {
 #endif
   const auto &languages = SupportedAppLanguages();
 #if PERASTAGE_ENABLE_LOCALIZATION
-  const char *expectedCodes[] = {"en", "es", "fr", "de", "zh_CN"};
-  ok &= Check(languages.size() == 5, "Release language count regressed.");
-  for (size_t i = 0; i < languages.size() && i < 5; ++i)
+  ok &= Check(ParseAppLanguageCode("it-IT") == AppLanguage::Italian &&
+              WxLanguageId(AppLanguage::Italian) == wxLANGUAGE_ITALIAN, "Italian alias and wx id");
+  ok &= Check(ParseAppLanguageCode("PT-br") == AppLanguage::BrazilianPortuguese &&
+              WxLanguageId(AppLanguage::BrazilianPortuguese) == wxLANGUAGE_PORTUGUESE_BRAZILIAN,
+              "Brazilian Portuguese alias and wx id");
+  const char *expectedCodes[] = {"en", "es", "fr", "de", "zh_CN", "it", "pt_BR"};
+  ok &= Check(languages.size() == 7, "Release language count regressed.");
+  for (size_t i = 0; i < languages.size() && i < 7; ++i)
     ok &= Check(languages[i].code == expectedCodes[i], "Release language order.");
 #else
   ok &= Check(languages.size() == 1 && languages.front().code == "en",
               "English-only language list.");
 #endif
-  for (const auto code : {"../fr", "fr_FR", "de-DE", "de/", "invalid"})
+  for (const auto code : {"pt", "pt_PT", "../fr", "fr_FR", "de-DE", "de/", "invalid"})
     ok &= Check(ParseAppLanguageCode(code) == AppLanguage::English,
                 "Unsupported or malformed value did not fall back.");
   ok &= Check(DefaultAppLanguage() == AppLanguage::English,

@@ -4,6 +4,10 @@
 
 ## Windows
 
+**Microsoft Store 用户**
+
+请通过 [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z) 更新 Perastage。如果商店版 1.7.0 提示从 GitHub 更新，请跳过独立安装程序。下列 Windows 步骤适用于直接安装。
+
 1. 下载官方 x64 安装程序并运行。
 2. SmartScreen 可能提示应用无法识别。请核实文件来自官方发行版。若信任该文件，可在选项可用时选择 **More info → Run anyway**。
 3. 完成安装，通过快捷方式启动 Perastage。

@@ -62,7 +62,7 @@ coverage_preflight = coverage[
     coverage.index('      - name: Validate Linux test tools and locale'):
     coverage.index('      - name: Read pinned vcpkg baseline')
 ]
-assert 'sudo locale-gen es_ES.UTF-8 fr_FR.UTF-8 de_DE.UTF-8 zh_CN.UTF-8' in coverage_preflight, (
+assert 'sudo locale-gen es_ES.UTF-8 fr_FR.UTF-8 de_DE.UTF-8 zh_CN.UTF-8 it_IT.UTF-8 pt_BR.UTF-8' in coverage_preflight, (
     'Core/MVR coverage must generate all complete release locales'
 )
 for locale_name, locale_pattern in [
@@ -70,6 +70,8 @@ for locale_name, locale_pattern in [
     ('fr_FR.UTF-8', '^fr_FR.utf8$'),
     ('de_DE.UTF-8', '^de_DE.utf8$'),
     ('zh_CN.UTF-8', '^zh_CN.utf8$'),
+    ('it_IT.UTF-8', '^it_IT.utf8$'),
+    ('pt_BR.UTF-8', '^pt_BR.utf8$'),
 ]:
     assert re.search(
         rf"locale -a \| grep -qi ['\"]{re.escape(locale_pattern)}['\"]",

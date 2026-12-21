@@ -157,6 +157,9 @@ class StorePackagingTests(unittest.TestCase):
         if "zh_CN" in canonical:
             self.assertIn("zh-CN", languages)
         self.assertNotIn("zh_CN", languages)
+        self.assertIn("it", languages)
+        self.assertIn("pt-BR", languages)
+        self.assertNotIn("pt_BR", languages)
 
     def test_file_association_icon_assets_and_manifest_references(self) -> None:
         tree = ET.fromstring(MSIX.manifest("1.7.0", IDENTITY, VCLIBS_VERSION))

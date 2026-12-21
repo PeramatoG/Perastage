@@ -8,6 +8,10 @@ Ouvrez **Edit → Preferences**. Changer de catégorie conserve les modification
 - **Units:** choisissez les unités de distance et de poids. Elles changent immédiatement.
 - **Updates:** **Check on startup (recommended)** vérifie au plus une fois toutes les 24 heures. Vous pouvez supprimer les rappels d’une version. **Manual only** désactive la vérification au démarrage ; **Help → Check for Updates** reste disponible à la demande.
 
+Les installations directes signalent uniquement les versions stables majeures et mineures sur GitHub. Le Microsoft Store gère les mises à jour de son édition. **Aide → Rechercher des mises à jour** ouvre le Store ou propose la page officielle en cas d’échec.
+
+Sélectionnez l’italien ou le portugais du Brésil dans **Langue**, puis redémarrez pour changer la langue de l’interface et de l’aide hors ligne.
+
 ### Cache
 
 **General → Cache** affiche l’emplacement du cache en lecture seule et l’espace utilisé. **Open Cache Folder** ouvre le dossier dans le gestionnaire de fichiers. **Clear Cache...** demande confirmation et supprime immédiatement les caches Perastage régénérables, indépendamment de Apply, OK ou Cancel. La géométrie est reconstruite si nécessaire ; le catalogue GDTF est téléchargé de nouveau en ligne. Configuration, journaux, identifiants, bibliothèques, GDTF, dictionnaires et projets sont conservés. Si des fichiers ne peuvent pas être supprimés, Perastage signale l’échec et actualise la taille affichée. Les caches persistants se trouvent dans `cache/`, sous le dossier de données de l’utilisateur, et non près des ressources source.

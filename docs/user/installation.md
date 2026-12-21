@@ -4,6 +4,10 @@ Download from the [official website](https://perastage.luismaperamato.com/#downl
 
 ## Windows
 
+**Microsoft Store users**
+
+Update Perastage through [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z). If Store version 1.7.0 offers a GitHub update, skip the standalone installer. The following Windows steps are for direct installations.
+
 1. Download the official x64 installer and run the setup file.
 2. Windows SmartScreen may warn about an unrecognized app. Verify that the file came from the official release. If you trust it, choose **More info → Run anyway**, when available.
 3. Complete installation and launch Perastage from the installed shortcut.

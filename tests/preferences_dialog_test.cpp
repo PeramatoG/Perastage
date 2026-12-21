@@ -434,10 +434,10 @@ int main(int argc, char **argv) {
     assert(unitChoices.at(1)->GetSelection() == 1);
     auto languageChoice = FindControls<wxChoice>(Page(book, "Language")).at(0);
     assert(languageChoice->GetSelection() == (localizedBuild ? 1 : 0));
-    assert(languageChoice->GetCount() == (localizedBuild ? 5 : 1));
+    assert(languageChoice->GetCount() == (localizedBuild ? 7 : 1));
     if (localizedBuild) {
-      const char *labels[] = {"English", "Español", "Français", "Deutsch", "简体中文"};
-      for (size_t i = 0; i < 5; ++i)
+      const char *labels[] = {"English", "Español", "Français", "Deutsch", "简体中文", "Italiano", "Português do Brasil"};
+      for (size_t i = 0; i < 7; ++i)
         assert(languageChoice->GetString(i) == wxString::FromUTF8(labels[i]));
     }
     auto updatesChoice = FindControls<wxChoice>(Page(book, "Updates")).at(0);
@@ -653,6 +653,8 @@ int main(int argc, char **argv) {
         {"en", {"Apply", "OK", "Cancel"}},
         {"es", {wxString::FromUTF8("Aplicar"), "Aceptar", "Cancelar"}},
         {"fr", {"Appliquer", "OK", "Annuler"}},
+        {"it", {"Applica", "OK", "Annulla"}},
+        {"pt_BR", {"Aplicar", "OK", "Cancelar"}},
         {"de", {"Anwenden", "OK", "Abbrechen"}},
         {"zh_CN", {wxString::FromUTF8("应用"), wxString::FromUTF8("确定"),
                    wxString::FromUTF8("取消")}}};

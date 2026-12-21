@@ -75,7 +75,7 @@ int main() {
   assert(!completed.GetValue(model_detail::kDetailConfigKey));
   assert(!completed.GetValue(model_detail::kMovingProxyConfigKey));
   // Persisted language codes are stable strings; a restart must preserve them.
-  for (const char *code : {"en", "es", "fr", "de", "zh_CN"}) {
+  for (const char *code : {"en", "es", "fr", "de", "zh_CN", "it", "pt_BR"}) {
     completed.SetValue("ui_language", code);
     assert(completed.SaveToFile(out.string()));
     UserPreferencesStore restarted;

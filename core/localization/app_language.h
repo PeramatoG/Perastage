@@ -9,7 +9,7 @@
 
 namespace localization {
 
-enum class AppLanguage { English, Spanish, French, German, SimplifiedChinese };
+enum class AppLanguage { English, Spanish, French, German, SimplifiedChinese, Italian, BrazilianPortuguese };
 
 struct AppLanguageOption {
   AppLanguage language;

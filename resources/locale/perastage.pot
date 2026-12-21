@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Perastage 1.7.87\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 00:11+0100\n"
+"POT-Creation-Date: 2026-12-21 00:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5587,7 +5587,7 @@ msgstr ""
 msgid "Select at least one truss before running Replace Trusses."
 msgstr ""
 
-#: gui/mainwindow_update.cpp:33 gui/mainwindow_update.cpp:75
+#: gui/mainwindow_update.cpp:33 gui/mainwindow_update.cpp:78
 #: gui/update/update_notification_dialog.cpp:30
 msgid "Perastage Updates"
 msgstr ""
@@ -5598,25 +5598,25 @@ msgid ""
 "browser?"
 msgstr ""
 
-#: gui/mainwindow_update.cpp:41 gui/preferences/updates_preferences_page.cpp:22
+#: gui/mainwindow_update.cpp:41 gui/preferences/updates_preferences_page.cpp:21
 msgid "Update source unavailable. Contact your package provider."
 msgstr ""
 
-#: gui/mainwindow_update.cpp:52
+#: gui/mainwindow_update.cpp:55
 msgid "Checking for updates..."
 msgstr ""
 
-#: gui/mainwindow_update.cpp:77
+#: gui/mainwindow_update.cpp:80
 msgid ""
 "Could not check for updates.\n"
 "\n"
 msgstr ""
 
-#: gui/mainwindow_update.cpp:79
+#: gui/mainwindow_update.cpp:82
 msgid "Please verify your network connection and try again."
 msgstr ""
 
-#: gui/mainwindow_update.cpp:86
+#: gui/mainwindow_update.cpp:89
 #, c-format
 msgid ""
 "Current version: %s\n"
@@ -5624,7 +5624,7 @@ msgid ""
 "\n"
 msgstr ""
 
-#: gui/mainwindow_update.cpp:88
+#: gui/mainwindow_update.cpp:91
 msgid "You are up to date."
 msgstr ""
 
@@ -6703,12 +6703,12 @@ msgstr ""
 msgid "Refresh the catalog on every MVR download request"
 msgstr ""
 
-#: gui/preferences/language_preferences_page.cpp:49
+#: gui/preferences/language_preferences_page.cpp:53
 #: tests/localization_catalog_integration_test.cpp:249
 msgid "Interface language:"
 msgstr ""
 
-#: gui/preferences/language_preferences_page.cpp:59
+#: gui/preferences/language_preferences_page.cpp:63
 #: gui/preferencesdialog.cpp:246
 msgid "Language changes will be applied after restarting Perastage."
 msgstr ""
@@ -6824,25 +6824,25 @@ msgstr ""
 msgid "Weight system:"
 msgstr ""
 
-#: gui/preferences/updates_preferences_page.cpp:21
+#: gui/preferences/updates_preferences_page.cpp:20
 msgid ""
 "Microsoft Store manages updates. Use Help > Check for Updates to open the "
 "Store."
 msgstr ""
 
-#: gui/preferences/updates_preferences_page.cpp:32
+#: gui/preferences/updates_preferences_page.cpp:31
 msgid "Automatic update checks:"
 msgstr ""
 
-#: gui/preferences/updates_preferences_page.cpp:35
+#: gui/preferences/updates_preferences_page.cpp:34
 msgid "Check on startup (recommended)"
 msgstr ""
 
-#: gui/preferences/updates_preferences_page.cpp:36
+#: gui/preferences/updates_preferences_page.cpp:35
 msgid "Manual only"
 msgstr ""
 
-#: gui/preferences/updates_preferences_page.cpp:40
+#: gui/preferences/updates_preferences_page.cpp:39
 msgid "Manual checks are always available from Help -> Check for Updates."
 msgstr ""
 
