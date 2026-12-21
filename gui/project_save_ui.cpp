@@ -88,21 +88,9 @@ public:
     overlay_->Update();
   }
   ~ScopedSaveOverlay() {
-      auto* owner = overlay_->GetParent();
-
       overlay_->Hide();
-
-      // Restore application windows while the overlay is still valid.
-      disabler_.reset();
-
       overlay_.reset();
-
-    #ifdef __WXGTK__
-      // Restore keyboard focus after closing the save overlay.
-      if (owner && owner->IsShownOnScreen() && owner->IsEnabled()) {
-          owner->SetFocus();
-      }
-    #endif
+      disabler_.reset();
   }
 private:
   wxStaticText *label_;
