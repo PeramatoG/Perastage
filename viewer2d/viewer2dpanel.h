@@ -271,6 +271,12 @@ public:
     return m_placementSession.IsActive();
   }
   bool IsClipboardPlacementActive() const;
+    std::string PlacementTarget() const {
+      return IsContinuousPlacementActive() && !m_placementSession.IsBatchPlacement()
+          ? m_placementSession.ProvisionalUuid() : std::string{};
+    }
+    void PlaceAtCoordinates(ConfigManager &config, const std::string &expected,
+                            const std::array<float, 3> &metres);
   void CancelClipboardPlacement();
   std::optional<Viewer2DRenderOverrides> GetRenderOverrides() const {
     return m_renderOverrides;

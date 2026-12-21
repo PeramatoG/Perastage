@@ -3394,6 +3394,7 @@ target_link_libraries(history_manager_test PRIVATE ${wxWidgets_LIBRARIES})
 add_test(NAME HistoryManager COMMAND history_manager_test)
 
 add_executable(continuous_placement_scene_test
+               ../core/units/units.cpp
                continuous_placement_scene_test.cpp
                ../models/continuous_placement_state.cpp)
 target_link_libraries(continuous_placement_scene_test PRIVATE perastage_scene_organization)

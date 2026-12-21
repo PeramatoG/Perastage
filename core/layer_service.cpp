@@ -251,6 +251,7 @@ LayerResult DeleteLayers(ConfigManager &config, const std::vector<std::string> &
   LayerResult result{LayerStatus::Success, {}, uuids.front(), PresentationName(scene, uuids.front()), {}};
   config.PushUndoState("delete layer");
   MigrateLayerMembership(scene);
+  const bool deletingActive = layers.contains(config.GetCurrentLayer());
   DeleteLayerContents(config, layers);
   auto hidden = config.GetHiddenLayers();
   for (const auto &id : layers) {
@@ -259,7 +260,7 @@ LayerResult DeleteLayers(ConfigManager &config, const std::vector<std::string> &
   }
   RefreshLayerLabels(scene);
   config.SetHiddenLayers(hidden);
-  if (layers.contains(config.GetCurrentLayer()))
+  if (deletingActive)
     config.SetCurrentLayer(DefaultLayerUuid());
   auto annotations = dimensions::Read(config.GetValue(dimensions::kProjectKey));
   const auto deleted = std::erase_if(annotations.records, [&](const auto &d) {

@@ -22,6 +22,11 @@ int main() {
   const gui::ShortcutExecutionContext viewer2dContext{
       .focusInViewer2D = true,
   };
+  const auto properties = gui::ResolveShortcut(gui::kShortcutKeyAltEnter, viewer2dContext);
+  ok &= Expect(properties && properties->action == gui::ShortcutAction::ShowObjectProperties,
+               "Alt+Enter should reveal properties");
+  ok &= Expect(!gui::ResolveShortcut(gui::kShortcutKeyAltEnter, {.focusInEditableText = true}),
+               "Alt+Enter must leave editors alone");
   const auto fit2d = gui::ResolveShortcut('z', viewer2dContext);
   ok &= Expect(fit2d.has_value(), "fit should resolve in viewer2d scope");
   ok &= Expect(fit2d && fit2d->action == gui::ShortcutAction::FitView,

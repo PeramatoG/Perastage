@@ -524,7 +524,9 @@ std::vector<std::string> ConfigManager::GetLayerNames() const {
 }
 
 const std::string &ConfigManager::GetCurrentLayer() const {
-  return layerVisibilityState.GetCurrentLayer();
+  static const auto fallback = layerdomain::DefaultLayerUuid();
+  const auto &current = layerVisibilityState.GetCurrentLayer();
+  return GetScene().layers.contains(current) ? current : fallback;
 }
 
 void ConfigManager::SetCurrentLayer(const std::string &name) {

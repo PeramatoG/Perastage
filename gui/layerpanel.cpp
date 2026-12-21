@@ -107,6 +107,23 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     if (configurable)
         gui::scene_tables::AddTablePresentationControls(
             *sizer, *list, schema, GetDefaultGuiConfigServices().Preferences());
+    if (configurable) {
+        auto *line = new wxBoxSizer(wxHORIZONTAL);
+        line->Add(new wxStaticText(this, wxID_ANY, _("Active layer")), 0,
+                  wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        activeLayer = new wxChoice(this, wxID_ANY);
+        activeLayer->SetName(_("Active layer"));
+        activeLayer->SetFont(activeLayer->GetFont().Bold());
+        activeLayer->SetMinSize(FromDIP(wxSize(50, -1)));
+        line->Add(activeLayer, 1);
+        sizer->Add(line, 0, wxEXPAND | wxALL, FromDIP(4));
+        activeLayer->Bind(wxEVT_CHOICE, [this](wxCommandEvent &event) {
+            const auto index = static_cast<std::size_t>(event.GetSelection());
+            if (index < activeIds.size() && !IsLayerLocked(activeIds[index]))
+                layerdomain::SetCurrentLayer(*configManager, activeIds[index]);
+            SyncActiveLayer();
+        });
+    }
     sizer->Add(list, 1, wxEXPAND | wxALL, 5);
 
     wxButton* addBtn = nullptr;
@@ -168,17 +185,16 @@ void LayerPanel::ReloadLayers() {
   if (!list)
     return;
   wxEventBlocker selectionBlocker(list, wxEVT_DATAVIEW_SELECTION_CHANGED);
+  const auto selected = SelectedLayers();
+  if (activeLayer) activeLayer->Clear();
+  activeIds.clear();
   identityIndex.Clear();
   store->DeleteAllItems();
 
   auto &scene = (*configManager).GetScene();
   const auto flags = configManager->GetSceneAccessFlags();
-  std::string current = layerdomain::CreationLayer(*configManager);
+  layerdomain::CreationLayer(*configManager);
   int idx = 0;
-  int sel = -1;
-  int defaultRow = -1;
-  const auto defaultUuid = layerdomain::DefaultLayerUuid();
-
   auto addRow = [&](const layerdomain::LayerEntry &entry) {
     const access::OrganizationReference scope{access::OrganizationKind::Layer, entry.uuid};
     const bool vis = !flags.hidden.contains(scope);
@@ -203,24 +219,21 @@ void LayerPanel::ReloadLayers() {
     store->AppendItem(cols, key);
     identityIndex.Add(key, entry.uuid);
     identityIndex.SetModelRow(key, idx);
-    if (entry.uuid == current)
-      sel = idx;
-    if (entry.uuid == defaultUuid)
-      defaultRow = idx;
+    if (activeLayer) {
+      activeLayer->Append(wxtext::FromUtf8(entry.name));
+      activeIds.push_back(entry.uuid);
+    }
     ++idx;
   };
 
   for (const auto &entry : layerdomain::EnumerateLayers(scene))
     addRow(entry);
 
-  if (sel < 0)
-    sel = defaultRow;
-  if (sel >= 0) {
-    list->SelectRow(sel);
-    const std::string uuid = LayerUuidForRow(sel);
-    if (!uuid.empty() && !IsLayerLocked(uuid))
-      layerdomain::SetCurrentLayer(*configManager, uuid);
-  }
+  wxDataViewItemArray restored;
+  for (int row = 0; row < idx; ++row)
+    if (std::binary_search(selected.begin(), selected.end(), LayerUuidForRow(row)))
+      restored.push_back(list->RowToItem(row));
+  list->SetSelections(restored);
   RefreshAccessFlags();
 }
 
@@ -231,7 +244,14 @@ std::string LayerPanel::LayerUuidForRow(int row) const {
   return identityIndex.UuidForKey(gui::StableItemKey(*list, list->RowToItem(row)));
 }
 
+void LayerPanel::SyncActiveLayer() {
+    if (!activeLayer) return;
+    const auto it = std::ranges::find(activeIds, configManager->GetCurrentLayer());
+    activeLayer->SetSelection(it == activeIds.end() ? wxNOT_FOUND : int(it - activeIds.begin()));
+}
+
 void LayerPanel::RefreshAccessFlags() {
+    SyncActiveLayer();
     const auto flags = configManager->GetSceneAccessFlags();
     const auto muted = gui::MutedAccessColour(list->GetForegroundColour(),
                                              list->GetBackgroundColour());
@@ -343,6 +363,7 @@ void LayerPanel::OnSelect(wxDataViewEvent &) {
     const auto ids = SelectedLayers();
     if (ids.size() == 1 && !ids.front().empty() && !IsLayerLocked(ids.front()))
         layerdomain::SetCurrentLayer(*configManager, ids.front());
+    SyncActiveLayer();
 }
 
 void LayerPanel::UpdateActions() {

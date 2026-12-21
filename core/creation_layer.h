@@ -10,17 +10,11 @@ inline std::string CreationLayer(ConfigManager &config) {
   const auto editable = [&](const std::string &id) {
     return !flags.locked.contains({perastage::scene_access::OrganizationKind::Layer, id});
   };
-  const auto &layers = config.GetScene().layers;
   const auto &current = config.GetCurrentLayer();
-  if ((current == DefaultLayerUuid() || layers.contains(current)) && editable(current))
-    return current;
-  std::string next;
-  if (editable(DefaultLayerUuid()))
-    next = DefaultLayerUuid();
-  else
-    for (const auto &[id, layer] : layers)
-      if (editable(id) && (next.empty() || id < next)) next = id;
-  if (!next.empty()) config.SetCurrentLayer(next);
-  return next;
+  if (editable(current)) return current;
+  // Never redirect a new object to an unrelated layer by UUID order.
+  const auto fallback = DefaultLayerUuid();
+  if (current != fallback) config.SetCurrentLayer(fallback);
+  return editable(fallback) ? fallback : std::string{};
 }
 } // namespace layerdomain

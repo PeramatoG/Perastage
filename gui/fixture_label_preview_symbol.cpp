@@ -1,5 +1,6 @@
 #include "fixture_label_preview.h"
 #include "symbols/svg_symbol_presentation.h"
+#include "legend_composition_adapter.h"
 #include <nanovg.h>
 
 void FixtureLabelPreview::DrawSymbol(double scale) {
@@ -30,11 +31,13 @@ void FixtureLabelPreview::DrawSymbol(double scale) {
       }
       nvgFillColor(vg_, nvgRGB(160, 160, 160));
       nvgFill(vg_);
-    }, [&](const auto &line) {
-      if (line.strokeWidthMm && *line.strokeWidthMm == 0) return;
-      nvgStrokeWidth(vg_, line.strokeWidthMm ? *line.strokeWidthMm * scale / 1000 : 1);
+    }, [](const auto &) {});
+    // Paper contours keep a constant weight independently of model zoom.
+    nvgStrokeWidth(vg_, viewer2d::kLegendSvgContourWidthPt * FromDIP(96) / 72.0);
+    viewer2d::VisitLegendSvgContours(*symbol_, [&](const auto &points, bool closed) {
       nvgBeginPath(vg_);
-      contour(line.points);
+      contour(points);
+      if (closed) nvgClosePath(vg_);
       nvgStroke(vg_);
     });
   } else {

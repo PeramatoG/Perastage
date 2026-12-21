@@ -31,7 +31,10 @@ is ambiguous, affected totals are unavailable and automatic loads are left
 unchanged. Use **Resolve Extra Weight…** in Rigging to assign a legacy extra
 weight to one position. Existing manual loads are preserved.
 
-Select one editable layer to place new objects and dimensions there. **No Layer**
+Choose **Active layer** in the Layers tab or select a single editable layer
+to place new objects and dimensions there. The selector shows the active
+layer independently of highlighted rows. Clearing the selection keeps it.
+Deleting the active layer restores **No Layer**. **No Layer**
 is a valid destination. Ctrl/Cmd-click or Shift-click to select several layers
 without changing the creation layer. Delete removes those layers and their
 contents together. Locked layers and No Layer are protected. Undo restores the batch.
@@ -53,6 +56,10 @@ Visible and Editable are the first two columns by default in Layers, Classes and
 In Groups, use the eye and padlock beside the selected group’s details. They change the group’s own flags. The details identify any inherited restrictions. Summary rows such as **Unclassified** and **Unassigned** leave the access cells empty.
 
 ## Editing table selections
+
+Select a dimension row to open **Object Properties** and edit its font,
+point size and colors. The measured distance column shows the current project
+unit in its header. The annotation can display a different unit on the drawing.
 
 Select rows and activate the cell to edit the selection together. In **Dimensions**,
 a distance edit keeps each first point and moves its second point along its own
@@ -92,9 +99,18 @@ imported devices can be marked **Retained (read only)**. Inspect their source
 record in **Video**. They are kept in MVR and project files, including their
 authored child structure. The Video table does not calculate patch footprints.
 
+## Place an element at exact coordinates
+
+While a single new element follows the pointer in 2D or 3D, type its absolute
+X, Y and Z coordinates in the current distance units. For example, enter
+`-6, 3, 12` and press **Enter**. Use semicolons with decimal commas, as in
+`-6,5; 3; 12`. The entered position ignores snapping. Correct invalid input
+in the field. **Escape** clears the field. Press **Escape** with an empty
+field to cancel placement. For repeating tools, the next copy follows the pointer.
+
 ## Object Properties
 
-Open **View → Object Properties** in the 2D or 3D workspace. Select objects
+Press **Alt+Enter** or open **View → Object Properties** in the 2D or 3D workspace. Select objects
 from a viewport, a Data View or Scene Navigator. The pane starts hidden. You
 can dock it, float it or close it. Perastage remembers its visibility,
 placement and collapsed sections as personal settings. Layout Mode keeps its
@@ -279,4 +295,4 @@ Use **Manage Dimensions…** to open the Dimensions table, including hidden entr
 
 Top measures XY, Front measures XZ, and Side measures YZ. Horizontal and vertical dimensions use one axis. Aligned dimensions use the projected distance between both points. Moving or deleting an object used for snapping leaves the endpoints in place.
 
-New dimensions belong to **No Layer**. Reassign them in the table or Object Properties. Locked layers protect edits. Toggle dimension rendering independently through **Show Dimensions** in 2D, **View → Show Dimensions in 3D**, and each Layout viewport. Visible dimensions are included in applicable vector PDFs, and PSTG saves the annotations with the project. MVR exchange omits them.
+New dimensions use the active layer. Reassign them in the table or Object Properties. Locked layers protect edits. Toggle dimension rendering independently through **Show Dimensions** in 2D, **View → Show Dimensions in 3D**, and each Layout viewport. Visible dimensions are included in applicable vector PDFs, and PSTG saves the annotations with the project. MVR exchange omits them.

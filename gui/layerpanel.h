@@ -44,6 +44,9 @@ public:
     static void SetInstance(LayerPanel* p);
 
 private:
+    wxChoice *activeLayer = nullptr;
+    std::vector<std::string> activeIds;
+    void SyncActiveLayer();
     void OnAccessToggle(wxDataViewEvent &event);
     void OnAccessHover(wxMouseEvent &event);
     void OnSelect(wxDataViewEvent& evt);

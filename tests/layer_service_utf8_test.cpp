@@ -82,6 +82,7 @@ int main() {
   layerdomain::AssignLayer(project, survivor, config.GetCurrentLayer());
   assert(survivor.layerUuid == empty);
   config.SetCurrentLayer(last);
+  assert(config.GetCurrentLayer() == last);
   layerdomain::AssignLayer(project, project.fixtures["front"], first);
   layerdomain::AssignLayer(project, project.supports["back"], last);
   assert(layerdomain::DeleteLayers(config, {first, empty}).status == layerdomain::LayerStatus::ValidationFailure);

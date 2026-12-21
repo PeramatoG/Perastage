@@ -8919,6 +8919,24 @@ msgid "Measure: %s"
 msgstr "Mesure : %s"
 
 #
+
+#: gui/mainwindow_menu_builders.cpp:81
+msgid "Object Properties    Alt+Enter"
+msgstr "Propriétés des objets    Alt+Enter"
+
+#: gui/mainwindow_placement_input.cpp:46
+#, c-format
+msgid "X; Y; Z (%s)"
+msgstr "X; Y; Z (%s)"
+
+#: gui/layerpanel.cpp:112 gui/layerpanel.cpp:115
+msgid "Active layer"
+msgstr "Calque actif"
+
+#: gui/mainwindow_placement_input.cpp:75
+msgid "Enter three coordinates"
+msgstr "Saisissez trois coordonnées"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "Chargement du catalogue GDTF et connexion..."
 

@@ -81,7 +81,7 @@ SceneEntityTable::SceneEntityTable(wxWindow &parent, IGuiConfigServices &service
       table_(new wxDataViewListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxDV_MULTIPLE)) {
   SetName(wxString::FromUTF8(tables::GetSchema(id).key));
   auto *sizer = new wxBoxSizer(wxVERTICAL);
-  auto *actions = new wxWrapSizer(wxHORIZONTAL);
+  auto *actions = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
   const auto add = [&](const wxString &label, const char *icon, auto invoke) {
     auto *button = CreateOutlineAction(this, wxID_ANY, label, icon);
     button->Bind(wxEVT_BUTTON, [invoke](wxCommandEvent &) { invoke(); });

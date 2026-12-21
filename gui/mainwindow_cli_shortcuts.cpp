@@ -57,6 +57,9 @@ void MainWindow::FocusConsoleForQuickCommand(const wxString &prefill) {
 bool MainWindow::ApplyShortcutDecision(
     const gui::ShortcutExecutionDecision &decision) {
   switch (decision.action) {
+  case gui::ShortcutAction::ShowObjectProperties:
+    ShowSceneObjectProperties();
+    return true;
   case gui::ShortcutAction::FitView:
     return ApplyFitShortcut();
   case gui::ShortcutAction::CliPrefillPos:
@@ -101,10 +104,15 @@ void MainWindow::OnGlobalCharHook(wxKeyEvent &event) {
     event.Skip();
     return;
   }
-  const wxWindow *focus = FindFocus();
+  wxWindow *focus = FindFocus();
+  if (IsScenePlacementActive() && StartPlacementInput(event, focus)) return;
+  const bool properties = event.GetModifiers() == wxMOD_ALT &&
+      (event.GetKeyCode() == WXK_RETURN || event.GetKeyCode() == WXK_NUMPAD_ENTER) &&
+      !IsScenePlacementActive() && objectPropertiesSceneWorkspace_ &&
+      focus && wxGetTopLevelParent(focus) == this;
   const gui::ShortcutExecutionContext context{
       .hasModifiers =
-          event.ControlDown() || event.AltDown() || event.MetaDown(),
+          !properties && (event.ControlDown() || event.AltDown() || event.MetaDown()),
       .focusInEditableText = gui::IsEditableWidgetFocused(focus),
       .focusInCliInput = consolePanel && consolePanel->IsInputWidgetOrChild(focus),
       .cliHasTypedContent = consolePanel && consolePanel->InputHasTypedContent(),
@@ -114,7 +122,7 @@ void MainWindow::OnGlobalCharHook(wxKeyEvent &event) {
       .focusInViewer3D = IsChildOrSame(viewportPanel, focus),
   };
 
-  const int normalizedKeyCode = NormalizeShortcutKeyForRegistry(event.GetKeyCode());
+  const int normalizedKeyCode = properties ? gui::kShortcutKeyAltEnter : NormalizeShortcutKeyForRegistry(event.GetKeyCode());
   const auto decision = gui::ResolveShortcut(normalizedKeyCode, context);
   if (!decision.has_value() || !ApplyShortcutDecision(*decision)) {
     event.Skip();

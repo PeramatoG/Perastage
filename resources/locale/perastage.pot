@@ -8632,3 +8632,20 @@ msgstr ""
 #, c-format
 msgid "Measure: %s"
 msgstr ""
+
+#: gui/mainwindow_menu_builders.cpp:81
+msgid "Object Properties    Alt+Enter"
+msgstr ""
+
+#: gui/mainwindow_placement_input.cpp:46
+#, c-format
+msgid "X; Y; Z (%s)"
+msgstr ""
+
+#: gui/layerpanel.cpp:112 gui/layerpanel.cpp:115
+msgid "Active layer"
+msgstr ""
+
+#: gui/mainwindow_placement_input.cpp:75
+msgid "Enter three coordinates"
+msgstr ""

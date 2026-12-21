@@ -8,6 +8,16 @@
 #include "guiconfigservices.h"
 #include "configmanager.h"
 #include "positiontoolpanel.h"
+#include <wx/sizer.h>
+
+namespace {
+void SizePositionPane(wxAuiPaneInfo &pane, PositionToolPanel &panel) {
+  const int height = panel.GetSizer()->GetMinSize().y;
+  panel.SetMaxSize(wxSize(-1, height));
+  pane.MinSize(panel.FromDIP(280), height).BestSize(panel.FromDIP(295), height)
+      .MaxSize(-1, height);
+}
+} // namespace
 
 void MainWindow::CreatePositionTool() {
   positionToolPanel = new PositionToolPanel(
@@ -18,8 +28,15 @@ void MainWindow::CreatePositionTool() {
       });
   auiManager->AddPane(positionToolPanel, wxAuiPaneInfo()
       .Name("PositionTool").Caption(_("Position Tool"))
-      .Right().Layer(1).Row(0).Position(2).BestSize(FromDIP(wxSize(295, 70)))
-      .MinSize(FromDIP(wxSize(280, 70))).CloseButton(true));
+      .Right().Layer(1).Row(0).Position(2).CloseButton(true));
+  SizePositionPane(auiManager->GetPane(positionToolPanel), *positionToolPanel);
+  positionToolPanel->Bind(wxEVT_DPI_CHANGED, [this](wxDPIChangedEvent &event) {
+    event.Skip();
+    positionToolPanel->CallAfter([this] {
+      SizePositionPane(auiManager->GetPane(positionToolPanel), *positionToolPanel);
+      auiManager->Update();
+    });
+  });
 }
 
 void MainWindow::OnTogglePositionTool(wxCommandEvent &) {
@@ -41,9 +58,9 @@ void MainWindow::FocusPositionTool() {
 // Migrate the original bottom/hidden default once, retaining later user layouts.
 void MainWindow::InitializePositionToolSidebar(bool sceneWorkspace) {
   auto &preferences = guiConfigServices->Preferences();
+  if (sceneWorkspace) SizePositionPane(auiManager->GetPane(positionToolPanel), *positionToolPanel);
   if (sceneWorkspace && !preferences.GetValue("ui_position_tool_compact_height")) {
     auto &pane = auiManager->GetPane("PositionTool");
-    pane.BestSize(FromDIP(wxSize(295, 70))).MinSize(FromDIP(wxSize(280, 70)));
     pane.dock_proportion = 25000;
     auto &config = guiConfigServices->LegacyConfigManager();
     const auto dirty = config.CaptureDirtyState();
@@ -54,8 +71,7 @@ void MainWindow::InitializePositionToolSidebar(bool sceneWorkspace) {
   if (!sceneWorkspace || preferences.GetValue("ui_position_tool_sidebar_initialized"))
     return;
   auto &pane = auiManager->GetPane("PositionTool");
-  pane.Dock().Right().Layer(1).Row(0).Position(2)
-      .BestSize(FromDIP(wxSize(295, 70))).Show();
+  pane.Dock().Right().Layer(1).Row(0).Position(2).Show();
   auto &config = guiConfigServices->LegacyConfigManager();
   const auto dirty = config.CaptureDirtyState();
   preferences.SetValue("ui_position_tool_sidebar_initialized", "1");

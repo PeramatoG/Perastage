@@ -7,6 +7,9 @@ even if 1.7.0 shows a GitHub notification.
 - Choose Italiano or Português do Brasil in Preferences and restart for the translated interface and offline Help.
 - Store installations open Microsoft Store from Help. Direct installations continue to check GitHub for stable major and minor releases.
 
+- Type absolute XYZ coordinates during 2D or 3D placement. Choose the active creation layer separately from the rows selected for bulk actions.
+- Press Alt+Enter to reveal Object Properties. Select a dimension to edit its font and colors. Distance units appear in the table header.
+- Focus Point and Video buttons and Position Tool use compact layouts. The label editor shows the same symbol contours as legends.
 - Object Properties follows the selected object immediately after MVR import and when changing selections.
 - The Inspector shows package folders while analysis continues and opens large resource lists faster.
 - Selecting a catalog candidate loads its package modes immediately. Unused downloads are removed when the queue closes. Compatible profiles with a console lens annotation can now be suggested for review.

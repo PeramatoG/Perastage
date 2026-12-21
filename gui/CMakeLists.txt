@@ -225,6 +225,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_layout.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_cli_shortcut_router.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_cli_shortcuts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_placement_input.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_view_shortcuts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_fixture_add_flow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mainwindow_fixture_replace.cpp

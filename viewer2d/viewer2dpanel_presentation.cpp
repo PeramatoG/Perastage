@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include "configmanager.h"
+#include "organization/continuous_placement_scene.h"
 #include "selection_movement_settings.h"
 
 // A load-time paint can be consumed while interaction is disabled.
@@ -112,4 +113,14 @@ void Viewer2DPanel::InitializeDroppedPlacement(const wxPoint &position,
     m_hasLastMousePos = true;
     UpdateContinuousPlacementPointer(position);
   }
+}
+
+// Explicit world coordinates supersede both the pointer and any snap grouping.
+void Viewer2DPanel::PlaceAtCoordinates(ConfigManager &config, const std::string &expected,
+                                        const std::array<float, 3> &metres) {
+  if (expected.empty() || PlacementTarget() != expected ||
+      config.GetSceneEpoch() != m_placementEpoch || !CanMoveSelection(m_interaction.selection)) return;
+  m_pendingMagnetSnap.reset();
+  continuous_placement::SetPositionMeters(config.GetScene(), m_placementSession.Type(), expected, metres);
+  ConfirmContinuousPlacement();
 }

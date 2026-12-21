@@ -238,6 +238,14 @@ int RunProjectSceneAccessCases() {
   assert(cfg.GetSceneEpoch() != epoch);
   const auto annotationLayer = layerdomain::CreateLayer(cfg, "Technical");
   assert(annotationLayer.status == layerdomain::LayerStatus::Success);
+  auto removedLayer = cfg.GetScene().layers.extract(annotationLayer.layerUuid);
+  assert(cfg.GetCurrentLayer() == layerdomain::DefaultLayerUuid());
+  cfg.GetScene().layers.insert(std::move(removedLayer));
+  const access::OrganizationReference fallback{access::OrganizationKind::Layer, layerdomain::DefaultLayerUuid()};
+  cfg.SetCurrentLayer(fallback.uuid);
+  assert(cfg.SetSceneAccess(fallback, access::Action::Lock) == access::ChangeResult::Changed);
+  assert(cfg.GetCurrentLayer() == fallback.uuid && layerdomain::CreationLayer(cfg).empty());
+  assert(cfg.SetSceneAccess(fallback, access::Action::Unlock) == access::ChangeResult::Changed);
   {
     namespace field = dimensions::fields;
     using gui::dimension_properties::Apply;
@@ -261,8 +269,25 @@ int RunProjectSceneAccessCases() {
     assert(Apply(cfg, ids, field::LineColor, wxColour(3, 7, 11)));
     assert(Apply(cfg, ids, field::Visible, false));
     assert(Apply(cfg, ids, field::Alignment, gui::properties::Choice{{}, 1}));
+    assert(Apply(cfg, ids, field::Font, gui::properties::Font{"TestFamily", false, false}));
+    assert(Apply(cfg, ids, field::TextSize, 17.0));
+    assert(Apply(cfg, ids, field::TextColor, wxColour(21, 22, 23)));
     const auto styled = read();
+    auto overrideUnits = styled.front();
+    overrideUnits.units = dimensions::Units::Imperial;
+    const auto metric = gui::dimension_properties::CellText(cfg, overrideUnits, field::Distance);
+    assert(metric.Find("m") == wxNOT_FOUND && metric.Find("ft") == wxNOT_FOUND);
+    cfg.SetValue("ui_distance_unit_system", "imperial");
+    const auto imperial = gui::dimension_properties::CellText(cfg, overrideUnits, field::Distance);
+    assert(imperial != metric && imperial.Find("ft") == wxNOT_FOUND);
+    cfg.SetValue("ui_distance_unit_system", "metric");
+    cfg.SetSelectedDimensions({dimension.id});
+    const auto sheet = gui::dimension_properties::Read(cfg, cfg.GetSelectedDimensions());
+    assert(!sheet.sections.empty());
+    cfg.SetSelectedDimensions({});
     for (const auto &d : styled) {
+      assert(d.font == "TestFamily" && d.textSize == 17);
+      assert((d.textColor == dimensions::Color{21, 22, 23}));
       assert(!d.visible && d.textAlignment == dimensions::TextAlignment::Start);
       assert((d.lineColor == dimensions::Color{3, 7, 11}));
     }
