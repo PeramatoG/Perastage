@@ -289,6 +289,16 @@ static void TestProjectApplicationBoundary() {
 
   MvrImportResult result;
   result.scene.provider = "Applied provider";
+  result.scene.fixtures["new-fixture"].uuid = "new-fixture";
+  const perastage::scene_identity::ObjectReference target{
+      perastage::scene_identity::ObjectKind::Fixture, "new-fixture"};
+  bool sawReset = false, sawInstalled = false;
+  const auto subscription = config.SubscribeChanges([&](ConfigManager::Change change) {
+    if (change != ConfigManager::Change::Scene) return;
+    const auto *state = config.GetSceneAccessIndex().Find(target);
+    if (config.GetScene().fixtures.empty()) sawReset = !state;
+    else sawInstalled = state != nullptr;
+  });
   const auto lease = std::make_shared<int>(42);
   result.scene.runtimeResourceLeases.push_back(lease);
   result.fixtureUuidRemap = {{"old-fixture", "new-fixture"},
@@ -302,6 +312,15 @@ static void TestProjectApplicationBoundary() {
 
   mvr::MvrImportProjectApplication application(config);
   const mvr::ProjectApplicationResult applied = application.Apply(result);
+  config.UnsubscribeChanges(subscription);
+  assert(sawReset && sawInstalled && config.GetSceneAccessIndex().Find(target));
+  for (int pass = 0; pass < 3; ++pass) {
+    config.SetSelectedFixtures({"new-fixture"});
+    assert(config.GetOrderedSelection().size() == 1);
+    assert(config.GetOrderedSelection().front().uuid == target.uuid);
+    config.SetSelectedFixtures({});
+    assert(config.GetOrderedSelection().empty());
+  }
   assert(config.GetScene().provider == "Applied provider");
   assert(!config.GetValue("mvr_application_sentinel"));
   assert(config.GetScene().runtimeResourceLeases.size() == 1);
@@ -408,7 +427,15 @@ static void TestMvrInspectionService() {
   config.GetScene().provider = "Sentinel";
   config.SetValue("mvr_inspection_sentinel", "preserved");
   GdtfDictionary::ResetSaveCallCountForTesting();
-  const MvrInspectionResult first = InspectMvr(path);
+  int inventories = 0;
+  const MvrInspectionResult first = InspectMvr(Request{path}, [&](const PackageInventory &inventory) {
+    ++inventories;
+    return !inventory.entries.empty();
+  });
+  assert(inventories == 1);
+  const auto stopped = InspectMvrBytes(BuildArchive({{"GeneralSceneDescription.xml", xml}}),
+      {}, [&](const PackageInventory &) { ++inventories; return false; });
+  assert(inventories == 2 && !stopped.snapshot && stopped.validation.empty());
   const MvrInspectionResult second = InspectMvr(path);
   assert(first.Success() && first.packageInventory && first.snapshot);
   assert(first.snapshot->versionMajor == 1 &&

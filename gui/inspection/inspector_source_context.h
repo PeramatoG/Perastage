@@ -1,6 +1,7 @@
 #pragma once
 
 #include "inspection/gdtf_inspection.h"
+#include "inspector_models.h"
 #include "inspection/mvr_inspection.h"
 #include "inspection/resource_inspection.h"
 
@@ -27,6 +28,8 @@ struct DisplayedPackageContext final {
   std::shared_ptr<const perastage::inspection::GdtfInspectionResult> gdtf;
   std::shared_ptr<const std::vector<perastage::inspection::ResourceDescriptor>>
       resources;
+  std::shared_ptr<const InspectorTree<PackageTreeNode>> packageTree;
+  std::shared_ptr<const InspectorTree<SceneTreeNode>> sceneTree;
 };
 
 // Identifies a preview request without advancing the active source generation.

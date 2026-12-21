@@ -108,7 +108,6 @@ std::string LayerNameFor(const mvr::MvrReadContext &context,
 // Derives deterministic summaries from the authoritative parsed scene.
 MvrInspectionSnapshot BuildSnapshot(const MvrImportResult &parsed,
                                     const mvr::MvrReadContext &readContext,
-                                    const mvr::ImportPackage &package,
                                     const PackageInventory &inventory) {
   const MvrScene &scene = parsed.scene;
   MvrInspectionSnapshot snapshot;
@@ -116,9 +115,6 @@ MvrInspectionSnapshot BuildSnapshot(const MvrImportResult &parsed,
   snapshot.versionMinor = scene.versionMinor;
   snapshot.provider = scene.provider;
   snapshot.providerVersion = scene.providerVersion;
-  snapshot.sceneDescriptionEntry = PathUtf8(
-      std::filesystem::relative(package.sceneXmlPath, package.rootPath));
-  snapshot.sceneDescriptionXml = ReadText(package.sceneXmlPath);
   for (const PackageEntry &entry : inventory.entries) {
     if (entry.type == PackageEntryType::File && entry.pathSafe &&
         entry.extension == ".gdtf" && entry.normalizedPath)
@@ -488,7 +484,7 @@ static MvrInspectionResult CompleteMvrInspection(
                   "The MVR package could not be safely read.");
     return result;
   }
-  const std::string sceneXml = ReadText(package->sceneXmlPath);
+  std::string sceneXml = ReadText(package->sceneXmlPath);
   DiagnosticLocation validationLocation;
   validationLocation.sourcePath = result.inspection.request.sourcePath;
   validationLocation.packageEntry = PathUtf8(
@@ -515,9 +511,11 @@ static MvrInspectionResult CompleteMvrInspection(
   }
   AppendImporterDiagnostics(result, parsed);
   result.snapshot =
-      BuildSnapshot(parsed, readContext, *package, *result.packageInventory);
+      BuildSnapshot(parsed, readContext, *result.packageInventory);
+  result.snapshot->sceneDescriptionEntry = *validationLocation.packageEntry;
+  result.snapshot->sceneDescriptionXml = std::move(sceneXml);
   XmlSchemaValidationResult validation =
-      ValidateMvrVersion(sceneXml, result.snapshot->versionMajor,
+      ValidateMvrVersion(result.snapshot->sceneDescriptionXml, result.snapshot->versionMajor,
                          result.snapshot->versionMinor, validationLocation);
   result.validation.push_back(std::move(validation.xml));
   result.validation.push_back(std::move(validation.schema));
@@ -538,7 +536,8 @@ static MvrInspectionResult CompleteMvrInspection(
 
 // Inspects owned bytes through one inventory and one package acquisition.
 MvrInspectionResult InspectMvrBytes(const std::vector<std::uint8_t> &bytes,
-                                    const Request &request) {
+                                    const Request &request,
+                                    const InventoryReady &ready) {
   if (bytes.empty()) {
     MvrInspectionResult result;
     result.inspection.request = request;
@@ -549,6 +548,8 @@ MvrInspectionResult InspectMvrBytes(const std::vector<std::uint8_t> &bytes,
   }
   PackageInspectionResult inventory =
       InspectPackage(bytes, PackageKind::Mvr, request);
+  if (ready && inventory.inventory && !inventory.inspection.HasFatalDiagnostics() &&
+      !ready(*inventory.inventory)) return {};
   std::vector<MvrImportDiagnostic> diagnostics;
   std::optional<mvr::ImportPackage> package;
   if (!inventory.inspection.HasFatalDiagnostics())
@@ -558,7 +559,7 @@ MvrInspectionResult InspectMvrBytes(const std::vector<std::uint8_t> &bytes,
 }
 
 // Inspects one filesystem MVR through one inventory and package acquisition.
-MvrInspectionResult InspectMvr(const Request &request) {
+MvrInspectionResult InspectMvr(const Request &request, const InventoryReady &ready) {
   PackageInspectionResult inventory = InspectPackage(request);
   if (!inventory.inspection.HasFatalDiagnostics() &&
       (!inventory.inventory || inventory.inventory->kind != PackageKind::Mvr)) {
@@ -571,6 +572,8 @@ MvrInspectionResult InspectMvr(const Request &request) {
                   "The input package is not an MVR file.");
     return result;
   }
+  if (ready && inventory.inventory && !inventory.inspection.HasFatalDiagnostics() &&
+      !ready(*inventory.inventory)) return {};
   std::vector<MvrImportDiagnostic> diagnostics;
   std::optional<mvr::ImportPackage> package;
   if (!inventory.inspection.HasFatalDiagnostics())

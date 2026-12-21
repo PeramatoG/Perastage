@@ -241,7 +241,7 @@ bool GdtfInspectionResult::Success() const {
 }
 
 // Inspects one GDTF through package inventory and established read services.
-GdtfInspectionResult InspectGdtf(const Request &request) {
+GdtfInspectionResult InspectGdtf(const Request &request, const InventoryReady &ready) {
   GdtfInspectionResult result;
   PackageInspectionResult package = InspectPackage(request);
   result.inspection = std::move(package.inspection);
@@ -260,6 +260,7 @@ GdtfInspectionResult InspectGdtf(const Request &request) {
     return result;
   }
 
+  if (ready && !ready(*result.packageInventory)) return {};
   gdtf::GdtfDocument document = gdtf::LoadGdtfDocument(request.sourcePath);
   for (const auto &diagnostic : document.Archive().diagnostics)
     AppendArchiveDiagnostic(result, diagnostic);

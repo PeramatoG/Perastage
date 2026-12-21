@@ -7,6 +7,8 @@ even if 1.7.0 shows a GitHub notification.
 - Choose Italiano or Português do Brasil in Preferences and restart for the translated interface and offline Help.
 - Store installations open Microsoft Store from Help. Direct installations continue to check GitHub for stable major and minor releases.
 
+- Object Properties follows the selected object immediately after MVR import and when changing selections.
+- The Inspector shows package folders while analysis continues and opens large resource lists faster.
 - Selecting a catalog candidate loads its package modes immediately. Unused downloads are removed when the queue closes. Compatible profiles with a console lens annotation can now be suggested for review.
 - Review a GDTF variant identified by family, manufacturer, mode and channel count. Numeric channel-count modes now prefer a native option over an explicitly named emulation. The queue preselects one equally supported match for review and lets you change it before accepting.
 - Review GDTF Share matches when a console adds a packaging suffix or reports one fewer channel than the patch suggests. Consistent spacing across multiple universes now counts as evidence.

@@ -8,7 +8,7 @@ namespace gui::inspection {
 void InspectorSourceDocumentState::SetPrimary(InspectorSourceDocument document) {
   document.primary = true;
   primary_ = std::move(document);
-  displayed_ = primary_;
+  displayed_.reset();
 }
 
 // Displays an exact selected resource without changing source authority.
@@ -18,7 +18,7 @@ void InspectorSourceDocumentState::ShowSelected(InspectorSourceDocument document
 }
 
 // Restores the authoritative package document deterministically.
-void InspectorSourceDocumentState::RestorePrimary() { displayed_ = primary_; }
+void InspectorSourceDocumentState::RestorePrimary() { displayed_.reset(); }
 
 // Removes both source authority and transient presentation.
 void InspectorSourceDocumentState::Clear() {
@@ -32,6 +32,6 @@ InspectorSourceDocumentState::Primary() const { return primary_; }
 
 // Returns the document currently presented by the Source pane.
 const std::optional<InspectorSourceDocument> &
-InspectorSourceDocumentState::Displayed() const { return displayed_; }
+InspectorSourceDocumentState::Displayed() const { return displayed_ ? displayed_ : primary_; }
 
 } // namespace gui::inspection

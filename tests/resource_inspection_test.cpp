@@ -211,6 +211,15 @@ void TestBoundedDescriptorSniff(const fs::path &root) {
                       {"bounded.txt", boundedText}});
   const PackageInspectionResult package = InspectPackage(path);
   assert(package.inventory);
+  // Neither spelling may supply a signature when the directory is ambiguous.
+  const auto aliases = root / "case-aliases.mvr";
+  WritePackage(aliases, {{"large.png", largePng}, {"LARGE.PNG", largePng}});
+  const auto ambiguous = InspectPackage(aliases);
+  assert(ambiguous.inventory);
+  const auto skipped = DescribePackageResources(aliases, *ambiguous.inventory, 8);
+  assert(skipped.size() == 2);
+  for (const auto &entry : skipped) assert(entry.kind != ResourceKind::Image);
+
   const auto filesystem = DescribePackageResources(path, *package.inventory, 8);
   const std::vector<std::uint8_t> bytes = ReadBytes(path);
   const auto owned =

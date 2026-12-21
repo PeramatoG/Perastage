@@ -267,6 +267,12 @@ The headless CLI and wxWidgets Inspector are independent production frontends
 that consume these structured results directly. Serialization and presentation
 are outside this semantic contract: the CLI owns its reports, while
 `gui/inspection/` owns only native presentation and layout integration.
+The Inspector worker publishes an immutable package tree after inventory and
+bounded signature reads. Source generations guard both this early event and
+the final analysis. The GUI reuses the same tree when validation finishes.
+Bulk signature reads index safe ZIP names once per directory and skip
+ambiguous aliases. Scene nodes retain their individual instance identities.
+
 The adjacent `gui/inspector_models.*` toolkit-independent package-tree,
 scene-tree, issue-grouping, and text-search models project existing Inspection
 Core facts without parsing MVR or GDTF data. The current-project source adapter

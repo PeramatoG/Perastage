@@ -50,6 +50,10 @@ MvrImportProjectApplication::Apply(const MvrImportResult &importResult) const {
               << " collisions skipped)";
     Logger::Instance().Log(Logger::Level::Info, message.str());
   }
+  // Reset listeners may already have indexed the empty scene. Publish the
+  // installed identities with a fresh revision without dirtying the project.
+  config_.InvalidateScenePreviewRenderData();
+  config_.NotifyChange(ConfigManager::Change::Scene);
   return result;
 }
 

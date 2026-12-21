@@ -187,20 +187,25 @@ BuildSceneTree(const perastage::inspection::MvrInspectionSnapshot &snapshot) {
   }
 
   // Break malformed cycles at their deterministic lowest-index member.
+  const auto unseen = records.size();
+  std::vector<std::size_t> position(records.size(), unseen);
+  std::vector<bool> complete(records.size());
+  std::vector<std::size_t> path;
   for (std::size_t start = 0; start < records.size(); ++start) {
-    std::vector<std::size_t> path;
+    path.clear();
     std::optional<std::size_t> current = start;
-    while (current) {
-      const auto repeated = std::find(path.begin(), path.end(), *current);
-      if (repeated != path.end()) {
-        const auto breakAt = *std::min_element(repeated, path.end());
+    while (current && !complete[*current]) {
+      if (position[*current] != unseen) {
+        const auto breakAt = *std::min_element(path.begin() + position[*current], path.end());
         records[breakAt].parent.reset();
         records[breakAt].unresolved = true;
         break;
       }
+      position[*current] = path.size();
       path.push_back(*current);
       current = records[*current].parent;
     }
+    for (const auto index : path) complete[index] = true;
   }
 
   std::vector<std::vector<std::size_t>> children(records.size());

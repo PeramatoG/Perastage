@@ -110,7 +110,7 @@ private:
   wxStaticText *title_ = nullptr;
   wxStaticText *summary_ = nullptr;
   struct KeyedControl {
-    int id;
+    std::string key;
     wxWindow *value;
     wxSpinButton *stepper = nullptr;
     wxWindow *swatch = nullptr;

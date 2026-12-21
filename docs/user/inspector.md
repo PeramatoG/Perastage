@@ -12,6 +12,10 @@ divider to allocate more space to the XML source or preview.
 
 ## Browse MVR and GDTF content
 
+You can expand folders in **Package** while inspection continues. Resource
+previews and scene details become available when analysis finishes. Switching
+tabs does not restart the analysis.
+
 For MVR, navigate the package tree to inspect archive entries, or use the scene tree to examine scene objects and their names, types and UUIDs. Activate an embedded GDTF to open its fixture definition, then return to the parent MVR.
 
 For GDTF, review FixtureType identity, physical information and revisions. Select a DMX mode to inspect its channels, functions and sets. Review wheels, slots, filters and resource references in the detail pages.
