@@ -54,7 +54,7 @@ Kanal vorschlagen. Wiederholte Abstände werden je Universum ermittelt. Ein einz
 Abstand kann ein Profil mit nur einem Modus stützen. Prüfen Sie den Vorschlag
 vor dem Klick auf **OK**. Die DMX-Adressen bleiben erhalten.
 
-Hängt das Pult den DMX-Modus an den Seriennamen an, kann die Warteschlange eine eindeutige optische Variante anhand von Hersteller, Modus und Kanalzahl vorschlagen. Bei einem numerischen Modus wie `8` mit acht Kanälen hat ein nativer Modus Vorrang vor einer ausdrücklich benannten Emulation. Prüfen Sie vor der Bestätigung die Kanalfunktionen. Bei Gleichstand ist eine manuelle Auswahl erforderlich.
+Hängt das Pult den DMX-Modus an den Seriennamen an, kann die Warteschlange eine optische Variante anhand von Hersteller, Modus und Kanalzahl vorschlagen. Bei einem numerischen Modus wie `8` mit acht Kanälen hat ein nativer Modus Vorrang vor einer ausdrücklich benannten Emulation. Prüfen Sie vor der Bestätigung die Kanalfunktionen. Bei aktivierter Vorauswahl wird bei Gleichstand stets dasselbe passende Modell oder derselbe Modus mit einem Prüfhinweis vorausgewählt. Sie können die Auswahl vor der Bestätigung ändern.
 
 Bei Mehrdeutigkeit bleibt die Datei heruntergeladen; das ursprüngliche MVR-Profil und
 seine Modi bleiben ausgewählt. Die Zeile erklärt den Grund. **OK** setzt den Import

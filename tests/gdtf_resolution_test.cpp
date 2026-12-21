@@ -44,6 +44,16 @@ static void RankingRegressions() {
   }
   assert(catalog::RankDownloadCandidates(Request("Martin Mac Aura XB"), entries, 2)
              .candidates.size() == 2);
+  auto tiedRequest = Request("Studio Light", "Acme");
+  std::vector<catalog::GdtfCatalogEntry> revisions{
+      {"r2", "Acme", "Studio Light", {{"Standard", 16}}, 2, 1},
+      {"r1", "Acme", "Studio Light", {{"Standard", 16}}, 2, 1}};
+  const auto tied = catalog::RankDownloadCandidates(tiedRequest, revisions);
+  assert(!tied.recommendedRid && !tied.downloadRid && tied.confidence == catalog::MatchConfidence::Ambiguous);
+  assert(tied.candidates.front().rid == "r1" && tied.candidates.front().modelSafe);
+  assert(tied.diagnostics.find("reason=tied-revisions") != std::string::npos);
+  tiedRequest.policy.preselect = false;
+  assert(catalog::RankDownloadCandidates(tiedRequest, revisions).recommendedRid == "r1");
   auto wrong = catalog::RankDownloadCandidates(Request("MAC Aura XB", "Martin"),
       {{"x", "Martin", "MAC Aura XB", {{"Different", 16}}, 1, 1}});
   assert(!wrong.recommendedRid && wrong.confidence == catalog::MatchConfidence::Review);
@@ -312,7 +322,9 @@ int main() {
     both.push_back({"second", "Robert Juliat", "Tibo HE", {{"Mode 4",6}}, 1, 1});
     catalog::CatalogIndex ambiguousIndex(both);
     catalog::CatalogSearch ambiguousSearch(ambiguousIndex);
-    assert(!catalog::ReviewConsoleAlternatives(custom, ambiguousSearch));
+    const auto suggestion = catalog::ReviewConsoleAlternatives(custom, ambiguousSearch);
+    assert(suggestion && !suggestion->ranking.recommendedRid && !suggestion->ranking.downloadRid);
+    assert(suggestion->ranking.candidates.front().rid == "second");
     custom.policy.preselect = false;
     assert(!catalog::ReviewConsoleAlternatives(custom, search));
   }

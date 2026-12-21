@@ -108,8 +108,8 @@ class CatalogSearch {
 public:
   explicit CatalogSearch(const CatalogIndex &snapshot) : index(snapshot) {}
   const GdtfCatalogEntry *Revision(const std::string &rid) const { return index.Revision(rid); }
-  std::string UniqueModeVariant(const GdtfDownloadRequest &request,
-                                const std::function<bool()> &cancel) const;
+  std::vector<std::string> ModeVariants(
+      const GdtfDownloadRequest &request, const std::function<bool()> &cancel) const;
   CandidateRanking Rank(const GdtfDownloadRequest &request,
                         const std::function<bool()> &cancel = {});
 };

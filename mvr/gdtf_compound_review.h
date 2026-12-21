@@ -32,7 +32,7 @@ inline std::optional<CompoundReview> ReviewPackagingSuffix(
     evidence.authoritativeFixtureNames = {label.substr(0, last + 1)};
     evidence.policy.review = Review::Always;
     auto ranked = search.Rank(evidence, cancel);
-    if (ranked.confidence == MatchConfidence::Ambiguous || (cancel && cancel())) return {};
+    if (cancel && cancel()) return {};
     const auto match = std::find_if(ranked.candidates.begin(), ranked.candidates.end(),
                                     [](const auto &item) { return item.modelSafe; });
     if (match == ranked.candidates.end() || IsUnknownManufacturer(match->manufacturer) ||
@@ -51,28 +51,31 @@ inline std::optional<CompoundReview> ReviewPackagingSuffix(
 // package name. Never use these alternatives for unattended matching.
 inline std::optional<CompoundReview> ReviewConsoleAlternatives(
     const GdtfDownloadRequest &request, CatalogSearch &search,
-    const std::function<bool()> &cancel = {}, bool ambiguous = false) {
+    const std::function<bool()> &cancel = {}) {
   if (!request.policy.preselect || !request.policy.infer ||
       request.policy.acceptance == Acceptance::Strict || request.internalComponent ||
       request.authoritativeFixtureNames.size() != 1 || request.authoritativeIdentityIsPlaceholder)
     return {};
   if (auto review = ReviewPackagingSuffix(request, search, cancel)) return review;
-  if (const auto variant = search.UniqueModeVariant(request, cancel); !variant.empty()) {
+  if (auto variants = search.ModeVariants(request, cancel); !variants.empty()) {
     auto evidence = request;
-    evidence.authoritativeFixtureNames = {variant};
+    evidence.authoritativeFixtureNames = std::move(variants);
     evidence.policy.review = Review::Always;
     // The inferred model consumes the available uncertainty. Require the
     // actual package to confirm the imported mode and footprint exactly.
     evidence.policy.infer = false;
     auto ranked = search.Rank(evidence, cancel);
-    if (ranked.candidates.empty() || ranked.confidence == MatchConfidence::Ambiguous ||
-        !ranked.candidates.front().automaticSafe || (cancel && cancel()))
+    if (ranked.candidates.empty() || (cancel && cancel())) return {};
+    const auto &best = ranked.candidates.front();
+    if (!best.modelSafe || best.rank.modeTier != GdtfModeMatchTier::ExactNormalized ||
+        best.footprint != request.requestedFootprint)
       return {};
+    evidence.authoritativeFixtureNames = {best.fixtureName};
     ranked.confidence = MatchConfidence::Review;
-    ranked.diagnostics += "; review-only family + mode + footprint=" + variant;
+    ranked.diagnostics += "; review-only family + mode + footprint=" + best.fixtureName;
     return CompoundReview{std::move(evidence), std::move(ranked)};
   }
-  if (ambiguous || !request.requestedMode.empty() || !IsUnknownManufacturer(request.manufacturer) ||
+  if (!request.requestedMode.empty() || !IsUnknownManufacturer(request.manufacturer) ||
       !request.fixtureTypeId.empty())
     return {};
   const auto &label = request.authoritativeFixtureNames.front();
@@ -85,23 +88,18 @@ inline std::optional<CompoundReview> ReviewConsoleAlternatives(
   if (ExplicitModeNumber(mode).empty() || mode.find_first_not_of("0123456789", 4) != mode.npos)
     return {};
 
-  std::optional<CompoundReview> proposal;
-  for (const auto &model : {label.substr(0, slash), label.substr(slash + 3, suffix - slash - 3)}) {
+  auto evidence = request;
+  evidence.authoritativeFixtureNames = {label.substr(0, slash),
+                                         label.substr(slash + 3, suffix - slash - 3)};
+  for (const auto &model : evidence.authoritativeFixtureNames)
     if (model.empty() || IsGenericFixtureIdentity(model)) return {};
-    auto evidence = request;
-    evidence.authoritativeFixtureNames = {model};
-    evidence.requestedMode = mode;
-    evidence.policy.review = Review::Always;
-    auto ranked = search.Rank(evidence, cancel);
-    if (ranked.confidence == MatchConfidence::Ambiguous || (cancel && cancel())) return {};
-    const auto match = std::find_if(ranked.candidates.begin(), ranked.candidates.end(),
-                                    [](const auto &item) { return item.modelSafe; });
-    if (match == ranked.candidates.end()) continue;
-    if (proposal) return {};
-    evidence.manufacturer = match->manufacturer;
-    ranked.diagnostics += "; review-only console alternatives=" + label;
-    proposal = CompoundReview{std::move(evidence), std::move(ranked)};
-  }
-  return proposal;
+  evidence.requestedMode = mode;
+  evidence.policy.review = Review::Always;
+  auto ranked = search.Rank(evidence, cancel);
+  if (ranked.candidates.empty() || !ranked.candidates.front().modelSafe || (cancel && cancel()))
+    return {};
+  evidence.manufacturer = ranked.candidates.front().manufacturer;
+  ranked.diagnostics += "; review-only console alternatives=" + label;
+  return CompoundReview{std::move(evidence), std::move(ranked)};
 }
 } // namespace mvr::gdtf_catalog_matcher

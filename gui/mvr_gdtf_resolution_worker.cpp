@@ -174,16 +174,16 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         if (!resolution.ranking.downloadRid &&
             std::none_of(candidates.begin(), candidates.end(),
                          [](const auto &candidate) { return candidate.modelSafe; })) {
-          const bool ambiguous = resolution.ranking.confidence ==
-              mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous;
           if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(
-                  evidence, search, canceled, ambiguous)) {
+                  evidence, search, canceled)) {
             evidence = std::move(review->evidence);
             resolution.ranking = std::move(review->ranking);
           }
         }
         if (evidence.policy.preselect &&
-            resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
+            (resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous ||
+             (evidence.policy.infer &&
+              evidence.policy.acceptance != mvr::gdtf_catalog_matcher::Acceptance::Strict))) {
           for (const auto &candidate : resolution.ranking.candidates) {
             if (!candidate.modelSafe) continue;
             const auto &rid = resolution.ranking.downloadRid;

@@ -480,31 +480,22 @@ static GdtfDownloadMatch CollectCandidates(
         candidate.warnings.push_back("ambiguous-model-candidates");
       }
     }
+    const auto evidence = [&](const auto &candidate) {
+      const auto has = [&](const char *reason) {
+        return std::find(candidate.reasons.begin(), candidate.reasons.end(), reason) !=
+               candidate.reasons.end();
+      };
+      const auto &rank = candidate.rank;
+      return std::tuple(candidate.automaticSafe, candidate.modelSafe, has("canonical-model"),
+                        rank.manufacturerMatch, rank.modeTier, rank.footprintMatch,
+                        has("fixture-uuid"), rank.authoritativeName, rank.numericCompatibility,
+                        request.policy.priority == RevisionPriority::ManufacturerFirst &&
+                            rank.uploaderAuthority,
+                        request.policy.priority == RevisionPriority::Rating ? rank.rating : 0.0f,
+                        rank.recency, rank.rating);
+    };
     std::stable_sort(ranking->candidates.begin(), ranking->candidates.end(),
         [&](const auto &a, const auto &b) {
-          if (a.automaticSafe != b.automaticSafe)
-            return a.automaticSafe;
-          if (a.modelSafe != b.modelSafe)
-            return a.modelSafe;
-          const bool exactA = std::find(a.reasons.begin(), a.reasons.end(),
-              "canonical-model") != a.reasons.end();
-          const bool exactB = std::find(b.reasons.begin(), b.reasons.end(),
-              "canonical-model") != b.reasons.end();
-          if (exactA != exactB)
-            return exactA;
-          const auto sameUuid = [](const auto &candidate) {
-            return std::find(candidate.reasons.begin(), candidate.reasons.end(),
-                             "fixture-uuid") != candidate.reasons.end();
-          };
-          const auto evidence = [&](const auto &candidate) {
-            const auto &rank = candidate.rank;
-            return std::tuple(rank.manufacturerMatch, rank.modeTier, rank.footprintMatch,
-                              sameUuid(candidate), rank.authoritativeName, rank.numericCompatibility,
-                              request.policy.priority == RevisionPriority::ManufacturerFirst &&
-                                  rank.uploaderAuthority,
-                              request.policy.priority == RevisionPriority::Rating ? rank.rating : 0.0f,
-                              rank.recency, rank.rating);
-          };
           const auto left = evidence(a), right = evidence(b);
           return left == right ? a.rid < b.rid : left > right;
         });
@@ -517,8 +508,14 @@ static GdtfDownloadMatch CollectCandidates(
               NormalizeForGdtfMatch(other.manufacturer) != NormalizeForGdtfMatch(model->manufacturer));
         }))
       ranking->downloadRid = model->rid;
+    const char *ambiguityReason = "ambiguous-model-candidates";
     if (!ranking->candidates.empty()) {
       const auto &first = ranking->candidates.front();
+      // RID orders equally supported revisions for review, without making one safer.
+      const bool tiedRevisions = request.policy.preselect && request.policy.infer &&
+          request.policy.acceptance != Acceptance::Strict && first.automaticSafe &&
+          ranking->candidates.size() > 1 && first.rid != ranking->candidates[1].rid &&
+          evidence(first) == evidence(ranking->candidates[1]);
       const bool ambiguousModels = std::any_of(
           ranking->candidates.begin() + 1, ranking->candidates.end(),
           [&](const auto &other) {
@@ -533,15 +530,16 @@ static GdtfDownloadMatch CollectCandidates(
                 other.rank.numericCompatibility == first.rank.numericCompatibility &&
                 other.rank.manufacturerMatch == first.rank.manufacturerMatch;
           });
-      ranking->confidence = ambiguousModels ? MatchConfidence::Ambiguous
-                                           : first.confidence;
-      if (ambiguousModels || request.policy.review == Review::Always)
+      const bool ambiguous = ambiguousModels || tiedRevisions;
+      ranking->confidence = ambiguous ? MatchConfidence::Ambiguous : first.confidence;
+      if (ambiguous || request.policy.review == Review::Always)
         ranking->downloadRid.reset();
-      if (ambiguousModels) {
+      if (ambiguous) {
+        if (!ambiguousModels) ambiguityReason = "tied-revisions";
         for (auto &candidate : ranking->candidates) {
           candidate.automaticSafe = false;
           candidate.confidence = MatchConfidence::Ambiguous;
-          candidate.warnings.push_back("ambiguous-model-candidates");
+          candidate.warnings.push_back(ambiguityReason);
         }
       } else if (first.automaticSafe && request.policy.review != Review::Always) {
         ranking->recommendedRid = first.rid;
@@ -554,7 +552,7 @@ static GdtfDownloadMatch CollectCandidates(
     if (request.policy.review == Review::Always)
       ranking->diagnostics += "; reason=always-review";
     else if (!ranking->downloadRid && model != ranking->candidates.end())
-      ranking->diagnostics += "; reason=ambiguous-model-candidates";
+      ranking->diagnostics += std::string("; reason=") + ambiguityReason;
     else if (!ranking->downloadRid)
       ranking->diagnostics += "; reason=no-eligible-model";
     if (!ranking->recommendedRid) {
@@ -595,8 +593,8 @@ CandidateRanking RankDownloadCandidates(
 
 // A console can append the selected mode in place of the optical variant.
 // Match the entire family, retaining all numbers and technical qualifiers.
-std::string CatalogSearch::UniqueModeVariant(const GdtfDownloadRequest &request,
-                                             const std::function<bool()> &cancel) const {
+std::vector<std::string> CatalogSearch::ModeVariants(
+    const GdtfDownloadRequest &request, const std::function<bool()> &cancel) const {
   if (request.authoritativeFixtureNames.size() != 1 || request.requestedFootprint <= 0 ||
       request.importedModes.size() > 1 || request.patchCapacity < 0 ||
       IsUnknownManufacturer(request.manufacturer))
@@ -612,7 +610,7 @@ std::string CatalogSearch::UniqueModeVariant(const GdtfDownloadRequest &request,
   if (family.size() < 5 || label.modelTerms.size() + label.numericModelTokens.size() < 3)
     return {};
 
-  std::string variant, name;
+  std::vector<std::string> names;
   for (const auto i : index.ManufacturerEntries(request.manufacturer)) {
     if (cancel && cancel()) return {};
     const auto &entry = index.entries[i];
@@ -630,11 +628,11 @@ std::string CatalogSearch::UniqueModeVariant(const GdtfDownloadRequest &request,
     if (actual.unsupportedBreaks || actual.footprint != request.requestedFootprint ||
         std::count(modes.begin(), modes.end(), mode) != 1)
       continue;
-    if (!variant.empty() && variant != model.canonicalText) return {};
-    variant = model.canonicalText;
-    name = entry.fixtureName;
+    names.push_back(entry.fixtureName);
   }
-  return name;
+  std::sort(names.begin(), names.end());
+  names.erase(std::unique(names.begin(), names.end()), names.end());
+  return names;
 }
 
 CandidateRanking CatalogSearch::Rank(const GdtfDownloadRequest &request,

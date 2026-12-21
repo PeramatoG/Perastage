@@ -7,7 +7,7 @@ even if 1.7.0 shows a GitHub notification.
 - Choose Italiano or Português do Brasil in Preferences and restart for the translated interface and offline Help.
 - Store installations open Microsoft Store from Help. Direct installations continue to check GitHub for stable major and minor releases.
 
-- Review a GDTF variant identified by family, manufacturer, mode and channel count. Numeric channel-count modes now prefer a native option over an explicitly named emulation.
+- Review a GDTF variant identified by family, manufacturer, mode and channel count. Numeric channel-count modes now prefer a native option over an explicitly named emulation. The queue preselects one equally supported match for review and lets you change it before accepting.
 - Review GDTF Share matches when a console adds a packaging suffix or reports one fewer channel than the patch suggests. Consistent spacing across multiple universes now counts as evidence.
 
 - Fixed 3D hover and selection when a diagonal truss overlaps a visible fixture. Picking now respects the active table before comparing depth.

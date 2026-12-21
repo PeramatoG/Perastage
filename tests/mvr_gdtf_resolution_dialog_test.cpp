@@ -371,7 +371,7 @@ static bool ToggleSource(GdtfDownloadQueueTable &table, unsigned source, unsigne
   return true;
 }
 
-static void DownloadRequested(bool identical, int scenario, bool libraryAvailable) {
+static void DownloadRequested(bool identical, int scenario, bool libraryAvailable, bool preselect = true) {
   runtime_storage::TemporaryWorkspace workspace("mvr-elp-par-download-test");
   const auto original = workspace.Path() / "original.gdtf";
   const auto downloaded = workspace.Path() / "downloaded.gdtf";
@@ -408,6 +408,7 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
     request.appPath = PathUtils::PathToUtf8(library);
   int downloads = 0, confirmations = 0;
   MvrGdtfResolutionCallbacks callbacks;
+  callbacks.policy.preselect = preselect;
   callbacks.loadCatalog = [](auto) {
     MvrGdtfCatalog catalog;
     catalog.entries = {{"77879", "Martin Professional", "ELP PAR", {{"Basic",14}, {"Compact",9}}, 1, 1},
@@ -441,7 +442,15 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
     if (finishing)
       return;
     const auto result = dialog.Results().at(request.type);
-    if ((scenario == 2 || scenario == 4) && downloads == 1 &&
+    if (scenario == 2 && preselect && result.status == Status::Proposed &&
+        Button(dialog, "OK")->IsEnabled()) {
+      finishing = true;
+      assert(result.selected.mode == "Basic" && result.selected.revisionId == "77879");
+      assert(Find<wxTextCtrl>(dialog)->GetValue().Contains("Review required"));
+      Click(*Button(dialog, "OK"));
+      return;
+    }
+    if (((scenario == 2 && !preselect) || scenario == 4) && downloads == 1 &&
         result.selected.source == Source::OriginalMvr && Button(dialog, "OK")->IsEnabled()) {
       finishing = true;
       assert(result.applied.path == request.mvrPath && result.applied.mode.empty());
@@ -498,6 +507,8 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
   assert(dialog.RunResolution() == wxID_OK);
   timer.Stop();
   modalTimer.Stop();
+  if (scenario == 2 && preselect)
+    assert(dialog.Results().at(request.type).applied.mode == "Basic");
   assert(downloads == 1 && finishing);
   assert(confirmations == 0);
 }
@@ -665,9 +676,10 @@ static void ReviewReplacementVariants() {
   callbacks.loadCatalog = [](auto) {
     MvrGdtfCatalog catalog;
     catalog.entries = {{"93699", "Martin Professional", "MAC Quantum Wash", {{"Basic",17}}, 1, 1},
+                       {"99999", "Martin Professional", "MAC Quantum Spot", {{"Basic",17}}, 1, 1},
                        {"36847", "Martin Professional", "MAC Quantum Profile", {{"Basic",19}}, 2, 1},
                        {"95604", "SGM Light", "Q-7",
-                        {{"8 Channel RAW",8}, {"8 Channel XC-5 Emulation",8}}, 1, 1}};
+                        {{"8 Channel RAW",8}, {"8 Channel Wide",8}, {"8 Channel XC-5 Emulation",8}}, 1, 1}};
     return catalog;
   };
   callbacks.authenticate = [] { return true; };
@@ -677,7 +689,7 @@ static void ReviewReplacementVariants() {
     if (choice.revisionId == "95604") {
       profile.manufacturer = "SGM Light";
       profile.model = "Q-7";
-      profile.modes = {{"8 Channel RAW",8}, {"8 Channel XC-5 Emulation",8}};
+      profile.modes = {{"8 Channel Wide",8}, {"8 Channel RAW",8}, {"8 Channel XC-5 Emulation",8}};
     } else {
       assert(choice.revisionId == "93699");
       profile.manufacturer = "Martin Professional";
@@ -799,6 +811,7 @@ int main(int argc, char **argv) {
   DownloadRequested(false, 0, true);
   DownloadRequested(false, 1, false);
   DownloadRequested(false, 2, false);
+  DownloadRequested(false, 2, false, false);
   DownloadRequested(false, 3, false);
   DownloadRequested(false, 4, false);
   DownloadRequested(true, 0, false);

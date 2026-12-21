@@ -24,7 +24,7 @@ static void FamilyModeReview() {
   CatalogSearch search(index);
   const auto initial = search.Rank(request);
   assert(!initial.downloadRid && !initial.recommendedRid);
-  auto review = ReviewConsoleAlternatives(request, search, {}, true);
+  auto review = ReviewConsoleAlternatives(request, search);
   assert(review && !review->ranking.downloadRid && !review->ranking.recommendedRid);
   const auto &best = review->ranking.candidates.front();
   assert(best.rid == "93699" && review->ranking.confidence == MatchConfidence::Review);
@@ -59,10 +59,17 @@ static void FamilyModeReview() {
     revision.rid = std::to_string(i);
     ambiguous.push_back(revision);
   }
-  ambiguous.push_back({"tie", "Martin", "MAC Quantum Spot", {{"Basic",17}}, 1, 1});
-  const CatalogIndex tiedIndex(ambiguous);
-  CatalogSearch tied(tiedIndex);
-  assert(!ReviewConsoleAlternatives(request, tied));
+  ambiguous.push_back({"000", "Martin Professional", "MAC Quantum Spot", {{"Basic",17}}, 5, 1});
+  for (int pass = 0; pass < 2; ++pass) {
+    const CatalogIndex tiedIndex(ambiguous);
+    CatalogSearch tied(tiedIndex);
+    const auto suggestion = ReviewConsoleAlternatives(request, tied);
+    assert(suggestion && !suggestion->ranking.recommendedRid && !suggestion->ranking.downloadRid);
+    const auto &choice = suggestion->ranking.candidates.front();
+    assert(choice.rid == "0" && suggestion->ranking.confidence == MatchConfidence::Review);
+    assert(ReviewMode(CatalogProfile(choice), suggestion->evidence, 17) == "Basic");
+    std::reverse(ambiguous.begin(), ambiguous.end());
+  }
 }
 
 static void NumericModeReview() {
@@ -86,7 +93,9 @@ static void NumericModeReview() {
   assert(ReviewMode(profile, request, 8) == request.requestedMode);
   request.requestedMode = "8";
   profile.modes.push_back({"8 Channel CTC", 8});
-  assert(ReviewMode(profile, request, 8).empty());
+  assert(ReviewMode(profile, request, 8) == "8 Channel CTC");
+  std::reverse(profile.modes.begin(), profile.modes.end());
+  assert(ReviewMode(profile, request, 8) == "8 Channel CTC");
 }
 
 static void AutomaticModes() {
@@ -112,7 +121,12 @@ static void AutomaticModes() {
     assert(ReviewMode(actual, evidence, 14).empty());
     evidence.policy.infer = true;
     actual.modes.push_back({"Other", 14});
-    assert(ReviewMode(actual, evidence, 14).empty());
+    assert(ReviewMode(actual, evidence, 14) == "Basic");
+    evidence.requestedFootprint = 0;
+    assert(ResolveAutomaticMode(actual, evidence, 14).mode.empty());
+    assert(ReviewMode(actual, evidence, 14) == "Basic");
+    assert(ReviewMode(actual, evidence, 0).empty());
+    evidence.requestedFootprint = 13;
     actual.modes.back().footprint = 13;
     assert(ReviewMode(actual, evidence, 14) == "Other");
   }
@@ -133,7 +147,7 @@ static void AutomaticModes() {
     assert(ReviewMode(actual, evidence, 18).empty());
     evidence.policy.acceptance = mvr::gdtf_catalog_matcher::Acceptance::Balanced;
     actual.modes.push_back({"Mode 2 - Compact", 12});
-    assert(ReviewMode(actual, evidence, 0).empty());
+    assert(ReviewMode(actual, evidence, 0) == "Mode 2 - Compact");
     assert(ReviewMode(actual, evidence, 12) == actual.modes.back().name);
     evidence.requestedFootprint = 18;
     assert(ReviewMode(actual, evidence, 12) == actual.modes[1].name);
