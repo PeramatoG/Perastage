@@ -60,6 +60,13 @@ void MvrGdtfResolutionDialog::FinishDownload(WorkerResult &result) {
   }
   row.replacement = Choice{Source::Catalog, choice.revisionId, result.download.path, choice.mode};
   if (automaticMode && choice.mode.empty()) {
+    // Keep an explicitly browsed revision visible until the user picks a
+    // mode or switches source. Never fall back silently on acceptance.
+    if (previewingCandidate && row.evidence.importedModes.size() <= 1) {
+      resolution.status = Status::ModeRequired;
+      resolution.applied = resolution.fallback;
+      return;
+    }
     if (resolution.origin == SelectionOrigin::DownloadRequested) {
       choice.mode = ReviewMode(result.download.profile, row.evidence, row.request.patchSpacingHint);
       if (!choice.mode.empty() && Select(resolution, choice, SelectionOrigin::ReviewProposal)) {
@@ -213,6 +220,7 @@ void MvrGdtfResolutionDialog::ChooseReplacementMode() {
     Select(row.resolution, choice);
   }
   row.replacement = choice;
+  row.catalogProposalPending = false;
   row.automaticModeUnresolved = false;
   row.automaticModeEvidence = ModeEvidence::None;
   SetBusy(false);

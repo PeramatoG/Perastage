@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <exception>
+#include <unordered_map>
 
 namespace perastage::inspection {
 namespace {
@@ -91,6 +92,33 @@ ResourceKind IdentifyKind(const std::string &path,
                                       : ResourceKind::Text;
   return ResourceKind::Binary;
 }
+
+// Index one directory per bulk signature pass. Case aliases and duplicate
+// paths are ambiguous even when one entry has the exact requested spelling.
+struct BulkEntryIndex {
+  std::unordered_map<std::string, std::optional<std::size_t>> entries;
+
+  explicit BulkEntryIndex(const archive::zip::DirectoryReadResult &directory) {
+    entries.reserve(directory.entries.size());
+    for (std::size_t i = 0; i < directory.entries.size(); ++i) {
+      const auto &entry = directory.entries[i];
+      if (entry.directory || !archive::zip::IsValidUtf8(entry.bytes)) continue;
+      const auto path = archive::NormalizeEntrySeparators(entry.bytes);
+      if (archive::IsUnsafeNormalizedEntryPath(path)) continue;
+      auto [item, inserted] = entries.try_emplace(LowerAscii(path), i);
+      if (!inserted) item->second.reset();
+    }
+  }
+
+  std::optional<std::size_t> Find(const archive::zip::DirectoryReadResult &directory,
+                                  const std::string &path) const {
+    const auto item = entries.find(LowerAscii(path));
+    if (item == entries.end() || !item->second ||
+        archive::NormalizeEntrySeparators(directory.entries[*item->second].bytes) != path)
+      return {};
+    return item->second;
+  }
+};
 
 // Resolves one exact safe entry through authoritative central-directory facts.
 std::optional<std::size_t>
@@ -298,6 +326,7 @@ DescribePackageResources(const std::filesystem::path &packagePath,
     return resources;
   const std::uint64_t sniffBytes =
       std::min(maxSniffBytes, kMaximumResourceSniffBytes);
+  const BulkEntryIndex lookup(directory);
   std::vector<std::optional<std::size_t>> prefixIndices(resources.size());
   std::vector<archive::zip::DirectoryEntry> selectedEntries;
   for (std::size_t resourceIndex = 0; resourceIndex < resources.size();
@@ -305,9 +334,7 @@ DescribePackageResources(const std::filesystem::path &packagePath,
     ResourceDescriptor &resource = resources[resourceIndex];
     if (!resource.rawReadSupported || !resource.normalizedPath)
       continue;
-    ResourceReadResult selection;
-    const std::optional<std::size_t> index =
-        SelectGenericEntry(directory, *resource.normalizedPath, selection);
+    const auto index = lookup.Find(directory, *resource.normalizedPath);
     if (!index)
       continue;
     prefixIndices[resourceIndex] = selectedEntries.size();
@@ -337,7 +364,7 @@ DescribePackageResources(const std::filesystem::path &packagePath,
 std::vector<ResourceDescriptor>
 DescribePackageResources(std::span<const std::uint8_t> packageBytes,
                          const PackageInventory &inventory,
-                         std::uint64_t maxSniffBytes, const Request &request) {
+                         std::uint64_t maxSniffBytes, const Request &) {
   std::vector<ResourceDescriptor> resources =
       DescribePackageResources(inventory);
   const archive::zip::DirectoryReadResult directory =
@@ -346,6 +373,7 @@ DescribePackageResources(std::span<const std::uint8_t> packageBytes,
     return resources;
   const std::uint64_t sniffBytes =
       std::min(maxSniffBytes, kMaximumResourceSniffBytes);
+  const BulkEntryIndex lookup(directory);
   std::vector<std::optional<std::size_t>> prefixIndices(resources.size());
   std::vector<archive::zip::DirectoryEntry> selectedEntries;
   for (std::size_t resourceIndex = 0; resourceIndex < resources.size();
@@ -353,10 +381,7 @@ DescribePackageResources(std::span<const std::uint8_t> packageBytes,
     ResourceDescriptor &resource = resources[resourceIndex];
     if (!resource.rawReadSupported || !resource.normalizedPath)
       continue;
-    ResourceReadResult selection;
-    selection.inspection.request = request;
-    const std::optional<std::size_t> index =
-        SelectGenericEntry(directory, *resource.normalizedPath, selection);
+    const auto index = lookup.Find(directory, *resource.normalizedPath);
     if (!index)
       continue;
     prefixIndices[resourceIndex] = selectedEntries.size();

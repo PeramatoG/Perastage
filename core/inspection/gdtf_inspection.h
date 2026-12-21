@@ -33,7 +33,7 @@ struct GdtfInspectionResult {
   bool Success() const;
 };
 
-GdtfInspectionResult InspectGdtf(const Request &request);
+GdtfInspectionResult InspectGdtf(const Request &request, const InventoryReady &ready = {});
 GdtfInspectionResult InspectGdtf(const std::filesystem::path &sourcePath);
 GdtfInspectionResult InspectGdtf(const std::vector<std::uint8_t> &bytes,
                                  const Request &request = {});

@@ -117,6 +117,7 @@ private:
   void StartCatalog();
   void OnWorkerDone(wxThreadEvent &event);
   void ProcessNext(size_t begin = 0);
+  bool previewingCandidate = false;
   size_t activeDownload = SIZE_MAX;
   void RefreshRows(size_t begin = 0, size_t end = SIZE_MAX);
   void RefreshSelection();

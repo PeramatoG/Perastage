@@ -68,13 +68,17 @@ channel when the patch supports it. Repeated spacing is measured separately
 in each universe. A single gap can support a profile with just one mode.
 Check the suggestion before pressing **OK**. DMX addresses stay unchanged.
 
+When a console appends the DMX mode to a family name, the queue can suggest an optical variant matching the manufacturer, mode and channel count. For a numeric mode such as `8` with eight channels, it prefers a native mode over a named emulation. Check the channel functions before accepting. With review preselection enabled, equally supported models or modes get a stable selection and a review warning. Confirm or change the selection before accepting.
+
+Selecting a catalog revision loads its actual GDTF. The mode controls stay disabled during download and validation. Choose a mode from the file or switch sources before pressing **OK**. The queue reuses downloads and removes unused copies when closed. A trailing lens annotation can yield a review suggestion when the manufacturer, base model, mode and channel count match.
+
 When a console lists two alternative models and a numbered mode, the queue can
-propose the unique catalog model for review. Check the mode before pressing OK.
+propose a matching catalog model for review. Check the mode before pressing OK.
 The space between patched addresses is a hint. Insufficient space or overlapping
 addresses do not prevent profile assignment or move fixtures to other addresses.
 Check the patch for conflicts after importing.
 
-If the mode remains ambiguous, the file stays downloaded and the original MVR
+If no mode can be proposed, the file stays downloaded and the original MVR
 profile and modes remain selected. The row explains this fallback; **OK** can
 continue without choosing a mode. **Choose DMX mode...** remains an optional manual
 override. Several imported modes are preserved rather than collapsed into one.

@@ -399,6 +399,14 @@ void TestLegacyPerastageEditorInspection(const fs::path &directory) {
                       {"wheels/open.png", "synthetic-wheel"},
                       {"thumb.png", "synthetic-thumbnail"}});
   const std::vector<unsigned char> bytes = ReadBytes(path);
+  int progress = 0;
+  const auto stopped = perastage::inspection::InspectGdtf(
+      perastage::inspection::Request{path}, [&](const auto &inventory) {
+        ++progress;
+        assert(!inventory.entries.empty());
+        return false;
+      });
+  assert(progress == 1 && !stopped.document && stopped.validation.empty());
   const GdtfInspectionResult fromFile = perastage::inspection::InspectGdtf(path);
   const GdtfInspectionResult fromBytes = perastage::inspection::InspectGdtf(
       bytes, perastage::inspection::Request{path});

@@ -14,6 +14,7 @@ int main() {
   assert(state.Primary()->entryPath == "description.xml");
   state.RestorePrimary();
   assert(state.Displayed()->entryPath == "description.xml");
+  assert(&*state.Displayed() == &*state.Primary());
   state.SetPrimary({"GeneralSceneDescription.xml", "<mvr/>",
                     InspectorSourceSyntax::Xml});
   assert(state.Displayed()->entryPath == "GeneralSceneDescription.xml");

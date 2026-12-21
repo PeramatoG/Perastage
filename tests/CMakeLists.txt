@@ -2604,6 +2604,7 @@ set_library_env(MvrExporterCompliance)
 
 add_executable(mvr_importer_archive_characterization_test
                mvr_importer_archive_characterization_test.cpp
+               ../core/configmanager_scene_access.cpp
                ../mvr/xchange/mvr_xchange_import.cpp
                build_info_stub.cpp
  ../core/configservices.cpp
@@ -2617,7 +2618,7 @@ add_executable(mvr_importer_archive_characterization_test
 target_include_directories(mvr_importer_archive_characterization_test PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
 target_link_libraries(mvr_importer_archive_characterization_test PRIVATE
-                      perastage_inspection_mvr
+                      perastage_inspection_mvr perastage_scene_organization
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME MvrImporterArchiveStrict
          COMMAND mvr_importer_archive_characterization_test strict)

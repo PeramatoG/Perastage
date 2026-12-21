@@ -117,7 +117,7 @@ std::string ReviewMode(const Profile &profile,
   const auto automatic = ResolveAutomaticMode(profile, request, patchSpacing);
   const bool infer = request.policy.infer && request.policy.acceptance != Acceptance::Strict;
   // Console profiles sometimes omit a trailing slot. Allow a review-only
-  // near match when the patch independently supports a unique catalog mode.
+  // near match when the patch independently supports a catalog mode.
   const bool generic = normalized.empty() || normalized == "dmxmode";
   const bool knownMaker = !IsUnknownManufacturer(request.manufacturer) ||
       std::any_of(request.authoritativeFixtureNames.begin(), request.authoritativeFixtureNames.end(),
@@ -125,6 +125,10 @@ std::string ReviewMode(const Profile &profile,
             return BuildCanonicalFixtureModel(model).canonicalText !=
                    BuildCanonicalFixtureModel(model, profile.manufacturer).canonicalText;
           });
+  // A numeric console label corroborated by the actual footprint describes
+  // channel count, but cannot establish a request for another product's emulation.
+  const bool channelCountOnly = infer && knownMaker && request.requestedFootprint > 0 &&
+      normalized == std::to_string(request.requestedFootprint);
   int best = 0;
   std::string selected;
   for (const auto &mode : profile.modes) {
@@ -146,18 +150,23 @@ std::string ReviewMode(const Profile &profile,
       score = 2;
     } else if (!automatic.mode.empty() && automatic.mode == mode.name)
       score = 8;
+    else if (infer && !generic && ModeIdentity(name) == ModeIdentity(mode.name))
+      score = 7;
     else if (infer && !number.empty() && ordinal == number)
       score = 6;
     else if (infer && number.empty() && request.requestedFootprint > 0)
       score = 4;
+    else if (infer && generic && patchSpacing > 0 && mode.footprint == patchSpacing)
+      score = 2;
     if (!score) continue;
+    if (channelCountOnly && score == 4 && key.find("emulation") != std::string::npos)
+      --score;
     // A repeated interval may distinguish otherwise equal suggestions.
     if (patchSpacing > 0 && mode.footprint == patchSpacing) ++score;
-    if (score > best) {
+    // Review proposals must survive a different ordering in the downloaded package.
+    if (score > best || (score == best && mode.name < selected)) {
       best = score;
       selected = mode.name;
-    } else if (score == best) {
-      selected.clear();
     }
   }
   return selected;

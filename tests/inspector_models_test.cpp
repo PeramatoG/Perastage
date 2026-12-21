@@ -229,9 +229,13 @@ void CheckLargeProjection() {
         {"Fixture", "fixture-" + std::to_string(index),
          "Fixture " + std::to_string(index)});
   }
-  const auto package = gui::inspection::BuildPackageTree(resources);
+  auto package = gui::inspection::BuildPackageTree(resources);
   assert(package.size() == 1);
   assert(package.front().children.size() == kCount);
+  gui::inspection::InspectorTree<gui::inspection::PackageTreeNode> tree(std::move(package));
+  const auto &folder = tree.roots.front();
+  assert(folder->children.size() == kCount);
+  for (const auto &child : folder->children) assert(child->parent == folder.get());
   const auto scene = gui::inspection::BuildSceneTree(snapshot);
   assert(scene.size() == kCount);
   assert(std::all_of(scene.begin(), scene.end(), [](const auto &node) {

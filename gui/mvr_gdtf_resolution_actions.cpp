@@ -155,13 +155,19 @@ void MvrGdtfResolutionDialog::SelectCatalog(
     candidate.warnings = {"explicit-catalog-selection"};
     ranking.candidates.push_back(std::move(candidate));
   }
-  Select(rows[*row].resolution, choice);
-  rows[*row].automaticModeUnresolved = false;
-  rows[*row].automaticModeEvidence = ModeEvidence::None;
-  rows[*row].catalogProposal = choice;
-  rows[*row].catalogProposalPending = true;
-  RefreshRows();
-  SetBusy(false);
+  auto &current = rows[*row];
+  if (!Select(current.resolution, choice)) return;
+  current.replacement.reset();
+  std::erase_if(current.resolution.availableResources, [](const auto &resource) {
+    return resource.source == Source::Catalog;
+  });
+  current.automaticModeUnresolved = false;
+  current.automaticModeEvidence = ModeEvidence::None;
+  current.identicalToOriginal = false;
+  current.catalogProposal = choice;
+  current.catalogProposalPending = true;
+  previewingCandidate = true;
+  ProcessNext(*row);
 }
 
 void MvrGdtfResolutionDialog::ChooseResource() {

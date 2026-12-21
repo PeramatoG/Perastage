@@ -48,6 +48,7 @@
 #include <wx/weakref.h>
 
 wxDEFINE_EVENT(wxEVT_INSPECTOR_ASYNC_RESULT, wxThreadEvent);
+wxDEFINE_EVENT(wxEVT_INSPECTOR_INVENTORY, wxThreadEvent);
 
 namespace gui::inspection {
 namespace {
@@ -78,6 +79,8 @@ struct WorkspaceAsyncResult final : InspectorAsyncPayload {
   std::string sourceFingerprint;
   std::shared_ptr<const std::vector<perastage::inspection::ResourceDescriptor>>
       resources;
+  std::shared_ptr<const InspectorTree<PackageTreeNode>> packageTree;
+  std::shared_ptr<const InspectorTree<SceneTreeNode>> sceneTree;
   std::uint64_t sourceGeneration = 0;
   std::optional<InspectorPreviewTicket> previewTicket;
   // Allows one GUI-thread move into the renderer without copying large geometry.
@@ -85,6 +88,33 @@ struct WorkspaceAsyncResult final : InspectorAsyncPayload {
   std::string previewError;
   InspectorResourcePresentationPlan presentation;
 };
+
+struct InventoryEvent {
+  std::uint64_t generation;
+  std::size_t count;
+  std::shared_ptr<const InspectorTree<PackageTreeNode>> tree;
+};
+
+// Only the immutable tree crosses the event queue while parsing continues.
+bool PrepareInventory(WorkspaceAsyncResult &payload,
+                      const perastage::inspection::PackageInventory &inventory,
+                      InspectorStopToken token, wxEvtHandler *receiver) {
+  using namespace perastage::inspection;
+  if (token.stop_requested()) return false;
+  payload.resources = std::make_shared<const std::vector<ResourceDescriptor>>(
+      payload.sourceBytes ? DescribePackageResources(*payload.sourceBytes, inventory, 4096)
+                          : DescribePackageResources(payload.filesystemPath, inventory, 4096));
+  if (token.stop_requested()) return false;
+  payload.packageTree = std::make_shared<InspectorTree<PackageTreeNode>>(
+      BuildPackageTree(*payload.resources));
+  if (token.stop_requested()) return false;
+  if (receiver) {
+    auto *event = new wxThreadEvent(wxEVT_INSPECTOR_INVENTORY);
+    event->SetPayload(InventoryEvent{payload.sourceGeneration, inventory.entries.size(), payload.packageTree});
+    wxQueueEvent(receiver, event);
+  }
+  return true;
+}
 
 // Carries a full-width generation through the wx event queue.
 struct WorkspaceAsyncEvent {
@@ -98,9 +128,11 @@ wxString FromUtf8(const std::string &value);
 // Adapts the neutral package hierarchy to a native tree with metadata columns.
 class PackageDataViewModel final : public wxDataViewModel {
 public:
-  explicit PackageDataViewModel(std::vector<PackageTreeNode> roots) {
-    Build(nullptr, std::move(roots), roots_);
-  }
+  using Tree = InspectorTree<PackageTreeNode>;
+  using ViewNode = Tree::Node;
+  explicit PackageDataViewModel(std::shared_ptr<const Tree> tree) : tree_(std::move(tree)) {}
+
+  bool Owns(const std::shared_ptr<const Tree> &tree) const { return tree_ == tree; }
 
   // Returns the number of visible package metadata columns.
   unsigned int GetColumnCount() const override { return 5; }
@@ -150,7 +182,7 @@ public:
   // Supplies deterministic root or child items to wxDataViewCtrl.
   unsigned int GetChildren(const wxDataViewItem &parent,
                            wxDataViewItemArray &children) const override {
-    const auto &source = parent.IsOk() ? Node(parent).children : roots_;
+    const auto &source = parent.IsOk() ? Node(parent).children : tree_->roots;
     for (const auto &child : source)
       children.Add(wxDataViewItem(child.get()));
     return static_cast<unsigned int>(source.size());
@@ -161,27 +193,6 @@ public:
     return item.IsOk() ? &Node(item).value : nullptr;
   }
 
-private:
-  struct ViewNode {
-    PackageTreeNode value;
-    ViewNode *parent = nullptr;
-    std::vector<std::unique_ptr<ViewNode>> children;
-  };
-
-  // Recursively takes ownership of a neutral subtree.
-  static void Build(ViewNode *parent, std::vector<PackageTreeNode> values,
-                    std::vector<std::unique_ptr<ViewNode>> &destination) {
-    for (auto &value : values) {
-      auto node = std::make_unique<ViewNode>();
-      auto children = std::move(value.children);
-      node->value = std::move(value);
-      node->parent = parent;
-      Build(node.get(), std::move(children), node->children);
-      destination.push_back(std::move(node));
-    }
-  }
-
-public:
   // Reconstructs the minimal descriptor needed by presentation and preview.
   static perastage::inspection::ResourceDescriptor
   Descriptor(const PackageTreeNode &node) {
@@ -203,15 +214,15 @@ private:
     return *static_cast<const ViewNode *>(item.GetID());
   }
 
-  std::vector<std::unique_ptr<ViewNode>> roots_;
+  std::shared_ptr<const Tree> tree_;
 };
 
 // Adapts the neutral scene topology to a lazy native Name/Type/UUID model.
 class SceneDataViewModel final : public wxDataViewModel {
 public:
-  explicit SceneDataViewModel(std::vector<SceneTreeNode> roots) {
-    Build(nullptr, std::move(roots), roots_);
-  }
+  using Tree = InspectorTree<SceneTreeNode>;
+  using ViewNode = Tree::Node;
+  explicit SceneDataViewModel(std::shared_ptr<const Tree> tree) : tree_(std::move(tree)) {}
 
   // Returns the three explicit scene identity columns.
   unsigned int GetColumnCount() const override { return 3; }
@@ -254,38 +265,19 @@ public:
   // Materializes only the requested sibling range in the native control.
   unsigned int GetChildren(const wxDataViewItem &parent,
                            wxDataViewItemArray &children) const override {
-    const auto &source = parent.IsOk() ? Node(parent).children : roots_;
+    const auto &source = parent.IsOk() ? Node(parent).children : tree_->roots;
     for (const auto &child : source)
       children.Add(wxDataViewItem(child.get()));
     return static_cast<unsigned int>(source.size());
   }
 
 private:
-  struct ViewNode {
-    SceneTreeNode value;
-    ViewNode *parent = nullptr;
-    std::vector<std::unique_ptr<ViewNode>> children;
-  };
-
-  // Recursively owns neutral nodes without creating native tree items.
-  static void Build(ViewNode *parent, std::vector<SceneTreeNode> values,
-                    std::vector<std::unique_ptr<ViewNode>> &destination) {
-    for (auto &value : values) {
-      auto node = std::make_unique<ViewNode>();
-      auto children = std::move(value.children);
-      node->value = std::move(value);
-      node->parent = parent;
-      Build(node.get(), std::move(children), node->children);
-      destination.push_back(std::move(node));
-    }
-  }
-
   // Resolves a valid native item to its stable owned node.
   static const ViewNode &Node(const wxDataViewItem &item) {
     return *static_cast<const ViewNode *>(item.GetID());
   }
 
-  std::vector<std::unique_ptr<ViewNode>> roots_;
+  std::shared_ptr<const Tree> tree_;
 };
 
 // Converts UTF-8 technical content to a wxWidgets string without localization.
@@ -415,6 +407,27 @@ void AppendCommonSummary(
 
 } // namespace
 
+// Format only visible cells, even for packages with thousands of diagnostics.
+class InspectorWorkspacePanel::DiagnosticList final : public wxListCtrl {
+public:
+  using wxListCtrl::wxListCtrl;
+  std::vector<perastage::inspection::Diagnostic> rows;
+
+  wxString OnGetItemText(long row, long column) const override {
+    if (row < 0 || static_cast<std::size_t>(row) >= rows.size()) return {};
+    const auto &item = rows[row];
+    switch (column) {
+    case 0: return SeverityName(item.severity);
+    case 1: return DomainName(item.domain);
+    case 2: return ClassificationName(item.classification);
+    case 3: return FromUtf8(item.code);
+    case 4: return FromUtf8(item.message);
+    case 5: return FromUtf8(DiagnosticLocationText(item));
+    default: return {};
+    }
+  }
+};
+
 // Constructs the Inspector workspace and restores presentation-only state.
 InspectorWorkspacePanel::InspectorWorkspacePanel(
     wxWindow *parent, IGuiPreferencesService &preferences,
@@ -422,6 +435,15 @@ InspectorWorkspacePanel::InspectorWorkspacePanel(
     : wxPanel(parent, wxID_ANY), preferences_(preferences), project_(project) {
   BuildLayout();
   RestoreLayout();
+  Bind(wxEVT_INSPECTOR_INVENTORY, [this](wxThreadEvent &event) {
+    auto progress = event.GetPayload<InventoryEvent>();
+    if (progress.generation != requestCoordinator_.SourceGeneration() ||
+        requestCoordinator_.DisplayedContext()) return;
+    PopulatePackage(std::move(progress.tree));
+    package_->Enable(true);
+    summary_->SetValue(_("Inspecting source...") + wxString("\n") +
+                       _("Package entries:") + wxString::Format(" %zu", progress.count));
+  });
   Bind(wxEVT_INSPECTOR_ASYNC_RESULT, [this](wxThreadEvent &event) {
     auto result = event.GetPayload<WorkspaceAsyncEvent>();
     HandleAsyncResult(result.preview, result.workerGeneration,
@@ -533,7 +555,7 @@ void InspectorWorkspacePanel::BuildLayout() {
   notebook_->AddPage(issues_, _("Issues"));
   diagnosticPage_ = new wxPanel(notebook_);
   auto *diagnosticSizer = new wxBoxSizer(wxVERTICAL);
-  diagnostics_ = new wxListCtrl(diagnosticPage_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
+  diagnostics_ = new DiagnosticList(diagnosticPage_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL | wxLC_VIRTUAL);
   diagnostics_->AppendColumn(_("Severity"), wxLIST_FORMAT_LEFT, 80);
   diagnostics_->AppendColumn(_("Domain"), wxLIST_FORMAT_LEFT, 80);
   diagnostics_->AppendColumn(_("Classification"), wxLIST_FORMAT_LEFT, 100);
@@ -675,14 +697,14 @@ void InspectorWorkspacePanel::RefreshSource() {
 // Captures and retains exactly one canonical current-project MVR snapshot.
 void InspectorWorkspacePanel::InspectCurrentProject() {
   try {
-    const auto input =
+    auto input =
         CurrentProjectInspector(project_, preferences_).CaptureInput();
     sourceKind_ = SourceKind::CurrentProject;
     parentContext_.reset(); SetBackNavigationVisible(false);
     const auto sourceGeneration = BeginSourceLoad(
         _("Source: Current project MVR"), _("Active project"));
     worker_->Submit(
-        [input, sourceGeneration](InspectorStopToken token)
+        [this, input = std::move(input), sourceGeneration](InspectorStopToken token)
             -> InspectorAsyncWorker::Payload {
           if (token.stop_requested())
             return InspectorAsyncWorker::Payload{};
@@ -699,15 +721,13 @@ void InspectorWorkspacePanel::InspectCurrentProject() {
           payload->sourceBytes = bytes;
           payload->sourceGeneration = sourceGeneration;
           payload->mvr = std::make_shared<const perastage::inspection::MvrInspectionResult>(
-              perastage::inspection::InspectMvrBytes(*bytes));
-          if (token.stop_requested())
-            return InspectorAsyncWorker::Payload{};
-          if (payload->mvr->packageInventory) {
-            payload->resources = std::make_shared<const std::vector<
-                perastage::inspection::ResourceDescriptor>>(
-                perastage::inspection::DescribePackageResources(
-                    *bytes, *payload->mvr->packageInventory, 4096));
-          }
+              perastage::inspection::InspectMvrBytes(*bytes, {}, [&](const auto &inventory) {
+                return PrepareInventory(*payload, inventory, token, this);
+              }));
+          if (token.stop_requested()) return {};
+          if (payload->mvr->snapshot)
+            payload->sceneTree = std::make_shared<InspectorTree<SceneTreeNode>>(
+                BuildSceneTree(*payload->mvr->snapshot));
           return payload;
         });
   } catch (const std::exception &error) {
@@ -734,7 +754,7 @@ void InspectorWorkspacePanel::OpenFile(const std::filesystem::path &path) {
     const bool gdtf = extension == ".gdtf";
     sourceKind_ = gdtf ? SourceKind::ExternalGdtf : SourceKind::ExternalMvr;
     worker_->Submit(
-        [path, gdtf, sourceGeneration](InspectorStopToken token)
+        [this, path, gdtf, sourceGeneration](InspectorStopToken token)
             -> InspectorAsyncWorker::Payload {
           if (token.stop_requested())
             return InspectorAsyncWorker::Payload{};
@@ -743,24 +763,20 @@ void InspectorWorkspacePanel::OpenFile(const std::filesystem::path &path) {
                                : WorkspaceAsyncResult::Kind::Mvr;
           payload->sourceGeneration = sourceGeneration;
           payload->filesystemPath = path;
+          const auto ready = [&](const auto &inventory) {
+            return PrepareInventory(*payload, inventory, token, this);
+          };
+          const perastage::inspection::Request request{path};
           if (gdtf)
             payload->gdtf = std::make_shared<const perastage::inspection::GdtfInspectionResult>(
-                perastage::inspection::InspectGdtf(path));
+                perastage::inspection::InspectGdtf(request, ready));
           else
             payload->mvr = std::make_shared<const perastage::inspection::MvrInspectionResult>(
-                perastage::inspection::InspectMvr(path));
-          if (token.stop_requested())
-            return InspectorAsyncWorker::Payload{};
-          const auto *inventory = gdtf
-              ? (payload->gdtf->packageInventory
-                     ? &*payload->gdtf->packageInventory : nullptr)
-              : (payload->mvr->packageInventory
-                     ? &*payload->mvr->packageInventory : nullptr);
-          if (inventory)
-            payload->resources = std::make_shared<const std::vector<
-                perastage::inspection::ResourceDescriptor>>(
-                perastage::inspection::DescribePackageResources(
-                    path, *inventory, 4096));
+                perastage::inspection::InspectMvr(request, ready));
+          if (token.stop_requested()) return {};
+          if (payload->mvr && payload->mvr->snapshot)
+            payload->sceneTree = std::make_shared<InspectorTree<SceneTreeNode>>(
+                BuildSceneTree(*payload->mvr->snapshot));
           return payload;
         });
   } catch (const std::exception &error) {
@@ -773,14 +789,14 @@ void InspectorWorkspacePanel::OpenFile(const std::filesystem::path &path) {
 void InspectorWorkspacePanel::ClearResult() {
   summary_->Clear(); issues_->Clear();
   if (packageModel_) {
-    package_->AssociateModel(nullptr);
     packageModel_ = nullptr;
+    package_->AssociateModel(nullptr);
   }
   if (sceneModel_) {
-    scene_->AssociateModel(nullptr);
     sceneModel_ = nullptr;
+    scene_->AssociateModel(nullptr);
   }
-  diagnostics_->DeleteAllItems(); diagnosticRows_.clear();
+  diagnostics_->SetItemCount(0); diagnostics_->rows.clear();
   gdtfDetails_->ClearResult();
   xml_->SetReadOnly(false); xml_->ClearAll(); xml_->SetReadOnly(true);
   xml_->SetMarginWidth(kXmlLineNumberMargin,
@@ -842,23 +858,17 @@ void InspectorWorkspacePanel::FinishNestedSourceFailure(
 void InspectorWorkspacePanel::ShowGdtf(
     const perastage::inspection::GdtfInspectionResult &result,
     const DisplayedPackageContext &context) {
-  ClearResult(); ConfigureNavigation(true); wxString text;
+  if (!packageModel_ || !static_cast<PackageDataViewModel *>(packageModel_)->Owns(context.packageTree))
+    ClearResult();
+  ConfigureNavigation(true); wxString text;
   package_->Enable(true);
   text << _("Format:") << " GDTF\n" << _("Status:") << ' ' << LocalizedGdtfReadStatus(result.status) << '\n';
   if (context.packageBytes) text << _("Embedded resource in parent MVR") << '\n';
   AppendCommonSummary(text, result.inspection, result.validation);
-  std::vector<perastage::inspection::ResourceDescriptor> resources;
   if (result.packageInventory) {
-    resources = context.resources ? *context.resources : context.packageBytes
-                    ? perastage::inspection::DescribePackageResources(
-                          *context.packageBytes, *result.packageInventory, 4096,
-                          result.inspection.request)
-                    : perastage::inspection::DescribePackageResources(
-                          result.inspection.request.sourcePath,
-                          *result.packageInventory);
     text << _("Package entries:") << ' '
          << result.packageInventory->entries.size() << "\n"
-         << _("Resources:") << ' ' << resources.size() << '\n';
+         << _("Resources:") << ' ' << context.resources->size() << '\n';
   }
   if (result.document) {
     const auto &description = result.document->Description();
@@ -870,7 +880,9 @@ void InspectorWorkspacePanel::ShowGdtf(
     SetPrimarySourceDocument(result.document->Archive().descriptionEntryPath,
                              result.document->Archive().descriptionXml);
   }
-  summary_->SetValue(text); PopulatePackage(resources); PopulateDiagnostics(result.inspection, result.validation);
+  summary_->SetValue(text);
+  if (!packageModel_ && context.packageTree) PopulatePackage(context.packageTree);
+  PopulateDiagnostics(result.inspection, result.validation);
   gdtfDetails_->SetResult(result);
   navigation_->ChangeSelection(0);
 }
@@ -879,18 +891,16 @@ void InspectorWorkspacePanel::ShowGdtf(
 void InspectorWorkspacePanel::ShowMvr(
     const perastage::inspection::MvrInspectionResult &result,
     const DisplayedPackageContext &context) {
-  ClearResult(); ConfigureNavigation(false); wxString text;
+  if (!packageModel_ || !static_cast<PackageDataViewModel *>(packageModel_)->Owns(context.packageTree))
+    ClearResult();
+  ConfigureNavigation(false); wxString text;
   package_->Enable(true); scene_->Enable(true);
   text << _("Format:") << " MVR\n" << _("Status:") << ' ' << (result.Success() ? _("Readable") : _("Unusable")) << '\n';
   AppendCommonSummary(text, result.inspection, result.validation);
-  std::vector<perastage::inspection::ResourceDescriptor> resources;
   if (result.packageInventory) {
-    resources = context.resources ? *context.resources : !context.packageBytes
-                    ? perastage::inspection::DescribePackageResources(result.inspection.request.sourcePath, *result.packageInventory)
-                    : perastage::inspection::DescribePackageResources(*context.packageBytes, *result.packageInventory, 4096);
     text << _("Package entries:") << ' '
          << result.packageInventory->entries.size() << "\n"
-         << _("Resources:") << ' ' << resources.size() << '\n';
+         << _("Resources:") << ' ' << context.resources->size() << '\n';
   }
   if (result.snapshot) {
     const auto &snapshot = *result.snapshot;
@@ -902,9 +912,11 @@ void InspectorWorkspacePanel::ShowMvr(
       text << FromUtf8(count.type) << ": " << count.count << '\n';
     SetPrimarySourceDocument(snapshot.sceneDescriptionEntry,
                              snapshot.sceneDescriptionXml);
-    PopulateScene(snapshot);
+    if (context.sceneTree) PopulateScene(context.sceneTree);
   }
-  summary_->SetValue(text); PopulatePackage(resources); PopulateDiagnostics(result.inspection, result.validation);
+  summary_->SetValue(text);
+  if (!packageModel_ && context.packageTree) PopulatePackage(context.packageTree);
+  PopulateDiagnostics(result.inspection, result.validation);
 }
 
 // Updates format-specific availability without changing native notebook topology.
@@ -945,16 +957,16 @@ void InspectorWorkspacePanel::SelectDetailsPage(InspectorDetailsPage page,
 }
 
 // Populates the safe hierarchical package projection.
-void InspectorWorkspacePanel::PopulatePackage(const std::vector<perastage::inspection::ResourceDescriptor> &resources) {
-  auto *model = new PackageDataViewModel(BuildPackageTree(resources));
+void InspectorWorkspacePanel::PopulatePackage(std::shared_ptr<const InspectorTree<PackageTreeNode>> tree) {
+  auto *model = new PackageDataViewModel(std::move(tree));
   package_->AssociateModel(model);
   model->DecRef();
   packageModel_ = model;
 }
 
 // Populates the deterministic scene projection without traversing live state.
-void InspectorWorkspacePanel::PopulateScene(const perastage::inspection::MvrInspectionSnapshot &snapshot) {
-  auto *model = new SceneDataViewModel(BuildSceneTree(snapshot));
+void InspectorWorkspacePanel::PopulateScene(std::shared_ptr<const InspectorTree<SceneTreeNode>> tree) {
+  auto *model = new SceneDataViewModel(std::move(tree));
   scene_->AssociateModel(model);
   model->DecRef();
   sceneModel_ = model;
@@ -964,24 +976,19 @@ void InspectorWorkspacePanel::PopulateScene(const perastage::inspection::MvrInsp
 void InspectorWorkspacePanel::PopulateDiagnostics(
     const perastage::inspection::Result &inspection,
     const std::vector<perastage::inspection::ValidationResult> &validation) {
-  diagnosticRows_ = AllDiagnostics(inspection, validation);
-  const auto groups = BuildIssueGroups(diagnosticRows_);
+  auto &rows = diagnostics_->rows;
+  rows = AllDiagnostics(inspection, validation);
+  const auto groups = BuildIssueGroups(rows);
   wxString issueText;
   for (const auto &group : groups)
     issueText << FromUtf8(FormatIssueGroupLine(
         group.count, group.code, ClassificationName(group.classification),
         SeverityName(group.severity)));
   issues_->SetValue(issueText);
-  std::stable_sort(diagnosticRows_.begin(), diagnosticRows_.end(), [](const auto &left, const auto &right) {
+  std::stable_sort(rows.begin(), rows.end(), [](const auto &left, const auto &right) {
     return std::tie(left.severity, left.classification, left.code) > std::tie(right.severity, right.classification, right.code);
   });
-  for (std::size_t index = 0; index < diagnosticRows_.size(); ++index) {
-    const auto &diagnostic = diagnosticRows_[index];
-    const long row = diagnostics_->InsertItem(diagnostics_->GetItemCount(), SeverityName(diagnostic.severity));
-    diagnostics_->SetItem(row, 1, DomainName(diagnostic.domain)); diagnostics_->SetItem(row, 2, ClassificationName(diagnostic.classification));
-    diagnostics_->SetItem(row, 3, FromUtf8(diagnostic.code)); diagnostics_->SetItem(row, 4, FromUtf8(diagnostic.message));
-    diagnostics_->SetItem(row, 5, FromUtf8(DiagnosticLocationText(diagnostic))); diagnostics_->SetItemData(row, static_cast<long>(index));
-  }
+  diagnostics_->SetItemCount(static_cast<long>(rows.size()));
 }
 
 // Establishes retained primary source authority and displays it immediately.
@@ -1026,6 +1033,7 @@ void InspectorWorkspacePanel::ShowSourceDocument() {
 
 // Restores the authoritative primary source document after visual selections.
 void InspectorWorkspacePanel::RestorePrimarySourceDocument() {
+  if (sourceDocuments_.Displayed() && sourceDocuments_.Displayed()->primary) return;
   sourceDocuments_.RestorePrimary();
   ShowSourceDocument();
 }
@@ -1077,6 +1085,8 @@ void InspectorWorkspacePanel::FoldXml(bool fold) {
 
 // Opens a contextual archive-path action for the selected actual entry.
 void InspectorWorkspacePanel::ShowPackageContextMenu(wxDataViewEvent &event) {
+  if (!packageModel_ || (event.GetModel() && event.GetModel() != packageModel_) ||
+      !requestCoordinator_.DisplayedContext() || !package_->IsEnabled()) return;
   const auto item = event.GetItem();
   const auto *data = packageModel_
                          ? static_cast<PackageDataViewModel *>(packageModel_)
@@ -1085,8 +1095,9 @@ void InspectorWorkspacePanel::ShowPackageContextMenu(wxDataViewEvent &event) {
   wxMenu menu; constexpr int kCopyArchivePath = wxID_HIGHEST + 310;
   auto *copy = menu.Append(kCopyArchivePath, _("Copy archive path"));
   copy->Enable(data && data->CanCopyArchivePath());
-  menu.Bind(wxEVT_MENU, [this, data](wxCommandEvent &) {
-    if (data && !CopyText(FromUtf8(data->archivePath)))
+  const auto path = data ? data->archivePath : std::string{};
+  menu.Bind(wxEVT_MENU, [this, path](wxCommandEvent &) {
+    if (!path.empty() && !CopyText(FromUtf8(path)))
       wxMessageBox(_("The clipboard could not be opened."), _("MVR / GDTF Inspector"), wxOK | wxICON_WARNING, this);
   }, kCopyArchivePath);
   PopupMenu(&menu);
@@ -1094,6 +1105,8 @@ void InspectorWorkspacePanel::ShowPackageContextMenu(wxDataViewEvent &event) {
 
 // Opens an embedded GDTF when its existing Core descriptor is activated.
 void InspectorWorkspacePanel::ActivatePackageEntry(wxDataViewEvent &event) {
+  if (!packageModel_ || (event.GetModel() && event.GetModel() != packageModel_) ||
+      !requestCoordinator_.DisplayedContext() || !package_->IsEnabled()) return;
   const auto *data = packageModel_
                          ? static_cast<PackageDataViewModel *>(packageModel_)
                                ->Value(event.GetItem())
@@ -1109,9 +1122,9 @@ void InspectorWorkspacePanel::ActivatePackageEntry(wxDataViewEvent &event) {
       "Inspector package item activated: " + displayName);
   wxWeakRef<InspectorWorkspacePanel> weakThis(this);
   QueueNestedGdtfNavigation(*this, *request,
-                           [weakThis, displayName](
+                           [weakThis, displayName, generation = requestCoordinator_.SourceGeneration()](
                                NestedGdtfNavigationRequest request) {
-                             if (!weakThis)
+                             if (!weakThis || weakThis->requestCoordinator_.SourceGeneration() != generation)
                                return;
                              diagnostics::DiagnosticLogger::Info(
                                  "Inspector deferred nested GDTF open begins: " +
@@ -1126,6 +1139,8 @@ void InspectorWorkspacePanel::ActivatePackageEntry(wxDataViewEvent &event) {
 
 // Reads and classifies only the selected payload under the explicit preview cap.
 void InspectorWorkspacePanel::RequestResourcePreview(wxDataViewEvent &event) {
+  if (!packageModel_ || (event.GetModel() && event.GetModel() != packageModel_) ||
+      !requestCoordinator_.DisplayedContext() || !package_->IsEnabled()) return;
   worker_->Cancel(InspectorTaskDomain::Preview);
   requestCoordinator_.InvalidatePreview();
   const auto *node = packageModel_
@@ -1272,11 +1287,7 @@ void InspectorWorkspacePanel::OpenNestedGdtf(
         if (token.stop_requested())
           return InspectorAsyncWorker::Payload{};
         if (payload->gdtf && payload->gdtf->packageInventory)
-          payload->resources = std::make_shared<const std::vector<
-              perastage::inspection::ResourceDescriptor>>(
-              perastage::inspection::DescribePackageResources(
-                  *payload->sourceBytes, *payload->gdtf->packageInventory,
-                  4096));
+          PrepareInventory(*payload, *payload->gdtf->packageInventory, token, nullptr);
         return payload;
       }));
 }
@@ -1425,6 +1436,8 @@ void InspectorWorkspacePanel::HandleAsyncResult(
   context->fingerprint = std::to_string(result.sourceGeneration) + ':' +
                          (result.archivePath.empty() ? "source"
                                                      : result.archivePath);
+  context->packageTree = result.packageTree;
+  context->sceneTree = result.sceneTree;
   context->mvr = result.mvr;
   context->gdtf = result.gdtf;
   context->resources = result.resources
@@ -1459,8 +1472,8 @@ void InspectorWorkspacePanel::HandleAsyncResult(
 // Copies a deterministic representation of the selected diagnostic.
 void InspectorWorkspacePanel::CopySelectedDiagnostic() {
   const long row = diagnostics_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
-  if (row < 0) return;
-  const auto &diagnostic = diagnosticRows_.at(diagnostics_->GetItemData(row));
+  if (row < 0 || static_cast<std::size_t>(row) >= diagnostics_->rows.size()) return;
+  const auto &diagnostic = diagnostics_->rows[row];
   std::string value = std::string(SeverityName(diagnostic.severity)) + " [" + diagnostic.code + "] " + diagnostic.message;
   const auto location = DiagnosticLocationText(diagnostic); if (!location.empty()) value += " (" + location + ')';
   if (!CopyText(FromUtf8(value))) wxMessageBox(_("The clipboard could not be opened."), _("MVR / GDTF Inspector"), wxOK | wxICON_WARNING, this);

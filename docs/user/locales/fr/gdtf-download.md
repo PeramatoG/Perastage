@@ -54,7 +54,11 @@ patch le justifie. Les espacements répétés sont mesurés dans chaque univers.
 Un seul intervalle peut conforter le choix d’un profil à mode unique. Vérifiez
 la proposition avant de cliquer sur **OK**. Les adresses DMX sont conservées.
 
-Si le mode reste ambigu, le fichier reste téléchargé et le profil et les modes MVR
+Si la console ajoute le mode DMX au nom de la gamme, la file peut proposer une variante optique correspondant au fabricant, au mode et au nombre de canaux. Pour un mode numérique comme `8` à huit canaux, le mode natif est préféré à une émulation explicite. Vérifiez les fonctions des canaux avant de valider. Si la présélection est activée, en cas d’égalité le même modèle ou mode compatible est présélectionné avec un avertissement. Vous pouvez le modifier avant de valider.
+
+La sélection d’une révision charge son GDTF. Les sélecteurs de mode sont désactivés pendant le téléchargement et la validation. Choisissez un mode du fichier ou changez de source avant de valider avec **OK**. La file réutilise les téléchargements et supprime les copies inutilisées à sa fermeture. Une annotation d’optique en fin de nom permet une suggestion à vérifier si le fabricant, le modèle de base, le mode et le nombre de canaux correspondent.
+
+Si aucun mode ne peut être proposé, le fichier reste téléchargé et le profil et les modes MVR
 d’origine restent sélectionnés. La ligne explique ce repli ; **OK** permet de continuer
 sans choisir de mode. **Choisir le mode DMX...** reste un réglage manuel facultatif.
 Plusieurs modes importés sont conservés plutôt que remplacés par un seul.

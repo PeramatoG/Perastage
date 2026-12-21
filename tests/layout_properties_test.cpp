@@ -362,6 +362,52 @@ void TestKeyedSceneControls() {
   frame->Destroy();
   flush();
 }
+// Derived rows share the read-only sentinel ID but have independent keys.
+void TestSelectionTransitions() {
+  using namespace gui::properties;
+  auto *frame = new wxFrame(nullptr, wxID_ANY, "Property transitions");
+  std::size_t generation = 1;
+  bool selected = true;
+  wxString target = "First";
+  auto *panel = new Panel(frame, [&] {
+    if (!selected) return Sheet{generation, "Empty"};
+    return Sheet{generation, "Scene", {{"Pose", {
+      {-1, "Status", wxString("Aimed"), false, false, {}, "focus.status"},
+      {-1, "Target", target, false, false, {}, "focus.target.uuid"},
+      {3, "Count", std::int64_t{42}}
+    }, "pose"}}};
+  }, [](int, const Value &) { return false; }, [](const std::string &, bool) {});
+  frame->Show();
+  const auto refresh = [&] {
+    panel->RequestRefresh();
+    panel->RequestRefresh();
+    wxTheApp->ProcessPendingEvents();
+    wxYield();
+    assert(!panel->IsFrozen());
+  };
+  refresh();
+  for (int pass = 0; pass < 4; ++pass) {
+    target = wxString::Format("Object %d", pass);
+    refresh();
+    const auto text = [&](const char *key) {
+      auto *input = dynamic_cast<wxTextCtrl *>(wxWindow::FindWindowByName(key, panel));
+      assert(input);
+      return input->GetValue();
+    };
+    assert(text("focus.status") == "Aimed");
+    assert(text("focus.target.uuid") == target);
+    selected = false;
+    ++generation;
+    refresh();
+    assert(!wxWindow::FindWindowByName("focus.status", panel));
+    selected = true;
+    ++generation;
+    refresh();
+  }
+  frame->Destroy();
+  wxYield();
+}
+
 void TestCompactTransformControls() {
   using namespace gui::properties;
   auto *frame = new wxFrame(nullptr, wxID_ANY, "Compact transform");
@@ -464,5 +510,6 @@ void TestLayoutProperties() {
   TestDistanceUnits();
   TestPropertyControls();
   TestKeyedSceneControls();
+  TestSelectionTransitions();
   TestCompactTransformControls();
 }

@@ -39,7 +39,7 @@
     "ConfigManager::Get": 1
   },
   "core/inspection/mvr_inspection.cpp": {
-    "lines BuildSnapshot": 208
+    "lines BuildSnapshot": 204
   },
   "core/layouts/LayoutManager.cpp": {
     "ConfigManager::Get": 2,
@@ -349,7 +349,7 @@
     "MainWindow::Instance": 2
   },
   "mvr/gdtf_candidate_ranking.cpp": {
-    "lines CollectCandidates": 521
+    "lines CollectCandidates": 519
   },
   "mvr/mvr_import_package.cpp": {
     "Logger::Instance": 6,

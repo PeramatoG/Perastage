@@ -74,6 +74,10 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     <GDTF DataVersion="1.2"><FixtureType Name="Beam 200" Manufacturer="Acme">
     <!-- Downloaded revision -->
     <DMXModes><DMXMode Name="Standard"/><DMXMode Name="Extended"/></DMXModes></FixtureType></GDTF>)"}}, error));
+  const auto alternate = workspace.Path() / "alternate.gdtf";
+  assert(tests::archive::WriteStoredZipWithRawNames(alternate, {{"description.xml", R"(
+    <GDTF DataVersion="1.2"><FixtureType Name="Beam 200" Manufacturer="Acme">
+    <DMXModes><DMXMode Name="Fine"/><DMXMode Name="Wide"/></DMXModes></FixtureType></GDTF>)"}}, error));
   const auto profile = ReadProfile(downloadedPath);
   assert(profile.usable);
   mvr::SceneReadGdtfConflict request;
@@ -113,10 +117,11 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       assert(cancel());
       return MvrGdtfDownload{};
     }
-    if (fail || (applyOutcome == ApplyOutcome::DownloadFails && choice.revisionId == "a") || (canceled && downloads == 2))
+    if (fail || (applyOutcome == ApplyOutcome::DownloadFails && choice.revisionId == "a"))
       return MvrGdtfDownload{{}, {}, "Simulated offline"};
-    if (canceled && downloads > 1)
-      assert(cancel());
+
+    if (applyOutcome == ApplyOutcome::MissingModeMetadata && choice.revisionId == "a")
+      return MvrGdtfDownload{PathUtils::PathToUtf8(alternate), ReadProfile(alternate), {}};
     return MvrGdtfDownload{PathUtils::PathToUtf8(downloadedPath), profile, {}, false, "Beam Original.gdtf"};
   };
   std::unordered_map<std::string, std::vector<std::string>> importedModes;
@@ -136,6 +141,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       assert(result.applied.revisionId == "b");
   };
   int step = 0;
+  int switches = 0;
   wxTimer timer;
   timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
     ApproveModal();
@@ -159,7 +165,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     if (automaticClose)
       return;
     auto *table = Find<GdtfDownloadQueueTable>(dialog);
-    if (step == 2 && applyOutcome == ApplyOutcome::CancelDuringDownload && replacementStarted) {
+    if (step == 1 && applyOutcome == ApplyOutcome::CancelDuringDownload && replacementStarted) {
       assert(!Button(dialog, "OK")->IsEnabled());
       ++step;
       Click(*Button(dialog, "Cancel"));
@@ -189,12 +195,48 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
       wxCommandEvent event(wxEVT_CHOICE, candidates->GetId());
       ++step;
       candidates->GetEventHandler()->ProcessEvent(event);
-    } else if (step == 1 && results.at(request.type).status == Status::Pending) {
+      assert(!Button(dialog, "Choose DMX mode...")->IsEnabled());
+      assert(!Button(dialog, "OK")->IsEnabled());
+    } else if (step == 1 && (results.at(request.type).status == Status::Downloaded ||
+                             results.at(request.type).status == Status::Reused ||
+                             results.at(request.type).status == Status::ModeRequired)) {
       checkAlias(results.at(alias.type));
+      assert(downloads == 2 && Button(dialog, "Choose DMX mode...")->IsEnabled());
+      if (applyOutcome == ApplyOutcome::MissingModeMetadata) {
+        auto *catalog = Find<wxChoice>(dialog);
+        wxChoice *modes = nullptr;
+        for (auto *child : dialog.GetChildren())
+          if (auto *choice = dynamic_cast<wxChoice *>(child); choice && choice != catalog)
+            modes = choice;
+        assert(catalog && modes && modes->IsEnabled());
+        const bool originalRevision = switches == 1;
+        assert((modes->FindString("GDTF Share / Fine") != wxNOT_FOUND) == !originalRevision);
+        assert((modes->FindString("GDTF Share / Standard") != wxNOT_FOUND) == originalRevision);
+        assert(results.at(request.type).status ==
+               (originalRevision ? Status::Reused : Status::ModeRequired));
+        if (switches < 2) {
+          catalog->SetSelection(switches++);
+          wxCommandEvent event(wxEVT_CHOICE, catalog->GetId());
+          catalog->GetEventHandler()->ProcessEvent(event);
+          assert(!modes->IsEnabled());
+          return;
+        }
+        const int wide = modes->FindString("GDTF Share / Wide");
+        assert(wide != wxNOT_FOUND);
+        modes->SetSelection(wide);
+        wxCommandEvent event(wxEVT_CHOICE, modes->GetId());
+        modes->GetEventHandler()->ProcessEvent(event);
+        const auto applied = dialog.Results().at(request.type).applied;
+        assert(applied.revisionId == "a" && applied.mode == "Wide");
+        ++step;
+        Click(*Button(dialog, "OK"));
+        return;
+      }
+      assert(Find<wxTextCtrl>(dialog)->GetValue().Contains("DMX mode assigned automatically"));
       assert(ToggleSource(*table, 0));
       assert(ToggleSource(*table, 2));
       assert(dialog.Results().at(request.type).selected.revisionId == "a");
-      assert(dialog.Results().at(request.type).status == Status::Pending);
+      assert(dialog.Results().at(request.type).status == Status::Reused);
       ++step;
       if (canceled)
         Click(*Button(dialog, "Cancel"));
@@ -203,7 +245,7 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
         dialog.ProcessWindowEvent(accept); // Same route as native default-button activation.
       } else
         Click(*Button(dialog, "OK"));
-    } else if (step == 2 && applyOutcome == ApplyOutcome::DownloadFails &&
+    } else if (step == 1 && applyOutcome == ApplyOutcome::DownloadFails &&
                results.at(request.type).status == Status::DownloadFailed) {
       assert(dialog.IsModal() && results.at(alias.type).applied.revisionId == "b");
       ++step;
@@ -232,14 +274,14 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     assert(results.at(request.type).status == Status::OriginalMvr);
     assert(results.at(request.type).applied.source == Source::OriginalMvr);
   } else if (canceled || cancelFinished || applyOutcome == ApplyOutcome::CancelDuringDownload) {
-    assert(downloads == (applyOutcome == ApplyOutcome::CancelDuringDownload ? 2 : 1));
+    assert(downloads == (cancelFinished ? 1 : 2));
     assert(results.at(request.type).status == Status::Canceled);
     assert(results.at(request.type).applied.source == Source::OriginalMvr);
     assert(results.at(request.type).applied.mode.empty());
     assert(results.at(alias.type).status == Status::Canceled);
     assert(results.at(alias.type).applied.source == Source::OriginalMvr);
   } else if (applyOutcome == ApplyOutcome::DownloadFails) {
-    assert(downloads == 2 && step == 3);
+    assert(downloads == 2 && step == 2);
     assert(results.at(request.type).applied.source == Source::OriginalMvr);
     checkAlias(results.at(alias.type));
   } else {
@@ -248,9 +290,11 @@ static void Run(bool automaticClose, bool fail = false, bool canceled = false, b
     checkAlias(results.at(alias.type));
     assert(results.at(request.type).origin == (automaticClose ? SelectionOrigin::DownloadRequested
                                                              : SelectionOrigin::User));
-    if (!automaticClose) {
+    if (applyOutcome == ApplyOutcome::MissingModeMetadata)
+      assert(results.at(request.type).applied.mode == "Wide");
+    else if (!automaticClose) {
       const auto details = Find<wxTextCtrl>(dialog)->GetValue();
-      assert(details.Contains("User selection") && details.Contains("DMX mode assigned automatically"));
+      assert(details.Contains("User selection"));
     }
   }
   assert(multipleModes || logins >= 1);
@@ -371,7 +415,7 @@ static bool ToggleSource(GdtfDownloadQueueTable &table, unsigned source, unsigne
   return true;
 }
 
-static void DownloadRequested(bool identical, int scenario, bool libraryAvailable) {
+static void DownloadRequested(bool identical, int scenario, bool libraryAvailable, bool preselect = true) {
   runtime_storage::TemporaryWorkspace workspace("mvr-elp-par-download-test");
   const auto original = workspace.Path() / "original.gdtf";
   const auto downloaded = workspace.Path() / "downloaded.gdtf";
@@ -408,6 +452,7 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
     request.appPath = PathUtils::PathToUtf8(library);
   int downloads = 0, confirmations = 0;
   MvrGdtfResolutionCallbacks callbacks;
+  callbacks.policy.preselect = preselect;
   callbacks.loadCatalog = [](auto) {
     MvrGdtfCatalog catalog;
     catalog.entries = {{"77879", "Martin Professional", "ELP PAR", {{"Basic",14}, {"Compact",9}}, 1, 1},
@@ -441,7 +486,15 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
     if (finishing)
       return;
     const auto result = dialog.Results().at(request.type);
-    if ((scenario == 2 || scenario == 4) && downloads == 1 &&
+    if (scenario == 2 && preselect && result.status == Status::Proposed &&
+        Button(dialog, "OK")->IsEnabled()) {
+      finishing = true;
+      assert(result.selected.mode == "Basic" && result.selected.revisionId == "77879");
+      assert(Find<wxTextCtrl>(dialog)->GetValue().Contains("Review required"));
+      Click(*Button(dialog, "OK"));
+      return;
+    }
+    if (((scenario == 2 && !preselect) || scenario == 4) && downloads == 1 &&
         result.selected.source == Source::OriginalMvr && Button(dialog, "OK")->IsEnabled()) {
       finishing = true;
       assert(result.applied.path == request.mvrPath && result.applied.mode.empty());
@@ -498,6 +551,8 @@ static void DownloadRequested(bool identical, int scenario, bool libraryAvailabl
   assert(dialog.RunResolution() == wxID_OK);
   timer.Stop();
   modalTimer.Stop();
+  if (scenario == 2 && preselect)
+    assert(dialog.Results().at(request.type).applied.mode == "Basic");
   assert(downloads == 1 && finishing);
   assert(confirmations == 0);
 }
@@ -640,6 +695,78 @@ static void ReviewSelection(bool defer, bool enabled, bool cancel, bool mismatch
   }
 }
 
+static void ReviewReplacementVariants() {
+  runtime_storage::TemporaryWorkspace workspace("replacement-variants");
+  auto makeOriginal = [&](const std::string &name, const std::string &maker,
+                          const std::string &mode, int footprint) {
+    mvr::SceneReadGdtfConflict request;
+    request.type = request.fixtureName = name;
+    request.modeName = mode;
+    request.patchSpacingHint = footprint;
+    const auto path = workspace.Path() / (maker + ".gdtf");
+    request.mvrPath = PathUtils::PathToUtf8(path);
+    const auto xml = "<GDTF DataVersion='1.2'><FixtureType Name='" + name +
+        "' Manufacturer='" + maker + "'><DMXModes><DMXMode Name='" + mode +
+        "'><DMXChannels><DMXChannel Offset='1," + std::to_string(footprint) +
+        "' Geometry='Base'/></DMXChannels></DMXMode></DMXModes></FixtureType></GDTF>";
+    std::string error;
+    assert(tests::archive::WriteStoredZipWithRawNames(path, {{"description.xml", xml}}, error));
+    return request;
+  };
+  auto wash = makeOriginal("MAC Quantum Basic (Bulb=LED)", "Martin", "Basic", 17);
+  auto flood = makeOriginal("Q-7 (Bulb=LED)", "SGM", "8", 8);
+  MvrGdtfResolutionCallbacks callbacks;
+  callbacks.replacing = true;
+  callbacks.loadCatalog = [](auto) {
+    MvrGdtfCatalog catalog;
+    catalog.entries = {{"93699", "Martin Professional", "MAC Quantum Wash", {{"Basic",17}}, 1, 1},
+                       {"99999", "Martin Professional", "MAC Quantum Spot", {{"Basic",17}}, 1, 1},
+                       {"36847", "Martin Professional", "MAC Quantum Profile", {{"Basic",19}}, 2, 1},
+                       {"95604", "SGM Light", "Q-7",
+                        {{"8 Channel RAW",8}, {"8 Channel Wide",8}, {"8 Channel XC-5 Emulation",8}}, 1, 1}};
+    return catalog;
+  };
+  callbacks.authenticate = [] { return true; };
+  callbacks.download = [&](const Choice &choice, auto, auto) {
+    Profile profile;
+    profile.usable = true;
+    if (choice.revisionId == "95604") {
+      profile.manufacturer = "SGM Light";
+      profile.model = "Q-7";
+      profile.modes = {{"8 Channel Wide",8}, {"8 Channel RAW",8}, {"8 Channel XC-5 Emulation",8}};
+    } else {
+      assert(choice.revisionId == "93699");
+      profile.manufacturer = "Martin Professional";
+      profile.model = "MAC Quantum Wash";
+      profile.modes = {{"Basic",17}};
+    }
+    return MvrGdtfDownload{PathUtils::PathToUtf8(workspace.Path() / (choice.revisionId + ".gdtf")),
+                           profile, {}};
+  };
+  MvrGdtfResolutionDialog dialog(nullptr, {wash, flood}, workspace.Path(), callbacks, true);
+  wxTimer timer;
+  timer.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+    if (!Button(dialog, "OK")->IsEnabled()) return;
+    timer.Stop();
+    const auto rows = dialog.Results();
+    assert(rows.at(wash.type).status == Status::Proposed);
+    assert(rows.at(wash.type).selected.mode == "Basic");
+    assert(rows.at(flood.type).status == Status::Proposed);
+    assert(rows.at(flood.type).selected.mode == "8 Channel RAW");
+    Click(*Button(dialog, "OK"));
+  });
+  timer.Start(10);
+  wxTimer deadline;
+  deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { assert(false && "Replacement review timed out"); });
+  deadline.StartOnce(10000);
+  assert(dialog.RunResolution() == wxID_OK);
+  const auto results = dialog.Results();
+  assert(results.at(wash.type).applied.revisionId == "93699");
+  assert(results.at(wash.type).applied.mode == "Basic");
+  assert(results.at(flood.type).applied.revisionId == "95604");
+  assert(results.at(flood.type).applied.mode == "8 Channel RAW");
+}
+
 static void ReviewPackagedModel() {
   runtime_storage::TemporaryWorkspace workspace("packaged-model");
   const auto file = workspace.Path() / "revision.gdtf";
@@ -716,6 +843,7 @@ int main(int argc, char **argv) {
   }
   SharedRevisionWithOverlappingPatch();
   SharedRevisionWithOverlappingPatch(true);
+  ReviewReplacementVariants();
   ReviewPackagedModel();
   ReviewSelection(false, true, false);
   ReviewSelection(true, true, false);
@@ -727,6 +855,7 @@ int main(int argc, char **argv) {
   DownloadRequested(false, 0, true);
   DownloadRequested(false, 1, false);
   DownloadRequested(false, 2, false);
+  DownloadRequested(false, 2, false, false);
   DownloadRequested(false, 3, false);
   DownloadRequested(false, 4, false);
   DownloadRequested(true, 0, false);

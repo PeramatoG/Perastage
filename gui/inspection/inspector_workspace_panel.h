@@ -68,10 +68,8 @@ private:
                 const DisplayedPackageContext &context);
   void ShowMvr(const perastage::inspection::MvrInspectionResult &result,
                const DisplayedPackageContext &context);
-  void PopulatePackage(
-      const std::vector<perastage::inspection::ResourceDescriptor> &resources);
-  void PopulateScene(
-      const perastage::inspection::MvrInspectionSnapshot &snapshot);
+  void PopulatePackage(std::shared_ptr<const InspectorTree<PackageTreeNode>> tree);
+  void PopulateScene(std::shared_ptr<const InspectorTree<SceneTreeNode>> tree);
   void PopulateDiagnostics(
       const perastage::inspection::Result &inspection,
       const std::vector<perastage::inspection::ValidationResult> &validation);
@@ -123,7 +121,8 @@ private:
   wxSplitterWindow *navigationSplitter_ = nullptr;
   wxSplitterWindow *detailsSplitter_ = nullptr;
   wxSplitterWindow *previewSplitter_ = nullptr;
-  wxListCtrl *diagnostics_ = nullptr;
+  class DiagnosticList;
+  DiagnosticList *diagnostics_ = nullptr;
   wxTextCtrl *search_ = nullptr;
   wxStyledTextCtrl *xml_ = nullptr;
   wxStaticText *sourceIdentity_ = nullptr;
@@ -132,7 +131,6 @@ private:
   wxButton *foldAll_ = nullptr;
   wxButton *unfoldAll_ = nullptr;
   InspectorSourceDocumentState sourceDocuments_;
-  std::vector<perastage::inspection::Diagnostic> diagnosticRows_;
   InspectorDetailsPage preferredDetailsPage_ = InspectorDetailsPage::Summary;
   bool configuringDetailsPage_ = false;
   double navigationRatio_ = 0.25;

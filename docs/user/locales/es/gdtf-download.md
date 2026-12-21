@@ -54,7 +54,11 @@ patch lo respalda. La separación repetida se mide en cada universo por separado
 Un solo intervalo puede respaldar un perfil con un único modo. Revise la propuesta
 antes de pulsar **Aceptar**. Las direcciones DMX se conservan.
 
-Si persiste la ambigüedad, el archivo queda descargado y se mantienen seleccionados
+Si la consola añade el modo DMX al nombre de una familia, la cola puede proponer una variante óptica que coincida en fabricante, modo y número de canales. Para un modo numérico como `8` con ocho canales, se prefiere el modo nativo frente a una emulación identificada como tal. Revisa las funciones de los canales antes de aceptar. Con la preselección activada, si hay empate entre modelos o modos compatibles, la cola elige uno de forma estable y muestra un aviso de revisión. Puedes cambiarlo antes de aceptar.
+
+Al seleccionar una revisión del catálogo se carga su GDTF. Los selectores de modo se desactivan durante la descarga y validación. Elige un modo del archivo o cambia de fuente antes de pulsar **OK**. La cola reutiliza las descargas y elimina las copias sin usar al cerrarse. Si el nombre termina en una anotación de lente, se puede proponer una revisión cuando coinciden fabricante, modelo base, modo y número de canales.
+
+Si no se puede proponer un modo, el archivo queda descargado y se mantienen seleccionados
 el perfil y los modos originales del MVR. La fila explica el motivo; **Aceptar**
 permite continuar sin elegir un modo. **Elegir modo DMX...** queda como ajuste manual
 opcional. Varios modos importados se conservan en lugar de sustituirlos por uno solo.

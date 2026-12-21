@@ -99,9 +99,10 @@ struct MvrInspectionResult {
   bool Success() const;
 };
 
-MvrInspectionResult InspectMvr(const Request &request);
+MvrInspectionResult InspectMvr(const Request &request, const InventoryReady &ready = {});
 MvrInspectionResult InspectMvr(const std::filesystem::path &sourcePath);
 MvrInspectionResult InspectMvrBytes(const std::vector<std::uint8_t> &bytes,
-                                    const Request &request = {});
+                                    const Request &request = {},
+                                    const InventoryReady &ready = {});
 
 } // namespace perastage::inspection

@@ -174,16 +174,16 @@ void MvrGdtfResolutionDialog::StartCatalog() {
         if (!resolution.ranking.downloadRid &&
             std::none_of(candidates.begin(), candidates.end(),
                          [](const auto &candidate) { return candidate.modelSafe; })) {
-          const bool ambiguous = resolution.ranking.confidence ==
-              mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous;
           if (auto review = mvr::gdtf_catalog_matcher::ReviewConsoleAlternatives(
-                  evidence, search, canceled, ambiguous)) {
+                  evidence, search, canceled)) {
             evidence = std::move(review->evidence);
             resolution.ranking = std::move(review->ranking);
           }
         }
         if (evidence.policy.preselect &&
-            resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous) {
+            (resolution.ranking.confidence != mvr::gdtf_catalog_matcher::MatchConfidence::Ambiguous ||
+             (evidence.policy.infer &&
+              evidence.policy.acceptance != mvr::gdtf_catalog_matcher::Acceptance::Strict))) {
           for (const auto &candidate : resolution.ranking.candidates) {
             if (!candidate.modelSafe) continue;
             const auto &rid = resolution.ranking.downloadRid;
@@ -247,7 +247,9 @@ void MvrGdtfResolutionDialog::OnWorkerDone(wxThreadEvent &event) {
   busy = false;
   if (!result.catalogLoaded)
     RefreshRows(result.row, result.row + 1);
-  ProcessNext(result.catalogLoaded ? 0 : result.row + 1);
+  // Browsing a revision must not advance other rows or accept the dialog.
+  const auto next = result.catalogLoaded ? 0 : result.row + 1;
+  ProcessNext(previewingCandidate ? rows.size() : next);
 }
 
 void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
@@ -260,7 +262,8 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
     EndModal(wxID_CANCEL);
     return;
   }
-  for (std::size_t i = begin; i < rows.size(); ++i) {
+  const auto end = previewingCandidate ? std::min(rows.size(), begin + 1) : rows.size();
+  for (std::size_t i = begin; i < end; ++i) {
     auto &resolution = rows[i].resolution;
     if (resolution.status != Status::Pending)
       continue;
@@ -273,9 +276,9 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
         packages.erase(found);
     }
     if (!cached && !callbacks.authenticate()) {
-      for (auto &row : rows)
-        if (row.resolution.status == Status::Pending)
-          Fail(row.resolution, row.resolution.selected,
+      for (auto j = i; j < end; ++j)
+        if (rows[j].resolution.status == Status::Pending)
+          Fail(rows[j].resolution, rows[j].resolution.selected,
                "GDTF Share authentication unavailable or canceled.");
       break;
     }
@@ -345,6 +348,10 @@ void MvrGdtfResolutionDialog::ProcessNext(size_t begin) {
   phase->SetLabel(missingModes ? _("Downloads finished. Choose a DMX mode or another source.")
                                : _("Queue finished."));
   gauge->SetValue(100);
+  if (previewingCandidate) {
+    previewingCandidate = false;
+    return;
+  }
   const bool needsReview = std::any_of(rows.begin(), rows.end(), [&](const Row &row) {
     if (callbacks.policy.review == mvr::gdtf_catalog_matcher::Review::Uncertain &&
         row.resolution.origin != SelectionOrigin::User &&

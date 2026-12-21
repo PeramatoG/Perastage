@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include "inspection/inspection_contract.h"
 
@@ -37,6 +38,10 @@ struct PackageInventory {
   std::vector<PackageEntry> entries;
   bool canonicalRootDocumentPresent = false;
 };
+
+// Called synchronously after safe enumeration, before parsing or validation.
+// Returning false abandons the request when its owner has moved on.
+using InventoryReady = std::function<bool(const PackageInventory &)>;
 
 // Combines neutral inspection diagnostics with an optional package inventory.
 struct PackageInspectionResult {

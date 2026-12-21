@@ -6,10 +6,42 @@
 
 #include <cstddef>
 #include <optional>
+#include <memory>
+#include <utility>
 #include <string>
 #include <vector>
 
 namespace gui::inspection {
+
+// Own stable item addresses for native data views without constructing
+// toolkit objects on the worker. Parent links live exactly as long as the tree.
+template<class Value>
+struct InspectorTree {
+  struct Node {
+    Value value;
+    Node *parent = nullptr;
+    std::vector<std::unique_ptr<Node>> children;
+  };
+  std::vector<std::unique_ptr<Node>> roots;
+
+  explicit InspectorTree(std::vector<Value> values) {
+    Build(nullptr, std::move(values), roots);
+  }
+
+private:
+  static void Build(Node *parent, std::vector<Value> values,
+                    std::vector<std::unique_ptr<Node>> &out) {
+    out.reserve(values.size());
+    for (auto &value : values) {
+      auto node = std::make_unique<Node>();
+      auto children = std::move(value.children);
+      node->value = std::move(value);
+      node->parent = parent;
+      Build(node.get(), std::move(children), node->children);
+      out.push_back(std::move(node));
+    }
+  }
+};
 
 // Represents one deterministic, toolkit-independent package tree node.
 struct PackageTreeNode {

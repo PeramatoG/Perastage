@@ -332,13 +332,14 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
     const wxString fileName = wxFileName(filePath).GetFullName();
     owner->SetStatusText(wxString::Format(_("MVR imported: %s"), fileName), 0);
   }
-  diagnostics::DiagnosticLogger::Info(
-      "MVR import completed: " +
-      diagnostics::DiagnosticLogger::FileNameOnly(pathUtf8));
+  diagnostics::DiagnosticLogger::Info("MVR scene installed, finalizing import");
   owner->NotifyFixtureSymbolProjectReplaced(true);
   owner->RecordRecentFile(pathUtf8);
   report.Present(owner, true, result.diagnostics);
   MvrImporter::LogMvrImportDiagnostics(result.diagnostics);
+  diagnostics::DiagnosticLogger::Info(
+      "MVR import completed: " +
+      diagnostics::DiagnosticLogger::FileNameOnly(pathUtf8));
   return true;
 }
 
