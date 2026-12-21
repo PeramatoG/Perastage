@@ -55,7 +55,7 @@ int main() {
       Check(page->fragment == "part", "Load preserves fragment");
       Check(resolver->RequestedLocale() == requested, "Fallback does not change requested locale");
     }
-    for (const std::string locale : {"es", "fr", "de", "zh_CN"}) {
+    for (const std::string locale : {"es", "fr", "de", "zh_CN", "it", "pt_BR"}) {
       fixture.Write(locale + "/next.md", "# Localized next");
       ManualResolver resolver(fixture.root, locale);
       Check(!resolver.Load("next.md")->englishFallback, "Existing localized page resolves normally");

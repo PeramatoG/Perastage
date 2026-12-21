@@ -8,6 +8,10 @@ Abre **Edit → Preferences**. Cambiar de categoría conserva los cambios pendie
 - **Units:** elige las unidades de distancia y peso. Los cambios se aplican inmediatamente.
 - **Updates:** **Check on startup (recommended)** comprueba las actualizaciones como máximo una vez cada 24 horas. Puedes ocultar los recordatorios de una versión concreta. **Manual only** desactiva la comprobación al iniciar; **Help → Check for Updates** permite comprobarlas cuando quieras.
 
+En instalaciones directas, GitHub solo avisa de versiones estables que cambian el primer o segundo número de versión. Microsoft Store gestiona las actualizaciones de su edición. **Ayuda → Buscar actualizaciones** abre la tienda u ofrece su página oficial si no se puede abrir la aplicación.
+
+Selecciona italiano o portugués de Brasil en **Idioma** y reinicia para cambiar la interfaz y la ayuda sin conexión.
+
 ### Caché
 
 **General → Caché** muestra la ubicación de solo lectura y el espacio ocupado.

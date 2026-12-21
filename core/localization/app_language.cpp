@@ -14,6 +14,8 @@ const std::vector<AppLanguageOption> kSupportedLanguages = {
     {AppLanguage::French, "fr", "French"},
     {AppLanguage::German, "de", "German"},
     {AppLanguage::SimplifiedChinese, "zh_CN", "Simplified Chinese"},
+    {AppLanguage::Italian, "it", "Italian"},
+    {AppLanguage::BrazilianPortuguese, "pt_BR", "Brazilian Portuguese"},
 #endif
 };
 
@@ -35,6 +37,7 @@ bool NormalizedCodeMatchesLanguage(std::string_view normalized,
   const std::string optionCode = NormalizeLanguageCode(option.code);
   if (normalized == optionCode)
     return true;
+  if (option.language == AppLanguage::Italian) return normalized == "it_it";
   return option.language == AppLanguage::SimplifiedChinese &&
          normalized == "zh_hans";
 }

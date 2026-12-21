@@ -53,6 +53,10 @@ int WxLanguageId(AppLanguage language) {
     return wxLANGUAGE_GERMAN;
   case AppLanguage::SimplifiedChinese:
     return wxLANGUAGE_CHINESE_SIMPLIFIED;
+  case AppLanguage::Italian:
+    return wxLANGUAGE_ITALIAN;
+  case AppLanguage::BrazilianPortuguese:
+    return wxLANGUAGE_PORTUGUESE_BRAZILIAN;
   case AppLanguage::English:
   default:
     return wxLANGUAGE_ENGLISH;

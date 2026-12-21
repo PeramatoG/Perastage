@@ -7,7 +7,7 @@
 #ifndef MyAppVersion
   #error "MyAppVersion is not defined. Pass /DMyAppVersion=<version> to ISCC using the centralized version from the repository root VERSION file."
 #endif
-#define MyAppPublisher "Perasoft"
+#define MyAppPublisher "Luisma Peramato"
 #define MyAppURL "https://github.com/PeramatoG/Perastage"
 #define MyAppExeName "Perastage.exe"
 

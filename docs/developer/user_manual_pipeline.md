@@ -63,7 +63,8 @@ versioned. Localization and broader search metadata remain separate work.
 ## Translated mirrors
 
 Translated mirrors belong under `docs/user/locales/es/`,
-`docs/user/locales/fr/`, `docs/user/locales/de/` and `docs/user/locales/zh_CN/`. Locale identifiers follow the existing
+`docs/user/locales/fr/`, `docs/user/locales/de/`, `docs/user/locales/zh_CN/`,
+`docs/user/locales/it/` and `docs/user/locales/pt_BR/`. Locale identifiers follow the existing
 [localization contract](localization.md) and CMake's
 `PERASTAGE_TRANSLATION_LANGUAGES` registry; English (`en`) is the implicit source
 and fallback language. There is no separate manual locale registry.
@@ -73,7 +74,7 @@ Translate explanatory prose and preserve exact UI labels according to
 [documentation policy](documentation_policy.md) and localization policy.
 Preserve Console command grammar in English, and standards identifiers such as
 MVR, GDTF, DMX, XML, and UUID. The supported COMPLETE manual locales are
-`en`, `es`, `fr`, `de`, and `zh_CN`. English remains the canonical source and fallback.
+`en`, `es`, `fr`, `de`, `zh_CN`, `it`, and `pt_BR`. English remains the canonical source and fallback.
 Translated mirrors must maintain exact filename parity with `docs/user/*.md`,
 including nonempty UTF-8 content and valid localized heading fragments.
 F1/Help selects the requested locale from `ui_language`; page-level English
@@ -94,6 +95,8 @@ only top-level Markdown pages, with no HTML conversion or new build dependency:
         fr/       # docs/user/locales/fr/*.md, complete mirror
         de/       # docs/user/locales/de/*.md, complete mirror
         zh_CN/    # docs/user/locales/zh_CN/*.md, complete mirror
+        it/       # docs/user/locales/it/*.md, complete mirror
+        pt_BR/    # docs/user/locales/pt_BR/*.md, complete mirror
 ```
 
 The asset root remains beside the executable on Windows/Linux and inside

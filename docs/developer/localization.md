@@ -1,6 +1,6 @@
 # Localization
 
-Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (`es`), French (`fr`), German (`de`) and Simplified Chinese (`zh_CN`) are complete release languages. The display order is English, Español, Français, Deutsch, 简体中文.
+Perastage uses wxWidgets gettext catalogs for user-facing interface text. English is the source language and default language. Spanish (`es`), French (`fr`), German (`de`), Simplified Chinese (`zh_CN`), Italian (`it`) and Brazilian Portuguese (`pt_BR`) are complete release languages. The display order is English, Español, Français, Deutsch, 简体中文, Italiano, Português do Brasil.
 
 This guide owns localization policy and procedures. Repository and build-module
 ownership remain defined by [Repository Layout](repository_layout.md) and
@@ -9,7 +9,8 @@ ownership remain defined by [Repository Layout](repository_layout.md) and
 ## User manual ownership
 
 `docs/user/*.md` is the canonical English manual; `docs/user/locales/es/`,
-`docs/user/locales/fr/`, `docs/user/locales/de/` and `docs/user/locales/zh_CN/`
+`docs/user/locales/fr/`, `docs/user/locales/de/`, `docs/user/locales/zh_CN/`,
+`docs/user/locales/it/` and `docs/user/locales/pt_BR/`
 are complete translated mirrors with matching pages
 and links. Repository browsing, the website, offline Help, and Console help
 consume this unified source. Generated Help is not an independent prose owner.
@@ -26,6 +27,13 @@ The interface language is stored in user preferences under the stable key `ui_la
 - `fr` for French
 - `de` for German
 - `zh_CN` for Simplified Chinese
+- `it` for Italian (also accepts `it-IT`)
+- `pt_BR` for Brazilian Portuguese (also accepts `pt-BR` and case variants)
+
+Generic Portuguese and European Portuguese remain unsupported. Resource directories
+use `pt_BR` while the MSIX manifest declares `pt-BR` after English and other
+registered languages. Both new translations are machine-assisted and would
+benefit from native review of lighting terminology.
 
 Missing, empty, malformed, or unsupported values fall back to English. Simplified Chinese accepts `zh_CN`, `zh-cn`, `zh_cn`, `ZH_CN`, `zh-Hans`, and `zh_Hans`, but persists the canonical `zh_CN` value only. The selected language is applied after restarting Perastage; the current UI is not rebuilt live.
 
@@ -87,9 +95,9 @@ Localization startup diagnostics report the requested language, active language,
 
 ## Complete-language review
 
-Spanish, French, German and Simplified Chinese catalogs must keep every active entry translated and non-fuzzy. Before a localization pull request is marked ready to merge:
+Spanish, French, German, Simplified Chinese, Italian and Brazilian Portuguese catalogs must keep every active entry translated and non-fuzzy. Before a localization pull request is marked ready to merge:
 
-1. Fill every active `msgstr` in each COMPLETE release catalog (`es`, `fr`, `de` and `zh_CN`).
+1. Fill every active `msgstr` in each COMPLETE release catalog (`es`, `fr`, `de`, `zh_CN`, `it` and `pt_BR`).
 2. Validate placeholders, accelerator markers, line breaks, and format flags against the source text.
 3. Keep release languages in `PERASTAGE_TRANSLATION_LANGUAGES`; `scripts/localization_catalog.py` derives its COMPLETE list from that registry.
 4. Run strict catalog checks with `cmake --build build --target perastage_check_translations` or `python3 scripts/localization_catalog.py check-po`.

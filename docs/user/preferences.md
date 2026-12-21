@@ -8,6 +8,10 @@ Open **Edit → Preferences**. Switching categories retains pending edits. **App
 - **Units:** choose distance and weight units. Unit changes apply immediately.
 - **Updates:** **Check on startup (recommended)** checks at most once every 24 hours. You can suppress reminders for a specific version. **Manual only** disables startup checks; **Help → Check for Updates** still checks on demand.
 
+For direct installations, GitHub notifications cover stable major and minor releases only. The Microsoft Store edition uses Store updates instead. **Help → Check for Updates** opens the Store or offers its official web listing if the app cannot open.
+
+Choose Italian or Brazilian Portuguese in **Language** and restart to switch both the interface and offline Help.
+
 ### Cache
 
 **General → Cache** shows the read-only cache location and current disk usage.

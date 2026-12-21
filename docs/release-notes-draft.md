@@ -1,5 +1,12 @@
 # Perastage 1.8.0
 
+**Already using Microsoft Store?** Update through [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z).
+Do not install the standalone Windows installer to upgrade a Store copy,
+even if 1.7.0 shows a GitHub notification.
+
+- Choose Italiano or Português do Brasil in Preferences and restart for the translated interface and offline Help.
+- Store installations open Microsoft Store from Help. Direct installations continue to check GitHub for stable major and minor releases.
+
 - Review GDTF Share matches when a console adds a packaging suffix or reports one fewer channel than the patch suggests. Consistent spacing across multiple universes now counts as evidence.
 
 - Fixed 3D hover and selection when a diagonal truss overlaps a visible fixture. Picking now respects the active table before comparing depth.
@@ -367,6 +374,9 @@ Choose the appropriate official package from the release page or the assets atta
 
 <!--
 Before publication:
+- Follow packaging/windows/msix/README.md for WACK, certification, actual Store 1.7.0 upgrade and rollout before GitHub publication.
+- Smoke-test standalone updates, CLI and offline Help on each platform including Ubuntu 22.04 AppImage, experimental Arch and unsigned macOS variants.
+- Verify GDTF cancellation (C11), MVR-xchange with a real peer including grandMA3 where available, and a live MCP client.
 - Verify the available release artifacts and platform/architecture support.
 - Confirm the macOS 15 compatibility build if provided.
 - Confirm the Microsoft Store listing and all download links.

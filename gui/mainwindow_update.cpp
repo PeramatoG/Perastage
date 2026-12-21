@@ -5,11 +5,13 @@
 #include "guiconfigservices.h"
 #include "services/window_tasks.h"
 #include "update/app_update_service.h"
+#include "update/update_channel.h"
 #include "update/update_check_preferences.h"
 #include "update/update_notification_dialog.h"
 
 #include <wx/busyinfo.h>
 #include <wx/msgdlg.h>
+#include <wx/log.h>
 #include <wx/utils.h>
 
 void MainWindow::OnCheckForUpdates(wxCommandEvent &) {
@@ -23,10 +25,35 @@ void MainWindow::StopBackgroundTasks() {
 
 void MainWindow::BeginUpdateCheck(bool manual) {
   if (manualUpdateBusyInfo) return;
+  using namespace gui::update;
+  const auto route = RouteCheck(ProcessChannel(), manual, [](const char *uri) {
+    wxLogNull silence;
+    return wxLaunchDefaultApplication(wxString::FromUTF8(uri));
+  }, [this, manual] { BeginDirectUpdateCheck(manual); });
+  const wxString updateTitle = _("Perastage Updates");
+  if (route == Route::OfferListing) {
+    if (wxMessageBox(_("Could not open Microsoft Store. Open the official Store listing in your browser?"),
+                     updateTitle, wxYES_NO | wxICON_WARNING, this) == wxYES)
+      wxLaunchDefaultBrowser(wxString::FromUTF8(StoreWeb));
+    return;
+  }
+  if (route == Route::Unavailable)
+    wxMessageBox(_("Update source unavailable. Contact your package provider."),
+                 updateTitle, wxOK | wxICON_WARNING, this);
+}
+
+void MainWindow::BeginDirectUpdateCheck(bool manual) {
+  using namespace gui::update;
+  if (!manual) {
+    auto &preferences = guiConfigServices->Preferences();
+    const auto now = std::chrono::system_clock::now();
+    if (!ShouldRunStartupCheckNow(preferences, now)) return;
+    MarkStartupCheckRun(preferences, now);
+    preferences.SaveUserConfig();
+  }
   if (manual)
     manualUpdateBusyInfo = std::make_unique<wxBusyInfo>(_("Checking for updates..."), this);
 
-  using namespace gui::update;
   windowTasks->Start([](perastage::BackgroundStopToken stop) {
     return AppUpdateService().CheckForUpdates(stop);
   }, [this, manual](std::future<CheckResult> &task) {

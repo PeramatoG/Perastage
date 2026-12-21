@@ -4,6 +4,10 @@ Descarga desde la [web oficial](https://perastage.luismaperamato.com/#download),
 
 ## Windows
 
+**Usuarios de Microsoft Store**
+
+Actualiza Perastage desde [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z). Si la versión 1.7.0 de la tienda ofrece una actualización de GitHub, omite el instalador independiente. Los pasos de Windows siguientes son para instalaciones directas.
+
 1. Descarga el instalador oficial x64 y ejecuta el archivo de instalación.
 2. SmartScreen puede advertir que la aplicación no se reconoce. Verifica que procede de la versión oficial. Si confías en ella, selecciona **More info → Run anyway**, cuando esté disponible.
 3. Completa la instalación y abre Perastage desde el acceso directo.

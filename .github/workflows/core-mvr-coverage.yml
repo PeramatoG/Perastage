@@ -47,7 +47,7 @@ jobs:
       - name: Validate Linux test tools and locale
         run: |
           set -euo pipefail
-          sudo locale-gen es_ES.UTF-8 fr_FR.UTF-8 de_DE.UTF-8 zh_CN.UTF-8
+          sudo locale-gen es_ES.UTF-8 fr_FR.UTF-8 de_DE.UTF-8 zh_CN.UTF-8 it_IT.UTF-8 pt_BR.UTF-8
           locale -a | grep -qi '^es_ES.utf8$' || {
             echo "es_ES.UTF-8 locale was not generated"
             exit 1
@@ -62,6 +62,14 @@ jobs:
           }
           locale -a | grep -qi '^zh_CN.utf8$' || {
             echo "zh_CN.UTF-8 locale was not generated"
+            exit 1
+          }
+          locale -a | grep -qi '^it_IT.utf8$' || {
+            echo "it_IT.UTF-8 locale was not generated"
+            exit 1
+          }
+          locale -a | grep -qi '^pt_BR.utf8$' || {
+            echo "pt_BR.UTF-8 locale was not generated"
             exit 1
           }
           for tool in rg xvfb-run locale xdpyinfo; do

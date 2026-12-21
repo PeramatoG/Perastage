@@ -8,6 +8,10 @@
 - **Units:** Wählen Sie Längen- und Gewichtseinheiten. Änderungen gelten sofort.
 - **Updates:** **Check on startup (recommended)** prüft höchstens alle 24 Stunden. Erinnerungen für einzelne Versionen lassen sich unterdrücken. **Manual only** deaktiviert Startprüfungen; **Help → Check for Updates** prüft weiterhin auf Anfrage.
 
+Direktinstallationen melden über GitHub nur stabile Haupt- und Nebenversionen. Der Microsoft Store verwaltet Updates seiner Ausgabe. **Hilfe → Nach Updates suchen** öffnet den Store oder bietet bei einem Fehler die offizielle Webseite an.
+
+Wählen Sie unter **Sprache** Italienisch oder brasilianisches Portugiesisch und starten Sie die Anwendung neu, um Oberfläche und Offline-Hilfe umzustellen.
+
 ### Cache
 
 **General → Cache** zeigt den schreibgeschützten Cache-Pfad und die aktuelle Speicherbelegung. **Open Cache Folder** öffnet den Ordner im Dateimanager. **Clear Cache...** fragt nach Bestätigung und löscht regenerierbare Perastage-Caches sofort, unabhängig von Apply, OK oder Cancel. Geometrie wird bei Bedarf neu erstellt; der GDTF-Katalog wird online erneut heruntergeladen. Konfiguration, Protokolle, Zugangsdaten, Bibliotheken, GDTFs, Verzeichnisse und Projekte bleiben erhalten. Können Dateien nicht gelöscht werden, meldet Perastage den Fehler und aktualisiert die angezeigte Größe. Dauerhafte Caches liegen in `cache/` unter den Anwendungsdaten des Benutzers statt neben Quellressourcen.

@@ -32,6 +32,10 @@ wxString NativeLanguageDisplayName(localization::AppLanguage language) {
     name += wxUniChar(0x6587);
     return name;
   }
+  case localization::AppLanguage::Italian:
+    return "Italiano";
+  case localization::AppLanguage::BrazilianPortuguese:
+    return wxString::FromUTF8("Português do Brasil");
   case localization::AppLanguage::English:
   default:
     return "English";
