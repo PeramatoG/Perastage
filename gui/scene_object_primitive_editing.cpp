@@ -71,6 +71,16 @@ std::array<float, 3> AxisWithLength(const std::array<float, 3> &axis,
 }
 
 bool IsScreenObject(const SceneObject &object) {
+  if (object.geometries.size() != 1)
+    return false;
+  const auto &geometry = object.geometries.front();
+  if (geometry.modelFile != kPrimitiveCubeToken ||
+      !geometry.sourceSymbolUuid.empty() || !geometry.sourceSymdefUuid.empty())
+    return false;
+  if (object.kind == SceneObjectKind::VideoScreen)
+    return true;
+  if (object.kind != SceneObjectKind::SceneObject)
+    return false;
   const std::string name = ToLowerTrimmed(object.name);
   return name.find("screen") != std::string::npos ||
          name.find("pantalla") != std::string::npos;
@@ -175,28 +185,41 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
   SceneObject &object = it->second;
 
   if (IsScreenObject(object)) {
+    const Matrix geometry = object.geometries.front().localTransform;
+    // Measure each cube axis after the object's existing linear transform.
+    // Translation does not contribute to physical dimensions.
+    const auto physicalLength = [&](const std::array<float, 3> &axis) {
+      const auto &m = object.transform;
+      std::array<float, 3> composed{};
+      for (size_t i = 0; i < composed.size(); ++i)
+        composed[i] = m.u[i] * axis[0] + m.v[i] * axis[1] + m.w[i] * axis[2];
+      return static_cast<double>(AxisLength(composed));
+    };
     ScreenEditRequest request;
-    request.widthMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.u)));
-    request.heightMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.w)));
+    request.widthMeters = physicalLength(geometry.u);
+    request.thicknessMeters = physicalLength(geometry.v);
+    request.heightMeters = physicalLength(geometry.w);
+    if (!std::isfinite(request.widthMeters) || request.widthMeters < 0.01 ||
+        !std::isfinite(request.thicknessMeters) || request.thicknessMeters < 0.01 ||
+        !std::isfinite(request.heightMeters) || request.heightMeters < 0.01)
+      return false;
     const ScreenEditRequest before = request;
     if (!ShowScreenEditDialog(parent, request) || !isEditable())
       return false;
 
-    Matrix requestedTransform = object.transform;
-    if (request.widthMeters != before.widthMeters)
-      requestedTransform.u = AxisWithLength(
-          requestedTransform.u, static_cast<float>(request.widthMeters));
-    if (request.heightMeters != before.heightMeters)
-      requestedTransform.w = AxisWithLength(
-          requestedTransform.w, static_cast<float>(request.heightMeters));
-
-    if (requestedTransform.u == object.transform.u &&
-        requestedTransform.v == object.transform.v &&
-        requestedTransform.w == object.transform.w)
+    Matrix resized = geometry;
+    const auto resize = [](std::array<float, 3> &axis, double oldSize, double newSize) {
+      if (oldSize != newSize)
+        for (auto &component : axis)
+          component *= static_cast<float>(newSize / oldSize);
+    };
+    resize(resized.u, before.widthMeters, request.widthMeters);
+    resize(resized.v, before.thicknessMeters, request.thicknessMeters);
+    resize(resized.w, before.heightMeters, request.heightMeters);
+    if (resized.u == geometry.u && resized.v == geometry.v && resized.w == geometry.w)
       return false;
     cfg.PushUndoState("edit screen geometry");
-    scene_grouping::SetTargetWorldTransform(
-        scene, {MvrNodeType::SceneObject, uuid}, requestedTransform);
+    object.geometries.front().localTransform = resized;
     return true;
   }
 
