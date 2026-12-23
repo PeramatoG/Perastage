@@ -66,6 +66,7 @@ class NativeInput:
         self.display = self.x.XOpenDisplay(None)
         assert self.display, 'X11 display is unavailable'
         self.x.XFlush.argtypes = [C.c_void_p]
+        self.x.XGetInputFocus.argtypes = [C.c_void_p, C.POINTER(C.c_ulong), C.POINTER(C.c_int)]
         self.x.XCloseDisplay.argtypes = [C.c_void_p]
         self.x.XDefaultRootWindow.argtypes = [C.c_void_p]
         self.x.XDefaultRootWindow.restype = C.c_ulong
@@ -82,6 +83,11 @@ class NativeInput:
         self.t.XTestFakeKeyEvent.argtypes = [C.c_void_p, C.c_uint, C.c_int, C.c_ulong]
         self.t.XTestFakeButtonEvent.argtypes = [C.c_void_p, C.c_uint, C.c_int, C.c_ulong]
         self.t.XTestFakeMotionEvent.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_ulong]
+
+    def focus(self):
+        window, revert = C.c_ulong(), C.c_int()
+        self.x.XGetInputFocus(self.display, C.byref(window), C.byref(revert))
+        return f'0x{window.value:x} (revert={revert.value})'
 
     def key(self, name, down=True):
         code = self.x.XKeysymToKeycode(self.display, self.x.XStringToKeysym(name.encode()))
@@ -227,8 +233,11 @@ def exercise(app, directory, native):
             else:
                 raise AssertionError('Layout did not become ready')
 
-            def save():
+            def save(context='Layout'):
                 previous = project.stat().st_mtime_ns
+                before = render_log()
+                print(f'Save [{context}]: focus={native.focus()} mtime={previous}', flush=True)
+                archive_error = None
                 native.chord('Control_L', 's')
                 for _ in range(100):
                     if project.stat().st_mtime_ns != previous:
@@ -238,10 +247,15 @@ def exercise(app, directory, native):
                                 with zipfile.ZipFile(io.BytesIO(archive.read('scene.mvr'))) as scene:
                                     payloads = {name: scene.read(name) for name in scene.namelist()}
                             return doc, payloads
-                        except (zipfile.BadZipFile, KeyError):
-                            pass
+                        except (zipfile.BadZipFile, KeyError) as error:
+                            archive_error = repr(error)
                     time.sleep(.1)
-                raise AssertionError('Native Save did not publish the project')
+                after = render_log()[len(before):]
+                raise AssertionError(
+                    f'Native Save did not publish the project [{context}]; '
+                    f'focus={native.focus()}, mtime={previous}->{project.stat().st_mtime_ns}, '
+                    f'archive_error={archive_error}, '
+                    f'new_save_messages={[line for line in after if "Project save" in line]}')
 
             point = native.paper()
             native.click(*point(810, 550))
@@ -295,8 +309,9 @@ def exercise(app, directory, native):
             native.button(False)
             assert page(save()[0]) == page(dragged), "Escape committed a drag"
             for row in [1, 0, 2]:  # Scene 2D, scene 3D, Layout.
+                print(f'Workspace row={row}: focus before={native.focus()}', flush=True)
                 native.workspace(row)
-                doc, payload = save()
+                doc, payload = save(f'workspace row={row}')
                 assert page(doc) == page(dragged) and payload == scene, f"Workspace {row} changed content"
             point = native.paper()
             native.click(*point(810, 550))
