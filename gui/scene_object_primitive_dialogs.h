@@ -34,6 +34,7 @@ struct CylinderRequest {
 struct ScreenEditRequest {
   double widthMeters = 8.0;
   double heightMeters = 5.0;
+  double thicknessMeters = 0.05;
 };
 
 struct PipeEditRequest {
