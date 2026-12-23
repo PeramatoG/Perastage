@@ -9470,3 +9470,13 @@ msgid ""
 "Microsoft Store manages updates. Use Help > Check for Updates to open the "
 "Store."
 msgstr "更新由 Microsoft Store 管理。选择“帮助 > 检查更新”即可打开商店。"
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "实验性功能：仅支持 MVR 视频元数据。\n不支持视频播放和投影模拟。"
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "厚度"

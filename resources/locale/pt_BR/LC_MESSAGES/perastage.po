@@ -9114,3 +9114,13 @@ msgstr "Gravando arquivo do projeto"
 #: gui/project_save_ui.cpp
 msgid "Finalizing project"
 msgstr "Finalizando projeto"
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "Experimental: apenas metadados de vídeo MVR.\nA reprodução de vídeo e a simulação de projeção não são suportadas."
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "Espessura"

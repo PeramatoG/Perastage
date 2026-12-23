@@ -8677,3 +8677,13 @@ msgstr ""
 #: gui/project_save_ui.cpp
 msgid "Finalizing project"
 msgstr ""
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr ""
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr ""

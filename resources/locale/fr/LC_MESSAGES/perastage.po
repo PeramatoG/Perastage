@@ -9344,3 +9344,13 @@ msgid ""
 msgstr ""
 "Le Microsoft Store gère les mises à jour. Pour l’ouvrir, choisissez Aide > "
 "Rechercher des mises à jour."
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "Expérimental : métadonnées vidéo MVR uniquement.\nLa lecture vidéo et la simulation de projection ne sont pas prises en charge."
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "Épaisseur"

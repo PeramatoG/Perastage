@@ -9781,3 +9781,13 @@ msgid ""
 msgstr ""
 "Microsoft Store gestiona las actualizaciones. Usa Ayuda > Buscar "
 "actualizaciones para abrir la tienda."
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "Experimental: solo metadatos de vídeo MVR.\nNo se admite la reproducción de vídeo ni la simulación de proyección."
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "Grosor"
