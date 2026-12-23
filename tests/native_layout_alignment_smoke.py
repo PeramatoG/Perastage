@@ -65,7 +65,8 @@ class NativeInput:
         self.x.XOpenDisplay.restype = C.c_void_p
         self.display = self.x.XOpenDisplay(None)
         assert self.display, 'X11 display is unavailable'
-        self.x.XFlush.argtypes = [C.c_void_p]
+        self.x.XSync.argtypes = [C.c_void_p, C.c_int]
+        self.x.XSync.restype = C.c_int
         self.x.XGetInputFocus.argtypes = [C.c_void_p, C.POINTER(C.c_ulong), C.POINTER(C.c_int)]
         self.x.XCloseDisplay.argtypes = [C.c_void_p]
         self.x.XDefaultRootWindow.argtypes = [C.c_void_p]
@@ -93,9 +94,11 @@ class NativeInput:
         code = self.x.XKeysymToKeycode(self.display, self.x.XStringToKeysym(name.encode()))
         assert code, name
         self.t.XTestFakeKeyEvent(self.display, code, down, 0)
-        self.x.XFlush(self.display)
+        self.x.XSync(self.display, 0)
 
     def chord(self, *names):
+        # Synchronize with X11 before injecting a new keyboard chord.
+        self.x.XSync(self.display, 0)
         for name in names:
             self.key(name)
         for name in reversed(names):
@@ -104,12 +107,12 @@ class NativeInput:
 
     def move(self, x, y):
         self.t.XTestFakeMotionEvent(self.display, -1, x, y, 0)
-        self.x.XFlush(self.display)
+        self.x.XSync(self.display, 0)
         time.sleep(.05)
 
     def button(self, down=True):
         self.t.XTestFakeButtonEvent(self.display, 1, down, 0)
-        self.x.XFlush(self.display)
+        self.x.XSync(self.display, 0)
         time.sleep(.05)
 
     def click(self, x, y, modifier=None):
