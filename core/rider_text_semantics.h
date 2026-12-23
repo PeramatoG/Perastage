@@ -25,6 +25,9 @@ std::optional<std::string> ClassifyHangHeader(std::string_view line);
 // Normalizes a hang or rigging target alias to its canonical name.
 std::string NormalizeHangAlias(std::string_view value);
 
+// Removes explicitly marked rider annotations and trims surrounding whitespace.
+std::string StripRiderAnnotations(const std::string &line);
+
 // Reports whether a line starts with a positive equipment quantity.
 bool IsQuantityPrefixedLine(std::string_view line);
 

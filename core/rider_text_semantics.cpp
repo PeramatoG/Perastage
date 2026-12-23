@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <regex>
 #include <unordered_map>
 
 namespace rider_text {
@@ -147,6 +148,17 @@ std::optional<std::string> LookupHangAlias(const std::string &key) {
 }
 
 } // namespace
+
+// Removes explicitly marked rider annotations and trims surrounding whitespace.
+std::string StripRiderAnnotations(const std::string &line) {
+  if (line.empty())
+    return {};
+
+  std::string stripped = line;
+  stripped =
+      std::regex_replace(stripped, std::regex("\\*\\([^\\)]*\\)\\*"), " ");
+  return Trim(stripped);
+}
 
 // Reports whether a line starts with a positive equipment quantity.
 bool IsQuantityPrefixedLine(std::string_view line) {
