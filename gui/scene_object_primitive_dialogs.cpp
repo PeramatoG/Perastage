@@ -584,10 +584,11 @@ public:
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
         unitSystem_(ResolveDistanceUnitSystem()), initial_(initial) {
     auto *root = new wxBoxSizer(wxVERTICAL);
-    auto *grid = new wxFlexGridSizer(2, 2, 8, 8);
+    auto *grid = new wxFlexGridSizer(3, 2, 8, 8);
 
     widthCtrl_ = AddDimensionRow(grid, _("Width"), initial.widthMeters);
     heightCtrl_ = AddDimensionRow(grid, _("Height"), initial.heightMeters);
+    thicknessCtrl_ = AddDimensionRow(grid, _("Thickness"), initial.thicknessMeters);
 
     grid->AddGrowableCol(1, 1);
     root->Add(grid, 1, wxALL | wxEXPAND, 12);
@@ -603,6 +604,8 @@ public:
         ReadSize(*widthCtrl_, initial_.widthMeters, unitSystem_);
     request.heightMeters =
         ReadSize(*heightCtrl_, initial_.heightMeters, unitSystem_);
+    request.thicknessMeters =
+        ReadSize(*thicknessCtrl_, initial_.thicknessMeters, unitSystem_);
     return request;
   }
 
@@ -615,6 +618,7 @@ private:
 
   wxSpinCtrlDouble *widthCtrl_ = nullptr;
   wxSpinCtrlDouble *heightCtrl_ = nullptr;
+  wxSpinCtrlDouble *thicknessCtrl_ = nullptr;
   Units::DistanceUnitSystem unitSystem_ = Units::DistanceUnitSystem::Metric;
   ScreenEditRequest initial_;
 };
