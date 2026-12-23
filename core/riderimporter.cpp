@@ -3391,6 +3391,8 @@ bool RiderImporter::ImportText(const std::string &text,
     const float centerZ = trussZ - 200.0f - request.heightMm * 0.5f;
 
     SceneObject screenObject;
+    screenObject.kind = SceneObjectKind::VideoScreen;
+    screenObject.video.emplace().fixtureIdNumeric = 0;
     screenObject.uuid = GenerateUuid();
     screenObject.name = request.name;
     screenObject.layer = request.layer;
