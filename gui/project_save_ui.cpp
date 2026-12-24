@@ -2,8 +2,6 @@
 #include "project_save_ui.h"
 #include "project_save_progress.h"
 #include <wx/gauge.h>
-#include <wx/app.h>
-#include <wx/evtloop.h>
 #include <wx/scopeguard.h>
 #include <exception>
 #include <memory>
@@ -73,16 +71,6 @@ public:
       gauge_->Pulse();
     }
     label_->SetLabel(text);
-#ifdef __WXGTK__
-    // GTK maps and paints new windows through its frame clock. Limit the
-    // native loop to UI events and defer queued commands, including CallAfter.
-    if (auto *loop = wxEventLoopBase::GetActive(); loop && !loop->IsYielding()) {
-      wxTheApp->SuspendProcessingOfPendingEvents();
-      const auto resume = [] { wxTheApp->ResumeProcessingOfPendingEvents(); };
-      wxON_BLOCK_EXIT0(resume);
-      loop->YieldFor(wxEVT_CATEGORY_UI);
-    }
-#endif
     label_->Update();
     gauge_->Update();
     overlay_->Update();
