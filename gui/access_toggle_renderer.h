@@ -27,6 +27,8 @@ inline wxColour AccessStateColour(bool editability, const wxColour &background) 
   return luminance < 128 ? wxColour(245, 125, 125) : wxColour(170, 45, 45);
 }
 
+inline constexpr int kAccessColumnWidthDip = 36;
+
 inline const char *AccessIconName(bool editability, bool enabled) {
   return editability ? (enabled ? "lock-open" : "lock")
                      : (enabled ? "eye" : "eye-off");
@@ -63,7 +65,7 @@ public:
                                      : view->GetForegroundColour();
     const auto background = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
                                      : view->GetBackgroundColour();
-    const auto color = enabled_ || selected ? foreground : AccessStateColour(editability_, background);
+    const auto color = enabled_ ? foreground : AccessStateColour(editability_, background);
     const char *icon = AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
                             .GetBitmapFor(view);

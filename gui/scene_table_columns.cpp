@@ -72,7 +72,8 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
     }
     break;
   }
-  const bool compactAccess = layerTable && column.role == Role::Toggle;
+  const bool compactAccess = column.role == Role::Toggle &&
+      column.source == Source::Session && schema.row != Row::Dimension;
   return new wxDataViewColumn(compactAccess ? wxString{} : label, renderer,
                               column.modelIndex, width, alignment, flags);
 }
@@ -112,7 +113,12 @@ void AppendColumns(wxDataViewListCtrl &table, Id id,
     if (table.wxDataViewCtrl::AppendColumn(view))
       view->SetHidden(!schema.columns[i].visible);
   }
-  if (schema.row != Row::Layer)
-    ColumnUtils::EnforceMinColumnWidth(&table, table.FromDIP(50));
+  if (schema.row != Row::Layer) {
+    for (unsigned index = 0; index < table.GetColumnCount(); ++index) {
+      auto *view = table.GetColumn(index);
+      if (!dynamic_cast<AccessToggleRenderer *>(view->GetRenderer()))
+        view->SetMinWidth(table.FromDIP(50));
+    }
+  }
 }
 } // namespace gui::scene_tables

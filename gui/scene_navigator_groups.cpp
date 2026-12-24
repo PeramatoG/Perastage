@@ -271,7 +271,7 @@ void GroupTab::UpdateActions() {
   const auto updateAccessButton = [&](wxBitmapButton &button, bool editability,
                                       bool active, const wxString &description) {
     const auto tint = active ? GetForegroundColour()
-                             : MutedAccessColour(GetForegroundColour(), GetBackgroundColour());
+                             : AccessStateColour(editability, GetBackgroundColour());
     button.SetBitmap(LoadOutlineIcon(AccessIconName(editability, active),
                                      active ? wxART_TICK_MARK : wxART_CROSS_MARK, tint));
     button.SetName(description);

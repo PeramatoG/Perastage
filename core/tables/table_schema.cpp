@@ -205,9 +205,9 @@ static_assert(Complete<SceneObjectField>(kSceneObject));
 using LayerField = LayerTableColumns::Column;
 constexpr Column kLayer[] = {
     Bind(LayerField::Visible, "layer.visible", TableLabel("Visible"),
-         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     Bind(LayerField::Editable, "layer.editable", TableLabel("Editable"),
-         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     WithVisibility(Bind(LayerField::Layer, "layer.name", TableLabel("Layer"), 120),
                    true, true),
     Bind(LayerField::Color, "layer.color", TableLabel("Color"),
@@ -218,9 +218,9 @@ static_assert(Complete<LayerField>(kLayer));
 using OrganizationField = OrganizationTableColumns::Column;
 constexpr Column kClasses[] = {
     Bind(OrganizationField::Visible, "class.visible", TableLabel("Visible"),
-         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     Bind(OrganizationField::Editable, "class.editable", TableLabel("Editable"),
-         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     WithVisibility(Bind(OrganizationField::Name, "class.name", TableLabel("Name"),
                         130, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), true, true),
     Bind(OrganizationField::Members, "class.member_count", TableLabel("Members"),
@@ -230,9 +230,9 @@ constexpr Column kClasses[] = {
 };
 constexpr Column kPositions[] = {
     Bind(OrganizationField::Visible, "position.visible", TableLabel("Visible"),
-         56, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     Bind(OrganizationField::Editable, "position.editable", TableLabel("Editable"),
-         64, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     WithVisibility(Bind(OrganizationField::Name, "position.name", TableLabel("Name"),
                         130, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), true, true),
     Bind(OrganizationField::Members, "position.member_count", TableLabel("Members"),

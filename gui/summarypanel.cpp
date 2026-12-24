@@ -300,8 +300,8 @@ void SummaryPanel::EnsureColumnsForMode(SummaryMode requestedMode) {
 
     if (requestedMode == SummaryMode::Fixture) {
         table->AppendColumn(new wxDataViewColumn(
-            _("Visible"), new gui::AccessToggleRenderer(false, _("Visible"), _("Hidden")),
-            FixtureColumnIndex(FixtureSummaryColumn::Visible), table->FromDIP(70),
+            wxString{}, new gui::AccessToggleRenderer(false, _("Visible"), _("Hidden")),
+            FixtureColumnIndex(FixtureSummaryColumn::Visible), table->FromDIP(gui::kAccessColumnWidthDip),
             wxALIGN_CENTER, wxDATAVIEW_COL_RESIZABLE));
         table->AppendTextColumn(_("Count"), wxDATAVIEW_CELL_INERT, 60, wxALIGN_LEFT,
                                 wxDATAVIEW_COL_RESIZABLE);
@@ -357,14 +357,12 @@ void SummaryPanel::ApplyInitialColumnWidths() {
 
         wxClientDC dc(table);
         dc.SetFont(table->GetFont());
-        int visibleLabelWidth = 0;
         int countLabelWidth = 0;
         int colorLabelWidth = 0;
-        dc.GetTextExtent(_("Visible"), &visibleLabelWidth, nullptr);
         dc.GetTextExtent(_("Count"), &countLabelWidth, nullptr);
         dc.GetTextExtent(_("Color"), &colorLabelWidth, nullptr);
 
-        const int visibleWidth = visibleLabelWidth + 30;
+        const int visibleWidth = table->FromDIP(gui::kAccessColumnWidthDip);
         const int countWidth = countLabelWidth + 20;
         const int colorWidth = std::max(60, colorLabelWidth + 24);
     const int typeWidth =
