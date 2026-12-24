@@ -298,8 +298,7 @@ void LayerPanel::SetLayerVisible(const std::string &uuid, bool visible) {
 void LayerPanel::OnAccessToggle(wxDataViewEvent &evt) {
     const auto modelColumn = ColumnUtils::ModelIndex(evt);
     if (modelColumn != ColumnIndex(LayerColumn::Visible) &&
-        modelColumn != ColumnIndex(LayerColumn::Editable) &&
-        modelColumn != ColumnIndex(LayerColumn::Active))
+        modelColumn != ColumnIndex(LayerColumn::Editable))
         return;
     int idx = static_cast<int>(list->ItemToRow(evt.GetItem()));
   if (idx == wxNOT_FOUND || idx < 0 ||
@@ -308,12 +307,6 @@ void LayerPanel::OnAccessToggle(wxDataViewEvent &evt) {
   const std::string uuid = LayerUuidForRow(idx);
     if (uuid.empty())
         return;
-    if (modelColumn == ColumnIndex(LayerColumn::Active)) {
-        if (explicitActiveLayer && !IsLayerLocked(uuid))
-            layerdomain::SetCurrentLayer(*configManager, uuid);
-        SyncActiveLayer();
-        return;
-    }
     const bool enable = !list->GetToggleValue(idx, modelColumn);
     if (modelColumn == ColumnIndex(LayerColumn::Editable))
         SetLayerEditable(uuid, enable);
@@ -588,11 +581,19 @@ void LayerPanel::OnDeleteLayer(wxCommandEvent&)
     RefreshVisibleViewers();
 }
 
-// Renames the activated layer when the layer-name column is activated.
+// Handles explicit activation of the creation layer or layer name.
 void LayerPanel::OnRenameLayer(wxDataViewEvent &evt) {
     if (!list)
         return;
-    if (ColumnUtils::ModelIndex(evt) != ColumnIndex(LayerColumn::Layer)) {
+    const auto column = ColumnUtils::ModelIndex(evt);
+    if (column == ColumnIndex(LayerColumn::Active)) {
+        const auto uuid = LayerUuidForRow(list->ItemToRow(evt.GetItem()));
+        if (explicitActiveLayer && !uuid.empty() && !IsLayerLocked(uuid))
+            layerdomain::SetCurrentLayer(*configManager, uuid);
+        SyncActiveLayer();
+        return;
+    }
+    if (column != ColumnIndex(LayerColumn::Layer)) {
         evt.Skip();
         return;
     }

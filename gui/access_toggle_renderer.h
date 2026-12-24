@@ -37,7 +37,7 @@ inline const char *AccessIconName(bool editability, bool enabled) {
 class AccessToggleRenderer final : public wxDataViewCustomRenderer {
 public:
   AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel, bool activeLayer = false)
-      : wxDataViewCustomRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER),
+      : wxDataViewCustomRenderer("bool", activeLayer ? wxDATAVIEW_CELL_INERT : wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER),
         editability_(editability), onLabel_(std::move(onLabel)), offLabel_(std::move(offLabel)), activeLayer_(activeLayer) {}
 
   bool SetValue(const wxVariant &value) override {
