@@ -367,12 +367,14 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
 
   const auto defaults = NormalizeLayout(schema, {});
   if (schema.row == Row::Layer || schema.row == Row::Class || schema.row == Row::Position) {
-    assert(defaults.at(0).id.ends_with(".visible") && defaults.at(0).visible);
-    assert(defaults.at(1).id.ends_with(".editable") && defaults.at(1).visible);
-    assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[0].id)->modelIndex) ==
-           table->GetColumn(0));
-    assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[1].id)->modelIndex) ==
-           table->GetColumn(1));
+    const std::size_t offset = schema.row == Row::Layer ? 1 : 0;
+    if (offset)
+      assert(defaults.at(0).id == "layer.active" && defaults.at(0).visible);
+    assert(defaults.at(offset).id.ends_with(".visible") && defaults.at(offset).visible);
+    assert(defaults.at(offset + 1).id.ends_with(".editable") && defaults.at(offset + 1).visible);
+    for (std::size_t i = 0; i < offset + 2; ++i)
+      assert(ColumnUtils::FindModelColumn(*table, FindColumn(schema, defaults[i].id)->modelIndex) ==
+             table->GetColumn(i));
   }
   auto working = defaults;
   if (schema.row == Row::Layer) {
@@ -402,7 +404,10 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
     const auto *field = FindColumn(schema, column.id);
     auto *view = ColumnUtils::FindModelColumn(*table, field->modelIndex);
     assert(view && view->IsHidden() == !column.visible);
-    assert(view->GetTitle() == labels[field->modelIndex]);
+    const bool compactAccess = field->role == Role::Toggle &&
+        field->source == Source::Session && schema.row != Row::Dimension;
+    assert(view->GetTitle() ==
+        (compactAccess ? wxString{} : labels[field->modelIndex]));
     CheckRendererMode(schema, *field, *view);
   }
   if (initialSort) {
@@ -425,7 +430,9 @@ void CheckNativePresentation(wxWindow *parent, perastage::tables::Id id,
     const auto *visible = FindColumn(schema, prefix + ".visible");
     assert(editable && visible);
     auto *column = ColumnUtils::FindModelColumn(*table, editable->modelIndex);
-    assert(table->GetColumnPosition(column) != static_cast<unsigned>(editable->modelIndex));
+    const auto expectedPosition = std::distance(working.begin(),
+        std::ranges::find(working, editable->id, &ColumnSetting::id));
+    assert(table->GetColumnPosition(column) == static_cast<unsigned>(expectedPosition));
     table->Bind(gui::EVT_ACCESS_TOGGLE, [table, first, modelIndex = editable->modelIndex](wxDataViewEvent &event) {
       assert(event.GetItem() == first && ColumnUtils::ModelIndex(event) == modelIndex);
       table->SetToggleValue(true, 0, modelIndex);
