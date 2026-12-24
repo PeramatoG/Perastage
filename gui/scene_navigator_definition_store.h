@@ -20,12 +20,9 @@ public:
 
   static std::size_t DefinitionIndex(wxUIntPtr data) { return data / 2; }
 
-  bool HasValue(const wxDataViewItem &item, unsigned column) const override {
-    return !IsAccessColumn(column) || (GetItemData(item) & 1u) != 0;
-  }
-
   bool IsEnabled(const wxDataViewItem &item, unsigned column) const override {
-    return HasValue(item, column) && ColorfulDataViewListStore::IsEnabled(item, column);
+    const bool applicable = !IsAccessColumn(column) || (GetItemData(item) & 1u) != 0;
+    return applicable && ColorfulDataViewListStore::IsEnabled(item, column);
   }
 };
 

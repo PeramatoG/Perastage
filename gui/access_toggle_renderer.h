@@ -65,6 +65,16 @@ public:
                                      : view->GetForegroundColour();
     const auto background = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
                                      : view->GetBackgroundColour();
+    if (!GetEnabled()) {
+      // Disabled access cells represent virtual rows, not hidden or locked scopes.
+      wxDCClipper clip(*dc, rect);
+      dc->SetPen(wxPen(MutedAccessColour(foreground, background), view->FromDIP(1)));
+      const int half = view->FromDIP(4);
+      const int x = rect.x + rect.width / 2;
+      const int y = rect.y + rect.height / 2;
+      dc->DrawLine(x - half, y, x + half, y);
+      return true;
+    }
     const auto color = enabled_ ? foreground : AccessStateColour(editability_, background);
     const char *icon = AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
@@ -92,7 +102,7 @@ public:
 
 #if wxUSE_ACCESSIBILITY
   wxString GetAccessibleDescription() const override {
-    return enabled_ ? onLabel_ : offLabel_;
+    return GetEnabled() ? (enabled_ ? onLabel_ : offLabel_) : wxString("-");
   }
 #endif
 
