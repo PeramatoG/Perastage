@@ -92,10 +92,8 @@ void LayoutViewerPanel::UpdateEventTableFrame(
     return;
   table->frame.width = frame.width;
   table->frame.height = frame.height;
-  if (updatePosition) {
-    table->frame.x = frame.x;
-    table->frame.y = frame.y;
-  }
+  table->frame.x = frame.x;
+  table->frame.y = frame.y;
   if (updatePosition) {
     pendingFrameCommit_ = true;
     Refresh();

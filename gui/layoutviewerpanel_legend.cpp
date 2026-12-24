@@ -104,10 +104,8 @@ void LayoutViewerPanel::UpdateLegendFrame(
     return;
   legend->frame.width = frame.width;
   legend->frame.height = frame.height;
-  if (updatePosition) {
-    legend->frame.x = frame.x;
-    legend->frame.y = frame.y;
-  }
+  legend->frame.x = frame.x;
+  legend->frame.y = frame.y;
   if (updatePosition) {
     pendingFrameCommit_ = true;
     Refresh();

@@ -81,6 +81,11 @@ void TestGestureCommit() {
 // Verifies resize handles, interior movement, padding boundaries, and misses.
 void TestHitTesting() {
   const Rect frame{100, 100, 100, 80};
+  for (const auto &handle : gui::layoutinteraction::FrameResizeHandles(frame)) {
+    const auto &r = handle.bounds;
+    assert(gui::layoutinteraction::HitTestFrame(
+        {r.x + r.width / 2, r.y + r.height / 2}, frame) == handle.mode);
+  }
   assert(gui::layoutinteraction::HitTestFrame({120, 120}, frame) ==
          FrameDragMode::Move);
   assert(gui::layoutinteraction::HitTestFrame({199, 140}, frame) ==

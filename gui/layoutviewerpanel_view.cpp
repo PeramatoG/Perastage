@@ -358,10 +358,8 @@ void LayoutViewerPanel::UpdateFrame(const layouts::Layout2DViewFrame &frame,
       view->frame.width != frame.width || view->frame.height != frame.height;
   view->frame.width = frame.width;
   view->frame.height = frame.height;
-  if (updatePosition) {
-    view->frame.x = frame.x;
-    view->frame.y = frame.y;
-  }
+  view->frame.x = frame.x;
+  view->frame.y = frame.y;
   if (sizeChanged && view->scaleMode == layouts::ViewportScaleMode::Free) {
     if (frame.width > 0) {
       view->camera.viewportWidth = frame.width;

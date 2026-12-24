@@ -88,8 +88,6 @@ using gui::layoutviewport::kMaxRenderPixels;
 using gui::layoutviewport::kMinZoom;
 using gui::layoutviewport::kZoomStep;
 constexpr int kZoomCacheStepsPerLevel = 2;
-constexpr int kHandleSizePx = 10;
-constexpr int kHandleHalfPx = kHandleSizePx / 2;
 constexpr int kEditMenuId = wxID_HIGHEST + 490;
 constexpr int kDeleteMenuId = wxID_HIGHEST + 491;
 constexpr int kDeleteLegendMenuId = wxID_HIGHEST + 492;
@@ -1177,17 +1175,6 @@ void LayoutViewerPanel::ClearLoadingTextTexture() {
 
 void LayoutViewerPanel::DrawSelectionHandles(const wxRect &frameRect) const {
   if (SelectedElementCount() > 1) return;
-  wxRect handleRight(frameRect.GetRight() - kHandleHalfPx,
-                     frameRect.GetTop() + frameRect.GetHeight() / 2 -
-                         kHandleHalfPx,
-                     kHandleSizePx, kHandleSizePx);
-  wxRect handleBottom(
-      frameRect.GetLeft() + frameRect.GetWidth() / 2 - kHandleHalfPx,
-      frameRect.GetBottom() - kHandleHalfPx, kHandleSizePx, kHandleSizePx);
-  wxRect handleCorner(frameRect.GetRight() - kHandleHalfPx,
-                      frameRect.GetBottom() - kHandleHalfPx, kHandleSizePx,
-                      kHandleSizePx);
-
   glColor4ub(60, 160, 240, 255);
   auto drawHandle = [](const wxRect &rect) {
     glBegin(GL_QUADS);
@@ -1201,9 +1188,11 @@ void LayoutViewerPanel::DrawSelectionHandles(const wxRect &frameRect) const {
                static_cast<float>(rect.GetBottom()));
     glEnd();
   };
-  drawHandle(handleRight);
-  drawHandle(handleBottom);
-  drawHandle(handleCorner);
+  for (const auto &handle : gui::layoutinteraction::FrameResizeHandles(
+           {frameRect.x, frameRect.y, frameRect.width, frameRect.height})) {
+    const auto &r = handle.bounds;
+    drawHandle(wxRect(r.x, r.y, r.width, r.height));
+  }
 }
 
 // Updates cached render state and repaint scheduling after viewport size

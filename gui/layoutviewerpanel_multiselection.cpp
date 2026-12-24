@@ -51,18 +51,17 @@ bool LayoutViewerPanel::HandleSelectionDown(wxMouseEvent &event, const wxPoint &
     Refresh();
     return true;
   }
-  if (!hit) {
-    // Resize handles extend beyond the frame interior. Keep their existing
-    // single-selection hit area before treating the point as empty page.
-    if (SelectedElementCount() == 1 && selectionState_.Current().kind != LayoutElementKind::ScaleAnnotation) {
-      layouts::Layout2DViewFrame frame;
-      wxRect rect;
-      if (GetSelectedFrame(frame) && GetFrameRect(GetDisplayedFrame(selectionState_.Current(),frame),rect)) {
-        const auto mode = gui::layoutinteraction::HitTestFrame(
-            {pos.x,pos.y}, {rect.x,rect.y,rect.width,rect.height});
-        if (mode != FrameDragMode::None && mode != FrameDragMode::Move) return false;
-      }
+  // A selected frame's handles take priority over overlapping elements.
+  if (SelectedElementCount() == 1 && selectionState_.Current().kind != LayoutElementKind::ScaleAnnotation) {
+    layouts::Layout2DViewFrame frame;
+    wxRect rect;
+    if (GetSelectedFrame(frame) && GetFrameRect(GetDisplayedFrame(selectionState_.Current(), frame), rect)) {
+      const auto mode = gui::layoutinteraction::HitTestFrame(
+          {pos.x, pos.y}, {rect.x, rect.y, rect.width, rect.height});
+      if (mode != FrameDragMode::None && mode != FrameDragMode::Move) return false;
     }
+  }
+  if (!hit) {
     selectionState_.Clear();
     Refresh();
     return false; // Ordinary empty-page drag pans.

@@ -6,7 +6,6 @@
 
 namespace {
 constexpr int kHandleSize = 10;
-constexpr int kHandleHalf = kHandleSize / 2;
 constexpr int kHandleHoverPadding = 6;
 constexpr int kMinimumFrameSize = 24;
 
@@ -124,31 +123,36 @@ LayoutViewerInteractionSession::DeferredResize() const {
 // Reports whether the viewport is currently being panned.
 bool LayoutViewerInteractionSession::IsPanning() const { return isPanning_; }
 
+// Shares handle geometry between painting and pointer hit testing.
+std::array<ResizeHandle, 8> FrameResizeHandles(Rect frame) {
+  const int left = frame.x, right = frame.x + frame.width - 1;
+  const int top = frame.y, bottom = frame.y + frame.height - 1;
+  const int midX = left + frame.width / 2, midY = top + frame.height / 2;
+  const auto handle = [](FrameDragMode mode, int x, int y) {
+    return ResizeHandle{mode, {x - kHandleSize / 2, y - kHandleSize / 2,
+                               kHandleSize, kHandleSize}};
+  };
+  return {handle(FrameDragMode::ResizeCorner, right, bottom),
+          handle(FrameDragMode::ResizeTopLeft, left, top),
+          handle(FrameDragMode::ResizeTopRight, right, top),
+          handle(FrameDragMode::ResizeBottomLeft, left, bottom),
+          handle(FrameDragMode::ResizeRight, right, midY),
+          handle(FrameDragMode::ResizeBottom, midX, bottom),
+          handle(FrameDragMode::ResizeLeft, left, midY),
+          handle(FrameDragMode::ResizeTop, midX, top)};
+}
+
 // Resolves frame interior and resize-handle hits using editor tolerances.
 FrameDragMode HitTestFrame(Point pointer, Rect frame) {
-  const int right = frame.x + frame.width - 1;
-  const int bottom = frame.y + frame.height - 1;
-  const int handleExtent = kHandleSize + kHandleHoverPadding * 2;
-  const Rect rightHandle{right - kHandleHalf - kHandleHoverPadding,
-                         frame.y + frame.height / 2 - kHandleHalf -
-                             kHandleHoverPadding,
-                         handleExtent, handleExtent};
-  const Rect bottomHandle{frame.x + frame.width / 2 - kHandleHalf -
-                              kHandleHoverPadding,
-                          bottom - kHandleHalf - kHandleHoverPadding,
-                          handleExtent, handleExtent};
-  const Rect cornerHandle{right - kHandleHalf - kHandleHoverPadding,
-                          bottom - kHandleHalf - kHandleHoverPadding,
-                          handleExtent, handleExtent};
-  if (Contains(cornerHandle, pointer))
-    return FrameDragMode::ResizeCorner;
-  if (Contains(rightHandle, pointer))
-    return FrameDragMode::ResizeRight;
-  if (Contains(bottomHandle, pointer))
-    return FrameDragMode::ResizeBottom;
-  if (Contains(frame, pointer))
-    return FrameDragMode::Move;
-  return FrameDragMode::None;
+  for (const auto &handle : FrameResizeHandles(frame)) {
+    auto bounds = handle.bounds;
+    bounds.x -= kHandleHoverPadding;
+    bounds.y -= kHandleHoverPadding;
+    bounds.width += 2 * kHandleHoverPadding;
+    bounds.height += 2 * kHandleHoverPadding;
+    if (Contains(bounds, pointer)) return handle.mode;
+  }
+  return Contains(frame, pointer) ? FrameDragMode::Move : FrameDragMode::None;
 }
 
 // Computes the unsnapped candidate frame for a pointer drag.
