@@ -219,6 +219,18 @@ int main() {
   TestHitTesting();
   TestFrameGeometry();
   TestAspectRatioGeometry();
+  const layouts::Layout2DViewFrame start{10, 20, 100, 80};
+  using gui::layoutinteraction::ComputeDraggedFrame;
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeLeft, start,
+      {0, 0}, {-20, 0}, 1), {-10, 20, 120, 80}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeTop, start,
+      {0, 0}, {0, -20}, 1), {10, 0, 100, 100}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeTopLeft, start,
+      {0, 0}, {-20, -30}, 1), {-10, -10, 120, 110}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeTopRight, start,
+      {0, 0}, {20, -30}, 1), {10, -10, 120, 110}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeBottomLeft, start,
+      {0, 0}, {-20, 30}, 1), {-10, 20, 120, 110}));
   TestGrid();
   TestElementFrameIsolation();
   return 0;

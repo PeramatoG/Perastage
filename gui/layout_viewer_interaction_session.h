@@ -23,7 +23,12 @@ enum class FrameDragMode {
   Move,
   ResizeRight,
   ResizeBottom,
-  ResizeCorner
+  ResizeCorner,
+  ResizeLeft,
+  ResizeTop,
+  ResizeTopLeft,
+  ResizeTopRight,
+  ResizeBottomLeft
 };
 
 class LayoutViewerInteractionSession {

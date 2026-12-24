@@ -157,6 +157,25 @@ layouts::Layout2DViewFrame ComputeDraggedFrame(
     Point startPointer, Point currentPointer, double zoom,
     std::optional<double> imageAspectRatio, bool snap, double gridStepMm) {
   const bool moving = mode == FrameDragMode::Move;
+  const bool left = mode == FrameDragMode::ResizeLeft ||
+      mode == FrameDragMode::ResizeTopLeft || mode == FrameDragMode::ResizeBottomLeft;
+  const bool top = mode == FrameDragMode::ResizeTop ||
+      mode == FrameDragMode::ResizeTopLeft || mode == FrameDragMode::ResizeTopRight;
+  if (left || top) {
+    // Reflect the gesture into the existing right/bottom resize policy.
+    auto reflected = startFrame;
+    if (left) reflected.x = -startFrame.x - startFrame.width;
+    if (top) reflected.y = -startFrame.y - startFrame.height;
+    const auto canonical = mode == FrameDragMode::ResizeLeft ? FrameDragMode::ResizeRight :
+        mode == FrameDragMode::ResizeTop ? FrameDragMode::ResizeBottom : FrameDragMode::ResizeCorner;
+    if (left) { startPointer.x = -startPointer.x; currentPointer.x = -currentPointer.x; }
+    if (top) { startPointer.y = -startPointer.y; currentPointer.y = -currentPointer.y; }
+    auto result = ComputeDraggedFrame(canonical, reflected, startPointer, currentPointer,
+                                     zoom, imageAspectRatio, snap, gridStepMm);
+    if (left) result.x = -result.x - result.width;
+    if (top) result.y = -result.y - result.height;
+    return result;
+  }
   auto delta = [&](int origin, int pixels) {
     const double points = pixels / zoom;
     return static_cast<int>(std::lround(snap ? GridDelta(origin, points, gridStepMm) : points));
