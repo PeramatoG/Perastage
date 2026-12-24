@@ -65,7 +65,9 @@ class NativeInput:
         self.x.XOpenDisplay.restype = C.c_void_p
         self.display = self.x.XOpenDisplay(None)
         assert self.display, 'X11 display is unavailable'
-        self.x.XFlush.argtypes = [C.c_void_p]
+        self.x.XSync.argtypes = [C.c_void_p, C.c_int]
+        self.x.XSync.restype = C.c_int
+        self.x.XGetInputFocus.argtypes = [C.c_void_p, C.POINTER(C.c_ulong), C.POINTER(C.c_int)]
         self.x.XCloseDisplay.argtypes = [C.c_void_p]
         self.x.XDefaultRootWindow.argtypes = [C.c_void_p]
         self.x.XDefaultRootWindow.restype = C.c_ulong
@@ -83,13 +85,20 @@ class NativeInput:
         self.t.XTestFakeButtonEvent.argtypes = [C.c_void_p, C.c_uint, C.c_int, C.c_ulong]
         self.t.XTestFakeMotionEvent.argtypes = [C.c_void_p, C.c_int, C.c_int, C.c_int, C.c_ulong]
 
+    def focus(self):
+        window, revert = C.c_ulong(), C.c_int()
+        self.x.XGetInputFocus(self.display, C.byref(window), C.byref(revert))
+        return f'0x{window.value:x} (revert={revert.value})'
+
     def key(self, name, down=True):
         code = self.x.XKeysymToKeycode(self.display, self.x.XStringToKeysym(name.encode()))
         assert code, name
         self.t.XTestFakeKeyEvent(self.display, code, down, 0)
-        self.x.XFlush(self.display)
+        self.x.XSync(self.display, 0)
 
     def chord(self, *names):
+        # Synchronize with X11 before injecting a new keyboard chord.
+        self.x.XSync(self.display, 0)
         for name in names:
             self.key(name)
         for name in reversed(names):
@@ -98,12 +107,12 @@ class NativeInput:
 
     def move(self, x, y):
         self.t.XTestFakeMotionEvent(self.display, -1, x, y, 0)
-        self.x.XFlush(self.display)
+        self.x.XSync(self.display, 0)
         time.sleep(.05)
 
     def button(self, down=True):
         self.t.XTestFakeButtonEvent(self.display, 1, down, 0)
-        self.x.XFlush(self.display)
+        self.x.XSync(self.display, 0)
         time.sleep(.05)
 
     def click(self, x, y, modifier=None):
@@ -116,12 +125,19 @@ class NativeInput:
             self.key(modifier, False)
         time.sleep(.2)
 
-    def workspace(self, row):
+    def workspace(self, row, from_layout):
         self.chord('Escape')
-        self.click(98, 39)
-        self.move(175, 363)
-        time.sleep(.3)
-        self.click(325, 363 + 27 * row)
+        # GTK skips disabled menu entries. Properties is enabled only in Layout
+        # Mode, so End selects Layout Views directly in the scene workspaces.
+        self.chord('Alt_L', 'v')
+        self.chord('End')
+        if from_layout:
+            self.chord('Up')
+        self.chord('Right')
+        self.chord('Home')
+        for _ in range(row):
+            self.chord('Down')
+        self.chord('Return')
         time.sleep(1)
 
     def paper(self):
@@ -227,8 +243,11 @@ def exercise(app, directory, native):
             else:
                 raise AssertionError('Layout did not become ready')
 
-            def save():
+            def save(context='Layout'):
                 previous = project.stat().st_mtime_ns
+                before = render_log()
+                print(f'Save [{context}]: focus={native.focus()} mtime={previous}', flush=True)
+                archive_error = None
                 native.chord('Control_L', 's')
                 for _ in range(100):
                     if project.stat().st_mtime_ns != previous:
@@ -238,10 +257,15 @@ def exercise(app, directory, native):
                                 with zipfile.ZipFile(io.BytesIO(archive.read('scene.mvr'))) as scene:
                                     payloads = {name: scene.read(name) for name in scene.namelist()}
                             return doc, payloads
-                        except (zipfile.BadZipFile, KeyError):
-                            pass
+                        except (zipfile.BadZipFile, KeyError) as error:
+                            archive_error = repr(error)
                     time.sleep(.1)
-                raise AssertionError('Native Save did not publish the project')
+                after = render_log()[len(before):]
+                raise AssertionError(
+                    f'Native Save did not publish the project [{context}]; '
+                    f'focus={native.focus()}, mtime={previous}->{project.stat().st_mtime_ns}, '
+                    f'archive_error={archive_error}, '
+                    f'new_save_messages={[line for line in after if "Project save" in line]}')
 
             point = native.paper()
             native.click(*point(810, 550))
@@ -295,8 +319,14 @@ def exercise(app, directory, native):
             native.button(False)
             assert page(save()[0]) == page(dragged), "Escape committed a drag"
             for row in [1, 0, 2]:  # Scene 2D, scene 3D, Layout.
-                native.workspace(row)
-                doc, payload = save()
+                print(f'Workspace row={row}: focus before={native.focus()}', flush=True)
+                native.workspace(row, from_layout=(row == 1))
+                doc, payload = save(f'workspace row={row}')
+                expected_mode = ('3d_layout_view', '2d_layout_view', 'layout_mode_view')[row]
+                with zipfile.ZipFile(project) as archive:
+                    actual_mode = json.loads(archive.read('config.json')).get('layout_view_mode')
+                assert actual_mode == expected_mode, (
+                    f"Workspace switch failed: expected {expected_mode}, got {actual_mode}")
                 assert page(doc) == page(dragged) and payload == scene, f"Workspace {row} changed content"
             point = native.paper()
             native.click(*point(810, 550))

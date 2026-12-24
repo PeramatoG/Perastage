@@ -63,4 +63,4 @@ Si el guardado normal indica que se ha reparado la escena, vuelve a abrir el
 proyecto guardado para seguir editando la escena reparada. El registro de
 diagnóstico detalla las correcciones.
 
-En la importación MVR, **Ignorar todos los errores siguientes** agrupa los avisos recuperables en los detalles del resumen. Solo se aplica a esa importación. Los fallos graves detienen la operación y conservan la escena anterior.
+Tras importar puedes trabajar en la escena con el resumen de avisos abierto. Pulsa **Detalles** para ver los mensajes de cada grupo. Los fallos graves detienen la operación y conservan la escena anterior.

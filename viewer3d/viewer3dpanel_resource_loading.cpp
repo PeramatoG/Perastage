@@ -33,13 +33,24 @@ bool Viewer3DPanel::ProcessProgressiveResourceRefresh() {
 void Viewer3DPanel::ResourceLoadingPresented(bool paused) {
   const auto now = std::chrono::steady_clock::now();
   m_loadPresentationCadence.Presented(now);
+  const auto elapsed = [&] {
+    return " afterRefreshMs=" + std::to_string(
+        std::chrono::duration_cast<std::chrono::milliseconds>(now - *m_importStart).count());
+  };
+  auto &logger = Logger::Instance();
+  if (m_importStart && m_firstImportFrame) {
+    logger.Log("Viewer first MVR frame" + elapsed());
+    m_firstImportFrame = false;
+  }
   const auto progress = m_controller.GetResourceLoadProgress();
   m_loadStatus.Update(*this, progress, paused);
   if (progress.Pending()) m_loadCompletionReported = false;
   else if (progress.total > 0 && !m_loadCompletionReported) {
     m_loadCompletionReported = true;
-    Logger::Instance().Log("Viewer scene presentation complete: resources=" +
+    logger.Log("Viewer scene presentation complete: resources=" +
         std::to_string(progress.completed) + " unavailable=" + std::to_string(progress.failed) +
+        (m_importStart ? elapsed() : "") +
         (performance::Enabled() ? " " + performance::Summary() : ""));
+    m_importStart.reset();
   }
 }

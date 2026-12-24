@@ -1,3 +1,4 @@
+#include "project_save_progress.h"
 #include "mvr_source_structure_internal.h"
 #include "mvr_matrix_precision.h"
 #include "archive_entry_path.h"
@@ -145,6 +146,41 @@ std::vector<MvrExportDiagnostic> CheckSourceStructure(const MvrScene &scene) {
                              MvrExportDiagnosticCode::IdentityConflict));
   return errors;
 }
+static void IndexGenerated(Element *root,
+    const std::map<std::string, const MvrSourceNode *> &sources,
+    std::map<std::string, Element *> &elements,
+    std::map<std::string, std::string> &parents,
+    std::map<std::string, Element *> &layers) {
+  // Match Find's first occurrence in document order, before reparenting.
+  // Never reuse pointers into replaced geometry for parent lookups.
+  std::map<std::string, Element *> generated;
+  const auto index = [&](auto &&self, Element *item) -> void {
+    if (!item || std::string_view(item->Name()) == "UserData")
+      return;
+    if (item->Attribute("uuid")) {
+      const auto key = Id(*item);
+      if (generated.try_emplace(key, item).second &&
+          std::string_view(item->Name()) == "Layer")
+        layers.emplace(key, item);
+    }
+    for (auto *child = item->FirstChildElement(); child;
+         child = child->NextSiblingElement())
+      self(self, child);
+  };
+  index(index, root);
+  // Snapshot the generated parent before moving any generated node.
+  for (const auto &[id, node] : sources) {
+    const auto key = CanonicalizeUuid(id);
+    if (auto *element = key.empty() ? Find(root, id) : generated[key]) {
+      elements[id] = element;
+      auto *list = element->Parent() ? element->Parent()->ToElement() : nullptr;
+      auto *owner =
+          list && list->Parent() ? list->Parent()->ToElement() : nullptr;
+      parents[id] = owner ? Id(*owner) : "";
+    }
+  }
+}
+
 StandardFieldProjectionResult
 ProjectSourceStructure(tinyxml2::XMLDocument &document, const MvrScene &scene,
                        const SourceResource &resource,
@@ -166,15 +202,8 @@ ProjectSourceStructure(tinyxml2::XMLDocument &document, const MvrScene &scene,
     if (source)
       for (const auto &node : source->nodes)
         sources.emplace(node.uuid, &node);
-  // Snapshot the generated parent before moving any generated node.
-  for (const auto &[id, node] : sources)
-    if (auto *element = Find(root, id)) {
-      elements[id] = element;
-      auto *list = element->Parent() ? element->Parent()->ToElement() : nullptr;
-      auto *owner =
-          list && list->Parent() ? list->Parent()->ToElement() : nullptr;
-      parents[id] = owner ? Id(*owner) : "";
-    }
+  std::map<std::string, Element *> layers;
+  IndexGenerated(root, sources, elements, parents, layers);
   for (const auto &[id, node] : sources)
     if (!node->modeled && node->valid && SourceNodeSurvives(scene, *node)) {
       tinyxml2::XMLDocument original;
@@ -248,8 +277,10 @@ ProjectSourceStructure(tinyxml2::XMLDocument &document, const MvrScene &scene,
     worlds[id] = value;
     return value;
   };
+  std::size_t done = 0;
   for (const auto &[id, node] : sources)
     if (elements.contains(id)) {
+      project_save::Timings::Report(project_save::Stage::Project, done++, elements.size());
       auto *element = elements.at(id);
       if (node->geometryAuthority && node->valid &&
           (node->kind != "Truss" || restoreTrussGeometry)) {
@@ -333,7 +364,8 @@ ProjectSourceStructure(tinyxml2::XMLDocument &document, const MvrScene &scene,
       }
       if (!parent.empty()) {
         auto *owner = elements.contains(parent) ? elements.at(parent)
-                                                : Find(root, parent);
+                    : layers.contains(parent) ? layers.at(parent)
+                                              : Find(root, parent);
         if (owner)
           ChildList(document, *owner)->InsertEndChild(element);
         else
@@ -341,6 +373,7 @@ ProjectSourceStructure(tinyxml2::XMLDocument &document, const MvrScene &scene,
               id, "ChildList", "Cannot resolve output parent: " + parent));
       }
     }
+  project_save::Timings::Report(project_save::Stage::Project, done, elements.size());
   return result;
 }
 } // namespace mvr

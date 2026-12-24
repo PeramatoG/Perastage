@@ -4191,14 +4191,6 @@ msgstr "Elija cómo debe importar Perastage el archivo MVR seleccionado."
 msgid "Import MVR"
 msgstr "Importar MVR"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:232
-msgid "Importing MVR file..."
-msgstr "Importando archivo MVR..."
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:239
-msgid "MVR import progress"
-msgstr "MVR progreso de importación"
-
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:282
 msgid "MVR import failed."
 msgstr "Error al importar MVR."
@@ -8927,6 +8919,46 @@ msgstr "Capa activa"
 msgid "Enter three coordinates"
 msgstr "Introduce tres coordenadas"
 
+#: gui/project_save_ui.cpp
+msgid "Saving settings"
+msgstr "Guardando ajustes"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing scene"
+msgstr "Preparando escena"
+
+#: gui/project_save_ui.cpp
+msgid "Checking source data"
+msgstr "Comprobando datos de origen"
+
+#: gui/project_save_ui.cpp
+msgid "Generating scene XML"
+msgstr "Generando XML de la escena"
+
+#: gui/project_save_ui.cpp
+msgid "Restoring scene hierarchy"
+msgstr "Restaurando jerarquía de la escena"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing resources and GDTF"
+msgstr "Preparando recursos y GDTF"
+
+#: gui/project_save_ui.cpp
+msgid "Validating scene"
+msgstr "Validando escena"
+
+#: gui/project_save_ui.cpp
+msgid "Packaging MVR"
+msgstr "Empaquetando MVR"
+
+#: gui/project_save_ui.cpp
+msgid "Writing project archive"
+msgstr "Escribiendo archivo de proyecto"
+
+#: gui/project_save_ui.cpp
+msgid "Finalizing project"
+msgstr "Finalizando proyecto"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "Cargando catálogo GDTF e iniciando sesión..."
 
@@ -9663,9 +9695,6 @@ msgstr "Descargados %d   Listos %d   Revisar %d   Alternativos %d"
 msgid "MVR import"
 msgstr "Importación MVR"
 
-msgid "Ignore all subsequent errors"
-msgstr "Ignorar todos los errores siguientes"
-
 #, c-format
 msgid "MVR import completed. Findings: %d"
 msgstr "Importación MVR finalizada. Incidencias: %d"
@@ -9752,3 +9781,13 @@ msgid ""
 msgstr ""
 "Microsoft Store gestiona las actualizaciones. Usa Ayuda > Buscar "
 "actualizaciones para abrir la tienda."
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "Experimental: solo metadatos de vídeo MVR.\nNo se admite la reproducción de vídeo ni la simulación de proyección."
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "Grosor"

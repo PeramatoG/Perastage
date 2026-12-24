@@ -41,6 +41,8 @@ ScreenSnapshot ImportAndCaptureScreen(const std::string &riderText) {
   assert(scene.sceneObjects.size() == 1);
 
   const SceneObject &screen = scene.sceneObjects.begin()->second;
+  assert(screen.kind == SceneObjectKind::VideoScreen);
+  assert(screen.video.has_value());
   assert(screen.geometries.size() == 1);
 
   float trussStartX = 0.0f;

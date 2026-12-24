@@ -65,4 +65,4 @@ Se uma cena de relatórios de salvamento regular for reparada, reabra o projeto 
 
 A exportação normal sempre usa MVR canônico, combinando `scene.mvr` salvo em PSTG para o mesmo estado de cena. Para criar um arquivo alternativo, ative **Use compatibility export for this file** na caixa de diálogo de exportação e escolha a representação. A preferência salva sugere essa escolha; não permite a exportação de compatibilidade automaticamente. Direct Geometry3D expande as referências de tress Symbol/Symdef sem alterar a cena do projeto ou seus identificadores.
 
-Durante a importação, **Ignore all subsequent errors** grupos restantes mensagens de leitor recuperáveis nos detalhes de conclusão. A escolha expira com esta importação. Falhas fatais ainda param de importar e deixam a cena anterior no lugar. O cancelamento da fila do GDTF mantém os perfis MVR originais ou o fallback existente.
+Após a importação, você pode trabalhar na cena com o resumo aberto. Escolha **Detalhes** para ler os avisos de cada grupo. Erros graves interrompem a importação e preservam a cena anterior. Cancelar a fila GDTF mantém os perfis originais ou as alternativas existentes.

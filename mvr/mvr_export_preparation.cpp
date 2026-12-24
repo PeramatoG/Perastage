@@ -1,3 +1,4 @@
+#include "project_save_progress.h"
 #include "fixture_identifier_values.h"
 /*
  * This file is part of Perastage.
@@ -404,6 +405,7 @@ Result Prepare(const MvrScene &sourceScene, const MvrExportOptions &options,
   (void)options;
   Result result;
   result.scene = sourceScene;
+  project_save::Timings::Report(project_save::Stage::Repair);
   result.diagnostics = mvr::RecoverRetainedSource(result.scene);
   const auto recovery =
       mvridentity::RecoverSceneIdentities(result.scene, "editable-scene");
@@ -416,6 +418,7 @@ Result Prepare(const MvrScene &sourceScene, const MvrExportOptions &options,
   mvr::publication::RepairSymbols(result.scene, result.diagnostics);
   mvr::PrepareSourceStructureEdits(result.scene);
   const auto resourceFindingStart = result.diagnostics.size();
+  project_save::Timings::Report(project_save::Stage::Resources);
   mvr::publication::RepairResources(result.scene, fallbackGdtf,
                                     result.diagnostics);
   if (std::any_of(result.diagnostics.begin() + resourceFindingStart,
@@ -423,6 +426,7 @@ Result Prepare(const MvrScene &sourceScene, const MvrExportOptions &options,
         return d.severity == MvrExportDiagnosticSeverity::Error;
       }))
     return result;
+  project_save::Timings::Report(project_save::Stage::Repair);
   mvr::publication::RepairSource(result.scene, result.diagnostics);
   mvr::publication::RepairSourceHierarchy(result.scene, result.diagnostics);
   const auto preservation = mvr::CheckStandardPreservation(result.scene);

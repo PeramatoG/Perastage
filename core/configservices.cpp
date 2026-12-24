@@ -1,3 +1,4 @@
+#include "project_save_progress.h"
 #include "symbols/fixture_symbol_operation_counters.h"
 #include "layer_identity.h"
 #include "configservices.h"
@@ -901,6 +902,8 @@ bool ProjectSession::SaveProject(
                                  Utf8StringFromPath(tempPath));
   wxZipOutputStream zip(out);
 
+  project_save::Timings phases;
+  project_save::Timings::Report(project_save::Stage::Config);
   const auto configStart = std::chrono::steady_clock::now();
   std::vector<uint8_t> configBytes;
   if (!serialize(saveConfigToBuffer, configBytes, "SerializeConfig"))
@@ -911,17 +914,20 @@ bool ProjectSession::SaveProject(
     return fail("WriteConfigEntry", "could not write ZIP entry", configEntryName);
   const auto configEnd = std::chrono::steady_clock::now();
 
+  project_save::Timings::Report(project_save::Stage::Prepare);
   const auto sceneStart = std::chrono::steady_clock::now();
   std::vector<uint8_t> sceneBytes;
   if (!serialize(saveSceneToBuffer, sceneBytes, "SerializeScene"))
     return false;
   if (sceneBytes.empty())
     return fail("SerializeScene", "scene.mvr payload is empty");
+  project_save::Timings::Report(project_save::Stage::Write);
   if (!WriteZipBytes(zip, sceneEntryName, sceneBytes))
     return fail("WriteSceneEntry", "could not write ZIP entry", sceneEntryName);
   const auto sceneEnd = std::chrono::steady_clock::now();
 
   const auto resourcesStart = std::chrono::steady_clock::now();
+  project_save::Timings::Report(project_save::Stage::Resources);
   std::vector<ArchiveResource> resourceEntries;
   std::string symbolError;
   if (!fixtureSymbols.CollectArchiveResources(scene, resourceEntries, symbolError, recovery))
@@ -948,7 +954,9 @@ bool ProjectSession::SaveProject(
   std::unordered_set<std::string> writtenResourceNames = {
       configEntryName, sceneEntryName};
   project_archive::RequiredEntries required{{configEntryName, &configBytes}, {sceneEntryName, &sceneBytes}};
+  std::size_t written = 0;
   for (const auto &resource : resourceEntries) {
+    project_save::Timings::Report(project_save::Stage::Write, written++, resourceEntries.size());
     const std::string resourceIdentity = ToLowerCopy(resource.entryName);
     if (!writtenResourceNames.insert(resourceIdentity).second) {
       if (resource.required) {
@@ -976,8 +984,10 @@ bool ProjectSession::SaveProject(
         required.emplace(resource.entryName, &resource.bytes);
     }
   }
+  project_save::Timings::Report(project_save::Stage::Write, written, resourceEntries.size());
   const auto resourcesEnd = std::chrono::steady_clock::now();
 
+  project_save::Timings::Report(project_save::Stage::Finalize);
   const auto finalizeStart = std::chrono::steady_clock::now();
   if (!zip.Close())
     return fail("FinalizeArchive", "could not close project ZIP",
@@ -1008,7 +1018,7 @@ bool ProjectSession::SaveProject(
          << " | sizes [bytes] config=" << configBytes.size()
          << ", scene=" << sceneBytes.size()
          << ", resources=" << resourceEntries.size()
-         << ", archive=" << archiveBytes;
+         << ", archive=" << archiveBytes << " | phases [ms]" << phases.Summary();
   Logger::Instance().Log(Logger::Level::Info, timing.str());
 
   return true;

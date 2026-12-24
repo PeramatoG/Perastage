@@ -4260,14 +4260,6 @@ msgstr "Scegliere come Perastage dovrebbe importare il file MVR selezionato."
 msgid "Import MVR"
 msgstr "Importazione MVR"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:234
-msgid "Importing MVR file..."
-msgstr "Importazione di file MVR..."
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:241
-msgid "MVR import progress"
-msgstr "Progressi dell'importazione MVR"
-
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:290
 msgid "MVR import failed."
 msgstr "L'importazione MVR non è riuscita."
@@ -6444,10 +6436,6 @@ msgstr "Coda finita."
 #: gui/mvr_import_report.h:44 gui/mvr_import_report.h:55
 msgid "MVR import"
 msgstr "Importazione MVR"
-
-#: gui/mvr_import_report.h:45
-msgid "Ignore all subsequent errors"
-msgstr "Ignora tutti gli errori successivi"
 
 #: gui/mvr_import_report.h:53
 #, c-format
@@ -9136,3 +9124,53 @@ msgstr "Livello attivo"
 #: gui/mainwindow_placement_input.cpp:75
 msgid "Enter three coordinates"
 msgstr "Inserisci tre coordinate"
+
+#: gui/project_save_ui.cpp
+msgid "Saving settings"
+msgstr "Salvataggio delle impostazioni"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing scene"
+msgstr "Preparazione della scena"
+
+#: gui/project_save_ui.cpp
+msgid "Checking source data"
+msgstr "Verifica dei dati di origine"
+
+#: gui/project_save_ui.cpp
+msgid "Generating scene XML"
+msgstr "Generazione XML della scena"
+
+#: gui/project_save_ui.cpp
+msgid "Restoring scene hierarchy"
+msgstr "Ripristino della gerarchia della scena"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing resources and GDTF"
+msgstr "Preparazione di risorse e GDTF"
+
+#: gui/project_save_ui.cpp
+msgid "Validating scene"
+msgstr "Convalida della scena"
+
+#: gui/project_save_ui.cpp
+msgid "Packaging MVR"
+msgstr "Creazione del pacchetto MVR"
+
+#: gui/project_save_ui.cpp
+msgid "Writing project archive"
+msgstr "Scrittura dell’archivio del progetto"
+
+#: gui/project_save_ui.cpp
+msgid "Finalizing project"
+msgstr "Completamento del progetto"
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "Sperimentale: solo metadati video MVR.\nLa riproduzione video e la simulazione della proiezione non sono supportate."
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "Spessore"

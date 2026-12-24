@@ -4108,14 +4108,6 @@ msgstr "选择 Perastage 导入所选 MVR 文件的方式。"
 msgid "Import MVR"
 msgstr "导入 MVR"
 
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:232
-msgid "Importing MVR file..."
-msgstr "正在导入 MVR 文件..."
-
-#: gui/mainwindow/controllers/mainwindow_io_controller.cpp:239
-msgid "MVR import progress"
-msgstr "MVR 导入进度"
-
 #: gui/mainwindow/controllers/mainwindow_io_controller.cpp:282
 msgid "MVR import failed."
 msgstr "MVR 导入失败。"
@@ -8672,6 +8664,46 @@ msgstr "当前图层"
 msgid "Enter three coordinates"
 msgstr "请输入三个坐标"
 
+#: gui/project_save_ui.cpp
+msgid "Saving settings"
+msgstr "正在保存设置"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing scene"
+msgstr "正在准备场景"
+
+#: gui/project_save_ui.cpp
+msgid "Checking source data"
+msgstr "正在检查源数据"
+
+#: gui/project_save_ui.cpp
+msgid "Generating scene XML"
+msgstr "正在生成场景 XML"
+
+#: gui/project_save_ui.cpp
+msgid "Restoring scene hierarchy"
+msgstr "正在恢复场景层次结构"
+
+#: gui/project_save_ui.cpp
+msgid "Preparing resources and GDTF"
+msgstr "正在准备资源和 GDTF"
+
+#: gui/project_save_ui.cpp
+msgid "Validating scene"
+msgstr "正在验证场景"
+
+#: gui/project_save_ui.cpp
+msgid "Packaging MVR"
+msgstr "正在打包 MVR"
+
+#: gui/project_save_ui.cpp
+msgid "Writing project archive"
+msgstr "正在写入项目归档"
+
+#: gui/project_save_ui.cpp
+msgid "Finalizing project"
+msgstr "正在完成项目保存"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "正在加载 GDTF 目录并登录..."
 
@@ -9358,9 +9390,6 @@ msgstr "已下载 %d   就绪 %d   待审核 %d   回退 %d"
 msgid "MVR import"
 msgstr "MVR 导入"
 
-msgid "Ignore all subsequent errors"
-msgstr "忽略所有后续错误"
-
 #, c-format
 msgid "MVR import completed. Findings: %d"
 msgstr "MVR 导入完成。问题数：%d"
@@ -9441,3 +9470,13 @@ msgid ""
 "Microsoft Store manages updates. Use Help > Check for Updates to open the "
 "Store."
 msgstr "更新由 Microsoft Store 管理。选择“帮助 > 检查更新”即可打开商店。"
+
+#: gui/video_device_dialog.cpp:129
+msgid ""
+"Experimental: MVR video metadata only.\n"
+"Video playback and projection simulation are not supported."
+msgstr "实验性功能：仅支持 MVR 视频元数据。\n不支持视频播放和投影模拟。"
+
+#: gui/scene_object_primitive_dialogs.cpp:591
+msgid "Thickness"
+msgstr "厚度"

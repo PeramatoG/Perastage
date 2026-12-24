@@ -1,3 +1,4 @@
+#include "project_save_progress.h"
 /* This file is part of Perastage. */
 #include "mvr_publication_repair.h"
 #include "mvr_publication_text.h"
@@ -90,6 +91,34 @@ void Prune(tinyxml2::XMLElement &root, const MvrScene &scene,
       root.DeleteAttribute("multipatch");
     }
 }
+void RepairDefinitionGraph(MvrScene &scene, Findings &out) {
+  // Cyclic definition edges are independently omittable; other definitions,
+  // instance placements and geometry survive. Traverse in stable key order.
+  std::map<std::string, int> colors;
+  for (const auto &[id, value] : scene.symdefs)
+    colors[id] = 0;
+  const auto graph = [&](auto &&self, const std::string &id) -> void {
+    colors[id] = 1;
+    auto &definition = scene.symdefs.at(id);
+    std::erase_if(definition.symbols, [&](const auto &symbol) {
+      if (!scene.symdefs.contains(symbol.symdef) ||
+          colors[symbol.symdef] == 1) {
+        Note(out, "Symdef", id, "ChildList/Symbol",
+             "Omitted cyclic or unresolved definition edge",
+             symbol.uuid + " -> " + symbol.symdef);
+        return true;
+      }
+      if (!colors[symbol.symdef])
+        self(self, symbol.symdef);
+      return false;
+    });
+    definition.sourceComplete = true;
+    colors[id] = 2;
+  };
+  for (const auto &[id, color] : colors)
+    if (!colors[id])
+      graph(graph, id);
+}
 } // namespace
 void RepairSource(MvrScene &scene, Findings &out) {
   std::set<std::string> ids;
@@ -163,37 +192,17 @@ void RepairSource(MvrScene &scene, Findings &out) {
              pair.first + pair.second);
     }
   }
-  // Cyclic definition edges are independently omittable; other definitions,
-  // instance placements and geometry survive. Traverse in stable key order.
-  std::map<std::string, int> colors;
-  for (const auto &[id, value] : scene.symdefs)
-    colors[id] = 0;
-  const auto graph = [&](auto &&self, const std::string &id) -> void {
-    colors[id] = 1;
-    auto &definition = scene.symdefs.at(id);
-    std::erase_if(definition.symbols, [&](const auto &symbol) {
-      if (!scene.symdefs.contains(symbol.symdef) ||
-          colors[symbol.symdef] == 1) {
-        Note(out, "Symdef", id, "ChildList/Symbol",
-             "Omitted cyclic or unresolved definition edge",
-             symbol.uuid + " -> " + symbol.symdef);
-        return true;
-      }
-      if (!colors[symbol.symdef])
-        self(self, symbol.symdef);
-      return false;
-    });
-    definition.sourceComplete = true;
-    colors[id] = 2;
-  };
-  for (const auto &[id, color] : colors)
-    if (!colors[id])
-      graph(graph, id);
+  RepairDefinitionGraph(scene, out);
+  std::size_t done = 0, total = 0;
+  for (const auto &source : scene.sourceStructures)
+    if (source)
+      total += source->nodes.size();
   std::set<std::string> sourceIds;
   for (auto &original : scene.sourceStructures)
     if (original) {
       auto source = std::make_shared<MvrSourceStructure>(*original);
       std::erase_if(source->nodes, [&](auto &node) {
+        project_save::Timings::Report(project_save::Stage::Repair, done++, total);
         if (XmlText(node.xml) != node.xml) {
           Note(out, node.kind, node.uuid, "Source",
                "Repaired malformed source XML text encoding", node.xml,
@@ -371,5 +380,6 @@ void RepairSource(MvrScene &scene, Findings &out) {
   };
   flattened(scene.sceneObjects);
   flattened(scene.supports);
+  project_save::Timings::Report(project_save::Stage::Repair, done, total);
 }
 } // namespace mvr::publication

@@ -29,7 +29,8 @@ constexpr MvrProjectionScale kScales[]{MvrProjectionScale::KeepRatio,
     MvrProjectionScale::IgnoreRatio, MvrProjectionScale::KeepSizeCenter};
 
 bool EditSource(wxWindow &owner, MvrVideoSource &source, std::set<std::string> &imports) {
-  wxDialog dialog(&owner, wxID_ANY, _("Video source"));
+  wxDialog dialog(&owner, wxID_ANY, _("Video source"), wxDefaultPosition,
+                  wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
   auto *vertical = new wxBoxSizer(wxVERTICAL);
   auto *type = new wxChoice(&dialog, wxID_ANY);
   for (auto option : kTypes) type->Append(wxString::FromUTF8(MvrVideoSourceName(option)));
@@ -47,7 +48,8 @@ bool EditSource(wxWindow &owner, MvrVideoSource &source, std::set<std::string> &
   vertical->Add(browse, 0, wxLEFT | wxBOTTOM, 8);
   vertical->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 8);
   dialog.SetSizerAndFit(vertical);
-  dialog.SetMinSize(dialog.FromDIP(wxSize(340, -1)));
+  dialog.SetMinSize(dialog.GetSize());
+  dialog.SetSize(dialog.FromDIP(wxSize(520, -1)).GetWidth(), dialog.GetSize().GetHeight());
   const auto update = [&] {
     const bool file = kTypes[type->GetSelection()] == MvrVideoSourceType::File;
     value->SetEditable(!file);
@@ -118,10 +120,15 @@ bool ValidateNewGeometryLinks(const MvrScene &scene, MvrVideoDevice original,
 class DeviceDialog final : public wxDialog {
 public:
   DeviceDialog(wxWindow &owner, const SceneObject &object)
-      : wxDialog(&owner, wxID_ANY, _("Video device sources")), draft(*object.video),
+      : wxDialog(&owner, wxID_ANY, _("Video device sources"), wxDefaultPosition,
+                 wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER), draft(*object.video),
         projector_(object.kind == SceneObjectKind::Projector) {
     auto *root = new wxBoxSizer(wxVERTICAL);
     const auto add = [&](wxWindow *control) { root->Add(control, 0, wxEXPAND | wxALL, 6); };
+    auto *warning = new wxStaticText(this, wxID_ANY,
+        _("Experimental: MVR video metadata only.\nVideo playback and projection simulation are not supported."));
+    warning->SetForegroundColour(wxColour(220, 130, 45));
+    add(warning);
     if (projector_) {
       projections_ = new wxChoice(this, wxID_ANY);
       add(projections_);
@@ -156,8 +163,9 @@ public:
       add(function);
       function->Bind(wxEVT_TEXT, [this](wxCommandEvent &event) { draft.function = event.GetString().utf8_string(); });
     }
-    list_ = new wxListBox(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(410, 145)));
-    add(list_);
+    list_ = new wxListBox(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(410, 145)),
+                          0, nullptr, wxLB_SINGLE | wxLB_HSCROLL | wxLB_ALWAYS_SB);
+    root->Add(list_, 1, wxEXPAND | wxALL, 6);
     auto *buttons = new wxBoxSizer(wxHORIZONTAL);
     Button(*buttons, _("Add"), [this] {
       if (projector_ && !Projection()) return;
@@ -179,6 +187,10 @@ public:
     root->Add(buttons, 0, wxLEFT, 6);
     root->Add(CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 8);
     SetSizerAndFit(root);
+    SetMinSize(GetSize());
+    const auto initial = FromDIP(wxSize(620, 420));
+    SetSize(std::max(GetSize().GetWidth(), initial.GetWidth()),
+            std::max(GetSize().GetHeight(), initial.GetHeight()));
     LoadProjections(0);
   }
 

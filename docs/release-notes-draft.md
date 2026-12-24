@@ -4,6 +4,9 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Work in the scene while reviewing grouped MVR import findings. Open Details to inspect each message.
+- Save and Save As show the current step and counts when available. Projects with many repeated symbols save faster.
+
 - Choose Italiano or Português do Brasil in Preferences and restart for the translated interface and offline Help.
 - Store installations open Microsoft Store from Help. Direct installations continue to check GitHub for stable major and minor releases.
 
