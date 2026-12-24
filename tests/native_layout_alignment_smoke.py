@@ -127,10 +127,16 @@ class NativeInput:
 
     def workspace(self, row):
         self.chord('Escape')
-        self.click(98, 39)
-        self.move(175, 363)
-        time.sleep(.3)
-        self.click(325, 363 + 27 * row)
+        # Navigate the native View menu without assuming GTK menu pixel geometry.
+        # Layout Views is the penultimate entry, before Properties.
+        self.chord('Alt_L', 'v')
+        self.chord('End')
+        self.chord('Up')
+        self.chord('Right')
+        self.chord('Home')
+        for _ in range(row):
+            self.chord('Down')
+        self.chord('Return')
         time.sleep(1)
 
     def paper(self):
@@ -315,6 +321,11 @@ def exercise(app, directory, native):
                 print(f'Workspace row={row}: focus before={native.focus()}', flush=True)
                 native.workspace(row)
                 doc, payload = save(f'workspace row={row}')
+                expected_mode = ('3d_layout_view', '2d_layout_view', 'layout_mode_view')[row]
+                with zipfile.ZipFile(project) as archive:
+                    actual_mode = json.loads(archive.read('config.json')).get('layout_view_mode')
+                assert actual_mode == expected_mode, (
+                    f"Workspace switch failed: expected {expected_mode}, got {actual_mode}")
                 assert page(doc) == page(dragged) and payload == scene, f"Workspace {row} changed content"
             point = native.paper()
             native.click(*point(810, 550))
