@@ -72,7 +72,9 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
     }
     break;
   }
-  return new wxDataViewColumn(label, renderer, column.modelIndex, width, alignment, flags);
+  const bool compactAccess = layerTable && column.role == Role::Toggle;
+  return new wxDataViewColumn(compactAccess ? wxString{} : label, renderer,
+                              column.modelIndex, width, alignment, flags);
 }
 
 bool CanReorderNativeColumns(const wxDataViewListCtrl &table) {

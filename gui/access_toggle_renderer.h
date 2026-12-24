@@ -18,6 +18,15 @@ inline wxColour MutedAccessColour(const wxColour &foreground, const wxColour &ba
                   blend(foreground.Blue(), background.Blue()));
 }
 
+// Choose state colours with sufficient contrast on light and dark surfaces.
+inline wxColour AccessStateColour(bool editability, const wxColour &background) {
+  const int luminance = (299 * background.Red() + 587 * background.Green() +
+                         114 * background.Blue()) / 1000;
+  if (editability)
+    return luminance < 128 ? wxColour(235, 180, 85) : wxColour(145, 85, 0);
+  return luminance < 128 ? wxColour(245, 125, 125) : wxColour(170, 45, 45);
+}
+
 inline const char *AccessIconName(bool editability, bool enabled) {
   return editability ? (enabled ? "lock-open" : "lock")
                      : (enabled ? "eye" : "eye-off");
@@ -54,7 +63,7 @@ public:
                                      : view->GetForegroundColour();
     const auto background = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
                                      : view->GetBackgroundColour();
-    const auto color = enabled_ ? foreground : MutedAccessColour(foreground, background);
+    const auto color = enabled_ || selected ? foreground : AccessStateColour(editability_, background);
     const char *icon = AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
                             .GetBitmapFor(view);
