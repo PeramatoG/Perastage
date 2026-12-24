@@ -91,6 +91,13 @@ ColumnLayout NormalizeLayout(const Schema &schema, std::span<const ColumnSetting
     layout.push_back({entry.column->id,
                       entry.visible || IsRequired(schema, entry.column->id), width});
   }
+  // Insert the new creation-layer control before legacy layer columns.
+  if (schema.row == Row::Layer &&
+      std::ranges::find(columns, "layer.active", &ColumnSetting::id) == columns.end()) {
+    const auto active = std::ranges::find(layout, "layer.active", &ColumnSetting::id);
+    if (active != layout.end())
+      std::rotate(layout.begin(), active, active + 1);
+  }
   std::unordered_set<std::string_view> unknown;
   for (const auto &column : columns)
     if (!FindColumn(schema, column.id) && unknown.insert(column.id).second)

@@ -98,8 +98,11 @@ void DefinitionTab::SetRows(std::vector<Definition> rows, bool reset) {
   }
   rows_ = std::move(rows);
   std::ranges::sort(rows_, [](const auto &lhs, const auto &rhs) {
-    if (lhs.membership != rhs.membership)
+    if (lhs.membership != rhs.membership) {
+      if (lhs.membership == Membership::Unassigned) return true;
+      if (rhs.membership == Membership::Unassigned) return false;
       return lhs.membership < rhs.membership;
+    }
     return DefinitionLabel(lhs).CmpNoCase(DefinitionLabel(rhs)) < 0;
   });
   needsRebuild_ = true;
@@ -128,7 +131,7 @@ void DefinitionTab::Rebuild() {
     const bool real = row.membership == Membership::Definition;
     cells.push_back(real && !flags.hidden.contains(row.reference));
     cells.push_back(real && !flags.locked.contains(row.reference));
-    list_->AppendItem(cells, DefinitionStore::RowData(index, real));
+    list_->AppendItem(cells, DefinitionStore::RowData(index, real, row.membership == Membership::Unassigned));
     if (selection_ == Identity(row))
       list_->SelectRow(list_->GetItemCount() - 1);
   }

@@ -10,7 +10,7 @@ even if 1.7.0 shows a GitHub notification.
 - Choose Italiano or Português do Brasil in Preferences and restart for the translated interface and offline Help.
 - Store installations open Microsoft Store from Help. Direct installations continue to check GitHub for stable major and minor releases.
 
-- Type absolute XYZ coordinates during 2D or 3D placement. Choose the active creation layer separately from the rows selected for bulk actions.
+- Type absolute XYZ coordinates during 2D or 3D placement. Double-click the Active layer cell to choose the creation layer independently of rows selected for bulk actions. Compact eye and lock controls distinguish hidden and locked scopes by color.
 - Press Alt+Enter to reveal Object Properties. Select a dimension to edit its font and colors. Distance units appear in the table header.
 - Focus Point and Video buttons and Position Tool use compact layouts. The label editor shows the same symbol contours as legends.
 - Object Properties follows the selected object immediately after MVR import and when changing selections.
@@ -21,7 +21,7 @@ even if 1.7.0 shows a GitHub notification.
 
 - Fixed 3D hover and selection when a diagonal truss overlaps a visible fixture. Picking now respects the active table before comparing depth.
 - Pan at the picked depth in 3D, constrain drags with X, Y and Z, and optionally invert vertical panning in 2D.
-- Choose a creation layer, delete several layers in one undoable step, and edit fixture names and layers by double-clicking. Replace fixtures from either viewer or the fixture table.
+- Delete several layers in one undoable step, and edit fixture names and layers by double-clicking. Replace fixtures from either viewer or the fixture table.
 - Reopen recent projects, browse Inspector actions by icon and edit Rider positions in a compact grid.
 
 - Review proposed GDTF revisions and numbered modes before applying them with OK.

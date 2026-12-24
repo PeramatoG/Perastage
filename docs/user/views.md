@@ -31,9 +31,10 @@ is ambiguous, affected totals are unavailable and automatic loads are left
 unchanged. Use **Resolve Extra Weight…** in Rigging to assign a legacy extra
 weight to one position. Existing manual loads are preserved.
 
-Choose **Active layer** in the Layers tab or select a single editable layer
-to place new objects and dimensions there. The selector shows the active
-layer independently of highlighted rows. Clearing the selection keeps it.
+Double-click a cell in the Active layer column of the Layers tab to choose
+where new objects and dimensions are placed. A green check identifies the active
+layer independently of highlighted rows. Single-clicking or clearing the selection
+keeps the active layer.
 Deleting the active layer restores **No Layer**. **No Layer**
 is a valid destination. Ctrl/Cmd-click or Shift-click to select several layers
 without changing the creation layer. Delete removes those layers and their

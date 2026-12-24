@@ -18,6 +18,17 @@ inline wxColour MutedAccessColour(const wxColour &foreground, const wxColour &ba
                   blend(foreground.Blue(), background.Blue()));
 }
 
+// Choose state colours with sufficient contrast on light and dark surfaces.
+inline wxColour AccessStateColour(bool editability, const wxColour &background) {
+  const int luminance = (299 * background.Red() + 587 * background.Green() +
+                         114 * background.Blue()) / 1000;
+  if (editability)
+    return luminance < 128 ? wxColour(235, 180, 85) : wxColour(145, 85, 0);
+  return luminance < 128 ? wxColour(245, 125, 125) : wxColour(170, 45, 45);
+}
+
+inline constexpr int kAccessColumnWidthDip = 36;
+
 inline const char *AccessIconName(bool editability, bool enabled) {
   return editability ? (enabled ? "lock-open" : "lock")
                      : (enabled ? "eye" : "eye-off");
@@ -25,9 +36,9 @@ inline const char *AccessIconName(bool editability, bool enabled) {
 
 class AccessToggleRenderer final : public wxDataViewCustomRenderer {
 public:
-  AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel)
-      : wxDataViewCustomRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER),
-        editability_(editability), onLabel_(std::move(onLabel)), offLabel_(std::move(offLabel)) {}
+  AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel, bool activeLayer = false)
+      : wxDataViewCustomRenderer("bool", activeLayer ? wxDATAVIEW_CELL_INERT : wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER),
+        editability_(editability), onLabel_(std::move(onLabel)), offLabel_(std::move(offLabel)), activeLayer_(activeLayer) {}
 
   bool SetValue(const wxVariant &value) override {
     if (value.GetType() != "bool")
@@ -54,7 +65,31 @@ public:
                                      : view->GetForegroundColour();
     const auto background = selected ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
                                      : view->GetBackgroundColour();
-    const auto color = enabled_ ? foreground : MutedAccessColour(foreground, background);
+    if (!GetEnabled()) {
+      // Disabled access cells represent virtual rows, not hidden or locked scopes.
+      wxDCClipper clip(*dc, rect);
+      dc->SetPen(wxPen(MutedAccessColour(foreground, background), view->FromDIP(1)));
+      const int half = view->FromDIP(4);
+      const int x = rect.x + rect.width / 2;
+      const int y = rect.y + rect.height / 2;
+      dc->DrawLine(x - half, y, x + half, y);
+      return true;
+    }
+    if (activeLayer_) {
+      if (!enabled_)
+        return true;
+      const int luminance = (299 * background.Red() + 587 * background.Green() +
+                             114 * background.Blue()) / 1000;
+      const auto green = luminance < 128 ? wxColour(100, 220, 135) : wxColour(25, 125, 55);
+      wxDCClipper clip(*dc, rect);
+      dc->SetPen(wxPen(green, view->FromDIP(2)));
+      const int x = rect.x + rect.width / 2;
+      const int y = rect.y + rect.height / 2;
+      dc->DrawLine(x - view->FromDIP(6), y, x - view->FromDIP(2), y + view->FromDIP(4));
+      dc->DrawLine(x - view->FromDIP(2), y + view->FromDIP(4), x + view->FromDIP(6), y - view->FromDIP(5));
+      return true;
+    }
+    const auto color = enabled_ ? foreground : AccessStateColour(editability_, background);
     const char *icon = AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
                             .GetBitmapFor(view);
@@ -81,7 +116,7 @@ public:
 
 #if wxUSE_ACCESSIBILITY
   wxString GetAccessibleDescription() const override {
-    return enabled_ ? onLabel_ : offLabel_;
+    return GetEnabled() ? (enabled_ ? onLabel_ : offLabel_) : wxString("-");
   }
 #endif
 
@@ -89,6 +124,7 @@ private:
   bool editability_;
   wxString onLabel_;
   wxString offLabel_;
+  bool activeLayer_ = false;
   bool enabled_ = true;
 };
 

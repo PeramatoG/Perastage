@@ -38,8 +38,9 @@ int main() {
   const auto upgraded = NormalizeLayout(layers, legacyLayers);
   const auto newColumn = std::ranges::find(upgraded, "layer.editable", &ColumnSetting::id);
   assert(newColumn != upgraded.end() && newColumn->visible);
-  assert(upgraded[0].id == "layer.color" && upgraded[0].width == 66);
-  assert(upgraded[2].id == "layer.visible" && !upgraded[2].visible);
+  assert(upgraded[0].id == "layer.active" && upgraded[0].visible);
+  assert(upgraded[1].id == "layer.color" && upgraded[1].width == 66);
+  assert(upgraded[3].id == "layer.visible" && !upgraded[3].visible);
   for (Id id : {Id::Classes, Id::Positions}) {
     const auto &schema = GetSchema(id);
     TablePresentation definitions;

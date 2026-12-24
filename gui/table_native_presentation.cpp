@@ -36,7 +36,8 @@ int DipWidth(const ColumnSetting &setting, const Column &column) {
 void SetWidth(wxDataViewListCtrl &table, const Schema &schema,
               wxDataViewColumn &native, const Column &column,
               const ColumnSetting &setting) {
-  const int min = setting.width ? kMinWidth : schema.row == Row::Layer ? column.width : 50;
+  const bool access = column.role == Role::Toggle && column.source == Source::Session && schema.row != Row::Dimension;
+  const int min = access ? column.width : setting.width ? kMinWidth : schema.row == Row::Layer ? column.width : 50;
   native.SetMinWidth(table.FromDIP(min));
   native.SetWidth(table.FromDIP(DipWidth(setting, column)));
 }
