@@ -125,13 +125,14 @@ class NativeInput:
             self.key(modifier, False)
         time.sleep(.2)
 
-    def workspace(self, row):
+    def workspace(self, row, from_layout):
         self.chord('Escape')
-        # Navigate the native View menu without assuming GTK menu pixel geometry.
-        # Layout Views is the penultimate entry, before Properties.
+        # GTK skips disabled menu entries. Properties is enabled only in Layout
+        # Mode, so End selects Layout Views directly in the scene workspaces.
         self.chord('Alt_L', 'v')
         self.chord('End')
-        self.chord('Up')
+        if from_layout:
+            self.chord('Up')
         self.chord('Right')
         self.chord('Home')
         for _ in range(row):
@@ -319,7 +320,7 @@ def exercise(app, directory, native):
             assert page(save()[0]) == page(dragged), "Escape committed a drag"
             for row in [1, 0, 2]:  # Scene 2D, scene 3D, Layout.
                 print(f'Workspace row={row}: focus before={native.focus()}', flush=True)
-                native.workspace(row)
+                native.workspace(row, from_layout=(row == 1))
                 doc, payload = save(f'workspace row={row}')
                 expected_mode = ('3d_layout_view', '2d_layout_view', 'layout_mode_view')[row]
                 with zipfile.ZipFile(project) as archive:
