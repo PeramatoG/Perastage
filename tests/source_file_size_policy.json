@@ -18,7 +18,7 @@
     "tests/fixtures/"
   ],
   "hotspots": {
-    "core/riderimporter.cpp": 4007,
+    "core/riderimporter.cpp": 4001,
     "gui/dictionaryeditdialog.cpp": 2325,
     "gui/fixturetablepanel.cpp": 1938,
     "gui/layoutviewerpanel.cpp": 2886,

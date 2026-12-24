@@ -1890,13 +1890,7 @@ bool RiderImporter::ImportText(const std::string &text,
   const auto &trussDictionary =
       trussDictionaryOpt ? *trussDictionaryOpt : emptyTrussDictionary;
   reportProgress("Parsing lines...", 2, 6);
-  const int totalInputLines = [&]() {
-    if (textToImport.empty())
-      return 0;
-    const int newlineCount = static_cast<int>(
-        std::count(textToImport.begin(), textToImport.end(), '\n'));
-    return newlineCount + 1;
-  }();
+  const int totalInputLines = rider_text::CountInputLines(textToImport);
   const int parsingProgressReportEveryLines = [&]() {
     if (totalInputLines <= 0)
       return 1;

@@ -31,4 +31,7 @@ std::string StripRiderAnnotations(const std::string &line);
 // Reports whether a line starts with a positive equipment quantity.
 bool IsQuantityPrefixedLine(std::string_view line);
 
+// Counts input lines, including a trailing empty line after a newline.
+int CountInputLines(std::string_view text);
+
 } // namespace rider_text

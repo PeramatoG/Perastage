@@ -234,4 +234,11 @@ std::string NormalizeHangAlias(std::string_view value) {
   return key;
 }
 
+// Counts input lines using the same convention as import progress reporting.
+int CountInputLines(std::string_view text) {
+  if (text.empty())
+    return 0;
+  return static_cast<int>(std::count(text.begin(), text.end(), '\n')) + 1;
+}
+
 } // namespace rider_text

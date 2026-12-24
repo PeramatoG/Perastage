@@ -56,7 +56,7 @@
     "ConfigManager::Get": 1,
     "Logger::Instance": 3,
     "lines ParseRiderImport": 459,
-    "lines RiderImporter::ImportText": 2155
+    "lines RiderImporter::ImportText": 2151
   },
   "core/runtime_storage.cpp": {
     "Logger::Instance": 4
