@@ -468,10 +468,12 @@ void CheckDefinitionAccessRendering(wxWindow *parent, perastage::tables::Id id) 
     auto *column = ColumnUtils::FindModelColumn(*table, modelColumn);
     assert(column && !column->IsHidden());
     auto *renderer = dynamic_cast<gui::AccessToggleRenderer *>(column->GetRenderer());
-    assert(renderer && !renderer->PrepareForItem(store, synthetic, modelColumn));
+    assert(renderer && renderer->PrepareForItem(store, synthetic, modelColumn));
+    assert(!store->IsEnabled(synthetic, modelColumn));
+    assert(!renderer->GetEnabled());
     assert(!renderer->ActivateCell({}, store, synthetic, modelColumn, nullptr));
-    const auto paint = [&] {
-      assert(renderer->PrepareForItem(store, real, modelColumn));
+    const auto paint = [&](const wxDataViewItem &item) {
+      assert(renderer->PrepareForItem(store, item, modelColumn));
       const wxSize size(24, 24);
       wxBitmap bitmap(size);
       wxMemoryDC dc(bitmap);
@@ -486,9 +488,13 @@ void CheckDefinitionAccessRendering(wxWindow *parent, perastage::tables::Id id) 
       assert(std::any_of(pixels, pixels + length, [](unsigned char channel) { return channel < 224; }));
       return std::vector<unsigned char>(pixels, pixels + length);
     };
-    const auto enabled = paint();
+    const auto unavailable = paint(synthetic);
+    assert(store->IsEnabled(real, modelColumn));
+    const auto enabled = paint(real);
     table->SetToggleValue(false, 0, modelColumn);
-    assert(paint() != enabled);
+    const auto disabled = paint(real);
+    assert(disabled != enabled);
+    assert(unavailable != enabled && unavailable != disabled);
   }
   table->Destroy();
 }
