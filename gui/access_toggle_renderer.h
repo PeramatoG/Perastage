@@ -36,9 +36,9 @@ inline const char *AccessIconName(bool editability, bool enabled) {
 
 class AccessToggleRenderer final : public wxDataViewCustomRenderer {
 public:
-  AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel)
+  AccessToggleRenderer(bool editability, wxString onLabel, wxString offLabel, bool activeLayer = false)
       : wxDataViewCustomRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, wxALIGN_CENTER),
-        editability_(editability), onLabel_(std::move(onLabel)), offLabel_(std::move(offLabel)) {}
+        editability_(editability), onLabel_(std::move(onLabel)), offLabel_(std::move(offLabel)), activeLayer_(activeLayer) {}
 
   bool SetValue(const wxVariant &value) override {
     if (value.GetType() != "bool")
@@ -75,8 +75,10 @@ public:
       dc->DrawLine(x - half, y, x + half, y);
       return true;
     }
-    const auto color = enabled_ ? foreground : AccessStateColour(editability_, background);
-    const char *icon = AccessIconName(editability_, enabled_);
+    if (activeLayer_ && !enabled_)
+      return true;
+    const auto color = activeLayer_ ? (background.Red() < 128 ? wxColour(100, 220, 135) : wxColour(25, 125, 55)) : enabled_ ? foreground : AccessStateColour(editability_, background);
+    const char *icon = activeLayer_ ? "check" : AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
                             .GetBitmapFor(view);
     if (!bitmap.IsOk())
@@ -110,6 +112,7 @@ private:
   bool editability_;
   wxString onLabel_;
   wxString offLabel_;
+  bool activeLayer_ = false;
   bool enabled_ = true;
 };
 

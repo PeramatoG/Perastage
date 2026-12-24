@@ -204,6 +204,9 @@ static_assert(Complete<SceneObjectField>(kSceneObject));
 
 using LayerField = LayerTableColumns::Column;
 constexpr Column kLayer[] = {
+    WithVisibility(Bind(LayerField::Active, "layer.active", TableLabel("Active layer"),
+         36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
+         true, true),
     Bind(LayerField::Visible, "layer.visible", TableLabel("Visible"),
          36, Sort::Default, Suffix::None, Role::Toggle, Edit::Specialized, Source::Session),
     Bind(LayerField::Editable, "layer.editable", TableLabel("Editable"),

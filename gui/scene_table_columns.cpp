@@ -57,8 +57,9 @@ wxDataViewColumn *CreateNativeColumn(const Schema &schema, const Column &column,
   case Role::Toggle:
     if (column.source == Source::Session && schema.row != Row::Dimension) {
       const bool editable = std::string_view(column.id).ends_with(".editable");
-      renderer = new AccessToggleRenderer(editable, editable ? _("Editable") : _("Visible"),
-                                          editable ? _("Locked") : _("Hidden"));
+      const bool active = std::string_view(column.id) == "layer.active";
+      renderer = new AccessToggleRenderer(editable, active ? _("Active layer") : editable ? _("Editable") : _("Visible"),
+                                          active ? wxString{} : editable ? _("Locked") : _("Hidden"), active);
     } else {
       renderer = new wxDataViewToggleRenderer("bool", wxDATAVIEW_CELL_ACTIVATABLE, alignment);
     }

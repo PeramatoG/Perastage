@@ -101,29 +101,15 @@ LayerPanel::LayerPanel(wxWindow* parent, bool showButtons, ConfigManager* config
     store->DecRef();
     constexpr auto schema = perastage::tables::Id::Layers;
     gui::scene_tables::AppendColumns(*list, schema, gui::scene_tables::Labels(schema), configurable);
-    if (!configurable)
+    explicitActiveLayer = configurable;
+    if (!configurable) {
         ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Editable))->SetHidden(true);
+        ColumnUtils::FindModelColumn(*list, ColumnIndex(LayerColumn::Active))->SetHidden(true);
+    }
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
     if (configurable)
         gui::scene_tables::AddTablePresentationControls(
             *sizer, *list, schema, GetDefaultGuiConfigServices().Preferences());
-    if (configurable) {
-        auto *line = new wxBoxSizer(wxHORIZONTAL);
-        line->Add(new wxStaticText(this, wxID_ANY, _("Active layer")), 0,
-                  wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-        activeLayer = new wxChoice(this, wxID_ANY);
-        activeLayer->SetName(_("Active layer"));
-        activeLayer->SetFont(activeLayer->GetFont().Bold());
-        activeLayer->SetMinSize(FromDIP(wxSize(50, -1)));
-        line->Add(activeLayer, 1);
-        sizer->Add(line, 0, wxEXPAND | wxALL, FromDIP(4));
-        activeLayer->Bind(wxEVT_CHOICE, [this](wxCommandEvent &event) {
-            const auto index = static_cast<std::size_t>(event.GetSelection());
-            if (index < activeIds.size() && !IsLayerLocked(activeIds[index]))
-                layerdomain::SetCurrentLayer(*configManager, activeIds[index]);
-            SyncActiveLayer();
-        });
-    }
     sizer->Add(list, 1, wxEXPAND | wxALL, 5);
 
     wxButton* addBtn = nullptr;
@@ -186,8 +172,6 @@ void LayerPanel::ReloadLayers() {
     return;
   wxEventBlocker selectionBlocker(list, wxEVT_DATAVIEW_SELECTION_CHANGED);
   const auto selected = SelectedLayers();
-  if (activeLayer) activeLayer->Clear();
-  activeIds.clear();
   identityIndex.Clear();
   store->DeleteAllItems();
 
@@ -215,14 +199,11 @@ void LayerPanel::ReloadLayers() {
     wxDataViewIconText icon("", bmp);
     cols.push_back(wxVariant(icon));
     cols.push_back(wxVariant(!flags.locked.contains(scope)));
+    cols.push_back(wxVariant(entry.uuid == configManager->GetCurrentLayer()));
     const auto key = nextRowKey++;
     store->AppendItem(cols, key);
     identityIndex.Add(key, entry.uuid);
     identityIndex.SetModelRow(key, idx);
-    if (activeLayer) {
-      activeLayer->Append(wxtext::FromUtf8(entry.name));
-      activeIds.push_back(entry.uuid);
-    }
     ++idx;
   };
 
@@ -245,9 +226,13 @@ std::string LayerPanel::LayerUuidForRow(int row) const {
 }
 
 void LayerPanel::SyncActiveLayer() {
-    if (!activeLayer) return;
-    const auto it = std::ranges::find(activeIds, configManager->GetCurrentLayer());
-    activeLayer->SetSelection(it == activeIds.end() ? wxNOT_FOUND : int(it - activeIds.begin()));
+    const auto current = layerdomain::CreationLayer(*configManager);
+    const auto column = ColumnIndex(LayerColumn::Active);
+    for (unsigned row = 0; row < list->GetItemCount(); ++row) {
+        const bool active = !current.empty() && LayerUuidForRow(row) == current;
+        if (list->GetToggleValue(row, column) != active)
+            list->SetValue(wxVariant(active), row, column);
+    }
 }
 
 void LayerPanel::RefreshAccessFlags() {
@@ -313,7 +298,8 @@ void LayerPanel::SetLayerVisible(const std::string &uuid, bool visible) {
 void LayerPanel::OnAccessToggle(wxDataViewEvent &evt) {
     const auto modelColumn = ColumnUtils::ModelIndex(evt);
     if (modelColumn != ColumnIndex(LayerColumn::Visible) &&
-        modelColumn != ColumnIndex(LayerColumn::Editable))
+        modelColumn != ColumnIndex(LayerColumn::Editable) &&
+        modelColumn != ColumnIndex(LayerColumn::Active))
         return;
     int idx = static_cast<int>(list->ItemToRow(evt.GetItem()));
   if (idx == wxNOT_FOUND || idx < 0 ||
@@ -322,6 +308,12 @@ void LayerPanel::OnAccessToggle(wxDataViewEvent &evt) {
   const std::string uuid = LayerUuidForRow(idx);
     if (uuid.empty())
         return;
+    if (modelColumn == ColumnIndex(LayerColumn::Active)) {
+        if (explicitActiveLayer && !IsLayerLocked(uuid))
+            layerdomain::SetCurrentLayer(*configManager, uuid);
+        SyncActiveLayer();
+        return;
+    }
     const bool enable = !list->GetToggleValue(idx, modelColumn);
     if (modelColumn == ColumnIndex(LayerColumn::Editable))
         SetLayerEditable(uuid, enable);
@@ -337,7 +329,9 @@ void LayerPanel::OnAccessHover(wxMouseEvent &event) {
     if (item.IsOk() && column) {
         const auto field = static_cast<int>(column->GetModelColumn());
         const auto row = list->ItemToRow(item);
-        if (row >= 0 && field == ColumnIndex(LayerColumn::Visible))
+        if (row >= 0 && field == ColumnIndex(LayerColumn::Active))
+            hint = _("Active layer");
+        else if (row >= 0 && field == ColumnIndex(LayerColumn::Visible))
             hint = list->GetToggleValue(row, field) ? _("Hide layer") : _("Show layer");
         else if (row >= 0 && field == ColumnIndex(LayerColumn::Editable))
             hint = list->GetToggleValue(row, field) ? _("Lock layer") : _("Unlock layer");
@@ -361,7 +355,7 @@ std::vector<std::string> LayerPanel::SelectedLayers() const {
 void LayerPanel::OnSelect(wxDataViewEvent &) {
     UpdateActions();
     const auto ids = SelectedLayers();
-    if (ids.size() == 1 && !ids.front().empty() && !IsLayerLocked(ids.front()))
+    if (!explicitActiveLayer && ids.size() == 1 && !ids.front().empty() && !IsLayerLocked(ids.front()))
         layerdomain::SetCurrentLayer(*configManager, ids.front());
     SyncActiveLayer();
 }
