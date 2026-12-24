@@ -75,10 +75,22 @@ public:
       dc->DrawLine(x - half, y, x + half, y);
       return true;
     }
-    if (activeLayer_ && !enabled_)
+    if (activeLayer_) {
+      if (!enabled_)
+        return true;
+      const int luminance = (299 * background.Red() + 587 * background.Green() +
+                             114 * background.Blue()) / 1000;
+      const auto green = luminance < 128 ? wxColour(100, 220, 135) : wxColour(25, 125, 55);
+      wxDCClipper clip(*dc, rect);
+      dc->SetPen(wxPen(green, view->FromDIP(2)));
+      const int x = rect.x + rect.width / 2;
+      const int y = rect.y + rect.height / 2;
+      dc->DrawLine(x - view->FromDIP(6), y, x - view->FromDIP(2), y + view->FromDIP(4));
+      dc->DrawLine(x - view->FromDIP(2), y + view->FromDIP(4), x + view->FromDIP(6), y - view->FromDIP(5));
       return true;
-    const auto color = activeLayer_ ? (background.Red() < 128 ? wxColour(100, 220, 135) : wxColour(25, 125, 55)) : enabled_ ? foreground : AccessStateColour(editability_, background);
-    const char *icon = activeLayer_ ? "check" : AccessIconName(editability_, enabled_);
+    }
+    const auto color = enabled_ ? foreground : AccessStateColour(editability_, background);
+    const char *icon = AccessIconName(editability_, enabled_);
     const auto bitmap = LoadOutlineIcon(icon, enabled_ ? wxART_TICK_MARK : wxART_CROSS_MARK, color)
                             .GetBitmapFor(view);
     if (!bitmap.IsOk())
