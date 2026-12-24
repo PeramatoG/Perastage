@@ -241,7 +241,7 @@ static void CheckRendererMode(const perastage::tables::Schema &schema,
                               const wxDataViewColumn &column) {
   using namespace perastage::tables;
   auto expected = wxDATAVIEW_CELL_INERT;
-  if (binding.role == Role::Toggle)
+  if (binding.role == Role::Toggle && std::string_view(binding.id) != "layer.active")
     expected = wxDATAVIEW_CELL_ACTIVATABLE;
   else if (schema.id == Id::Dimensions && binding.role == Role::Text &&
            binding.edit == Edit::Direct)
@@ -317,7 +317,10 @@ void CheckSchemaColumns(wxWindow *parent) {
     assert(table->GetColumnCount() == schema.columns.size());
     for (const auto &binding : schema.columns) {
       auto *column = ColumnUtils::FindModelColumn(*table, binding.modelIndex);
-      assert(column && column->GetTitle() == labels[binding.modelIndex]);
+      const bool compactAccess = binding.role == Role::Toggle &&
+          binding.source == Source::Session && schema.row != Row::Dimension;
+      assert(column && column->GetTitle() ==
+          (compactAccess ? wxString{} : labels[binding.modelIndex]));
       assert(column->IsHidden() == !binding.visible);
       if (binding.suffix == Suffix::Distance)
         assert(column->GetTitle().EndsWith("(ft)"));

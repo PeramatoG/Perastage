@@ -18,7 +18,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 10> sizes{25, 20, 20, 11, 4, 5, 5, 13, 19, 22};
+  constexpr std::array<std::size_t, 10> sizes{25, 20, 20, 11, 5, 5, 5, 13, 19, 22};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -115,6 +115,8 @@ void CheckReadAndEdit() {
   assert(ReadProperty(scene, layer1, "layer.color").status == PropertyStatus::Missing);
   assert(FindProperty("layer.visible")->readSource == ReadSource::Provider);
   assert(FindProperty("layer.editable")->readSource == ReadSource::Provider);
+  assert(FindProperty("layer.active")->readSource == ReadSource::Provider);
+  assert(ReadProperty(scene, layer1, "layer.active").status == PropertyStatus::Unsupported);
   assert(ReadProperty(scene, layer1, "layer.editable").status == PropertyStatus::Unsupported);
   assert(FindProperty("hoist.motor")->readSource == ReadSource::Provider);
   assert(ReadProperty(scene, support, "hoist.motor").status == PropertyStatus::Unsupported);
