@@ -9358,3 +9358,11 @@ msgstr "Épaisseur"
 #: gui/layout_scale_properties.h:55
 msgid "Two-sided"
 msgstr "Bilatérale"
+
+#: gui/layout_scale_properties.h:56
+msgid "Vertical labels"
+msgstr "Étiquettes verticales"
+
+#: gui/layout_scale_properties.h:57
+msgid "Labels above bar"
+msgstr "Étiquettes au-dessus de la barre"
