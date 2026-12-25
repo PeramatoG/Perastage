@@ -58,6 +58,8 @@ even if 1.7.0 shows a GitHub notification.
   in the status bar without changing the mouse pointer. Text and images load
   before detailed symbols. Legends show temporary color markers while loading.
 - Use the Layout toolbar to toggle snapping when moving or resizing frames.
+  Resize individual frames from all four sides and corners, keeping the opposite
+  edge or corner anchored.
   Set grid spacing for each page in Properties. The default is 2 mm.
 
 - Choose from 19 fixture label fields, including MVR Fixture ID, hang position,

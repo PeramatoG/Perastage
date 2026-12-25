@@ -1166,7 +1166,7 @@ void MainWindow::SaveCameraSettings() {
   if (layoutModeActive) {
     SaveLayoutWorkspacePerspective();
   } else if (auiManager) {
-    const std::string perspective = auiManager->SavePerspective().ToStdString();
+    const std::string perspective = NormalizeAuiPerspective(auiManager->SavePerspective().ToStdString());
     cfg.SetValue("layout_perspective", perspective);
   }
 }

@@ -95,10 +95,8 @@ void LayoutViewerPanel::UpdateTextFrame(const layouts::Layout2DViewFrame &frame,
     return;
   text->frame.width = frame.width;
   text->frame.height = frame.height;
-  if (updatePosition) {
-    text->frame.x = frame.x;
-    text->frame.y = frame.y;
-  }
+  text->frame.x = frame.x;
+  text->frame.y = frame.y;
   if (updatePosition) {
     pendingFrameCommit_ = true;
     Refresh();

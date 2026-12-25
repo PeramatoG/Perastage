@@ -57,3 +57,6 @@ inline std::string WithoutLayoutPropertiesPane(std::string perspective) {
 inline std::string WithoutObjectPropertiesPane(std::string perspective) {
   return WithoutPropertiesPane(std::move(perspective), "|name=ObjectProperties;");
 }
+
+// Repair legacy center-pane coordinates without changing other perspective fields.
+std::string NormalizeAuiPerspective(std::string perspective);

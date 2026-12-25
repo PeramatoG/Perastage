@@ -303,10 +303,16 @@ bool LayoutViewerPanel::SelectElementAtPosition(const wxPoint &pos) {
 // Maps a frame interaction mode to its wx cursor presentation.
 wxCursor LayoutViewerPanel::CursorForMode(FrameDragMode mode) const {
   switch (mode) {
+  case FrameDragMode::ResizeLeft:
   case FrameDragMode::ResizeRight:
     return wxCursor(wxCURSOR_SIZEWE);
+  case FrameDragMode::ResizeTop:
   case FrameDragMode::ResizeBottom:
     return wxCursor(wxCURSOR_SIZENS);
+  case FrameDragMode::ResizeTopRight:
+  case FrameDragMode::ResizeBottomLeft:
+    return wxCursor(wxCURSOR_SIZENESW);
+  case FrameDragMode::ResizeTopLeft:
   case FrameDragMode::ResizeCorner:
     return wxCursor(wxCURSOR_SIZENWSE);
   case FrameDragMode::Move:

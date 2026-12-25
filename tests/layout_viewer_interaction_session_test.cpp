@@ -81,6 +81,11 @@ void TestGestureCommit() {
 // Verifies resize handles, interior movement, padding boundaries, and misses.
 void TestHitTesting() {
   const Rect frame{100, 100, 100, 80};
+  for (const auto &handle : gui::layoutinteraction::FrameResizeHandles(frame)) {
+    const auto &r = handle.bounds;
+    assert(gui::layoutinteraction::HitTestFrame(
+        {r.x + r.width / 2, r.y + r.height / 2}, frame) == handle.mode);
+  }
   assert(gui::layoutinteraction::HitTestFrame({120, 120}, frame) ==
          FrameDragMode::Move);
   assert(gui::layoutinteraction::HitTestFrame({199, 140}, frame) ==
@@ -219,6 +224,18 @@ int main() {
   TestHitTesting();
   TestFrameGeometry();
   TestAspectRatioGeometry();
+  const layouts::Layout2DViewFrame start{10, 20, 100, 80};
+  using gui::layoutinteraction::ComputeDraggedFrame;
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeLeft, start,
+      {0, 0}, {-20, 0}, 1), {-10, 20, 120, 80}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeTop, start,
+      {0, 0}, {0, -20}, 1), {10, 0, 100, 100}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeTopLeft, start,
+      {0, 0}, {-20, -30}, 1), {-10, -10, 120, 110}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeTopRight, start,
+      {0, 0}, {20, -30}, 1), {10, -10, 120, 110}));
+  assert(FramesEqual(ComputeDraggedFrame(FrameDragMode::ResizeBottomLeft, start,
+      {0, 0}, {-20, 30}, 1), {-10, 20, 120, 110}));
   TestGrid();
   TestElementFrameIsolation();
   return 0;

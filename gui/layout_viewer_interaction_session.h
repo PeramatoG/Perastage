@@ -2,6 +2,7 @@
 
 #include "LayoutCollection.h"
 
+#include <array>
 #include <optional>
 
 namespace gui::layoutinteraction {
@@ -23,7 +24,12 @@ enum class FrameDragMode {
   Move,
   ResizeRight,
   ResizeBottom,
-  ResizeCorner
+  ResizeCorner,
+  ResizeLeft,
+  ResizeTop,
+  ResizeTopLeft,
+  ResizeTopRight,
+  ResizeBottomLeft
 };
 
 class LayoutViewerInteractionSession {
@@ -58,6 +64,12 @@ private:
   Point lastPanPointer_;
 };
 
+struct ResizeHandle {
+  FrameDragMode mode;
+  Rect bounds;
+};
+
+std::array<ResizeHandle, 8> FrameResizeHandles(Rect frame);
 FrameDragMode HitTestFrame(Point pointer, Rect frame);
 layouts::Layout2DViewFrame ComputeDraggedFrame(
     FrameDragMode mode, const layouts::Layout2DViewFrame &startFrame,

@@ -148,10 +148,8 @@ void LayoutViewerPanel::UpdateImageFrame(
     return;
   image->frame.width = frame.width;
   image->frame.height = frame.height;
-  if (updatePosition) {
-    image->frame.x = frame.x;
-    image->frame.y = frame.y;
-  }
+  image->frame.x = frame.x;
+  image->frame.y = frame.y;
   if (updatePosition) {
     pendingFrameCommit_ = true;
     Refresh();

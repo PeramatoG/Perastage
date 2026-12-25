@@ -117,3 +117,57 @@ LayoutViewPresetRegistry::GetPreset(const std::string &name) {
 const std::vector<LayoutViewPreset> &LayoutViewPresetRegistry::GetPresets() {
   return kLayoutViewPresets;
 }
+
+namespace {
+// wxAUI escapes only its two delimiters, not arbitrary characters.
+std::size_t FindDelimiter(std::string_view value, std::size_t start, char delimiter) {
+  for (auto i = start; i < value.size(); ++i) {
+    if (value[i] == '\\' && i + 1 < value.size() &&
+        (value[i + 1] == '|' || value[i + 1] == ';'))
+      ++i;
+    else if (value[i] == delimiter)
+      return i;
+  }
+  return value.size();
+}
+
+std::string NormalizePane(std::string_view pane) {
+  // wxAUI_DOCK_CENTER is serialized as direction 5.
+  bool center = false;
+  std::vector<std::pair<std::size_t, std::size_t>> coordinates;
+  for (std::size_t start = 0; start < pane.size();) {
+    const auto end = FindDelimiter(pane, start, ';');
+    const auto field = pane.substr(start, end - start);
+    if (field.starts_with("dir="))
+      center = field == "dir=5";
+    if (field.starts_with("layer=") || field.starts_with("row=") ||
+        field.starts_with("pos=")) {
+      const auto value = start + field.find('=') + 1;
+      if (pane.substr(value, end - value) != "0")
+        coordinates.emplace_back(value, end - value);
+    }
+    start = end + 1;
+  }
+  std::string result(pane);
+  if (center)
+    for (auto it = coordinates.rbegin(); it != coordinates.rend(); ++it)
+      result.replace(it->first, it->second, "0");
+  return result;
+}
+} // namespace
+
+std::string NormalizeAuiPerspective(std::string perspective) {
+  if (!perspective.starts_with("layout2|") &&
+      !perspective.starts_with("layout3|"))
+    return perspective;
+  std::string result = perspective.substr(0, 8);
+  for (std::size_t start = 8; start < perspective.size();) {
+    const auto end = FindDelimiter(perspective, start, '|');
+    const auto pane = std::string_view(perspective).substr(start, end - start);
+    result += NormalizePane(pane);
+    if (end < perspective.size())
+      result += '|';
+    start = end + 1;
+  }
+  return result;
+}

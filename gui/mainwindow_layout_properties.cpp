@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "mainwindow.h"
+#include "layoutviewpresets.h"
 
 #include "LayoutManager.h"
 #include "configmanager.h"
@@ -170,5 +171,5 @@ void MainWindow::RestoreLayoutPropertiesVisibility(bool layoutMode) {
 
 void MainWindow::SaveLayoutWorkspacePerspective() {
   if (auiManager && layoutModeActive)
-    StorePreference(*guiConfigServices, kPerspectiveKey, auiManager->SavePerspective().utf8_string());
+    StorePreference(*guiConfigServices, kPerspectiveKey, NormalizeAuiPerspective(auiManager->SavePerspective().utf8_string()));
 }

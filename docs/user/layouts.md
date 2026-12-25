@@ -81,7 +81,9 @@ Click empty space to clear selection; an ordinary empty-space drag still pans.
 Selection is independent of scene selection and clears when switching pages.
 
 Drag any selected frame to move the whole selection. Relative positions and frame
-sizes remain unchanged. A single frame still has resize handles; a multiple
+sizes remain unchanged. Resize a single frame using any of its four side or
+four corner handles. The opposite edge or corner stays anchored in the drag
+direction. Images retain their existing proportional resizing behavior. A multiple
 selection has outlines and a collective boundary, without resize handles.
 Double-click a specific frame to edit only that element. Right-click a single
 frame for editing, deletion and stacking controls; a multiple selection offers
