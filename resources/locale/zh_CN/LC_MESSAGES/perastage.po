@@ -8704,6 +8704,43 @@ msgstr "正在写入项目归档"
 msgid "Finalizing project"
 msgstr "正在完成项目保存"
 
+#: gui/preferences/cache_preferences_page.cpp
+#, c-format
+msgid "%d GB"
+msgstr "%d GB"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Unlimited"
+msgstr "无限制"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Maximum cache size"
+msgstr "缓存大小上限"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Custom size (MiB)"
+msgstr "自定义大小（MiB）"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Least recently used (LRU)"
+msgstr "最近最少使用 (LRU)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Oldest first (FIFO)"
+msgstr "最早创建优先 (FIFO)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Stop caching"
+msgstr "停止缓存"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Cache limit policy"
+msgstr "缓存上限策略"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Warn when the cache limit is reached"
+msgstr "达到缓存上限时发出警告"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "正在加载 GDTF 目录并登录..."
 

@@ -572,6 +572,16 @@ Core owns cross-cutting viewport interaction preferences alongside shared
 selection movement settings. GUI and both viewers consume that neutral policy
 without introducing viewer or UI implementation dependencies into Core.
 
+CacheService applies one user limit to hashed viewer meshes, mode-specific GDTF
+geometry and the validated catalog snapshot. Its owned worker serializes
+publication, cleanup and accounting. A startup inventory uses real file sizes.
+The optional .usage-v1 file supplies creation and last-use hints for known
+entries only. Older entries start with their last modification time. Successful
+reads update memory and the worker checkpoints dirty hints once per minute and
+on shutdown. Readers pin files while decoding them. Cache pressure can drop
+optional writes. Session workspaces, project-embedded previews, library GDTFs,
+migration markers, dictionaries and source assets are outside this budget.
+
 Core owns GUI-independent model-detail configuration and triangle/error budgets.
 Viewer3D owns immutable runtime representations and a per-viewer mesh cache;
 GUI owns the category-based Preferences container and focused settings pages.

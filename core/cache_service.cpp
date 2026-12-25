@@ -1,4 +1,4 @@
-#include "cache_service.h"
+#include "cache_service_internal.h"
 #include "apppaths.h"
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
@@ -33,6 +33,8 @@ void Error(Result &result, const fs::path &path, const std::string &message) {
   result.errors.push_back(PathUtils::PathToUtf8(path) + ": " + message);
 }
 
+} // namespace
+namespace detail {
 bool InViewerBucket(const fs::path &relative) {
   for (const auto &bucket : {fs::path("viewer3d") / "gdtf",
                              fs::path("viewer3d") / "meshes"}) {
@@ -42,18 +44,28 @@ bool InViewerBucket(const fs::path &relative) {
   return false;
 }
 
-bool IsOwnedCacheDirectory(const fs::path &path) {
-  const auto relative = path.lexically_relative(AppPaths::GetCacheRoot());
+bool IsOwnedCacheDirectory(const fs::path &path, const fs::path &root) {
+  const auto relative = path.lexically_relative(root);
   return relative == "viewer3d" || relative == "gdtf" || InViewerBucket(relative);
 }
 
-bool IsOwnedCacheFile(const fs::path &path) {
-  const auto relative = path.lexically_relative(AppPaths::GetCacheRoot());
-  const auto name = path.filename().string();
-  const auto catalog = AppPaths::GetGdtfCatalogCachePath().filename().string();
-  if (relative.parent_path() == "gdtf")
-    return name == catalog || name.starts_with(catalog + ".tmp.") ||
-           name.starts_with(catalog + ".backup.");
+bool IsOwnedCacheFile(const fs::path &path, const fs::path &root) {
+  const auto relative = path.lexically_relative(root);
+  const auto name = PathUtils::PathToUtf8(path.filename());
+  if (relative.parent_path() == "gdtf") {
+    if (name == "catalog.json") return true;
+    // Older versions used <clock>_<attempt> for catalog siblings.
+    for (const std::string prefix : {"catalog.json.tmp.", "catalog.json.backup."}) {
+      if (!name.starts_with(prefix)) continue;
+      const auto suffix = name.substr(prefix.size());
+      const auto split = suffix.find('_');
+      return suffix == "fallback" ||
+             (split != std::string::npos && split > 0 && split + 1 < suffix.size() &&
+              split == suffix.rfind('_') &&
+              suffix.find_first_not_of("0123456789_") == std::string::npos);
+    }
+    return false;
+  }
   if (!InViewerBucket(relative.parent_path())) return false;
   return name.size() == 70 && name.ends_with(".cache") &&
          std::all_of(name.begin(), name.begin() + 64, [](unsigned char c) {
@@ -88,7 +100,10 @@ bool SafeDirectoryUnder(const fs::path &directory, const fs::path &userData) {
   return true;
 }
 
-void Walk(const fs::path &directory, Result &result, bool clear, const fs::path &userData, const std::function<bool()> &stop = {}) {
+void Walk(const fs::path &directory, Result &result, bool clear,
+          const fs::path &userData, const std::function<bool()> &stop = {},
+          const Visit &visit = {}) {
+  const auto root = userData / "cache";
   std::error_code ec;
   if (!SafeDirectoryUnder(directory, userData)) {
     Error(result, directory, "Unsafe or inaccessible directory");
@@ -107,25 +122,37 @@ void Walk(const fs::path &directory, Result &result, bool clear, const fs::path 
     if (fs::is_symlink(status)) {
       Error(result, path, "Symbolic link skipped");
     } else if (fs::is_directory(status)) {
-      if (clear && !IsOwnedCacheDirectory(path)) {
+      if (clear && !IsOwnedCacheDirectory(path, root)) {
         Error(result, path, "Unrecognized cache directory preserved");
       } else {
-        Walk(path, result, clear, userData, stop);
-        if (clear) {
+        Walk(path, result, clear, userData, stop, visit);
+        if (clear && path.parent_path() != root && path.parent_path() != root / "viewer3d") {
           fs::remove(path, ec);
           if (ec) Error(result, path, ec.message());
         }
       }
     } else if (fs::is_regular_file(status)) {
-      if (clear) {
-        if (IsOwnedCacheFile(path)) {
-          if (fs::remove(path, ec)) ++result.removedFiles;
+      auto target = path;
+      const bool partial = path.extension() == ".part" &&
+          (target.replace_extension() == root / ".usage-v1" ||
+           IsOwnedCacheFile(target, root));
+      if (partial) {
+        // Only the serialized worker may discard interrupted staging files.
+        if (clear || visit) RemoveIdle(path, ec);
+      } else if (path == root / ".usage-v1") {
+        if (clear) fs::remove(path, ec);
+      } else if (clear) {
+        if (IsOwnedCacheFile(path, root)) {
+          if (RemoveIdle(path, ec)) ++result.removedFiles;
         } else {
           Error(result, path, "Unrecognized cache file preserved");
         }
       } else {
         const auto size = fs::file_size(path, ec);
-        if (!ec) result.bytes += size;
+        if (!ec && IsOwnedCacheFile(path, root)) {
+          result.bytes += size;
+          if (visit) visit(path, size);
+        }
       }
       if (ec) Error(result, path, ec.message());
     } else {
@@ -137,6 +164,8 @@ void Walk(const fs::path &directory, Result &result, bool clear, const fs::path 
   }
 }
 
+} // namespace detail
+namespace {
 bool IsLegacyCache(const fs::path &path) {
   if (path.extension() != ".cache") return false;
   auto source = path;
@@ -171,7 +200,7 @@ bool IsLegacyCache(const fs::path &path) {
 } // namespace
 
 bool IsSafeDirectory(const fs::path &directory) {
-  return SafeDirectoryUnder(directory, AppPaths::GetUserDataDir());
+  return detail::SafeDirectoryUnder(directory, AppPaths::GetUserDataDir());
 }
 
 bool IsSafeCacheFile(const fs::path &file) {
@@ -202,7 +231,19 @@ Result GetStatistics() {
 
 Result GetStatistics(const fs::path &root, const std::function<bool()> &stop) {
   Result result;
-  Walk(root, result, false, root.parent_path(), stop);
+  detail::Walk(root, result, false, root.parent_path(), stop);
+  return result;
+}
+
+Result detail::Scan(const fs::path &root, const Visit &visit) {
+  Result result;
+  Walk(root, result, false, root.parent_path(), {}, visit);
+  return result;
+}
+
+Result detail::ClearFiles(const fs::path &root) {
+  Result result;
+  Walk(root, result, true, root.parent_path());
   return result;
 }
 
@@ -215,14 +256,20 @@ bool MarkCatalogMigrationComplete() {
   return static_cast<bool>(std::ofstream(marker, std::ios::trunc));
 }
 
-Result Clear() {
-  Result result;
+std::future<Result> RequestClear() {
   // Record the explicit cache discard even when an old catalog cannot be removed.
   if (!MarkCatalogMigrationComplete()) {
+    Result result;
     Error(result, AppPaths::GetCatalogCacheMigrationMarker(), "Cannot record cache discard");
-    return result;
+    std::promise<Result> failure;
+    failure.set_value(std::move(result));
+    return failure.get_future();
   }
-  Walk(AppPaths::GetCacheRoot(), result, true, AppPaths::GetUserDataDir());
+  return detail::ClearOrdered(AppPaths::GetCacheRoot());
+}
+
+Result Clear() {
+  auto result = RequestClear().get();
   if (!EnsureDirectories())
     Error(result, AppPaths::GetCacheRoot(), "Cannot recreate cache directories");
   return result;

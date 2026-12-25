@@ -1,5 +1,7 @@
 #pragma once
+#include "cache_limits.h"
 #include <functional>
+#include <future>
 
 #include <cstdint>
 #include <filesystem>
@@ -34,6 +36,8 @@ bool EnsureDirectories();
 Result GetStatistics();
 Result GetStatistics(const std::filesystem::path &root, const std::function<bool()> &stop);
 Result Clear();
+std::future<Result> RequestClear();
+std::future<Result> RequestStatistics();
 // Called only with installed and Perastage-owned library roots, never configured
 // external user-library paths. Names and binary headers must both match.
 Result CleanupLegacyViewerCaches(const std::filesystem::path &libraryRoot);

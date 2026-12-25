@@ -384,8 +384,13 @@ int main(int argc, char **argv) {
     assert(book->GetPageText(11) == "Formats");
     assert(preferencesTestCredentialLoads == 0);
     auto cacheFields = FindControls<wxTextCtrl>(Page(book, "Cache"));
-    assert(cacheFields.size() == 1 && !cacheFields[0]->IsEditable());
+    assert(!cacheFields.empty() && !cacheFields[0]->IsEditable());
     auto *cachePage = Page(book, "Cache");
+    auto *preset = wxDynamicCast(wxWindow::FindWindowByName("cache-limit", cachePage), wxChoice);
+    auto *policy = wxDynamicCast(wxWindow::FindWindowByName("cache-policy", cachePage), wxChoice);
+    assert(preset && preset->GetSelection() == 2 && policy && policy->GetSelection() == 0);
+    preset->SetSelection(1);
+    policy->SetSelection(2);
     auto cacheButtons = FindControls<wxButton>(cachePage);
     auto *sizeLabel = wxDynamicCast(wxWindow::FindWindowByName("cache-statistics", cachePage), wxStaticText);
     assert(sizeLabel);
@@ -414,9 +419,9 @@ int main(int argc, char **argv) {
     assert(notices.cacheNotices == 1 && std::filesystem::exists(cachedFile));
     notices.cacheResponse = wxID_YES;
     clearCache();
+    waitForSize(initialCacheSize);
     assert(notices.cacheNotices == 2 && !std::filesystem::exists(cachedFile));
     assert(CacheService::GetStatistics().bytes == 0);
-    waitForSize(initialCacheSize);
     assert(preferences.saves == 0 && preferences.values == originalValues);
     auto riderChecks = FindControls<wxCheckBox>(Page(book, "Rider Import"));
     assert(!riderChecks.at(0)->GetValue());
@@ -534,6 +539,11 @@ int main(int argc, char **argv) {
     }
     SendButton(dialog, wxID_APPLY);
     assert(dialog.IsShown());
+    assert(preferences.GetValue("cache_limit_mib") == "2048");
+    assert(preferences.GetValue("cache_limit_policy") == "stop");
+    const auto savedLimits = CacheService::ReadLimits(preferences);
+    assert(savedLimits.bytes == 2048 * CacheService::MiB && savedLimits.warnings);
+    assert(savedLimits.policy == CacheService::Policy::Stop);
     assert(preferences.saves == 1 && appliedEvents == 1 && unitEvents == 1);
     assert(preferencesTestCredentialApplies == 1);
     assert(preferences.GetValue("gdtf_match_revision") == "2");
@@ -681,6 +691,17 @@ int main(int argc, char **argv) {
   CheckTablePreferences(*frame, notices);
   std::filesystem::remove_all(cacheTestDir);
   delete frame;
+  Preferences custom;
+  const auto defaults = CacheService::ReadLimits(custom);
+  assert(defaults.bytes == 5120 * CacheService::MiB && defaults.warnings);
+  assert(defaults.policy == CacheService::Policy::Lru);
+  CacheService::WriteLimits(custom, {317 * CacheService::MiB, CacheService::Policy::Fifo, false});
+  const auto selected = CacheService::ReadLimits(custom);
+  assert(selected.bytes == 317 * CacheService::MiB && !selected.warnings);
+  assert(selected.policy == CacheService::Policy::Fifo);
+  CacheService::WriteLimits(custom, {0, CacheService::Policy::Stop, true});
+  assert(CacheService::ReadLimits(custom).bytes == 0);
+  CacheService::Shutdown();
   wxTheApp->OnExit();
   wxEntryCleanup();
 }

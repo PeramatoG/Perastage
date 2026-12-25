@@ -138,8 +138,6 @@ std::optional<GdtfCatalogSnapshot> ReadCacheSnapshot(
   return snapshot;
 }
 
-fs::path MakeUniqueCacheSibling(const fs::path &, const std::string &);
-
 // Migrate only validated snapshots, publish without overwriting a current cache,
 // and retain legacy data whenever publication fails.
 std::optional<GdtfCatalogSnapshot> LoadCacheSnapshot(
@@ -147,8 +145,14 @@ std::optional<GdtfCatalogSnapshot> LoadCacheSnapshot(
     const std::function<bool()> &canceled = {}) {
   if (canceled && canceled()) return std::nullopt;
   const auto target = AppPaths::GetGdtfCatalogCachePath();
-  if (auto cached = ReadCacheSnapshot(target, parsedOut, canceled))
-    return cached;
+  {
+    CacheService::ReadLease lease(target);
+    if (!lease) return std::nullopt;
+    if (auto cached = ReadCacheSnapshot(target, parsedOut, canceled)) {
+      lease.Hit();
+      return cached;
+    }
+  }
   std::error_code ec;
   if (canceled && canceled()) return std::nullopt;
   if (fs::exists(target, ec) || ec ||
@@ -161,45 +165,23 @@ std::optional<GdtfCatalogSnapshot> LoadCacheSnapshot(
     const auto legacy = dir / "gdtf_catalog_cache.json";
     if (!ReadCacheSnapshot(legacy)) continue;
     if (!CacheService::EnsureDirectories()) return std::nullopt;
-    const auto temporary = MakeUniqueCacheSibling(target, ".tmp.");
-    fs::copy_file(legacy, temporary, fs::copy_options::none, ec);
-    if (!ec && !ReadCacheSnapshot(temporary)) {
-      fs::remove(temporary, ec);
-      return std::nullopt;
-    }
-    if (!ec) fs::rename(temporary, target, ec);
-    if (ec) {
-      Logger::Instance().Log(Logger::Level::Warn, "Could not migrate GDTF catalog cache: " + ec.message());
-      fs::remove(temporary, ec);
-      return std::nullopt;
-    }
-    if (!CacheService::MarkCatalogMigrationComplete()) {
-      fs::remove(target, ec);
-      return std::nullopt;
-    }
+    std::ifstream file(legacy, std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(file)), {});
+    file.close();
+    if (file.fail() || !CacheService::Store(target, std::move(bytes), false, true))
+      return ReadCacheSnapshot(legacy, parsedOut, canceled);
+    CacheService::ReadLease lease(target);
+    if (!lease) return std::nullopt;
+    const auto migrated = ReadCacheSnapshot(target, parsedOut, canceled);
+    if (!migrated) return std::nullopt;
+    lease.Hit();
+    if (!CacheService::MarkCatalogMigrationComplete()) return migrated;
     fs::remove(legacy, ec);
     if (ec)
       Logger::Instance().Log(Logger::Level::Warn, "Could not remove migrated catalog cache: " + ec.message());
-    return ReadCacheSnapshot(target, parsedOut, canceled);
+    return migrated;
   }
   return std::nullopt;
-}
-
-fs::path MakeUniqueCacheSibling(const fs::path &cachePath,
-                                const std::string &tag) {
-  for (int attempt = 0; attempt < 64; ++attempt) {
-    const fs::path candidate = cachePath.parent_path() /
-        (cachePath.filename().string() + tag +
-         std::to_string(std::chrono::steady_clock::now()
-                            .time_since_epoch()
-                            .count()) +
-         "_" + std::to_string(attempt));
-    std::error_code existsError;
-    if (!fs::exists(candidate, existsError))
-      return candidate;
-  }
-  return cachePath.parent_path() /
-         (cachePath.filename().string() + tag + "fallback");
 }
 
 bool SaveCacheSnapshot(const GdtfCatalogSnapshot &snapshot) {
@@ -215,50 +197,7 @@ bool SaveCacheSnapshot(const GdtfCatalogSnapshot &snapshot) {
   root["catalog_timestamp"] = snapshot.catalogTimestamp;
   root["list_data"] = snapshot.listData;
 
-  const fs::path tmpPath = MakeUniqueCacheSibling(cachePath, ".tmp.");
-  {
-    std::ofstream output(tmpPath, std::ios::binary | std::ios::trunc);
-    if (!output)
-      return false;
-    output << root.dump();
-    output.flush();
-    if (!output.good()) {
-      std::error_code removeError;
-      fs::remove(tmpPath, removeError);
-      return false;
-    }
-  }
-
-  std::error_code renameError;
-  fs::rename(tmpPath, cachePath, renameError);
-  if (!renameError)
-    return true;
-
-  const fs::path backupPath = MakeUniqueCacheSibling(cachePath, ".backup.");
-  std::error_code backupError;
-  if (fs::exists(cachePath, backupError)) {
-    fs::rename(cachePath, backupPath, backupError);
-    if (backupError) {
-      std::error_code removeError;
-      fs::remove(tmpPath, removeError);
-      return false;
-    }
-  }
-
-  std::error_code publishError;
-  fs::rename(tmpPath, cachePath, publishError);
-  if (publishError) {
-    std::error_code restoreError;
-    if (fs::exists(backupPath, restoreError))
-      fs::rename(backupPath, cachePath, restoreError);
-    std::error_code removeError;
-    fs::remove(tmpPath, removeError);
-    return false;
-  }
-
-  std::error_code removeBackupError;
-  fs::remove(backupPath, removeBackupError);
-  return true;
+  return CacheService::Store(cachePath, root.dump());
 }
 
 } // namespace

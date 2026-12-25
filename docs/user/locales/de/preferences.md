@@ -14,6 +14,8 @@ Wählen Sie unter **Sprache** Italienisch oder brasilianisches Portugiesisch und
 
 ### Cache
 
+Wählen Sie eine Vorgabe, eine eigene Größe in MiB oder Unbegrenzt. Der Standard ist 5 GB. LRU entfernt die am längsten ungenutzten Einträge, FIFO die zuerst erstellten. Beide streben etwa 90 % Belegung an. Zwischenspeichern stoppen bewahrt bestehende Einträge und überspringt Schreibvorgänge über dem Limit. Übernehmen aktiviert auch niedrigere Limits sofort. Warnungen im Protokoll lassen sich deaktivieren.
+
 **General → Cache** zeigt den schreibgeschützten Cache-Pfad und die aktuelle Speicherbelegung. **Open Cache Folder** öffnet den Ordner im Dateimanager. **Clear Cache...** fragt nach Bestätigung und löscht regenerierbare Perastage-Caches sofort, unabhängig von Apply, OK oder Cancel. Geometrie wird bei Bedarf neu erstellt; der GDTF-Katalog wird online erneut heruntergeladen. Konfiguration, Protokolle, Zugangsdaten, Bibliotheken, GDTFs, Verzeichnisse und Projekte bleiben erhalten. Können Dateien nicht gelöscht werden, meldet Perastage den Fehler und aktualisiert die angezeigte Größe. Dauerhafte Caches liegen in `cache/` unter den Anwendungsdaten des Benutzers statt neben Quellressourcen.
 
 ## Import

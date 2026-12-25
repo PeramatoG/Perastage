@@ -23,6 +23,103 @@ void Legacy(const fs::path &path, bool gdtf) {
   std::ofstream out(path, std::ios::binary);
   out.write(reinterpret_cast<const char *>(header), sizeof(header));
 }
+void CheckLimits() {
+  using namespace CacheService;
+  const auto dir = AppPaths::GetViewer3DMeshCacheDir();
+  const auto a = dir / (std::string(64, 'a') + ".cache");
+  const auto b = AppPaths::GetViewer3DGdtfCacheDir() / (std::string(64, 'b') + ".cache");
+  const auto c = AppPaths::GetGdtfCatalogCachePath();
+  const auto project = dir / "keep.pstg";
+  const auto config = [&](std::uintmax_t maximum, Policy policy) {
+    Configure({maximum, policy, false});
+    Flush();
+  };
+  for (auto policy : {Policy::Lru, Policy::Fifo}) {
+    assert(Clear().Succeeded());
+    config(100, policy);
+    assert(Store(a, std::string(35, 'a')));
+    assert(Store(b, std::string(35, 'b')));
+    {
+      ReadLease read(a);
+      assert(read);
+      read.Hit();
+    }
+    Flush();
+    config(100, policy); // Reload ordering metadata from disk.
+    assert(Store(c, std::string(40, 'c')));
+    assert(fs::exists(a) == (policy == Policy::Lru));
+    assert(fs::exists(b) == (policy == Policy::Fifo));
+    assert(GetStatistics().bytes == 75);
+    assert(!Store(c, std::string(101, 'x')) && fs::file_size(c) == 40);
+    assert(Store(c, std::string(55, 'x')) && GetStatistics().bytes == 90);
+  }
+
+  config(0, Policy::Stop);
+  assert(Store(a, std::string(120, 'a')));
+  const auto total = GetStatistics().bytes;
+  config(50, Policy::Stop);
+  assert(GetStatistics().bytes == total && !Store(c, "new"));
+  assert(fs::file_size(c) == 55);
+  config(50, Policy::Fifo);
+  assert(GetStatistics().bytes <= 45);
+  assert(Clear().Succeeded());
+  assert(Store(a, std::string(40, 'A')));
+  {
+    ReadLease read(a);
+    assert(read && !Store(b, std::string(40, 'B')));
+    assert(!Store(a, "replacement"));
+    assert(!Clear().Succeeded());
+    assert(fs::file_size(a) == 40);
+  }
+  assert(Store(b, std::string(40, 'B')));
+  assert(!fs::exists(a));
+  Write(project, "user");
+  assert(!Store(project, "overwrite"));
+  config(1, Policy::Lru);
+  assert(!fs::exists(b) && fs::file_size(project) == 4);
+  fs::remove(project);
+  const auto unrelated = c.parent_path() / "catalog.json.tmp.mine.gdtf";
+  Write(unrelated, "user");
+  Write(fs::path(a).concat(".part"), "interrupted");
+  config(0, Policy::Lru);
+  assert(!fs::exists(fs::path(a).concat(".part")));
+  assert(!Clear().Succeeded() && fs::file_size(unrelated) == 4);
+  fs::remove(unrelated);
+  fs::create_directory(fs::path(a).concat(".part"));
+  assert(!Store(a, "cannot publish"));
+  fs::remove(fs::path(a).concat(".part"));
+  assert(Store(a, "retry", true));
+  Flush();
+  assert(fs::file_size(a) == 5);
+  assert(Clear().Succeeded());
+  // Exercise the configured production writer, including an entry too large
+  // for the active budget. The source always stays available.
+  const auto asset = testRoot / "other" / "asset.obj";
+  Write(asset, "source");
+  Mesh mesh;
+  mesh.vertices = {1, 2, 3};
+  mesh.indices = {0, 0, 0};
+  const auto input = PathUtils::PathToUtf8(asset);
+  config(1, Policy::Stop);
+  assert(!viewer3d::resources::TrySaveMeshCache(input, mesh));
+  Flush();
+  assert(GetStatistics().bytes == 0 && fs::exists(asset));
+  config(0, Policy::Stop);
+  assert(viewer3d::resources::TrySaveMeshCache(input, mesh));
+  Flush();
+  Mesh loaded;
+  assert(viewer3d::resources::TryLoadMeshCache(input, loaded));
+  assert(Clear().Succeeded());
+  auto notices = std::make_shared<int>(0);
+  Configure({5, Policy::Stop, true}, [notices](const auto &) { ++*notices; });
+  assert(Store(a, "12345"));
+  assert(!Store(b, "1") && !Store(c, "2"));
+  Flush();
+  assert(*notices == 1);
+  config(0, Policy::Lru);
+  assert(Clear().Succeeded());
+}
+
 int main() {
   using namespace viewer3d::resources;
   assert(AppPaths::GetCacheRoot() == AppPaths::GetUserDataDir() / "cache");
@@ -141,6 +238,7 @@ int main() {
   }
   fs::permissions(blocked, fs::perms::owner_all, permissionError);
   assert(CacheService::Clear().Succeeded());
+  CheckLimits();
   // Symlink escape attempts never traverse or delete user data.
   std::error_code ec;
   const auto link = AppPaths::GetCacheRoot() / "escape";
@@ -163,5 +261,6 @@ int main() {
     assert(fs::exists(source));
     fs::remove(AppPaths::GetCacheRoot());
   }
+  CacheService::Shutdown();
   fs::remove_all(testRoot);
 }

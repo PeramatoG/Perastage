@@ -252,6 +252,8 @@ bool MyApp::OnInit() {
   ConfigManager &config = ConfigManager::Get();
   symbols::InstallProjectFixtureSymbolProvider(
       [] { return &ConfigManager::Get().GetProjectFixtureSymbols(); });
+  CacheService::Configure(CacheService::ReadLimits(config),
+      [](const std::string &message) { diagnostics::DiagnosticLogger::Warning(message); });
   const std::string configuredLanguageCode =
       config.GetValue(localization::kUiLanguageConfigKey).value_or("");
   const localization::AppLanguage requestedLanguage =
@@ -482,6 +484,7 @@ int MyApp::OnExit() {
   if (local_live_controller_)
     local_live_controller_->Stop();
   ShutdownGdtfCache();
+  CacheService::Shutdown();
   diagnostics::CrashHandler::PrepareForRuntimeTeardown();
 #if defined(_MSC_VER) && defined(_DEBUG)
   const char *requestedLeakCheck = std::getenv("PERASTAGE_CRT_LEAK_CHECK");

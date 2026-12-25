@@ -3240,7 +3240,7 @@ add_executable(gdtf_catalog_cache_test
                gdtf_catalog_cache_test.cpp
                ../core/gdtf_catalog_service.cpp
                ../core/cache_paths.cpp
-               ../core/cache_service.cpp
+               ../core/cache_service.cpp ../core/cache_limits.cpp
                ../core/filesystem_path_utils.cpp
                ../core/logger.cpp
                ../mvr/gdtf_catalog_parser.cpp)
@@ -4591,7 +4591,7 @@ add_executable(preferences_dialog_test
                ../gui/preferences/updates_preferences_page.cpp
                ../gui/preferences/cache_preferences_page.cpp
                ../core/cache_paths.cpp
-               ../core/cache_service.cpp
+               ../core/cache_service.cpp ../core/cache_limits.cpp
                ../core/filesystem_path_utils.cpp
                ../gui/preferences/rider_import_preferences_page.cpp
                ../gui/preferences/viewer3d_preferences_page.cpp
@@ -4702,7 +4702,7 @@ add_test(NAME ConsoleHelp COMMAND console_help_test ${CMAKE_SOURCE_DIR}/docs/use
 set_tests_properties(ConsoleHelp PROPERTIES LABELS "standard-strict;unit;help")
 
 add_executable(cache_service_test cache_service_test.cpp
-               ../core/cache_paths.cpp ../core/cache_service.cpp
+               ../core/cache_paths.cpp ../core/cache_service.cpp ../core/cache_limits.cpp
                ../core/filesystem_path_utils.cpp
                ../viewer3d/resources/mesh_processing.cpp)
 target_include_directories(cache_service_test PRIVATE ../core ../viewer3d ../models)
@@ -4762,7 +4762,7 @@ add_executable(viewer3d_progressive_resource_test
     ../viewer3d/resources/resource_sync_system.cpp
     ../viewer3d/resources/resource_path_search.cpp
     ../viewer3d/resources/mesh_processing.cpp
-    ../core/cache_paths.cpp ../core/cache_service.cpp)
+    ../core/cache_paths.cpp ../core/cache_service.cpp ../core/cache_limits.cpp)
 target_include_directories(viewer3d_progressive_resource_test BEFORE PRIVATE
                            ../viewer3d ../core ../models ../third_party)
 target_link_libraries(viewer3d_progressive_resource_test PRIVATE
@@ -4786,7 +4786,7 @@ endif()
 set_tests_properties(ViewerLoadStatus PROPERTIES LABELS "gui;viewer3d;performance")
 
 add_executable(packaged_viewer_cache_test packaged_viewer_cache_test.cpp
-    ../core/cache_paths.cpp ../core/cache_service.cpp
+    ../core/cache_paths.cpp ../core/cache_service.cpp ../core/cache_limits.cpp
     ../viewer3d/resources/mesh_processing.cpp)
 target_include_directories(packaged_viewer_cache_test BEFORE PRIVATE
                            ../core ../viewer3d ../models ../mvr)

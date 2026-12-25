@@ -29,7 +29,7 @@
     "lines ProjectFixtureGdtfApplyAdapter::Apply": 215
   },
   "core/gdtf_catalog_service.cpp": {
-    "Logger::Instance": 4
+    "Logger::Instance": 3
   },
   "core/gdtfdictionary.cpp": {
     "ConfigManager::Get": 11,

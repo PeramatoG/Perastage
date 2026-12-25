@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <limits>
 #include <vector>
 
@@ -38,7 +39,7 @@ struct CacheHeader {
 };
 
 template <typename T>
-bool WriteRaw(std::ofstream &out, const T &value) {
+bool WriteRaw(std::ostream &out, const T &value) {
   out.write(reinterpret_cast<const char *>(&value), sizeof(T));
   return out.good();
 }
@@ -50,7 +51,7 @@ bool ReadRaw(std::ifstream &in, T &value) {
 }
 
 template <typename T>
-bool WriteVector(std::ofstream &out, const std::vector<T> &values) {
+bool WriteVector(std::ostream &out, const std::vector<T> &values) {
   const uint64_t count = static_cast<uint64_t>(values.size());
   if (!WriteRaw(out, count))
     return false;
@@ -76,7 +77,7 @@ bool ReadVector(std::ifstream &in, std::vector<T> &values) {
   return in.good();
 }
 
-bool WriteMesh(std::ofstream &out, const Mesh &mesh) {
+bool WriteMesh(std::ostream &out, const Mesh &mesh) {
   if (!WriteVector(out, mesh.vertices) || !WriteVector(out, mesh.indices) ||
       !WriteVector(out, mesh.normals) || !WriteVector(out, mesh.texcoords) ||
       !WriteVector(out, mesh.textureRgba)) {
@@ -162,6 +163,8 @@ bool TryLoadMeshCache(const std::string &sourcePath, Mesh &outMesh) {
   CacheLookupMetric lookup;
   const auto path = CacheService::ViewerCachePath(sourcePath, "", false);
   if (!CacheService::IsSafeCacheFile(path)) return false;
+  CacheService::ReadLease lease(path);
+  if (!lease) return false;
   std::ifstream in(path, std::ios::binary);
   if (!in.is_open())
     return false;
@@ -170,6 +173,7 @@ bool TryLoadMeshCache(const std::string &sourcePath, Mesh &outMesh) {
   if (!ReadRaw(in, header) || !ValidateHeader(header, kMeshCacheMagic, sourcePath))
     return false;
   const bool loaded = ReadMesh(in, outMesh);
+  if (loaded) lease.Hit();
   lookup.hit = loaded;
   return loaded;
 }
@@ -183,9 +187,7 @@ bool TrySaveMeshCache(const std::string &sourcePath, const Mesh &mesh) {
 
   const auto path = CacheService::ViewerCachePath(sourcePath, "", false);
   if (!CacheService::IsSafeCacheFile(path)) return false;
-  std::ofstream out(path, std::ios::binary | std::ios::trunc);
-  if (!out.is_open())
-    return false;
+  std::ostringstream out(std::ios::binary);
 
   CacheHeader header;
   header.magic = kMeshCacheMagic;
@@ -193,7 +195,8 @@ bool TrySaveMeshCache(const std::string &sourcePath, const Mesh &mesh) {
   header.sourceTimestampNs = packaged_resources::Lookup(PathUtils::PathFromUtf8(sourcePath))
       ? 0 : revision.modificationTimeNs;
   header.sourceSize = revision.fileSize;
-  return WriteRaw(out, header) && WriteMesh(out, mesh);
+  return WriteRaw(out, header) && WriteMesh(out, mesh) &&
+         CacheService::Store(path, std::move(out).str(), true);
 }
 
 // Loads mode-specific GDTF objects from a valid disk cache.
@@ -204,6 +207,8 @@ bool TryLoadGdtfCache(const std::string &gdtfPath,
   CacheLookupMetric lookup;
   const auto path = CacheService::ViewerCachePath(gdtfPath, modeName, true);
   if (!CacheService::IsSafeCacheFile(path)) return false;
+  CacheService::ReadLease lease(path);
+  if (!lease) return false;
   std::ifstream in(path, std::ios::binary);
   if (!in.is_open())
     return false;
@@ -226,6 +231,7 @@ bool TryLoadGdtfCache(const std::string &gdtfPath,
   }
 
   outObjects = std::move(loaded);
+  lease.Hit();
   lookup.hit = true;
   return true;
 }
@@ -241,10 +247,7 @@ bool TrySaveGdtfCache(const std::string &gdtfPath,
 
   const auto path = CacheService::ViewerCachePath(gdtfPath, modeName, true);
   if (!CacheService::IsSafeCacheFile(path)) return false;
-  std::ofstream out(path,
-                    std::ios::binary | std::ios::trunc);
-  if (!out.is_open())
-    return false;
+  std::ostringstream out(std::ios::binary);
 
   CacheHeader header;
   header.magic = kGdtfCacheMagic;
@@ -265,7 +268,7 @@ bool TrySaveGdtfCache(const std::string &gdtfPath,
     }
   }
 
-  return true;
+  return CacheService::Store(path, std::move(out).str(), true);
 }
 
 } // namespace viewer3d::resources

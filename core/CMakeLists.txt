@@ -539,7 +539,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/autopatcher.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/apppaths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_paths.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/cache_service.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/cache_service.cpp ${CMAKE_CURRENT_SOURCE_DIR}/cache_limits.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/configmanager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/configmanager_scene_access.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/fixture_line_distribution.cpp

@@ -8707,3 +8707,40 @@ msgstr ""
 #: gui/layout_scale_properties.h:72
 msgid "Bar width (pt)"
 msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+#, c-format
+msgid "%d GB"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Unlimited"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Maximum cache size"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Custom size (MiB)"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Least recently used (LRU)"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Oldest first (FIFO)"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Stop caching"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Cache limit policy"
+msgstr ""
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Warn when the cache limit is reached"
+msgstr ""

@@ -207,6 +207,9 @@ bool PreferencesDialog::ApplyPreferences() {
                  wxOK | wxICON_ERROR, this);
     return false;
   }
+  for (auto *page : pages)
+    if (auto *cache = dynamic_cast<CachePreferencesPage *>(page))
+      cache->CommitLimits(preferences);
   tableOnlyApply = !observed.changed;
   focusGeometryChanged = previousFocus != focusGeometry();
   if (tableChanged)

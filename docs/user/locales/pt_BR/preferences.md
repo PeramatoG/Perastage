@@ -14,6 +14,8 @@ Escolha italiano ou português do Brasil em **Idioma** e reinicie o Perastage pa
 
 ### Cache
 
+Escolha um tamanho, um valor personalizado em MiB ou Ilimitado. O limite inicial é 5 GB. LRU remove primeiro as entradas sem uso há mais tempo e FIFO as criadas primeiro. Ambos visam cerca de 90% de ocupação. Parar de armazenar em cache preserva as entradas e ignora gravações que ultrapassariam o limite. Aplicar também ativa limites menores. Os avisos no registro são opcionais.
+
 **General → Cache** mostra a localização do cache somente leitura e o uso atual do disco. **Open Cache Folder** abre a pasta no seu gerenciador de arquivos do sistema. **Clear Cache...** pede confirmação e exclui imediatamente caches Perastage regeneráveis, independentemente de Apply, OK ou Cancelar. A geometria é reconstruída conforme necessário; o catálogo do GDTF é baixado novamente quando online. Configuração, logs, credenciais, bibliotecas, arquivos GDTF, dicionários e projetos são preservados. Se alguns arquivos não puderem ser excluídos, o Perastage relata a falha e atualiza o tamanho mostrado. Caches persistentes ao vivo sob o diretório de dados de aplicativos por usuário em `cache/`, em vez de além dos ativos de origem.
 
 ## Importação

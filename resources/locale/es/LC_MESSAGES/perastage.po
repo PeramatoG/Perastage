@@ -8959,6 +8959,43 @@ msgstr "Escribiendo archivo de proyecto"
 msgid "Finalizing project"
 msgstr "Finalizando proyecto"
 
+#: gui/preferences/cache_preferences_page.cpp
+#, c-format
+msgid "%d GB"
+msgstr "%d GB"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Unlimited"
+msgstr "Sin límite"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Maximum cache size"
+msgstr "Tamaño máximo de la caché"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Custom size (MiB)"
+msgstr "Tamaño personalizado (MiB)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Least recently used (LRU)"
+msgstr "Menos recientes en uso (LRU)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Oldest first (FIFO)"
+msgstr "Más antiguos primero (FIFO)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Stop caching"
+msgstr "Dejar de almacenar en caché"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Cache limit policy"
+msgstr "Política al alcanzar el límite"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Warn when the cache limit is reached"
+msgstr "Avisar al alcanzar el límite de la caché"
+
 #~ msgid "Loading GDTF catalog and signing in..."
 #~ msgstr "Cargando catálogo GDTF e iniciando sesión..."
 
