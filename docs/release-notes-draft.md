@@ -4,6 +4,7 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Limit disk cache usage in General → Cache. Choose LRU, FIFO or Stop caching, change the 5 GB default or select Unlimited.
 - Work in the scene while reviewing grouped MVR import findings. Open Details to inspect each message.
 - Save and Save As show the current step and counts when available. Projects with many repeated symbols save faster.
 

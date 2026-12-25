@@ -14,6 +14,8 @@ Sélectionnez l’italien ou le portugais du Brésil dans **Langue**, puis redé
 
 ### Cache
 
+Choisissez une taille, une valeur personnalisée en Mio ou Illimité. La limite initiale est de 5 Go. LRU supprime en premier les entrées inutilisées depuis le plus longtemps, FIFO les plus anciennes selon leur création. Les deux visent environ 90 % de remplissage. Arrêter la mise en cache conserve les entrées et ignore les écritures qui dépasseraient la limite. Appliquer active aussi une limite réduite. Les avertissements du journal sont facultatifs.
+
 **General → Cache** affiche l’emplacement du cache en lecture seule et l’espace utilisé. **Open Cache Folder** ouvre le dossier dans le gestionnaire de fichiers. **Clear Cache...** demande confirmation et supprime immédiatement les caches Perastage régénérables, indépendamment de Apply, OK ou Cancel. La géométrie est reconstruite si nécessaire ; le catalogue GDTF est téléchargé de nouveau en ligne. Configuration, journaux, identifiants, bibliothèques, GDTF, dictionnaires et projets sont conservés. Si des fichiers ne peuvent pas être supprimés, Perastage signale l’échec et actualise la taille affichée. Les caches persistants se trouvent dans `cache/`, sous le dossier de données de l’utilisateur, et non près des ressources source.
 
 ## Import

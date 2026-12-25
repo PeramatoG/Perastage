@@ -9194,3 +9194,40 @@ msgstr "Etichette a sinistra della barra"
 #: gui/layout_scale_properties.h:72
 msgid "Bar width (pt)"
 msgstr "Larghezza barra (pt)"
+
+#: gui/preferences/cache_preferences_page.cpp
+#, c-format
+msgid "%d GB"
+msgstr "%d GB"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Unlimited"
+msgstr "Illimitata"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Maximum cache size"
+msgstr "Dimensione massima della cache"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Custom size (MiB)"
+msgstr "Dimensione personalizzata (MiB)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Least recently used (LRU)"
+msgstr "Usati meno di recente (LRU)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Oldest first (FIFO)"
+msgstr "Prima i più vecchi (FIFO)"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Stop caching"
+msgstr "Interrompi memorizzazione nella cache"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Cache limit policy"
+msgstr "Criterio al raggiungimento del limite"
+
+#: gui/preferences/cache_preferences_page.cpp
+msgid "Warn when the cache limit is reached"
+msgstr "Avvisa al raggiungimento del limite della cache"

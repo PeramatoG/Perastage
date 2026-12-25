@@ -14,6 +14,8 @@ Choose Italian or Brazilian Portuguese in **Language** and restart to switch bot
 
 ### Cache
 
+Choose a preset, enter a custom size in MiB, or select Unlimited. The default is 5 GB. LRU removes entries unused for the longest time. FIFO removes the oldest entries by creation date. Both aim for about 90% usage after cleanup. Stop caching keeps existing entries and skips writes that would exceed the limit. Apply also enforces a lower limit immediately. Limit warnings go to the log and can be turned off.
+
 **General → Cache** shows the read-only cache location and current disk usage.
 **Open Cache Folder** opens the folder in your system file manager.
 **Clear Cache...** asks for confirmation and immediately deletes regenerable

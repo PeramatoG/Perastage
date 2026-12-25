@@ -140,5 +140,11 @@ int main() {
   assert(CacheService::Clear().Succeeded());
   const auto noCache = service.RefreshCatalogIfStale(failing, "2026-10-08 14:00:00");
   assert(!noCache.snapshot && !noCache.staleFallback && refreshes == 5);
+  CacheService::Configure({1, CacheService::Policy::Stop, false});
+  const auto uncached = service.RefreshCatalogIfStale(refresh, "2026-10-08 15:00:00");
+  assert(uncached.snapshot && uncached.metrics.refreshSucceeded);
+  assert(uncached.parsedCatalog && uncached.parsedCatalog->IsUsable());
+  assert(!std::filesystem::exists(cachePath));
+  CacheService::Shutdown();
   std::filesystem::remove_all(testDirectory);
 }

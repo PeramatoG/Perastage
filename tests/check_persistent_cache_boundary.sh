@@ -8,9 +8,10 @@ assert 'wx' not in service and 'gui/' not in service
 page = Path('gui/preferences/cache_preferences_page.cpp').read_text()
 for forbidden in ['directory_iterator', 'remove_all', 'file_size', 'recursive_directory_iterator']:
     assert forbidden not in page
-assert 'CacheService::Clear()' in page
+assert 'CacheService::RequestClear()' in page
 assert 'wxNO_DEFAULT' in page
-assert 'void CachePreferencesPage::ApplyPreferences(IGuiPreferencesService &) {}' in page
+assert 'CacheService::WriteLimits' in page and 'CacheService::Configure' in page
+assert 'wx/' not in Path('core/cache_limits.cpp').read_text()
 assert 'CachePreferencesPage(book)' in Path('gui/preferencesdialog.cpp').read_text()
 assert 'sourcePath + ".cache"' not in Path('viewer3d/resources/mesh_processing.cpp').read_text()
 assert 'CleanupLegacyViewerCaches' in Path('app/perastage_app.cpp').read_text()

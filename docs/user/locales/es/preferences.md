@@ -14,6 +14,8 @@ Selecciona italiano o portugués de Brasil en **Idioma** y reinicia para cambiar
 
 ### Caché
 
+Elige un tamaño, introduce un valor personalizado en MiB o selecciona Sin límite. El valor inicial es 5 GB. LRU elimina primero las entradas que llevan más tiempo sin usarse. FIFO elimina primero las más antiguas por fecha de creación. Ambas opciones intentan dejar la ocupación en torno al 90 %. Dejar de almacenar en caché conserva las entradas y omite las escrituras que superarían el límite. Al pulsar Aplicar también se hace efectivo un límite menor. Puedes desactivar los avisos del registro.
+
 **General → Caché** muestra la ubicación de solo lectura y el espacio ocupado.
 **Abrir carpeta de caché** abre la carpeta en el gestor de archivos del sistema.
 **Vaciar caché...** pide confirmación y elimina inmediatamente las cachés
