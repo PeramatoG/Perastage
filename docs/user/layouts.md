@@ -317,7 +317,8 @@ world metres to paper points after the camera view is fitted into its Layout
 frame. Changing the content zoom or fit can change this ratio. Panning,
 Layout Viewer zoom and display scaling leave it unchanged. The label displays
 up to two decimal places at ordinary scales. The bar uses the unrounded
-mapping.
+mapping. Tick labels display up to two decimal places without changing the
+physical bar length.
 
 Select an annotation to change its source, distance, subdivisions, font,
 colors, background or bar height. When the source scale changes, an existing
