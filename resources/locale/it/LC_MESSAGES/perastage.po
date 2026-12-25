@@ -9174,3 +9174,7 @@ msgstr "Sperimentale: solo metadati video MVR.\nLa riproduzione video e la simul
 #: gui/scene_object_primitive_dialogs.cpp:591
 msgid "Thickness"
 msgstr "Spessore"
+
+#: gui/layout_scale_properties.h:55
+msgid "Two-sided"
+msgstr "Bilaterale"
