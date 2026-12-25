@@ -134,7 +134,7 @@ inline std::string ScaleNumber(double number, int decimals = 9) {
     result.erase(result.find_last_not_of('0') + 1);
     if (result.back() == '.') result.pop_back();
   }
-  return result;
+  return result == "-0" ? "0" : result;
 }
 
 // The selection frame is derived, including a generous area for tick labels.
@@ -195,11 +195,10 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
   const auto border = item.appearance.outlineColor.value_or(kLayoutBlack);
   const auto units = ScaleDisplayUnits(item.units, projectUnits);
   const double distance = mapping.RepresentedMeters() / ScaleMetersPerUnit(units);
-  const int decimals = std::clamp(static_cast<int>(std::ceil(-std::log10(distance / item.subdivisions))) + 2, 0, 9);
   for (int index = 0; index <= item.subdivisions; ++index) {
     const bool last = index == item.subdivisions;
     const double position = x + (last ? mapping.length : step * index);
-    auto label = ScaleNumber(distance * index / item.subdivisions, decimals);
+    auto label = ScaleNumber(distance * index / item.subdivisions, 2);
     if (last) label += " " + Units::DistanceUnitSuffix(units);
     out.texts.push_back({position, y + height + size * 1.15, !last, std::move(label)});
     if (!last)
