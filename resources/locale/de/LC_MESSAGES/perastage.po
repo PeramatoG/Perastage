@@ -9353,9 +9353,17 @@ msgid "Two-sided"
 msgstr "Beidseitig"
 
 #: gui/layout_scale_properties.h:56
-msgid "Vertical labels"
-msgstr "Vertikale Beschriftung"
+msgid "Vertical bar"
+msgstr "Vertikale Leiste"
 
 #: gui/layout_scale_properties.h:57
 msgid "Labels above bar"
 msgstr "Beschriftung oberhalb der Leiste"
+
+#: gui/layout_scale_properties.h:56
+msgid "Labels left of bar"
+msgstr "Beschriftung links der Leiste"
+
+#: gui/layout_scale_properties.h:72
+msgid "Bar width (pt)"
+msgstr "Leistenbreite (pt)"
