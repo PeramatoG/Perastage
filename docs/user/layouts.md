@@ -326,7 +326,9 @@ bar keeps its length on paper and updates the distance shown on its ticks.
 Set **Represented distance** to resize the bar at the current scale. Move the annotation on the page or use
 **Transform** and the **Alignment** toolbar. Choose project units, meters
 or feet for the tick labels. Changing the displayed units preserves the
-represented distance.
+represented distance. Enable **Two-sided** to center zero on the bar and show
+negative and positive distances without changing its paper length. Odd
+subdivision counts are rounded up to an even count for the displayed bar.
 
 If the source is missing or its scale cannot be resolved, the sheet shows
 **N/A** and Properties explains the cause. Choose another viewport or restore
