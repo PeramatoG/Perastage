@@ -189,16 +189,18 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
   const double y = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
   const double x = 0;
   const double height = item.barHeight;
-  const double step = mapping.length / item.subdivisions;
+  // Use an even number of segments to retain a central zero tick.
+  const int divisions = item.subdivisions + (item.twoSided ? item.subdivisions % 2 : 0);
+  const double step = mapping.length / divisions;
   const bool outline = item.appearance.outline.value_or(true);
   const auto stroke = std::min({item.appearance.outlineWidthPt.value_or(kDefaultOutlineWidthPt), height / 2, step / 2});
   const auto border = item.appearance.outlineColor.value_or(kLayoutBlack);
   const auto units = ScaleDisplayUnits(item.units, projectUnits);
   const double distance = mapping.RepresentedMeters() / ScaleMetersPerUnit(units);
-  for (int index = 0; index <= item.subdivisions; ++index) {
-    const bool last = index == item.subdivisions;
+  for (int index = 0; index <= divisions; ++index) {
+    const bool last = index == divisions;
     const double position = x + (last ? mapping.length : step * index);
-    auto label = ScaleNumber(distance * index / item.subdivisions, 2);
+    auto label = ScaleNumber(distance * (double(index) / divisions - (item.twoSided ? 0.5 : 0.0)), 2);
     if (last) label += " " + Units::DistanceUnitSuffix(units);
     out.texts.push_back({position, y + height + size * 1.15, !last, std::move(label)});
     if (!last)
@@ -207,7 +209,7 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
   if (outline) {
     out.rectangles.push_back({x, y, mapping.length, stroke, border});
     out.rectangles.push_back({x, y + height - stroke, mapping.length, stroke, border});
-    for (int index = 0; index <= item.subdivisions; ++index) {
+    for (int index = 0; index <= divisions; ++index) {
       const auto offset = std::clamp(step * index - stroke / 2, 0.0, mapping.length - stroke);
       out.rectangles.push_back({x + offset, y, stroke, height, border});
     }
