@@ -25,6 +25,8 @@ struct LayoutScaleAnnotation {
   std::optional<double> paperLengthPt;
   int subdivisions = 5;
   bool twoSided = false;
+  bool verticalLabels = false;
+  bool labelsAbove = false;
   std::string font;
   double fontSize = 9;
   double barHeight = 5;
