@@ -60,7 +60,7 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
     const bool feet = distanceUnits == Units::DistanceUnitSystem::Imperial;
     rows.push_back({ScaleDistance, feet ? _("Represented distance (ft)") : _("Represented distance (m)"),
         (mapping.status == layouts::ScaleStatus::Resolved ? mapping.RepresentedMeters() : item.distanceMeters) / factor,
-        mapping.status == layouts::ScaleStatus::Resolved, false, {.decimals = 6, .characters = 12, .increment = 1,
+        mapping.status == layouts::ScaleStatus::Resolved, false, {.decimals = 2, .characters = 12, .increment = 1,
             .minimum = 0.0001 / factor, .maximum = 10000000 / factor}});
     rows.push_back({ScaleUnit, _("Distance units"), Choice{{_("Project units"), _("Metric"),
         _("Imperial")}, int(item.units)}, true});
@@ -120,7 +120,7 @@ inline bool EditScaleProperties(layouts::LayoutManager &manager, const layouts::
     const auto factor = layouts::ScaleMetersPerUnit(units);
     const auto scale = layouts::ResolveScaleAnnotation(page, item);
     if (scale.status != layouts::ScaleStatus::Resolved) return false;
-    if (std::round(*number * 1e6) == std::round(scale.RepresentedMeters() / factor * 1e6)) return true;
+    if (std::round(*number * 100) == std::round(scale.RepresentedMeters() / factor * 100)) return true;
     item.distanceMeters = *number * factor;
     item.paperLengthPt = item.distanceMeters * scale.pointsPerMeter;
     break;
