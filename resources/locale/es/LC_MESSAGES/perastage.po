@@ -9795,3 +9795,11 @@ msgstr "Grosor"
 #: gui/layout_scale_properties.h:55
 msgid "Two-sided"
 msgstr "Bilateral"
+
+#: gui/layout_scale_properties.h:56
+msgid "Vertical labels"
+msgstr "Etiquetas verticales"
+
+#: gui/layout_scale_properties.h:57
+msgid "Labels above bar"
+msgstr "Etiquetas encima de la barra"
