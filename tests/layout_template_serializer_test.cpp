@@ -197,7 +197,7 @@ void TestAmbiguousScaleReference() {
   auto &annotation = page.scaleAnnotations.emplace_back();
   annotation.id = 1;
   annotation.twoSided = true;
-  annotation.verticalLabels = true;
+  annotation.verticalBar = true;
   annotation.labelsAbove = true;
   annotation.source.id = page.view2dViews.front().id;
   page.view2dViews.front().renderOptions.showDimensions = false;
@@ -210,7 +210,7 @@ void TestAmbiguousScaleReference() {
   assert(!restored.view2dViews.front().renderOptions.showDimensions);
   const auto &item = restored.scaleAnnotations.front();
   assert(item.source == annotation.source && item.ambiguousSource);
-  assert(item.twoSided && item.verticalLabels && item.labelsAbove);
+  assert(item.twoSided && item.verticalBar && item.labelsAbove);
   assert(ResolveScaleAnnotation(restored, item).status == ScaleStatus::AmbiguousViewport);
 
   auto narrowed = ToJson(page);
