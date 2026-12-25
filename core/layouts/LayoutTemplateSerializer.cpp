@@ -312,7 +312,7 @@ nlohmann::json ToJson(const LayoutScaleAnnotation &item) {
   if (item.ambiguousSource) data["ambiguousViewport"] = true;
   if (item.paperLengthPt) data["paperLengthPt"] = *item.paperLengthPt;
   if (item.twoSided) data["twoSided"] = true;
-  if (item.verticalLabels) data["verticalLabels"] = true;
+  if (item.verticalBar) data["verticalBar"] = true;
   if (item.labelsAbove) data["labelsAbove"] = true;
   WriteAppearance(data, item.appearance);
   return data;
@@ -342,7 +342,7 @@ bool ParseScaleAnnotation(const nlohmann::json &value, LayoutScaleAnnotation &it
       item.paperLengthPt = length->get<double>();
     item.subdivisions = value.value("subdivisions", item.subdivisions);
     item.twoSided = value.value("twoSided", false);
-    item.verticalLabels = value.value("verticalLabels", false);
+    item.verticalBar = value.value("verticalBar", false);
     item.labelsAbove = value.value("labelsAbove", false);
     item.font = value.value("font", item.font);
     item.fontSize = value.value("fontSize", item.fontSize);
