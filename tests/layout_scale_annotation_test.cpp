@@ -53,6 +53,16 @@ int main() {
     }
   }
 
+  auto fractional = annotation;
+  fractional.subdivisions = 3;
+  const auto fractionalMapping = ResolveScaleAnnotation(page, fractional);
+  const auto fractionalBar = ComposeScaleAnnotation(
+      fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
+  assert(fractionalBar.texts[2].value == "1.67");
+  assert(fractionalBar.texts[3].value == "3.33");
+  assert(fractionalBar.texts.back().value == "5 m");
+  assert(ScaleNumber(-0.001, 2) == "0");
+
   auto &source = page.view2dViews.front();
   source.scaleMode = ViewportScaleMode::Free;
   SetViewportFrame(source, {5, 6, 496, 248});
