@@ -156,7 +156,8 @@ inline ViewportFramePoints ScaleAnnotationFrame(const LayoutScaleAnnotation &ite
       item.presentation == ScalePresentation::Bar ? barWidth :
       item.presentation == ScalePresentation::Label ? labelWidth : std::max(labelWidth, barWidth);
   const double height = !resolved || !HasScaleBar(item) ? size * 1.6 :
-      item.barHeight + size * (item.presentation == ScalePresentation::Both ? 3.2 : 1.6);
+      item.barHeight + size * ((item.presentation == ScalePresentation::Both ? 1.6 : 0) +
+          (item.verticalLabels ? 16 : 1.6));
   return {item.x, item.y, width, height};
 }
 
@@ -168,6 +169,8 @@ struct ScaleText {
   double x, baseline;
   bool centered;
   std::string value;
+  bool vertical = false;
+  bool alignEnd = false;
 };
 struct ScaleComposition {
   ScaleStatus status;
@@ -186,7 +189,8 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
         item.prefix + (item.prefix.empty() ? "" : " ") + "1:" + FormatScaleDenominator(mapping.denominator)});
   if (!HasScaleBar(item)) return out;
 
-  const double y = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
+  const double labelOffset = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
+  const double y = labelOffset + (item.labelsAbove ? size * (item.verticalLabels ? 16 : 1.6) : 0);
   const double x = 0;
   const double height = item.barHeight;
   // Use an even number of segments to retain a central zero tick.
@@ -202,7 +206,10 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
     const double position = x + (last ? mapping.length : step * index);
     auto label = ScaleNumber(distance * (double(index) / divisions - (item.twoSided ? 0.5 : 0.0)), 2);
     if (last) label += " " + Units::DistanceUnitSuffix(units);
-    out.texts.push_back({position, y + height + size * 1.15, !last, std::move(label)});
+    const double baseline = item.labelsAbove ? y - size * 0.35 :
+        y + height + size * (item.verticalLabels ? 0.35 : 1.15);
+    out.texts.push_back({position, baseline, !last && !item.verticalLabels,
+        std::move(label), item.verticalLabels, item.verticalLabels && !item.labelsAbove});
     if (!last)
       out.rectangles.push_back({position, y, step, height, index % 2 == 0 ? item.dark : item.light});
   }
