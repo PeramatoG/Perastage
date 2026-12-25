@@ -55,8 +55,8 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
   const double factor = layouts::ScaleMetersPerUnit(distanceUnits);
   if (layouts::HasScaleBar(item)) {
     rows.push_back({ScaleTwoSided, _("Two-sided"), item.twoSided, true});
-    rows.push_back({ScaleVerticalLabels, _("Vertical labels"), item.verticalLabels, true});
-    rows.push_back({ScaleLabelsAbove, _("Labels above bar"), item.labelsAbove, true});
+    rows.push_back({ScaleVerticalBar, _("Vertical bar"), item.verticalBar, true});
+    rows.push_back({ScaleLabelsAbove, item.verticalBar ? _("Labels left of bar") : _("Labels above bar"), item.labelsAbove, true});
     const bool feet = distanceUnits == Units::DistanceUnitSystem::Imperial;
     rows.push_back({ScaleDistance, feet ? _("Represented distance (ft)") : _("Represented distance (m)"),
         (mapping.status == layouts::ScaleStatus::Resolved ? mapping.RepresentedMeters() : item.distanceMeters) / factor,
@@ -71,7 +71,7 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
       rows.push_back({Info, inches ? _("Paper length (in)") : _("Paper length (mm)"),
           mapping.length * PaperUnitsPerPoint(context.units), false, false, PaperNumberFormat(context.units)});
     }
-    rows.push_back({ScaleHeight, _("Bar height (pt)"), item.barHeight, true, false,
+    rows.push_back({ScaleHeight, item.verticalBar ? _("Bar width (pt)") : _("Bar height (pt)"), item.barHeight, true, false,
                     {.decimals = 2, .characters = 5, .increment = 0.5, .minimum = 1, .maximum = 100}});
     rows.push_back({ScaleDark, _("Dark segments"), toColor(item.dark), true});
     rows.push_back({ScaleLight, _("Light segments"), toColor(item.light), true});
@@ -125,11 +125,11 @@ inline bool EditScaleProperties(layouts::LayoutManager &manager, const layouts::
     item.paperLengthPt = item.distanceMeters * scale.pointsPerMeter;
     break;
   }
-  case ScaleTwoSided: case ScaleVerticalLabels: case ScaleLabelsAbove: {
+  case ScaleTwoSided: case ScaleVerticalBar: case ScaleLabelsAbove: {
     const auto *flag = std::get_if<bool>(&value);
     if (!flag) return false;
     auto &target = property == ScaleTwoSided ? item.twoSided :
-        property == ScaleVerticalLabels ? item.verticalLabels : item.labelsAbove;
+        property == ScaleVerticalBar ? item.verticalBar : item.labelsAbove;
     target = *flag;
     break;
   }
