@@ -54,10 +54,13 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
   const auto distanceUnits = layouts::ScaleDisplayUnits(item.units, context.units);
   const double factor = layouts::ScaleMetersPerUnit(distanceUnits);
   if (layouts::HasScaleBar(item)) {
+    rows.push_back({ScaleTwoSided, _("Two-sided"), item.twoSided, true});
+    rows.push_back({ScaleVerticalBar, _("Vertical bar"), item.verticalBar, true});
+    rows.push_back({ScaleLabelsAbove, item.verticalBar ? _("Labels left of bar") : _("Labels above bar"), item.labelsAbove, true});
     const bool feet = distanceUnits == Units::DistanceUnitSystem::Imperial;
     rows.push_back({ScaleDistance, feet ? _("Represented distance (ft)") : _("Represented distance (m)"),
         (mapping.status == layouts::ScaleStatus::Resolved ? mapping.RepresentedMeters() : item.distanceMeters) / factor,
-        mapping.status == layouts::ScaleStatus::Resolved, false, {.decimals = 6, .characters = 12, .increment = 1,
+        mapping.status == layouts::ScaleStatus::Resolved, false, {.decimals = 2, .characters = 12, .increment = 1,
             .minimum = 0.0001 / factor, .maximum = 10000000 / factor}});
     rows.push_back({ScaleUnit, _("Distance units"), Choice{{_("Project units"), _("Metric"),
         _("Imperial")}, int(item.units)}, true});
@@ -68,7 +71,7 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
       rows.push_back({Info, inches ? _("Paper length (in)") : _("Paper length (mm)"),
           mapping.length * PaperUnitsPerPoint(context.units), false, false, PaperNumberFormat(context.units)});
     }
-    rows.push_back({ScaleHeight, _("Bar height (pt)"), item.barHeight, true, false,
+    rows.push_back({ScaleHeight, item.verticalBar ? _("Bar width (pt)") : _("Bar height (pt)"), item.barHeight, true, false,
                     {.decimals = 2, .characters = 5, .increment = 0.5, .minimum = 1, .maximum = 100}});
     rows.push_back({ScaleDark, _("Dark segments"), toColor(item.dark), true});
     rows.push_back({ScaleLight, _("Light segments"), toColor(item.light), true});
@@ -117,9 +120,17 @@ inline bool EditScaleProperties(layouts::LayoutManager &manager, const layouts::
     const auto factor = layouts::ScaleMetersPerUnit(units);
     const auto scale = layouts::ResolveScaleAnnotation(page, item);
     if (scale.status != layouts::ScaleStatus::Resolved) return false;
-    if (std::round(*number * 1e6) == std::round(scale.RepresentedMeters() / factor * 1e6)) return true;
+    if (std::round(*number * 100) == std::round(scale.RepresentedMeters() / factor * 100)) return true;
     item.distanceMeters = *number * factor;
     item.paperLengthPt = item.distanceMeters * scale.pointsPerMeter;
+    break;
+  }
+  case ScaleTwoSided: case ScaleVerticalBar: case ScaleLabelsAbove: {
+    const auto *flag = std::get_if<bool>(&value);
+    if (!flag) return false;
+    auto &target = property == ScaleTwoSided ? item.twoSided :
+        property == ScaleVerticalBar ? item.verticalBar : item.labelsAbove;
+    target = *flag;
     break;
   }
   case ScaleDivisions:

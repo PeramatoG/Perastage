@@ -53,6 +53,43 @@ int main() {
     }
   }
 
+  auto fractional = annotation;
+  fractional.subdivisions = 3;
+  const auto fractionalMapping = ResolveScaleAnnotation(page, fractional);
+  const auto fractionalBar = ComposeScaleAnnotation(
+      fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
+  assert(fractionalBar.texts[2].value == "1.67");
+  assert(fractionalBar.texts[3].value == "3.33");
+  assert(fractionalBar.texts.back().value == "5 m");
+  assert(ScaleNumber(-0.001, 2) == "0");
+  fractional.twoSided = true;
+  const auto symmetric = ComposeScaleAnnotation(
+      fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
+  assert(symmetric.texts.size() == 6);
+  assert(symmetric.texts[1].value == "-2.5");
+  assert(symmetric.texts[3].value == "0");
+  assert(symmetric.texts.back().value == "2.5 m");
+  assert(symmetric.texts.back().x == fractionalBar.texts.back().x);
+  for (const bool vertical : {false, true}) {
+    for (const bool above : {false, true}) {
+      fractional.verticalBar = vertical;
+      fractional.labelsAbove = above;
+      const auto plan = ComposeScaleAnnotation(
+          fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
+      if (vertical) {
+        assert(std::abs(plan.texts[1].baseline - plan.texts.back().baseline -
+                        fractionalMapping.length) < 1e-10);
+        assert(plan.rectangles.front().width == fractional.barHeight);
+        assert(std::abs(plan.rectangles.front().height * 4 - fractionalMapping.length) < 1e-10);
+        assert(plan.texts[1].alignEnd == above);
+        assert((plan.texts[1].x < plan.rectangles.front().x) == above);
+      } else {
+        assert((plan.texts[1].baseline < plan.rectangles.front().y) == above);
+        assert(!plan.texts[1].alignEnd);
+      }
+    }
+  }
+
   auto &source = page.view2dViews.front();
   source.scaleMode = ViewportScaleMode::Free;
   SetViewportFrame(source, {5, 6, 496, 248});

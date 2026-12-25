@@ -134,7 +134,7 @@ inline std::string ScaleNumber(double number, int decimals = 9) {
     result.erase(result.find_last_not_of('0') + 1);
     if (result.back() == '.') result.pop_back();
   }
-  return result;
+  return result == "-0" ? "0" : result;
 }
 
 // The selection frame is derived, including a generous area for tick labels.
@@ -155,8 +155,12 @@ inline ViewportFramePoints ScaleAnnotationFrame(const LayoutScaleAnnotation &ite
   const double width = !resolved ? 28 * size :
       item.presentation == ScalePresentation::Bar ? barWidth :
       item.presentation == ScalePresentation::Label ? labelWidth : std::max(labelWidth, barWidth);
+  if (resolved && HasScaleBar(item) && item.verticalBar)
+    return {item.x, item.y, std::max(labelWidth, item.barHeight + 16 * size),
+        mapping.length + size * (item.presentation == ScalePresentation::Both ? 3.2 : 1.6)};
   const double height = !resolved || !HasScaleBar(item) ? size * 1.6 :
-      item.barHeight + size * (item.presentation == ScalePresentation::Both ? 3.2 : 1.6);
+      item.barHeight + size * ((item.presentation == ScalePresentation::Both ? 1.6 : 0) +
+          1.6);
   return {item.x, item.y, width, height};
 }
 
@@ -168,6 +172,7 @@ struct ScaleText {
   double x, baseline;
   bool centered;
   std::string value;
+  bool alignEnd = false;
 };
 struct ScaleComposition {
   ScaleStatus status;
@@ -186,31 +191,53 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
         item.prefix + (item.prefix.empty() ? "" : " ") + "1:" + FormatScaleDenominator(mapping.denominator)});
   if (!HasScaleBar(item)) return out;
 
-  const double y = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
+  const double labelOffset = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
+  const double y = item.verticalBar ? 0 : labelOffset + (item.labelsAbove ? size * 1.6 : 0);
   const double x = 0;
   const double height = item.barHeight;
-  const double step = mapping.length / item.subdivisions;
+  // Use an even number of segments to retain a central zero tick.
+  const int divisions = item.subdivisions + (item.twoSided ? item.subdivisions % 2 : 0);
+  const double step = mapping.length / divisions;
   const bool outline = item.appearance.outline.value_or(true);
   const auto stroke = std::min({item.appearance.outlineWidthPt.value_or(kDefaultOutlineWidthPt), height / 2, step / 2});
   const auto border = item.appearance.outlineColor.value_or(kLayoutBlack);
   const auto units = ScaleDisplayUnits(item.units, projectUnits);
   const double distance = mapping.RepresentedMeters() / ScaleMetersPerUnit(units);
-  const int decimals = std::clamp(static_cast<int>(std::ceil(-std::log10(distance / item.subdivisions))) + 2, 0, 9);
-  for (int index = 0; index <= item.subdivisions; ++index) {
-    const bool last = index == item.subdivisions;
+  for (int index = 0; index <= divisions; ++index) {
+    const bool last = index == divisions;
     const double position = x + (last ? mapping.length : step * index);
-    auto label = ScaleNumber(distance * index / item.subdivisions, decimals);
+    auto label = ScaleNumber(distance * (double(index) / divisions - (item.twoSided ? 0.5 : 0.0)), 2);
     if (last) label += " " + Units::DistanceUnitSuffix(units);
-    out.texts.push_back({position, y + height + size * 1.15, !last, std::move(label)});
+    if (item.verticalBar) {
+      const double labelX = item.labelsAbove ? -size * 0.35 : height + size * 0.35;
+      out.texts.push_back({labelX, labelOffset + mapping.length - position + size * 0.35,
+          false, std::move(label), item.labelsAbove});
+    } else {
+      const double baseline = item.labelsAbove ? y - size * 0.35 : y + height + size * 1.15;
+      out.texts.push_back({position, baseline, !last, std::move(label)});
+    }
     if (!last)
       out.rectangles.push_back({position, y, step, height, index % 2 == 0 ? item.dark : item.light});
   }
   if (outline) {
     out.rectangles.push_back({x, y, mapping.length, stroke, border});
     out.rectangles.push_back({x, y + height - stroke, mapping.length, stroke, border});
-    for (int index = 0; index <= item.subdivisions; ++index) {
+    for (int index = 0; index <= divisions; ++index) {
       const auto offset = std::clamp(step * index - stroke / 2, 0.0, mapping.length - stroke);
       out.rectangles.push_back({x + offset, y, stroke, height, border});
+    }
+  }
+  if (item.verticalBar) {
+    // Rotate the bar geometry while keeping tick text horizontal.
+    for (auto &rect : out.rectangles) {
+      rect = {rect.y, labelOffset + mapping.length - rect.x - rect.width,
+              rect.height, rect.width, rect.color};
+    }
+    if (item.presentation == ScalePresentation::Both) {
+      // Keep the denominator above the tick labels.
+      const double gap = size * 0.6;
+      for (auto &rect : out.rectangles) rect.y += gap;
+      for (size_t i = 1; i < out.texts.size(); ++i) out.texts[i].baseline += gap;
     }
   }
   return out;

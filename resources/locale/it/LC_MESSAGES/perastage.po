@@ -9174,3 +9174,23 @@ msgstr "Sperimentale: solo metadati video MVR.\nLa riproduzione video e la simul
 #: gui/scene_object_primitive_dialogs.cpp:591
 msgid "Thickness"
 msgstr "Spessore"
+
+#: gui/layout_scale_properties.h:55
+msgid "Two-sided"
+msgstr "Bilaterale"
+
+#: gui/layout_scale_properties.h:56
+msgid "Vertical bar"
+msgstr "Barra verticale"
+
+#: gui/layout_scale_properties.h:57
+msgid "Labels above bar"
+msgstr "Etichette sopra la barra"
+
+#: gui/layout_scale_properties.h:56
+msgid "Labels left of bar"
+msgstr "Etichette a sinistra della barra"
+
+#: gui/layout_scale_properties.h:72
+msgid "Bar width (pt)"
+msgstr "Larghezza barra (pt)"

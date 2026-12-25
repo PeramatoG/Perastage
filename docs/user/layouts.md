@@ -317,7 +317,8 @@ world metres to paper points after the camera view is fitted into its Layout
 frame. Changing the content zoom or fit can change this ratio. Panning,
 Layout Viewer zoom and display scaling leave it unchanged. The label displays
 up to two decimal places at ordinary scales. The bar uses the unrounded
-mapping.
+mapping. Tick labels display up to two decimal places without changing the
+physical bar length.
 
 Select an annotation to change its source, distance, subdivisions, font,
 colors, background or bar height. When the source scale changes, an existing
@@ -325,7 +326,11 @@ bar keeps its length on paper and updates the distance shown on its ticks.
 Set **Represented distance** to resize the bar at the current scale. Move the annotation on the page or use
 **Transform** and the **Alignment** toolbar. Choose project units, meters
 or feet for the tick labels. Changing the displayed units preserves the
-represented distance.
+represented distance. Enable **Two-sided** to center zero on the bar and show
+negative and positive distances without changing its paper length. Odd
+subdivision counts are rounded up to an even count for the displayed bar.
+Enable **Vertical labels** to rotate tick text by 90 degrees, and **Labels
+above bar** to place it above the bar instead of below.
 
 If the source is missing or its scale cannot be resolved, the sheet shows
 **N/A** and Properties explains the cause. Choose another viewport or restore

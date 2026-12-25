@@ -9480,3 +9480,23 @@ msgstr "实验性功能：仅支持 MVR 视频元数据。\n不支持视频播�
 #: gui/scene_object_primitive_dialogs.cpp:591
 msgid "Thickness"
 msgstr "厚度"
+
+#: gui/layout_scale_properties.h:55
+msgid "Two-sided"
+msgstr "双向"
+
+#: gui/layout_scale_properties.h:56
+msgid "Vertical bar"
+msgstr "垂直比例尺"
+
+#: gui/layout_scale_properties.h:57
+msgid "Labels above bar"
+msgstr "标签位于比例尺上方"
+
+#: gui/layout_scale_properties.h:56
+msgid "Labels left of bar"
+msgstr "标签位于比例尺左侧"
+
+#: gui/layout_scale_properties.h:72
+msgid "Bar width (pt)"
+msgstr "比例尺宽度 (pt)"
