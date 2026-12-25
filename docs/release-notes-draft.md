@@ -85,6 +85,7 @@ even if 1.7.0 shows a GitHub notification.
   output and dedicated toolbar icons. The 2D editor displays the effective
   scale as you zoom. Existing bars keep their paper length and update their
   tick values. Bar tick labels display at most two decimal places.
+  Enable Two-sided to center zero without changing the paper length.
 - Regenerate incompatible Layout preview caches automatically on reopening
   and draw complete fixture geometry with black contours in Layout legends.
 
