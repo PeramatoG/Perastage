@@ -47,8 +47,13 @@ wxImage RenderLayoutScalePreview(const layouts::LayoutScaleAnnotation &item, lay
       graphics->DrawRectangle(rect.x, rect.y, rect.width, rect.height);
     }
     graphics->SetBrush(wxBrush(unresolved ? wxColour(145, 75, 4) : Color(item.ink)));
-    for (const auto &text : plan.texts)
-      gui::DrawComposedDocumentText(*graphics, text.run, *fonts, text.x, text.baseline, 1);
+    for (const auto &text : plan.texts) {
+      graphics->PushState();
+      graphics->Translate(text.x, text.baseline);
+      if (text.vertical) graphics->Rotate(-std::acos(-1.0) / 2);
+      gui::DrawComposedDocumentText(*graphics, text.run, *fonts, 0, 0, 1);
+      graphics->PopState();
+    }
   }
   return image;
 }
