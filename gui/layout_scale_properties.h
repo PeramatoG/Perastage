@@ -54,6 +54,7 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
   const auto distanceUnits = layouts::ScaleDisplayUnits(item.units, context.units);
   const double factor = layouts::ScaleMetersPerUnit(distanceUnits);
   if (layouts::HasScaleBar(item)) {
+    rows.push_back({ScaleTwoSided, _("Two-sided"), item.twoSided, true});
     const bool feet = distanceUnits == Units::DistanceUnitSystem::Imperial;
     rows.push_back({ScaleDistance, feet ? _("Represented distance (ft)") : _("Represented distance (m)"),
         (mapping.status == layouts::ScaleStatus::Resolved ? mapping.RepresentedMeters() : item.distanceMeters) / factor,
@@ -122,6 +123,10 @@ inline bool EditScaleProperties(layouts::LayoutManager &manager, const layouts::
     item.paperLengthPt = item.distanceMeters * scale.pointsPerMeter;
     break;
   }
+  case ScaleTwoSided:
+    if (const auto *flag = std::get_if<bool>(&value)) item.twoSided = *flag;
+    else return false;
+    break;
   case ScaleDivisions:
     if (!number || *number < 1 || *number > 20 || std::trunc(*number) != *number) return false;
     item.subdivisions = static_cast<int>(*number);
