@@ -192,7 +192,7 @@ inline ScaleComposition ComposeScaleAnnotation(const LayoutScaleAnnotation &item
   if (!HasScaleBar(item)) return out;
 
   const double labelOffset = item.presentation == ScalePresentation::Both ? size * 1.6 : 0;
-  const double y = labelOffset + (item.labelsAbove ? size * (item.verticalLabels ? 16 : 1.6) : 0);
+  const double y = item.verticalBar ? 0 : labelOffset + (item.labelsAbove ? size * 1.6 : 0);
   const double x = 0;
   const double height = item.barHeight;
   // Use an even number of segments to retain a central zero tick.
