@@ -70,6 +70,18 @@ int main() {
   assert(symmetric.texts[3].value == "0");
   assert(symmetric.texts.back().value == "2.5 m");
   assert(symmetric.texts.back().x == fractionalBar.texts.back().x);
+  for (const bool vertical : {false, true}) {
+    for (const bool above : {false, true}) {
+      fractional.verticalLabels = vertical;
+      fractional.labelsAbove = above;
+      const auto plan = ComposeScaleAnnotation(
+          fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
+      assert(!plan.texts.front().vertical);
+      assert(plan.texts[1].vertical == vertical);
+      assert((plan.texts[1].baseline < plan.rectangles.front().y) == above);
+      assert(plan.texts[1].alignEnd == (vertical && !above));
+    }
+  }
 
   auto &source = page.view2dViews.front();
   source.scaleMode = ViewportScaleMode::Free;
