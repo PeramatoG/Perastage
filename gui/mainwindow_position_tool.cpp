@@ -4,6 +4,7 @@
  * License: GNU General Public License version 3 or later
  */
 #include "mainwindow.h"
+#include "layoutviewpresets.h"
 
 #include "guiconfigservices.h"
 #include "configmanager.h"
@@ -65,7 +66,7 @@ void MainWindow::InitializePositionToolSidebar(bool sceneWorkspace) {
     auto &config = guiConfigServices->LegacyConfigManager();
     const auto dirty = config.CaptureDirtyState();
     preferences.SetValue("ui_position_tool_compact_height", "1");
-    preferences.SetValue("layout_perspective", auiManager->SavePerspective().ToStdString());
+    preferences.SetValue("layout_perspective", NormalizeAuiPerspective(auiManager->SavePerspective().ToStdString()));
     config.RestoreDirtyState(dirty);
   }
   if (!sceneWorkspace || preferences.GetValue("ui_position_tool_sidebar_initialized"))
@@ -75,6 +76,6 @@ void MainWindow::InitializePositionToolSidebar(bool sceneWorkspace) {
   auto &config = guiConfigServices->LegacyConfigManager();
   const auto dirty = config.CaptureDirtyState();
   preferences.SetValue("ui_position_tool_sidebar_initialized", "1");
-  preferences.SetValue("layout_perspective", auiManager->SavePerspective().ToStdString());
+  preferences.SetValue("layout_perspective", NormalizeAuiPerspective(auiManager->SavePerspective().ToStdString()));
   config.RestoreDirtyState(dirty);
 }

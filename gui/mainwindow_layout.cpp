@@ -548,13 +548,13 @@ void MainWindow::ApplyCanonicalPaneDocking() {
   dockPane("LayoutPanel", [](wxAuiPaneInfo &pane) {
     pane.Dock().Left().Layer(0).Row(1).Position(0);
   });
-  dockPane("LayoutViewer", [](wxAuiPaneInfo &pane) { pane.Center(); });
+  dockPane("LayoutViewer", [](wxAuiPaneInfo &pane) { pane.Center().Layer(0).Row(0).Position(0); });
   dockPane("LayoutProperties", [this](wxAuiPaneInfo &pane) {
     pane.Dock().Right().Layer(0).Row(1).Position(0).BestSize(FromDIP(wxSize(320, 500)));
   });
-  dockPane("3DViewport", [](wxAuiPaneInfo &pane) { pane.Center(); });
-  dockPane("2DViewport", [](wxAuiPaneInfo &pane) { pane.Center(); });
-  dockPane("InspectorWorkspace", [](wxAuiPaneInfo &pane) { pane.Center(); });
+  dockPane("3DViewport", [](wxAuiPaneInfo &pane) { pane.Center().Layer(0).Row(0).Position(0); });
+  dockPane("2DViewport", [](wxAuiPaneInfo &pane) { pane.Center().Layer(0).Row(0).Position(0); });
+  dockPane("InspectorWorkspace", [](wxAuiPaneInfo &pane) { pane.Center().Layer(0).Row(0).Position(0); });
   dockPane("2DRenderOptions", [](wxAuiPaneInfo &pane) {
     pane.Right().Layer(0).Row(0).Position(0);
   });
@@ -640,16 +640,18 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
     }
   }
 
+  bool perspectiveLoaded = false;
   if (perspective && !perspective->empty()) {
     const std::string adjustedPerspective =
         ApplyBottomPaneProportionsToPerspective(*perspective);
-    auiManager->LoadPerspective(WithoutObjectPropertiesPane(adjustedPerspective), false);
+    perspectiveLoaded = auiManager->LoadPerspective(
+        NormalizeAuiPerspective(WithoutObjectPropertiesPane(adjustedPerspective)), false);
     auiManager->GetPane("LayerPanel").Caption(_("Scene Navigator"));
     if (startupSplashInitializationPending && startupMetrics_)
       ++startupMetrics_->auiPerspectiveLoads;
-  } else {
-    ApplyCanonicalPaneDocking();
   }
+  if (!perspectiveLoaded)
+    ApplyCanonicalPaneDocking();
 
   auto applyPaneState = [this](const std::vector<std::string> &panes,
                                bool show) {
@@ -660,7 +662,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
     }
   };
 
-  if (perspective && !perspective->empty()) {
+  if (perspectiveLoaded) {
     if (preset.name == "3d_layout_view") {
       applyPaneState({"3DViewport"}, true);
       applyPaneState(
@@ -721,7 +723,7 @@ void MainWindow::ApplyLayoutPreset(const LayoutViewPreset &preset,
       SaveLayoutWorkspacePerspective();
     } else if (auiManager) {
       cfg.SetValue("layout_perspective",
-                   auiManager->SavePerspective().ToStdString());
+                   NormalizeAuiPerspective(auiManager->SavePerspective().ToStdString()));
     }
     cfg.RestoreDirtyState(dirty);
   }

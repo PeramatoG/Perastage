@@ -85,6 +85,15 @@ void AssertInspector(const PaneState &state) {
 
 // Exercises canonical pane transitions from deliberately contaminated states.
 int main() {
+  for (const std::string version : {"layout2|", "layout3|"}) {
+    const std::string suffix = "|name=Side;dir=4;layer=2;row=1;pos=3;|dock_size(4,2,1)=200|";
+    const std::string prefix = version + "name=Center;caption=A\\;dir=4\\|B;dir=5;";
+    const auto expected = prefix + "layer=0;row=0;pos=0" + suffix;
+    assert(NormalizeAuiPerspective(prefix + "layer=2;row=-1;pos=3" + suffix) == expected);
+    assert(NormalizeAuiPerspective(expected) == expected);
+  }
+  assert(NormalizeAuiPerspective("unknown|name=Center;dir=5;pos=3|") ==
+         "unknown|name=Center;dir=5;pos=3|");
   assert(WithoutLayoutPropertiesPane("layout2|name=LayoutPanel;|name=LayoutProperties;caption=A\\|B;|name=LayoutViewer;|")
          == "layout2|name=LayoutPanel;|name=LayoutViewer;|");
   assert(WithoutLayoutPropertiesPane("layout2|name=LayoutPanel;|") == "layout2|name=LayoutPanel;|");
