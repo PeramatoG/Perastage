@@ -2,7 +2,7 @@
   "name": "perastage",
   "version-string": "development",
   "license": "GPL-3.0-or-later",
-  "builtin-baseline": "b8b8df2201ad8509b81a830fe0957bcb98e06c27",
+  "builtin-baseline": "93b43bed9b476f9a4d0b49137cb3f419073f2dfe",
   "dependencies": [
     {
       "name": "wxwidgets",
@@ -28,7 +28,10 @@
     "zlib",
     "nanovg",
     "podofo",
-    { "name": "harfbuzz", "default-features": false },
+    {
+      "name": "harfbuzz",
+      "default-features": false
+    },
     "freetype",
     "icu",
     "meshoptimizer",
