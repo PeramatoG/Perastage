@@ -55,6 +55,8 @@ inline void AddScaleProperties(properties::Sheet &sheet, const layouts::LayoutDe
   const double factor = layouts::ScaleMetersPerUnit(distanceUnits);
   if (layouts::HasScaleBar(item)) {
     rows.push_back({ScaleTwoSided, _("Two-sided"), item.twoSided, true});
+    rows.push_back({ScaleVerticalLabels, _("Vertical labels"), item.verticalLabels, true});
+    rows.push_back({ScaleLabelsAbove, _("Labels above bar"), item.labelsAbove, true});
     const bool feet = distanceUnits == Units::DistanceUnitSystem::Imperial;
     rows.push_back({ScaleDistance, feet ? _("Represented distance (ft)") : _("Represented distance (m)"),
         (mapping.status == layouts::ScaleStatus::Resolved ? mapping.RepresentedMeters() : item.distanceMeters) / factor,
@@ -123,10 +125,14 @@ inline bool EditScaleProperties(layouts::LayoutManager &manager, const layouts::
     item.paperLengthPt = item.distanceMeters * scale.pointsPerMeter;
     break;
   }
-  case ScaleTwoSided:
-    if (const auto *flag = std::get_if<bool>(&value)) item.twoSided = *flag;
-    else return false;
+  case ScaleTwoSided: case ScaleVerticalLabels: case ScaleLabelsAbove: {
+    const auto *flag = std::get_if<bool>(&value);
+    if (!flag) return false;
+    auto &target = property == ScaleTwoSided ? item.twoSided :
+        property == ScaleVerticalLabels ? item.verticalLabels : item.labelsAbove;
+    target = *flag;
     break;
+  }
   case ScaleDivisions:
     if (!number || *number < 1 || *number > 20 || std::trunc(*number) != *number) return false;
     item.subdivisions = static_cast<int>(*number);
