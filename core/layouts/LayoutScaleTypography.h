@@ -7,7 +7,6 @@ namespace layouts {
 struct ShapedScaleText {
   double x, baseline;
   typography::Composition run;
-  bool vertical = false;
 };
 
 struct ShapedScaleAnnotation {
@@ -30,20 +29,14 @@ inline ShapedScaleAnnotation ShapeScaleAnnotation(const LayoutScaleAnnotation &i
         {.size = item.fontSize, .unit = typography::TextUnit::PaperPoints, .alignment = 0},
         fonts, item.font, false, usage);
     const double width = run.lines.empty() ? 0 : run.lines.front().width;
-    const double x = text.x - (text.centered ? width / 2 : 0);
-    const double baseline = text.baseline + (text.alignEnd ? width : 0);
+    const double x = text.x - (text.alignEnd ? width : text.centered ? width / 2 : 0);
+    const double baseline = text.baseline;
     const auto include = [&](double l, double t, double r, double b) {
-      if (text.vertical) {
-        left = std::min(left, x + t);
-        right = std::max(right, x + b);
-        top = std::min(top, baseline - r);
-        bottom = std::max(bottom, baseline - l);
-      } else {
         left = std::min(left, x + l);
         right = std::max(right, x + r);
         top = std::min(top, baseline + t);
         bottom = std::max(bottom, baseline + b);
-      }
+
     };
     include(run.bounds.left, -run.bounds.top, run.bounds.right, -run.bounds.bottom);
     for (const auto &glyph : run.glyphs) {
@@ -52,7 +45,7 @@ inline ShapedScaleAnnotation ShapeScaleAnnotation(const LayoutScaleAnnotation &i
       include(gx + glyph.ink.left, gy - glyph.ink.top,
               gx + glyph.ink.right, gy - glyph.ink.bottom);
     }
-    result.texts.push_back({x, baseline, std::move(run), text.vertical});
+    result.texts.push_back({x, baseline, std::move(run)});
   }
   for (const auto &rect : result.rectangles) {
     left = std::min(left, rect.x);
