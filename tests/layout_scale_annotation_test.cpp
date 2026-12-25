@@ -72,14 +72,21 @@ int main() {
   assert(symmetric.texts.back().x == fractionalBar.texts.back().x);
   for (const bool vertical : {false, true}) {
     for (const bool above : {false, true}) {
-      fractional.verticalLabels = vertical;
+      fractional.verticalBar = vertical;
       fractional.labelsAbove = above;
       const auto plan = ComposeScaleAnnotation(
           fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
-      assert(!plan.texts.front().vertical);
-      assert(plan.texts[1].vertical == vertical);
-      assert((plan.texts[1].baseline < plan.rectangles.front().y) == above);
-      assert(plan.texts[1].alignEnd == (vertical && !above));
+      if (vertical) {
+        assert(std::abs(plan.texts[1].baseline - plan.texts.back().baseline -
+                        fractionalMapping.length) < 1e-10);
+        assert(plan.rectangles.front().width == fractional.barHeight);
+        assert(std::abs(plan.rectangles.front().height * 4 - fractionalMapping.length) < 1e-10);
+        assert(plan.texts[1].alignEnd == above);
+        assert((plan.texts[1].x < plan.rectangles.front().x) == above);
+      } else {
+        assert((plan.texts[1].baseline < plan.rectangles.front().y) == above);
+        assert(!plan.texts[1].alignEnd);
+      }
     }
   }
 
