@@ -62,6 +62,14 @@ int main() {
   assert(fractionalBar.texts[3].value == "3.33");
   assert(fractionalBar.texts.back().value == "5 m");
   assert(ScaleNumber(-0.001, 2) == "0");
+  fractional.twoSided = true;
+  const auto symmetric = ComposeScaleAnnotation(
+      fractional, fractionalMapping, Units::DistanceUnitSystem::Metric);
+  assert(symmetric.texts.size() == 6);
+  assert(symmetric.texts[1].value == "-2.5");
+  assert(symmetric.texts[3].value == "0");
+  assert(symmetric.texts.back().value == "2.5 m");
+  assert(symmetric.texts.back().x == fractionalBar.texts.back().x);
 
   auto &source = page.view2dViews.front();
   source.scaleMode = ViewportScaleMode::Free;
