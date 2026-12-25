@@ -8687,3 +8687,7 @@ msgstr ""
 #: gui/scene_object_primitive_dialogs.cpp:591
 msgid "Thickness"
 msgstr ""
+
+#: gui/layout_scale_properties.h:55
+msgid "Two-sided"
+msgstr ""
