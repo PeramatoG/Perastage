@@ -73,6 +73,9 @@ void RenderLayoutScalePdf(std::ostringstream &out, const LayoutScaleExportData &
   for (const auto &text : plan.texts) {
     const auto &run = text.run;
     const auto x = plan.frame.x + text.x;
+    const auto baseline = top - text.baseline;
+    if (text.vertical)
+      out << "q\n0 1 -1 0 " << format.Format(x) << ' ' << format.Format(baseline) << " cm\n";
     AppendTextClusters(out, 0, run.glyphs.size(),
       [&](size_t i) -> const auto & { return run.glyphs[i].text; },
       [&](size_t i) { return run.glyphs[i].clusterContinuation; },
@@ -84,8 +87,10 @@ void RenderLayoutScalePdf(std::ostringstream &out, const LayoutScaleExportData &
       },
       [&](size_t i) {
         const auto &glyph = run.glyphs[i];
-        ink.AppendGlyph(out, format, glyph, x + glyph.x, top - text.baseline + glyph.baseline, item.fontSize);
+        ink.AppendGlyph(out, format, glyph, (text.vertical ? 0 : x) + glyph.x,
+                        (text.vertical ? 0 : baseline) + glyph.baseline, item.fontSize);
       });
+    if (text.vertical) out << "Q\n";
   }
   out << "Q\n";
 }
