@@ -7,6 +7,7 @@ namespace layouts {
 struct ShapedScaleText {
   double x, baseline;
   typography::Composition run;
+  bool vertical = false;
 };
 
 struct ShapedScaleAnnotation {
@@ -28,20 +29,30 @@ inline ShapedScaleAnnotation ShapeScaleAnnotation(const LayoutScaleAnnotation &i
     auto run = typography::Compose(text.value,
         {.size = item.fontSize, .unit = typography::TextUnit::PaperPoints, .alignment = 0},
         fonts, item.font, false, usage);
-    const double x = text.centered && !run.lines.empty()
-        ? text.x - run.lines.front().width / 2 : text.x;
-    left = std::min(left, x + run.bounds.left);
-    right = std::max(right, x + run.bounds.right);
-    top = std::min(top, text.baseline - run.bounds.top);
-    bottom = std::max(bottom, text.baseline - run.bounds.bottom);
+    const double width = run.lines.empty() ? 0 : run.lines.front().width;
+    const double x = text.x - (text.centered ? width / 2 : 0);
+    const double baseline = text.baseline + (text.alignEnd ? width : 0);
+    const auto include = [&](double l, double t, double r, double b) {
+      if (text.vertical) {
+        left = std::min(left, x + t);
+        right = std::max(right, x + b);
+        top = std::min(top, baseline - r);
+        bottom = std::max(bottom, baseline - l);
+      } else {
+        left = std::min(left, x + l);
+        right = std::max(right, x + r);
+        top = std::min(top, baseline + t);
+        bottom = std::max(bottom, baseline + b);
+      }
+    };
+    include(run.bounds.left, -run.bounds.top, run.bounds.right, -run.bounds.bottom);
     for (const auto &glyph : run.glyphs) {
-      left = std::min(left, x + glyph.x + glyph.offsetX + glyph.ink.left);
-      right = std::max(right, x + glyph.x + glyph.offsetX + glyph.ink.right);
-      const double baseline = text.baseline - glyph.baseline - glyph.offsetY;
-      top = std::min(top, baseline - glyph.ink.top);
-      bottom = std::max(bottom, baseline - glyph.ink.bottom);
+      const double gx = glyph.x + glyph.offsetX;
+      const double gy = -glyph.baseline - glyph.offsetY;
+      include(gx + glyph.ink.left, gy - glyph.ink.top,
+              gx + glyph.ink.right, gy - glyph.ink.bottom);
     }
-    result.texts.push_back({x, text.baseline, std::move(run)});
+    result.texts.push_back({x, baseline, std::move(run), text.vertical});
   }
   for (const auto &rect : result.rectangles) {
     left = std::min(left, rect.x);
