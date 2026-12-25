@@ -329,6 +329,8 @@ or feet for the tick labels. Changing the displayed units preserves the
 represented distance. Enable **Two-sided** to center zero on the bar and show
 negative and positive distances without changing its paper length. Odd
 subdivision counts are rounded up to an even count for the displayed bar.
+Enable **Vertical labels** to rotate tick text by 90 degrees, and **Labels
+above bar** to place it above the bar instead of below.
 
 If the source is missing or its scale cannot be resolved, the sheet shows
 **N/A** and Properties explains the cause. Choose another viewport or restore
