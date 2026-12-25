@@ -32,7 +32,7 @@ enum Property {
   Background, BackgroundColor, ChannelColumn,
   Font, Size, Bold, Italic, Alignment, Ink, Advanced, StackPosition, BringFront, SendBack, Info,
   ScaleSource, ScaleMode, ScaleUnit, ScaleDistance, ScaleDivisions, ScaleHeight,
-  ScaleDark, ScaleLight, ScalePrefix, Content, Quantity, Manufacturer, ModeColumn, Total, Population, LegendSize, RowHeight, GridStep, ScaleTwoSided
+  ScaleDark, ScaleLight, ScalePrefix, Content, Quantity, Manufacturer, ModeColumn, Total, Population, LegendSize, RowHeight, GridStep, ScaleTwoSided, ScaleVerticalLabels, ScaleLabelsAbove
 };
 struct Context {
   std::string page;
