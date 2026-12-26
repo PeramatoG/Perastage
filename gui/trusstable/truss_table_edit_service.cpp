@@ -98,7 +98,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
       layerdomain::PrepareLayerEdit(scene, next, std::string(value.GetString().mb_str()));
     }
 
-    if (reads(TrussColumn::ModelFile)) {
+    if (!old.nativePipe && reads(TrussColumn::ModelFile)) {
       if (row < symbolPaths.size())
         next.symbolFile = gui::PreserveSceneResourceReferenceForTableSync(
             scene.basePath, old.symbolFile,
@@ -139,7 +139,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
     }
 
     const auto readDistance = [&](TrussColumn column, float &target) {
-      if (!reads(column) && !replacementChanged)
+      if (old.nativePipe || (!reads(column) && !replacementChanged))
         return;
       table->GetValue(value, row, ColumnIndex(column));
       if (const auto parsed = Units::ParseDistanceToMillimeters(
@@ -208,7 +208,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
       TrackUpdatedTruss(it->second, changedTrussIds, result);
     }
 
-    if (!updateDimensions && !replacementChanged)
+    if (old.nativePipe || (!updateDimensions && !replacementChanged))
       continue;
     const bool physicalChanged =
         old.lengthMm != next.lengthMm || old.widthMm != next.widthMm ||
@@ -230,7 +230,7 @@ Result UpdateSceneData(ISceneAdapter &adapter, wxDataViewListCtrl *table,
 
   for (size_t row = 0; !dimensionsByType.empty() && row < count; ++row) {
     auto it = scene.trusses.find(rowUuids[row]);
-    if (it == scene.trusses.end())
+    if (it == scene.trusses.end() || it->second.nativePipe)
       continue;
     const auto dimensions = dimensionsByType.find(MakeTypeKey(it->second));
     if (dimensions == dimensionsByType.end())

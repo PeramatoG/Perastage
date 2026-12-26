@@ -9,12 +9,15 @@ Perastage now exports truss objects with an explicit geometry authority policy c
 
 ## Export policy
 
-The exporter always keeps `GDTFSpec` for truss objects when a GDTF source is available (existing truss GDTF, `.gdtf` model file, or generated GDTF).
+The standard writer emits the mandatory Truss Geometries container. Existing
+stock trusses retain their source binding and geometry policy, including
+authored GDTFs which can contain models alongside MVR geometry.
 
-To prevent duplicate meshes in downstream consumers, only one source is allowed to provide visible geometry per truss:
+For native pipes, default publication uses one direct Geometry3D and references
+the generated definition only as an auxiliary GDTF in TrussInfo. GDTF authority
+instead writes an empty Geometries list and binds GDTFSpec and GDTFMode
+(Default) to the packaged model. Neither route needs private metadata to draw.
 
-- In `MVR_GEOMETRY`, visible geometry is written in the MVR `<Geometries>` node and the truss GDTF is rewritten as metadata-only (no renderable model).
-- In `GDTF`, no truss `<Geometries>` node is written and visible geometry is expected to come from the referenced GDTF.
 
 ## Truss type and instance metadata
 
@@ -46,14 +49,34 @@ Clearing the Load table cell restores automatic mode and removes this element
 from subsequent exports. Manual values are highlighted in red in the truss
 table.
 
-Generated truss GDTFs retain the simple top-level
-`Geometry Name="Root" Model="Main"` representation. Perastage does not require
-the optional GDTF `Structure` geometry in order to avoid changing compatibility
-with consumers that already render these visual-only truss fixture types.
+Generated truss definitions use a Structure root. A pipe uses Detail and Tube,
+with CrossSectionHeight and model dimensions in meters. Unknown wall thickness
+is absent. A known wall produces a hollow mesh. Otherwise the mesh shows only the closed outer envelope.
+LinkedGeometry is optional. The published GDTF 1.2 tools schema derives
+Structure from GeometryReference, so the generated tube references a real
+Body geometry using the same Main model. No framework identifier is added.
 
-## Expected compatibility matrix
+## Creation and ownership
 
-| Mode (`mvr_truss_geometry_authority`) | `GDTFSpec` on Truss | `<Geometries>` on Truss | Visible geometry authority | Expected result in consumers that render GDTF by default |
-| --- | --- | --- | --- | --- |
-| `MVR_GEOMETRY` (`0`) | Yes | Yes (when symbol geometry is available) | MVR `<Geometry3D>` | No double mesh, truss identity/metadata remains via GDTF. |
-| `GDTF` (`1`) | Yes | No | GDTF model | No duplicate mesh from MVR truss geometry. |
+`rigging::PlanRun` returns ordered millimeter offsets. `Definitions::Prepare`
+resolves one segment against the caller's lookup and a per-import cache.
+`PreparePipe` and `ResizePipe` validate dimensions and pose, then return a
+detached Truss or a typed error. A temporary workspace lease travels with
+the instance through copies and undo history. Equal dimensions and wall state
+share a live resource. Callers publish through existing layer, placement and
+undo operations. Local X starts at the insertion point, with Y and Z centered.
+Resize leaves the start and all other objects fixed.
+
+Root Perastage TrussInfo records key NativePipe version 1 by instance UUID.
+Length and diameter are in millimeters, with optional wallMm. Restore requires
+matching bounds and compatible section metadata. Stripping UserData preserves
+the standard visual but loses native editing. External tubes and older generic
+cylinders are never upgraded by name or shape.
+
+## Manual smoke test
+
+Add a pipe through Add Truss and import two LX pipes from text. Check selection
+in Trusses and both viewports, layout visibility and centerline snapping.
+Double-click one pipe, change its diameter and length, and check its start,
+the other pipe and existing fixtures. Undo, redo, save, reopen and resize again.
+Check both MVR authority settings in an independent viewer.

@@ -23,6 +23,8 @@
 #include "types.h"
 #include "mvr_matrix_source.h"
 #include "geometry_bounds.h"
+#include "pipe_parameters.h"
+#include <memory>
 #include <optional>
 #include <array>
 
@@ -69,6 +71,9 @@ struct Truss {
     std::string gdtfDescription;
     std::string crossSectionType = "TrussFramework";
     std::string crossSection;
+    std::optional<float> tubeDiameterMm, tubeWallMm;
+    std::optional<PipeParameters> nativePipe;
+    std::shared_ptr<void> generatedResourceLease;
 
     // Load state is instance metadata and is never part of the truss GDTF.
     float calculatedLoadKg = 0.0f;

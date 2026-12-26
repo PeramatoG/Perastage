@@ -293,6 +293,13 @@ int main() {
   AssertModelTokenDictionaryLookupWorks("1 truss fk40q 3 m para lx1\n",
                                         managedModelToken, archivePath);
 
+  auto &config = ConfigManager::Get();
+  config.Reset();
+  assert(RiderImporter::ImportText("1 truss FK40Q 2 m para lx1\n"));
+  const auto &fallback = config.GetScene().trusses.begin()->second;
+  assert(fallback.lengthMm == 2000 && fallback.symbolFile.empty());
+  assert(fallback.gdtfSpec.empty() && fallback.transform.o[0] == -1000);
+
   TrussDictionary::Update("TRUSS 40X40 PRO 3M", ToUtf8String(archivePath));
   const fs::path managedFinish =
       GetManagedArchive("TRUSS 40X40 PRO 3M", archivePath, managedTrussDirectory);

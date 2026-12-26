@@ -8831,3 +8831,42 @@ msgstr ""
 msgid ""
 "External launch unavailable. Check the installation and executable paths."
 msgstr ""
+
+#: gui/mainwindow_menu.cpp:985 gui/pipe_dialog.cpp:11 gui/pipe_dialog.cpp:44
+#: gui/pipe_dialog.cpp:52 gui/trusstablepanel.cpp:97
+msgid "Lighting pipe"
+msgstr ""
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Select Truss"
+msgstr ""
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Choose a truss:"
+msgstr ""
+
+#: gui/pipe_dialog.cpp:25
+msgid "Length (mm)"
+msgstr ""
+
+#: gui/pipe_dialog.cpp:26
+msgid "Outer diameter (mm)"
+msgstr ""
+
+#: gui/pipe_dialog.cpp:27
+msgid "Wall thickness (mm, optional)"
+msgstr ""
+
+#: gui/pipe_dialog.cpp:42
+msgid ""
+"Check pipe dimensions. Wall thickness must be positive and less than the "
+"radius."
+msgstr ""
+
+#: gui/pipe_dialog.cpp:52
+msgid "Could not prepare pipe geometry."
+msgstr ""
+
+#: gui/trusstablepanel.cpp:96
+msgid "Double-click the pipe row to edit its dimensions."
+msgstr ""

@@ -465,6 +465,17 @@ ClosestPointOnPath(const Path &path, const Point &pointMm, bool worldSpace) {
 // Resolves and instantiates cached local fixture attachment paths.
 Resolution Resolver::Resolve(const MvrScene &scene, const Truss &truss) {
   Resolution fallback;
+  if (truss.nativePipe) {
+    Path axis;
+    axis.stableId = "pipe-axis";
+    axis.localPointsMm = {{0, 0, 0}, {truss.nativePipe->lengthMm, 0, 0}};
+    axis.estimatedRadiusMm = truss.nativePipe->diameterMm / 2;
+    axis.provenance = Provenance::ExplicitStandardStructure;
+    axis.diagnostics = {1, 1, 1, 2, 2};
+    fallback.sourceIdentity = truss.perastageTypeKey;
+    fallback.paths.push_back(TransformPath(axis, truss.transform, truss.uuid));
+    return fallback;
+  }
   const auto gdtfPath = ResolveResource(scene, truss.gdtfSpec);
   const std::string archiveVersion = VersionKey(gdtfPath);
   if (!archiveVersion.empty()) {

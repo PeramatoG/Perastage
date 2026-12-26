@@ -9624,3 +9624,42 @@ msgstr "MCP 客户端"
 msgid ""
 "External launch unavailable. Check the installation and executable paths."
 msgstr "无法从外部启动。请检查安装和可执行文件路径。"
+
+#: gui/mainwindow_menu.cpp:985 gui/pipe_dialog.cpp:11 gui/pipe_dialog.cpp:44
+#: gui/pipe_dialog.cpp:52 gui/trusstablepanel.cpp:97
+msgid "Lighting pipe"
+msgstr "灯杆"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Select Truss"
+msgstr "选择桁架"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Choose a truss:"
+msgstr "请选择桁架："
+
+#: gui/pipe_dialog.cpp:25
+msgid "Length (mm)"
+msgstr "长度 (mm)"
+
+#: gui/pipe_dialog.cpp:26
+msgid "Outer diameter (mm)"
+msgstr "外径 (mm)"
+
+#: gui/pipe_dialog.cpp:27
+msgid "Wall thickness (mm, optional)"
+msgstr "壁厚 (mm，可选)"
+
+#: gui/pipe_dialog.cpp:42
+msgid ""
+"Check pipe dimensions. Wall thickness must be positive and less than the "
+"radius."
+msgstr "请检查灯杆尺寸。壁厚必须大于零且小于半径。"
+
+#: gui/pipe_dialog.cpp:52
+msgid "Could not prepare pipe geometry."
+msgstr "无法生成灯杆几何体。"
+
+#: gui/trusstablepanel.cpp:96
+msgid "Double-click the pipe row to edit its dimensions."
+msgstr "双击灯杆所在行以编辑尺寸。"

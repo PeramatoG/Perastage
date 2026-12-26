@@ -9497,3 +9497,44 @@ msgid ""
 "External launch unavailable. Check the installation and executable paths."
 msgstr ""
 "Externer Start nicht verfügbar. Prüfen Sie Installation und Programmpfade."
+
+#: gui/mainwindow_menu.cpp:985 gui/pipe_dialog.cpp:11 gui/pipe_dialog.cpp:44
+#: gui/pipe_dialog.cpp:52 gui/trusstablepanel.cpp:97
+msgid "Lighting pipe"
+msgstr "Lichtrohr"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Select Truss"
+msgstr "Traverse auswählen"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Choose a truss:"
+msgstr "Traverse wählen:"
+
+#: gui/pipe_dialog.cpp:25
+msgid "Length (mm)"
+msgstr "Länge (mm)"
+
+#: gui/pipe_dialog.cpp:26
+msgid "Outer diameter (mm)"
+msgstr "Außendurchmesser (mm)"
+
+#: gui/pipe_dialog.cpp:27
+msgid "Wall thickness (mm, optional)"
+msgstr "Wandstärke (mm, optional)"
+
+#: gui/pipe_dialog.cpp:42
+msgid ""
+"Check pipe dimensions. Wall thickness must be positive and less than the "
+"radius."
+msgstr ""
+"Rohrmaße prüfen. Die Wandstärke muss positiv und kleiner als der Radius "
+"sein."
+
+#: gui/pipe_dialog.cpp:52
+msgid "Could not prepare pipe geometry."
+msgstr "Die Rohrgeometrie konnte nicht erstellt werden."
+
+#: gui/trusstablepanel.cpp:96
+msgid "Double-click the pipe row to edit its dimensions."
+msgstr "Doppelklicken Sie auf die Rohrzeile, um die Maße zu ändern."

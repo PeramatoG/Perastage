@@ -383,6 +383,7 @@ static void MergeTrussTypeMetadata(Truss &target, const Truss &source) {
 static Truss BuildEffectiveTrussTypeMetadata(
     const Truss &truss,
     const std::unordered_map<std::string, Truss> &metadataBySourceKey) {
+  if (truss.nativePipe) return truss;
   Truss effective = truss;
   const std::string sourceKey = BuildTrussSourceMetadataKey(truss);
   auto it = metadataBySourceKey.find(sourceKey);
@@ -394,6 +395,7 @@ static Truss BuildEffectiveTrussTypeMetadata(
 // Builds the internal truss type key used for export-time resource reuse.
 static std::string BuildTrussTypeKey(const Truss &truss) {
   std::ostringstream key;
+  if (truss.nativePipe) return truss.perastageTypeKey;
   key << TrimAscii(truss.gdtfSpec) << '|' << TrimAscii(truss.modelFile) << '|'
       << TrimAscii(truss.manufacturer) << '|' << TrimAscii(truss.model) << '|'
       << TrimAscii(truss.crossSection) << '|' << truss.lengthMm << '|'
@@ -406,6 +408,7 @@ static std::string
 BuildExportTrussTypeKey(const Truss &truss,
                                            const std::string &auxGdtfArchivePath) {
   std::ostringstream key;
+  if (truss.nativePipe) return truss.perastageTypeKey;
   key << TrimAscii(truss.manufacturer) << '|' << TrimAscii(truss.model) << '|'
       << TrimAscii(truss.crossSection) << '|' << truss.lengthMm << '|'
       << truss.widthMm << '|' << truss.heightMm << '|' << truss.weightKg << '|'
@@ -1251,15 +1254,14 @@ static void AppendTrussInfoMetadata(tinyxml2::XMLDocument &doc,
                                     const std::string &exportUuid,
                                     const std::string &trussTypeKey,
                                     const std::string &auxGdtfArchivePath) {
-  if (!trussInfoMap || !HasTrussInfoMetadata(truss))
-    return;
+  if (!trussInfoMap || !HasTrussInfoMetadata(truss)) return;
   mvr_xml_extension::TrussInfoMetadata values;
   values.uuid = exportUuid;
+  values.pipe = truss.nativePipe;
   values.typeMetadataOverrides =
       truss.boundGdtfMetadata &&
       *truss.boundGdtfMetadata != truss.CaptureGdtfSourceMetadata();
-  if (truss.hasManualLoadOverride)
-    values.manualLoadKg = truss.manualLoadKg;
+  if (truss.hasManualLoadOverride) values.manualLoadKg = truss.manualLoadKg;
   values.manufacturer = truss.manufacturer;
   values.model = truss.model;
   if (truss.lengthMm > 0.0f || values.typeMetadataOverrides)
@@ -1268,8 +1270,7 @@ static void AppendTrussInfoMetadata(tinyxml2::XMLDocument &doc,
     values.width = mvr::publication::PlanningNumber(truss.widthMm);
   if (truss.heightMm > 0.0f || values.typeMetadataOverrides)
     values.height = mvr::publication::PlanningNumber(truss.heightMm);
-  if (truss.weightKg > 0.0f || values.typeMetadataOverrides)
-    values.weight = mvr::publication::PlanningNumber(truss.weightKg);
+  if (truss.weightKg > 0.0f || values.typeMetadataOverrides) values.weight = mvr::publication::PlanningNumber(truss.weightKg);
   values.gdtfDescription = truss.gdtfDescription;
   values.crossSectionType = truss.crossSectionType.empty()
                                 ? "TrussFramework"
@@ -1857,8 +1858,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
         resourceCollection.AssociateGdtfArchive(exportedTrussUuid, trussGdtfArchivePath);
     } else {
       std::string trussSourceGdtf = t.gdtfSpec;
-      if (trussSourceGdtf.empty() &&
-          fs::path(t.modelFile).extension() == ".gdtf")
+      if (trussSourceGdtf.empty() && fs::path(t.modelFile).extension() == ".gdtf")
         trussSourceGdtf = t.modelFile;
       if (trussSourceGdtf.empty() &&
           !t.perastageAuxGdtfArchivePath.empty())
@@ -1913,7 +1913,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
     }
     const std::string exportTrussTypeKey =
         BuildExportTrussTypeKey(effectiveTruss, trussGdtfArchivePath);
-    if (!preserveAddressBinding && !trussGdtfArchivePath.empty()) {
+    if (!t.nativePipe && !preserveAddressBinding && !trussGdtfArchivePath.empty()) {
       auto &ov = gdtfRewriteRequests[trussGdtfArchivePath];
       ov.hasLengthMm = true;
       ov.lengthMm = effectiveTruss.lengthMm;
@@ -2024,8 +2024,8 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       }
     }
     values.function = t.function;
-    values.gdtfSpec = trussGdtfArchivePath;
-    if (!trussGdtfArchivePath.empty())
+    values.gdtfSpec = t.nativePipe && !values.geometries.empty() ? "" : trussGdtfArchivePath;
+    if (!values.gdtfSpec.empty())
       values.gdtfMode = preserveAddressBinding ? t.gdtfMode : (t.gdtfMode.empty() ? "Default" : t.gdtfMode);
     values.fixtureId = trussIdentifiers.first;
     values.fixtureIdNumeric = trussIdentifiers.second;

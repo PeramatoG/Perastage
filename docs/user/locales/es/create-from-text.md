@@ -31,6 +31,8 @@ Según el texto, se crean luminarias, trusses, motores y objetos como pantallas.
 
 Son útiles las cantidades (`12 Spot`), líneas combinadas (`8 Wash + 4 Beam`), posiciones como `LX1`, `FLOOR` y `SIDES`, y entradas de trusses, barras o motores. Las [preferencias](preferences.md#importación) de Rider Import controlan el patch automático, la organización de capas y la posición LX predeterminada.
 
+Usa Añadir truss → Barra de iluminación o escribe `1 PIPE 14m PARA LX1`. Haz doble clic en la fila de Trusses para cambiar la longitud, el diámetro exterior y el espesor opcional en mm. Se mantienen el inicio del eje y las posiciones de los focos. Los cilindros antiguos siguen siendo objetos. PSTG y MVR conservan la edición mientras mantengan los metadatos de Perastage. La malla no certifica la capacidad de carga.
+
 ## Autocompletado y validación
 
 El editor sugiere palabras clave habituales y términos del diccionario local. Utiliza Up/Down para recorrerlos, Enter o Tab para aceptar y Esc para cerrar las sugerencias.

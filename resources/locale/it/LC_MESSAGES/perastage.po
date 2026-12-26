@@ -9325,3 +9325,44 @@ msgid ""
 msgstr ""
 "Avvio esterno non disponibile. Controlla l’installazione e i percorsi degli "
 "eseguibili."
+
+#: gui/mainwindow_menu.cpp:985 gui/pipe_dialog.cpp:11 gui/pipe_dialog.cpp:44
+#: gui/pipe_dialog.cpp:52 gui/trusstablepanel.cpp:97
+msgid "Lighting pipe"
+msgstr "Barra di illuminazione"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Select Truss"
+msgstr "Seleziona americana"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Choose a truss:"
+msgstr "Scegli una americana:"
+
+#: gui/pipe_dialog.cpp:25
+msgid "Length (mm)"
+msgstr "Lunghezza (mm)"
+
+#: gui/pipe_dialog.cpp:26
+msgid "Outer diameter (mm)"
+msgstr "Diametro esterno (mm)"
+
+#: gui/pipe_dialog.cpp:27
+msgid "Wall thickness (mm, optional)"
+msgstr "Spessore parete (mm, facoltativo)"
+
+#: gui/pipe_dialog.cpp:42
+msgid ""
+"Check pipe dimensions. Wall thickness must be positive and less than the "
+"radius."
+msgstr ""
+"Controlla le dimensioni della barra. Lo spessore deve essere positivo e "
+"inferiore al raggio."
+
+#: gui/pipe_dialog.cpp:52
+msgid "Could not prepare pipe geometry."
+msgstr "Impossibile preparare la geometria della barra."
+
+#: gui/trusstablepanel.cpp:96
+msgid "Double-click the pipe row to edit its dimensions."
+msgstr "Fai doppio clic sulla riga della barra per modificarne le dimensioni."

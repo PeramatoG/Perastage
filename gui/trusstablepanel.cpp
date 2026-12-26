@@ -45,6 +45,7 @@
 #include "dataview_edit_commit.h"
 #include "trussdictionary.h"
 #include "trusseditdialog.h"
+#include "pipe_dialog.h"
 #include "trussloader.h"
 #include "trusstable/truss_table_edit_service.h"
 #include "units/unit_label_utils.h"
@@ -83,51 +84,21 @@ bool IsSharedTrussTypeDimensionColumn(TrussColumn column) {
            column == TrussColumn::Height || column == TrussColumn::Weight;
 }
 
-// Builds the table key used to match visible truss type rows.
-std::string BuildVisibleTrussTypeKey(wxDataViewListCtrl *table, int row) {
-    if (!table || row == wxNOT_FOUND)
-        return {};
-
-    wxVariant name;
-    wxVariant manufacturer;
-    wxVariant model;
-    table->GetValue(name, row, ColumnIndex(TrussColumn::Name));
-    table->GetValue(manufacturer, row, ColumnIndex(TrussColumn::Manufacturer));
-    table->GetValue(model, row, ColumnIndex(TrussColumn::Model));
-    return std::string(name.GetString().ToUTF8()) + "" +
-           std::string(manufacturer.GetString().ToUTF8()) + "" +
-           std::string(model.GetString().ToUTF8());
-}
-
-// Propagates edited truss type dimensions in the table before scene syncing.
-void PropagateSharedTrussTypeDimensionValues(wxDataViewListCtrl *table,
-                                             const wxDataViewItemArray &selections,
-                                             TrussColumn column) {
-    if (!table || !IsSharedTrussTypeDimensionColumn(column))
-        return;
-
-    const int col = ColumnIndex(column);
-    std::unordered_map<std::string, wxVariant> valuesByType;
-    for (const auto &item : selections) {
-        const int row = table->ItemToRow(item);
-        if (row == wxNOT_FOUND)
-            continue;
-        wxVariant value;
-        table->GetValue(value, row, col);
-        valuesByType[BuildVisibleTrussTypeKey(table, row)] = value;
+bool AllowsPipeEdit(wxWindow &owner, const MvrScene &scene,
+                    const std::vector<std::string> &ids, TrussColumn column) {
+  if (!IsSharedTrussTypeDimensionColumn(column) &&
+      column != TrussColumn::ModelFile && column != TrussColumn::Manufacturer &&
+      column != TrussColumn::Model)
+    return true;
+  for (const auto &id : ids) {
+    auto found = scene.trusses.find(id);
+    if (found != scene.trusses.end() && found->second.nativePipe) {
+      wxMessageBox(_("Double-click the pipe row to edit its dimensions."),
+                   _("Lighting pipe"), wxOK, &owner);
+      return false;
     }
-
-    const unsigned int rowCount = table->GetItemCount();
-    for (unsigned int row = 0; row < rowCount; ++row) {
-        auto it = valuesByType.find(BuildVisibleTrussTypeKey(table, row));
-        if (it == valuesByType.end())
-            continue;
-        wxVariant current;
-        table->GetValue(current, row, col);
-        if (current.GetString() == it->second.GetString())
-            continue;
-        table->SetValue(it->second, row, col);
-    }
+  }
+  return true;
 }
 
 const wxString &DegreeSymbol() {
@@ -486,9 +457,9 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
   const gui::scene_tables::EditAccess editAccess(
       *this, guiConfigServices->LegacyConfigManager(),
       perastage::scene_identity::ObjectKind::Truss, selectedUuids);
-  if (!editAccess.Validate())
+  if (!editAccess.Validate() || !AllowsPipeEdit(*this,
+          guiConfigServices->LegacyConfigManager().GetScene(), selectedUuids, *namedColumn))
     return;
-
 
     int row = table->ItemToRow(item);
     if (row == wxNOT_FOUND)
@@ -773,8 +744,6 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
         }
     }
 
-    PropagateSharedTrussTypeDimensionValues(table, selections, *namedColumn);
-
     RestoreTableSelection(selectedUuids);
 
     UpdateSceneData(true, col);
@@ -985,6 +954,25 @@ void TrussTablePanel::OnItemActivated(wxDataViewEvent &event) {
   if (row < 0 || static_cast<size_t>(row) >= rowUuids.size())
     return;
 
+  auto &cfg = guiConfigServices->LegacyConfigManager();
+  const auto id = UuidForItem(item);
+  auto &objects = cfg.GetScene().trusses;
+  auto it = objects.find(id);
+  if (it == objects.end()) return;
+  if (it->second.nativePipe) {
+    const gui::scene_tables::EditAccess access(*this, cfg,
+        perastage::scene_identity::ObjectKind::Truss, {id});
+    if (!access.Validate()) return;
+    const Truss original = it->second;
+    auto resized = gui::PromptPipe(this, &original);
+    if (!resized || resized->nativePipe == original.nativePipe || !access.Validate()) return;
+    cfg.PushUndoState("resize pipe");
+    cfg.GetScene().trusses.at(id) = std::move(*resized);
+    ReloadData();
+    gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(
+        this, gui::sceneviewrefresh::SceneUpdateScope::Full);
+    return;
+  }
   TrussEditDialog dialog(this, row);
   dialog.ShowModal();
 }

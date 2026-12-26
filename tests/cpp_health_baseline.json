@@ -54,9 +54,9 @@
   },
   "core/riderimporter.cpp": {
     "ConfigManager::Get": 1,
-    "Logger::Instance": 3,
+    "Logger::Instance": 2,
     "lines ParseRiderImport": 459,
-    "lines RiderImporter::ImportText": 2151
+    "lines RiderImporter::ImportText": 1660
   },
   "core/runtime_storage.cpp": {
     "Logger::Instance": 4
@@ -234,7 +234,7 @@
   },
   "gui/mainwindow_menu.cpp": {
     "ConsolePanel::Instance": 2,
-    "Logger::Instance": 3,
+    "Logger::Instance": 1,
     "Viewer3DPanel::Instance": 2,
     "lines MainWindow::CreateToolBars": 298
   },
@@ -332,7 +332,7 @@
     "SummaryPanel::Instance": 8,
     "Viewer2DPanel::Instance": 8,
     "Viewer3DPanel::Instance": 11,
-    "lines TrussTablePanel::OnContextMenu": 334
+    "lines TrussTablePanel::OnContextMenu": 332
   },
   "gui/video_device_dialog.cpp": {
     "MainWindow::Instance": 1
@@ -371,11 +371,11 @@
     "lines ReadAcquiredMvrPackage": 1012
   },
   "mvr/mvr_scene_node_reader.cpp": {
-    "lines ReadMvrSceneNodes": 1395
+    "lines ReadMvrSceneNodes": 1381
   },
   "mvr/mvrexporter.cpp": {
     "Logger::Instance": 13,
-    "lines MvrExporter::SerializeSnapshotToFile": 1276,
+    "lines MvrExporter::SerializeSnapshotToFile": 1275,
     "lines ValidateMvr16Export": 591
   },
   "mvr/mvrexporter_application.cpp": {

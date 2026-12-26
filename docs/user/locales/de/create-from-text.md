@@ -31,6 +31,8 @@ Je nach Text entstehen Scheinwerfer, Traversen, Kettenzüge/Motoren und Szenenob
 
 Nützliche Muster sind Mengen (`12 Spot`), kombinierte Zeilen (`8 Wash + 4 Beam`), Positionen wie `LX1`, `FLOOR` und `SIDES` sowie Traversen-/Rohr- und Kettenzugeinträge. Rider-Import-[Einstellungen](preferences.md#import) steuern automatischen Patch, Ebenenorganisation und LX-Standardplatzierung.
 
+Wählen Sie Traverse hinzufügen → Lichtrohr oder geben Sie `1 PIPE 14m PARA LX1` ein. Doppelklicken Sie auf die Traversenzeile, um Länge, Außendurchmesser und optionale Wandstärke in mm zu ändern. Achsenanfang und Scheinwerfer bleiben fest. Alte Zylinder bleiben Objekte. PSTG und MVR bleiben mit Perastage-Metadaten bearbeitbar. Das Modell garantiert keine Tragfähigkeit.
+
 ## Autovervollständigung und Prüfung
 
 Der Editor schlägt häufige Schlüsselwörter und lokale Verzeichnisbegriffe vor. Auf/Ab navigiert, Eingabe oder Tab übernimmt, Esc schließt die Vorschläge.

@@ -31,6 +31,8 @@ Selon le texte, la procédure crée des projecteurs, structures, palans/moteurs 
 
 Les motifs utiles comprennent les quantités (`12 Spot`), lignes combinées (`8 Wash + 4 Beam`), positions comme `LX1`, `FLOOR` et `SIDES`, ainsi que les structures/tubes et palans. Les [préférences](preferences.md#import) Rider Import contrôlent le patch automatique, les calques et le placement LX par défaut.
 
+Utilisez Ajouter un pont → Barre d’éclairage ou saisissez `1 PIPE 14m PARA LX1`. Double-cliquez sur la ligne du pont pour changer longueur, diamètre extérieur et épaisseur facultative en mm. Le début de l’axe et les projecteurs restent fixes. Les anciens cylindres restent des objets. Les métadonnées Perastage permettent la modification dans PSTG et MVR. Le maillage ne garantit aucune capacité de charge.
+
 ## Saisie automatique et validation
 
 L’éditeur suggère des mots-clés et des termes du dictionnaire local. Utilisez Haut/Bas pour naviguer, Entrée ou Tab pour accepter et Échap pour fermer les suggestions.

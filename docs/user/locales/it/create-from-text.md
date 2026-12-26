@@ -31,6 +31,8 @@ A seconda del testo, il flusso di lavoro crea apparecchi, tralicci, paranchi/mot
 
 I modelli utili comprendono le quantità (`12 Spot`), linee combinate (`8 Wash + 4 Beam`), posizioni quali `LX1`, `FLOOR` e `SIDES`, e truss/pipe o voci di paranco. Importazione del rider [preferenze](preferences.md#importazione) controllare il patching automatico, l'organizzazione del livello e il posizionamento LX predefinito.
 
+Usa Aggiungi americana → Barra di illuminazione o digita `1 PIPE 14m PARA LX1`. Fai doppio clic sulla riga delle americane per modificare lunghezza, diametro esterno e spessore opzionale in mm. Inizio asse e proiettori restano fermi. I vecchi cilindri restano oggetti. I metadati Perastage consentono la modifica in PSTG e MVR. La geometria non certifica la portata.
+
 ## Completamento automatico e convalida
 
 L'editor suggerisce parole chiave comuni e termini del dizionario locale. Utilizzare Up/Down per navigare, Inserire o Tab per accettare, e Esc per chiudere i suggerimenti.

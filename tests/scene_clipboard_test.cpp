@@ -93,5 +93,20 @@ int main() {
   const auto cut = clipboard.Cut(grouped, selection, 10);
   assert(cut.changed && !grouped.fixtures.contains(groupedFixture.uuid));
   assert(selection.GetSelectedFixtures().empty());
+  Truss pipe;
+  pipe.uuid = GenerateUuid();
+  pipe.nativePipe = PipeParameters{1234, 48, 2};
+  pipe.generatedResourceLease = std::make_shared<int>(1);
+  std::weak_ptr<void> lease = pipe.generatedResourceLease;
+  scene.trusses.emplace(pipe.uuid, pipe);
+  pipe.generatedResourceLease.reset();
+  selection.Clear();
+  selection.SetSelectedTrusses({pipe.uuid});
+  assert(clipboard.Cut(scene, selection, 11).changed);
+  assert(!lease.expired());
+  const auto restored = clipboard.Paste(scene, 11);
+  const auto &copy = scene.trusses.at(restored.uuidRemap.at(pipe.uuid));
+  assert(copy.uuid != pipe.uuid && copy.nativePipe == pipe.nativePipe);
+  assert(copy.generatedResourceLease == lease.lock());
   return 0;
 }
