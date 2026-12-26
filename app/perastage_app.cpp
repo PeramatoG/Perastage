@@ -17,6 +17,7 @@
  */
 #include "perastage_app.h"
 #include "local_live_controller.h"
+#include "guiconfigservices.h"
 #include "osc_controller.h"
 #include "build_info.h"
 #include "filesystem_path_utils.h"
@@ -288,11 +289,24 @@ bool MyApp::OnInit() {
   MainWindow *mainWindow =
       new MainWindow(app::kName, nullptr, startup_metrics_);
   SetTopWindow(mainWindow);
-  local_live_controller_ = std::make_unique<LocalLiveController>(*mainWindow);
-  std::string localLiveError;
-  if (!local_live_controller_->Start(localLiveError))
-    diagnostics::DiagnosticLogger::Warning(
-        "Local live IPC unavailable: " + localLiveError);
+  // Never start the unauthenticated endpoint from a saved project or profile.
+  auto &access = GetDefaultGuiConfigServices().Preferences().localAccess;
+  access.Bind([this, mainWindow](bool enable) {
+    if (!enable) {
+      // A nested GUI event must not destroy its active request handler.
+      if (local_live_controller_ && local_live_controller_->HandlingRequest()) return false;
+      local_live_controller_.reset();
+      return true;
+    }
+    auto controller = std::make_unique<LocalLiveController>(*mainWindow);
+    std::string error;
+    if (!controller->Start(error)) {
+      diagnostics::DiagnosticLogger::Warning("Local live IPC unavailable: " + error);
+      return false;
+    }
+    local_live_controller_ = std::move(controller);
+    return true;
+  });
   osc_controller_ = std::make_unique<OscController>(*mainWindow);
   std::string oscError;
   if (!osc_controller_->Start(oscError))
@@ -481,8 +495,9 @@ int MyApp::OnExit() {
   if (osc_controller_)
     osc_controller_->Stop();
   diagnostics::DiagnosticLogger::Info("Perastage shutdown started.");
-  if (local_live_controller_)
-    local_live_controller_->Stop();
+  auto &access = GetDefaultGuiConfigServices().Preferences().localAccess;
+  access.Set(false);
+  access.Bind({});
   ShutdownGdtfCache();
   CacheService::Shutdown();
   diagnostics::CrashHandler::PrepareForRuntimeTeardown();

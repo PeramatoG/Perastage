@@ -13,8 +13,12 @@ remain technical English. `inspect` is read-only; `scene` requires an explicit,
 separate output and never overwrites its source; `live` transport remains
 loopback-only. Platform locations and launch commands are documented in
 [Packaging](packaging.md) and the [user manual](../user/shortcuts-and-command-bar.md#experimental-cli).
-The Rust MCP adapter remains separately configured and is not installed with
-Perastage.
+Standalone packages include the [experimental MCP adapter](mcp_adapter.md).
+Starting in 1.8.0, even existing CLI users must explicitly enable **Allow local
+CLI/MCP access** in Preferences → Interface → External Control and apply it each
+session. Any local process can access the active project without authentication
+while enabled. Disable it after use. This only affects live calls. Offline
+inspection, OSC and MVR-xchange keep their own behavior.
 
 ## Grammar
 

@@ -1,3 +1,6 @@
+#include "mcp_installation.h"
+#include "filesystem_path_utils.h"
+#include "json.hpp"
 #include "preferencesdialog.h"
 #include "update/update_check_preferences.h"
 #include "preferences/updates_preferences_page.h"
@@ -376,7 +379,9 @@ int main(int argc, char **argv) {
     dialog.Show();
     wxTheApp->Yield();
     auto *book = FindControls<wxTreebook>(&dialog).at(0);
-    assert(book->GetPageCount() == 16);
+    assert(book->GetPageCount() == 17);
+    assert(book->GetPageText(16) == "External Control");
+    assert(!FindControls<wxCheckBox>(book->GetPage(16)).at(0)->GetValue());
     assert(book->GetPageText(0) == "General");
     assert(book->GetPageText(5) == "Import");
     assert(book->GetPageText(7) == "Viewer");
@@ -643,16 +648,24 @@ int main(int argc, char **argv) {
       assert(recreatedPage.SelectedLanguage() == option.language);
     }
   }
+  bool listening = false;
+  preferences.localAccess.Bind([&](bool enabled) { listening = enabled; return true; });
   // OK commits pending edits and closes using the same notification path.
   {
     PreferencesDialog dialog(frame, preferences, commit);
     auto *book = FindControls<wxTreebook>(&dialog).at(0);
     auto *invertPan = SelectionCheck(Page(book, "Selection & Movement"), "Invert vertical panning in 2D Viewer");
+    auto *allow = SelectionCheck(Page(book, "External Control"), "Allow local CLI/MCP access");
+    assert(!allow->GetValue());
+    allow->SetValue(true);
+    assert(!listening);
     assert(invertPan->GetValue());
     invertPan->SetValue(false);
     Select(FindControls<wxChoice>(Page(book, "3D Viewer")).at(0), 2);
     wxTheApp->CallAfter([&] { SendButton(dialog, wxID_OK); });
     assert(dialog.ShowModal() == wxID_OK);
+    assert(listening && preferences.localAccess.Set(false));
+    assert(!listening);
     assert(preferences.saves == 3 && appliedEvents == 3 && unitEvents == 1);
     assert(preferences.GetValue("viewer2d_invert_pan_vertical") == "0");
     assert(model_detail::ReadPreferences(preferences).level == model_detail::Level::High);
@@ -689,6 +702,33 @@ int main(int argc, char **argv) {
     manager.Initialize(localization::AppLanguage::English);
   }
   CheckTablePreferences(*frame, notices);
+  namespace fs = std::filesystem;
+  const auto folder = cacheTestDir / PathUtils::PathFromUtf8("MCP 灯");
+  fs::create_directories(folder);
+  auto executable = [&](fs::path file) {
+#ifdef _WIN32
+    file += ".exe";
+#endif
+    std::ofstream(folder / file).close();
+#ifndef _WIN32
+    fs::permissions(folder / file, fs::perms::owner_exec, fs::perm_options::add);
+#endif
+    return folder / file;
+  };
+  const auto desktop = executable("Perastage");
+  assert(local_access::Detect(desktop, {}, false).configuration.empty());
+  const auto adapter = executable("perastage-mcp");
+  executable("perastage-cli");
+  assert(local_access::Detect(desktop, {}, true).configuration.empty());
+  const auto config = [&](fs::path image) {
+    return nlohmann::json::parse(local_access::Detect(desktop, image, false).configuration)
+        .at("mcpServers").at("perastage");
+  };
+  assert(config({})["command"] == PathUtils::PathToUtf8(fs::canonical(adapter)));
+  assert(config({})["args"].empty());
+  const auto image = executable("App Image");
+  assert(config(image)["command"] == PathUtils::PathToUtf8(image));
+  assert(config(image)["args"] == nlohmann::json::array({"--mcp"}));
   std::filesystem::remove_all(cacheTestDir);
   delete frame;
   Preferences custom;

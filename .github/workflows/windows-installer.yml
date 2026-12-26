@@ -179,6 +179,9 @@ jobs:
       # installed packages. Without it, CMake looks in vcpkg/installed (the
       # default) and fails to find wxWidgets because we redirected the install
       # root to .vcpkg-cache/installed in the step above.
+      - name: Set up locked MCP build
+        uses: ./.github/actions/mcp-rust
+
       - name: Configure CMake
         shell: pwsh
         run: |
@@ -192,6 +195,7 @@ jobs:
               -DVCPKG_TARGET_TRIPLET=x64-windows `
               -DVCPKG_INSTALLED_DIR="$env:VCPKG_INSTALLED" `
               -DVCPKG_MANIFEST_MODE=OFF `
+              -DPERASTAGE_BUILD_MCP=ON `
               -DPERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON `
               -DPERASTAGE_ENABLE_COMPILER_CACHE=OFF `
               -DBUILD_TESTING=OFF
@@ -304,6 +308,8 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Installed CLI --version failed" }
             & (Join-Path $installDir "perastage-cli.exe") --help
             if ($LASTEXITCODE -ne 0) { throw "Installed CLI --help failed" }
+            python packaging/smoke_mcp.py (Join-Path $installDir "perastage-mcp.exe")
+            if ($LASTEXITCODE -ne 0) { throw "Installed MCP smoke test failed" }
             python packaging/verify_localization.py --asset-root "$installDir"
             if ($LASTEXITCODE -ne 0) { throw "Installed localization payload validation failed" }
           } finally {

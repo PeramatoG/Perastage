@@ -80,6 +80,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'MSIX identity/payload/manifest/asset validation failed' }
     New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
     # Full schema/semantic validation stays enabled: never pass /nv.
+    & $Python (Join-Path $repoRoot 'packaging/smoke_mcp.py') (Join-Path $layout 'perastage-mcp.exe')
+    if ($LASTEXITCODE -ne 0) { throw 'MSIX MCP smoke test failed' }
     & $makeappx pack /d $layout /p $package /h SHA256 /no
     if ($LASTEXITCODE -ne 0) { throw 'MakeAppx packaging/schema validation failed' }
     & $Python $helper verify --layout $layout --package $package

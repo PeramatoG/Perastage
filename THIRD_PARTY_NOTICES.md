@@ -65,3 +65,8 @@ both embedding flags and the pinned SHA-256 of each approved face.
 
 The pinned face records and SHA-256 values are in
 [`core/typography/font_resources.cpp`](core/typography/font_resources.cpp).
+
+## Experimental MCP adapter
+
+Distributions containing perastage-mcp include the native Rust dependency inventory
+and license texts in `licenses/MCP-NOTICES.txt` alongside these notices.

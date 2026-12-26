@@ -6,11 +6,13 @@
 #include <vector>
 
 #include "mvrscene.h"
+#include "local_access.h"
 
 class ConfigManager;
 
 class IGuiPreferencesService {
 public:
+  local_access::Session localAccess;
   virtual ~IGuiPreferencesService() = default;
   virtual void SetValue(const std::string &key, const std::string &value) = 0;
   virtual std::optional<std::string> GetValue(const std::string &key) const = 0;

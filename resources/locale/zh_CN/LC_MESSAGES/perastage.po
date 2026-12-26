@@ -9537,3 +9537,74 @@ msgstr "标签位于比例尺左侧"
 #: gui/layout_scale_properties.h:72
 msgid "Bar width (pt)"
 msgstr "比例尺宽度 (pt)"
+
+#: gui/preferences/external_control_page.cpp:32
+msgid "Allow local CLI/MCP access"
+msgstr "允许本地 CLI/MCP 访问"
+
+#: gui/preferences/external_control_page.cpp:34
+msgid ""
+"Experimental. Applies only to this session. Any local process can read or "
+"edit the active project without authentication."
+msgstr "实验性功能，仅限本次会话。任何本地进程均可在未经身份验证的情况下读取或编辑当前项目。"
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter missing"
+msgstr "未找到 MCP 适配器"
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter installed"
+msgstr "已安装 MCP 适配器"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI missing"
+msgstr "未找到 CLI"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI installed"
+msgstr "已安装 CLI"
+
+#: gui/preferences/external_control_page.cpp:42
+msgid ""
+"Use the standalone desktop distribution to configure a local MCP client."
+msgstr "请使用独立桌面版配置本地 MCP 客户端。"
+
+#: gui/preferences/external_control_page.cpp:43
+msgid "Copy configuration"
+msgstr "复制配置"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Configuration copied"
+msgstr "已复制配置"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Clipboard unavailable"
+msgstr "剪贴板不可用"
+
+#: gui/preferences/external_control_page.cpp:54
+msgid "Test installation"
+msgstr "测试安装"
+
+#: gui/preferences/external_control_page.cpp:60
+msgid "Help"
+msgstr "帮助"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Listening on 127.0.0.1:49155"
+msgstr "正在监听 127.0.0.1:49155"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Unavailable. Check whether port 49155 is in use."
+msgstr "不可用。请检查端口 49155 是否已被占用。"
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test passed"
+msgstr "测试通过"
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test failed"
+msgstr "测试失败"
+
+#: gui/preferencesdialog.cpp:122
+msgid "External Control"
+msgstr "外部控制"

@@ -56,7 +56,21 @@ Repository and build-module ownership remain defined by
 <p>The common install owner, <code>cmake/PerastageInstall.cmake</code>, installs the independent
 console executable and makes <code>perastage_stage</code> build both the GUI and CLI from a
 clean build. The GUI package remains the primary release product; there is no
-separate CLI release artifact and the Rust MCP adapter is not packaged.</p>
+separate CLI release artifact.</p>
+<p>For 1.8.0 the official lanes pass <code>-DPERASTAGE_BUILD_MCP=ON</code>. The default
+is OFF for C++ development. With the option enabled, staging requires native
+Cargo and rustc, builds <code>perastage_mcp</code> with <code>--release --locked</code> under
+<code>&lt;build&gt;/mcp</code>, installs the server beside the CLI and collects native dependency
+licenses in <code>licenses/MCP-NOTICES.txt</code>. Installer runners use Rust 1.96.0 with
+cached crate downloads. Arch uses its system rust package and the same lockfile.
+No Rust installation is needed on the user&#39;s computer.</p>
+<p>Run <code>python3 packaging/smoke_mcp.py /absolute/path/to/perastage-mcp</code> against
+the installed Inno payload (.exe), mounted arm64 DMGs or extracted Arch package.
+Pass the AppImage path followed by <code>--mcp</code> on Linux. The probe checks the version,
+stdio handshake, exact tool inventory, CLI discovery, unavailable live endpoint
+and shutdown. MSIX checks the unpackaged layout before packing and verifies
+payload integrity. External stdio activation from the installed Store package is
+unsupported. No MCP alias is registered. See <a href="mcp_adapter.html">client setup</a>.</p>
 <table>
 <thead>
 <tr>
@@ -83,9 +97,9 @@ separate CLI release artifact and the Rust MCP adapter is not packaged.</p>
 </tbody></table>
 <p>Windows and macOS do not add the CLI to PATH or create CLI shortcuts. Inno Setup
 consumes the existing stage recursively. Both macOS workflows bundle dylibs for
-both executables before signing and audit non-system dependency resolution in
+all three executables before signing and audit non-system dependency resolution in
 the stage and mounted DMG. Linux deployment collects runtime dependencies for
-both binaries; the exact first argument <code>--cli</code> dispatches to the CLI, preserving
+all three binaries. The first argument <code>--mcp</code> selects the bundled adapter and CLI, and <code>--cli</code> dispatches to the CLI, preserving
 all remaining argument boundaries and the caller&#39;s working directory. Other
 AppImage launches retain the existing GUI behavior.</p>
 <p>Package lanes require CLI presence and run <code>--version</code> and <code>--help</code> against the

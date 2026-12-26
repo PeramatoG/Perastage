@@ -182,29 +182,79 @@ Submit this payload to
 }
 ```
 
-## Build and stdio startup
+## Local client setup for 1.8.0
 
-Build and test independently from the native application:
+This experimental integration requires a local host that can launch a stdio
+process. ChatGPT web cannot directly launch the executable. Remote connectors
+require another transport or integration. Perastage provides no daemon, tunnel
+or remote service. The client owns the process and Perastage never edits its files.
 
-```sh
-cd tools/mcp
-cargo build --locked
-cargo test --locked
+1. Open a disposable project manually. Under **Preferences → Interface → External Control**
+   enable **Allow local CLI/MCP access** and apply. Consent resets at exit even
+   for existing users. Any local process can read or edit the active project
+   while the unauthenticated IPv4 loopback endpoint is enabled.
+2. **Test installation** checks both executable versions when disabled. While
+   listening it checks the adapter and runs a read-only CLI scene summary.
+   Listening on 127.0.0.1:49155 does not prove a client is connected. If unavailable,
+   disable access in the other instance or free port 49155, then retry. If a binary
+   is missing, reinstall the matching standalone package. Copying needs both files.
+3. **Copy configuration** produces Claude Desktop-style JSON. Merge the entry
+   into the local host config, then reload or restart that host. Copy again if
+   you move the installation. Use the actual absolute paths, including spaces.
+4. Call `live_scene_summary`, select one fixture manually, then explicitly ask
+   to increase its X position by 10 mm with `live_position_transform`. Verify
+   the change and use Undo in Perastage. Disable access and apply. Opening,
+   creating, saving and closing projects remain manual.
+
+| Package | Command | Arguments |
+| --- | --- | --- |
+| Windows Inno | `C:\Program Files\Perastage\perastage-mcp.exe` | none |
+| macOS 15 / 26 arm64 | `/Applications/Perastage.app/Contents/MacOS/perastage-mcp` | none |
+| Linux AppImage | `/home/me/Applications/Perastage-1.8.0-x86_64.AppImage` | `--mcp` |
+| Arch | `/usr/bin/perastage-mcp` or `/opt/perastage/perastage-mcp` | none |
+| Microsoft Store | External stdio launch unsupported. No stable MCP alias. | — |
+
+These are configuration examples, without end-to-end host certification.
+Use the stable AppImage file, never its temporary mount point.
+
+[Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
+in `claude_desktop_config.json`
+
+```json
+{"mcpServers":{"perastage":{"command":"C:\\Program Files\\Perastage\\perastage-mcp.exe","args":[]}}}
 ```
 
-Start the server on standard input/output with the CLI available on `PATH`:
+[VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+in local `mcp.json`
 
-```sh
-./target/debug/perastage-mcp
+```json
+{"servers":{"perastage":{"type":"stdio","command":"/home/me/Applications/Perastage-1.8.0-x86_64.AppImage","args":["--mcp"]}}}
 ```
 
-Alternatively, set `PERASTAGE_CLI` to the exact executable path. MCP protocol
-messages use stdin/stdout; the child CLI's streams are captured internally and
-never corrupt the MCP transport. For live tools, start Perastage normally so
-its loopback-only live endpoint is available. A client may provide a specific
-live port. The default is `127.0.0.1:49155`. The adapter is installed separately.
-Set the environment variable in the MCP client's launch configuration if it
-does not inherit your terminal environment.
+[Codex CLI and IDE](https://developers.openai.com/codex/mcp/) in `~/.codex/config.toml`
+
+```toml
+[mcp_servers.perastage]
+command = "/Applications/Perastage.app/Contents/MacOS/perastage-mcp"
+args = []
+```
+
+For GDTF Share, sign in and save credentials in Perastage before refresh or
+download. Never include credentials in a client config or prompt. Run one job
+at a time and poll `live_gdtf_job` to completion. Only the latest successful
+live download is retained for replacement. Check the actual modes, preview
+and apply before downloading another revision. Disabling access ends the session
+and discards this replacement slot.
+
+## Developer build and stdio startup
+
+From `tools/mcp`, run `cargo build --locked`, `cargo test --locked` and
+`./target/debug/perastage-mcp`. An explicit `PERASTAGE_CLI` must be an
+absolute executable path. Otherwise the server resolves its real location,
+checks for a sibling CLI and finally searches absolute PATH entries for
+standalone development. AppImage dispatch sets the bundled CLI explicitly.
+The adapter passes arguments directly and reserves standard output for MCP.
+Use `perastage-mcp --version` separately to check the release version.
 
 ## Failure handling and smoke check
 

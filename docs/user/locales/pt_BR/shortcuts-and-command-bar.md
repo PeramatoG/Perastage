@@ -89,7 +89,11 @@ Começando com 1.7.0, Perastage inclui um experimental `perastage-cli` para auto
 | Linux AppImage (substitua o nome do arquivo pelo seu download) | `./Perastage-1.7.0-x86_64.AppImage --cli --help` |
 | Arch Linux | `perastage-cli --help` |
 
-Use `--version` para verificar a versão instalada. Windows e macOS não adicionam a CLI ao PATH. Comandos e opções permanecem em inglês. `inspect` lê os arquivos sem alterá-los; `scene` requer um arquivo de saída separado e nunca sobrescreve sua fonte; `live` conecta-se apenas a uma instância local em execução do Perastage sobre o loopback. Experimental refere-se à maturidade de suporte e estabilidade; as regras de validação e atomicidade existentes ainda se aplicam. O adaptador MCP é configurado separadamente e não está incluído no instalador. Para gramática detalhada, veja [Desenvolvedor CLI](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/cli.md).
+Use `--version` para verificar a versão instalada. Windows e macOS não adicionam a CLI ao PATH. Comandos e opções permanecem em inglês. `inspect` lê os arquivos sem alterá-los; `scene` requer um arquivo de saída separado e nunca sobrescreve sua fonte; `live` conecta-se apenas a uma instância local em execução do Perastage sobre o loopback. Experimental refere-se à maturidade de suporte e estabilidade; as regras de validação e atomicidade existentes ainda se aplicam. A versão independente inclui o adaptador MCP. Para gramática detalhada, veja [Desenvolvedor CLI](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/cli.md).
+
+## Acesso local CLI/MCP experimental
+
+Abra um projeto de teste. Em Preferências → Interface → Controle externo, permita o acesso local CLI/MCP e aplique. Ele é desativado a cada inicialização. Qualquer processo local pode ler ou editar o projeto ativo sem autenticação. Copie a configuração para um cliente stdio local confiável (formato Claude Desktop), reinicie-o e solicite `live_scene_summary`. Selecione um aparelho, peça para movê-lo 10 mm em X e desfaça no Perastage. Desative o acesso e aplique ao terminar. Teste a instalação e verifique outras instâncias se a porta 49155 estiver ocupada. Abra e salve os projetos manualmente.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 

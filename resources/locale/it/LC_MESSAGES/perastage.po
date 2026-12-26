@@ -9231,3 +9231,77 @@ msgstr "Criterio al raggiungimento del limite"
 #: gui/preferences/cache_preferences_page.cpp
 msgid "Warn when the cache limit is reached"
 msgstr "Avvisa al raggiungimento del limite della cache"
+
+#: gui/preferences/external_control_page.cpp:32
+msgid "Allow local CLI/MCP access"
+msgstr "Consenti accesso locale CLI/MCP"
+
+#: gui/preferences/external_control_page.cpp:34
+msgid ""
+"Experimental. Applies only to this session. Any local process can read or "
+"edit the active project without authentication."
+msgstr ""
+"Sperimentale. Solo per questa sessione. Qualsiasi processo locale può "
+"leggere o modificare il progetto attivo senza autenticazione."
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter missing"
+msgstr "Adattatore MCP mancante"
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter installed"
+msgstr "Adattatore MCP installato"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI missing"
+msgstr "CLI mancante"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI installed"
+msgstr "CLI installata"
+
+#: gui/preferences/external_control_page.cpp:42
+msgid ""
+"Use the standalone desktop distribution to configure a local MCP client."
+msgstr ""
+"Usa la versione desktop autonoma per configurare un client MCP locale."
+
+#: gui/preferences/external_control_page.cpp:43
+msgid "Copy configuration"
+msgstr "Copia configurazione"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Configuration copied"
+msgstr "Configurazione copiata"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Clipboard unavailable"
+msgstr "Appunti non disponibili"
+
+#: gui/preferences/external_control_page.cpp:54
+msgid "Test installation"
+msgstr "Verifica installazione"
+
+#: gui/preferences/external_control_page.cpp:60
+msgid "Help"
+msgstr "Aiuto"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Listening on 127.0.0.1:49155"
+msgstr "In ascolto su 127.0.0.1:49155"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Unavailable. Check whether port 49155 is in use."
+msgstr "Non disponibile. Verifica se la porta 49155 è in uso."
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test passed"
+msgstr "Verifica riuscita"
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test failed"
+msgstr "Verifica non riuscita"
+
+#: gui/preferencesdialog.cpp:122
+msgid "External Control"
+msgstr "Controllo esterno"

@@ -20,7 +20,23 @@ Do not assume that local dependency paths, such as a developer-selected `VCPKG_R
 The common install owner, `cmake/PerastageInstall.cmake`, installs the independent
 console executable and makes `perastage_stage` build both the GUI and CLI from a
 clean build. The GUI package remains the primary release product; there is no
-separate CLI release artifact and the Rust MCP adapter is not packaged.
+separate CLI release artifact.
+
+For 1.8.0 the official lanes pass `-DPERASTAGE_BUILD_MCP=ON`. The default
+is OFF for C++ development. With the option enabled, staging requires native
+Cargo and rustc, builds `perastage_mcp` with `--release --locked` under
+`<build>/mcp`, installs the server beside the CLI and collects native dependency
+licenses in `licenses/MCP-NOTICES.txt`. Installer runners use Rust 1.96.0 with
+cached crate downloads. Arch uses its system rust package and the same lockfile.
+No Rust installation is needed on the user's computer.
+
+Run `python3 packaging/smoke_mcp.py /absolute/path/to/perastage-mcp` against
+the installed Inno payload (.exe), mounted arm64 DMGs or extracted Arch package.
+Pass the AppImage path followed by `--mcp` on Linux. The probe checks the version,
+stdio handshake, exact tool inventory, CLI discovery, unavailable live endpoint
+and shutdown. MSIX checks the unpackaged layout before packing and verifies
+payload integrity. External stdio activation from the installed Store package is
+unsupported. No MCP alias is registered. See [client setup](mcp_adapter.md).
 
 | Package | CLI location |
 | --- | --- |
@@ -31,9 +47,9 @@ separate CLI release artifact and the Rust MCP adapter is not packaged.
 
 Windows and macOS do not add the CLI to PATH or create CLI shortcuts. Inno Setup
 consumes the existing stage recursively. Both macOS workflows bundle dylibs for
-both executables before signing and audit non-system dependency resolution in
+all three executables before signing and audit non-system dependency resolution in
 the stage and mounted DMG. Linux deployment collects runtime dependencies for
-both binaries; the exact first argument `--cli` dispatches to the CLI, preserving
+all three binaries. The first argument `--mcp` selects the bundled adapter and CLI, and `--cli` dispatches to the CLI, preserving
 all remaining argument boundaries and the caller's working directory. Other
 AppImage launches retain the existing GUI behavior.
 

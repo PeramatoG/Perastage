@@ -9404,3 +9404,78 @@ msgstr "Beschriftung links der Leiste"
 #: gui/layout_scale_properties.h:72
 msgid "Bar width (pt)"
 msgstr "Leistenbreite (pt)"
+
+#: gui/preferences/external_control_page.cpp:32
+msgid "Allow local CLI/MCP access"
+msgstr "Lokalen CLI/MCP-Zugriff erlauben"
+
+#: gui/preferences/external_control_page.cpp:34
+msgid ""
+"Experimental. Applies only to this session. Any local process can read or "
+"edit the active project without authentication."
+msgstr ""
+"Experimentell. Nur für diese Sitzung. Jeder lokale Prozess kann das aktive "
+"Projekt ohne Authentifizierung lesen oder bearbeiten."
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter missing"
+msgstr "MCP-Adapter fehlt"
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter installed"
+msgstr "MCP-Adapter installiert"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI missing"
+msgstr "CLI fehlt"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI installed"
+msgstr "CLI installiert"
+
+#: gui/preferences/external_control_page.cpp:42
+msgid ""
+"Use the standalone desktop distribution to configure a local MCP client."
+msgstr ""
+"Verwenden Sie die eigenständige Desktopversion, um einen lokalen MCP-Client "
+"einzurichten."
+
+#: gui/preferences/external_control_page.cpp:43
+msgid "Copy configuration"
+msgstr "Konfiguration kopieren"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Configuration copied"
+msgstr "Konfiguration kopiert"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Clipboard unavailable"
+msgstr "Zwischenablage nicht verfügbar"
+
+#: gui/preferences/external_control_page.cpp:54
+msgid "Test installation"
+msgstr "Installation testen"
+
+#: gui/preferences/external_control_page.cpp:60
+msgid "Help"
+msgstr "Hilfe"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Listening on 127.0.0.1:49155"
+msgstr "Lauscht auf 127.0.0.1:49155"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Unavailable. Check whether port 49155 is in use."
+msgstr "Nicht verfügbar. Prüfen Sie, ob Port 49155 belegt ist."
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test passed"
+msgstr "Test erfolgreich"
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test failed"
+msgstr "Test fehlgeschlagen"
+
+#: gui/preferencesdialog.cpp:122
+msgid "External Control"
+msgstr "Externe Steuerung"

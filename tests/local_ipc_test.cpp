@@ -1,3 +1,5 @@
+#include "local_access.h"
+#include "local_ipc/dispatch_gate.h"
 #include "json.hpp"
 #include "live/live_request_executor.h"
 #include "live_command.h"
@@ -61,12 +63,30 @@ int main() {
 
   perastage::local_ipc::Server server;
   std::string transportError;
-  assert(server.Start(
+  local_access::Session session;
+  assert(session.Current() == local_access::State::Disabled);
+  session.Bind([&](bool enabled) {
+    if (!enabled) {
+      server.Stop();
+      return true;
+    }
+    return server.Start(
       0,
       [&](const std::string &wire) {
         return perastage::live::ExecuteRequest(wire, context, policy).response;
       },
-      transportError));
+      transportError);
+  });
+  assert(session.Set(true));
+  assert(session.Current() == local_access::State::Listening);
+  const auto boundPort = server.Port();
+  perastage::local_ipc::Server second;
+  local_access::Session conflict;
+  conflict.Bind([&](bool) {
+    return second.Start(boundPort, [](const std::string &) { return "unexpected"; }, transportError);
+  });
+  assert(!conflict.Set(true));
+  assert(conflict.Current() == local_access::State::Unavailable);
 
   const std::string port = std::to_string(server.Port());
   std::ostringstream commandOut;
@@ -181,7 +201,20 @@ int main() {
          selection.supports == selectionBeforeDiscovery.supports &&
          selection.sceneObjects == selectionBeforeDiscovery.sceneObjects);
 
-  server.Stop();
+  perastage::local_ipc::DispatchGate gate;
+  int mutations = 0;
+  auto queued = [&] { gate.Run([&] { ++mutations; }); };
+  gate.Run([&] { assert(gate.Busy()); });
+  assert(!gate.Busy());
+  gate.Stop();
+  assert(session.Set(false));
+  std::string rejected;
+  assert(!perastage::local_ipc::Exchange(boundPort, Request("disabled", "query", "scene.summary"),
+                                          rejected, transportError));
+  assert(second.Start(boundPort, [](const std::string &) { return "restarted"; }, transportError));
+  second.Stop();
+  queued();
+  assert(mutations == 0);
 
   perastage::local_ipc::Server oversizedServer;
   assert(oversizedServer.Start(

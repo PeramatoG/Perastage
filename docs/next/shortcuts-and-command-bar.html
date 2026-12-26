@@ -312,9 +312,10 @@ the CLI to PATH. Commands and options remain in English. <code>inspect</code> re
 without changing them; <code>scene</code> requires a separate output file and never
 overwrites its source; <code>live</code> connects only to a running local Perastage instance
 over loopback. Experimental refers to support and stability maturity; existing
-validation and atomicity rules still apply. The MCP adapter is configured
-separately and is not included in the installer. For detailed grammar, see
+validation and atomicity rules still apply. The standalone package includes the MCP adapter. For detailed grammar, see
 <a href="../developer/cli.html">Developer CLI</a>.</p>
+<h2 id="experimental-local-climcp-access">Experimental local CLI/MCP access</h2>
+<p>Open a test project. In Preferences → Interface → External Control, allow local CLI/MCP access and apply. This resets at every launch. Any local process can now read or edit the active project without authentication. Copy configuration into a trusted local stdio client (Claude Desktop format), restart it and request <code>live_scene_summary</code>. Select a fixture, request a 10 mm move on X, then Undo in Perastage. Disable access and apply when done. Test installation checks the binaries and, when listening, the live scene. If port 49155 is busy, check other instances. Use the standalone installer for MCP. Open and save projects manually.</p>
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 
 <h2 id="console-commands-frequent-and-useful">Console commands (frequent and useful)</h2>

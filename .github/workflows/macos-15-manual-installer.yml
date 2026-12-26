@@ -227,6 +227,9 @@ jobs:
           python3 .github/scripts/write_vcpkg_cache_summary.py --platform macos-15 --triplet arm64-osx --baseline "${{ steps.vcpkg-baseline.outputs.baseline }}" --schema v3 --primary-key "${{ steps.vcpkg-cache.outputs.cache-primary-key }}" --downloads-hit "${{ steps.vcpkg-downloads-cache.outputs.cache-hit }}" --compiled-hit "${{ steps.vcpkg-cache.outputs.cache-hit }}" --compiled-save-outcome "${{ steps.vcpkg-cache-save.outcome }}" --remote-mode read --remote-enabled "${{ steps.vcpkg-remote-cache.outputs.remote-enabled }}" --remote-setup-result "${{ steps.vcpkg-remote-cache.outputs.setup-result }}" --fallback-local-only "${{ steps.vcpkg-remote-cache.outputs.fallback-local-only }}" --publish-permitted no --publication-verification not-applicable
 
 
+      - name: Set up locked MCP build
+        uses: ./.github/actions/mcp-rust
+
       - name: Configure CMake
         run: |
           set -euo pipefail
@@ -244,6 +247,7 @@ jobs:
               -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
               -DVCPKG_INSTALLED_DIR="$VCPKG_INSTALLED" \
               -DVCPKG_MANIFEST_MODE=OFF \
+              -DPERASTAGE_BUILD_MCP=ON \
               -DPERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON \
               -DPERASTAGE_MACOS15_LEGACY_THREAD_COMPAT=ON \
               -DPERASTAGE_ENABLE_COMPILER_CACHE=OFF \
@@ -354,6 +358,7 @@ jobs:
             -od -b \
             -x "$BIN_PATH" \
             -x "$CLI_PATH" \
+            -x "$APP_PATH/Contents/MacOS/perastage-mcp" \
             -d "$FRAMEWORKS_PATH" \
             -p "@executable_path/../Frameworks/" \
             -s "$VCPKG_INSTALLED/$VCPKG_TRIPLET/lib" \
@@ -522,6 +527,9 @@ jobs:
           python3 .github/scripts/check_macos_bundle_dependencies.py "$MOUNT_DIR/Perastage.app"
           "$MOUNT_DIR/Perastage.app/Contents/MacOS/perastage-cli" --version
           "$MOUNT_DIR/Perastage.app/Contents/MacOS/perastage-cli" --help
+          MCP_PATH="$MOUNT_DIR/Perastage.app/Contents/MacOS/perastage-mcp"
+          lipo "$MCP_PATH" -verify_arch arm64
+          python3 packaging/smoke_mcp.py "$MCP_PATH"
           python3 packaging/verify_localization.py --asset-root "$MOUNT_DIR/Perastage.app/Contents/Resources"
           test -f "$MOUNT_DIR/Perastage.app/Contents/Resources/resources/Perastage_logo.png"
           test -d "$MOUNT_DIR/Perastage.app/Contents/Resources/resources/icons"

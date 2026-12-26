@@ -51,7 +51,7 @@ class StorePackagingTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.stage = self.root / "stage"
         self.stage.mkdir()
-        for name in ("Perastage.exe", "perastage-cli.exe"):
+        for name in ("Perastage.exe", "perastage-cli.exe", "perastage-mcp.exe"):
             pe_fixture(self.stage / name)
         for name in ("LICENSE.txt", "THIRD_PARTY_NOTICES.md"):
             (self.stage / name).write_text("Fixture content\n", encoding="utf-8")
@@ -258,7 +258,7 @@ class StorePackagingTests(unittest.TestCase):
             MSIX.prepare(self.stage, self.layout, "1.7.0", IDENTITY, VCLIBS_VERSION)
 
     def test_missing_binaries_and_wrong_architecture_fail(self) -> None:
-        for name in ("Perastage.exe", "perastage-cli.exe"):
+        for name in ("Perastage.exe", "perastage-cli.exe", "perastage-mcp.exe"):
             binary = self.stage / name
             binary.unlink()
             with self.assertRaisesRegex(ValueError, name.replace(".", r"\.")):

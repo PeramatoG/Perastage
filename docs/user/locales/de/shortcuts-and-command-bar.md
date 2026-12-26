@@ -89,7 +89,11 @@ Ab 1.7.0 enthält Perastage die experimentelle `perastage-cli` für Automatisier
 | Linux AppImage (Dateiname durch Ihren Download ersetzen) | `./Perastage-1.7.0-x86_64.AppImage --cli --help` |
 | Arch Linux | `perastage-cli --help` |
 
-Prüfen Sie die installierte Version mit `--version`. Windows und macOS nehmen die CLI nicht in PATH auf. Befehle und Optionen bleiben Englisch. `inspect` liest Dateien ohne Änderungen; `scene` benötigt eine separate Ausgabedatei und überschreibt seine Quelle nie; `live` verbindet nur über Loopback mit einer laufenden lokalen Perastage-Instanz. Experimentell bezeichnet den Reifegrad von Unterstützung und Stabilität; Validierungs- und Atomizitätsregeln gelten weiterhin. Der MCP-Adapter wird separat konfiguriert und ist nicht im Installer enthalten. Details zur Grammatik finden Sie unter [Developer CLI](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/cli.md).
+Prüfen Sie die installierte Version mit `--version`. Windows und macOS nehmen die CLI nicht in PATH auf. Befehle und Optionen bleiben Englisch. `inspect` liest Dateien ohne Änderungen; `scene` benötigt eine separate Ausgabedatei und überschreibt seine Quelle nie; `live` verbindet nur über Loopback mit einer laufenden lokalen Perastage-Instanz. Experimentell bezeichnet den Reifegrad von Unterstützung und Stabilität; Validierungs- und Atomizitätsregeln gelten weiterhin. Die eigenständige Version enthält den MCP-Adapter. Details zur Grammatik finden Sie unter [Developer CLI](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/cli.md).
+
+## Experimenteller lokaler CLI/MCP-Zugriff
+
+Öffnen Sie ein Testprojekt. Erlauben Sie unter Einstellungen → Oberfläche → Externe Steuerung den lokalen CLI/MCP-Zugriff und übernehmen Sie die Änderung. Bei jedem Start ist er deaktiviert. Jeder lokale Prozess kann das aktive Projekt ohne Authentifizierung lesen oder ändern. Kopieren Sie die Konfiguration in einen vertrauenswürdigen lokalen stdio-Client (Claude Desktop), starten Sie ihn neu und fragen Sie `live_scene_summary` ab. Wählen Sie ein Gerät, lassen Sie es auf X um 10 mm verschieben und machen Sie dies in Perastage rückgängig. Deaktivieren Sie den Zugriff und übernehmen Sie die Änderung. Testen Sie die Installation und prüfen Sie bei belegtem Port 49155 andere Instanzen. Öffnen und speichern Sie Projekte manuell.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 
