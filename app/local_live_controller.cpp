@@ -102,7 +102,10 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
   if (replace && catalog_.Running())
     return perastage::local_ipc::ErrorResponse(request.requestId, "busy", "Wait for the catalog job to finish.");
   if (!replace && request.operation != "command" && request.value.starts_with("scene.gdtf."))
-    return catalog_.Handle(request, [&](const auto &args) { return PrepareLiveCatalog(config, args, replacement_); });
+    return catalog_.Handle(request, [&](const auto &args) {
+      if (!catalogService_) catalogService_ = std::make_shared<perastage::catalog::Catalog>();
+      return perastage::catalog::MakeJob(catalogService_, args, PrepareLiveCatalog(config, args, replacement_));
+    });
   ActiveProjectCommandContext activeProject(config);
   // Scope resource snapshots to this request, including unsuccessful lookups.
   std::map<std::string, std::shared_ptr<const gdtf::GdtfModeChannelDocument>> documents;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "command/catalog_operation_ids.h"
+#include "command/catalog_job.h"
 #include "gdtf_catalog_browser_model.h"
 #include "gdtf_catalog_service.h"
 #include "gdtf_resolution_resources.h"
@@ -8,15 +8,9 @@
 
 #include <memory>
 
+class MvrScene;
 namespace perastage::catalog {
 namespace matcher = mvr::gdtf_catalog_matcher;
-using Cancel = std::function<bool()>;
-struct Request {
-  std::string operation, rid, fixtureUuid, mode, jobId;
-  gdtf_catalog_browser::SearchQuery filter;
-  int footprint = 0;
-  std::size_t offset = 0, limit = 10;
-};
 struct Asset {
   std::string id, filename, folder;
   gdtf_resolution::Profile profile;
@@ -57,4 +51,6 @@ class Catalog {
 public:
   Result Run(const Request &, const Input &, const Cancel &);
 };
+Job MakeJob(std::shared_ptr<Catalog>, Request, Input);
+void PrepareRank(Input &, const Request &, const MvrScene &, matcher::MatchingPolicy);
 } // namespace perastage::catalog

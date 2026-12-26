@@ -7,10 +7,8 @@
 #include "credentialstore.h"
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
-#include "fixture_share_requests.h"
 #include "gdtf_download_filename.h"
 #include "gdtf_download_workflow.h"
-#include "gdtfdictionary.h"
 #include "projectutils.h"
 #include "runtime_storage.h"
 
@@ -166,53 +164,13 @@ std::string Download(const CredentialStore::Credentials &credentials, const fs::
   return {};
 }
 
-void PrepareRank(Input &input, const Request &request, ConfigManager &config) {
-  const auto &scene = static_cast<const ConfigManager &>(config).GetScene();
-  auto policy = matcher::ReadPolicy(config);
-  mvr::SceneReadGdtfConflict row;
-  if (!request.fixtureUuid.empty()) {
-    if (!scene.fixtures.contains(request.fixtureUuid)) {
-      input.error = "fixture_not_found";
-      return;
-    }
-    row = mvr::BuildFixtureShareRequests(scene, {request.fixtureUuid}).rows.at(0);
-  } else {
-    row.fixtureName = request.filter.fixture;
-    row.type = row.fixtureName;
-    row.modeName = request.mode;
-    row.manufacturer = request.filter.manufacturer;
-    row.footprint = request.footprint;
-  }
-  const auto file = GdtfDictionary::GetActiveDictionaryFilePath();
-  input.prepareRank = [file, row, policy, leases = scene.runtimeResourceLeases](
-      Input &job, const Cancel &stop) mutable {
-    // The resource leases pin imported files across project switches.
-    (void)leases;
-    auto entry = GdtfDictionary::LookupReadOnly(file, row.fixtureName);
-    if (entry && !entry->path.empty()) job.dictionaryMode = entry->mode;
-    if (!row.mvrPath.empty() && !stop()) {
-      const auto profile = gdtf_resolution::ReadProfile(PathUtils::PathFromUtf8(row.mvrPath), stop);
-      if (profile.usable) {
-        row.manufacturer = profile.manufacturer;
-        row.fixtureName = profile.model;
-        row.fixtureTypeId = profile.fixtureTypeId;
-        for (const auto &mode : profile.modes)
-          if (mode.name == row.modeName && !mode.unsupportedBreaks) row.footprint = mode.footprint;
-      }
-    }
-    job.evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
-        {row.type, row.fixtureName, row.requestedFixtureName, row.manufacturer,
-         row.fixtureTypeId, row.modeName, row.footprint});
-    job.evidence.patchCapacity = row.patchCapacity;
-    job.evidence.policy = policy;
-  };
-}
 } // namespace
 
 perastage::catalog::Input PrepareLiveCatalog(ConfigManager &config, const Request &request,
                                               std::shared_ptr<Package> &replacement) {
   Input input;
-  if (request.operation == kRank) PrepareRank(input, request, config);
+  if (request.operation == kRank)
+    PrepareRank(input, request, static_cast<const ConfigManager &>(config).GetScene(), matcher::ReadPolicy(config));
   Credentials credentials;
   if (request.operation == kRefresh || request.operation == kDownload) {
     credentials = CredentialStore::Load();

@@ -16,10 +16,18 @@ refresh = (root / "gui/mainwindow.cpp").read_text().split(
 assert "RefreshAfterFixtureResourceRebind" not in refresh and "UpdateScene" not in refresh
 assert "InvalidateBottomSymbolCache" in refresh and "layoutViewerPanel" in refresh
 menu = (root / "gui/mainwindow_menu.cpp").read_text(encoding="utf-8")
+# History restores through the shared scene publication path. Verify every
+# link so removing layout invalidation from the common refresh still fails.
+selection = (root / "gui/mainwindow_selection_refresh.cpp").read_text(encoding="utf-8")
+scene = (root / "gui/mainwindow.cpp").read_text(encoding="utf-8")
+published = selection.split("void MainWindow::RefreshAfterPublishedSceneUpdate(", 1)[1].split("\n}", 1)[0]
+changed = scene.split("void MainWindow::RefreshAfterSceneChange(", 1)[1].split("\n}", 1)[0]
+assert "RefreshAfterSceneChange(refreshViewport, false, persistAutoColors);" in published
+assert "NotifySceneVisualContentChanged();" in changed
 for action in ("OnUndo", "OnRedo"):
     body = re.search(r"void MainWindow::" + action + r"\([^\n]*\).*?(?=\nvoid MainWindow::|\Z)",
                      menu, re.S)
-    if body is None or "NotifySceneVisualContentChanged();" not in body.group(0):
+    if body is None or "RefreshAfterPublishedSceneUpdate(true, false);" not in body.group(0):
         raise SystemExit(action + " must invalidate restored project symbol layout captures.")
 hash_source = (root / "gui/layoutviewerpanel_render_invalidation.cpp").read_text(encoding="utf-8")
 fixture_hash = re.search(r"size_t HashFixtureValue\(.*?\n\}", hash_source, re.S)

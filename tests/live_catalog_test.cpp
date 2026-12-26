@@ -1,4 +1,5 @@
 #include "live/live_catalog_adapter.h"
+#include "gdtf/live_catalog.h"
 #include "gdtf_import_matching.h"
 #include "json.hpp"
 
@@ -35,15 +36,17 @@ Input Offline(const Request &request) {
   Input input;
   input.load = [](bool refresh, const Cancel &) { assert(!refresh); return Cached(); };
   input.evidence = mvr::gdtf_import_matching::BuildDownloadRequest(
-      "", request.filter.fixture, request.mode, request.filter.manufacturer, request.footprint);
+      "", request.model, request.mode, request.manufacturer, request.footprint);
   return input;
 }
 
 struct Client {
   live::CatalogEndpoint endpoint;
-  live::CatalogEndpoint::Prepare prepare = Offline;
+  std::shared_ptr<Catalog> service = std::make_shared<Catalog>();
+  std::function<Input(const Request &)> prepare = Offline;
   Json Send(const std::string &operation, Json args, bool execute = false) {
-    return Json::parse(endpoint.Handle({"test", execute ? "execute" : "query", operation, args.dump()}, prepare));
+    return Json::parse(endpoint.Handle({"test", execute ? "execute" : "query", operation, args.dump()},
+        [&](const Request &r) { return MakeJob(service, r, prepare(r)); }));
   }
   Json Finish(Json reply) {
     assert(reply.at("ok"));

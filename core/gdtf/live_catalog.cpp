@@ -45,7 +45,7 @@ Result Catalog::Run(const Request &request, const Input &input, const Cancel &st
   result.records = entries.size();
   result.missingRid = generation->missing;
   if (request.operation == kSearch) {
-    const auto matches = generation->browser.Search(request.filter);
+    const auto matches = generation->browser.Search({request.general, request.manufacturer, request.model});
     result.total = matches.size();
     for (auto i = request.offset; i < matches.size() && result.entries.size() < request.limit; ++i)
       result.entries.push_back(entries[matches[i]]);
