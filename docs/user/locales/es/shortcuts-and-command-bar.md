@@ -101,7 +101,9 @@ gramática detallada en [Developer CLI](../../../developer/cli.md).
 
 ## Acceso local CLI/MCP experimental
 
-Abre un proyecto de prueba. En Preferencias → Interfaz → Control externo, permite el acceso local CLI/MCP y aplica el cambio. Se desactiva en cada inicio. Cualquier proceso local puede leer o editar el proyecto activo sin autenticación. Copia la configuración en un cliente stdio local de confianza (formato de Claude Desktop), reinícialo y solicita `live_scene_summary`. Selecciona un fixture, pide moverlo 10 mm en X y pulsa Deshacer en Perastage. Al terminar, desactiva el acceso y aplica. Probar instalación comprueba los ejecutables y, si el puerto está a la escucha, la escena. Si el puerto 49155 está ocupado, revisa otras instancias. Usa el instalador independiente para MCP. Abre y guarda los proyectos manualmente.
+Abre un proyecto de prueba. En Preferencias → Interfaz → Control externo, permite el acceso local CLI/MCP y aplica el cambio. Se desactiva en cada inicio. Cualquier proceso local puede leer o editar el proyecto activo sin autenticación. Copia la configuración en un cliente stdio local de confianza, reinícialo y solicita `live_scene_summary`. Selecciona un fixture, pide moverlo 10 mm en X y pulsa Deshacer en Perastage. Al terminar, desactiva el acceso y aplica. Probar instalación comprueba los ejecutables y, si el puerto está a la escucha, la escena. Si el puerto 49155 está ocupado, revisa otras instancias. Usa el instalador independiente para MCP. Abre y guarda los proyectos manualmente.
+
+Elige Codex (config.toml), Claude Desktop, VS Code, LM Studio o JSON genérico. Copia la configuración en el archivo indicado y reinicia el cliente local. Puedes copiarla con el acceso desactivado.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 

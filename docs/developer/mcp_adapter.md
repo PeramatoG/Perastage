@@ -198,7 +198,7 @@ or remote service. The client owns the process and Perastage never edits its fil
    Listening on 127.0.0.1:49155 does not prove a client is connected. If unavailable,
    disable access in the other instance or free port 49155, then retry. If a binary
    is missing, reinstall the matching standalone package. Copying needs both files.
-3. **Copy configuration** produces Claude Desktop-style JSON. Merge the entry
+3. Select the local client and use **Copy configuration** even with access off. Merge the entry
    into the local host config, then reload or restart that host. Copy again if
    you move the installation. Use the actual absolute paths, including spaces.
 4. Call `live_scene_summary`, select one fixture manually, then explicitly ask
@@ -212,7 +212,7 @@ or remote service. The client owns the process and Perastage never edits its fil
 | macOS 15 / 26 arm64 | `/Applications/Perastage.app/Contents/MacOS/perastage-mcp` | none |
 | Linux AppImage | `/home/me/Applications/Perastage-1.8.0-x86_64.AppImage` | `--mcp` |
 | Arch | `/usr/bin/perastage-mcp` or `/opt/perastage/perastage-mcp` | none |
-| Microsoft Store | External stdio launch unsupported. No stable MCP alias. | — |
+| Microsoft Store | Experimental user execution alias `%LOCALAPPDATA%\Microsoft\WindowsApps\perastage-mcp.exe` | — |
 
 These are configuration examples, without end-to-end host certification.
 Use the stable AppImage file, never its temporary mount point.
@@ -245,6 +245,77 @@ at a time and poll `live_gdtf_job` to completion. Only the latest successful
 live download is retained for replacement. Check the actual modes, preview
 and apply before downloading another revision. Disabling access ends the session
 and discards this replacement slot.
+
+## Maintainer walkthrough on Windows
+
+1. Open the **Store MSIX Packaging Validation** run for the branch and download
+   **Perastage-windows-installer**. Extract and run `Perastage_<VERSION>_Setup.exe`
+   on a test PC without the Store edition. Expect `Perastage.exe`,
+   `perastage-cli.exe` and `perastage-mcp.exe` together. The unsigned
+   **Store-Perastage-windows-msix** artifact is for submission validation.
+2. Open a disposable project. Under Preferences → Interface → External Control,
+   check the two installed indicators and run **Test installation** before
+   enabling anything. Pick **Codex Desktop / CLI**, copy configuration, enable
+   local access, click Apply and test again. The second test queries the scene.
+   Your client choice is saved on Apply. Access expires at exit.
+3. In Codex Desktop open Settings → MCP servers and open the user configuration
+   file (or edit `%USERPROFILE%\.codex\config.toml` for a native Windows
+   client, under `CODEX_HOME` if overridden). Merge the copied table once,
+   replacing an old Perastage table. Reload Codex. The local MCP list should
+   show perastage and 31 tools. CLI users can inspect `codex mcp get perastage`
+   and the interactive `/mcp` inventory. A WSL or remote host can have a different
+   filesystem and configuration. Use the same Windows account and environment.
+4. Send these prompts separately and inspect the tool call names and results.
+   Approve only the intended actions. Before the last prompt, select one
+   editable fixture manually and record its X coordinate.
+
+   - “Use only Perastage MCP. No terminal, CLI or source files. Call
+     live_scene_summary and list the first five fixtures with live_objects_list.”
+   - “Use only Perastage MCP. No terminal, CLI or source files. Call live_layers_list,
+     live_groups_list and live_current_selection. Show names and UUIDs.”
+   - “Use only Perastage MCP. No terminal, CLI or source files. Inspect the selected
+     fixture with live_patch_status and report live_patch_validate findings.
+     Make no changes.”
+   - “Use only Perastage MCP. No terminal, CLI or source files. Read the selection
+     again. Stop unless exactly one fixture is selected. Use live_position_transform
+     once to add 10 mm on X to it. Do not retry or change the selection.”
+
+5. Check the viewer, Properties, Position Tool and dirty state. Undo once and
+   check the original X value and selection. Disable access, Apply, and repeat
+   the first query. Expect a connection error. Offline `discover_capabilities`
+   should still work. Restart Perastage and verify live access is still off.
+   Save or discard changes manually. Never retry a timed-out edit blindly.
+
+If tools are absent, verify the host runs locally, the command path exists,
+the configuration has no duplicate server entry, and the host allows stdio.
+Remove any stale PERASTAGE_CLI override. For a live failure, check the owning
+instance and port. Any listening instance can receive local requests. Close
+other instances when testing.
+
+### Other local clients and model-free checks
+
+- Claude Desktop uses Settings → Developer → Edit Config. Merge the server
+  inside `mcpServers` and restart the app.
+- In VS Code run **MCP: Open User Configuration**. Merge into `servers`, then
+  restart the server from **MCP: List Servers**.
+- In [LM Studio](https://lmstudio.ai/docs/app/mcp) use Program → Install →
+  Edit mcp.json. Merge the `perastage` entry under `mcpServers`. This is also
+  the generic JSON format. Reload the server and inspect the tool list.
+- [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) requires
+  Node.js on the test machine. In PowerShell run
+  `npx @modelcontextprotocol/inspector "C:\Program Files\Perastage\perastage-mcp.exe"`.
+  Choose STDIO, Connect, Tools → List Tools. Run `discover_capabilities` and
+  `live_scene_summary` with empty arguments before and after enabling access.
+  Disconnect and check that the server exits. No AI account is needed.
+
+### Verification status
+
+Native Linux tests cover the generated formats, the stdio protocol, the AppRun
+launcher, CLI invocation and the access lifecycle. Codex CLI app-server listed
+31 tools from the generated TOML on Linux. This does not certify Codex Desktop,
+other clients, full installers or Store activation. The Windows execution alias
+is experimental. Test it independently after installation as described in
+[packaging](packaging.md). No ODR component is required.
 
 ## Developer build and stdio startup
 

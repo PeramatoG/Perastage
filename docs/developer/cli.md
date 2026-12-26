@@ -18,7 +18,9 @@ Starting in 1.8.0, even existing CLI users must explicitly enable **Allow local
 CLI/MCP access** in Preferences → Interface → External Control and apply it each
 session. Any local process can access the active project without authentication
 while enabled. Disable it after use. This only affects live calls. Offline
-inspection, OSC and MVR-xchange keep their own behavior.
+inspection, OSC and MVR-xchange keep their own behavior. The MCP client selector
+only changes copied configuration. The experimental Windows Store alias
+`perastage-mcp.exe` uses the CLI inside its package, independently of the CLI alias.
 
 ## Grammar
 

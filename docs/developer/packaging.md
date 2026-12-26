@@ -35,8 +35,9 @@ the installed Inno payload (.exe), mounted arm64 DMGs or extracted Arch package.
 Pass the AppImage path followed by `--mcp` on Linux. The probe checks the version,
 stdio handshake, exact tool inventory, CLI discovery, unavailable live endpoint
 and shutdown. MSIX checks the unpackaged layout before packing and verifies
-payload integrity. External stdio activation from the installed Store package is
-unsupported. No MCP alias is registered. See [client setup](mcp_adapter.md).
+payload integrity. The experimental Store alias requires separate installed testing.
+An unsigned layout or a passing SDK manifest test cannot demonstrate stdio
+through Windows activation. See [client setup](mcp_adapter.md).
 
 | Package | CLI location |
 | --- | --- |
@@ -329,3 +330,48 @@ Symbols must match the exact released binary, version, platform, architecture, a
 - [Build and dependency guide](build.md)
 - [Storage policy (installation vs user profile)](storage_policy.md)
 - [Troubleshooting](../user/troubleshooting.md)
+
+## MSIX MCP validation and optional Windows discovery
+
+1. `python tests/check_windows_msix_packaging.py` checks both console declarations,
+   payload inventory, x64 executable headers and integrity. SDK checks need Windows.
+2. The release lane runs `packaging/smoke_mcp.py` on the layout before MakeAppx
+   and verifies the packed payload afterwards. It does not install or sign it.
+3. On a Windows test account with an authorized, already trusted signed build
+   of this revision installed, verify `Get-AppxPackage LuismaPeramato.Perastage`
+   and `Get-Command perastage-mcp.exe -All`. From the matching checkout run
+   `python packaging/smoke_mcp.py --installed-msix`. The test uses the user
+   WindowsApps execution alias directly with redirected pipes, no shell and
+   CREATE_NO_WINDOW. Check version, initialization, 31 tools, CLI discovery,
+   failed live call on a reserved port, clean stdout and exit. Confirm the
+   server and CLI belong to the same installed package in Task Manager.
+4. Check the alias with Inspector and a native Windows client. Verify stderr,
+   no console flash, client disconnect and live opt-in. Disable the alias under
+   App execution aliases, reopen Preferences and check that copying is blocked.
+   Re-enable it. Check again after an update without changing the saved path.
+   On a disposable test system verify alias removal after uninstall. If a standalone
+   copy also exists, compare the explicit paths and keep only one live endpoint.
+5. Repeat with a Store-delivered installation before claiming Store compatibility.
+   The stable user alias path avoids versioned package locations. Its presence
+   alone does not establish ownership or pipe inheritance.
+
+[Microsoft's alias schema](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-uap5-appexecutionalias)
+supports Windows 10 build 16299 onward. Perastage keeps its 19041 minimum.
+The [Microsoft samples](https://github.com/microsoft/mcp-on-windows-samples)
+use console servers, including a separate application entry in msix-app-with-server.
+Perastage reuses its GUI-owned packagedClassicApp console extension with an
+explicit target executable for each alias. No additional application or broker
+is required for direct launch. The Electron example instead invokes the ODR proxy.
+
+[Windows MCP](https://learn.microsoft.com/en-us/windows/ai/mcp/overview)
+and its [server guide](https://learn.microsoft.com/en-us/windows/ai/mcp/servers/mcp-server-overview)
+describe optional registry discovery. The prerelease
+[identity guide](https://learn.microsoft.com/en-us/windows/ai/mcp/servers/mcp-windows-identity)
+lists build 26220.7262+, SDK 10.0.26100 with SignTool 10.0.26100.4188+,
+and production signing rooted in Microsoft's Trusted Root Program.
+ODR needs MCPB manifest.json, an app extension and a compatible host.
+Its isolation and consent model needs separate evaluation for spawning the CLI,
+file reads and loopback. Package identity alone cannot guarantee discovery by
+existing clients. Defer registration pending stable requirements, signing and
+Store review. Follow the [Microsoft test guide](https://learn.microsoft.com/en-us/windows/ai/mcp/servers/test-mcp-server)
+for Inspector and future registry validation.

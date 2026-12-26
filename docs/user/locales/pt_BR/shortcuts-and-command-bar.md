@@ -93,7 +93,9 @@ Use `--version` para verificar a versão instalada. Windows e macOS não adicion
 
 ## Acesso local CLI/MCP experimental
 
-Abra um projeto de teste. Em Preferências → Interface → Controle externo, permita o acesso local CLI/MCP e aplique. Ele é desativado a cada inicialização. Qualquer processo local pode ler ou editar o projeto ativo sem autenticação. Copie a configuração para um cliente stdio local confiável (formato Claude Desktop), reinicie-o e solicite `live_scene_summary`. Selecione um aparelho, peça para movê-lo 10 mm em X e desfaça no Perastage. Desative o acesso e aplique ao terminar. Teste a instalação e verifique outras instâncias se a porta 49155 estiver ocupada. Abra e salve os projetos manualmente.
+Abra um projeto de teste. Em Preferências → Interface → Controle externo, permita o acesso local CLI/MCP e aplique. Ele é desativado a cada inicialização. Qualquer processo local pode ler ou editar o projeto ativo sem autenticação. Copie a configuração para um cliente stdio local confiável, reinicie-o e solicite `live_scene_summary`. Selecione um aparelho, peça para movê-lo 10 mm em X e desfaça no Perastage. Desative o acesso e aplique ao terminar. Teste a instalação e verifique outras instâncias se a porta 49155 estiver ocupada. Abra e salve os projetos manualmente.
+
+Escolha Codex (config.toml), Claude Desktop, VS Code, LM Studio ou JSON genérico. Copie a configuração para o arquivo indicado e reinicie o cliente local. Você pode copiar com o acesso desativado.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 

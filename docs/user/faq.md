@@ -40,7 +40,7 @@ Use **Help → Open Logs Folder** and **Help → Export Diagnostic Report...**. 
 
 OSC and MCP integration are experimental local integrations requiring separate setup. See the developer [integration documentation](../developer/index.md) and [MCP adapter](../developer/mcp_adapter.md). For everyday embedded commands, see [Shortcuts and Command Bar](shortcuts-and-command-bar.md).
 
-Standalone packages include MCP. Enable access under Preferences → Interface → External Control for this session and copy the configuration. Try `discover_capabilities` first. Live commands require Perastage on `127.0.0.1:49155` by default. Check the port, exit code, JSON diagnostics and stderr on failure. After a timeout, check the scene before repeating an edit.
+Standalone packages include MCP. Enable access under Preferences → Interface → External Control for this session and copy the configuration. Try `discover_capabilities` first. Live commands require Perastage on `127.0.0.1:49155` by default. Check the port, exit code, JSON diagnostics and stderr on failure. After a timeout, check the scene before repeating an edit. The Microsoft Store alias is experimental. Check App execution aliases in Windows Settings if copying is unavailable.
 
 ## How do I exchange MVR files on a local network?
 

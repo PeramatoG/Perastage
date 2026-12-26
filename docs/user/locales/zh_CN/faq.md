@@ -40,7 +40,7 @@ Windows、macOS 和 Linux。参阅[安装](installation.md)及所用版本提供
 
 OSC 和 MCP 是实验性本地集成，需要单独配置。参阅开发者[集成文档](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/index.md)和 [MCP 适配器](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/mcp_adapter.md)。日常内置命令见[快捷键与命令栏](shortcuts-and-command-bar.md)。
 
-独立版包含 MCP。请在首选项 → 界面 → 外部控制中为本次会话启用访问并复制配置。先测试 `discover_capabilities`。实时命令默认需要 Perastage 在 `127.0.0.1:49155` 上运行。失败时请检查端口、退出码、JSON 诊断和 stderr。超时后请先检查场景再决定是否重复编辑。
+独立版包含 MCP。请在首选项 → 界面 → 外部控制中为本次会话启用访问并复制配置。先测试 `discover_capabilities`。实时命令默认需要 Perastage 在 `127.0.0.1:49155` 上运行。失败时请检查端口、退出码、JSON 诊断和 stderr。超时后请先检查场景再决定是否重复编辑。 Microsoft Store 别名为实验性功能。若无法复制，请检查 Windows 设置中的应用执行别名。
 
 ## 如何在局域网中交换 MVR 文件？
 
