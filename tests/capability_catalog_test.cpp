@@ -123,7 +123,13 @@ void CheckInventory() {
       query::kObjectQueryId,
       query::kLayersQueryId,
       query::kGroupsQueryId,
+      command::dmx::kApply,
+      command::dmx::kPreview,
+      command::dmx::kMode,
+      command::dmx::kModes,
       query::kPatchQueryId,
+      command::dmx::kUpdate,
+      command::dmx::kValidate,
   };
   const auto catalog = capability::Catalog();
   assert(std::is_sorted(catalog.begin(), catalog.end(),
@@ -333,7 +339,8 @@ void CheckDescriptorFidelity() {
                               query::kObjectsQueryId})
     CheckDescriptor(id, OperationKind::Query, Effect::ReadOnly, {}, liveFull);
   CheckDescriptor(query::kPatchQueryId, OperationKind::Query,
-                  Effect::ReadOnly, {}, {});
+                  Effect::ReadOnly, {{"fixture_uuids", ArgumentType::StringList, false},
+                  {"universe", ArgumentType::Int64, false}}, liveFull);
   CheckDescriptor(query::kSelectionQueryId, OperationKind::Query,
                   Effect::ReadOnly, {}, liveFull);
   CheckDescriptor(query::kSummaryQueryId, OperationKind::Query,
@@ -360,6 +367,13 @@ void CheckDescriptorFidelity() {
             descriptor.operationId == command::transform::kRotationCommandId);
       if (frontend.frontendId == "mcp")
         assert(
+            descriptor.operationId == command::dmx::kApply ||
+            descriptor.operationId == command::dmx::kPreview ||
+            descriptor.operationId == command::dmx::kMode ||
+            descriptor.operationId == command::dmx::kModes ||
+            descriptor.operationId == query::kPatchQueryId ||
+            descriptor.operationId == command::dmx::kUpdate ||
+            descriptor.operationId == command::dmx::kValidate ||
             descriptor.operationId == command::transform::kBatchCommandId ||
             descriptor.operationId == command::selection::kClearCommandId ||
             descriptor.operationId == command::selection::kUpdateCommandId ||

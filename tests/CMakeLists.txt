@@ -231,6 +231,12 @@ add_test(NAME LiveSelection COMMAND live_selection_test)
 set_perastage_test_labels(LiveSelection LAYER integration
                           DOMAINS cli command query architecture)
 
+add_executable(live_dmx_test live_dmx_test.cpp)
+target_include_directories(live_dmx_test PRIVATE ../third_party)
+target_link_libraries(live_dmx_test PRIVATE perastage_live_request_executor perastage_mvr_scene_model)
+add_test(NAME LiveDmx COMMAND live_dmx_test)
+set_perastage_test_labels(LiveDmx LAYER integration DOMAINS cli command query architecture)
+
 add_executable(live_transform_batch_test live_transform_batch_test.cpp)
 target_include_directories(live_transform_batch_test PRIVATE ../third_party)
 target_link_libraries(live_transform_batch_test PRIVATE
@@ -1799,28 +1805,28 @@ if(TARGET podofo::podofo)
 endif()
 
 add_executable(autopatcher_test autopatcher_test.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp)
 target_include_directories(autopatcher_test PRIVATE ../core ../models ../viewer3d)
 add_test(NAME AutoPatchTypeGrouping COMMAND autopatcher_test)
 set_library_env(AutoPatchTypeGrouping)
 
 add_executable(autopatcher_grouping_test autopatcher_grouping_test.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp)
 target_include_directories(autopatcher_grouping_test PRIVATE ../core ../models ../viewer3d)
 add_test(NAME AutoPatchGroupIntegrity COMMAND autopatcher_grouping_test)
 set_library_env(AutoPatchGroupIntegrity)
 
 add_executable(autopatcher_universe_wrap_test autopatcher_universe_wrap_test.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp)
 target_include_directories(autopatcher_universe_wrap_test PRIVATE ../core ../models ../viewer3d)
 add_test(NAME AutoPatchUniverseWrap COMMAND autopatcher_universe_wrap_test)
 set_library_env(AutoPatchUniverseWrap)
 
 add_executable(autopatcher_topology_test autopatcher_topology_test.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp)
 target_include_directories(autopatcher_topology_test PRIVATE ../core ../models ../viewer3d)
 add_test(NAME AutoPatchTopology COMMAND autopatcher_topology_test)
@@ -1955,7 +1961,7 @@ add_executable(mvr_fixture_addresses_test mvr_fixture_addresses_test.cpp
                ../gui/fixture_patch_workflow.cpp
                ../core/configmanager_scene_access.cpp
                ../core/scene_clipboard.cpp
-               ../core/autopatcher.cpp ../core/patchmanager.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp ../core/patchmanager.cpp
                ../mvr/mvrscenemerger.cpp
                ../mvr/mvr_merge_analyzer.cpp
                ../mvr/mvr_merge_applier.cpp
@@ -2293,7 +2299,7 @@ add_executable(rider_truss_dictionary_normalization_test
                ../core/rider_text_semantics.cpp
                ../core/units/units.cpp
                ../core/hoist_weight_distribution.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp
                ../core/configmanager.cpp
                ../core/configservices.cpp
@@ -2656,7 +2662,7 @@ add_executable(rider_save_roundtrip_test rider_save_roundtrip_test.cpp
                ../core/rider_text_semantics.cpp
                ../core/units/units.cpp
                ../core/hoist_weight_distribution.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp
                ../core/configmanager.cpp
                ../core/configservices.cpp
@@ -2703,7 +2709,7 @@ set_library_env(RiderSaveRoundtrip)
 
 # Compile the common Rider importer implementation once for the focused tests.
 add_library(perastage_test_rider_import_objects OBJECT
-            ../core/autopatcher.cpp
+            ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
             ../core/configmanager.cpp
             ../core/hoist_weight_distribution.cpp
             ../core/library/library_bootstrap.cpp
@@ -2905,7 +2911,7 @@ add_executable(rider_hoist_import_test rider_hoist_import_test.cpp
                ../core/units/units.cpp
                ../core/gdtf_fixture_category.cpp
                ../core/hoist_weight_distribution.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp
                ../core/configmanager.cpp
                ../core/configservices.cpp
@@ -2963,7 +2969,7 @@ add_executable(rider_rigging_target_normalization_contracts_test
                ../core/units/units.cpp
                ../core/gdtf_fixture_category.cpp
                ../core/hoist_weight_distribution.cpp
-               ../core/autopatcher.cpp
+               ../core/autopatcher.cpp ../core/autopatcher_defaults.cpp
                ../core/patchmanager.cpp
                ../core/configmanager.cpp
                ../core/configservices.cpp

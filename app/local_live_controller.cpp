@@ -5,6 +5,9 @@
 #include "live/live_request_executor.h"
 #include "local_ipc/local_ipc_contract.h"
 #include "mainwindow.h"
+#include "fixtures/fixture_gdtf_resolution.h"
+#include "filesystem_path_utils.h"
+#include "gdtf_archive_reader.h"
 
 #include <atomic>
 #include <chrono>
@@ -85,8 +88,30 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
         {}, "server_stopping", "The local live server is stopping.");
   ConfigManager &config = ConfigManager::Get();
   ActiveProjectCommandContext activeProject(config);
+  // Scope resource snapshots to this request, including unsuccessful lookups.
+  std::map<std::string, std::shared_ptr<const gdtf::GdtfModeChannelDocument>> documents;
+  const auto resolve = [&](const Fixture &fixture) {
+    auto [it, inserted] = documents.try_emplace(fixture.gdtfSpec);
+    if (inserted && !fixture.gdtfSpec.empty()) {
+      gui::fixtures::FixtureGdtfResolution resolution;
+      std::string error;
+      gui::fixtures::ResolveFixtureGdtfDeterministic(
+          fixture, activeProject.Execution().scene, resolution, error, "DMX Patch");
+      if (!resolution.selectedPath.empty()) {
+        const auto archive = gdtf::ReadGdtfArchive(PathUtils::PathFromUtf8(resolution.selectedPath));
+        if (archive.Success())
+          it->second = std::make_shared<gdtf::GdtfModeChannelDocument>(
+              gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml));
+      }
+    }
+    return it->second;
+  };
   const auto execution = perastage::live::ExecuteRequest(
-      wireRequest, activeProject.Execution(), activeProject.TransformPolicy());
-  activeProject.Publish(*window, execution.mutation);
+      wireRequest, activeProject.Execution(), activeProject.TransformPolicy(),
+      {resolve, config.GetRenderRevision(), config.HasScenePreview(), config.GetSceneEpoch()});
+  if (execution.fixtureDataChanged)
+    window->RefreshAfterPublishedFixtureEdit();
+  else
+    activeProject.Publish(*window, execution.mutation);
   return execution.response;
 }

@@ -340,3 +340,98 @@ async fn missing_objects_and_kind_mismatches_are_validated_by_the_cli() {
         ])]
     );
 }
+
+#[test]
+fn dmx_tools_require_explicit_mutation_targets_and_reject_extra_fields() {
+    let tools = PerastageMcp::tool_router().list_all();
+    for (name, required) in [
+        ("live_patch_status", json!([])),
+        ("live_patch_validate", json!([])),
+        ("live_fixture_modes", json!(["fixture_uuids"])),
+        ("live_patch_update", json!(["fixture_uuids", "addresses"])),
+        ("live_fixture_mode", json!(["fixture_uuids", "modes"])),
+        ("live_autopatch_preview", json!(["scope"])),
+        (
+            "live_autopatch_apply",
+            json!(["fixture_uuids", "scope", "preview_token"]),
+        ),
+    ] {
+        let tool = tools.iter().find(|t| t.name == name).unwrap();
+        let schema = serde_json::to_value(&tool.input_schema).unwrap();
+        assert_eq!(schema["additionalProperties"], false);
+        assert_eq!(
+            schema.get("required").cloned().unwrap_or(json!([])),
+            required
+        );
+        assert!(schema["properties"].get("port").is_some());
+    }
+    assert!(serde_json::from_value::<PatchFilter>(json!({"path":"x"})).is_err());
+    assert!(serde_json::from_value::<AutoApply>(json!({"scope":"global"})).is_err());
+}
+
+#[tokio::test]
+async fn dmx_requests_use_only_typed_live_arguments() {
+    let (server, calls) = server(true);
+    macro_rules! check {
+        ($tool:ident, $op:literal, $id:literal, $args:expr) => {{
+            let mut input = $args;
+            input["port"] = json!(5020);
+            server
+                .$tool(
+                    CancellationToken::new(),
+                    Parameters(serde_json::from_value(input).unwrap()),
+                )
+                .await
+                .unwrap();
+            let argv = calls.lock().unwrap().pop().unwrap();
+            assert_eq!(argv[..4], args(&["live", $op, $id, "--args"]));
+            assert_eq!(
+                serde_json::from_str::<Value>(argv[4].to_str().unwrap()).unwrap(),
+                $args
+            );
+            assert_eq!(argv[5..], args(&["--port", "5020"]));
+        }};
+    }
+    check!(
+        live_patch_status,
+        "query",
+        "scene.patch.status",
+        json!({"universe":2})
+    );
+    check!(
+        live_patch_validate,
+        "query",
+        "scene.patch.validate",
+        json!({})
+    );
+    check!(
+        live_fixture_modes,
+        "query",
+        "scene.fixture.modes",
+        json!({"fixture_uuids":["a"]})
+    );
+    check!(
+        live_patch_update,
+        "execute",
+        "scene.patch.update",
+        json!({"fixture_uuids":["b","a"],"addresses":["","2.11"]})
+    );
+    check!(
+        live_fixture_mode,
+        "execute",
+        "scene.fixture.mode",
+        json!({"fixture_uuids":["b"],"modes":["Basic"]})
+    );
+    check!(
+        live_autopatch_preview,
+        "query",
+        "scene.autopatch.preview",
+        json!({"scope":"global","start_channel":2})
+    );
+    check!(
+        live_autopatch_apply,
+        "execute",
+        "scene.autopatch.apply",
+        json!({"scope":"selection","fixture_uuids":["b","a"],"preview_token":"plan"})
+    );
+}
