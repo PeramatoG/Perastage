@@ -94,6 +94,7 @@ std::vector<TrussCreationSource> CollectTrussCreationSources(
   const std::filesystem::path basePath = PathUtils::PathFromUtf8(sceneBasePath);
   std::map<std::string, TrussCreationSource> sourceByIdentity;
   for (const auto &[uuid, truss] : trusses) {
+    if (truss.nativePipe) continue;
     const std::string definitionPath = GetTrussDefinitionPath(truss, basePath);
     const std::string identityKey = BuildSourceIdentityKey(truss, definitionPath);
     if (identityKey.empty() || definitionPath.empty())

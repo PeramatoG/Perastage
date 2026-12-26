@@ -222,7 +222,7 @@ void CaptureSourceStructure(
     value.projectedModel = current.model;
     auto *geometries = node.FirstChildElement("Geometries");
     value.geometryAuthority =
-        geometries &&
+        geometries && !(scene.trusses.contains(id) && scene.trusses.at(id).nativePipe) &&
         (kind == "Truss" || kind == "VideoScreen" || kind == "Projector" ||
          geometries->FirstChildElement("Symbol"));
     needed |= value.geometryAuthority || kind == "VideoScreen" ||

@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "pipe_parameters.h"
 
 #include <cstddef>
 #include <map>
@@ -57,6 +58,7 @@ struct TrussInfoMetadata {
   std::string manufacturer, model, length, width, height, weight;
   std::string gdtfDescription, crossSectionType, crossSection, modelFile;
   std::string positionName, representation, typeKey, auxGdtf;
+  std::optional<PipeParameters> pipe;
 };
 
 struct HoistInfoMetadata {

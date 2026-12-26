@@ -436,27 +436,22 @@ resolve against canonical dictionary entries such as <code>TRUSS 40X40 PRO 3M</c
 </li>
 <li>If model/symbol cannot be fully resolved to renderable geometry (<code>.3ds</code>/<code>.glb</code> available), importer keeps dummy-box truss data and logs a warning.</li>
 </ol>
+<p>The bounded stock planner accepts positive finite spans up to 1,000,000 mm.
+It minimizes piece count, then distinct sizes, then maximizes the shortest
+piece. Center choices follow the historical order of none, 0.5, 1, 2 and 3 m.
+An exact fractional tail below 500 mm uses a generic box. A wrong-size
+dictionary alias is skipped, never scaled. Missing geometry produces a
+diagnostic and the planned box span. No dictionary entries are created.</p>
 <p>Pipe-specific behavior:</p>
 <ol>
-<li>Pipe lines create <code>SceneObject</code> entries (object table), not truss entries.</li>
-<li>Imported pipes are created as simple cylindrical placeholders:<ul>
-<li>length = parsed length (or <code>14 m</code> for lengthless pipe lines),</li>
-<li>radius = <code>2.5 cm</code> (<code>50 mm</code> diameter).</li>
-<li>Import stores a cylinder primitive geometry reference on the object so the
-3D view renders the pipe directly as a cylinder (not only as a generic
-meshless fallback box).</li>
-<li>Transform path matches regular primitive cylinders for geometry sizing:
-pipe proportions are stored in <code>SceneObject.geometries[].localTransform</code>.
-The default pipe orientation (<code>+90°</code> on <code>Y</code>) is stored in
-<code>SceneObject.transform</code> together with world position.</li>
-<li>Pipe object names use hang naming, not length naming: <code>PIPE &lt;hang&gt;</code>
-(for example <code>PIPE LX1</code>).</li>
-</ul>
-</li>
-<li>Pipe lines still create/target the same normalized hang names (<code>LX1</code>, <code>LX2</code>, ...),
-including <code>PUENTES LX</code> expansion to <code>LX1..LXN</code>.</li>
-<li>Pipes do not carry truss hang-weight fields; fixtures still keep their hang
-position assignments exactly as usual.</li>
+<li>All pipe aliases create one native Truss per expanded target, named
+<code>PIPE &lt;hang&gt;</code>. The default length is 14 m and the outside diameter is 50 mm.</li>
+<li>The start of local X lies on the hang centerline. Without overrides, X
+starts at minus half the span. Explicit X sets the start, Y and Z set
+the centerline. Placement uses the actual span once. Fixtures stay on
+the axis, without a radius adjustment.</li>
+<li>No wall, weight or capacity is inferred. Existing generic cylinders stay
+scene objects. See <a href="technical-notes/mvr_truss_geometry_authority.html">Truss exchange</a>.</li>
 </ol>
 <p>Special case:</p>
 <ul>
@@ -589,13 +584,13 @@ then rounds each hoist load up to the next 5 kg.</li>
 <li><code>position</code> mode:<ul>
 <li>Fixtures: <code>pos &lt;hang&gt;</code></li>
 <li>Trusses: <code>pos &lt;hang&gt;</code></li>
-<li>Pipe objects: <code>pos &lt;hang&gt;</code></li>
+<li>Pipe trusses: <code>pos &lt;hang&gt;</code></li>
 </ul>
 </li>
 <li><code>type</code> mode:<ul>
 <li>Fixtures: <code>fix &lt;fixture type&gt;</code></li>
 <li>Trusses: <code>truss &lt;hang&gt;</code></li>
-<li>Pipe objects: <code>obj &lt;hang&gt;</code></li>
+<li>Pipe trusses: <code>truss &lt;hang&gt;</code></li>
 </ul>
 </li>
 <li>Hoists (both modes): <code>rig &lt;hoist function&gt;</code></li>

@@ -219,6 +219,32 @@ bool IsSupportedTrussDefinitionExtension(const std::string &path) {
 }
 
 // Loads GDTF truss metadata and resolves renderable 3D geometry when available.
+static void ReadStructure(tinyxml2::XMLElement &fixture, tinyxml2::XMLElement &model,
+                          Truss &truss) {
+  auto *roots = fixture.FirstChildElement("Geometries");
+  auto *modes = fixture.FirstChildElement("DMXModes");
+  auto *mode = modes ? modes->FirstChildElement("DMXMode") : nullptr;
+  const char *root = mode ? mode->Attribute("Geometry") : nullptr;
+  const char *name = model.Attribute("Name");
+  if (!roots || !root || !name) return;
+  for (auto *s = roots->FirstChildElement("Structure"); s;
+       s = s->NextSiblingElement("Structure")) {
+    if (!s->Attribute("Name", root) || !s->Attribute("Model", name)) continue;
+    if (s->Attribute("CrossSectionType", "TrussFramework")) {
+      if (auto *section = s->Attribute("TrussCrossSection"))
+        truss.crossSection = section;
+    } else if (s->Attribute("CrossSectionType", "Tube")) {
+      truss.crossSectionType = "Tube";
+      float v;
+      if (ParseFloatAttr(s, "CrossSectionHeight", v) && v > 0 && std::isfinite(v*1000))
+        truss.tubeDiameterMm = v * 1000;
+      if (ParseFloatAttr(s, "CrossSectionWallThickness", v) && v > 0 && std::isfinite(v*1000))
+        truss.tubeWallMm = v * 1000;
+    }
+    return;
+  }
+}
+
 bool LoadTrussGdtf(const std::string &gdtfPath, Truss &outTruss) {
   fs::path inputPath = FromUtf8String(gdtfPath);
   if (!fs::exists(inputPath))
@@ -263,6 +289,7 @@ bool LoadTrussGdtf(const std::string &gdtfPath, Truss &outTruss) {
 
   tinyxml2::XMLElement *models = fixtureType->FirstChildElement("Models");
   if (tinyxml2::XMLElement *model = models ? models->FirstChildElement("Model") : nullptr) {
+    ReadStructure(*fixtureType, *model, outTruss);
     float lengthM = 0.0f;
     float widthM = 0.0f;
     float heightM = 0.0f;

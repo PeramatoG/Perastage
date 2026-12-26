@@ -9274,3 +9274,44 @@ msgid ""
 msgstr ""
 "Inicialização externa indisponível. Verifique a instalação e os caminhos dos"
 " executáveis."
+
+#: gui/mainwindow_menu.cpp:985 gui/pipe_dialog.cpp:11 gui/pipe_dialog.cpp:44
+#: gui/pipe_dialog.cpp:52 gui/trusstablepanel.cpp:97
+msgid "Lighting pipe"
+msgstr "Vara de iluminação"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Select Truss"
+msgstr "Selecionar treliça"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Choose a truss:"
+msgstr "Escolha uma treliça:"
+
+#: gui/pipe_dialog.cpp:25
+msgid "Length (mm)"
+msgstr "Comprimento (mm)"
+
+#: gui/pipe_dialog.cpp:26
+msgid "Outer diameter (mm)"
+msgstr "Diâmetro externo (mm)"
+
+#: gui/pipe_dialog.cpp:27
+msgid "Wall thickness (mm, optional)"
+msgstr "Espessura da parede (mm, opcional)"
+
+#: gui/pipe_dialog.cpp:42
+msgid ""
+"Check pipe dimensions. Wall thickness must be positive and less than the "
+"radius."
+msgstr ""
+"Verifique as dimensões da vara. A espessura deve ser positiva e menor que o "
+"raio."
+
+#: gui/pipe_dialog.cpp:52
+msgid "Could not prepare pipe geometry."
+msgstr "Não foi possível preparar a geometria da vara."
+
+#: gui/trusstablepanel.cpp:96
+msgid "Double-click the pipe row to edit its dimensions."
+msgstr "Clique duas vezes na linha da vara para editar suas dimensões."

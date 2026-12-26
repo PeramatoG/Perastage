@@ -1,3 +1,4 @@
+#include "native_pipe_metadata.h"
 /*
  * This file is part of Perastage.
  * Copyright (C) 2026 Luisma Peramato
@@ -586,25 +587,7 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
           truss.gdtfSpec = normalizeGdtfSpecForScene(truss.gdtfSpec);
           Truss gdtfTruss;
           if (loadTrussDefinitionCached(trussGdtfPath, gdtfTruss)) {
-            truss.modelFile = gdtfTruss.modelFile;
-            if (!gdtfTruss.symbolFile.empty())
-              truss.symbolFile = gdtfTruss.symbolFile;
-            if (!gdtfTruss.manufacturer.empty())
-              truss.manufacturer = gdtfTruss.manufacturer;
-            if (!gdtfTruss.model.empty())
-              truss.model = gdtfTruss.model;
-            if (!gdtfTruss.name.empty() && truss.name.empty())
-              truss.name = gdtfTruss.name;
-            if (gdtfTruss.lengthMm > 0.0f)
-              truss.lengthMm = gdtfTruss.lengthMm;
-            if (gdtfTruss.widthMm > 0.0f)
-              truss.widthMm = gdtfTruss.widthMm;
-            if (gdtfTruss.heightMm > 0.0f)
-              truss.heightMm = gdtfTruss.heightMm;
-            truss.localGeometryBounds = gdtfTruss.localGeometryBounds;
-            truss.dimensionSource = gdtfTruss.dimensionSource;
-            if (gdtfTruss.weightKg > 0.0f)
-              truss.weightKg = gdtfTruss.weightKg;
+            mvr::ApplyTrussDefinition(truss, gdtfTruss);
           } else {
             gdtfLoadFailed = true;
           }
@@ -714,22 +697,19 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
             Truss sidecar;
             if (loadTrussDefinitionCached(PathUtils::PathToUtf8(auxPath),
                                           sidecar)) {
-              if (truss.manufacturer.empty())
-                truss.manufacturer = sidecar.manufacturer;
-              if (truss.model.empty())
-                truss.model = sidecar.model;
-              if (truss.lengthMm <= 0.0f)
-                truss.lengthMm = sidecar.lengthMm;
-              if (truss.widthMm <= 0.0f)
-                truss.widthMm = sidecar.widthMm;
-              if (truss.heightMm <= 0.0f)
-                truss.heightMm = sidecar.heightMm;
-              if (truss.weightKg <= 0.0f)
-                truss.weightKg = sidecar.weightKg;
+              mvr::ApplyAuxiliaryTruss(truss, sidecar, hasGdtfMetadataAuthority);
             }
           }
         }
 
+        if (!hasGdtfMetadataAuthority && !truss.tubeDiameterMm &&
+            rootTrussInfoIt != rootTrussInfoByUuid.end() &&
+            rootTrussInfoIt->second->FirstChildElement("NativePipe") &&
+            !truss.perastageAuxGdtfArchivePath.empty()) {
+          Truss auxiliary;
+          if (loadTrussDefinitionCached(resolveGdtfPathCached(truss.perastageAuxGdtfArchivePath), auxiliary))
+            mvr::CopySection(truss, auxiliary);
+        }
         const fs::path resolvedSymbolPath =
             resources.resolveScenePath(truss.symbolFile);
         const bool symbolRenderable =
@@ -782,6 +762,13 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
               explicitTypeMetadataOverrides && hasGdtfMetadataAuthority
                   ? definitionMetadata
                   : truss.CaptureGdtfSourceMetadata();
+        if (rootTrussInfoIt != rootTrussInfoByUuid.end()) {
+          auto *record = rootTrussInfoIt->second->FirstChildElement("NativePipe");
+          if (record && (gdtfLoadFailed || !symbolExists ||
+              !mvr::RestorePipe(truss, *record, *node)))
+            importResult.diagnostics.push_back({"invalid_native_pipe",
+                "Ignored inconsistent native pipe metadata for " + truss.uuid});
+        }
         scene.trusses[truss.uuid] = truss;
         return truss.uuid;
       };

@@ -1,3 +1,5 @@
+#include "native_pipe.h"
+#include "stock_run.h"
 /*
  * This file is part of Perastage.
  * Copyright (C) 2025 Luisma Peramato
@@ -68,7 +70,6 @@
 #include <filesystem>
 
 namespace {
-constexpr const char *kPrimitiveCylinderToken = "primitive:cylinder";
 constexpr const char *kPrimitiveCubeToken = "primitive:cube";
 constexpr float kLxSidesDefaultHeightMillimeters = 5000.0f;
 
@@ -119,28 +120,6 @@ void LogRiderImportTiming(const RiderImportTimingStats &timing) {
       << ", trusses=" << timing.trussCount
       << ", uniqueTrussLookups=" << timing.uniqueTrussLookups;
   Logger::Instance().Log(Logger::Level::Debug, oss.str());
-}
-Matrix BuildCylinderPitchY90LocalTransform() {
-  Matrix transform{};
-  // Equivalent to applying a +90° pitch around Y after creating the
-  // cylinder primitive with its default orientation.
-  transform.u = {0.0f, 0.0f, -1.0f};
-  transform.v = {0.0f, 1.0f, 0.0f};
-  transform.w = {1.0f, 0.0f, 0.0f};
-  transform.o = {0.0f, 0.0f, 0.0f};
-  return transform;
-}
-
-Matrix BuildPipeObjectTransform(float pipeLengthMm, float pipeDiameterMm,
-                                float primitiveCylinderHeightMm) {
-  Matrix transform{};
-  const float radialScale = pipeDiameterMm / primitiveCylinderHeightMm;
-  const float lengthScale = pipeLengthMm / primitiveCylinderHeightMm;
-  transform.u = {radialScale, 0.0f, 0.0f};
-  transform.v = {0.0f, radialScale, 0.0f};
-  transform.w = {0.0f, 0.0f, lengthScale};
-  transform.o = {0.0f, 0.0f, 0.0f};
-  return transform;
 }
 // Precompiled regexes used by RiderImporter. Keeping them static avoids paying
 // the compilation cost on every import call and makes keyword matching cheap
@@ -619,45 +598,6 @@ int ParseTrailingNumber(const std::string &text) {
                                                                         : 0;
 }
 
-bool IsRenderableTrussGeometry(const std::string &path) {
-  if (path.empty())
-    return false;
-  std::string ext = std::filesystem::path(path).extension().string();
-  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-                   return static_cast<char>(std::tolower(c));
-                 });
-  return ext == ".3ds" || ext == ".glb";
-}
-
-std::filesystem::path ResolveTrussSymbolPath(const Truss &truss) {
-  std::filesystem::path symbolPath = PathUtils::PathFromUtf8(truss.symbolFile);
-  if (symbolPath.is_absolute())
-    return symbolPath;
-
-  if (!truss.modelFile.empty()) {
-    std::filesystem::path modelPath = PathUtils::PathFromUtf8(truss.modelFile);
-    if (modelPath.is_absolute())
-      return modelPath.parent_path() / symbolPath;
-  }
-
-  if (!truss.gdtfSpec.empty()) {
-    std::filesystem::path gdtfPath = PathUtils::PathFromUtf8(truss.gdtfSpec);
-    if (gdtfPath.is_absolute())
-      return gdtfPath.parent_path() / symbolPath;
-  }
-
-  return symbolPath;
-}
-
-std::string DescribeTrussForLog(const Truss &truss) {
-  const std::string displayName = truss.name.empty() ? "(unnamed)" : truss.name;
-  std::ostringstream oss;
-  oss << "uuid='" << truss.uuid << "', name='" << displayName << "', model='"
-      << truss.model << "', modelFile='" << truss.modelFile << "', gdtfSpec='"
-      << truss.gdtfSpec << "', symbolFile='" << truss.symbolFile << "'";
-  return oss.str();
-}
-
 // Returns a trimmed view over ASCII whitespace without copying.
 std::string_view TrimView(std::string_view s) {
   const size_t start = s.find_first_not_of(" \t\r\n");
@@ -1029,142 +969,6 @@ std::string ReadTextFile(const std::string &path) {
   return ss.str();
 }
 
-std::vector<float> SplitTrussSymmetric(float total) {
-  const std::array<float, 4> sizes = {3000.0f, 2000.0f, 1000.0f, 500.0f};
-  const std::array<float, 5> centers = {0.0f, 500.0f, 1000.0f, 2000.0f,
-                                        3000.0f};
-
-  float discrete = std::floor(total / 500.0f) * 500.0f;
-  float leftover = total - discrete;
-
-  std::vector<float> best;
-  std::tuple<int, int, float> bestCost{std::numeric_limits<int>::max(),
-                                       std::numeric_limits<int>::max(),
-                                       std::numeric_limits<float>::max()};
-
-  std::vector<float> current;
-  std::vector<std::vector<float>> halfCombs;
-  std::function<void(float, size_t)> dfs = [&](float target, size_t idx) {
-    if (target < -1e-3f)
-      return;
-    if (std::abs(target) < 1e-3f) {
-      halfCombs.push_back(current);
-      return;
-    }
-    for (size_t i = idx; i < sizes.size(); ++i) {
-      current.push_back(sizes[i]);
-      dfs(target - sizes[i], i);
-      current.pop_back();
-    }
-  };
-
-  for (float c : centers) {
-    if (c > discrete)
-      continue;
-    float rem = discrete - c;
-    if (std::fmod(rem, 1000.0f) != 0.0f)
-      continue;
-    float half = rem / 2.0f;
-    halfCombs.clear();
-    current.clear();
-    dfs(half, 0);
-    for (const auto &left : halfCombs) {
-      std::vector<float> pieces;
-      pieces.insert(pieces.end(), left.begin(), left.end());
-      if (c > 0.0f)
-        pieces.push_back(c);
-      for (auto it = left.rbegin(); it != left.rend(); ++it)
-        pieces.push_back(*it);
-
-      int pieceCount = static_cast<int>(pieces.size());
-      std::unordered_set<int> distinct;
-      float minPiece = std::numeric_limits<float>::max();
-      for (float s : pieces) {
-        distinct.insert(static_cast<int>(s));
-        if (s < minPiece)
-          minPiece = s;
-      }
-      std::tuple<int, int, float> cost{
-          pieceCount, static_cast<int>(distinct.size()), -minPiece};
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = pieces;
-      }
-    }
-  }
-
-  if (best.empty() && discrete > 0.0f)
-    best.push_back(discrete);
-
-  if (leftover > 1.0f)
-    best.push_back(leftover);
-
-  if (best.empty())
-    best.push_back(total);
-
-  return best;
-}
-
-// Removes supported finish adjectives as whole canonical tokens.
-std::string SimplifyTrussFinishWords(const std::string &value) {
-  const std::string normalized = TrussDictionary::NormalizeModelKey(value);
-  if (normalized.empty())
-    return normalized;
-
-  static const std::unordered_set<std::string> kFinishWords = {
-      "NEGRO", "NEGRA", "NEGRAS", "NEGROS", "BLACK",
-      "PLATA", "SILVER", "ALUMINIO", "ALUMINUM"};
-
-  std::istringstream input(normalized);
-  std::ostringstream output;
-  std::string word;
-  bool wroteWord = false;
-  while (input >> word) {
-    if (kFinishWords.find(word) != kFinishWords.end())
-      continue;
-    if (wroteWord)
-      output << ' ';
-    output << word;
-    wroteWord = true;
-  }
-  return wroteWord ? output.str() : normalized;
-}
-
-// Builds prioritized canonical keys for Rider truss dictionary resolution.
-std::vector<std::string>
-BuildTrussDictionaryLookupKeys(const std::string &modelToken,
-                               const std::string &trussName) {
-  std::vector<std::string> keys;
-  auto pushNormalized = [&](const std::string &key) {
-    const std::string normalized = TrussDictionary::NormalizeModelKey(key);
-    if (normalized.empty())
-      return;
-    if (std::find(keys.begin(), keys.end(), normalized) == keys.end())
-      keys.push_back(normalized);
-  };
-
-  pushNormalized(modelToken);
-  if (!modelToken.empty())
-    pushNormalized("TRUSS " + modelToken);
-  const std::string simplifiedModelToken = SimplifyTrussFinishWords(modelToken);
-  if (!simplifiedModelToken.empty() &&
-      simplifiedModelToken != TrussDictionary::NormalizeModelKey(modelToken)) {
-    pushNormalized(simplifiedModelToken);
-    pushNormalized("TRUSS " + simplifiedModelToken);
-  }
-  pushNormalized(trussName);
-  const std::string simplifiedTrussName = SimplifyTrussFinishWords(trussName);
-  if (simplifiedTrussName != TrussDictionary::NormalizeModelKey(trussName)) {
-    pushNormalized(simplifiedTrussName);
-    static const std::string kTrussPrefix = "TRUSS ";
-    if (simplifiedTrussName.rfind(kTrussPrefix, 0) == 0)
-      pushNormalized(simplifiedTrussName.substr(kTrussPrefix.size()));
-    else
-      pushNormalized(kTrussPrefix + simplifiedTrussName);
-  }
-
-  return keys;
-}
 
 // ExtractPdfText moved to pdftext.cpp
 } // namespace
@@ -1798,36 +1602,6 @@ struct ImportedGdtfMetadataCache {
   }
 };
 
-struct ImportedTrussDefinitionResult {
-  bool loaded = false;
-  Truss parsed;
-};
-
-struct ImportedTrussDefinitionCache {
-  std::unordered_map<std::string, ImportedTrussDefinitionResult> entries;
-
-  // Returns a stable cache key for a truss definition path.
-  std::string BuildKey(const std::string &path) const {
-    std::error_code ec;
-    std::filesystem::path normalized = std::filesystem::absolute(path, ec);
-    if (ec)
-      return path;
-    return normalized.lexically_normal().string();
-  }
-
-  // Loads and caches a truss definition for the current import.
-  const ImportedTrussDefinitionResult &Get(const std::string &path) {
-    const std::string key = BuildKey(path);
-    auto found = entries.find(key);
-    if (found != entries.end())
-      return found->second;
-
-    ImportedTrussDefinitionResult result;
-    result.loaded = LoadTrussDefinition(path, result.parsed);
-    auto [insertedIt, inserted] = entries.emplace(key, std::move(result));
-    return insertedIt->second;
-  }
-};
 
 // Applies cached GDTF metadata without overriding rider or dictionary choices.
 void ApplyImportedGdtfMetadata(Fixture &fixture,
@@ -1912,7 +1686,7 @@ bool RiderImporter::ImportText(const std::string &text,
   std::optional<float> lastBackdropReferencePosZ;
   std::optional<float> lastBackdropReferenceLengthMm;
   std::unordered_map<std::string, float> hangMarginOverridesMm;
-  ImportedTrussDefinitionCache trussDefinitionCache;
+  rigging::Definitions definitions;
 
   auto getHangHeight = [&](const std::string &posName) {
     if (posName == "LX SIDES")
@@ -2044,21 +1818,12 @@ bool RiderImporter::ImportText(const std::string &text,
   std::vector<std::string> typeOrder;
   typeOrder.reserve(16);
   std::unordered_set<std::string> seenTypes;
-  std::vector<std::string> importedTrussUuids;
   std::vector<std::string> importedFixtureUuids;
   std::unordered_map<std::string, size_t> importedFixtureOrderByUuid;
   size_t nextImportedFixtureOrder = 0;
   std::unordered_map<std::string, std::unordered_set<std::string>>
       seenFixtureTypesByHangInListing;
   std::unordered_set<std::string> linearPlacementHangs;
-  struct PipeSpanInfo {
-    std::string positionName;
-    float startX = 0.0f;
-    float endX = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-  };
-  std::vector<PipeSpanInfo> importedPipeSpans;
   std::unordered_set<std::string> pipeHangNames;
   struct ScreenObjectRequest {
     std::string name;
@@ -2106,6 +1871,56 @@ bool RiderImporter::ImportText(const std::string &text,
         .emplace(lookupKey, TrussDictionary::FindInLoadedDictionary(
                                 trussDictionary, lookupKey))
         .first->second;
+  };
+
+  auto &riggingLog = Logger::Instance();
+  auto publishTruss = [&](Truss t) {
+    auto started = std::chrono::steady_clock::now();
+    auto &created = scene.trusses.emplace(t.uuid, std::move(t)).first->second;
+    addToLayer(created.layer, created.uuid);
+    ++timing.trussCount;
+    AddRiderImportPhaseTime(timing, "create trusses", started);
+  };
+  auto layerFor = [&](const std::string &name) {
+    return name.empty() ? defaultLayer : (layerByType ? "truss " : "pos ") + name;
+  };
+  auto addPipe = [&](const std::string &name, float length,
+                     const std::optional<TrussCoordinateOverride> &at) {
+    Matrix pose;
+    pose.o = {at && at->hasX ? at->xMm : -length / 2,
+              at && at->hasY ? at->yMm : getHangPos(name),
+              at && at->hasZ ? at->zMm : getHangHeight(name)};
+    auto pipe = rigging::PreparePipe({length, 50}, pose, "PIPE " + name,
+                                     layerFor(name), name);
+    if (!pipe) {
+      riggingLog.Log(Logger::Level::Warn, "Cannot prepare pipe " + name);
+      return;
+    }
+    publishTruss(std::move(pipe.instance));
+    pipeHangNames.insert(name);
+  };
+  auto addRun = [&](float length, const std::string &name,
+                    const std::string &model, float width, float height,
+                    float x, float y, float z, bool side = false) {
+    auto run = rigging::PlanRun(length);
+    if (!run.diagnostic.empty())
+      riggingLog.Log(Logger::Level::Warn, run.diagnostic);
+    rigging::Placement start{{}, layerFor(name), name, model, width, height};
+    start.pose.o = {x, y, z};
+    if (side) {
+      start.pose.u = {0, 1, 0};
+      start.pose.v = {-1, 0, 0};
+    }
+    for (const auto &segment : run.segments) {
+      auto started = std::chrono::steady_clock::now();
+      auto piece = definitions.Prepare(segment, start, lookupTrussDictionary);
+      AddRiderImportPhaseTime(timing, "resolve truss definitions", started);
+      if (!piece.resolved)
+        riggingLog.Log(Logger::Level::Warn, piece.instance.name +
+                               ": " + piece.diagnostic + ", using dummy box");
+      publishTruss(std::move(piece.instance));
+    }
+    return !run.segments.empty();
   };
 
   auto addFixtures = [&](int baseQuantity, const std::string &desc) {
@@ -2375,17 +2190,6 @@ bool RiderImporter::ImportText(const std::string &text,
         if (marginOverrideMm.has_value())
           hangMarginOverridesMm[hang] = *marginOverrideMm;
 
-        auto formatLength = [](float mm) {
-          std::ostringstream oss;
-          oss << std::fixed << std::setprecision(2) << mm / 1000.0f;
-          std::string s = oss.str();
-          // remove trailing zeros and optional decimal point
-          s.erase(s.find_last_not_of('0') + 1, std::string::npos);
-          if (!s.empty() && s.back() == '.')
-            s.pop_back();
-          return s + "M";
-        };
-
         auto getWidestLxSpan = [&]() {
           bool found = false;
           float minX = 0.0f;
@@ -2415,8 +2219,7 @@ bool RiderImporter::ImportText(const std::string &text,
         auto addTrussPieces = [&](const std::string &posName,
                                   const std::optional<TrussCoordinateOverride>
                                       &coordinateOverride) {
-          auto pieces = SplitTrussSymmetric(length);
-          float total = std::accumulate(pieces.begin(), pieces.end(), 0.0f);
+          const float total = length;
           const bool isLxSides = IsLxSidesHangName(posName);
           float x = coordinateOverride && coordinateOverride->hasX
                         ? coordinateOverride->xMm
@@ -2430,160 +2233,21 @@ bool RiderImporter::ImportText(const std::string &text,
           const float hangZ = coordinateOverride && coordinateOverride->hasZ
                                   ? coordinateOverride->zMm
                                   : getHangHeight(posName);
-          for (float s : pieces) {
-            Truss t;
-            t.uuid = GenerateUuid();
-            std::string tLayer = defaultLayer;
-            if (layerByType) {
-              if (!posName.empty())
-                tLayer = "truss " + posName;
-            } else {
-              if (!posName.empty())
-                tLayer = "pos " + posName;
-            }
-            t.layer = tLayer;
-            t.lengthMm = s;
-            t.widthMm = width;
-            t.heightMm = height;
-            t.positionName = posName;
-            if (isLxSides) {
-              t.transform.u = {0.0f, 1.0f, 0.0f};
-              t.transform.v = {-1.0f, 0.0f, 0.0f};
-              t.transform.w = {0.0f, 0.0f, 1.0f};
-            }
-            t.transform.o[0] = x;
-            t.transform.o[1] = isLxSides ? yStart : hangY;
-            // Position dummy truss so its base sits at the hang height.
-            // Real truss models are inserted from their bottom, so using the
-            // raw hang height keeps the base aligned when swapping models.
-            t.transform.o[2] = hangZ;
-            std::string sizeStr = formatLength(s);
-            if (model.empty())
-              t.name = "TRUSS " + sizeStr;
-            else
-              t.name = "TRUSS " + model + " " + sizeStr;
-            t.model = model.empty() ? TrussDictionary::NormalizeModelKey(t.name)
-                                    : TrussDictionary::NormalizeModelKey(model);
-
-            const std::vector<std::string> dictionaryLookupKeys =
-                BuildTrussDictionaryLookupKeys(model, t.name);
-
-            std::optional<std::string> dictPath;
-            for (const std::string &lookupKey : dictionaryLookupKeys) {
-              if (lookupKey.empty())
-                continue;
-              dictPath = lookupTrussDictionary(lookupKey);
-              if (dictPath)
-                break;
-            }
-
-            if (dictPath) {
-              phaseStartedAt = std::chrono::steady_clock::now();
-              const ImportedTrussDefinitionResult &definition =
-                  trussDefinitionCache.Get(*dictPath);
-              AddRiderImportPhaseTime(timing, "resolve truss definitions",
-                                      phaseStartedAt);
-              if (definition.loaded) {
-                const Truss &parsed = definition.parsed;
-                if (!parsed.symbolFile.empty())
-                  t.symbolFile = parsed.symbolFile;
-                t.modelFile =
-                    parsed.modelFile.empty() ? *dictPath : parsed.modelFile;
-                t.gdtfSpec = parsed.gdtfSpec;
-                t.gdtfMode = parsed.gdtfMode;
-                if (!parsed.manufacturer.empty())
-                  t.manufacturer = parsed.manufacturer;
-                if (!parsed.model.empty())
-                  t.model = TrussDictionary::NormalizeModelKey(parsed.model);
-                if (parsed.lengthMm > 0.0f)
-                  t.lengthMm = parsed.lengthMm;
-                if (parsed.widthMm > 0.0f)
-                  t.widthMm = parsed.widthMm;
-                if (parsed.heightMm > 0.0f)
-                  t.heightMm = parsed.heightMm;
-                if (parsed.weightKg > 0.0f)
-                  t.weightKg = parsed.weightKg;
-                if (!parsed.crossSection.empty())
-                  t.crossSection = parsed.crossSection;
-              } else {
-                t.modelFile = *dictPath;
-              }
-            }
-            const std::string trussUuid = t.uuid;
-            const std::string trussLayer = t.layer;
-            if (isLxSides) {
-              const auto [lxStartX, lxEndX] = getWidestLxSpan();
-              const float sideOffset = 500.0f;
-              for (float sideX : {lxStartX - sideOffset, lxEndX + sideOffset}) {
-                Truss sideTruss = t;
-                sideTruss.uuid = GenerateUuid();
-                sideTruss.transform.o[0] = sideX;
-                const std::string sideTrussUuid = sideTruss.uuid;
-                phaseStartedAt = std::chrono::steady_clock::now();
-                scene.trusses.emplace(sideTrussUuid, std::move(sideTruss));
-                AddRiderImportPhaseTime(timing, "create trusses",
-                                        phaseStartedAt);
-                ++timing.trussCount;
-                importedTrussUuids.push_back(sideTrussUuid);
-                addToLayer(trussLayer, sideTrussUuid);
-              }
-            } else {
-              phaseStartedAt = std::chrono::steady_clock::now();
-              scene.trusses.emplace(trussUuid, std::move(t));
-              AddRiderImportPhaseTime(timing, "create trusses", phaseStartedAt);
-              ++timing.trussCount;
-              importedTrussUuids.push_back(trussUuid);
-              addToLayer(trussLayer, trussUuid);
-            }
-            if (IsLxHangName(posName)) {
-              lastLightingTrussPosY = hangY;
-              lastLightingTrussPosZ = hangZ;
-            }
-            x += s;
-            yStart += s;
+          if (isLxSides) {
+            const auto [left, right] = getWidestLxSpan();
+            for (float sideX : {left - 500, right + 500})
+              addRun(length, posName, model, width, height, sideX, yStart, hangZ, true);
+          } else if (!addRun(length, posName, model, width, height, x, hangY, hangZ))
+            return;
+          if (IsLxHangName(posName)) {
+            lastLightingTrussPosY = hangY;
+            lastLightingTrussPosZ = hangZ;
           }
           if (IsLxHangName(posName) || posName == "SCREEN") {
             lastBackdropReferencePosY = hangY;
             lastBackdropReferencePosZ = hangZ;
             lastBackdropReferenceLengthMm = total;
           }
-        };
-
-        auto addPipeObject = [&](const std::string &posName,
-                                 const std::optional<TrussCoordinateOverride>
-                                     &coordinateOverride) {
-          const float pipeLengthMm = length;
-          const float pipeDiameterMm = 50.0f;
-          const float primitiveCylinderHeightMm = 1000.0f;
-          const float startX = coordinateOverride && coordinateOverride->hasX
-                                   ? coordinateOverride->xMm
-                                   : -0.5f * pipeLengthMm;
-          const float hangY = coordinateOverride && coordinateOverride->hasY
-                                  ? coordinateOverride->yMm
-                                  : getHangPos(posName);
-          const float hangZ = coordinateOverride && coordinateOverride->hasZ
-                                  ? coordinateOverride->zMm
-                                  : getHangHeight(posName);
-
-          SceneObject pipeObject;
-          pipeObject.uuid = GenerateUuid();
-          pipeObject.layer =
-              layerByType ? ("obj " + posName) : ("pos " + posName);
-          pipeObject.name = "PIPE " + posName;
-          pipeObject.transform = BuildCylinderPitchY90LocalTransform();
-          pipeObject.transform.o[0] = startX + 0.5f * pipeLengthMm;
-          pipeObject.transform.o[1] = hangY;
-          pipeObject.transform.o[2] = hangZ;
-          pipeObject.geometries.push_back(
-              {kPrimitiveCylinderToken,
-               BuildPipeObjectTransform(pipeLengthMm, pipeDiameterMm,
-                                        primitiveCylinderHeightMm)});
-
-          importedPipeSpans.push_back(
-              {posName, startX, startX + pipeLengthMm, hangY, hangZ});
-          pipeHangNames.insert(posName);
-          scene.sceneObjects.emplace(pipeObject.uuid, pipeObject);
-          addToLayer(pipeObject.layer, pipeObject.uuid);
         };
 
         auto resolveCoordinateOverride = [&](const std::string &posName) {
@@ -2616,7 +2280,7 @@ bool RiderImporter::ImportText(const std::string &text,
         for (const std::string &target :
              ExpandRiggingTargets(hang, quantity)) {
           if (riggingKind == RiggingLineKind::Pipe)
-            addPipeObject(target, resolveCoordinateOverride(target));
+            addPipe(target, length, resolveCoordinateOverride(target));
           else
             addTrussPieces(target, resolveCoordinateOverride(target));
         }
@@ -2672,41 +2336,6 @@ bool RiderImporter::ImportText(const std::string &text,
 
         if (isPipe) {
           const float defaultPipeLengthMm = 14000.0f;
-          const float pipeDiameterMm = 50.0f;
-          const float primitiveCylinderHeightMm = 1000.0f;
-          auto addPipeObject = [&](const std::string &posName,
-                                   const std::optional<TrussCoordinateOverride>
-                                       &resolvedOverride) {
-            const float startX = resolvedOverride && resolvedOverride->hasX
-                                     ? resolvedOverride->xMm
-                                     : -0.5f * defaultPipeLengthMm;
-            const float hangY = resolvedOverride && resolvedOverride->hasY
-                                    ? resolvedOverride->yMm
-                                    : getHangPos(posName);
-            const float hangZ = resolvedOverride && resolvedOverride->hasZ
-                                    ? resolvedOverride->zMm
-                                    : getHangHeight(posName);
-
-            SceneObject pipeObject;
-            pipeObject.uuid = GenerateUuid();
-            pipeObject.layer =
-                layerByType ? ("obj " + posName) : ("pos " + posName);
-            pipeObject.name = "PIPE " + posName;
-            pipeObject.transform = BuildCylinderPitchY90LocalTransform();
-            pipeObject.transform.o[0] = startX + 0.5f * defaultPipeLengthMm;
-            pipeObject.transform.o[1] = hangY;
-            pipeObject.transform.o[2] = hangZ;
-            pipeObject.geometries.push_back(
-                {kPrimitiveCylinderToken,
-                 BuildPipeObjectTransform(defaultPipeLengthMm, pipeDiameterMm,
-                                          primitiveCylinderHeightMm)});
-            scene.sceneObjects.emplace(pipeObject.uuid, pipeObject);
-            addToLayer(pipeObject.layer, pipeObject.uuid);
-            importedPipeSpans.push_back(
-                {posName, startX, startX + defaultPipeLengthMm, hangY, hangZ});
-            pipeHangNames.insert(posName);
-          };
-
           auto resolveOverride = [&](const std::string &posName) {
             TrussCoordinateOverride resolved;
             bool hasResolved = false;
@@ -2738,7 +2367,7 @@ bool RiderImporter::ImportText(const std::string &text,
 
           for (const std::string &target :
                ExpandRiggingTargets(hang, quantity))
-            addPipeObject(target, resolveOverride(target));
+            addPipe(target, defaultPipeLengthMm, resolveOverride(target));
           continue;
         }
 
@@ -2766,91 +2395,9 @@ bool RiderImporter::ImportText(const std::string &text,
                                 ? coordinateOverride->zMm
                                 : getHangHeight(hang);
         for (int q = 0; q < quantity; ++q) {
-          auto pieces = SplitTrussSymmetric(fallbackLengthMm);
-          float total = std::accumulate(pieces.begin(), pieces.end(), 0.0f);
-          float x = coordinateOverride && coordinateOverride->hasX
-                        ? coordinateOverride->xMm
-                        : -0.5f * total;
-          auto formatLength = [](float mm) {
-            std::ostringstream oss;
-            oss << std::fixed << std::setprecision(2) << mm / 1000.0f;
-            std::string s = oss.str();
-            s.erase(s.find_last_not_of('0') + 1, std::string::npos);
-            if (!s.empty() && s.back() == '.')
-              s.pop_back();
-            return s + "M";
-          };
-          for (float s : pieces) {
-            Truss t;
-            t.uuid = GenerateUuid();
-            t.layer = layerByType ? "truss " + hang : "pos " + hang;
-            t.lengthMm = s;
-            t.widthMm = width;
-            t.heightMm = height;
-            t.positionName = hang;
-            t.transform.o[0] = x;
-            t.transform.o[1] = hangY;
-            t.transform.o[2] = hangZ;
-            const std::string sizeStr = formatLength(s);
-            if (model.empty())
-              t.name = "TRUSS " + sizeStr;
-            else
-              t.name = "TRUSS " + model + " " + sizeStr;
-            t.model = model.empty() ? TrussDictionary::NormalizeModelKey(t.name)
-                                    : TrussDictionary::NormalizeModelKey(model);
-
-            const std::vector<std::string> dictionaryLookupKeys =
-                BuildTrussDictionaryLookupKeys(model, t.name);
-            std::optional<std::string> dictPath;
-            for (const std::string &lookupKey : dictionaryLookupKeys) {
-              if (lookupKey.empty())
-                continue;
-              dictPath = lookupTrussDictionary(lookupKey);
-              if (dictPath)
-                break;
-            }
-            if (dictPath) {
-              phaseStartedAt = std::chrono::steady_clock::now();
-              const ImportedTrussDefinitionResult &definition =
-                  trussDefinitionCache.Get(*dictPath);
-              AddRiderImportPhaseTime(timing, "resolve truss definitions",
-                                      phaseStartedAt);
-              if (definition.loaded) {
-                const Truss &parsed = definition.parsed;
-                if (!parsed.symbolFile.empty())
-                  t.symbolFile = parsed.symbolFile;
-                t.modelFile =
-                    parsed.modelFile.empty() ? *dictPath : parsed.modelFile;
-                t.gdtfSpec = parsed.gdtfSpec;
-                t.gdtfMode = parsed.gdtfMode;
-                if (!parsed.manufacturer.empty())
-                  t.manufacturer = parsed.manufacturer;
-                if (!parsed.model.empty())
-                  t.model = TrussDictionary::NormalizeModelKey(parsed.model);
-                if (parsed.lengthMm > 0.0f)
-                  t.lengthMm = parsed.lengthMm;
-                if (parsed.widthMm > 0.0f)
-                  t.widthMm = parsed.widthMm;
-                if (parsed.heightMm > 0.0f)
-                  t.heightMm = parsed.heightMm;
-                if (parsed.weightKg > 0.0f)
-                  t.weightKg = parsed.weightKg;
-                if (!parsed.crossSection.empty())
-                  t.crossSection = parsed.crossSection;
-              } else {
-                t.modelFile = *dictPath;
-              }
-            }
-            const std::string trussUuid = t.uuid;
-            const std::string trussLayer = t.layer;
-            phaseStartedAt = std::chrono::steady_clock::now();
-            scene.trusses.emplace(trussUuid, std::move(t));
-            AddRiderImportPhaseTime(timing, "create trusses", phaseStartedAt);
-            ++timing.trussCount;
-            importedTrussUuids.push_back(trussUuid);
-            addToLayer(trussLayer, trussUuid);
-            x += s;
-          }
+          const float x = coordinateOverride && coordinateOverride->hasX
+                              ? coordinateOverride->xMm : -fallbackLengthMm / 2;
+          addRun(fallbackLengthMm, hang, model, width, height, x, hangY, hangZ);
         }
       } else if (std::regex_search(line, m, kTrussRe)) {
         const RiggingLineKind riggingKind = DetectRiggingLineKind(line);
@@ -2899,53 +2446,11 @@ bool RiderImporter::ImportText(const std::string &text,
           continue;
 
         if (riggingKind == RiggingLineKind::Pipe) {
-          const float pipeLengthMm = length;
-          const float pipeDiameterMm = 50.0f;
-          const float primitiveCylinderHeightMm = 1000.0f;
-          const float startX = coordinateOverride && coordinateOverride->hasX
-                                   ? coordinateOverride->xMm
-                                   : -0.5f * pipeLengthMm;
-          const float hangY = coordinateOverride && coordinateOverride->hasY
-                                  ? coordinateOverride->yMm
-                                  : getHangPos(hang);
-          const float hangZ = coordinateOverride && coordinateOverride->hasZ
-                                  ? coordinateOverride->zMm
-                                  : getHangHeight(hang);
-
-          SceneObject pipeObject;
-          pipeObject.uuid = GenerateUuid();
-          pipeObject.layer = layerByType ? ("obj " + hang) : ("pos " + hang);
-          pipeObject.name = "PIPE " + hang;
-          pipeObject.transform = BuildCylinderPitchY90LocalTransform();
-          pipeObject.transform.o[0] = startX + 0.5f * pipeLengthMm;
-          pipeObject.transform.o[1] = hangY;
-          pipeObject.transform.o[2] = hangZ;
-          pipeObject.geometries.push_back(
-              {kPrimitiveCylinderToken,
-               BuildPipeObjectTransform(pipeLengthMm, pipeDiameterMm,
-                                        primitiveCylinderHeightMm)});
-          scene.sceneObjects.emplace(pipeObject.uuid, pipeObject);
-          addToLayer(pipeObject.layer, pipeObject.uuid);
-          importedPipeSpans.push_back(
-              {hang, startX, startX + pipeLengthMm, hangY, hangZ});
-          pipeHangNames.insert(hang);
+          addPipe(hang, length, coordinateOverride);
           continue;
         }
 
-        auto formatLength = [](float mm) {
-          std::ostringstream oss;
-          oss << std::fixed << std::setprecision(2) << mm / 1000.0f;
-          std::string s = oss.str();
-          s.erase(s.find_last_not_of('0') + 1, std::string::npos);
-          if (!s.empty() && s.back() == '.')
-            s.pop_back();
-          return s + "M";
-        };
-
-        float width = 400.0f;
-        float height = 400.0f;
-        auto pieces = SplitTrussSymmetric(length);
-        float total = std::accumulate(pieces.begin(), pieces.end(), 0.0f);
+        const float total = length;
         float x = coordinateOverride && coordinateOverride->hasX
                       ? coordinateOverride->xMm
                       : -0.5f * total;
@@ -2955,75 +2460,7 @@ bool RiderImporter::ImportText(const std::string &text,
         const float hangZ = coordinateOverride && coordinateOverride->hasZ
                                 ? coordinateOverride->zMm
                                 : getHangHeight(hang);
-        for (float s : pieces) {
-          Truss t;
-          t.uuid = GenerateUuid();
-          std::string tLayer = defaultLayer;
-          if (layerByType) {
-            if (!hang.empty())
-              tLayer = "truss " + hang;
-          } else {
-            if (!hang.empty())
-              tLayer = "pos " + hang;
-          }
-          t.layer = tLayer;
-          t.lengthMm = s;
-          t.widthMm = width;
-          t.heightMm = height;
-          t.positionName = hang;
-          t.transform.o[0] = x;
-          t.transform.o[1] = hangY;
-          // Store the hang height directly so the base matches real models
-          // that are inserted from the bottom.
-          t.transform.o[2] = hangZ;
-          std::string sizeStr = formatLength(s);
-          t.name = "TRUSS " + sizeStr;
-          t.model = TrussDictionary::NormalizeModelKey(t.name);
-          const std::vector<std::string> dictionaryLookupKeys =
-              BuildTrussDictionaryLookupKeys(t.model, t.name);
-
-          std::optional<std::string> dictPath;
-          for (const std::string &lookupKey : dictionaryLookupKeys) {
-            dictPath = lookupTrussDictionary(lookupKey);
-            if (dictPath)
-              break;
-          }
-
-          if (dictPath) {
-            phaseStartedAt = std::chrono::steady_clock::now();
-            const ImportedTrussDefinitionResult &definition =
-                trussDefinitionCache.Get(*dictPath);
-            AddRiderImportPhaseTime(timing, "resolve truss definitions",
-                                    phaseStartedAt);
-            if (definition.loaded) {
-              const Truss &parsed = definition.parsed;
-              if (!parsed.symbolFile.empty())
-                t.symbolFile = parsed.symbolFile;
-              t.modelFile =
-                  parsed.modelFile.empty() ? *dictPath : parsed.modelFile;
-              t.gdtfSpec = parsed.gdtfSpec;
-              t.gdtfMode = parsed.gdtfMode;
-              t.manufacturer = parsed.manufacturer;
-              if (parsed.lengthMm > 0.0f)
-                t.lengthMm = parsed.lengthMm;
-              if (parsed.widthMm > 0.0f)
-                t.widthMm = parsed.widthMm;
-              if (parsed.heightMm > 0.0f)
-                t.heightMm = parsed.heightMm;
-              t.weightKg = parsed.weightKg;
-              t.crossSection = parsed.crossSection;
-            } else {
-              t.modelFile = *dictPath;
-            }
-          }
-          const std::string trussUuid = t.uuid;
-          const std::string trussLayer = t.layer;
-          phaseStartedAt = std::chrono::steady_clock::now();
-          scene.trusses.emplace(trussUuid, std::move(t));
-          AddRiderImportPhaseTime(timing, "create trusses", phaseStartedAt);
-          ++timing.trussCount;
-          importedTrussUuids.push_back(trussUuid);
-          addToLayer(trussLayer, trussUuid);
+        if (addRun(length, hang, {}, 400, 400, x, hangY, hangZ)) {
           if (IsLxHangName(hang)) {
             lastLightingTrussPosY = hangY;
             lastLightingTrussPosZ = hangZ;
@@ -3033,7 +2470,6 @@ bool RiderImporter::ImportText(const std::string &text,
             lastBackdropReferencePosZ = hangZ;
             lastBackdropReferenceLengthMm = total;
           }
-          x += s;
         }
       } else {
         const bool canAssumeHeaderlessFixtureList =
@@ -3066,141 +2502,6 @@ bool RiderImporter::ImportText(const std::string &text,
   AddRiderImportPhaseTime(timing, "parse reduced text", parseStartedAt);
 
   reportProgress("Resolving rigging data...", 3, 6);
-  for (const std::string &uuid : importedTrussUuids) {
-    auto trussIt = scene.trusses.find(uuid);
-    if (trussIt == scene.trusses.end())
-      continue;
-
-    Truss &t = trussIt->second;
-    const std::filesystem::path resolvedSymbolPath = ResolveTrussSymbolPath(t);
-    if (IsRenderableTrussGeometry(t.symbolFile) &&
-        std::filesystem::exists(resolvedSymbolPath))
-      continue;
-
-    Truss parsed;
-    bool resolved = false;
-    bool modelDefinitionFailed = false;
-    bool gdtfDefinitionFailed = false;
-    bool dictionaryDefinitionFailed = false;
-
-    if (!t.modelFile.empty()) {
-      phaseStartedAt = std::chrono::steady_clock::now();
-      const ImportedTrussDefinitionResult &definition =
-          trussDefinitionCache.Get(t.modelFile);
-      AddRiderImportPhaseTime(timing, "resolve truss definitions",
-                              phaseStartedAt);
-      resolved = definition.loaded;
-      if (resolved)
-        parsed = definition.parsed;
-      if (!resolved)
-        modelDefinitionFailed = true;
-    }
-    if (!resolved && !t.gdtfSpec.empty()) {
-      phaseStartedAt = std::chrono::steady_clock::now();
-      const ImportedTrussDefinitionResult &definition =
-          trussDefinitionCache.Get(t.gdtfSpec);
-      AddRiderImportPhaseTime(timing, "resolve truss definitions",
-                              phaseStartedAt);
-      resolved = definition.loaded;
-      if (resolved)
-        parsed = definition.parsed;
-      if (!resolved)
-        gdtfDefinitionFailed = true;
-    }
-    if (!resolved) {
-      const std::vector<std::string> dictionaryLookupKeys =
-          BuildTrussDictionaryLookupKeys(t.model, t.name);
-      for (const std::string &lookupKey : dictionaryLookupKeys) {
-        auto dictPath = lookupTrussDictionary(lookupKey);
-        if (!dictPath)
-          continue;
-        phaseStartedAt = std::chrono::steady_clock::now();
-        const ImportedTrussDefinitionResult &definition =
-            trussDefinitionCache.Get(*dictPath);
-        AddRiderImportPhaseTime(timing, "resolve truss definitions",
-                                phaseStartedAt);
-        resolved = definition.loaded;
-        if (resolved)
-          parsed = definition.parsed;
-        if (!resolved)
-          dictionaryDefinitionFailed = true;
-        if (resolved && t.modelFile.empty())
-          t.modelFile = *dictPath;
-        if (resolved)
-          break;
-      }
-    }
-
-    if (!resolved) {
-      std::vector<std::string> reasons;
-      if (modelDefinitionFailed)
-        reasons.emplace_back("LoadTrussDefinition(modelFile) returned false");
-      if (gdtfDefinitionFailed)
-        reasons.emplace_back("LoadTrussDefinition(gdtfSpec) returned false");
-      if (dictionaryDefinitionFailed)
-        reasons.emplace_back(
-            "LoadTrussDefinition(dictionary model) returned false");
-      if (reasons.empty())
-        reasons.emplace_back("missing or non-renderable symbolFile");
-
-      std::ostringstream oss;
-      oss << "Rider import truss fallback to dummy box: "
-          << DescribeTrussForLog(t) << ". Reason: ";
-      for (size_t i = 0; i < reasons.size(); ++i) {
-        if (i > 0)
-          oss << "; ";
-        oss << reasons[i];
-      }
-      Logger::Instance().Log(Logger::Level::Warn, oss.str());
-      continue;
-    }
-
-    if (!parsed.symbolFile.empty())
-      t.symbolFile = parsed.symbolFile;
-    if (t.modelFile.empty() && !parsed.modelFile.empty())
-      t.modelFile = parsed.modelFile;
-    if (t.gdtfSpec.empty() && !parsed.gdtfSpec.empty())
-      t.gdtfSpec = parsed.gdtfSpec;
-    if (t.gdtfMode.empty() && !parsed.gdtfMode.empty())
-      t.gdtfMode = parsed.gdtfMode;
-    if (t.manufacturer.empty() && !parsed.manufacturer.empty())
-      t.manufacturer = parsed.manufacturer;
-    if (!parsed.model.empty())
-      t.model = TrussDictionary::NormalizeModelKey(parsed.model);
-    if (parsed.lengthMm > 0.0f)
-      t.lengthMm = parsed.lengthMm;
-    if (parsed.widthMm > 0.0f)
-      t.widthMm = parsed.widthMm;
-    if (parsed.heightMm > 0.0f)
-      t.heightMm = parsed.heightMm;
-    if (parsed.weightKg > 0.0f)
-      t.weightKg = parsed.weightKg;
-    if (!parsed.crossSection.empty())
-      t.crossSection = parsed.crossSection;
-
-    const std::filesystem::path resolvedSymbolPathAfterDefinition =
-        ResolveTrussSymbolPath(t);
-    bool symbolLooksRenderable = IsRenderableTrussGeometry(t.symbolFile);
-    bool symbolExists =
-        symbolLooksRenderable &&
-        std::filesystem::exists(resolvedSymbolPathAfterDefinition);
-    if (!symbolExists) {
-      std::ostringstream reason;
-      if (t.symbolFile.empty()) {
-        reason << "symbolFile is empty";
-      } else if (!symbolLooksRenderable) {
-        reason << "symbolFile extension is not .3ds/.glb";
-      } else {
-        reason << "symbolFile does not exist on disk (checked path='"
-               << resolvedSymbolPathAfterDefinition.string() << "')";
-      }
-      std::ostringstream oss;
-      oss << "Rider import truss fallback to dummy box: "
-          << DescribeTrussForLog(t) << ". Reason: " << reason.str();
-      Logger::Instance().Log(Logger::Level::Warn, oss.str());
-    }
-  }
-
   reportProgress("Placing imported scene objects...", 4, 6);
   const auto placementStartedAt = std::chrono::steady_clock::now();
   // Distribute fixtures along their hang positions using available truss
@@ -3237,7 +2538,7 @@ bool RiderImporter::ImportText(const std::string &text,
   SideHoistSpanInfo rightSideHoistSpan;
   for (const auto &[uuid, t] : scene.trusses) {
     (void)uuid;
-    if (IsLxSidesHangName(t.positionName)) {
+    if (!t.nativePipe && IsLxSidesHangName(t.positionName)) {
       const float sideX = t.transform.o[0];
       const float startY = t.transform.o[1];
       const float endY = startY + t.lengthMm;
@@ -3289,24 +2590,6 @@ bool RiderImporter::ImportText(const std::string &text,
     } else {
       info.startX = std::min(info.startX, start);
       info.endX = std::max(info.endX, end);
-    }
-  }
-
-  for (const PipeSpanInfo &pipeInfo : importedPipeSpans) {
-    auto &info = trussInfo[pipeInfo.positionName];
-    if (!info.found) {
-      info.startX = pipeInfo.startX;
-      info.endX = pipeInfo.endX;
-      info.y = pipeInfo.y;
-      info.z = pipeInfo.z;
-      info.width = 100.0f;
-      info.found = true;
-    } else {
-      info.startX = std::min(info.startX, pipeInfo.startX);
-      info.endX = std::max(info.endX, pipeInfo.endX);
-      info.y = pipeInfo.y;
-      info.z = pipeInfo.z;
-      info.width = 100.0f;
     }
   }
 

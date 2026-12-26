@@ -31,6 +31,8 @@ Depending on the text, the workflow creates fixtures, trusses, hoists/motors and
 
 Useful patterns include quantities (`12 Spot`), combined lines (`8 Wash + 4 Beam`), positions such as `LX1`, `FLOOR` and `SIDES`, and truss/pipe or hoist entries. Rider Import [preferences](preferences.md#import) control automatic patching, layer organization and default LX placement.
 
+Use Add Truss → Lighting pipe or enter `1 PIPE 14m PARA LX1`. Double-click the row in Trusses to change length, outer diameter and optional wall thickness in mm. Resizing keeps the start of the centerline fixed and leaves fixtures in place. Older cylinders remain scene objects. PSTG and MVR retain editing while Perastage metadata is present. The mesh does not certify load capacity.
+
 ## Autocomplete and validation
 
 The editor suggests common keywords and local dictionary terms. Use Up/Down to navigate, Enter or Tab to accept, and Esc to close suggestions.

@@ -129,6 +129,15 @@ int main() {
   CHECK(closest->pathParameter > 0.4f && closest->pathParameter < 0.6f);
 
   MvrScene scene;
+  Truss pipe;
+  pipe.uuid = "tube";
+  pipe.nativePipe = PipeParameters{4200, 60};
+  pipe.transform.o = {20, 10, 3000};
+  const auto mounting = Resolver().Resolve(scene, pipe);
+  CHECK(mounting.paths.size() == 1);
+  CHECK(mounting.paths.front().estimatedRadiusMm == 30);
+  CHECK(mounting.paths.front().worldPointsMm.back()[0] == 4220);
+  CHECK(mounting.paths.front().worldPointsMm.back()[2] == 3000);
   Truss incomplete;
   incomplete.uuid = "incomplete";
   incomplete.transform = MatrixUtils::Identity();

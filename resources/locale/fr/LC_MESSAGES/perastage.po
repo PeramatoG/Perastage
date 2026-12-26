@@ -9504,3 +9504,44 @@ msgid ""
 msgstr ""
 "Lancement externe indisponible. Vérifiez l’installation et les chemins des "
 "exécutables."
+
+#: gui/mainwindow_menu.cpp:985 gui/pipe_dialog.cpp:11 gui/pipe_dialog.cpp:44
+#: gui/pipe_dialog.cpp:52 gui/trusstablepanel.cpp:97
+msgid "Lighting pipe"
+msgstr "Barre d’éclairage"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Select Truss"
+msgstr "Sélectionner un pont"
+
+#: gui/mainwindow_menu.cpp:986
+msgid "Choose a truss:"
+msgstr "Choisissez un pont :"
+
+#: gui/pipe_dialog.cpp:25
+msgid "Length (mm)"
+msgstr "Longueur (mm)"
+
+#: gui/pipe_dialog.cpp:26
+msgid "Outer diameter (mm)"
+msgstr "Diamètre extérieur (mm)"
+
+#: gui/pipe_dialog.cpp:27
+msgid "Wall thickness (mm, optional)"
+msgstr "Épaisseur de paroi (mm, facultative)"
+
+#: gui/pipe_dialog.cpp:42
+msgid ""
+"Check pipe dimensions. Wall thickness must be positive and less than the "
+"radius."
+msgstr ""
+"Vérifiez les dimensions de la barre. L’épaisseur doit être positive et "
+"inférieure au rayon."
+
+#: gui/pipe_dialog.cpp:52
+msgid "Could not prepare pipe geometry."
+msgstr "Impossible de préparer la géométrie de la barre."
+
+#: gui/trusstablepanel.cpp:96
+msgid "Double-click the pipe row to edit its dimensions."
+msgstr "Double-cliquez sur la ligne de la barre pour modifier ses dimensions."

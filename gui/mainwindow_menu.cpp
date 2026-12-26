@@ -53,6 +53,7 @@
 #include "addfixturedialog.h"
 #include "addsceneobjectdialog.h"
 #include "addtrussdialog.h"
+#include "pipe_dialog.h"
 #include "configmanager.h"
 #include "consolepanel.h"
 #include "diagnostics/DiagnosticLogger.h"
@@ -977,73 +978,41 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
   std::string path;
   std::string defaultName;
 
-  if (!scene.trusses.empty()) {
-    const std::vector<gui::TrussCreationSource> trussSources =
-        gui::CollectTrussCreationSources(scene.trusses, scene.basePath);
-    std::vector<std::string> names;
-    names.reserve(trussSources.size());
-    for (const gui::TrussCreationSource &source : trussSources)
-      names.push_back(source.displayName);
-
-    SelectNameDialog chooseDlg(this, names, "Select Truss", "Choose a truss:");
-    int dlgRes = chooseDlg.ShowModal();
-    if (dlgRes == wxID_CANCEL)
-      return;
-    if (dlgRes == wxID_OPEN) {
-      wxString trussDir =
-          wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("trusses"));
-      wxFileDialog fdlg(
-          this, _("Select Truss file"), trussDir, wxEmptyString,
-          wxString::FromUTF8(GetTrussDefinitionFileDialogWildcard()),
-          wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-      if (fdlg.ShowModal() != wxID_OK)
-        return;
-      wxFileName fn(fdlg.GetPath());
-      defaultName = WxToUtf8(fn.GetName());
-      path = WxToUtf8(fdlg.GetPath());
-    } else {
-      int sel = chooseDlg.GetSelection();
-      if (sel < 0 || sel >= static_cast<int>(names.size()))
-        return;
-      defaultName = trussSources[sel].displayName;
-      path = trussSources[sel].definitionPath;
-    }
-  } else {
-    wxString trussDir =
-        wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("trusses"));
-    wxFileDialog fdlg(
-        this, _("Select Truss file"), trussDir, wxEmptyString,
-        wxString::FromUTF8(GetTrussDefinitionFileDialogWildcard()),
-        wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-    if (fdlg.ShowModal() != wxID_OK)
-      return;
-    wxFileName fn(fdlg.GetPath());
-    defaultName = WxToUtf8(fn.GetName());
-    path = WxToUtf8(fdlg.GetPath());
-  }
-
+  const auto sources = gui::CollectTrussCreationSources(scene.trusses, scene.basePath);
+  std::vector<std::string> names;
+  for (const auto &source : sources)
+    names.push_back(source.displayName);
+  names.push_back(WxToUtf8(_("Lighting pipe")));
+  SelectNameDialog choose(this, names, _("Select Truss"), _("Choose a truss:"));
+  const int action = choose.ShowModal();
   Truss baseTruss;
-  namespace fs = std::filesystem;
-  fs::path selectedTrussPath = PathUtils::PathFromUtf8(path);
-  std::string selectedExtension = selectedTrussPath.extension().string();
-  std::transform(selectedExtension.begin(), selectedExtension.end(),
-                 selectedExtension.begin(), [](unsigned char c) {
-                   return static_cast<char>(std::tolower(c));
-                 });
-  Logger::Instance().Log(Logger::Level::Info,
-                         "Add truss: selected extension='" + selectedExtension +
-                             "' path='" + path + "'.");
-  if (!LoadTrussDefinition(path, baseTruss)) {
-    Logger::Instance().Log(Logger::Level::Warn,
-                           "Add truss validation failed: extension='" +
-                               selectedExtension + "' path='" + path + "'.");
+  if (action == wxID_OPEN) {
+    const auto directory = wxString::FromUTF8(ProjectUtils::GetWritableLibraryPath("trusses"));
+    wxFileDialog file(this, _("Select Truss file"), directory,
+        wxEmptyString, wxString::FromUTF8(GetTrussDefinitionFileDialogWildcard()),
+        wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    if (file.ShowModal() != wxID_OK) return;
+    defaultName = WxToUtf8(wxFileName(file.GetPath()).GetName());
+    path = WxToUtf8(file.GetPath());
+  } else if (action == wxID_OK && choose.GetSelection() >= 0) {
+    const auto index = static_cast<size_t>(choose.GetSelection());
+    if (index == sources.size()) {
+      auto pipe = gui::PromptPipe(this);
+      if (!pipe) return;
+      baseTruss = std::move(*pipe);
+    } else {
+      defaultName = sources.at(index).displayName;
+      path = sources.at(index).definitionPath;
+    }
+  } else return;
+  const auto selectedExtension = PathUtils::PathFromUtf8(path).extension().string();
+  if (!baseTruss.nativePipe && !LoadTrussDefinition(path, baseTruss)) {
     wxMessageBox(_("Unsupported or unreadable truss file. Supported formats are "
-                 "GDTF, GTruss, GLB, and 3DS."),
+                   "GDTF, GTruss, GLB, and 3DS."),
                  _("Error"), wxOK | wxICON_ERROR);
     return;
   }
-  if (!baseTruss.name.empty())
-    defaultName = baseTruss.name;
+  if (!baseTruss.name.empty()) defaultName = baseTruss.name;
 
   AddTrussDialog addDialog(this);
   if (addDialog.ShowModal() != wxID_OK)

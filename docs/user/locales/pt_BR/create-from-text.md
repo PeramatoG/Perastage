@@ -31,6 +31,8 @@ Dependendo do texto, o fluxo de trabalho cria refletores, treliças, guisas/moto
 
 Padrões úteis incluem quantidades (`12 Spot`), linhas combinadas (`8 Wash + 4 Beam`), posições como `LX1`, `FLOOR` e `SIDES`, e treliça/tubulação ou iça entradas. Importação de Rider [preferências](preferences.md#importação) controle patching automático, organização de camada e colocação LX padrão.
 
+Use Adicionar treliça → Vara de iluminação ou digite `1 PIPE 14m PARA LX1`. Clique duas vezes na linha da treliça para editar comprimento, diâmetro externo e espessura opcional em mm. O início do eixo e os refletores permanecem fixos. Cilindros antigos continuam como objetos. PSTG e MVR permitem edição com metadados Perastage. A malha não certifica capacidade de carga.
+
 ## Preenchimento automático e validação
 
 O editor sugere palavras-chave comuns e termos de dicionário local. Use Up/Down para navegar, Enter ou Tab para aceitar, e Esc para fechar sugestões.

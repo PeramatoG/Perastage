@@ -94,6 +94,8 @@ struct TrussSourceData {
   fs::path geometryPath;
   fs::path symbolPath;
   std::string typeKey;
+  std::optional<float> tubeDiameterMm, tubeWallMm;
+  bool nativePipe = false;
   std::string description;
   std::string crossSectionType = "TrussFramework";
   std::string crossSection;
@@ -268,7 +270,7 @@ static std::string BuildStableFixtureTypeId(const TrussSourceData &data) {
        << Slug(data.model, "model") << '|'
        << Slug(data.crossSectionType, "cross_section_type") << '|'
        << Slug(data.crossSection, "cross_section") << '|'
-       << Slug(data.geometryPath.generic_string(), "geometry") << '|'
+       << (data.nativePipe ? data.typeKey : Slug(data.geometryPath.generic_string(), "geometry")) << '|'
        << Slug(data.symbolPath.generic_string(), "symbol") << '|'
        << std::fixed << std::setprecision(3) << data.lengthMm << '|'
        << std::fixed << std::setprecision(3) << data.widthMm << '|'
@@ -300,7 +302,7 @@ static std::string BuildDescriptionXml(const TrussSourceData &data) {
   fixtureType->SetAttribute("ShortName", fixtureName.c_str());
   fixtureType->SetAttribute("LongName", fixtureName.c_str());
   fixtureType->SetAttribute("Manufacturer", manufacturer.c_str());
-  if (!data.description.empty())
+  if (data.nativePipe || !data.description.empty())
     fixtureType->SetAttribute("Description", data.description.c_str());
   fixtureType->SetAttribute("FixtureTypeID", BuildStableFixtureTypeId(data).c_str());
   root->InsertEndChild(fixtureType);
@@ -308,11 +310,9 @@ static std::string BuildDescriptionXml(const TrussSourceData &data) {
   auto *attributes = doc.NewElement("AttributeDefinitions");
   auto *activationGroups = doc.NewElement("ActivationGroups");
   auto *featureGroups = doc.NewElement("FeatureGroups");
-  auto *features = doc.NewElement("Features");
   auto *attributesNode = doc.NewElement("Attributes");
   attributes->InsertEndChild(activationGroups);
   attributes->InsertEndChild(featureGroups);
-  attributes->InsertEndChild(features);
   attributes->InsertEndChild(attributesNode);
   fixtureType->InsertEndChild(attributes);
 
@@ -348,7 +348,21 @@ static std::string BuildDescriptionXml(const TrussSourceData &data) {
   structure->SetAttribute("CrossSectionType", crossSectionType.c_str());
   if (crossSectionType == "TrussFramework")
     structure->SetAttribute("TrussCrossSection", trussCrossSection.c_str());
+  if (crossSectionType == "Tube" && data.tubeDiameterMm) {
+    structure->SetAttribute("CrossSectionHeight", MillimetersToGdtfMeters(*data.tubeDiameterMm));
+    if (data.tubeWallMm)
+      structure->SetAttribute("CrossSectionWallThickness", MillimetersToGdtfMeters(*data.tubeWallMm));
+  }
   geometries->InsertEndChild(structure);
+  if (data.nativePipe) {
+    // The published XSD derives Structure from GeometryReference. Reference
+    // the actual model definition, leaving optional LinkedGeometry absent.
+    auto *body = doc.NewElement("Geometry");
+    body->SetAttribute("Name", "Body");
+    body->SetAttribute("Model", "Main");
+    geometries->InsertEndChild(body);
+    structure->SetAttribute("Geometry", "Body");
+  }
   fixtureType->InsertEndChild(geometries);
 
   auto *dmxModes = doc.NewElement("DMXModes");
@@ -480,6 +494,9 @@ bool BuildTrussGdtfFromInstance(const Truss &truss, const fs::path &outGdtfPath,
   source.description = truss.gdtfDescription;
   source.crossSectionType = truss.crossSectionType.empty() ? "TrussFramework" : truss.crossSectionType;
   source.crossSection = truss.crossSection;
+  source.tubeDiameterMm = truss.tubeDiameterMm;
+  source.tubeWallMm = truss.tubeWallMm;
+  source.nativePipe = truss.nativePipe.has_value();
   source.revisionText = revisionText;
   source.deterministicPublication = deterministicPublication;
   source.dimensionSource = truss.dimensionSource;

@@ -276,6 +276,15 @@ void AppendTrussInfo(tinyxml2::XMLDocument &document, tinyxml2::XMLElement *map,
     } else
       AppendMetadataText(document, info, name, value);
   };
+  if (values.pipe) {
+    auto *p = document.NewElement("NativePipe");
+    p->SetAttribute("version", "1");
+    p->SetAttribute("lengthMm", double(values.pipe->lengthMm));
+    p->SetAttribute("diameterMm", double(values.pipe->diameterMm));
+    if (values.pipe->wallMm)
+      p->SetAttribute("wallMm", double(*values.pipe->wallMm));
+    info->InsertEndChild(p);
+  }
   append("Manufacturer", values.manufacturer);
   append("Model", values.model);
   append("Length", values.length);

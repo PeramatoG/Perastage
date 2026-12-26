@@ -226,6 +226,14 @@ void RunCases(wxWindow *parent) {
   assert(synchronizedLength.GetString() == "2.00");
 
   assert(adapter.scene.trusses.at("a").dmxAddresses == preserved);
+  auto &pipe = adapter.scene.trusses.at("b");
+  pipe.nativePipe = PipeParameters{2000,50};
+  pipe.widthMm = pipe.heightMm = 50;
+  table->SetValue(wxVariant("3.00"), 0, TableColumnIndices::ToIndex(Column::Length));
+  table->SetValue(wxVariant("4.00"), 1, TableColumnIndices::ToIndex(Column::Length));
+  TrussTableEditService::UpdateSceneData(adapter, table.get(), {"a","b","c"}, {}, {},
+                                        TableColumnIndices::ToIndex(Column::Length));
+  assert(first.lengthMm == 3000 && pipe.lengthMm == 2000);
   std::filesystem::remove_all(temp);
 }
 

@@ -2303,6 +2303,8 @@ add_executable(rider_truss_dictionary_normalization_test
                gdtfloader_stub.cpp
                consolepanel_stub.cpp
                ../core/riderimporter.cpp
+               ../core/native_pipe.cpp
+               ../core/stock_run.cpp
                ../core/rider_text_semantics.cpp
                ../core/units/units.cpp
                ../core/hoist_weight_distribution.cpp
@@ -2668,6 +2670,8 @@ add_executable(rider_save_roundtrip_test rider_save_roundtrip_test.cpp
                gdtfloader_stub.cpp
                consolepanel_stub.cpp
                ../core/riderimporter.cpp
+               ../core/native_pipe.cpp
+               ../core/stock_run.cpp
                ../core/rider_text_semantics.cpp
                ../core/units/units.cpp
                ../core/hoist_weight_distribution.cpp
@@ -2726,6 +2730,8 @@ add_library(perastage_test_rider_import_objects OBJECT
             ../core/projectutils.cpp
             ../core/rider_text_semantics.cpp
             ../core/riderimporter.cpp
+               ../core/native_pipe.cpp
+               ../core/stock_run.cpp
             ../core/units/units.cpp
             ../models/fixture.cpp
             ../models/layer.cpp
@@ -2736,6 +2742,7 @@ target_include_directories(perastage_test_rider_import_objects PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
 target_link_libraries(perastage_test_rider_import_objects PRIVATE
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2 perastage_uuid)
+target_link_libraries(perastage_test_rider_import_objects PRIVATE perastage_runtime_storage)
 set(PERASTAGE_TEST_RIDER_IMPORT_OBJECTS
     $<TARGET_OBJECTS:perastage_test_rider_import_objects>)
 
@@ -2916,6 +2923,8 @@ add_executable(rider_hoist_import_test rider_hoist_import_test.cpp
                riderimporter_stubs.cpp
                gdtfloader_stub.cpp
                ../core/riderimporter.cpp
+               ../core/native_pipe.cpp
+               ../core/stock_run.cpp
                ../core/rider_text_semantics.cpp
                ../core/units/units.cpp
                ../core/gdtf_fixture_category.cpp
@@ -2974,6 +2983,8 @@ add_executable(rider_rigging_target_normalization_contracts_test
                riderimporter_stubs.cpp
                gdtfloader_stub.cpp
                ../core/riderimporter.cpp
+               ../core/native_pipe.cpp
+               ../core/stock_run.cpp
                ../core/rider_text_semantics.cpp
                ../core/units/units.cpp
                ../core/gdtf_fixture_category.cpp
@@ -3664,6 +3675,10 @@ add_test(NAME ClipboardPlacementConfirmation
 get_property(PERASTAGE_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(PERASTAGE_TEST_TARGET IN LISTS PERASTAGE_TEST_TARGETS)
     get_target_property(PERASTAGE_TEST_SOURCES ${PERASTAGE_TEST_TARGET} SOURCES)
+    if("../core/native_pipe.cpp" IN_LIST PERASTAGE_TEST_SOURCES OR
+       "$<TARGET_OBJECTS:perastage_test_rider_import_objects>" IN_LIST PERASTAGE_TEST_SOURCES)
+        target_link_libraries(${PERASTAGE_TEST_TARGET} PRIVATE perastage_runtime_storage)
+    endif()
     if(PERASTAGE_TEST_SOURCES AND
        "../core/gdtfdictionary.cpp" IN_LIST PERASTAGE_TEST_SOURCES AND
        NOT "../core/fixture_gdtf_derivative_contract.cpp" IN_LIST PERASTAGE_TEST_SOURCES)

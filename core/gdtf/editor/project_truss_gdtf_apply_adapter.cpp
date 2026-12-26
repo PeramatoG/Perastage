@@ -50,7 +50,7 @@ std::string NormalizeResourceReferenceKey(std::string value) {
 // Checks whether a truss still uses the same source-only geometry.
 bool MatchesSourceOnlyTrussGeometry(const Truss &truss,
                                     const std::string &sourceSymbolKey) {
-  return !sourceSymbolKey.empty() && TrimResourceReference(truss.gdtfSpec).empty() &&
+  return !truss.nativePipe && !sourceSymbolKey.empty() && TrimResourceReference(truss.gdtfSpec).empty() &&
          NormalizeResourceReferenceKey(truss.symbolFile) == sourceSymbolKey;
 }
 
@@ -183,6 +183,7 @@ ProjectTrussGdtfApplyResult ProjectTrussGdtfApplyAdapter::Apply(
   const auto it = input.trusses->find(request.stableHostId);
   if (it == input.trusses->end())
     return Fail("Target truss UUID was not found.");
+  if (it->second.nativePipe) return Fail("Use the pipe dimension editor.");
   if (request.writePolicy != GdtfWritePolicy::ProjectControlledGeneration)
     return Fail("Project truss apply requires controlled generation policy.");
   if (!HasOnlySupportedFields(request))

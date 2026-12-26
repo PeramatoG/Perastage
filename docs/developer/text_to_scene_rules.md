@@ -404,25 +404,23 @@ Key truss behaviors:
      resolve against canonical dictionary entries such as `TRUSS 40X40 PRO 3M`.
 8. If model/symbol cannot be fully resolved to renderable geometry (`.3ds`/`.glb` available), importer keeps dummy-box truss data and logs a warning.
 
+The bounded stock planner accepts positive finite spans up to 1,000,000 mm.
+It minimizes piece count, then distinct sizes, then maximizes the shortest
+piece. Center choices follow the historical order of none, 0.5, 1, 2 and 3 m.
+An exact fractional tail below 500 mm uses a generic box. A wrong-size
+dictionary alias is skipped, never scaled. Missing geometry produces a
+diagnostic and the planned box span. No dictionary entries are created.
+
 Pipe-specific behavior:
 
-1. Pipe lines create `SceneObject` entries (object table), not truss entries.
-2. Imported pipes are created as simple cylindrical placeholders:
-   - length = parsed length (or `14 m` for lengthless pipe lines),
-   - radius = `2.5 cm` (`50 mm` diameter).
-   - Import stores a cylinder primitive geometry reference on the object so the
-     3D view renders the pipe directly as a cylinder (not only as a generic
-     meshless fallback box).
-   - Transform path matches regular primitive cylinders for geometry sizing:
-     pipe proportions are stored in `SceneObject.geometries[].localTransform`.
-     The default pipe orientation (`+90°` on `Y`) is stored in
-     `SceneObject.transform` together with world position.
-   - Pipe object names use hang naming, not length naming: `PIPE <hang>`
-     (for example `PIPE LX1`).
-3. Pipe lines still create/target the same normalized hang names (`LX1`, `LX2`, ...),
-   including `PUENTES LX` expansion to `LX1..LXN`.
-4. Pipes do not carry truss hang-weight fields; fixtures still keep their hang
-   position assignments exactly as usual.
+1. All pipe aliases create one native Truss per expanded target, named
+   `PIPE <hang>`. The default length is 14 m and the outside diameter is 50 mm.
+2. The start of local X lies on the hang centerline. Without overrides, X
+   starts at minus half the span. Explicit X sets the start, Y and Z set
+   the centerline. Placement uses the actual span once. Fixtures stay on
+   the axis, without a radius adjustment.
+3. No wall, weight or capacity is inferred. Existing generic cylinders stay
+   scene objects. See [Truss exchange](technical-notes/mvr_truss_geometry_authority.md).
 
 Special case:
 
@@ -537,11 +535,11 @@ Driven by config key `rider_layer_mode`:
 - `position` mode:
   - Fixtures: `pos <hang>`
   - Trusses: `pos <hang>`
-  - Pipe objects: `pos <hang>`
+  - Pipe trusses: `pos <hang>`
 - `type` mode:
   - Fixtures: `fix <fixture type>`
   - Trusses: `truss <hang>`
-  - Pipe objects: `obj <hang>`
+  - Pipe trusses: `truss <hang>`
 - Hoists (both modes): `rig <hoist function>`
 
 Missing/empty names fall back to the default scene layer.

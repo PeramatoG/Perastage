@@ -194,7 +194,7 @@ void AppendTruss(tinyxml2::XMLDocument &document, tinyxml2::XMLElement *parent,
              MatrixUtils::FormatMatrix(values.matrix));
   AppendText(document, truss, "Classing", values.object.classing);
   AppendText(document, truss, "Position", values.position);
-  AppendGeometryReferences(document, truss, values.geometries, false);
+  AppendGeometryReferences(document, truss, values.geometries, true);
   AppendText(document, truss, "Function", values.function);
   AppendText(document, truss, "GDTFSpec", values.gdtfSpec);
   AppendText(document, truss, "GDTFMode", values.gdtfMode);

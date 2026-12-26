@@ -71,26 +71,20 @@ void VerifyHoistAlias(const std::string &alias, const std::string &target,
     assert(names == expectedNames);
 }
 
-// Captures stable pipe object semantics and validates primitive dimensions.
+// Captures stable pipe object semantics and validates tube dimensions.
 PipeSnapshot ImportPipes(const std::string &text, float expectedLength) {
   auto &cfg = ConfigManager::Get();
   cfg.Reset();
   assert(RiderImporter::ImportText(text));
   const auto &scene = cfg.GetScene();
-  assert(scene.trusses.empty());
-
+  assert(scene.sceneObjects.empty());
   PipeSnapshot snapshot;
-  for (const auto &[uuid, object] : scene.sceneObjects) {
-    (void)uuid;
-    assert(object.geometries.size() == 1);
-    const auto &geometry = object.geometries.front();
-    assert(geometry.modelFile == "primitive:cylinder");
-    assert(NearlyEqual(geometry.localTransform.u[0], 0.05f));
-    assert(NearlyEqual(geometry.localTransform.v[1], 0.05f));
-    assert(NearlyEqual(geometry.localTransform.w[2], expectedLength));
-    snapshot.emplace(object.name, object.layer, geometry.modelFile,
-                     static_cast<int>(geometry.localTransform.w[2] * 1000.0f),
-                     static_cast<int>(geometry.localTransform.u[0] * 1000.0f));
+  for (const auto &[uuid, object] : scene.trusses) {
+    assert(object.nativePipe && object.uuid == uuid);
+    assert(NearlyEqual(object.lengthMm, expectedLength * 1000));
+    assert(object.widthMm == object.heightMm);
+    snapshot.emplace(object.name, object.layer, object.crossSectionType,
+                     static_cast<int>(object.lengthMm), static_cast<int>(object.widthMm));
   }
   return snapshot;
 }
@@ -131,7 +125,7 @@ void VerifyHoistAliases() {
 void VerifyPipeTargets() {
   const auto pipe = [](const std::string &target, int lengthMm) {
     return std::tuple{"PIPE " + target, "pos " + target,
-                      std::string("primitive:cylinder"), lengthMm, 50};
+                      std::string("Tube"), lengthMm, 50};
   };
   VerifyPipeCase("RIGGING\n3 VARAS PARA PUENTES LX\n",
                  "RIGGING\n1 PIPE 14m LX1\n1 PIPE 14m LX2\n1 PIPE 14m LX3",
