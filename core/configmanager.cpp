@@ -804,11 +804,9 @@ bool ConfigManager::WriteProject(const std::string &path,
   bool ok = projectSession.SaveProject(
       path, [this, recoveryIntendedPath](std::vector<uint8_t> &configBytes) {
         UserPreferencesStore serializationSnapshot = preferencesStore;
-        serializationSnapshot.RemoveKey("ui_layout_mode_perspective");
-        serializationSnapshot.RemoveKey("viewer2d_invert_pan_vertical");
-        serializationSnapshot.RemoveKey("ui_mcp_client");
-        serializationSnapshot.RemoveKey("ui_recent_files");
-        serializationSnapshot.RemoveKey("ui_layout_properties_visible");
+        for (auto key : {"ui_layout_mode_perspective", "viewer2d_invert_pan_vertical",
+                         "ui_mcp_client", "ui_recent_files", "ui_layout_properties_visible"})
+          serializationSnapshot.RemoveKey(key);
         serializationSnapshot.RemoveKey(object_properties_preferences::kVisible);
         serializationSnapshot.RemoveKey(object_properties_preferences::kPaneLayout);
         serializationSnapshot.RemoveKey(object_properties_preferences::kCollapsed);
