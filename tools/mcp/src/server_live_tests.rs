@@ -412,6 +412,18 @@ async fn dmx_and_catalog_requests_use_only_typed_live_arguments() {
         json!({"fixture_uuid":"a"})
     );
     check!(
+        live_gdtf_replace_apply,
+        "execute",
+        "scene.gdtf.replace.apply",
+        json!({"fixture_uuids":["a","b"],"rid":"100","mode":"Basic","preview_token":"abc"})
+    );
+    check!(
+        live_gdtf_replace_preview,
+        "query",
+        "scene.gdtf.replace.preview",
+        json!({"fixture_uuids":["a","b"],"rid":"100","mode":"Basic"})
+    );
+    check!(
         live_gdtf_revision,
         "query",
         "scene.gdtf.revision",
@@ -494,6 +506,14 @@ fn catalog_schemas_only_expose_typed_inputs() {
         ("live_gdtf_job", vec!["port", "job_id"]),
         ("live_gdtf_cancel", vec!["port", "job_id"]),
         ("live_gdtf_download", vec!["port", "rid"]),
+        (
+            "live_gdtf_replace_apply",
+            vec!["port", "fixture_uuids", "rid", "mode", "preview_token"],
+        ),
+        (
+            "live_gdtf_replace_preview",
+            vec!["port", "fixture_uuids", "rid", "mode"],
+        ),
         ("live_gdtf_revision", vec!["port", "rid"]),
         (
             "live_gdtf_search",

@@ -203,6 +203,16 @@ dirty-state handling, and GUI refresh behavior.</p>
 <td><code>live execute scene.gdtf.download</code></td>
 </tr>
 <tr>
+<td><code>live_gdtf_replace_preview</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.replace.preview</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_replace_apply</code></td>
+<td>Mutating</td>
+<td><code>live execute scene.gdtf.replace.apply</code></td>
+</tr>
+<tr>
 <td><code>live_gdtf_cancel</code></td>
 <td>Requests cancellation</td>
 <td><code>live execute scene.gdtf.cancel</code></td>
@@ -222,10 +232,19 @@ Pass the same argument to <code>live_gdtf_download</code> and verify the actual 
 Confirm that the scene and selection are unchanged. Use <code>live_gdtf_cancel</code>
 with the job ID to request cancellation during a long operation.</li>
 </ol>
-<p>Replacement remains a desktop workflow. The modal resolver can skip targets and
-its commit changes selection. Safe batch replacement needs an atomic plan that
-pins assets and revalidates the scene and patch across separate requests.
-MCP cannot open, close or save projects.</p>
+<p>For <a href="cli.html#replace-active-fixture-profiles">profile replacement</a>, use the last
+successful live download. Both calls below return directly without polling.</p>
+<ol>
+<li>Select an unrelated fixture in the desktop app. Call <code>live_gdtf_replace_preview</code>
+with <code>{&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;],&quot;rid&quot;:&quot;93699&quot;,&quot;mode&quot;:&quot;Basic&quot;}</code>, using real
+UUIDs and an exact downloaded mode. Review the proposed changes and warnings.</li>
+<li>Call <code>live_gdtf_replace_apply</code> with
+<code>{&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;],&quot;rid&quot;:&quot;93699&quot;,&quot;mode&quot;:&quot;Basic&quot;,&quot;preview_token&quot;:&quot;TOKEN&quot;}</code>.
+Use the returned token. Verify unchanged selection, addresses and positions.</li>
+<li>Check one Undo and Redo in Perastage, including Properties, Position Tool and
+the 2D and 3D views. Verify the profile survives a manual save and reopen.</li>
+</ol>
+<p>MCP cannot open, close or save projects.</p>
 <p>The DMX tools forward the same typed arguments as the <a href="cli.html#active-scene-dmx">live CLI</a>.
 For example, call <code>live_patch_status</code> with <code>{&quot;universe&quot;:1}</code> or
 <code>live_autopatch_preview</code> with <code>{&quot;scope&quot;:&quot;selection&quot;,&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;]}</code>.

@@ -297,9 +297,16 @@ target_link_libraries(perastage_live_catalog PUBLIC perastage_capability_core
 target_link_libraries(${PROJECT_NAME} PRIVATE perastage_live_catalog)
 
 add_library(perastage_command_dmx STATIC
-    command/command_dmx.cpp autopatcher.cpp patchmanager.cpp)
+    command/command_dmx.cpp command/profile_replacement.cpp autopatcher.cpp patchmanager.cpp)
 target_link_libraries(perastage_command_dmx PUBLIC perastage_command_core perastage_dmx_patch)
 add_library(perastage_live_request_executor STATIC
+    live/live_profile_replacement.cpp
+    live/live_profile_replacement.cpp
+    live/live_profile_replacement.cpp
+    live/live_profile_replacement.cpp
+    live/live_profile_replacement.cpp
+    live/live_profile_replacement.cpp
+    live/live_profile_replacement.cpp
     live/live_dmx_adapter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/live/live_request_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/live/live_query_adapter.cpp

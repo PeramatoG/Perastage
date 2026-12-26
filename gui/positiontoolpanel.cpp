@@ -122,7 +122,8 @@ void PositionToolPanel::QueueRefresh(bool selectionChanged) {
   refreshQueued_ = true;
   CallAfter([this] {
     refreshQueued_ = false;
-    if (selectionChanged_) modified_.fill(false);
+    for (int axis = 0; axis < 3; ++axis)
+      if (modified_[axis] && (selectionChanged_ || !EditCurrent(axis))) modified_[axis] = false;
     const bool reset = selectionChanged_;
     selectionChanged_ = false;
     if (reset) {
@@ -171,8 +172,16 @@ void PositionToolPanel::RefreshValues() {
 
 void PositionToolPanel::BeginEdit(int axis) {
   editRevision_[axis] = config_.GetSelectionRevision();
+  editEpoch_[axis] = config_.GetSceneEpoch();
+  editScene_[axis] = config_.GetRenderRevision();
   editSelection_[axis] = Read(config_);
   editUnits_[axis] = displayedUnits_;
+}
+
+bool PositionToolPanel::EditCurrent(int axis) const {
+  return editRevision_[axis] == config_.GetSelectionRevision() &&
+         editEpoch_[axis] == config_.GetSceneEpoch() &&
+         editScene_[axis] == config_.GetRenderRevision();
 }
 
 void PositionToolPanel::Cancel(int axis) {
@@ -183,7 +192,7 @@ void PositionToolPanel::Cancel(int axis) {
 
 void PositionToolPanel::Commit(int axis) {
   if (!modified_[axis]) return;
-  if (editRevision_[axis] != config_.GetSelectionRevision() ||
+  if (!EditCurrent(axis) ||
       !position_selection::SameTargets(editSelection_[axis], Read(config_))) {
     Cancel(axis);
     return;
@@ -238,7 +247,7 @@ void PositionToolPanel::SelectGroup() {
 void PositionToolPanel::Step(int axis, int direction) {
   steppers_[axis]->SetValue(0);
   if (modified_[axis]) {
-    if (editRevision_[axis] != config_.GetSelectionRevision() ||
+    if (!EditCurrent(axis) ||
         !position_selection::ParseCoordinate(fields_[axis]->GetValue().ToStdString(),
                                                editUnits_[axis]))
       return;

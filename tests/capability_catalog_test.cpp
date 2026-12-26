@@ -129,6 +129,8 @@ void CheckInventory() {
       perastage::catalog::kJob,
       perastage::catalog::kRank,
       perastage::catalog::kRefresh,
+      perastage::catalog::kReplaceApply,
+      perastage::catalog::kReplacePreview,
       perastage::catalog::kRevision,
       perastage::catalog::kSearch,
       perastage::catalog::kStatus,
@@ -381,6 +383,8 @@ void CheckDescriptorFidelity() {
             descriptor.operationId == perastage::catalog::kJob ||
             descriptor.operationId == perastage::catalog::kRank ||
             descriptor.operationId == perastage::catalog::kRefresh ||
+            descriptor.operationId == perastage::catalog::kReplaceApply ||
+            descriptor.operationId == perastage::catalog::kReplacePreview ||
             descriptor.operationId == perastage::catalog::kRevision ||
             descriptor.operationId == perastage::catalog::kSearch ||
             descriptor.operationId == perastage::catalog::kStatus ||

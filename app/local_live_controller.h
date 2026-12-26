@@ -7,6 +7,7 @@
 #include <string>
 #include <wx/weakref.h>
 
+namespace perastage::command::profiles { struct Package; }
 class MainWindow;
 
 class LocalLiveController {
@@ -29,6 +30,7 @@ private:
 
   wxWeakRef<MainWindow> window_;
   std::shared_ptr<DispatchState> dispatchState_;
+  std::shared_ptr<perastage::command::profiles::Package> replacement_;
   perastage::live::CatalogEndpoint catalog_;
   perastage::local_ipc::Server server_;
 };

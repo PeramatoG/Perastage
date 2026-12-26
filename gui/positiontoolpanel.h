@@ -22,10 +22,11 @@ public:
                     std::function<void(const scene_grouping::ObjectSelection &, bool)> refresh);
   ~PositionToolPanel() override;
   void RefreshValues();
+  void QueueRefresh(bool selectionChanged);
   void SelectGroup();
 
 private:
-  void QueueRefresh(bool selectionChanged);
+  bool EditCurrent(int axis) const;
   void BeginEdit(int axis);
   void Commit(int axis);
   void Cancel(int axis);
@@ -38,7 +39,7 @@ private:
   std::array<wxTextCtrl *, 3> fields_{};
   std::array<wxSpinButton *, 3> steppers_{};
   std::array<bool, 3> modified_{};
-  std::array<std::size_t, 3> editRevision_{};
+  std::array<std::size_t, 3> editRevision_{}, editEpoch_{}, editScene_{};
   std::array<position_selection::Snapshot, 3> editSelection_;
   std::array<Units::DistanceUnitSystem, 3> editUnits_{};
   Units::DistanceUnitSystem displayedUnits_ = Units::DistanceUnitSystem::Metric;

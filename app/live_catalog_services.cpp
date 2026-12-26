@@ -1,6 +1,8 @@
 #include "live_catalog_services.h"
 
 #include "apppaths.h"
+#include "command/profile_replacement.h"
+#include "gdtf_archive_reader.h"
 #include "configmanager.h"
 #include "credentialstore.h"
 #include "file_import_utils.h"
@@ -19,6 +21,7 @@
 namespace {
 using namespace perastage::catalog;
 namespace fs = std::filesystem;
+using Package = perastage::command::profiles::Package;
 using Credentials = std::optional<CredentialStore::Credentials>;
 
 std::string Failure(const GdtfShareResult &response) {
@@ -81,7 +84,7 @@ Snapshot Load(const Credentials &credentials, bool refresh, const Cancel &stop) 
 }
 
 std::string Download(const CredentialStore::Credentials &credentials, const fs::path &root,
-                     const std::string &rid, Asset &asset, const Cancel &stop) {
+                     const std::string &rid, Asset &asset, Package &published, const Cancel &stop) {
   runtime_storage::TemporaryWorkspace workspace("live-share");
   if (!workspace.IsValid() || root.empty()) return "storage_unavailable";
   const auto path = workspace.Path() / "profile.gdtf";
@@ -115,6 +118,34 @@ std::string Download(const CredentialStore::Credentials &credentials, const fs::
   asset.filename = PathUtils::PathToUtf8(filename);
   if (stop()) return "cancelled";
 
+  // Pin a separate validated copy. Library maintenance must never invalidate
+  // a scene, Undo snapshot or an in-flight replacement preview.
+  Package package;
+  const auto archive = gdtf::ReadGdtfArchive(path, stop);
+  if (!archive.Success()) return stop() ? "cancelled" : "invalid_package";
+  package.description = gdtf::ReadGdtfDescription(archive.descriptionXml);
+  if (!package.description.Success()) return "invalid_package";
+  package.modes = std::make_shared<gdtf::GdtfModeChannelDocument>(
+      gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml));
+  package.wires = fixture_network::ReadWireNames(path);
+  runtime_storage::TemporaryWorkspace pinned("live-profile");
+  if (!pinned.IsValid()) return "storage_unavailable";
+  const auto copy = pinned.Path() / filename;
+  std::error_code copyError;
+  if (!fs::copy_file(path, copy, copyError)) return "storage_unavailable";
+  package.lease = pinned.TransferToSceneLease();
+  if (!package.lease) return "storage_unavailable";
+  package.path = PathUtils::PathToUtf8(copy);
+  package.filename = asset.filename;
+  package.rid = rid;
+  package.digest = *hash;
+  package.verify = [copy, expected = *hash] {
+    std::error_code error;
+    return fs::is_regular_file(fs::symlink_status(copy, error)) &&
+           FileImportUtils::ComputeFileSha256(copy) == expected;
+  };
+  if (stop()) return "cancelled";
+
   // The shared publisher permits overwrite. Use it only inside a newly
   // reserved directory. An existing asset must match the validated bytes.
   const auto destination = folder / filename;
@@ -124,12 +155,15 @@ std::string Download(const CredentialStore::Credentials &credentials, const fs::
         !fs::is_regular_file(fs::symlink_status(destination, ec)) ||
         !gdtf_resolution::SameProfileBytes(path, destination, stop))
       return stop() ? "cancelled" : "asset_conflict";
-    return {};
+  } else {
+    std::string message;
+    if (!PublishStagedGdtf(path, destination, message)) {
+      fs::remove(folder, ec);
+      return "publication_failed";
+    }
   }
-  std::string message;
-  if (PublishStagedGdtf(path, destination, message)) return {};
-  fs::remove(folder, ec);
-  return "publication_failed";
+  published = std::move(package);
+  return {};
 }
 
 void PrepareRank(Input &input, const Request &request, ConfigManager &config) {
@@ -175,7 +209,8 @@ void PrepareRank(Input &input, const Request &request, ConfigManager &config) {
 }
 } // namespace
 
-perastage::catalog::Input PrepareLiveCatalog(ConfigManager &config, const Request &request) {
+perastage::catalog::Input PrepareLiveCatalog(ConfigManager &config, const Request &request,
+                                              std::shared_ptr<Package> &replacement) {
   Input input;
   if (request.operation == kRank) PrepareRank(input, request, config);
   Credentials credentials;
@@ -188,8 +223,9 @@ perastage::catalog::Input PrepareLiveCatalog(ConfigManager &config, const Reques
   }
   if (request.operation == kDownload) {
     const auto root = PathUtils::PathFromUtf8(ProjectUtils::GetWritableLibraryPath("fixtures"));
-    input.download = [root, auth = *credentials](const auto &rid, auto &asset, const auto &stop) {
-      return Download(auth, root, rid, asset, stop);
+    if (!replacement) replacement = std::make_shared<Package>();
+    input.download = [root, auth = *credentials, replacement](const auto &rid, auto &asset, const auto &stop) {
+      return Download(auth, root, rid, asset, *replacement, stop);
     };
   }
   input.load = [credentials](bool refresh, const Cancel &stop) { return Load(credentials, refresh, stop); };

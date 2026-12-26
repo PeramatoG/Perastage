@@ -350,4 +350,29 @@ perastage-cli live execute scene.gdtf.cancel --args '{"job_id":"7"}'
   chosen mode, footprint and breaks in `asset.actual_modes` against catalog estimates.
   The asset includes a SHA-256 digest, fixtures library folder and filename.
   The package FixtureTypeID, Share UUID and RID identify different things.
-  No operation inserts fixtures, replaces profiles or updates dictionary mappings.
+  Download alone leaves fixtures and dictionary mappings unchanged.
+
+## Replace active fixture profiles
+
+First complete a live Share download. Use its exact RID and a mode from
+`asset.actual_modes`. The app retains the most recent successful live download
+for replacement. Download again after restarting or choosing another revision.
+Replace the examples with real fixture UUIDs and the returned preview token.
+
+```sh
+perastage-cli live query scene.gdtf.replace.preview --args '{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic"}'
+perastage-cli live execute scene.gdtf.replace.apply --args '{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic","preview_token":"TOKEN"}'
+```
+
+These two calls return directly. Review `fixtures`, `change_count`, `sha256` and
+`findings`. Keep the same ordered list of 1–256 distinct UUIDs, RID and exact
+mode for apply. The selected fixtures in the UI need not be the targets.
+A protected or missing target, unverified footprint, incompatible break,
+universe overflow or missing network geometry blocks the entire batch.
+Overlaps remain warnings. Finish any current edit or import before retrying
+`scene_busy`. On `stale_preview`, review a new preview. Never blindly retry apply.
+
+A changed batch creates one Undo entry. A no-op creates none. The operation
+retains fixture IDs, user data, placement, patch and network assignments while
+updating the profile and derived physical properties. Save and reopen the project
+from the desktop application.

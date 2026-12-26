@@ -43,6 +43,8 @@ CAPABILITY_IDS = [
     "scene.gdtf.job",
     "scene.gdtf.rank",
     "scene.gdtf.refresh",
+    "scene.gdtf.replace.apply",
+    "scene.gdtf.replace.preview",
     "scene.gdtf.revision",
     "scene.gdtf.search",
     "scene.gdtf.status",

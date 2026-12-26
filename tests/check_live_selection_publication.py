@@ -84,6 +84,8 @@ def main() -> None:
         "viewportPanel->SetSelectedFixtures(mergedSelection);",
         "viewport2DPanel->SetSelectedUuids(mergedSelection);",
         "layoutViewerPanel->RefreshAfterSelectionOnlyUpdate();",
+        "RefreshObjectProperties();",
+        "positionToolPanel->QueueRefresh(false);",
     ]:
         assert publication in selection, publication
 
@@ -120,6 +122,13 @@ def main() -> None:
     )
     assert "ActiveProjectCommandContext activeProject(config);" in live
     assert "activeProject.Publish(*window, execution.mutation);" in live
+    for handler in ("OnUndo", "OnRedo"):
+        history = function_body("gui/mainwindow_menu.cpp", "void MainWindow::" + handler + "(")
+        assert "RefreshAfterPublishedSceneUpdate(true, false);" in history
+    assert "RefreshAfterPublishedSceneUpdate(true, false);" in live
+    published = function_body("gui/mainwindow_selection_refresh.cpp",
+                              "void MainWindow::RefreshAfterPublishedSceneUpdate(")
+    assert "RefreshAfterToolSelectionUpdate(selection);" in published
 
     osc = function_body(
         "app/osc_controller.cpp",

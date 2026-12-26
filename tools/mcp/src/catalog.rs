@@ -72,3 +72,31 @@ pub struct CatalogSearch {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<u32>,
 }
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CatalogReplaceApply {
+    #[serde(skip_serializing)]
+    pub port: Option<u16>,
+    /// One to 256 unique active fixture UUIDs.
+    pub fixture_uuids: Vec<String>,
+    /// Last downloaded Share revision ID.
+    pub rid: String,
+    /// Exact package mode name.
+    pub mode: String,
+    /// Token for this exact batch and scene.
+    pub preview_token: String,
+}
+
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CatalogReplacePreview {
+    #[serde(skip_serializing)]
+    pub port: Option<u16>,
+    /// One to 256 unique active fixture UUIDs.
+    pub fixture_uuids: Vec<String>,
+    /// Last downloaded Share revision ID.
+    pub rid: String,
+    /// Exact package mode name.
+    pub mode: String,
+}

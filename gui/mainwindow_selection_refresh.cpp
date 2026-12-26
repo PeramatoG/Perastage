@@ -2,6 +2,7 @@
 
 #include "configmanager.h"
 #include "fixturetablepanel.h"
+#include "positiontoolpanel.h"
 #include "guiconfigservices.h"
 #include "supporttablepanel.h"
 #include "layoutviewerpanel.h"
@@ -24,21 +25,16 @@ void MainWindow::RefreshAfterToolSceneUpdate(
   RefreshAfterToolSelectionUpdate(selection);
 }
 
-// The mutation host already notified listeners. Reload using the existing
-// selection without writing automatic colors or publishing another change.
-void MainWindow::RefreshAfterPublishedFixtureEdit() {
-  RefreshAfterSceneChange(true, false, false);
-}
-
 // Refreshes panels after a command has already sent the scene notification.
-void MainWindow::RefreshAfterPublishedSceneUpdate(bool refreshViewport) {
+void MainWindow::RefreshAfterPublishedSceneUpdate(bool refreshViewport, bool persistAutoColors) {
   ConfigManager &config = guiConfigServices->LegacyConfigManager();
   config.GetOrderedSelection(); // Prune nodes removed by the command.
   const scene_grouping::ObjectSelection selection{
       config.GetSelectedFixtures(), config.GetSelectedTrusses(), config.GetSelectedSupports(),
       config.GetSelectedSceneObjects(), config.GetSelectedGroupObjects()};
-  RefreshAfterSceneChange(refreshViewport, false);
-  RefreshAfterToolSelectionUpdate(selection);
+  RefreshAfterSceneChange(refreshViewport, false, persistAutoColors);
+  // A scene edit can target UUIDs while an annotation is selected.
+  if (config.GetSelectedDimensions().empty()) RefreshAfterToolSelectionUpdate(selection);
 }
 
 // Publishes selection to tables and viewers without refreshing scene content.
@@ -69,6 +65,8 @@ void MainWindow::RefreshAfterToolSelectionUpdate(
     viewportPanel->SetSelectedFixtures(mergedSelection);
   if (viewport2DPanel)
     viewport2DPanel->SetSelectedUuids(mergedSelection);
+  RefreshObjectProperties();
+  if (positionToolPanel) positionToolPanel->QueueRefresh(false);
   if (layoutViewerPanel)
     layoutViewerPanel->RefreshAfterSelectionOnlyUpdate();
 }

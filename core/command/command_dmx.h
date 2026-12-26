@@ -41,6 +41,9 @@ struct Report {
   std::vector<Finding> findings;
 };
 
+Report ReviewReplacement(const Options &, const MvrScene &, const MvrScene &,
+                         const dmx_patch::Snapshot &, std::size_t revision, std::size_t epoch);
+
 // The host supplies active-project resource lookup and the current scene revision.
 Report Execute(const Options &, ExecutionContext &, const dmx_patch::DocumentResolver &,
                std::size_t revision, std::size_t sceneEpoch);

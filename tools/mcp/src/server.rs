@@ -161,6 +161,8 @@ mod tests {
                 "live_gdtf_job",
                 "live_gdtf_rank",
                 "live_gdtf_refresh",
+                "live_gdtf_replace_apply",
+                "live_gdtf_replace_preview",
                 "live_gdtf_revision",
                 "live_gdtf_search",
                 "live_gdtf_status",
@@ -198,6 +200,8 @@ mod tests {
                 "live_gdtf_job" => (true, false, true),
                 "live_gdtf_rank" => (true, false, false),
                 "live_gdtf_refresh" => (false, false, false),
+                "live_gdtf_replace_apply" => (false, false, false),
+                "live_gdtf_replace_preview" => (true, false, false),
                 "live_gdtf_revision" => (true, false, false),
                 "live_gdtf_search" => (true, false, false),
                 "live_gdtf_status" => (true, false, false),
@@ -758,6 +762,54 @@ impl PerastageMcp {
     ) -> Result<CallToolResult, McpError> {
         self.live_structured(cancel, "execute", "scene.gdtf.refresh", &input, input.port)
             .await
+    }
+
+    #[tool(
+        description = "Apply an atomic profile replacement for explicit fixture UUIDs with the last downloaded RID and an exact mode. Preserves patch and selection.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_replace_apply(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogReplaceApply>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.gdtf.replace.apply",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Preview an atomic profile replacement for explicit fixture UUIDs with the last downloaded RID and an exact mode. Preserves patch and selection.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_replace_preview(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogReplacePreview>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.gdtf.replace.preview",
+            &input,
+            input.port,
+        )
+        .await
     }
 
     #[tool(

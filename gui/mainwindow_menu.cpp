@@ -884,54 +884,13 @@ void MainWindow::OnUndo(wxCommandEvent &WXUNUSED(event)) {
   if (!cfg.CanUndo())
     return;
   std::string action = cfg.Undo();
-  NotifySceneVisualContentChanged();
   if (consolePanel)
     consolePanel->AppendMessage(action.empty() ? "Undo" : "Undo " + action);
-  if (fixturePanel) {
-    fixturePanel->ReloadData();
-    fixturePanel->SelectByUuid(cfg.GetSelectedFixtures(), false);
-  }
-  if (trussPanel) {
-    trussPanel->ReloadData();
-    trussPanel->SelectByUuid(cfg.GetSelectedTrusses(), false);
-  }
-  if (supportPanel) {
-    supportPanel->ReloadData();
-    supportPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
-  }
-  if (sceneObjPanel) {
-    sceneObjPanel->ReloadData();
-    sceneObjPanel->SelectByUuid(cfg.GetSelectedSceneObjects(), false);
-  }
   if (layoutPanel)
     layoutPanel->ReloadLayouts();
   if (!activeLayoutName.empty())
     ActivateLayoutView(activeLayoutName);
-  if (viewport2DPanel) {
-    viewport2DPanel->UpdateScene();
-    viewport2DPanel->Refresh();
-  }
-  if (viewportPanel) {
-    std::vector<std::string> mergedSelection;
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedFixtures().begin(),
-                           cfg.GetSelectedFixtures().end());
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedTrusses().begin(),
-                           cfg.GetSelectedTrusses().end());
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedSupports().begin(),
-                           cfg.GetSelectedSupports().end());
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedSceneObjects().begin(),
-                           cfg.GetSelectedSceneObjects().end());
-    viewportPanel->UpdateScene();
-    mergedSelection.insert(mergedSelection.end(), cfg.GetSelectedGroupObjects().begin(),
-                           cfg.GetSelectedGroupObjects().end());
-    viewportPanel->SetSelectedFixtures(mergedSelection);
-    viewportPanel->Refresh();
-  }
-  RefreshSummary();
+  RefreshAfterPublishedSceneUpdate(true, false);
 }
 
 // Redoes the last undone action and refreshes dependent UI panels.
@@ -945,54 +904,13 @@ void MainWindow::OnRedo(wxCommandEvent &WXUNUSED(event)) {
   if (!cfg.CanRedo())
     return;
   std::string action = cfg.Redo();
-  NotifySceneVisualContentChanged();
   if (consolePanel)
     consolePanel->AppendMessage(action.empty() ? "Redo" : "Redo " + action);
-  if (fixturePanel) {
-    fixturePanel->ReloadData();
-    fixturePanel->SelectByUuid(cfg.GetSelectedFixtures(), false);
-  }
-  if (trussPanel) {
-    trussPanel->ReloadData();
-    trussPanel->SelectByUuid(cfg.GetSelectedTrusses(), false);
-  }
-  if (supportPanel) {
-    supportPanel->ReloadData();
-    supportPanel->SelectByUuid(cfg.GetSelectedSupports(), false);
-  }
-  if (sceneObjPanel) {
-    sceneObjPanel->ReloadData();
-    sceneObjPanel->SelectByUuid(cfg.GetSelectedSceneObjects(), false);
-  }
   if (layoutPanel)
     layoutPanel->ReloadLayouts();
   if (!activeLayoutName.empty())
     ActivateLayoutView(activeLayoutName);
-  if (viewport2DPanel) {
-    viewport2DPanel->UpdateScene();
-    viewport2DPanel->Refresh();
-  }
-  if (viewportPanel) {
-    std::vector<std::string> mergedSelection;
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedFixtures().begin(),
-                           cfg.GetSelectedFixtures().end());
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedTrusses().begin(),
-                           cfg.GetSelectedTrusses().end());
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedSupports().begin(),
-                           cfg.GetSelectedSupports().end());
-    mergedSelection.insert(mergedSelection.end(),
-                           cfg.GetSelectedSceneObjects().begin(),
-                           cfg.GetSelectedSceneObjects().end());
-    viewportPanel->UpdateScene();
-    mergedSelection.insert(mergedSelection.end(), cfg.GetSelectedGroupObjects().begin(),
-                           cfg.GetSelectedGroupObjects().end());
-    viewportPanel->SetSelectedFixtures(mergedSelection);
-    viewportPanel->Refresh();
-  }
-  RefreshSummary();
+  RefreshAfterPublishedSceneUpdate(true, false);
 }
 
 // Adds fixtures to the scene from existing types or a selected GDTF file.

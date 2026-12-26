@@ -47,6 +47,8 @@ dirty-state handling, and GUI refresh behavior.
 | `live_gdtf_job` | Read-only | `live query scene.gdtf.job` |
 | `live_gdtf_refresh` | Updates cache | `live execute scene.gdtf.refresh` |
 | `live_gdtf_download` | Stores library asset | `live execute scene.gdtf.download` |
+| `live_gdtf_replace_preview` | Read-only | `live query scene.gdtf.replace.preview` |
+| `live_gdtf_replace_apply` | Mutating | `live execute scene.gdtf.replace.apply` |
 | `live_gdtf_cancel` | Requests cancellation | `live execute scene.gdtf.cancel` |
 
 For a manual rider check, use the [catalog job protocol and limits](cli.md#live-gdtf-catalog).
@@ -63,9 +65,18 @@ After each request poll `live_gdtf_job` with the returned ID, for example `{"job
    Confirm that the scene and selection are unchanged. Use `live_gdtf_cancel`
    with the job ID to request cancellation during a long operation.
 
-Replacement remains a desktop workflow. The modal resolver can skip targets and
-its commit changes selection. Safe batch replacement needs an atomic plan that
-pins assets and revalidates the scene and patch across separate requests.
+For [profile replacement](cli.md#replace-active-fixture-profiles), use the last
+successful live download. Both calls below return directly without polling.
+
+1. Select an unrelated fixture in the desktop app. Call `live_gdtf_replace_preview`
+   with `{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic"}`, using real
+   UUIDs and an exact downloaded mode. Review the proposed changes and warnings.
+2. Call `live_gdtf_replace_apply` with
+   `{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic","preview_token":"TOKEN"}`.
+   Use the returned token. Verify unchanged selection, addresses and positions.
+3. Check one Undo and Redo in Perastage, including Properties, Position Tool and
+   the 2D and 3D views. Verify the profile survives a manual save and reopen.
+
 MCP cannot open, close or save projects.
 
 The DMX tools forward the same typed arguments as the [live CLI](cli.md#active-scene-dmx).

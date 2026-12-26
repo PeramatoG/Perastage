@@ -4,6 +4,9 @@
 #include "active_project_command_context.h"
 #include "configmanager.h"
 #include "live/live_request_executor.h"
+#include "live/live_profile_replacement.h"
+#include "command/profile_replacement.h"
+#include "file_import_utils.h"
 #include "local_ipc/local_ipc_contract.h"
 #include "mainwindow.h"
 #include "fixtures/fixture_gdtf_resolution.h"
@@ -92,8 +95,14 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
   perastage::local_ipc::Request request;
   std::string parseError;
   if (!perastage::local_ipc::ParseRequest(wireRequest, request, parseError)) return parseError;
-  if (request.operation != "command" && request.value.starts_with("scene.gdtf."))
-    return catalog_.Handle(request, [&](const auto &args) { return PrepareLiveCatalog(config, args); });
+  const bool replace = request.value == perastage::catalog::kReplacePreview ||
+                       request.value == perastage::catalog::kReplaceApply;
+  if (replace && window->IsMvrImportPipelineActive())
+    return perastage::local_ipc::ErrorResponse(request.requestId, "scene_busy", "Wait for import to finish.");
+  if (replace && catalog_.Running())
+    return perastage::local_ipc::ErrorResponse(request.requestId, "busy", "Wait for the catalog job to finish.");
+  if (!replace && request.operation != "command" && request.value.starts_with("scene.gdtf."))
+    return catalog_.Handle(request, [&](const auto &args) { return PrepareLiveCatalog(config, args, replacement_); });
   ActiveProjectCommandContext activeProject(config);
   // Scope resource snapshots to this request, including unsuccessful lookups.
   std::map<std::string, std::shared_ptr<const gdtf::GdtfModeChannelDocument>> documents;
@@ -113,11 +122,33 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
     }
     return it->second;
   };
-  const auto execution = perastage::live::ExecuteRequest(
-      wireRequest, activeProject.Execution(), activeProject.TransformPolicy(),
-      {resolve, config.GetRenderRevision(), config.HasScenePreview(), config.GetSceneEpoch()});
+  const perastage::live::DmxContext dmx{
+      resolve, config.GetRenderRevision(), config.HasScenePreview(), config.GetSceneEpoch()};
+  const auto execute = [&] {
+    if (!replace)
+      return perastage::live::ExecuteRequest(wireRequest, activeProject.Execution(),
+                                             activeProject.TransformPolicy(), dmx);
+    // Running() synchronized with the download worker. Never retain scene
+    // references or a file lookup cache across live requests.
+    auto package = replacement_ ? *replacement_ : perastage::command::profiles::Package{};
+    std::map<std::string, bool> matches;
+    package.identical = [&](const Fixture &f) {
+      auto [it, inserted] = matches.try_emplace(f.gdtfSpec, false);
+      if (inserted) {
+        gui::fixtures::FixtureGdtfResolution resolved;
+        std::string error;
+        gui::fixtures::ResolveFixtureGdtfDeterministic(
+            f, activeProject.Execution().scene, resolved, error, "DMX Patch");
+        it->second = !resolved.selectedPath.empty() &&
+            FileImportUtils::ComputeFileSha256(PathUtils::PathFromUtf8(resolved.selectedPath)) == package.digest;
+      }
+      return it->second;
+    };
+    return perastage::live::ReplaceProfiles(request, activeProject.Execution(), dmx, &package);
+  };
+  const auto execution = execute();
   if (execution.fixtureDataChanged)
-    window->RefreshAfterPublishedFixtureEdit();
+    window->RefreshAfterPublishedSceneUpdate(true, false);
   else
     activeProject.Publish(*window, execution.mutation);
   return execution.response;
