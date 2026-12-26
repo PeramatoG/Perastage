@@ -1,3 +1,4 @@
+#include "command/catalog_operation_ids.h"
 #include "capability/capability_catalog.h"
 #include "capability/capability_json_serializer.h"
 #include "command/command_scene_tools.h"
@@ -123,6 +124,16 @@ void CheckInventory() {
       query::kObjectQueryId,
       query::kLayersQueryId,
       query::kGroupsQueryId,
+      perastage::catalog::kCancel,
+      perastage::catalog::kDownload,
+      perastage::catalog::kJob,
+      perastage::catalog::kRank,
+      perastage::catalog::kRefresh,
+      perastage::catalog::kReplaceApply,
+      perastage::catalog::kReplacePreview,
+      perastage::catalog::kRevision,
+      perastage::catalog::kSearch,
+      perastage::catalog::kStatus,
       command::dmx::kApply,
       command::dmx::kPreview,
       command::dmx::kMode,
@@ -367,6 +378,16 @@ void CheckDescriptorFidelity() {
             descriptor.operationId == command::transform::kRotationCommandId);
       if (frontend.frontendId == "mcp")
         assert(
+            descriptor.operationId == perastage::catalog::kCancel ||
+            descriptor.operationId == perastage::catalog::kDownload ||
+            descriptor.operationId == perastage::catalog::kJob ||
+            descriptor.operationId == perastage::catalog::kRank ||
+            descriptor.operationId == perastage::catalog::kRefresh ||
+            descriptor.operationId == perastage::catalog::kReplaceApply ||
+            descriptor.operationId == perastage::catalog::kReplacePreview ||
+            descriptor.operationId == perastage::catalog::kRevision ||
+            descriptor.operationId == perastage::catalog::kSearch ||
+            descriptor.operationId == perastage::catalog::kStatus ||
             descriptor.operationId == command::dmx::kApply ||
             descriptor.operationId == command::dmx::kPreview ||
             descriptor.operationId == command::dmx::kMode ||

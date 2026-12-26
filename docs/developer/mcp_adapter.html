@@ -167,7 +167,84 @@ dirty-state handling, and GUI refresh behavior.</p>
 <td>Read-only</td>
 <td><code>live query scene.patch.validate</code></td>
 </tr>
+<tr>
+<td><code>live_gdtf_status</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.status</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_search</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.search</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_revision</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.revision</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_rank</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.rank</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_job</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.job</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_refresh</code></td>
+<td>Updates cache</td>
+<td><code>live execute scene.gdtf.refresh</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_download</code></td>
+<td>Stores library asset</td>
+<td><code>live execute scene.gdtf.download</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_replace_preview</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.replace.preview</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_replace_apply</code></td>
+<td>Mutating</td>
+<td><code>live execute scene.gdtf.replace.apply</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_cancel</code></td>
+<td>Requests cancellation</td>
+<td><code>live execute scene.gdtf.cancel</code></td>
+</tr>
 </tbody></table>
+<p>For a manual rider check, use the <a href="cli.html#live-gdtf-catalog">catalog job protocol and limits</a>.
+After each request poll <code>live_gdtf_job</code> with the returned ID, for example <code>{&quot;job_id&quot;:&quot;1&quot;}</code>.</p>
+<ol>
+<li>Check <code>live_gdtf_status</code> with <code>{}</code>. If needed, sign in and save credentials in
+Perastage and explicitly call <code>live_gdtf_refresh</code> with <code>{}</code>.</li>
+<li>Try <code>live_gdtf_rank</code> with <code>{&quot;manufacturer&quot;:&quot;Martin&quot;,&quot;model&quot;:&quot;MAC Quantum&quot;}</code>.
+Compare Wash and Profile using <code>live_gdtf_search</code> with <code>{&quot;general&quot;:&quot;Quantum&quot;}</code>.
+Results depend on the snapshot and matching preferences. Check ambiguity and
+the rider&#39;s mode and channel count before deciding.</li>
+<li>Inspect the chosen RID with <code>live_gdtf_revision</code>, for example <code>{&quot;rid&quot;:&quot;93699&quot;}</code>.
+Pass the same argument to <code>live_gdtf_download</code> and verify the actual package modes.
+Confirm that the scene and selection are unchanged. Use <code>live_gdtf_cancel</code>
+with the job ID to request cancellation during a long operation.</li>
+</ol>
+<p>For <a href="cli.html#replace-active-fixture-profiles">profile replacement</a>, use the last
+successful live download. Both calls below return directly without polling.</p>
+<ol>
+<li>Select an unrelated fixture in the desktop app. Call <code>live_gdtf_replace_preview</code>
+with <code>{&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;],&quot;rid&quot;:&quot;93699&quot;,&quot;mode&quot;:&quot;Basic&quot;}</code>, using real
+UUIDs and an exact downloaded mode. Review the proposed changes and warnings.</li>
+<li>Call <code>live_gdtf_replace_apply</code> with
+<code>{&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;],&quot;rid&quot;:&quot;93699&quot;,&quot;mode&quot;:&quot;Basic&quot;,&quot;preview_token&quot;:&quot;TOKEN&quot;}</code>.
+Use the returned token. Verify unchanged selection, addresses and positions.</li>
+<li>Check one Undo and Redo in Perastage, including Properties, Position Tool and
+the 2D and 3D views. Verify the profile survives a manual save and reopen.</li>
+</ol>
+<p>MCP cannot open, close or save projects.</p>
 <p>The DMX tools forward the same typed arguments as the <a href="cli.html#active-scene-dmx">live CLI</a>.
 For example, call <code>live_patch_status</code> with <code>{&quot;universe&quot;:1}</code> or
 <code>live_autopatch_preview</code> with <code>{&quot;scope&quot;:&quot;selection&quot;,&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;]}</code>.
@@ -286,7 +363,7 @@ JSON findings, exit code and stderr. Check the inspection report even when the
 tool reports an error. For connection failures, verify that Perastage is running
 on the selected loopback port.</p>
 <p>On Windows, macOS and Linux, launch the adapter from an MCP client and list
-the 14 tools. Call <code>discover_capabilities</code> and inspect a Unicode path containing
+the tools listed above. Call <code>discover_capabilities</code> and inspect a Unicode path containing
 spaces. In a disposable project, query the scene, select by UUID, apply one
 position change and undo it in Perastage. Repeat a query with the application
 closed and check the reported connection error.</p>

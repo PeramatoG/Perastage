@@ -1297,24 +1297,10 @@ std::vector<std::string> FixtureTablePanel::GetSelectedUuids() const {
 // Selects rows matching the provided fixture UUID list.
 void FixtureTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
                                      bool notifySelectionChanged) {
-
-  std::unique_ptr<wxEventBlocker> selectionBlocker;
-  if (!notifySelectionChanged)
-    selectionBlocker = std::make_unique<wxEventBlocker>(
-        table, wxEVT_DATAVIEW_SELECTION_CHANGED);
-  table->UnselectAll();
-  selectionOrderUuids.clear();
-  std::vector<bool> selectedRows(table->GetItemCount(), false);
-  for (const auto &u : uuids) {
-    if (const auto modelRow = identityIndex.ModelRowForUuid(u)) {
-      const int row = static_cast<int>(*modelRow);
-      table->SelectRow(row);
-      selectionOrderUuids.push_back(u);
-      if (row >= 0 && static_cast<size_t>(row) < selectedRows.size())
-        selectedRows[row] = true;
-    }
-  }
-  store->SetSelectedRows(selectedRows);
+  // An earlier delayed single click must not overwrite an external selection.
+  if (deferredSelectionGuard) deferredSelectionGuard->Cancel();
+  RestoreTableSelection(uuids);
+  if (notifySelectionChanged) SyncSelectionFromTable();
 }
 
 // Deletes selected fixtures from the scene and refreshes related panels.
@@ -1584,6 +1570,7 @@ void FixtureTablePanel::SyncSelectionFromTable() {
   appendSelection(cfg.GetSelectedTrusses());
   appendSelection(cfg.GetSelectedSupports());
   appendSelection(cfg.GetSelectedSceneObjects());
+  appendSelection(cfg.GetSelectedGroupObjects());
   selection::ScopedOrigin selectionOrigin(selection::Origin::Table);
   if (Viewer3DPanel::Instance())
     Viewer3DPanel::Instance()->SetSelectedFixtures(mergedSelection);

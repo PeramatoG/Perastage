@@ -127,6 +127,7 @@ std::string PreviewToken(const Options &options, std::size_t revision,
   bytes(sceneEpoch);
   bytes(revision);
   add(options.scope);
+  for (const auto &value : options.values) add(value);
   bytes(options.startUniverse);
   bytes(options.startChannel);
   if (options.scope == "selection")
@@ -189,6 +190,14 @@ Report ListModes(const MvrScene &scene, const Ids &ids,
   return report;
 }
 } // namespace
+
+Report ReviewReplacement(const Options &options, const MvrScene &before, const MvrScene &planned,
+                         const Snapshot &snapshot, std::size_t revision, std::size_t epoch) {
+  Report report;
+  Describe(report, snapshot, options, Ids(options.uuids.begin(), options.uuids.end()), before, planned);
+  report.token = PreviewToken(options, revision, before, snapshot, planned, epoch);
+  return report;
+}
 
 Report Execute(const Options &o, ExecutionContext &context, const DocumentResolver &resolve,
                std::size_t revision, std::size_t sceneEpoch) {

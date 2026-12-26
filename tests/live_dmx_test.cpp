@@ -1,4 +1,6 @@
 #include "live/live_request_executor.h"
+#include "live/live_profile_replacement.h"
+#include "command/profile_replacement.h"
 #include "json.hpp"
 #include "support/gdtf_channel_footprint_cases.h"
 
@@ -88,6 +90,102 @@ struct Session {
     return response.at("result");
   }
 };
+
+void Replace() {
+  Session s;
+  command::profiles::Package asset;
+  asset.rid = "100";
+  asset.digest = "test-digest";
+  asset.path = "new.gdtf";
+  asset.filename = "Maker@Model.gdtf";
+  asset.lease = std::make_shared<runtime_storage::SceneResourceLease>();
+  asset.description.fixtureTypeName = "New model";
+  asset.description.dmxModeNames = {"Short", "Sparse", "Split"};
+  asset.modes = Document();
+  bool available = true;
+  asset.verify = [&] { return available; };
+  const auto call = [&](Json args, bool apply = false) {
+    auto result = perastage::live::ReplaceProfiles(
+        {"test", apply ? "execute" : "query",
+         apply ? "scene.gdtf.replace.apply" : "scene.gdtf.replace.preview", args.dump()},
+        s.context, {[&](const Fixture &) { return asset.modes; }, s.revision, s.provisional, s.epoch}, &asset);
+    assert(result.fixtureDataChanged == result.mutation.undoEntryRecorded);
+    assert(s.selection.fixtures == std::vector<std::string>{"c"});
+    return Json::parse(result.response);
+  };
+  Json args{{"fixture_uuids", {"a","b"}}, {"rid","100"}, {"mode","Short"}};
+  s.scene.fixtures.at("a").address = "1.1";
+  s.scene.fixtures.at("b").address = "1.1";
+  auto bad = args;
+  bad["fixture_uuids"] = {"a","missing"};
+  assert(!call(bad).at("ok"));
+  bad["fixture_uuids"] = {"a","a"};
+  assert(!call(bad).at("ok"));
+  bad = args;
+  bad["mode"] = "short";
+  assert(!call(bad).at("ok"));
+  bad = args;
+  bad["rid"] = "101";
+  assert(!call(bad).at("ok"));
+  s.provisional = true;
+  assert(!call(args).at("ok"));
+  s.provisional = false;
+  auto preview = call(args).at("result");
+  assert(preview.at("findings").size() == 2 && preview.at("change_count") == 2);
+  assert(s.scene.runtimeResourceLeases.empty());
+  args["preview_token"] = preview.at("preview_token");
+  s.host.locked = true;
+  assert(!call(args,true).at("ok"));
+  s.host.locked = false;
+  ++s.epoch;
+  assert(!call(args,true).at("ok"));
+  --s.epoch;
+  s.scene.fixtures.at("b").address = "1.2";
+  assert(!call(args,true).at("ok"));
+  s.scene.fixtures.at("b").address = "1.1";
+  available = false;
+  assert(!call(args,true).at("ok"));
+  available = true;
+  assert(s.host.preparations == 0);
+  s.host.fail = true;
+  assert(!call(args,true).at("ok"));
+  assert(s.scene.runtimeResourceLeases.empty() && s.scene.fixtures.at("a").gdtfMode == "Sparse");
+  s.host.fail = false;
+  assert(call(args,true).at("ok"));
+  assert(s.host.publications == 1 && s.scene.runtimeResourceLeases.front() == asset.lease);
+  assert(s.scene.fixtures.at("b").package.filename == asset.filename);
+  assert(s.scene.fixtures.at("a").address == "1.1");
+  assert(s.scene.fixtures.at("c").gdtfMode == "Sparse");
+  std::swap(s.host.undo, s.scene);
+  assert(s.scene.fixtures.at("a").gdtfMode == "Sparse" && s.scene.runtimeResourceLeases.empty());
+  std::swap(s.host.undo, s.scene);
+  assert(s.scene.fixtures.at("a").gdtfMode == "Short");
+  args.erase("preview_token");
+  auto same = call(args).at("result");
+  assert(same.at("change_count") == 0);
+  args["preview_token"] = same.at("preview_token");
+  assert(call(args,true).at("ok") && s.host.publications == 1);
+
+  auto &f = s.scene.fixtures.at("a");
+  f.dmxAddresses.emplace();
+  f.dmxAddresses->entries = {{std::nullopt,"1"},{"1","2.20"}};
+  FixtureNetworkAssignment network;
+  network.geometry = "Wire";
+  network.ipv4 = "192.168.1.1";
+  f.dmxAddresses->networks.push_back(network);
+  auto original = *f.dmxAddresses;
+  args = {{"fixture_uuids", {"a"}}, {"rid","100"}, {"mode","Split"}};
+  assert(!call(args).at("ok"));
+  asset.wires.emplace()["Wire"] = 1;
+  args["mode"] = "Short";
+  assert(!call(args).at("ok"));
+  args["mode"] = "Split";
+  auto split = call(args).at("result");
+  args["preview_token"] = split.at("preview_token");
+  assert(call(args,true).at("ok"));
+  assert(f.dmxAddresses->entries == original.entries && f.dmxAddresses->networks == original.networks);
+  assert(s.scene.runtimeResourceLeases.size() == 1);
+}
 
 void Manual() {
   Session s;
@@ -194,6 +292,7 @@ void AutoPatch() {
 } // namespace
 
 int main() {
+  Replace();
   Manual();
   Modes();
   AutoPatch();

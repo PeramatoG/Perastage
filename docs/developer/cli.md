@@ -310,3 +310,69 @@ perastage-cli live query scene.autopatch.preview --args '{"scope":"global","star
 ```
 
 Inspect the preview first. Replace `TOKEN` with `result.preview_token`. Selection scope places fixtures in the supplied order after the last remaining allocation. Global scope uses normal position and topology grouping, starting at 1.1 by default. To apply globally, pass the same options, token and every preview fixture UUID in `fixture_uuids`. Preview again after a scene change. AutoPatch requires known single-break footprints for targets and retained patches. Use manual primary edits for supported multi-break fixtures. The existing 32 KiB live argument limit applies, including the complete global UUID list. Use smaller explicit selection batches where sequential placement is appropriate.
+
+## Live GDTF catalog
+
+Start Perastage and enable live access. Only the desktop application can open or save projects.
+Each catalog request starts a background job. **Poll after each start** using the returned
+`result.job_id` before starting another operation. Replace the sample job and revision IDs.
+
+```sh
+perastage-cli live query scene.gdtf.status
+perastage-cli live query scene.gdtf.job --args '{"job_id":"1"}'
+perastage-cli live query scene.gdtf.search --args '{"manufacturer":"Martin","model":"Quantum","limit":5,"offset":0}'
+perastage-cli live query scene.gdtf.rank --args '{"manufacturer":"Martin","model":"MAC Quantum","mode":"Basic","footprint":17}'
+perastage-cli live query scene.gdtf.rank --args '{"fixture_uuid":"<active fixture UUID>"}'
+perastage-cli live query scene.gdtf.revision --args '{"rid":"93699"}'
+perastage-cli live execute scene.gdtf.refresh
+perastage-cli live execute scene.gdtf.download --args '{"rid":"93699"}'
+perastage-cli live execute scene.gdtf.cancel --args '{"job_id":"7"}'
+```
+
+- Check `result.state` even when IPC succeeds. Poll `running` or `cancelling` until
+  `completed`, `cancelled` or `failed`. Inspect `result.error` on failure.
+  One job runs at a time (`busy`). Starting another expires the previous result
+  (`unknown_job`). Cancellation is cooperative. Check the final result before retrying.
+- Cached queries need no login. Status reports `fresh`, `stale`, `no_cache` or
+  `unavailable`. Search combines optional `general`, `manufacturer` and `model`.
+  Follow `next_offset` until null, restarting if `generation` changes.
+  Offsets start at zero and allow up to 100000000. Search and rank return up to
+  20 entries (default 10). Text fields allow 1–256 UTF-8 bytes. RIDs and job IDs
+  are decimal strings up to 20 digits. Narrow the query on `response_too_large` (1 MiB).
+- Rank by model with optional manufacturer, mode and footprint (1–512), or by
+  active fixture UUID alone. Inspect `dictionary` separately from `ranking`.
+  Review reasons, warnings, `recommended_rid` and `automatic_download_rid`.
+  Neither ID triggers a download. For an ambiguous request, inspect revisions and
+  choose the exact RID against the rider. Records without an RID are diagnostic only.
+- Only refresh and download contact Share. For `login_required`, sign in and save
+  credentials in Perastage. Never pass secrets, URLs or output paths to the CLI.
+  Download requires a unique downloadable RID in the cached catalog. Verify the
+  chosen mode, footprint and breaks in `asset.actual_modes` against catalog estimates.
+  The asset includes a SHA-256 digest, fixtures library folder and filename.
+  The package FixtureTypeID, Share UUID and RID identify different things.
+  Download alone leaves fixtures and dictionary mappings unchanged.
+
+## Replace active fixture profiles
+
+First complete a live Share download. Use its exact RID and a mode from
+`asset.actual_modes`. The app retains the most recent successful live download
+for replacement. Download again after restarting or choosing another revision.
+Replace the examples with real fixture UUIDs and the returned preview token.
+
+```sh
+perastage-cli live query scene.gdtf.replace.preview --args '{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic"}'
+perastage-cli live execute scene.gdtf.replace.apply --args '{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic","preview_token":"TOKEN"}'
+```
+
+These two calls return directly. Review `fixtures`, `change_count`, `sha256` and
+`findings`. Keep the same ordered list of 1–256 distinct UUIDs, RID and exact
+mode for apply. The selected fixtures in the UI need not be the targets.
+A protected or missing target, unverified footprint, incompatible break,
+universe overflow or missing network geometry blocks the entire batch.
+Overlaps remain warnings. Finish any current edit or import before retrying
+`scene_busy`. On `stale_preview`, review a new preview. Never blindly retry apply.
+
+A changed batch creates one Undo entry. A no-op creates none. The operation
+retains fixture IDs, user data, placement, patch and network assignments while
+updating the profile and derived physical properties. Save and reopen the project
+from the desktop application.

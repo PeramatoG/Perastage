@@ -231,7 +231,14 @@ add_test(NAME LiveSelection COMMAND live_selection_test)
 set_perastage_test_labels(LiveSelection LAYER integration
                           DOMAINS cli command query architecture)
 
-add_executable(live_dmx_test live_dmx_test.cpp)
+add_executable(live_catalog_test live_catalog_test.cpp)
+target_include_directories(live_catalog_test PRIVATE ../third_party)
+target_link_libraries(live_catalog_test PRIVATE perastage_live_catalog)
+add_test(NAME LiveCatalog COMMAND live_catalog_test)
+set_tests_properties(LiveCatalog PROPERTIES TIMEOUT 20)
+set_perastage_test_labels(LiveCatalog LAYER integration DOMAINS cli query gdtf)
+
+add_executable(live_dmx_test live_dmx_test.cpp ../core/runtime_storage.cpp ../core/logger.cpp)
 target_include_directories(live_dmx_test PRIVATE ../third_party)
 target_link_libraries(live_dmx_test PRIVATE perastage_live_request_executor perastage_mvr_scene_model)
 add_test(NAME LiveDmx COMMAND live_dmx_test)
@@ -2585,6 +2592,7 @@ set_library_env(PositionToolPanel)
 
 add_executable(mvr_exporter_compliance_test mvr_exporter_compliance_test.cpp
                mvr_gdtf_replacement_persistence_test.cpp
+               ../gui/project_mutation_host.cpp ../core/configmanager_scene_access.cpp
                mvr_export_file_buffer_parity_test_support.cpp
                support/gdtf_test_fixture_builder.cpp
                build_info_stub.cpp
@@ -2603,6 +2611,7 @@ add_executable(mvr_exporter_compliance_test mvr_exporter_compliance_test.cpp
 target_include_directories(mvr_exporter_compliance_test PRIVATE
                            . support ../core ../models ../mvr ../gui ../third_party)
 target_link_libraries(mvr_exporter_compliance_test PRIVATE
+                      perastage_command_dmx perastage_scene_organization
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME MvrExporterCompliance COMMAND mvr_exporter_compliance_test)
 set_perastage_test_labels(MvrExporterCompliance LAYER standard-strict DOMAINS mvr gdtf zip)

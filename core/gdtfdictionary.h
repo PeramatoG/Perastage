@@ -62,6 +62,8 @@ namespace GdtfDictionary {
     LoadStatus GetLastLoadStatus();
 
     std::string GetActiveDictionaryFilePath();
+    // Read one captured dictionary without repair, fallback creation or persistence.
+    std::optional<Entry> LookupReadOnly(const std::string &file, const std::string &type);
     std::string GetActiveDictionaryFileName();
     bool ValidateDictionaryFile(const std::string &path,
                                 std::string *errorOut = nullptr);

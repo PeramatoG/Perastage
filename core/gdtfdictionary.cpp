@@ -666,6 +666,14 @@ bool CreateDictionaryFileFromDefaults(const std::string &path,
   return ValidateDictionaryFile(target.string(), errorOut);
 }
 
+// Resolve without creating or repairing the dictionary.
+std::optional<Entry> LookupReadOnly(const std::string &file, const std::string &type) {
+  std::string error;
+  const auto dictionary = LoadFromFile(fs::path(file), error);
+  if (!dictionary) return std::nullopt;
+  return FindInLoadedDictionary(*dictionary, type, true);
+}
+
 // Returns the active fixtures dictionary path.
 std::string GetActiveDictionaryFilePath() {
   std::lock_guard<std::recursive_mutex> lock(StartupFileAccessGate::Mutex());

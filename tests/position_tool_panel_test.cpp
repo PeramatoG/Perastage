@@ -98,6 +98,13 @@ int main(int argc, char **argv) {
   config.SetSelectedFixtures({a.uuid});
   Flush();
   assert(x->IsEnabled() && x->GetValue() == "1.234");
+  // A published external edit invalidates pending input even on the same UUID.
+  x->SetValue("99");
+  config.InvalidateScenePreviewRenderData();
+  config.NotifyChange(ConfigManager::Change::Scene);
+  Enter(*x);
+  Flush();
+  assert(publications == 0 && x->GetValue() == "1.234");
   const auto beforePreview = config.GetRenderRevision();
   int sceneChanges = 0;
   const auto subscription = config.SubscribeChanges([&](ConfigManager::Change change) {

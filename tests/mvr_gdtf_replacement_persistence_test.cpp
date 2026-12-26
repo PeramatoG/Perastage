@@ -3,6 +3,9 @@
 #include "gdtf/fixture_profile_replacement.h"
 #include "../mvr/fixture_share_requests.h"
 #include "configmanager.h"
+#include "command/profile_replacement.h"
+#include "project_mutation_host.h"
+#include "gdtf_archive_reader.h"
 #include "uuidutils.h"
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
@@ -493,6 +496,53 @@ void VerifyGdtfReplacementPersistence() {
   Write(selected, selectedBytes);
   assert(config.SaveProject(second.string()));
   CheckProject(second, hashes);
+  // Live replacements must outlive the download session and preserve unrelated selection.
+  const auto liveProject = root / "live.pstg";
+  const auto target = FixtureId(1, 0);
+  const std::vector<std::string> selectedIds{FixtureId(2, 1), FixtureId(2, 0)};
+  config.SetSelectedFixtures(selectedIds);
+  const auto oldAddress = scene.fixtures.at(target).address;
+  {
+    namespace profiles = perastage::command::profiles;
+    runtime_storage::TemporaryWorkspace staging("live-persistence");
+    const auto path = staging.Path() / "Live.gdtf";
+    Replacement(path, 4);
+    const auto archive = gdtf::ReadGdtfArchive(path);
+    assert(archive.Success());
+    profiles::Package package;
+    package.lease = staging.TransferToSceneLease();
+    package.path = PathUtils::PathToUtf8(path);
+    package.filename = "Live.gdtf";
+    package.rid = "444";
+    package.digest = *FileImportUtils::ComputeFileSha256(path);
+    package.verify = [&] { return FileImportUtils::ComputeFileSha256(path) == package.digest; };
+    package.description = gdtf::ReadGdtfDescription(archive.descriptionXml);
+    package.modes = std::make_shared<gdtf::GdtfModeChannelDocument>(
+        gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml));
+    GuiProjectMutationHost host(config);
+    scene_grouping::ObjectSelection selection;
+    selection.fixtures = selectedIds;
+    perastage::command::ExecutionContext context{scene, selection, host};
+    auto plan = profiles::Prepare(context, package, "Extended 17", {target},
+        [](const Fixture &) { return nullptr; }, config.GetRenderRevision(), config.GetSceneEpoch());
+    assert(plan.error.empty() && plan.changes.size() == 1);
+    assert(profiles::Publish(context, plan, package).undoEntryRecorded);
+    assert(config.GetSelectedFixtures() == selectedIds);
+  }
+  assert(config.Undo() == "replace fixture profiles");
+  assert(config.GetSelectedFixtures() == selectedIds);
+  assert(scene.fixtures.at(target).gdtfMode == "Basic");
+  assert(config.Redo() == "replace fixture profiles");
+  assert(config.GetSelectedFixtures() == selectedIds);
+  assert(config.SaveProject(liveProject.string()));
+  config.Reset();
+  assert(config.LoadProject(liveProject.string()));
+  const auto &reopened = config.GetScene().fixtures.at(target);
+  assert(reopened.package.revisionId == "444" && reopened.package.filename == "Live.gdtf");
+  assert(reopened.gdtfMode == "Extended 17" && reopened.address == oldAddress);
+  const auto file = PathUtils::ResolveSceneResourcePath(reopened.gdtfSpec,
+      PathUtils::PathFromUtf8(config.GetScene().basePath));
+  assert(gdtf_resolution::ReadProfile(file).model == "Replacement4");
   config.Reset();
   std::ofstream expected(root / "selected.sha256");
   for (const auto &[type, hash] : hashes) expected << type << ' ' << hash << '\n';

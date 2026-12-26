@@ -3,6 +3,7 @@ use crate::arguments::{
     SelectionObjectKind, SelectionOperationKind, SelectionUpdateArgs, TransformSpace,
 };
 use crate::backend::{CliBackend, args};
+use crate::catalog::*;
 use crate::dmx::*;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
@@ -155,6 +156,16 @@ mod tests {
                 "live_current_selection",
                 "live_fixture_mode",
                 "live_fixture_modes",
+                "live_gdtf_cancel",
+                "live_gdtf_download",
+                "live_gdtf_job",
+                "live_gdtf_rank",
+                "live_gdtf_refresh",
+                "live_gdtf_replace_apply",
+                "live_gdtf_replace_preview",
+                "live_gdtf_revision",
+                "live_gdtf_search",
+                "live_gdtf_status",
                 "live_groups_list",
                 "live_layers_list",
                 "live_object_get",
@@ -184,6 +195,16 @@ mod tests {
                 | "live_patch_status"
                 | "live_patch_validate"
                 | "live_scene_summary" => (true, false, true),
+                "live_gdtf_cancel" => (false, false, false),
+                "live_gdtf_download" => (false, false, false),
+                "live_gdtf_job" => (true, false, true),
+                "live_gdtf_rank" => (true, false, false),
+                "live_gdtf_refresh" => (false, false, false),
+                "live_gdtf_replace_apply" => (false, false, false),
+                "live_gdtf_replace_preview" => (true, false, false),
+                "live_gdtf_revision" => (true, false, false),
+                "live_gdtf_search" => (true, false, false),
+                "live_gdtf_status" => (true, false, false),
                 "live_selection_update" => (false, false, true),
                 "live_selection_clear" => (false, true, true),
                 "live_autopatch_apply" => (false, true, false),
@@ -208,7 +229,10 @@ mod tests {
             );
             assert_eq!(
                 tool.annotations.as_ref().unwrap().open_world_hint,
-                Some(false)
+                Some(matches!(
+                    tool.name.as_ref(),
+                    "live_gdtf_refresh" | "live_gdtf_download"
+                ))
             );
             assert!(!tool.input_schema.contains_key("command"));
         }
@@ -648,6 +672,198 @@ impl PerastageMcp {
             input.group,
         )?;
         self.live(cancel, "command", &command, input.port).await
+    }
+
+    #[tool(
+        description = "Request cancellation of the current catalog job.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_cancel(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogJob>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.gdtf.cancel", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Download one explicit Share revision to the managed fixture library. Poll live_gdtf_job with the returned job_id.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn live_gdtf_download(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogRid>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.gdtf.download", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Read the latest catalog job status and result.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_job(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogJob>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.gdtf.job", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Rank a model or one active fixture UUID using the current matching policy. Poll live_gdtf_job with the returned job_id.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_rank(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogRank>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.gdtf.rank", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Refresh the shared catalog using saved GDTF Share credentials. Poll live_gdtf_job with the returned job_id.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn live_gdtf_refresh(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogEmpty>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.gdtf.refresh", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Apply an atomic profile replacement for explicit fixture UUIDs with the last downloaded RID and an exact mode. Preserves patch and selection.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_replace_apply(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogReplaceApply>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.gdtf.replace.apply",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Preview an atomic profile replacement for explicit fixture UUIDs with the last downloaded RID and an exact mode. Preserves patch and selection.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_replace_preview(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogReplacePreview>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.gdtf.replace.preview",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Inspect one exact cached Share revision and its modes. Poll live_gdtf_job with the returned job_id.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_revision(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogRid>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.gdtf.revision", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Search cached catalog metadata offline. Poll live_gdtf_job with the returned job_id.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_search(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogSearch>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.gdtf.search", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Check the offline catalog generation and freshness. Poll live_gdtf_job with the returned job_id.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_gdtf_status(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<CatalogEmpty>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.gdtf.status", &input, input.port)
+            .await
     }
 
     #[tool(

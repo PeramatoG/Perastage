@@ -1,6 +1,7 @@
 #include "capability/capability_catalog.h"
 
 #include "command/command_operation_ids.h"
+#include "command/catalog_operation_ids.h"
 #include "query/query_contract.h"
 
 #include <algorithm>
@@ -47,6 +48,57 @@ void AddTransformArguments(std::vector<Descriptor> &catalog) {
           {"pivot_mm", ArgumentType::Float64List, false,
            "Three explicit pivot coordinates in millimeters."});
   }
+}
+
+std::vector<Descriptor> CatalogOperations() {
+  const std::vector<FrontendExposure> live{{"local_live_cli", ExposureState::Full},
+                                           {"mcp", ExposureState::Full}};
+  return {
+      {catalog::kCancel, OperationKind::Command,
+       "Request cancellation of the current catalog job.", Effect::Mutating,
+       {{"job_id", ArgumentType::String, true, "Latest job identifier."}}, live},
+      {catalog::kDownload, OperationKind::Command,
+       "Download one explicit Share revision to the managed fixture library.", Effect::Mutating,
+       {{"rid", ArgumentType::String, true, "Decimal Share revision ID as text."}}, live},
+      {catalog::kJob, OperationKind::Query,
+       "Read the latest catalog job status and result.", Effect::ReadOnly,
+       {{"job_id", ArgumentType::String, true, "Latest job identifier."}}, live},
+      {catalog::kRank, OperationKind::Query,
+       "Rank a model or one active fixture UUID using the current matching policy.", Effect::ReadOnly,
+       {{"fixture_uuid", ArgumentType::String, false, "Exact active fixture UUID instead of standalone identity."},
+        {"manufacturer", ArgumentType::String, false, "Manufacturer name."},
+        {"model", ArgumentType::String, false, "Fixture model."},
+        {"mode", ArgumentType::String, false, "Requested DMX mode."},
+        {"footprint", ArgumentType::Int64, false, "Known footprint in channels, 1 to 512."},
+        {"limit", ArgumentType::Int64, false, "Page or ranking limit, 1 to 20."}}, live},
+      {catalog::kRefresh, OperationKind::Command,
+       "Refresh the shared catalog using saved GDTF Share credentials.", Effect::Mutating,
+       {}, live},
+      {catalog::kReplaceApply, OperationKind::Command,
+       "Apply an atomic profile replacement using the last downloaded RID.", Effect::Mutating,
+       {{"fixture_uuids", ArgumentType::StringList, true, "One to 256 unique active fixture UUIDs."},
+        {"rid", ArgumentType::String, true, "Share revision ID."},
+        {"mode", ArgumentType::String, true, "Exact downloaded mode name."},
+        {"preview_token", ArgumentType::String, true, "Matching replacement preview token."}}, live},
+      {catalog::kReplacePreview, OperationKind::Query,
+       "Preview an atomic profile replacement using the last downloaded RID.", Effect::ReadOnly,
+       {{"fixture_uuids", ArgumentType::StringList, true, "One to 256 unique active fixture UUIDs."},
+        {"rid", ArgumentType::String, true, "Share revision ID."},
+        {"mode", ArgumentType::String, true, "Exact downloaded mode name."}}, live},
+      {catalog::kRevision, OperationKind::Query,
+       "Inspect one exact cached Share revision and its modes.", Effect::ReadOnly,
+       {{"rid", ArgumentType::String, true, "Decimal Share revision ID as text."}}, live},
+      {catalog::kSearch, OperationKind::Query,
+       "Search cached catalog metadata offline.", Effect::ReadOnly,
+       {{"general", ArgumentType::String, false, "General search terms."},
+        {"manufacturer", ArgumentType::String, false, "Manufacturer name."},
+        {"model", ArgumentType::String, false, "Fixture model."},
+        {"offset", ArgumentType::Int64, false, "Zero-based result offset."},
+        {"limit", ArgumentType::Int64, false, "Page or ranking limit, 1 to 20."}}, live},
+      {catalog::kStatus, OperationKind::Query,
+       "Check the offline catalog generation and freshness.", Effect::ReadOnly,
+       {}, live},
+  };
 }
 
 // Returns the authoritative, deliberately sorted capability inventory.
@@ -238,6 +290,11 @@ const std::vector<Descriptor> &Inventory() {
   };
   static const bool initialized = [] {
     AddTransformArguments(catalog);
+    for (auto &operation : CatalogOperations()) {
+      const auto pos = std::lower_bound(catalog.begin(), catalog.end(), operation.operationId,
+          [](const Descriptor &entry, auto key) { return entry.operationId < key; });
+      catalog.insert(pos, std::move(operation));
+    }
     return true;
   }();
   (void)initialized;

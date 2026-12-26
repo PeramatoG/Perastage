@@ -40,6 +40,44 @@ dirty-state handling, and GUI refresh behavior.
 | `live_patch_status` | Read-only | `live query scene.patch.status` |
 | `live_patch_update` | Mutating | `live execute scene.patch.update` |
 | `live_patch_validate` | Read-only | `live query scene.patch.validate` |
+| `live_gdtf_status` | Read-only | `live query scene.gdtf.status` |
+| `live_gdtf_search` | Read-only | `live query scene.gdtf.search` |
+| `live_gdtf_revision` | Read-only | `live query scene.gdtf.revision` |
+| `live_gdtf_rank` | Read-only | `live query scene.gdtf.rank` |
+| `live_gdtf_job` | Read-only | `live query scene.gdtf.job` |
+| `live_gdtf_refresh` | Updates cache | `live execute scene.gdtf.refresh` |
+| `live_gdtf_download` | Stores library asset | `live execute scene.gdtf.download` |
+| `live_gdtf_replace_preview` | Read-only | `live query scene.gdtf.replace.preview` |
+| `live_gdtf_replace_apply` | Mutating | `live execute scene.gdtf.replace.apply` |
+| `live_gdtf_cancel` | Requests cancellation | `live execute scene.gdtf.cancel` |
+
+For a manual rider check, use the [catalog job protocol and limits](cli.md#live-gdtf-catalog).
+After each request poll `live_gdtf_job` with the returned ID, for example `{"job_id":"1"}`.
+
+1. Check `live_gdtf_status` with `{}`. If needed, sign in and save credentials in
+   Perastage and explicitly call `live_gdtf_refresh` with `{}`.
+2. Try `live_gdtf_rank` with `{"manufacturer":"Martin","model":"MAC Quantum"}`.
+   Compare Wash and Profile using `live_gdtf_search` with `{"general":"Quantum"}`.
+   Results depend on the snapshot and matching preferences. Check ambiguity and
+   the rider's mode and channel count before deciding.
+3. Inspect the chosen RID with `live_gdtf_revision`, for example `{"rid":"93699"}`.
+   Pass the same argument to `live_gdtf_download` and verify the actual package modes.
+   Confirm that the scene and selection are unchanged. Use `live_gdtf_cancel`
+   with the job ID to request cancellation during a long operation.
+
+For [profile replacement](cli.md#replace-active-fixture-profiles), use the last
+successful live download. Both calls below return directly without polling.
+
+1. Select an unrelated fixture in the desktop app. Call `live_gdtf_replace_preview`
+   with `{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic"}`, using real
+   UUIDs and an exact downloaded mode. Review the proposed changes and warnings.
+2. Call `live_gdtf_replace_apply` with
+   `{"fixture_uuids":["A","B"],"rid":"93699","mode":"Basic","preview_token":"TOKEN"}`.
+   Use the returned token. Verify unchanged selection, addresses and positions.
+3. Check one Undo and Redo in Perastage, including Properties, Position Tool and
+   the 2D and 3D views. Verify the profile survives a manual save and reopen.
+
+MCP cannot open, close or save projects.
 
 The DMX tools forward the same typed arguments as the [live CLI](cli.md#active-scene-dmx).
 For example, call `live_patch_status` with `{"universe":1}` or
@@ -184,7 +222,7 @@ tool reports an error. For connection failures, verify that Perastage is running
 on the selected loopback port.
 
 On Windows, macOS and Linux, launch the adapter from an MCP client and list
-the 14 tools. Call `discover_capabilities` and inspect a Unicode path containing
+the tools listed above. Call `discover_capabilities` and inspect a Unicode path containing
 spaces. In a disposable project, query the scene, select by UUID, apply one
 position change and undo it in Perastage. Repeat a query with the application
 closed and check the reported connection error.
