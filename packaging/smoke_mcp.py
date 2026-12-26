@@ -31,9 +31,10 @@ def smoke(command, installed_msix=False):
         root = root.parent / "Resources"
     if not installed_msix and executable.suffix != ".AppImage":
         assert "rmcp " in (root / "licenses/MCP-NOTICES.txt").read_text(encoding="utf-8")
-    output = subprocess.check_output([*command, "--version"], env=env, timeout=30)
-    assert output.decode().strip() == f"perastage-mcp {version}", output
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    output = subprocess.check_output([*command, "--version"], env=env, timeout=30,
+                                     stdin=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags)
+    assert output.decode().strip() == f"perastage-mcp {version}", output
     process = subprocess.Popen(command, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                creationflags=flags)
     lines = queue.Queue()
@@ -87,9 +88,9 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--installed-msix"]:
         if os.name != "nt":
             raise SystemExit("Installed MSIX testing requires Windows.")
-        alias = Path(os.environ["LOCALAPPDATA"]) / "Microsoft/WindowsApps/perastage-mcp.exe"
+        alias = Path(os.environ["LOCALAPPDATA"]) / "Microsoft/WindowsApps/perastage-cli.exe"
         if not alias.is_absolute():
             raise SystemExit("Missing absolute alias directory.")
-        smoke([str(alias)], installed_msix=True)
+        smoke([str(alias), "--mcp"], installed_msix=True)
     else:
         smoke(sys.argv[1:])

@@ -135,7 +135,7 @@ class StorePackagingTests(unittest.TestCase):
             self.assertEqual(association.get("MultiSelectModel"), "Single")
             self.assertFalse(any("TakeOver" in key for key in association.attrib))
         aliases = apps[0].findall("f:Extensions/uap5:Extension", NS)
-        expected = {"perastage-cli.exe", "perastage-mcp.exe"}
+        expected = {"perastage-cli.exe"}
         self.assertEqual(len(aliases), len(expected))
         self.assertEqual({alias.get("Executable") for alias in aliases}, expected)
         for alias in aliases:

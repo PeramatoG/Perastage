@@ -16,8 +16,15 @@
 #include <vector>
 
 #ifdef _WIN32
+#include "windows_mcp_launcher.h"
 // Adapts native UTF-16 Windows arguments to the runner's UTF-8 contract.
 int wmain(int argc, wchar_t *argv[]) {
+  if (argc >= 2 && std::wstring_view(argv[1]) == L"--mcp") {
+    if (argc == 2) return cli::RunPackagedMcp(false);
+    if (argc == 3 && std::wstring_view(argv[2]) == L"--version")
+      return cli::RunPackagedMcp(true);
+    return 1;
+  }
   std::vector<std::string> ownedArgs;
   ownedArgs.reserve(static_cast<std::size_t>(argc > 0 ? argc - 1 : 0));
   for (int index = 1; index < argc; ++index) {

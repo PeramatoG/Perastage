@@ -29,7 +29,7 @@ std::filesystem::path StoreAlias() {
   wxString local;
   if (!wxGetEnv("LOCALAPPDATA", &local) || local.empty()) return {};
   auto path = std::filesystem::path(local.ToStdWstring()) /
-              L"Microsoft/WindowsApps/perastage-mcp.exe";
+              L"Microsoft/WindowsApps/perastage-cli.exe";
   // Inspect the alias itself, without executing a PATH candidate.
   WIN32_FIND_DATAW data{};
   HANDLE find = FindFirstFileW(path.c_str(), &data);

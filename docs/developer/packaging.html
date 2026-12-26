@@ -340,9 +340,9 @@ payload inventory, x64 executable headers and integrity. SDK checks need Windows
 and verifies the packed payload afterwards. It does not install or sign it.</li>
 <li>On a Windows test account with an authorized, already trusted signed build
 of this revision installed, verify <code>Get-AppxPackage LuismaPeramato.Perastage</code>
-and <code>Get-Command perastage-mcp.exe -All</code>. From the matching checkout run
+and <code>Get-Command perastage-cli.exe -All</code>. From the matching checkout run
 <code>python packaging/smoke_mcp.py --installed-msix</code>. The test uses the user
-WindowsApps execution alias directly with redirected pipes, no shell and
+WindowsApps CLI execution alias with <code>--mcp</code> with redirected pipes, no shell and
 CREATE_NO_WINDOW. Check version, initialization, 31 tools, CLI discovery,
 failed live call on a reserved port, clean stdout and exit. Confirm the
 server and CLI belong to the same installed package in Task Manager.</li>
@@ -360,9 +360,13 @@ alone does not establish ownership or pipe inheritance.</li>
 supports Windows 10 build 16299 onward. Perastage keeps its 19041 minimum.
 The <a href="https://github.com/microsoft/mcp-on-windows-samples">Microsoft samples</a>
 use console servers, including a separate application entry in msix-app-with-server.
-Perastage reuses its GUI-owned packagedClassicApp console extension with an
-explicit target executable for each alias. No additional application or broker
-is required for direct launch. The Electron example instead invokes the ODR proxy.</p>
+MakeAppx rejected two windows.appExecutionAlias extensions on one Application
+with 80080204. WACK previously flagged a second hidden Application. The alias
+children share one target executable. Perastage therefore retains the existing
+CLI alias and accepts only <code>--mcp</code> or <code>--mcp --version</code> for direct sibling dispatch.
+The CLI forwards inherited handles to the Rust server, waits and propagates its
+exit status. This avoids shell execution, additional privileges and reliance on
+the original alias spelling surviving activation. The Electron example instead invokes the ODR proxy.</p>
 <p><a href="https://learn.microsoft.com/en-us/windows/ai/mcp/overview">Windows MCP</a>
 and its <a href="https://learn.microsoft.com/en-us/windows/ai/mcp/servers/mcp-server-overview">server guide</a>
 describe optional registry discovery. The prerelease

@@ -60,7 +60,7 @@ session. Any local process can access the active project without authentication
 while enabled. Disable it after use. This only affects live calls. Offline
 inspection, OSC and MVR-xchange keep their own behavior. The MCP client selector
 only changes copied configuration. The experimental Windows Store alias
-<code>perastage-mcp.exe</code> uses the CLI inside its package, independently of the CLI alias.</p>
+<code>perastage-cli.exe --mcp</code> launches only the sibling Rust server and inherits stdio.</p>
 <h2 id="grammar">Grammar</h2>
 <p>The current technical-English interface accepts these forms:</p>
 <pre><code class="language-text">perastage-cli -h

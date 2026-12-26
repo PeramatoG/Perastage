@@ -82,6 +82,8 @@ try {
     # Full schema/semantic validation stays enabled: never pass /nv.
     & $Python (Join-Path $repoRoot 'packaging/smoke_mcp.py') (Join-Path $layout 'perastage-mcp.exe')
     if ($LASTEXITCODE -ne 0) { throw 'MSIX MCP smoke test failed' }
+    & $Python (Join-Path $repoRoot 'packaging/smoke_mcp.py') (Join-Path $layout 'perastage-cli.exe') --mcp
+    if ($LASTEXITCODE -ne 0) { throw 'MSIX MCP console dispatch failed' }
     & $makeappx pack /d $layout /p $package /h SHA256 /no
     if ($LASTEXITCODE -ne 0) { throw 'MakeAppx packaging/schema validation failed' }
     & $Python $helper verify --layout $layout --package $package

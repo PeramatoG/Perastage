@@ -339,9 +339,9 @@ Symbols must match the exact released binary, version, platform, architecture, a
    and verifies the packed payload afterwards. It does not install or sign it.
 3. On a Windows test account with an authorized, already trusted signed build
    of this revision installed, verify `Get-AppxPackage LuismaPeramato.Perastage`
-   and `Get-Command perastage-mcp.exe -All`. From the matching checkout run
+   and `Get-Command perastage-cli.exe -All`. From the matching checkout run
    `python packaging/smoke_mcp.py --installed-msix`. The test uses the user
-   WindowsApps execution alias directly with redirected pipes, no shell and
+   WindowsApps CLI execution alias with `--mcp` with redirected pipes, no shell and
    CREATE_NO_WINDOW. Check version, initialization, 31 tools, CLI discovery,
    failed live call on a reserved port, clean stdout and exit. Confirm the
    server and CLI belong to the same installed package in Task Manager.
@@ -359,9 +359,13 @@ Symbols must match the exact released binary, version, platform, architecture, a
 supports Windows 10 build 16299 onward. Perastage keeps its 19041 minimum.
 The [Microsoft samples](https://github.com/microsoft/mcp-on-windows-samples)
 use console servers, including a separate application entry in msix-app-with-server.
-Perastage reuses its GUI-owned packagedClassicApp console extension with an
-explicit target executable for each alias. No additional application or broker
-is required for direct launch. The Electron example instead invokes the ODR proxy.
+MakeAppx rejected two windows.appExecutionAlias extensions on one Application
+with 80080204. WACK previously flagged a second hidden Application. The alias
+children share one target executable. Perastage therefore retains the existing
+CLI alias and accepts only `--mcp` or `--mcp --version` for direct sibling dispatch.
+The CLI forwards inherited handles to the Rust server, waits and propagates its
+exit status. This avoids shell execution, additional privileges and reliance on
+the original alias spelling surviving activation. The Electron example instead invokes the ODR proxy.
 
 [Windows MCP](https://learn.microsoft.com/en-us/windows/ai/mcp/overview)
 and its [server guide](https://learn.microsoft.com/en-us/windows/ai/mcp/servers/mcp-server-overview)

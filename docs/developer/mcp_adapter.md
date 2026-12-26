@@ -212,7 +212,7 @@ or remote service. The client owns the process and Perastage never edits its fil
 | macOS 15 / 26 arm64 | `/Applications/Perastage.app/Contents/MacOS/perastage-mcp` | none |
 | Linux AppImage | `/home/me/Applications/Perastage-1.8.0-x86_64.AppImage` | `--mcp` |
 | Arch | `/usr/bin/perastage-mcp` or `/opt/perastage/perastage-mcp` | none |
-| Microsoft Store | Experimental user execution alias `%LOCALAPPDATA%\Microsoft\WindowsApps\perastage-mcp.exe` | — |
+| Microsoft Store | Experimental user execution alias `%LOCALAPPDATA%\Microsoft\WindowsApps\perastage-cli.exe` | `--mcp` |
 
 These are configuration examples, without end-to-end host certification.
 Use the stable AppImage file, never its temporary mount point.

@@ -10,7 +10,7 @@ except ImportError:  # Python 3.10 on Ubuntu 22.04
 
 paths = [
     r"C:\Program Files\Perastage 灯\perastage-mcp.exe",
-    r"C:\Users\Me\AppData\Local\Microsoft\WindowsApps\perastage-mcp.exe",
+    r"C:\Users\Me\AppData\Local\Microsoft\WindowsApps\perastage-cli.exe",
     "/Applications/Perastage.app/Contents/MacOS/perastage-mcp",
     '/home/Ángela/"Lighting" 灯.AppImage',
     "/opt/perastage/perastage-mcp",
@@ -20,7 +20,7 @@ lines = subprocess.check_output([sys.argv[1], "--mcp-config"],
 assert len(lines) == len(paths) * 5
 answers = iter(json.loads(line) for line in lines)
 for path in paths:
-    expected = {"command": path, "args": ["--mcp"] if path.endswith(".AppImage") else []}
+    expected = {"command": path, "args": ["--mcp"] if path.endswith((".AppImage", "perastage-cli.exe")) else []}
     codex = next(answers)
     if tomllib:
         assert tomllib.loads(codex) == {"mcp_servers": {"perastage": expected}}

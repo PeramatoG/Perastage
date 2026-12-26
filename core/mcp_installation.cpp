@@ -36,14 +36,15 @@ Installation Detect(const fs::path &desktop, const fs::path &appImage, bool pack
   if (Executable(cli)) result.cli = cli;
   if (result.adapter.empty() || result.cli.empty()) return result;
   if (packaged) {
-    if (alias.is_absolute() && alias.filename() == "perastage-mcp.exe")
+    if (alias.is_absolute() && alias.filename() == "perastage-cli.exe") {
       result.command = alias;
-    else
+      result.dispatchMcp = true;
+    } else
       result.aliasMissing = true;
   } else if (!appImage.empty()) {
     if (!Executable(appImage)) return result;
     result.command = appImage;
-    result.appImage = true;
+    result.dispatchMcp = true;
   } else {
     result.command = server;
   }
@@ -54,7 +55,7 @@ std::string Installation::Configuration(Client client) const {
   if (command.empty()) return {};
   const auto path = PathUtils::PathToUtf8(command);
   auto args = nlohmann::json::array();
-  if (appImage) args.push_back("--mcp");
+  if (dispatchMcp) args.push_back("--mcp");
   if (client == Client::Codex) {
     // JSON string escaping is valid for TOML basic strings except literal DEL.
     auto quoted = nlohmann::json(path).dump();

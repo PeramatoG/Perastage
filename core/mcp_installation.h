@@ -8,7 +8,7 @@ enum class Client { Codex, Claude, VSCode, LMStudio, Generic };
 
 struct Installation {
   std::filesystem::path adapter, cli, command;
-  bool appImage = false;
+  bool dispatchMcp = false;
   bool aliasMissing = false;
 
   std::string Configuration(Client client) const;

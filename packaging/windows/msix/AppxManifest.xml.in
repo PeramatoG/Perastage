@@ -59,12 +59,6 @@
             <uap5:ExecutionAlias Alias="perastage-cli.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
-        <uap5:Extension Category="windows.appExecutionAlias" Executable="perastage-mcp.exe"
-                        uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-          <uap5:AppExecutionAlias uap10:Subsystem="console">
-            <uap5:ExecutionAlias Alias="perastage-mcp.exe" />
-          </uap5:AppExecutionAlias>
-        </uap5:Extension>
       </Extensions>
     </Application>
   </Applications>

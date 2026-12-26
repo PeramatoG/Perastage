@@ -339,7 +339,7 @@ int main(int argc, char **argv) {
     while (std::getline(std::cin, path)) {
       local_access::Installation installation;
       installation.command = PathUtils::PathFromUtf8(path);
-      installation.appImage = path.ends_with(".AppImage");
+      installation.dispatchMcp = path.ends_with(".AppImage") || path.ends_with("perastage-cli.exe");
       using local_access::Client;
       for (auto client : {Client::Codex, Client::Claude, Client::VSCode,
                           Client::LMStudio, Client::Generic})
@@ -737,10 +737,13 @@ int main(int argc, char **argv) {
   const auto adapter = executable("perastage-mcp");
   executable("perastage-cli");
   assert(local_access::Detect(desktop, {}, true).Configuration(local_access::Client::Claude).empty());
-  const auto alias = folder / "Microsoft" / "WindowsApps" / "perastage-mcp.exe";
+  const auto alias = folder / "Microsoft" / "WindowsApps" / "perastage-cli.exe";
   assert(local_access::Detect(desktop, {}, true).aliasMissing);
   assert(local_access::Detect(desktop, {}, true, "perastage-mcp.exe").command.empty());
-  assert(local_access::Detect(desktop, {}, true, alias).command == alias);
+  const auto store = local_access::Detect(desktop, {}, true, alias);
+  assert(store.command == alias && store.dispatchMcp);
+  assert(nlohmann::json::parse(store.Configuration(local_access::Client::Claude))
+             ["mcpServers"]["perastage"]["args"] == nlohmann::json::array({"--mcp"}));
   assert(local_access::Detect(desktop, folder, false).command.empty());
   const auto config = [&](fs::path image) {
     return nlohmann::json::parse(local_access::Detect(desktop, image, false).Configuration(local_access::Client::Claude))
