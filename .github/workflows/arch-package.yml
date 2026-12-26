@@ -190,16 +190,19 @@ jobs:
       - name: Create makepkg user
         run: |
           useradd --create-home --shell /bin/bash builder
+          builder_home="$(getent passwd builder | cut -d: -f6)"
+          test -d "$builder_home"
+          echo "BUILDER_HOME=$builder_home" >> "$GITHUB_ENV"
           chown -R builder:builder "$GITHUB_WORKSPACE"
 
       - name: Cache locked MCP crates
         uses: ./.github/actions/mcp-rust
         with:
-          arch: 'true'
+          builder-home: ${{ env.BUILDER_HOME }}
 
       - name: Build Arch package
         run: |
-          if test -d /home/builder/.cargo; then chown -R builder:builder /home/builder/.cargo; fi
+          if test -d "$BUILDER_HOME/.cargo"; then chown -R builder:builder "$BUILDER_HOME/.cargo"; fi
           su builder -c "export VCPKG_ROOT='$VCPKG_ROOT' VCPKG_INSTALLED='$VCPKG_INSTALLED' VCPKG_TARGET_TRIPLET='$VCPKG_TARGET_TRIPLET' PERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON PERASTAGE_ENABLE_COMPILER_CACHE=OFF; cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --force --noconfirm --nodeps"
 
       - name: Collect Arch package
