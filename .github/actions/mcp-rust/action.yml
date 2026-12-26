@@ -1,0 +1,19 @@
+name: Native MCP build prerequisites
+description: Install the release Rust toolchain and cache locked crate downloads
+inputs:
+  builder-home:
+    description: Use the Arch package builder's system rust and Cargo home
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
+      if: inputs.builder-home == ''
+      with:
+        toolchain: '1.96.0'
+    - uses: actions/cache@v5
+      with:
+        path: |
+          ${{ inputs.builder-home || '~' }}/.cargo/registry/index
+          ${{ inputs.builder-home || '~' }}/.cargo/registry/cache
+        key: mcp-crates-v1-${{ inputs.builder-home != '' }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/mcp/Cargo.lock') }}

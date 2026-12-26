@@ -20,6 +20,7 @@ public:
   bool Start(std::string &error);
   // Stops the endpoint before application services are torn down.
   void Stop();
+  bool HandlingRequest() const;
 
 private:
   struct DispatchState;

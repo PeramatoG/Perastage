@@ -334,22 +334,165 @@ Euler convention. <a href="rotation_conventions.html">Scene rotation conventions
   ]
 }
 </code></pre>
-<h2 id="build-and-stdio-startup">Build and stdio startup</h2>
-<p>Build and test independently from the native application:</p>
-<pre><code class="language-sh">cd tools/mcp
-cargo build --locked
-cargo test --locked
+<h2 id="local-client-setup-for-180">Local client setup for 1.8.0</h2>
+<p>This experimental integration requires a local host that can launch a stdio
+process. ChatGPT web cannot directly launch the executable. Remote connectors
+require another transport or integration. Perastage provides no daemon, tunnel
+or remote service. The client owns the process and Perastage never edits its files.</p>
+<ol>
+<li>Open a disposable project manually. Under <strong>Preferences → Interface → External Control</strong>
+enable <strong>Allow local CLI/MCP access</strong> and apply. Consent resets at exit even
+for existing users. Any local process can read or edit the active project
+while the unauthenticated IPv4 loopback endpoint is enabled.</li>
+<li><strong>Test installation</strong> checks both executable versions when disabled. While
+listening it checks the adapter and runs a read-only CLI scene summary.
+Listening on 127.0.0.1:49155 does not prove a client is connected. If unavailable,
+disable access in the other instance or free port 49155, then retry. If a binary
+is missing, reinstall the matching standalone package. Copying needs both files.</li>
+<li>Select the local client and use <strong>Copy configuration</strong> even with access off. Merge the entry
+into the local host config, then reload or restart that host. Copy again if
+you move the installation. Use the actual absolute paths, including spaces.</li>
+<li>Call <code>live_scene_summary</code>, select one fixture manually, then explicitly ask
+to increase its X position by 10 mm with <code>live_position_transform</code>. Verify
+the change and use Undo in Perastage. Disable access and apply. Opening,
+creating, saving and closing projects remain manual.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Command</th>
+<th>Arguments</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows Inno</td>
+<td><code>C:\Program Files\Perastage\perastage-mcp.exe</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>macOS 15 / 26 arm64</td>
+<td><code>/Applications/Perastage.app/Contents/MacOS/perastage-mcp</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Linux AppImage</td>
+<td><code>/home/me/Applications/Perastage-1.8.0-x86_64.AppImage</code></td>
+<td><code>--mcp</code></td>
+</tr>
+<tr>
+<td>Arch</td>
+<td><code>/usr/bin/perastage-mcp</code> or <code>/opt/perastage/perastage-mcp</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Microsoft Store</td>
+<td>Experimental user execution alias <code>%LOCALAPPDATA%\Microsoft\WindowsApps\perastage-cli.exe</code></td>
+<td><code>--mcp</code></td>
+</tr>
+</tbody></table>
+<p>These are configuration examples, without end-to-end host certification.
+Use the stable AppImage file, never its temporary mount point.</p>
+<p><a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers">Claude Desktop</a>
+in <code>claude_desktop_config.json</code></p>
+<pre><code class="language-json">{&quot;mcpServers&quot;:{&quot;perastage&quot;:{&quot;command&quot;:&quot;C:\\Program Files\\Perastage\\perastage-mcp.exe&quot;,&quot;args&quot;:[]}}}
 </code></pre>
-<p>Start the server on standard input/output with the CLI available on <code>PATH</code>:</p>
-<pre><code class="language-sh">./target/debug/perastage-mcp
+<p><a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">VS Code</a>
+in local <code>mcp.json</code></p>
+<pre><code class="language-json">{&quot;servers&quot;:{&quot;perastage&quot;:{&quot;type&quot;:&quot;stdio&quot;,&quot;command&quot;:&quot;/home/me/Applications/Perastage-1.8.0-x86_64.AppImage&quot;,&quot;args&quot;:[&quot;--mcp&quot;]}}}
 </code></pre>
-<p>Alternatively, set <code>PERASTAGE_CLI</code> to the exact executable path. MCP protocol
-messages use stdin/stdout; the child CLI&#39;s streams are captured internally and
-never corrupt the MCP transport. For live tools, start Perastage normally so
-its loopback-only live endpoint is available. A client may provide a specific
-live port. The default is <code>127.0.0.1:49155</code>. The adapter is installed separately.
-Set the environment variable in the MCP client&#39;s launch configuration if it
-does not inherit your terminal environment.</p>
+<p><a href="https://developers.openai.com/codex/mcp/">Codex CLI and IDE</a> in <code>~/.codex/config.toml</code></p>
+<pre><code class="language-toml">[mcp_servers.perastage]
+command = &quot;/Applications/Perastage.app/Contents/MacOS/perastage-mcp&quot;
+args = []
+</code></pre>
+<p>For GDTF Share, sign in and save credentials in Perastage before refresh or
+download. Never include credentials in a client config or prompt. Run one job
+at a time and poll <code>live_gdtf_job</code> to completion. Only the latest successful
+live download is retained for replacement. Check the actual modes, preview
+and apply before downloading another revision. Disabling access ends the session
+and discards this replacement slot.</p>
+<h2 id="maintainer-walkthrough-on-windows">Maintainer walkthrough on Windows</h2>
+<ol>
+<li><p>Open the <strong>Store MSIX Packaging Validation</strong> run for the branch and download
+<strong>Perastage-windows-installer</strong>. Extract and run <code>Perastage_&lt;VERSION&gt;_Setup.exe</code>
+on a test PC without the Store edition. Expect <code>Perastage.exe</code>,
+<code>perastage-cli.exe</code> and <code>perastage-mcp.exe</code> together. The unsigned
+<strong>Store-Perastage-windows-msix</strong> artifact is for submission validation.</p>
+</li>
+<li><p>Open a disposable project. Under Preferences → Interface → External Control,
+check the two installed indicators and run <strong>Test installation</strong> before
+enabling anything. Pick <strong>Codex Desktop / CLI</strong>, copy configuration, enable
+local access, click Apply and test again. The second test queries the scene.
+Your client choice is saved on Apply. Access expires at exit.</p>
+</li>
+<li><p>In Codex Desktop open Settings → MCP servers and open the user configuration
+file (or edit <code>%USERPROFILE%\.codex\config.toml</code> for a native Windows
+client, under <code>CODEX_HOME</code> if overridden). Merge the copied table once,
+replacing an old Perastage table. Reload Codex. The local MCP list should
+show perastage and 31 tools. CLI users can inspect <code>codex mcp get perastage</code>
+and the interactive <code>/mcp</code> inventory. A WSL or remote host can have a different
+filesystem and configuration. Use the same Windows account and environment.</p>
+</li>
+<li><p>Send these prompts separately and inspect the tool call names and results.
+Approve only the intended actions. Before the last prompt, select one
+editable fixture manually and record its X coordinate.</p>
+<ul>
+<li>“Use only Perastage MCP. No terminal, CLI or source files. Call
+live_scene_summary and list the first five fixtures with live_objects_list.”</li>
+<li>“Use only Perastage MCP. No terminal, CLI or source files. Call live_layers_list,
+live_groups_list and live_current_selection. Show names and UUIDs.”</li>
+<li>“Use only Perastage MCP. No terminal, CLI or source files. Inspect the selected
+fixture with live_patch_status and report live_patch_validate findings.
+Make no changes.”</li>
+<li>“Use only Perastage MCP. No terminal, CLI or source files. Read the selection
+again. Stop unless exactly one fixture is selected. Use live_position_transform
+once to add 10 mm on X to it. Do not retry or change the selection.”</li>
+</ul>
+</li>
+<li><p>Check the viewer, Properties, Position Tool and dirty state. Undo once and
+check the original X value and selection. Disable access, Apply, and repeat
+the first query. Expect a connection error. Offline <code>discover_capabilities</code>
+should still work. Restart Perastage and verify live access is still off.
+Save or discard changes manually. Never retry a timed-out edit blindly.</p>
+</li>
+</ol>
+<p>If tools are absent, verify the host runs locally, the command path exists,
+the configuration has no duplicate server entry, and the host allows stdio.
+Remove any stale PERASTAGE_CLI override. For a live failure, check the owning
+instance and port. Any listening instance can receive local requests. Close
+other instances when testing.</p>
+<h3 id="other-local-clients-and-model-free-checks">Other local clients and model-free checks</h3>
+<ul>
+<li>Claude Desktop uses Settings → Developer → Edit Config. Merge the server
+inside <code>mcpServers</code> and restart the app.</li>
+<li>In VS Code run <strong>MCP: Open User Configuration</strong>. Merge into <code>servers</code>, then
+restart the server from <strong>MCP: List Servers</strong>.</li>
+<li>In <a href="https://lmstudio.ai/docs/app/mcp">LM Studio</a> use Program → Install →
+Edit mcp.json. Merge the <code>perastage</code> entry under <code>mcpServers</code>. This is also
+the generic JSON format. Reload the server and inspect the tool list.</li>
+<li><a href="https://modelcontextprotocol.io/docs/tools/inspector">MCP Inspector</a> requires
+Node.js on the test machine. In PowerShell run
+<code>npx @modelcontextprotocol/inspector &quot;C:\Program Files\Perastage\perastage-mcp.exe&quot;</code>.
+Choose STDIO, Connect, Tools → List Tools. Run <code>discover_capabilities</code> and
+<code>live_scene_summary</code> with empty arguments before and after enabling access.
+Disconnect and check that the server exits. No AI account is needed.</li>
+</ul>
+<h3 id="verification-status">Verification status</h3>
+<p>Native Linux tests cover the generated formats, the stdio protocol, the AppRun
+launcher, CLI invocation and the access lifecycle. Codex CLI app-server listed
+31 tools from the generated TOML on Linux. This does not certify Codex Desktop,
+other clients, full installers or Store activation. The Windows execution alias
+is experimental. Test it independently after installation as described in
+<a href="packaging.html">packaging</a>. No ODR component is required.</p>
+<h2 id="developer-build-and-stdio-startup">Developer build and stdio startup</h2>
+<p>From <code>tools/mcp</code>, run <code>cargo build --locked</code>, <code>cargo test --locked</code> and
+<code>./target/debug/perastage-mcp</code>. An explicit <code>PERASTAGE_CLI</code> must be an
+absolute executable path. Otherwise the server resolves its real location,
+checks for a sibling CLI and finally searches absolute PATH entries for
+standalone development. AppImage dispatch sets the bundled CLI explicitly.
+The adapter passes arguments directly and reserves standard output for MCP.
+Use <code>perastage-mcp --version</code> separately to check the release version.</p>
 <h2 id="failure-handling-and-smoke-check">Failure handling and smoke check</h2>
 <p>The adapter accepts four concurrent CLI children. Further calls fail immediately.
 Each inspection has ten minutes. Discovery and live operations have 30 seconds.

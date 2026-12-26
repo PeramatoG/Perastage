@@ -160,9 +160,14 @@ def main() -> int:
         errors.append("Inno Setup must not create CLI shortcuts")
 
     install_cmake = (ROOT / "cmake/PerastageInstall.cmake").read_text(encoding="utf-8")
-    if re.search(r"install\s*\([^)]*(?:tools/mcp|perastage[_-]mcp)",
-                 install_cmake, re.IGNORECASE | re.DOTALL):
-        errors.append("The MCP adapter must remain outside native release installation")
+    if "option(PERASTAGE_BUILD_MCP " not in install_cmake:
+        errors.append("MCP installation requires a build option")
+    for lane in ("windows-installer", "linux-installer", "macos-installer",
+                 "macos-15-manual-installer", "arch-package"):
+        workflow = (ROOT / ".github/workflows" / (lane + ".yml")).read_text()
+        build = (ROOT / "packaging/arch/PKGBUILD").read_text() if lane == "arch-package" else workflow
+        if "-DPERASTAGE_BUILD_MCP=ON" not in build or "smoke_mcp.py" not in workflow:
+            errors.append(f"{lane} must build and exercise packaged MCP")
 
     if errors:
         print("Packaging ownership check failed:", file=sys.stderr)

@@ -75,12 +75,12 @@ is used. See [Store version numbering][requirements].
   available in Open With; Windows/user consent controls defaults. MSIX has no
   Inno-style optional association checkbox, so MVR registration is present but
   users choose whether to use it. See [FileTypeAssociation schema][association].
-- The single GUI Application owns a `uap5:Extension` explicitly targeting
-  `perastage-cli.exe` with `packagedClassicApp`/`mediumIL`, containing the
-  console `uap5:AppExecutionAlias`. The CLI stays in the payload without a second
-  Application entry (including a hidden entry). The Application declares
-  `uap10:SupportsMultipleInstances="true"`, required by MakeAppx for a console
-  alias; its subsystem remains GUI/default while only the alias is console.
+- The single GUI Application owns one console `uap5:Extension` targeting
+  `perastage-cli.exe` with `packagedClassicApp` and `mediumIL`.
+  MakeAppx rejects a second windows.appExecutionAlias extension (80080204).
+  Use the existing alias with `--mcp` to launch the sibling server over stdio.
+  The owning Application retains `uap10:SupportsMultipleInstances="true"`.
+  Verify the experimental MCP alias with [installed stdio checks](../../../docs/developer/packaging.md#msix-mcp-validation-and-optional-windows-discovery).
   Windows requires the `.exe`
   suffix in the declaration; normal shells also resolve `perastage-cli` through
   PATHEXT. There is no PATH mutation. Users may disable the alias in Settings,

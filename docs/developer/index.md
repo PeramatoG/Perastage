@@ -43,7 +43,7 @@ architecture or repository-layout specification.
 - **Command line:** `perastage-cli` ships experimentally with Perastage 1.7.0
   packages as a separate headless executable. The [Developer CLI](cli.md) owns
   its grammar and technical contract. The Rust [MCP adapter](mcp_adapter.md)
-  remains separately configured and is not packaged with Perastage.
+  ships in standalone packages and requires local client configuration.
 - **Scene transforms:** [Rotation conventions](rotation_conventions.md) covers scene matrices, angle editing and file compatibility.
 - **Semantic commands:** the [Command API contract](command_api.md) owns typed
   requests, results, headless execution context, transactional mutation, and

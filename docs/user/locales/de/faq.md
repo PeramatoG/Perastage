@@ -40,7 +40,7 @@ Nutzen Sie **Help → Open Logs Folder** und **Help → Export Diagnostic Report
 
 OSC und MCP sind experimentelle lokale Integrationen mit separater Einrichtung. Siehe [Integrationsdokumentation](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/index.md) und [MCP-Adapter](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/mcp_adapter.md). Alltägliche integrierte Befehle beschreibt [Tastenkürzel und Befehlsleiste](shortcuts-and-command-bar.md).
 
-Installieren Sie den experimentellen MCP-Adapter separat. Findet der Client `perastage-cli` nicht im PATH, tragen Sie den vollständigen Programmpfad in `PERASTAGE_CLI` ein. Testen Sie zuerst `discover_capabilities`. Live-Befehle benötigen Perastage standardmäßig unter `127.0.0.1:49155`. Prüfen Sie bei Fehlern Port, Exitcode, JSON-Diagnosen und stderr. Prüfen Sie nach einer Zeitüberschreitung die Szene, bevor Sie eine Änderung wiederholen.
+Die eigenständige Version enthält MCP. Aktivieren Sie den Zugriff für diese Sitzung unter Einstellungen → Oberfläche → Externe Steuerung und kopieren Sie die Konfiguration. Testen Sie `discover_capabilities`. Live-Befehle benötigen Perastage standardmäßig unter `127.0.0.1:49155`. Prüfen Sie bei Fehlern Port, Exitcode, JSON-Diagnosen und stderr. Prüfen Sie nach einer Zeitüberschreitung die Szene, bevor Sie eine Änderung wiederholen. Der Microsoft Store-Alias ist experimentell. Prüfen Sie die App-Ausführungsaliase in den Windows-Einstellungen, falls Kopieren nicht möglich ist.
 
 ## Wie tausche ich MVR-Dateien im lokalen Netzwerk aus?
 

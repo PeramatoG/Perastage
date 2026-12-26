@@ -9848,3 +9848,96 @@ msgstr "Etiquetas a la izquierda de la barra"
 #: gui/layout_scale_properties.h:72
 msgid "Bar width (pt)"
 msgstr "Anchura de barra (pt)"
+
+#: gui/preferences/external_control_page.cpp:32
+msgid "Allow local CLI/MCP access"
+msgstr "Permitir acceso local CLI/MCP"
+
+#: gui/preferences/external_control_page.cpp:34
+msgid ""
+"Experimental. Applies only to this session. Any local process can read or "
+"edit the active project without authentication."
+msgstr ""
+"Experimental. Solo para esta sesión. Cualquier proceso local puede leer o "
+"editar el proyecto activo sin autenticación."
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter missing"
+msgstr "Falta el adaptador MCP"
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter installed"
+msgstr "Adaptador MCP instalado"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI missing"
+msgstr "Falta la CLI"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI installed"
+msgstr "CLI instalada"
+
+#: gui/preferences/external_control_page.cpp:43
+msgid "Copy configuration"
+msgstr "Copiar configuración"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Configuration copied"
+msgstr "Configuración copiada"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Clipboard unavailable"
+msgstr "Portapapeles no disponible"
+
+#: gui/preferences/external_control_page.cpp:54
+msgid "Test installation"
+msgstr "Probar instalación"
+
+#: gui/preferences/external_control_page.cpp:60
+msgid "Help"
+msgstr "Ayuda"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Listening on 127.0.0.1:49155"
+msgstr "Escuchando en 127.0.0.1:49155"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Unavailable. Check whether port 49155 is in use."
+msgstr "No disponible. Comprueba si el puerto 49155 está en uso."
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test passed"
+msgstr "Prueba correcta"
+
+#: gui/preferencesdialog.cpp:122
+msgid "External Control"
+msgstr "Control externo"
+
+
+#: gui/preferences/external_control_page.cpp:77
+msgid ""
+"MSIX alias missing or disabled. Check App execution aliases in Windows "
+"Settings."
+msgstr ""
+"Alias MSIX ausente o desactivado. Revisa los alias de ejecución de "
+"aplicaciones en Configuración de Windows."
+
+#: gui/preferences/external_control_page.cpp:210
+msgid "Communication failed. Check the executables and local access."
+msgstr "Error de comunicación. Comprueba los ejecutables y el acceso local."
+
+#: gui/preferences/external_control_page.cpp:166
+#, c-format
+msgid "Merge into %s"
+msgstr "Integrar en %s"
+
+#: gui/preferences/external_control_page.cpp:80
+msgid "MCP client"
+msgstr "Cliente MCP"
+
+#: gui/preferences/external_control_page.cpp:79
+msgid ""
+"External launch unavailable. Check the installation and executable paths."
+msgstr ""
+"Inicio externo no disponible. Comprueba la instalación y las rutas de los "
+"ejecutables."

@@ -75,6 +75,11 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/library")
 endif()
 install(FILES "${PERASTAGE_GENERATED_DUMMY_GDTF_ARCHIVE}"
         DESTINATION "${PERASTAGE_INSTALL_ASSET_DEST}/library/fixtures")
+option(PERASTAGE_BUILD_MCP "Build and install the native Rust MCP adapter" OFF)
+if(PERASTAGE_BUILD_MCP)
+    include("${CMAKE_CURRENT_LIST_DIR}/PerastageMcp.cmake")
+endif()
+
 if(EXISTS "${CMAKE_SOURCE_DIR}/licenses")
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/licenses DESTINATION ${PERASTAGE_INSTALL_ASSET_DEST})
 endif()
@@ -234,3 +239,6 @@ add_custom_target(perastage_stage
     COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --prefix "${PERASTAGE_STAGE_PREFIX}" ${PERASTAGE_STAGE_CONFIG}
     DEPENDS ${PROJECT_NAME} perastage_cli
 )
+if(PERASTAGE_BUILD_MCP)
+    add_dependencies(perastage_stage perastage_mcp)
+endif()

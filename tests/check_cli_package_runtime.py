@@ -23,12 +23,12 @@ SPEC.loader.exec_module(MACOS)
 
 
 class AppRunTests(unittest.TestCase):
-    """Run the workflow's actual launcher with recording stand-ins for both executables."""
+    """Run the workflow's actual launcher with recording stand-ins for the three executables."""
 
     @unittest.skipIf(sys.platform == "win32" or shutil.which("bash") is None,
                      "AppImage launcher execution requires a POSIX host with Bash")
     def test_dispatch_preserves_arguments_and_gui_behavior(self) -> None:
-        """Only the first exact --cli switches executables; shell syntax stays literal."""
+        """Only a leading --cli or --mcp switches executables; shell syntax stays literal."""
         workflow = (ROOT / ".github/workflows/linux-installer.yml").read_text()
         block = re.search(r"printf '%s\\n' \\\n\s*'#!/usr/bin/env bash'.*?> \"\$APPDIR/AppRun\"",
                           workflow, re.DOTALL).group()
@@ -38,7 +38,7 @@ class AppRunTests(unittest.TestCase):
             binaries = appdir / "usr/bin"
             binaries.mkdir(parents=True)
             (appdir / "AppRun").write_text(launcher)
-            for name in ("Perastage", "perastage-cli"):
+            for name in ("Perastage", "perastage-cli", "perastage-mcp"):
                 binary = binaries / name
                 binary.write_text("#!/usr/bin/env python3\nimport json, os, sys\n"
                                   "print(json.dumps([os.path.basename(sys.argv[0]), "
@@ -46,6 +46,7 @@ class AppRunTests(unittest.TestCase):
                 binary.chmod(0o755)
             cases = (
                 ([], "Perastage", [], str(binaries.resolve())),
+                (["--mcp", "--version"], "perastage-mcp", ["--version"], os.getcwd()),
                 (["--cli"], "perastage-cli", [], os.getcwd()),
                 (["--cli", "--version"], "perastage-cli", ["--version"], os.getcwd()),
                 (["--cli", "scene", "路径 with spaces.mvr", "", "$(touch injected)", "--cli"],
@@ -68,7 +69,7 @@ class MacosDependencyTests(unittest.TestCase):
             bundle = Path(directory) / "Perastage.app"
             binaries = bundle / "Contents/MacOS"
             binaries.mkdir(parents=True)
-            for name in ("Perastage", "perastage-cli"):
+            for name in ("Perastage", "perastage-cli", "perastage-mcp"):
                 (binaries / name).touch()
 
             def inspect(*arguments: str) -> str:

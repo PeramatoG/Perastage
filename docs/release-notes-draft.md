@@ -4,6 +4,8 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Copy local MCP configuration for Codex, Claude Desktop, VS Code, LM Studio or generic JSON. Windows Store packages support experimental MCP launch through the CLI execution alias.
+- Standalone desktop packages now include the experimental local MCP adapter. Live CLI and MCP access starts disabled on every launch, including upgrades. Enable it under Preferences → Interface → External Control only while you trust other processes on this computer. Offline CLI inspection remains available.
 - Preview and replace fixture profiles by UUID from the CLI or MCP using a downloaded GDTF. A batch keeps the current selection and patch and takes one Undo step.
 - Fixture selection, Properties and Position Tool now refresh together after external edits, Undo and Redo.
 - Search the cached GDTF catalog, compare rider matches and download a chosen revision to the fixtures library through the live CLI or MCP.

@@ -89,7 +89,13 @@ A partire da 1.7.0, Perastage include uno sperimentale `perastage-cli` per l'aut
 | Linux AppImage (sostituisci il nome del file con il tuo download) | `./Perastage-1.7.0-x86_64.AppImage --cli --help` |
 | Arch Linux | `perastage-cli --help` |
 
-Usa `--version` per verificare la versione installata. Windows e macOS non aggiungono la CLI a PATH. I comandi e le opzioni rimangono in inglese. `inspect` legge i file senza cambiarli; `scene` richiede un file di output separato e non sovrascrive mai la sua fonte; `live` si collega solo a un'istanza locale in esecuzione di Perastage tramite loopback. Sperimentale si riferisce al sostegno e alla maturità di stabilità; le regole di convalida e atomoticità esistenti si applicano ancora. L'adattatore MCP è configurato separatamente e non è incluso nell'installatore. Per una grammatica dettagliata, vedi [Sviluppatore CLI](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/cli.md).
+Usa `--version` per verificare la versione installata. Windows e macOS non aggiungono la CLI a PATH. I comandi e le opzioni rimangono in inglese. `inspect` legge i file senza cambiarli; `scene` richiede un file di output separato e non sovrascrive mai la sua fonte; `live` si collega solo a un'istanza locale in esecuzione di Perastage tramite loopback. Sperimentale si riferisce al sostegno e alla maturità di stabilità; le regole di convalida e atomoticità esistenti si applicano ancora. La versione autonoma include l’adattatore MCP. Per una grammatica dettagliata, vedi [Sviluppatore CLI](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/cli.md).
+
+## Accesso locale CLI/MCP sperimentale
+
+Apri un progetto di prova. In Preferenze → Interfaccia → Controllo esterno, consenti l’accesso locale CLI/MCP e applica. Si disattiva a ogni avvio. Qualsiasi processo locale può leggere o modificare il progetto attivo senza autenticazione. Copia la configurazione in un client stdio locale affidabile, riavvialo e richiedi `live_scene_summary`. Seleziona un apparecchio, chiedi di spostarlo di 10 mm su X e annulla in Perastage. Disattiva poi l’accesso e applica. Verifica l’installazione e controlla le altre istanze se la porta 49155 è occupata. Apri e salva i progetti manualmente.
+
+Scegli Codex (config.toml), Claude Desktop, VS Code, LM Studio o JSON generico. Copia la configurazione nel file indicato e riavvia il client locale. Puoi copiarla anche con l’accesso disattivato.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 

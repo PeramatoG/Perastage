@@ -53,8 +53,14 @@ remain technical English. <code>inspect</code> is read-only; <code>scene</code> 
 separate output and never overwrites its source; <code>live</code> transport remains
 loopback-only. Platform locations and launch commands are documented in
 <a href="packaging.html">Packaging</a> and the <a href="../next/shortcuts-and-command-bar.html#experimental-cli">user manual</a>.
-The Rust MCP adapter remains separately configured and is not installed with
-Perastage.</p>
+Standalone packages include the <a href="mcp_adapter.html">experimental MCP adapter</a>.
+Starting in 1.8.0, even existing CLI users must explicitly enable <strong>Allow local
+CLI/MCP access</strong> in Preferences → Interface → External Control and apply it each
+session. Any local process can access the active project without authentication
+while enabled. Disable it after use. This only affects live calls. Offline
+inspection, OSC and MVR-xchange keep their own behavior. The MCP client selector
+only changes copied configuration. The experimental Windows Store alias
+<code>perastage-cli.exe --mcp</code> launches only the sibling Rust server and inherits stdio.</p>
 <h2 id="grammar">Grammar</h2>
 <p>The current technical-English interface accepts these forms:</p>
 <pre><code class="language-text">perastage-cli -h

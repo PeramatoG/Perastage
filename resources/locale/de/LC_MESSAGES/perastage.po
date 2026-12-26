@@ -9404,3 +9404,96 @@ msgstr "Beschriftung links der Leiste"
 #: gui/layout_scale_properties.h:72
 msgid "Bar width (pt)"
 msgstr "Leistenbreite (pt)"
+
+#: gui/preferences/external_control_page.cpp:32
+msgid "Allow local CLI/MCP access"
+msgstr "Lokalen CLI/MCP-Zugriff erlauben"
+
+#: gui/preferences/external_control_page.cpp:34
+msgid ""
+"Experimental. Applies only to this session. Any local process can read or "
+"edit the active project without authentication."
+msgstr ""
+"Experimentell. Nur für diese Sitzung. Jeder lokale Prozess kann das aktive "
+"Projekt ohne Authentifizierung lesen oder bearbeiten."
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter missing"
+msgstr "MCP-Adapter fehlt"
+
+#: gui/preferences/external_control_page.cpp:38
+msgid "MCP adapter installed"
+msgstr "MCP-Adapter installiert"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI missing"
+msgstr "CLI fehlt"
+
+#: gui/preferences/external_control_page.cpp:40
+msgid "CLI installed"
+msgstr "CLI installiert"
+
+#: gui/preferences/external_control_page.cpp:43
+msgid "Copy configuration"
+msgstr "Konfiguration kopieren"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Configuration copied"
+msgstr "Konfiguration kopiert"
+
+#: gui/preferences/external_control_page.cpp:51
+msgid "Clipboard unavailable"
+msgstr "Zwischenablage nicht verfügbar"
+
+#: gui/preferences/external_control_page.cpp:54
+msgid "Test installation"
+msgstr "Installation testen"
+
+#: gui/preferences/external_control_page.cpp:60
+msgid "Help"
+msgstr "Hilfe"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Listening on 127.0.0.1:49155"
+msgstr "Lauscht auf 127.0.0.1:49155"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Unavailable. Check whether port 49155 is in use."
+msgstr "Nicht verfügbar. Prüfen Sie, ob Port 49155 belegt ist."
+
+#: gui/preferences/external_control_page.cpp:126
+msgid "Test passed"
+msgstr "Test erfolgreich"
+
+#: gui/preferencesdialog.cpp:122
+msgid "External Control"
+msgstr "Externe Steuerung"
+
+
+#: gui/preferences/external_control_page.cpp:77
+msgid ""
+"MSIX alias missing or disabled. Check App execution aliases in Windows "
+"Settings."
+msgstr ""
+"MSIX-Alias fehlt oder ist deaktiviert. Prüfen Sie die App-Ausführungsaliase "
+"in den Windows-Einstellungen."
+
+#: gui/preferences/external_control_page.cpp:210
+msgid "Communication failed. Check the executables and local access."
+msgstr ""
+"Kommunikation fehlgeschlagen. Prüfen Sie Programme und lokalen Zugriff."
+
+#: gui/preferences/external_control_page.cpp:166
+#, c-format
+msgid "Merge into %s"
+msgstr "Einfügen in %s"
+
+#: gui/preferences/external_control_page.cpp:80
+msgid "MCP client"
+msgstr "MCP-Client"
+
+#: gui/preferences/external_control_page.cpp:79
+msgid ""
+"External launch unavailable. Check the installation and executable paths."
+msgstr ""
+"Externer Start nicht verfügbar. Prüfen Sie Installation und Programmpfade."

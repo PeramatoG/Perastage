@@ -64,7 +64,7 @@ jobs:
 
       - name: Install Arch build dependencies
         run: |
-          pacman -S --noconfirm --needed \
+          pacman -S --noconfirm --needed rust \
             autoconf \
             autoconf-archive \
             automake \
@@ -190,10 +190,19 @@ jobs:
       - name: Create makepkg user
         run: |
           useradd --create-home --shell /bin/bash builder
+          builder_home="$(getent passwd builder | cut -d: -f6)"
+          test -d "$builder_home"
+          echo "BUILDER_HOME=$builder_home" >> "$GITHUB_ENV"
           chown -R builder:builder "$GITHUB_WORKSPACE"
+
+      - name: Cache locked MCP crates
+        uses: ./.github/actions/mcp-rust
+        with:
+          builder-home: ${{ env.BUILDER_HOME }}
 
       - name: Build Arch package
         run: |
+          if test -d "$BUILDER_HOME/.cargo"; then chown -R builder:builder "$BUILDER_HOME/.cargo"; fi
           su builder -c "export VCPKG_ROOT='$VCPKG_ROOT' VCPKG_INSTALLED='$VCPKG_INSTALLED' VCPKG_TARGET_TRIPLET='$VCPKG_TARGET_TRIPLET' PERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON PERASTAGE_ENABLE_COMPILER_CACHE=OFF; cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --force --noconfirm --nodeps"
 
       - name: Collect Arch package
@@ -222,14 +231,19 @@ jobs:
           tar -tf "$OUTPUT_NAME" | tee arch-package-contents.txt
           grep -q '^opt/perastage/Perastage$' arch-package-contents.txt
           grep -q '^opt/perastage/perastage-cli$' arch-package-contents.txt
+          grep -q '^opt/perastage/perastage-mcp$' arch-package-contents.txt
           grep -q '^usr/bin/perastage-cli$' arch-package-contents.txt
+          grep -q '^usr/bin/perastage-mcp$' arch-package-contents.txt
           CLI_PACKAGE_ROOT="$RUNNER_TEMP/perastage-cli-package"
           mkdir -p "$CLI_PACKAGE_ROOT"
           tar -xf "$OUTPUT_NAME" -C "$CLI_PACKAGE_ROOT"
           test -x "$CLI_PACKAGE_ROOT/opt/perastage/perastage-cli"
+          test -x "$CLI_PACKAGE_ROOT/opt/perastage/perastage-mcp"
           test "$(readlink "$CLI_PACKAGE_ROOT/usr/bin/perastage-cli")" = /opt/perastage/perastage-cli
+          test "$(readlink "$CLI_PACKAGE_ROOT/usr/bin/perastage-mcp")" = /opt/perastage/perastage-mcp
           "$CLI_PACKAGE_ROOT/opt/perastage/perastage-cli" --version
           "$CLI_PACKAGE_ROOT/opt/perastage/perastage-cli" --help
+          python3 packaging/smoke_mcp.py "$CLI_PACKAGE_ROOT/opt/perastage/perastage-mcp"
           grep -q '^opt/perastage/resources/' arch-package-contents.txt
           python3 packaging/verify_localization.py --inventory arch-package-contents.txt
           grep -q '^opt/perastage/library/' arch-package-contents.txt

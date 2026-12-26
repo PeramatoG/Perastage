@@ -40,7 +40,7 @@ Usa **Help → Open Logs Folder** e **Help → Export Diagnostic Report...**. In
 
 L'integrazione di OSC e MCP sono integrazioni locali sperimentali che richiedono una configurazione separata. Vedi lo sviluppatore [documentazione di integrazione](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/index.md) e [Adattatore MCP](https://github.com/PeramatoG/Perastage/blob/main/docs/developer/mcp_adapter.md). Per i comandi incorporati di tutti i giorni, vedere [Scorciatoie e barra dei comandi](shortcuts-and-command-bar.md).
 
-Installare l'adattatore sperimentale MCP separatamente. Set `PERASTAGE_CLI` al pieno percorso eseguibile se `perastage-cli` è assente dal PERCORSO del cliente. Prova `discover_capabilities` prima. I comandi live richiedono Perastage su `127.0.0.1:49155` per impostazione predefinita. Controlla la porta, il codice di uscita, la diagnostica JSON e lo stderr sul guasto. Dopo un timeout, controllare la scena prima di ripetere una modifica.
+La versione autonoma include MCP. Attiva l’accesso per questa sessione in Preferenze → Interfaccia → Controllo esterno e copia la configurazione. Prova `discover_capabilities` prima. I comandi live richiedono Perastage su `127.0.0.1:49155` per impostazione predefinita. Controlla la porta, il codice di uscita, la diagnostica JSON e lo stderr sul guasto. Dopo un timeout, controllare la scena prima di ripetere una modifica. L’alias Microsoft Store è sperimentale. Se non puoi copiare, verifica gli alias di esecuzione nelle impostazioni di Windows.
 
 ## Come faccio a scambiare file MVR su una rete locale?
 

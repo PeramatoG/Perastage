@@ -29,6 +29,7 @@
 #include "preferences/units_preferences_page.h"
 #include "preferences/language_preferences_page.h"
 #include "preferences/updates_preferences_page.h"
+#include "preferences/external_control_page.h"
 #include "preferences/cache_preferences_page.h"
 #include "preferences/gdtf_preferences_page.h"
 #include "preferences/focus_points_preferences_page.h"
@@ -118,6 +119,7 @@ PreferencesDialog::PreferencesDialog(
   tablePage = new TablePreferencesPage(book);
   tablePage->LoadPreferences(preferences);
   book->AddSubPage(tablePage, _("Tables"));
+  addPage(new ExternalControlPage(book, preferences.localAccess), _("External Control"));
 
   unitsPage->BindDistanceChanged([riderPage](Units::DistanceUnitSystem unit) {
     riderPage->SetDistanceUnit(unit);
@@ -210,6 +212,9 @@ bool PreferencesDialog::ApplyPreferences() {
   for (auto *page : pages)
     if (auto *cache = dynamic_cast<CachePreferencesPage *>(page))
       cache->CommitLimits(preferences);
+  for (auto *page : pages)
+    if (auto *control = dynamic_cast<ExternalControlPage *>(page))
+      if (!control->Commit()) return false;
   tableOnlyApply = !observed.changed;
   focusGeometryChanged = previousFocus != focusGeometry();
   if (tableChanged)

@@ -123,10 +123,10 @@ def verify_pe(path: Path) -> None:
 def staged_files(stage: Path) -> list[Path]:
     if not stage.is_dir():
         raise ValueError(f"Missing validated Release stage: {stage}")
-    for name in ("Perastage.exe", "perastage-cli.exe", "LICENSE.txt", "THIRD_PARTY_NOTICES.md"):
+    for name in ("Perastage.exe", "perastage-cli.exe", "perastage-mcp.exe", "LICENSE.txt", "THIRD_PARTY_NOTICES.md"):
         if not (stage / name).is_file():
             raise ValueError(f"Missing required staged file: {name}")
-    for name in ("Perastage.exe", "perastage-cli.exe"):
+    for name in ("Perastage.exe", "perastage-cli.exe", "perastage-mcp.exe"):
         verify_pe(stage / name)
     for name in ("resources", "library"):
         if not (stage / name).is_dir():

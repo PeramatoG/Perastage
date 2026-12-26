@@ -26,6 +26,7 @@ depends=(
   'zlib'
 )
 makedepends=(
+  'rust'
   'base-devel'
   'cmake'
   'desktop-file-utils'
@@ -72,6 +73,7 @@ build() {
     -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF
     -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=OFF
     -DCURL_NO_CURL_CMAKE=ON
+    -DPERASTAGE_BUILD_MCP=ON
     -DPERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=${PERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE:-ON}
   )
 
@@ -98,6 +100,7 @@ package() {
   install -d "$pkgdir/usr/bin"
   ln -s /opt/perastage/Perastage "$pkgdir/usr/bin/Perastage"
   ln -s /opt/perastage/perastage-cli "$pkgdir/usr/bin/perastage-cli"
+  ln -s /opt/perastage/perastage-mcp "$pkgdir/usr/bin/perastage-mcp"
 
   # The project install rules keep Linux runtime assets beside the executable,
   # which is appropriate for the current application resource lookup behavior.
@@ -117,9 +120,13 @@ package() {
   ln -s /opt/perastage/LICENSE.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE.txt"
   ln -s /opt/perastage/THIRD_PARTY_NOTICES.md "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_NOTICES.md"
 
+  ln -s /opt/perastage/licenses/MCP-NOTICES.txt "$pkgdir/usr/share/licenses/$pkgname/MCP-NOTICES.txt"
+
   test -x "$pkgdir/opt/perastage/Perastage"
   test -x "$pkgdir/opt/perastage/perastage-cli"
+  test -x "$pkgdir/opt/perastage/perastage-mcp"
   test "$(readlink "$pkgdir/usr/bin/perastage-cli")" = /opt/perastage/perastage-cli
+  test "$(readlink "$pkgdir/usr/bin/perastage-mcp")" = /opt/perastage/perastage-mcp
   test -d "$pkgdir/opt/perastage/resources"
   python3 "$repo_root/packaging/verify_localization.py" --asset-root "$pkgdir/opt/perastage"
   test -d "$pkgdir/opt/perastage/library"

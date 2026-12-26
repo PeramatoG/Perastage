@@ -13,16 +13,15 @@
 #include "filesystem_path_utils.h"
 #include "gdtf_archive_reader.h"
 
-#include <atomic>
+#include "local_ipc/dispatch_gate.h"
+
 #include <chrono>
 #include <future>
-#include <mutex>
 #include <wx/app.h>
 
 struct LocalLiveController::DispatchState {
-  std::mutex mutex;
+  perastage::local_ipc::DispatchGate gate;
   LocalLiveController *owner = nullptr;
-  std::atomic<bool> stopping{false};
 };
 
 // Retains the application refresh owner used by live mutations.
@@ -44,11 +43,12 @@ bool LocalLiveController::Start(std::string &error) {
       error);
 }
 
+bool LocalLiveController::HandlingRequest() const { return dispatchState_->gate.Busy(); }
+
 // Stops the endpoint before application services are torn down.
 void LocalLiveController::Stop() {
   if (dispatchState_) {
-    dispatchState_->stopping = true;
-    std::lock_guard lock(dispatchState_->mutex);
+    dispatchState_->gate.Stop();
     dispatchState_->owner = nullptr;
   }
   server_.Stop();
@@ -63,13 +63,12 @@ LocalLiveController::DispatchOnMainThread(const std::string &wireRequest) {
   std::weak_ptr<DispatchState> weakState = dispatchState_;
   wxTheApp->CallAfter([weakState, promise, wireRequest]() {
     const auto state = weakState.lock();
-    if (!state || state->stopping)
+    if (!state)
       return;
     try {
-      std::lock_guard lock(state->mutex);
-      if (!state->owner || state->stopping)
-        return;
-      promise->set_value(state->owner->HandleOnMainThread(wireRequest));
+      state->gate.Run([&] {
+        promise->set_value(state->owner->HandleOnMainThread(wireRequest));
+      });
     } catch (...) {
       promise->set_value(perastage::local_ipc::ErrorResponse(
           {}, "internal_error", "The live request could not be completed."));
@@ -77,7 +76,7 @@ LocalLiveController::DispatchOnMainThread(const std::string &wireRequest) {
   });
   while (response.wait_for(std::chrono::milliseconds(25)) !=
          std::future_status::ready) {
-    if (dispatchState_->stopping)
+    if (dispatchState_->gate.Stopping())
       return perastage::local_ipc::ErrorResponse(
           {}, "server_stopping", "The local live server is stopping.");
   }

@@ -215,6 +215,9 @@ jobs:
           python3 .github/scripts/write_vcpkg_cache_summary.py --platform linux-appimage-jammy-gcc11 --triplet x64-linux --baseline "${{ steps.vcpkg-baseline.outputs.baseline }}" --schema v4 --primary-key "${{ steps.vcpkg-cache.outputs.cache-primary-key }}" --downloads-hit "${{ steps.vcpkg-downloads-cache.outputs.cache-hit }}" --compiled-hit "${{ steps.vcpkg-cache.outputs.cache-hit }}" --compiled-save-outcome "${{ steps.vcpkg-cache-save.outcome }}" --remote-mode read --remote-enabled "${{ steps.vcpkg-remote-cache.outputs.remote-enabled }}" --remote-setup-result "${{ steps.vcpkg-remote-cache.outputs.setup-result }}" --fallback-local-only "${{ steps.vcpkg-remote-cache.outputs.fallback-local-only }}" --publish-permitted no --publication-verification not-applicable
 
 
+      - name: Set up locked MCP build
+        uses: ./.github/actions/mcp-rust
+
       - name: Configure CMake
         run: |
           python3 .github/scripts/run_and_log.py --log "$CI_LOG_DIR/cmake-configure-linux.log" -- \
@@ -225,6 +228,7 @@ jobs:
               -DVCPKG_TARGET_TRIPLET=x64-linux \
               -DVCPKG_INSTALLED_DIR="$VCPKG_INSTALLED" \
               -DVCPKG_MANIFEST_MODE=OFF \
+              -DPERASTAGE_BUILD_MCP=ON \
               -DPERASTAGE_REQUIRE_SECURE_CREDENTIAL_STORE=ON \
               -DPERASTAGE_ENABLE_COMPILER_CACHE=OFF \
               -DBUILD_TESTING=OFF
@@ -298,6 +302,7 @@ jobs:
 
           cp "$STAGE_DIR/Perastage" "$APPDIR/usr/bin/Perastage"
           cp "$STAGE_DIR/perastage-cli" "$APPDIR/usr/bin/perastage-cli"
+          cp "$STAGE_DIR/perastage-mcp" "$APPDIR/usr/bin/perastage-mcp"
           cp -a "$STAGE_DIR/resources" "$APPDIR/usr/bin/"
           cp -a "$STAGE_DIR/help" "$APPDIR/usr/bin/"
           cp -a "$STAGE_DIR/library" "$APPDIR/usr/bin/"
@@ -314,6 +319,11 @@ jobs:
             'export GDK_BACKEND=x11' \
             'export QT_QPA_PLATFORM=xcb' \
             'export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/bin:${LD_LIBRARY_PATH:-}"' \
+            'if [ "${1:-}" = "--mcp" ]; then' \
+            '  shift' \
+            '  export PERASTAGE_CLI="$APPDIR/usr/bin/perastage-cli"' \
+            '  exec "$APPDIR/usr/bin/perastage-mcp" "$@"' \
+            'fi' \
             'if [ "${1:-}" = "--cli" ]; then' \
             '  shift' \
             '  exec "$APPDIR/usr/bin/perastage-cli" "$@"' \
@@ -373,6 +383,7 @@ jobs:
             --appdir "$APPDIR" \
             --executable "$APPDIR/usr/bin/Perastage" \
             --executable "$APPDIR/usr/bin/perastage-cli" \
+            --executable "$APPDIR/usr/bin/perastage-mcp" \
             --desktop-file "$APPDIR/Perastage.desktop" \
             --icon-file "$APPDIR/Perastage.png"
 
@@ -393,6 +404,7 @@ jobs:
           test -x squashfs-root/usr/bin/perastage-cli
           squashfs-root/AppRun --cli --version
           squashfs-root/AppRun --cli --help
+          python3 packaging/smoke_mcp.py squashfs-root/AppRun --mcp
           test -f squashfs-root/usr/bin/Perastage || { echo "Extracted executable is missing"; exit 1; }
           test -f squashfs-root/usr/share/mime/packages/perastage-mime.xml || { echo "Extracted MIME metadata is missing"; exit 1; }
           test -d squashfs-root/usr/bin/resources || { echo "Extracted resources directory is missing"; exit 1; }
@@ -422,6 +434,7 @@ jobs:
           VERSION="$(tr -d '[:space:]' < VERSION)"
           APPIMAGE_EXTRACT_AND_RUN=1 "./Perastage-${VERSION}-x86_64.AppImage" --cli --version
           APPIMAGE_EXTRACT_AND_RUN=1 "./Perastage-${VERSION}-x86_64.AppImage" --cli --help
+          APPIMAGE_EXTRACT_AND_RUN=1 python3 packaging/smoke_mcp.py "./Perastage-${VERSION}-x86_64.AppImage" --mcp
 
       - name: Smoke test final AppImage under X11
         run: |

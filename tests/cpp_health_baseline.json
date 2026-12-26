@@ -13,7 +13,7 @@
     "LayoutImageResourceRegistry::Get": 11,
     "LayoutManager::Get": 12,
     "Logger::Instance": 9,
-    "lines ConfigManager::WriteProject": 205
+    "lines ConfigManager::WriteProject": 204
   },
   "core/configservices.cpp": {
     "Logger::Instance": 11,

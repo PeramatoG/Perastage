@@ -41,12 +41,6 @@ impl ProcessCliBackend {
         }
     }
 
-    pub fn from_environment() -> Self {
-        Self::new(
-            std::env::var_os("PERASTAGE_CLI").unwrap_or_else(|| OsString::from("perastage-cli")),
-        )
-    }
-
     async fn execute(
         &self,
         arguments: &[OsString],

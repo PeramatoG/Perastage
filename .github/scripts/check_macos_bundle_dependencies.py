@@ -61,9 +61,9 @@ def rpaths(path: Path) -> list[str]:
 
 
 def check(bundle: Path) -> None:
-    """Audit the full bundle from both executable contexts, including the shipped CLI."""
+    """Audit the full bundle from the GUI, CLI and MCP executable contexts."""
     executables = [bundle / "Contents/MacOS" / name
-                   for name in ("Perastage", "perastage-cli")]
+                   for name in ("Perastage", "perastage-cli", "perastage-mcp")]
     for executable in executables:
         if not executable.is_file():
             raise RuntimeError(f"Missing bundled executable: {executable}")
@@ -81,7 +81,7 @@ def check(bundle: Path) -> None:
             search_paths = rpaths(path) + executable_rpaths
             for dependency in dependencies:
                 check_dependency(dependency, path, executable, bundle, search_paths)
-    print("OK: GUI, CLI and nested Mach-O runtime dependencies resolve inside the bundle.")
+    print("OK: GUI, CLI, MCP and nested Mach-O runtime dependencies resolve inside the bundle.")
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ class StorePackagingTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.stage = self.root / "stage"
         self.stage.mkdir()
-        for name in ("Perastage.exe", "perastage-cli.exe"):
+        for name in ("Perastage.exe", "perastage-cli.exe", "perastage-mcp.exe"):
             pe_fixture(self.stage / name)
         for name in ("LICENSE.txt", "THIRD_PARTY_NOTICES.md"):
             (self.stage / name).write_text("Fixture content\n", encoding="utf-8")
@@ -135,14 +135,16 @@ class StorePackagingTests(unittest.TestCase):
             self.assertEqual(association.get("MultiSelectModel"), "Single")
             self.assertFalse(any("TakeOver" in key for key in association.attrib))
         aliases = apps[0].findall("f:Extensions/uap5:Extension", NS)
-        self.assertEqual(len(aliases), 1)
-        alias = aliases[0]
-        self.assertEqual(alias.get("Category"), "windows.appExecutionAlias")
-        self.assertEqual(alias.get("Executable"), "perastage-cli.exe")
-        self.assertEqual(alias.get(f"{{{NS['uap10']}}}RuntimeBehavior"), "packagedClassicApp")
-        self.assertEqual(alias.get(f"{{{NS['uap10']}}}TrustLevel"), "mediumIL")
-        self.assertEqual(alias.find("uap5:AppExecutionAlias", NS).get(f"{{{NS['uap10']}}}Subsystem"), "console")
-        self.assertEqual(alias.find("uap5:AppExecutionAlias/uap5:ExecutionAlias", NS).get("Alias"), "perastage-cli.exe")
+        expected = {"perastage-cli.exe"}
+        self.assertEqual(len(aliases), len(expected))
+        self.assertEqual({alias.get("Executable") for alias in aliases}, expected)
+        for alias in aliases:
+            self.assertEqual(alias.get("Category"), "windows.appExecutionAlias")
+            self.assertEqual(alias.get(f"{{{NS['uap10']}}}RuntimeBehavior"), "packagedClassicApp")
+            self.assertEqual(alias.get(f"{{{NS['uap10']}}}TrustLevel"), "mediumIL")
+            declaration = alias.find("uap5:AppExecutionAlias", NS)
+            self.assertEqual(declaration.get(f"{{{NS['uap10']}}}Subsystem"), "console")
+            self.assertEqual([entry.get("Alias") for entry in declaration], [alias.get("Executable")])
         for kind in ("FileSystem", "Registry"):
             self.assertEqual(tree.findtext(f"f:Properties/desktop6:{kind}WriteVirtualization", namespaces=NS), "disabled")
         self.assertEqual({c.get("Name") for c in tree.findall("f:Capabilities/rescap:Capability", NS)},
@@ -258,7 +260,7 @@ class StorePackagingTests(unittest.TestCase):
             MSIX.prepare(self.stage, self.layout, "1.7.0", IDENTITY, VCLIBS_VERSION)
 
     def test_missing_binaries_and_wrong_architecture_fail(self) -> None:
-        for name in ("Perastage.exe", "perastage-cli.exe"):
+        for name in ("Perastage.exe", "perastage-cli.exe", "perastage-mcp.exe"):
             binary = self.stage / name
             binary.unlink()
             with self.assertRaisesRegex(ValueError, name.replace(".", r"\.")):

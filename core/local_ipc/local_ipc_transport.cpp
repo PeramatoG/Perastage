@@ -10,7 +10,12 @@
 #include <ws2tcpip.h>
 #else
 #include <arpa/inet.h>
+#include <poll.h>
+#include <cerrno>
 #include <netinet/in.h>
+#ifdef __APPLE__
+#include <netinet/tcp.h>
+#endif
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
@@ -29,8 +34,11 @@ constexpr std::intptr_t kInvalidSocket = -1;
 // Initializes the platform socket runtime when required.
 bool InitializeSockets() {
 #if defined(_WIN32)
-  WSADATA data{};
-  return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+  static const bool ready = [] {
+    WSADATA data{};
+    return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+  }();
+  return ready;
 #else
   return true;
 #endif
@@ -79,10 +87,10 @@ bool SendAll(std::intptr_t socket, const std::string &bytes) {
 
 // Reads one bounded newline-terminated frame.
 bool ReceiveFrame(std::intptr_t socket, std::string &frame,
-                  std::size_t maximumBytes) {
+                  std::size_t maximumBytes, const std::atomic<bool> *stop = nullptr) {
   frame.clear();
   std::array<char, 4096> buffer{};
-  while (frame.size() <= maximumBytes) {
+  while (frame.size() <= maximumBytes && (!stop || !*stop)) {
     const int count =
         recv(socket, buffer.data(), static_cast<int>(buffer.size()), 0);
     if (count <= 0)
@@ -119,6 +127,11 @@ bool Server::Start(std::uint16_t port, RequestHandler handler,
     error = "socket_creation_failed";
     return false;
   }
+#ifndef _WIN32
+  // Permit immediate re-enabling after a previous client entered TIME_WAIT.
+  const int reuse = 1;
+  setsockopt(listenSocket_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+#endif
   sockaddr_in address{};
   address.sin_family = AF_INET;
   address.sin_port = htons(port);
@@ -145,15 +158,6 @@ void Server::Stop() {
   if (!worker_.joinable())
     return;
   stopping_ = true;
-  const std::intptr_t wakeSocket =
-      static_cast<std::intptr_t>(socket(AF_INET, SOCK_STREAM, 0));
-  sockaddr_in wakeAddress{};
-  wakeAddress.sin_family = AF_INET;
-  wakeAddress.sin_port = htons(port_);
-  inet_pton(AF_INET, "127.0.0.1", &wakeAddress.sin_addr);
-  connect(wakeSocket, reinterpret_cast<sockaddr *>(&wakeAddress),
-          sizeof(wakeAddress));
-  CloseSocket(wakeSocket);
   worker_.join();
   CloseSocket(listenSocket_);
   listenSocket_ = kInvalidSocket;
@@ -164,6 +168,17 @@ void Server::Stop() {
 // Accepts and serves bounded newline-framed requests until stopped.
 void Server::Run() {
   while (!stopping_) {
+    // A wake-up connection can block indefinitely behind a full listen queue.
+#ifdef _WIN32
+    WSAPOLLFD listener{static_cast<SOCKET>(listenSocket_), POLLRDNORM, 0};
+    const int ready = WSAPoll(&listener, 1, 100);
+#else
+    pollfd listener{static_cast<int>(listenSocket_), POLLIN, 0};
+    const int ready = poll(&listener, 1, 100);
+    if (ready < 0 && errno == EINTR) continue;
+#endif
+    if (ready < 0 || stopping_) break;
+    if (!ready) continue;
     sockaddr_in peer{};
     SocketLength length = sizeof(peer);
     const std::intptr_t connection = static_cast<std::intptr_t>(
@@ -177,7 +192,7 @@ void Server::Run() {
     SetSocketTimeout(connection);
     std::string request;
     std::string response;
-    if (ReceiveFrame(connection, request, kMaximumMessageBytes)) {
+    if (ReceiveFrame(connection, request, kMaximumMessageBytes, &stopping_) && !stopping_) {
       try {
         response = handler_(request);
       } catch (...) {
@@ -201,7 +216,7 @@ void Server::Run() {
           "The local live response exceeds the maximum response frame size.");
     }
     response.push_back('\n');
-    SendAll(connection, response);
+    if (!stopping_) SendAll(connection, response);
     CloseSocket(connection);
   }
 }
@@ -227,6 +242,17 @@ bool Exchange(std::uint16_t port, const std::string &request,
   address.sin_family = AF_INET;
   address.sin_port = htons(port);
   inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
+#ifdef __APPLE__
+  // Darwin may silently drop SYNs for a bound, non-listening loopback port.
+  // Read/write deadlines only take effect after the connection is established.
+  const int connectSeconds = 3;
+  if (setsockopt(static_cast<int>(socketFd), IPPROTO_TCP, TCP_CONNECTIONTIMEOUT,
+                 &connectSeconds, sizeof(connectSeconds)) != 0) {
+    CloseSocket(socketFd);
+    error = "connection_timeout_setup_failed";
+    return false;
+  }
+#endif
   if (connect(socketFd, reinterpret_cast<sockaddr *>(&address),
               sizeof(address)) != 0) {
     CloseSocket(socketFd);
