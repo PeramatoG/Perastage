@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import subprocess
 import sys
 
@@ -158,6 +159,11 @@ def main() -> int:
           "perastage-cli capabilities: unknown option: --invalid\n"
           "Try 'perastage-cli capabilities --help' for usage.\n")
     check_capabilities(binary)
+    # Reserve the port without listening, matching the packaged MCP probe.
+    with socket.socket() as reserved:
+        reserved.bind(("127.0.0.1", 0))
+        check(binary, ["live", "query", "scene.summary", "--port", str(reserved.getsockname()[1])],
+              4, "", "perastage-cli live: connection_failed.\n")
     return 0
 
 

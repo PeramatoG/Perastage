@@ -13,6 +13,9 @@
 #include <poll.h>
 #include <cerrno>
 #include <netinet/in.h>
+#ifdef __APPLE__
+#include <netinet/tcp.h>
+#endif
 #include <sys/socket.h>
 #include <unistd.h>
 #endif
@@ -239,6 +242,17 @@ bool Exchange(std::uint16_t port, const std::string &request,
   address.sin_family = AF_INET;
   address.sin_port = htons(port);
   inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
+#ifdef __APPLE__
+  // Darwin may silently drop SYNs for a bound, non-listening loopback port.
+  // Read/write deadlines only take effect after the connection is established.
+  const int connectSeconds = 3;
+  if (setsockopt(static_cast<int>(socketFd), IPPROTO_TCP, TCP_CONNECTIONTIMEOUT,
+                 &connectSeconds, sizeof(connectSeconds)) != 0) {
+    CloseSocket(socketFd);
+    error = "connection_timeout_setup_failed";
+    return false;
+  }
+#endif
   if (connect(socketFd, reinterpret_cast<sockaddr *>(&address),
               sizeof(address)) != 0) {
     CloseSocket(socketFd);
