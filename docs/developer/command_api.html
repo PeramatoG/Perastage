@@ -184,8 +184,7 @@ application scene and selection through <code>GuiProjectMutationHost</code>. Typ
 selection Command directly, with the stable arguments listed above, and
 supports fixtures, trusses, supports, and scene objects. Typed
 <code>live execute scene.transform.batch --args &#39;&lt;JSON&gt;&#39;</code> invokes the batch Command
-with its aligned-list contract. These are the two allowlisted structured
-execute operations; this route is not an unrestricted semantic executor. It preserves the
+with its aligned-list contract. The allowlist also includes the <a href="cli.html#active-scene-dmx">active-scene DMX operations</a>. It preserves the
 Command&#39;s validation-before-mutation behavior, ordered replace/add/remove
 semantics, and selection-only mutation summary. Typed selection does not pass
 through Console grammar.</p>
@@ -292,9 +291,9 @@ results, and refresh frontend views.</p>
 </tr>
 <tr>
 <td>Whole/selected auto patch</td>
-<td><code>AutoPatcher</code>; Auto Patch action and rider import</td>
-<td>Selection chooses scope; GUI currently supplies implicit default universe/channel</td>
-<td>Overwrites DMX addresses and has mature topology/order rules, but the service returns no mutation/result characterization and the importer is a second non-transactional consumer. Deferred pending a focused result boundary rather than guessing change detection in Command Core.</td>
+<td><code>AutoPatcher</code></td>
+<td>Typed scope and explicit UUIDs on apply</td>
+<td>Live preview recomputes a deterministic plan on apply. The command checks its token and publishes one transaction. GUI and rider import keep their existing entry points.</td>
 </tr>
 <tr>
 <td>Line distribution</td>

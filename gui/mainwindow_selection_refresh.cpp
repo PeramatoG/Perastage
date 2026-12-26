@@ -24,6 +24,12 @@ void MainWindow::RefreshAfterToolSceneUpdate(
   RefreshAfterToolSelectionUpdate(selection);
 }
 
+// The mutation host already notified listeners. Reload using the existing
+// selection without writing automatic colors or publishing another change.
+void MainWindow::RefreshAfterPublishedFixtureEdit() {
+  RefreshAfterSceneChange(true, false, false);
+}
+
 // Refreshes panels after a command has already sent the scene notification.
 void MainWindow::RefreshAfterPublishedSceneUpdate(bool refreshViewport) {
   ConfigManager &config = guiConfigServices->LegacyConfigManager();

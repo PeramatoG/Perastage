@@ -139,6 +139,7 @@ public:
   void FindFixtureProfiles(std::vector<std::string> selection);
   void RefreshAfterToolSceneUpdate();
   void RefreshAfterPublishedSceneUpdate(bool refreshViewport);
+  void RefreshAfterPublishedFixtureEdit();
   void AddStandardSceneObject(SceneObjectKind kind);
   bool DeleteStandardSceneSelection(const std::vector<scene_grouping::SceneTransformTarget> &targets);
   void ShowSceneObjectProperties();

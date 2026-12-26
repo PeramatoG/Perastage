@@ -54,6 +54,17 @@ int main() {
                  {{"schema_version", 1}, {"request_id", "cli-1"},
                   {"operation", "query"}, {"value", id}}, requests, mutex);
 
+  const Json edits{{"fixture_uuids", {"b", "a"}}, {"addresses", {"", "3.10"}}};
+  const auto editText = edits.dump();
+  CheckRequest({"execute", "scene.patch.update", "--args", editText, "--port", port},
+               {{"schema_version", 1}, {"request_id", "cli-1"},
+                {"operation", "execute"}, {"value", "scene.patch.update"},
+                {"arguments", edits}}, requests, mutex);
+  CheckRequest({"query", "scene.patch.status", "--args", R"({"universe":3})", "--port", port},
+               {{"schema_version", 1}, {"request_id", "cli-1"},
+                {"operation", "query"}, {"value", "scene.patch.status"},
+                {"arguments", {{"universe", 3}}}}, requests, mutex);
+
   const std::string objectArguments =
       R"json({"kind":"fixture","uuid":"fixture-a; clear $(printf ignored)"})json";
   CheckRequest({"query", "scene.object.get", "--args", objectArguments,

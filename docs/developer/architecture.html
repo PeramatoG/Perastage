@@ -264,6 +264,11 @@ executor. That server-side adapter composes the envelope with existing Command
 text processing, typed semantic selection updates and batch transforms, and read-only Query Core
 discovery against an explicit execution context. Optional structured arguments
 extend the versioned transport contract without adding scene logic to it.
+For live DMX requests the application supplies a request-local GDTF document
+resolver and scene revision. <code>command_dmx</code> validates exact targets and stages
+fixture changes through the shared patch service, snapshot and AutoPatch planner.
+Only a validated change enters a mutation transaction. Preview tokens bind the
+scene revision, fixture patch and topology inputs, resolved offsets and plan.
 Application composition owns active-project access,
 cancellable GUI-thread dispatch, and routing mutations through the existing
 refresh boundary. Selection-only publication updates all four tables and viewer

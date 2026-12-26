@@ -25,3 +25,12 @@ inline constexpr const char *kSceneObjectsToTrussesCommandId =
     "scene.convert.scene_objects_to_trusses";
 
 } // namespace perastage::command::scene_tools
+
+namespace perastage::command::dmx {
+inline constexpr char kValidate[] = "scene.patch.validate";
+inline constexpr char kModes[] = "scene.fixture.modes";
+inline constexpr char kPreview[] = "scene.autopatch.preview";
+inline constexpr char kApply[] = "scene.autopatch.apply";
+inline constexpr char kUpdate[] = "scene.patch.update";
+inline constexpr char kMode[] = "scene.fixture.mode";
+} // namespace perastage::command::dmx

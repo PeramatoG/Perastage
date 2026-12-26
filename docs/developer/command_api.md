@@ -163,8 +163,7 @@ application scene and selection through `GuiProjectMutationHost`. Typed
 selection Command directly, with the stable arguments listed above, and
 supports fixtures, trusses, supports, and scene objects. Typed
 `live execute scene.transform.batch --args '<JSON>'` invokes the batch Command
-with its aligned-list contract. These are the two allowlisted structured
-execute operations; this route is not an unrestricted semantic executor. It preserves the
+with its aligned-list contract. The allowlist also includes the [active-scene DMX operations](cli.md#active-scene-dmx). It preserves the
 Command's validation-before-mutation behavior, ordered replace/add/remove
 semantics, and selection-only mutation summary. Typed selection does not pass
 through Console grammar.
@@ -250,7 +249,7 @@ results, and refresh frontend views.
 | Add/remove group members | `scene_grouping`; drag/group interaction paths | Target group plus interaction-derived membership | The service is reusable, but its current production workflows do not form a standalone semantic command consumer. Deferred rather than creating an unused abstraction. |
 | Fixture to Support | `scene_node_operations`; Convert to Support action | Explicit fixture UUIDs; no preference | Destructively replaces node kind, preserves UUID and hierarchy, clears motor references deterministically, and selects supports. Migrated. |
 | Same-model SceneObject to Truss | scene-object truss converter; Convert Scene Objects action | Explicit source UUID; same-model scope is part of the established service | Destructively replaces all matching objects while preserving UUIDs; the adapter sorts converted UUID output and selection for deterministic ordering. Migrated. |
-| Whole/selected auto patch | `AutoPatcher`; Auto Patch action and rider import | Selection chooses scope; GUI currently supplies implicit default universe/channel | Overwrites DMX addresses and has mature topology/order rules, but the service returns no mutation/result characterization and the importer is a second non-transactional consumer. Deferred pending a focused result boundary rather than guessing change detection in Command Core. |
+| Whole/selected auto patch | `AutoPatcher` | Typed scope and explicit UUIDs on apply | Live preview recomputes a deterministic plan on apply. The command checks its token and publishes one transaction. GUI and rider import keep their existing entry points. |
 | Line distribution | `fixture_line_distribution`; fixture-distribution dialogs and viewport actions | Ordered fixtures and line/spacing values, but edge extents and points are currently gathered by viewer/dialog workflows | Deterministic fixture transforms, with ordering significant. Deferred because not every exposed GUI variant has neutral geometry ownership; Command Core must not depend on viewer loaders or picking state. |
 
 Grouping previously pushed Undo before attempting the operation and then called

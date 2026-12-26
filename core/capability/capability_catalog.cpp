@@ -11,9 +11,62 @@ namespace perastage::capability {
 namespace {
 using A = ArgumentDescriptor;
 
+void AddTransformArguments(std::vector<Descriptor> &catalog) {
+  for (Descriptor &descriptor : catalog) {
+    if (descriptor.operationId != command::transform::kPositionCommandId &&
+        descriptor.operationId != command::transform::kRotationCommandId)
+      continue;
+    const bool position =
+        descriptor.operationId == command::transform::kPositionCommandId;
+    for (std::string_view axis : {"x", "y", "z"}) {
+      static const char *positionValues[] = {"x_millimeters", "y_millimeters",
+                                             "z_millimeters"};
+      static const char *rotationValues[] = {"x_degrees", "y_degrees",
+                                             "z_degrees"};
+      static const char *relative[] = {"x_relative", "y_relative",
+                                       "z_relative"};
+      static const char *space[] = {"x_space", "y_space", "z_space"};
+      static const char *group[] = {"x_group", "y_group", "z_group"};
+      const auto index = axis == "x" ? 0 : axis == "y" ? 1 : 2;
+      descriptor.arguments.push_back(
+          {position ? positionValues[index] : rotationValues[index],
+           ArgumentType::Float64List, false,
+           "One value or an inclusive distribution range."});
+      descriptor.arguments.push_back({relative[index], ArgumentType::Boolean,
+                                      false,
+                                      "Whether the component is relative."});
+      descriptor.arguments.push_back({space[index], ArgumentType::String,
+                                      false,
+                                      "World or local transform space."});
+      descriptor.arguments.push_back(
+          {group[index], ArgumentType::Boolean, false,
+           "Whether targets transform as a group."});
+    }
+    if (!position)
+      descriptor.arguments.push_back(
+          {"pivot_mm", ArgumentType::Float64List, false,
+           "Three explicit pivot coordinates in millimeters."});
+  }
+}
+
 // Returns the authoritative, deliberately sorted capability inventory.
 const std::vector<Descriptor> &Inventory() {
   static std::vector<Descriptor> catalog = {
+      {command::dmx::kApply, OperationKind::Command,
+       "Apply an unchanged AutoPatch preview.", Effect::Mutating,
+       {{"fixture_uuids", ArgumentType::StringList, true, "Unique active fixture UUIDs in request order."},
+        {"scope", ArgumentType::String, true, "global or selection in fixture_uuids order."},
+        {"start_universe", ArgumentType::Int64, false, "Global only. Default 1."},
+        {"start_channel", ArgumentType::Int64, false, "Global only. Default 1."},
+        {"preview_token", ArgumentType::String, true, "Token returned by preview."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
+      {command::dmx::kPreview, OperationKind::Query,
+       "Preview AutoPatch without editing the scene.", Effect::ReadOnly,
+       {{"fixture_uuids", ArgumentType::StringList, false, "Unique active fixture UUIDs in request order."},
+        {"scope", ArgumentType::String, true, "global or selection in fixture_uuids order."},
+        {"start_universe", ArgumentType::Int64, false, "Global only. Default 1."},
+        {"start_channel", ArgumentType::Int64, false, "Global only. Default 1."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
       {command::scene_tools::kFixtureToSupportCommandId,
        OperationKind::Command,
        "Replace fixtures with supports.",
@@ -28,6 +81,15 @@ const std::vector<Descriptor> &Inventory() {
        {{"source_scene_object_uuid", ArgumentType::String, true,
          "Source SceneObject UUID."}},
        {{"desktop_gui", ExposureState::Full}}},
+      {command::dmx::kMode, OperationKind::Command,
+       "Set exact GDTF mode names in one Undo step.", Effect::Mutating,
+       {{"fixture_uuids", ArgumentType::StringList, true, "Unique active fixture UUIDs in request order."},
+        {"modes", ArgumentType::StringList, true, "One mode per fixture."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
+      {command::dmx::kModes, OperationKind::Query,
+       "List GDTF modes and physical break footprints.", Effect::ReadOnly,
+       {{"fixture_uuids", ArgumentType::StringList, true, "Unique active fixture UUIDs in request order."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
       {command::scene_tools::kGroupCreateCommandId,
        OperationKind::Command,
        "Create a group from explicitly identified scene objects.",
@@ -78,12 +140,21 @@ const std::vector<Descriptor> &Inventory() {
        {},
        {{"local_live_cli", ExposureState::Full},
         {"mcp", ExposureState::Full}}},
-      {query::kPatchQueryId,
-       OperationKind::Query,
-       "Report fixture patch status and conflicts.",
-       Effect::ReadOnly,
-       {},
-       {}},
+      {query::kPatchQueryId, OperationKind::Query,
+       "Inspect fixture addresses and occupied ranges.", Effect::ReadOnly,
+       {{"fixture_uuids", ArgumentType::StringList, false, "Unique active fixture UUIDs in request order."},
+        {"universe", ArgumentType::Int64, false, "Only fixtures in this positive universe."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
+      {command::dmx::kUpdate, OperationKind::Command,
+       "Edit primary addresses in one Undo step.", Effect::Mutating,
+       {{"fixture_uuids", ArgumentType::StringList, true, "Unique active fixture UUIDs in request order."},
+        {"addresses", ArgumentType::StringList, true, "One universe.channel per fixture. Empty string clears."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
+      {command::dmx::kValidate, OperationKind::Query,
+       "Report patch warnings, conflicts and unresolved definitions.", Effect::ReadOnly,
+       {{"fixture_uuids", ArgumentType::StringList, false, "Unique active fixture UUIDs in request order."},
+        {"universe", ArgumentType::Int64, false, "Only fixtures in this positive universe."}},
+       {{"local_live_cli", ExposureState::Full}, {"mcp", ExposureState::Full}}},
       {command::selection::kClearCommandId,
        OperationKind::Command,
        "Clear the Console-compatible selection.",
@@ -166,41 +237,7 @@ const std::vector<Descriptor> &Inventory() {
         {"osc", ExposureState::Partial}}},
   };
   static const bool initialized = [] {
-    for (Descriptor &descriptor : catalog) {
-      if (descriptor.operationId != command::transform::kPositionCommandId &&
-          descriptor.operationId != command::transform::kRotationCommandId)
-        continue;
-      const bool position =
-          descriptor.operationId == command::transform::kPositionCommandId;
-      for (std::string_view axis : {"x", "y", "z"}) {
-        static const char *positionValues[] = {"x_millimeters", "y_millimeters",
-                                               "z_millimeters"};
-        static const char *rotationValues[] = {"x_degrees", "y_degrees",
-                                               "z_degrees"};
-        static const char *relative[] = {"x_relative", "y_relative",
-                                         "z_relative"};
-        static const char *space[] = {"x_space", "y_space", "z_space"};
-        static const char *group[] = {"x_group", "y_group", "z_group"};
-        const auto index = axis == "x" ? 0 : axis == "y" ? 1 : 2;
-        descriptor.arguments.push_back(
-            {position ? positionValues[index] : rotationValues[index],
-             ArgumentType::Float64List, false,
-             "One value or an inclusive distribution range."});
-        descriptor.arguments.push_back({relative[index], ArgumentType::Boolean,
-                                        false,
-                                        "Whether the component is relative."});
-        descriptor.arguments.push_back({space[index], ArgumentType::String,
-                                        false,
-                                        "World or local transform space."});
-        descriptor.arguments.push_back(
-            {group[index], ArgumentType::Boolean, false,
-             "Whether targets transform as a group."});
-      }
-      if (!position)
-        descriptor.arguments.push_back(
-            {"pivot_mm", ArgumentType::Float64List, false,
-             "Three explicit pivot coordinates in millimeters."});
-    }
+    AddTransformArguments(catalog);
     return true;
   }();
   (void)initialized;

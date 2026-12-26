@@ -33,6 +33,19 @@ dirty-state handling, and GUI refresh behavior.
 | `live_position_transform` | Mutating | Typed single-axis millimetre values translated to `pos` syntax |
 | `live_rotation_transform` | Mutating | Typed single-axis degree values translated to `rot` syntax |
 | `live_batch_transform` | Mutating | `live execute scene.transform.batch --args '<aligned typed lists>'` |
+| `live_autopatch_apply` | Mutating | `live execute scene.autopatch.apply` |
+| `live_autopatch_preview` | Read-only | `live query scene.autopatch.preview` |
+| `live_fixture_mode` | Mutating | `live execute scene.fixture.mode` |
+| `live_fixture_modes` | Read-only | `live query scene.fixture.modes` |
+| `live_patch_status` | Read-only | `live query scene.patch.status` |
+| `live_patch_update` | Mutating | `live execute scene.patch.update` |
+| `live_patch_validate` | Read-only | `live query scene.patch.validate` |
+
+The DMX tools forward the same typed arguments as the [live CLI](cli.md#active-scene-dmx).
+For example, call `live_patch_status` with `{"universe":1}` or
+`live_autopatch_preview` with `{"scope":"selection","fixture_uuids":["A","B"]}`.
+Use the returned token with the same options and explicit UUIDs in
+`live_autopatch_apply`. Only the active scene is accessible for DMX operations.
 
 Selection transforms require an axis, value, relative/absolute choice,
 world/local space, and group choice. Batch transforms require explicit typed

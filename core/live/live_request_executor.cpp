@@ -5,6 +5,7 @@
 #include "command/command_text_processor.h"
 #include "json.hpp"
 #include "live/live_query_adapter.h"
+#include "live/live_dmx_adapter.h"
 #include "live/live_selection_adapter.h"
 #include "live/live_transform_batch_adapter.h"
 #include "local_ipc/local_ipc_contract.h"
@@ -17,12 +18,14 @@ using Json = nlohmann::ordered_json;
 // Executes one local-live wire request against an explicitly supplied context.
 ExecutionResult ExecuteRequest(
     const std::string &wireRequest, command::ExecutionContext &context,
-    const scene_grouping::InteractiveTransformPolicy &transformPolicy) {
+    const scene_grouping::InteractiveTransformPolicy &transformPolicy,
+    const DmxContext &dmx) {
   local_ipc::Request request;
   std::string error;
   if (!local_ipc::ParseRequest(wireRequest, request, error))
     return {std::move(error), {}};
 
+  if (auto result = TryDmx(request, context, dmx)) return std::move(*result);
   if (request.operation == "query")
     return ExecuteQuery(request, context);
   if (request.operation == "execute") {

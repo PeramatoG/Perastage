@@ -3,6 +3,7 @@ use crate::arguments::{
     SelectionObjectKind, SelectionOperationKind, SelectionUpdateArgs, TransformSpace,
 };
 use crate::backend::{CliBackend, args};
+use crate::dmx::*;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
 use rmcp::{ErrorData as McpError, tool, tool_router};
@@ -148,12 +149,19 @@ mod tests {
                 "discover_capabilities",
                 "inspect_gdtf",
                 "inspect_mvr",
+                "live_autopatch_apply",
+                "live_autopatch_preview",
                 "live_batch_transform",
                 "live_current_selection",
+                "live_fixture_mode",
+                "live_fixture_modes",
                 "live_groups_list",
                 "live_layers_list",
                 "live_object_get",
                 "live_objects_list",
+                "live_patch_status",
+                "live_patch_update",
+                "live_patch_validate",
                 "live_position_transform",
                 "live_rotation_transform",
                 "live_scene_summary",
@@ -171,9 +179,16 @@ mod tests {
                 | "live_layers_list"
                 | "live_object_get"
                 | "live_objects_list"
+                | "live_autopatch_preview"
+                | "live_fixture_modes"
+                | "live_patch_status"
+                | "live_patch_validate"
                 | "live_scene_summary" => (true, false, true),
                 "live_selection_update" => (false, false, true),
                 "live_selection_clear" => (false, true, true),
+                "live_autopatch_apply" => (false, true, false),
+                "live_fixture_mode" => (false, true, false),
+                "live_patch_update" => (false, true, false),
                 "live_batch_transform" | "live_position_transform" | "live_rotation_transform" => {
                     (false, true, false)
                 }
@@ -633,6 +648,144 @@ impl PerastageMcp {
             input.group,
         )?;
         self.live(cancel, "command", &command, input.port).await
+    }
+
+    #[tool(
+        description = "Apply a preview with identical options and token. Supply all preview UUIDs for global or the original ordered UUIDs for selection.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_autopatch_apply(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<AutoApply>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.autopatch.apply",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Preview topology-based global patching or sequential patching in explicit UUID order after remaining fixtures. Does not change selection.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_autopatch_preview(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<AutoPreview>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.autopatch.preview",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Assign one exact GDTF mode per fixture UUID, retaining the existing addresses.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_fixture_mode(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<ModeUpdate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.fixture.mode", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "List modes and footprints by GDTF break for explicit fixtures.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_fixture_modes(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<ModeQuery>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.fixture.modes", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Read active DMX assignments and occupied ranges, optionally filtered by fixture UUIDs and universe.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_patch_status(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<PatchFilter>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.patch.status", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Set primary DMX addresses in UUID order. An empty address clears the primary. Overlaps produce warnings.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_patch_update(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<PatchUpdate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.patch.update", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Check DMX overlap, unresolved definitions, unpatched fixtures and invalid breaks.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_patch_validate(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<PatchFilter>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.patch.validate", &input, input.port)
+            .await
     }
 
     #[tool(

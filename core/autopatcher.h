@@ -19,10 +19,18 @@
 
 #include "mvrscene.h"
 #include "fixture_patch_service.h"
+#include <functional>
 #include <string>
 #include <vector>
 
 namespace AutoPatcher {
+// Callers with validated mode documents can supply their resolved footprints.
+using Footprint = std::function<int(const MvrScene &, const Fixture &)>;
+perastage::patch::FixturePatchResult AutoPatch(
+    MvrScene &, int universe, int channel, const Footprint &);
+perastage::patch::FixturePatchResult AutoPatchSelection(
+    MvrScene &, const std::vector<std::string> &, const Footprint &);
+
 // Automatically assign DMX addresses by Position, physical component, and type.
 // Transverse Positions run front-to-back before longitudinal Positions, while
 // disconnected parallel components use a deterministic serpentine traversal.

@@ -312,6 +312,41 @@ static std::string ReadFirstSymbolUuid(const fs::path &mvrPath) {
   return {};
 }
 
+// Exercise the real application host, history and notifications on a batch
+// clear. Clearing must work even when the previous package is unavailable.
+static void CheckLivePatchHistory(ConfigManager &cfg) {
+  cfg.Reset();
+  for (const auto &id : {"a", "b", "c"}) {
+    auto &fixture = cfg.GetScene().fixtures[id];
+    fixture.uuid = id;
+    fixture.address = "1.1";
+  }
+  cfg.SetSelectedFixtures({"c"});
+  cfg.ClearHistory();
+  cfg.MarkSaved();
+  auto selected = position_selection::SelectionFrom(cfg);
+  GuiProjectMutationHost host(cfg);
+  perastage::command::ExecutionContext context{cfg.GetScene(), selected, host};
+  const nlohmann::json request = {
+      {"schema_version", 1}, {"request_id", "patch-history"}, {"operation", "execute"},
+      {"value", "scene.patch.update"},
+      {"arguments", {{"fixture_uuids", {"b", "a"}}, {"addresses", {"", ""}}}}};
+  int changes = 0;
+  auto listener = cfg.SubscribeChanges([&](ConfigManager::Change change) {
+    if (change == ConfigManager::Change::Scene) ++changes;
+  });
+  const auto edit = perastage::live::ExecuteRequest(request.dump(), context, {});
+  cfg.UnsubscribeChanges(listener);
+  assert(edit.mutation.sceneChanged && changes == 1 && cfg.IsDirty());
+  assert(cfg.GetSelectedFixtures() == std::vector<std::string>{"c"});
+  assert(cfg.Undo() == "Edit DMX patch" && !cfg.CanUndo());
+  for (const auto &id : {"a", "b"}) assert(cfg.GetScene().fixtures.at(id).address == "1.1");
+  assert(cfg.Redo() == "Edit DMX patch" && !cfg.CanRedo());
+  for (const auto &id : {"a", "b"}) assert(cfg.GetScene().fixtures.at(id).address.empty());
+  assert(cfg.GetScene().fixtures.at("c").address == "1.1");
+  assert(cfg.GetSelectedFixtures() == std::vector<std::string>{"c"});
+}
+
 int main() {
   wxInitializer initializer;
   assert(initializer.IsOk());
@@ -1035,5 +1070,6 @@ int main() {
   assert(ReadFixtureTypeIdFromGdtf(gdtfA1) == ReadFixtureTypeIdFromGdtf(gdtfA2));
   assert(ReadFixtureTypeIdFromGdtf(gdtfA1) != ReadFixtureTypeIdFromGdtf(gdtfB));
 
+  CheckLivePatchHistory(cfg);
   return 0;
 }

@@ -32,8 +32,12 @@ Options:
 """
 
 CAPABILITY_IDS = [
+    "scene.autopatch.apply",
+    "scene.autopatch.preview",
     "scene.convert.fixture_to_support",
     "scene.convert.scene_objects_to_trusses",
+    "scene.fixture.mode",
+    "scene.fixture.modes",
     "scene.group.create",
     "scene.group.ungroup",
     "scene.groups.list",
@@ -41,6 +45,8 @@ CAPABILITY_IDS = [
     "scene.object.get",
     "scene.objects.list",
     "scene.patch.status",
+    "scene.patch.update",
+    "scene.patch.validate",
     "scene.selection.clear",
     "scene.selection.get",
     "scene.selection.update",

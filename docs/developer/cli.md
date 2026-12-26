@@ -64,14 +64,14 @@ newline-framed JSON schema version 1 over IPv4 TCP bound strictly to
 Console text adapter and Command transaction, Undo, validation, dirty-state,
 and frontend refresh boundaries against the active project and selection.
 `live execute` directly invokes the allowlisted typed semantic operations
-`scene.selection.update` and `scene.transform.batch`. Selection updates accept
+`scene.selection.update`, `scene.transform.batch` and the DMX edits below. Selection updates accept
 every selectable category and create no scene change, Undo entry, or dirty
 state. Application publication synchronizes tables and 2D/3D/Layout selection
 without reloading scene content. Batch transforms use explicit typed UUIDs and
 preserve the existing selection; a changed batch creates one Undo entry, dirties
 the project once, and publishes scene refresh once.
 
-The read-only live query surface is `scene.summary`, `scene.selection.get`,
+Read-only discovery queries include `scene.summary`, `scene.selection.get`,
 `scene.objects.list`, `scene.object.get`, `scene.layers.list`, and
 `scene.groups.list`. It reuses Query Core's deterministic descriptors, including
 stored fixture identifiers and patch addresses where applicable. Object lookup
@@ -284,3 +284,29 @@ cannot enter its output; adding such a dependency is forbidden rather than
 handled by output scrubbing. Reports expose the requested source path and
 archive/XML locations supplied by Inspection Core, but not private temporary
 workspace paths used by implementations.
+
+## Active-scene DMX
+
+Start Perastage and open the project in the desktop app. Use `perastage-cli live query scene.objects.list` to find exact fixture UUIDs. Replace the example UUIDs below. No DMX command reads or replaces the GUI selection.
+
+```sh
+perastage-cli live query scene.patch.status --args '{"universe":2}'
+perastage-cli live query scene.patch.validate --args '{"fixture_uuids":["A"]}'
+perastage-cli live query scene.fixture.modes --args '{"fixture_uuids":["A","B"]}'
+perastage-cli live execute scene.fixture.mode --args '{"fixture_uuids":["A","B"],"modes":["Basic","Extended"]}'
+perastage-cli live execute scene.patch.update --args '{"fixture_uuids":["A","B"],"addresses":["2.1",""]}'
+```
+
+Status and validation accept either or both filters. Omit both to inspect all fixtures. Status returns primary addresses, MVR break starts and inclusive occupied ranges as `[mvr_break, universe, first, last]`. Validation returns only findings. Check `result.findings` for overlaps, missing assignments, overflow, unresolved channels and unknown footprints. An overlap is a warning even if the other fixture is outside the UUID filter. Only resolved physical offsets contribute occupancy. Mode queries report footprints by GDTF break, where break 1 corresponds to MVR break 0.
+
+Each edit pairs unique UUIDs with values in array order. An empty address clears only the primary assignment. Exact mode names come from the fixture's current GDTF. Changes preserve secondary assignments and network data. An invalid target, lock, unavailable mode or incompatible range rejects the whole batch. A changed batch produces one Undo entry. Compare `result.fixtures` by UUID for previous and resulting values. Check `ok` and `result.success` before using the result.
+
+### Preview and apply AutoPatch
+
+```sh
+perastage-cli live query scene.autopatch.preview --args '{"scope":"selection","fixture_uuids":["B","A"]}'
+perastage-cli live execute scene.autopatch.apply --args '{"scope":"selection","fixture_uuids":["B","A"],"preview_token":"TOKEN"}'
+perastage-cli live query scene.autopatch.preview --args '{"scope":"global","start_universe":3,"start_channel":1}'
+```
+
+Inspect the preview first. Replace `TOKEN` with `result.preview_token`. Selection scope places fixtures in the supplied order after the last remaining allocation. Global scope uses normal position and topology grouping, starting at 1.1 by default. To apply globally, pass the same options, token and every preview fixture UUID in `fixture_uuids`. Preview again after a scene change. AutoPatch requires known single-break footprints for targets and retained patches. Use manual primary edits for supported multi-break fixtures. The existing 32 KiB live argument limit applies, including the complete global UUID list. Use smaller explicit selection batches where sequential placement is appropriate.

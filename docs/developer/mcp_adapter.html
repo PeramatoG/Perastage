@@ -132,7 +132,47 @@ dirty-state handling, and GUI refresh behavior.</p>
 <td>Mutating</td>
 <td><code>live execute scene.transform.batch --args &#39;&lt;aligned typed lists&gt;&#39;</code></td>
 </tr>
+<tr>
+<td><code>live_autopatch_apply</code></td>
+<td>Mutating</td>
+<td><code>live execute scene.autopatch.apply</code></td>
+</tr>
+<tr>
+<td><code>live_autopatch_preview</code></td>
+<td>Read-only</td>
+<td><code>live query scene.autopatch.preview</code></td>
+</tr>
+<tr>
+<td><code>live_fixture_mode</code></td>
+<td>Mutating</td>
+<td><code>live execute scene.fixture.mode</code></td>
+</tr>
+<tr>
+<td><code>live_fixture_modes</code></td>
+<td>Read-only</td>
+<td><code>live query scene.fixture.modes</code></td>
+</tr>
+<tr>
+<td><code>live_patch_status</code></td>
+<td>Read-only</td>
+<td><code>live query scene.patch.status</code></td>
+</tr>
+<tr>
+<td><code>live_patch_update</code></td>
+<td>Mutating</td>
+<td><code>live execute scene.patch.update</code></td>
+</tr>
+<tr>
+<td><code>live_patch_validate</code></td>
+<td>Read-only</td>
+<td><code>live query scene.patch.validate</code></td>
+</tr>
 </tbody></table>
+<p>The DMX tools forward the same typed arguments as the <a href="cli.html#active-scene-dmx">live CLI</a>.
+For example, call <code>live_patch_status</code> with <code>{&quot;universe&quot;:1}</code> or
+<code>live_autopatch_preview</code> with <code>{&quot;scope&quot;:&quot;selection&quot;,&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;]}</code>.
+Use the returned token with the same options and explicit UUIDs in
+<code>live_autopatch_apply</code>. Only the active scene is accessible for DMX operations.</p>
 <p>Selection transforms require an axis, value, relative/absolute choice,
 world/local space, and group choice. Batch transforms require explicit typed
 targets and ordered components. The optional port is the only endpoint setting. The

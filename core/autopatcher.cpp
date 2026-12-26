@@ -17,12 +17,10 @@
  */
 #include "autopatcher.h"
 #include "fixture_patch_address.h"
-#include "gdtfloader.h"
 #include "patchmanager.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <filesystem>
 #include <limits>
 #include <map>
 #include <numeric>
@@ -31,7 +29,6 @@
 #include <unordered_set>
 #include <vector>
 
-namespace fs = std::filesystem;
 
 namespace AutoPatcher {
 namespace {
@@ -75,19 +72,6 @@ struct LogicalPatchPosition {
   double centerY = 0.0;
   int channels = 0;
 };
-
-// Resolves a fixture's footprint from its GDTF mode with a safe fallback.
-int ResolveFixtureChannelCount(const MvrScene &scene, const Fixture &fixture) {
-  std::string fullPath;
-  if (!fixture.gdtfSpec.empty()) {
-    const fs::path path = scene.basePath.empty()
-                              ? fs::path(fixture.gdtfSpec)
-                              : fs::path(scene.basePath) / fixture.gdtfSpec;
-    fullPath = path.string();
-  }
-  const int channelCount = GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
-  return channelCount > 0 ? channelCount : 1;
-}
 
 // Normalizes a display name for deterministic fallback position identity.
 std::string NormalizePositionName(const std::string &name) {
@@ -317,7 +301,7 @@ void BuildPhysicalComponents(LogicalPatchPosition &position,
 // Collects fixtures and groups them by standard Position identity.
 std::vector<LogicalPatchPosition>
 BuildLogicalPatchPositions(MvrScene &scene,
-                           std::vector<FixturePatchInfo> &fixtureStorage) {
+                           std::vector<FixturePatchInfo> &fixtureStorage, const Footprint &count) {
   std::vector<std::string> uuids;
   uuids.reserve(scene.fixtures.size());
   for (const auto &[uuid, fixture] : scene.fixtures) {
@@ -329,7 +313,7 @@ BuildLogicalPatchPositions(MvrScene &scene,
   std::map<std::string, std::vector<FixturePatchInfo *>> grouped;
   for (const std::string &uuid : uuids) {
     const Fixture &fixture = scene.fixtures.at(uuid);
-    const int channels = ResolveFixtureChannelCount(scene, fixture);
+    const int channels = count(scene, fixture);
     const auto coordinates = fixture.GetPosition();
     fixtureStorage.push_back(
         {uuid, channels, coordinates[0], coordinates[1], fixture.typeName});
@@ -414,7 +398,7 @@ void PackLogicalPositions(MvrScene &scene,
 std::optional<PatchManager::PatchAddress>
 FindNextAddressAfterHighestPatchedFixture(
     const MvrScene &scene,
-    const std::unordered_set<std::string> &ignoredUuids) {
+    const std::unordered_set<std::string> &ignoredUuids, const Footprint &count) {
   std::int64_t highestAbsoluteEnd = 0;
   for (const auto &[uuid, fixture] : scene.fixtures) {
     if (ignoredUuids.contains(uuid))
@@ -427,7 +411,7 @@ FindNextAddressAfterHighestPatchedFixture(
         (static_cast<std::int64_t>(parsedAddress->universe) - 1) * 512 + parsedAddress->channel;
     highestAbsoluteEnd = std::max(
         highestAbsoluteEnd,
-        absoluteStart + ResolveFixtureChannelCount(scene, fixture) - 1);
+        absoluteStart + count(scene, fixture) - 1);
   }
   if (highestAbsoluteEnd <= 0)
     return PatchManager::PatchAddress{1, 1};
@@ -441,17 +425,17 @@ FindNextAddressAfterHighestPatchedFixture(
 } // namespace
 
 // Automatically patches fixtures using logical and physical rig topology.
-static void PlanAutoPatch(MvrScene &scene, int startUniverse, int startChannel) {
+static void PlanAutoPatch(MvrScene &scene, int startUniverse, int startChannel, const Footprint &count) {
   std::vector<FixturePatchInfo> fixtureStorage;
   fixtureStorage.reserve(scene.fixtures.size());
   const std::vector<LogicalPatchPosition> positions =
-      BuildLogicalPatchPositions(scene, fixtureStorage);
+      BuildLogicalPatchPositions(scene, fixtureStorage, count);
   PackLogicalPositions(scene, positions, startUniverse, startChannel);
 }
 
 // Re-patches selected fixtures in their exact user-provided order.
 static bool PlanAutoPatchSelection(MvrScene &scene,
-                        const std::vector<std::string> &selectionOrder) {
+                        const std::vector<std::string> &selectionOrder, const Footprint &count) {
   if (selectionOrder.empty())
     return true;
   std::unordered_set<std::string> uniqueSelection(selectionOrder.begin(),
@@ -462,7 +446,7 @@ static bool PlanAutoPatchSelection(MvrScene &scene,
       fixtureIt->second.address.clear();
   }
   const auto nextStart =
-      FindNextAddressAfterHighestPatchedFixture(scene, uniqueSelection);
+      FindNextAddressAfterHighestPatchedFixture(scene, uniqueSelection, count);
   if (!nextStart)
     return false;
 
@@ -477,7 +461,7 @@ static bool PlanAutoPatchSelection(MvrScene &scene,
       continue;
     orderedFixtureUuids.push_back(uuid);
     channelCounts.push_back(
-        ResolveFixtureChannelCount(scene, fixtureIt->second));
+        count(scene, fixtureIt->second));
   }
   const std::vector<PatchManager::PatchAddress> addresses =
       PatchManager::SequentialPatch(channelCounts, nextStart->universe,
@@ -506,15 +490,15 @@ static perastage::patch::FixturePatchResult CommitPlan(MvrScene &scene, MvrScene
   scene.fixtures = std::move(planned.fixtures);
   return {};
 }
-perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, int channel) {
+perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, int channel, const Footprint &count) {
   auto planned = scene;
-  PlanAutoPatch(planned, universe, channel);
+  PlanAutoPatch(planned, universe, channel, count);
   return CommitPlan(scene, std::move(planned));
 }
 perastage::patch::FixturePatchResult AutoPatchSelection(MvrScene &scene,
-    const std::vector<std::string> &selection) {
+    const std::vector<std::string> &selection, const Footprint &count) {
   auto planned = scene;
-  if (!PlanAutoPatchSelection(planned, selection))
+  if (!PlanAutoPatchSelection(planned, selection, count))
     return perastage::patch::PatchFailure(Fixture{},
         perastage::patch::FixturePatchConflict::InvalidPrimary,
         "No sequential patch start is available within the editable universe range.");

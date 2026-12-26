@@ -288,7 +288,11 @@ target_link_libraries(perastage_command_serialization
     PUBLIC perastage_command_core
 )
 
+add_library(perastage_command_dmx STATIC
+    command/command_dmx.cpp autopatcher.cpp patchmanager.cpp)
+target_link_libraries(perastage_command_dmx PUBLIC perastage_command_core perastage_dmx_patch)
 add_library(perastage_live_request_executor STATIC
+    live/live_dmx_adapter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/live/live_request_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/live/live_query_adapter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/live/live_selection_adapter.cpp
@@ -300,6 +304,8 @@ target_include_directories(perastage_live_request_executor
     PRIVATE ${CMAKE_SOURCE_DIR}/third_party
 )
 target_link_libraries(perastage_live_request_executor PUBLIC
+    perastage_command_dmx
+    perastage_capability_core
     perastage_local_ipc
     perastage_query_core
     perastage_command_serialization
@@ -536,7 +542,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/layer_service.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/truss_dimension_resolution.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/active_dictionary_storage.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/autopatcher.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/autopatcher_defaults.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/apppaths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_paths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_service.cpp ${CMAKE_CURRENT_SOURCE_DIR}/cache_limits.cpp
@@ -602,7 +608,6 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/magnet_snap.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/mvr_identity_recovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/truss_attachment_paths.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/patchmanager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/platform_locale.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/pdftext.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/print/PageSetup.cpp
