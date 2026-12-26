@@ -288,6 +288,14 @@ target_link_libraries(perastage_command_serialization
     PUBLIC perastage_command_core
 )
 
+add_library(perastage_live_catalog STATIC
+    gdtf/live_catalog.cpp gdtf_catalog_browser_model.cpp live/live_catalog_adapter.cpp)
+target_include_directories(perastage_live_catalog PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
+target_link_libraries(perastage_live_catalog PUBLIC perastage_capability_core
+    perastage_local_ipc perastage_gdtf_matching)
+target_link_libraries(${PROJECT_NAME} PRIVATE perastage_live_catalog)
+
 add_library(perastage_command_dmx STATIC
     command/command_dmx.cpp autopatcher.cpp patchmanager.cpp)
 target_link_libraries(perastage_command_dmx PUBLIC perastage_command_core perastage_dmx_patch)
@@ -567,7 +575,6 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf_metadata_summary.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf/gdtf_dmx_inspector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf_catalog_service.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/gdtf_catalog_browser_model.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf_download_workflow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf_download_filename.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf_canonicalizer.cpp

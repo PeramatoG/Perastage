@@ -1,6 +1,7 @@
 #pragma once
 
 #include "local_ipc/local_ipc_transport.h"
+#include "live/live_catalog_adapter.h"
 
 #include <memory>
 #include <string>
@@ -28,5 +29,6 @@ private:
 
   wxWeakRef<MainWindow> window_;
   std::shared_ptr<DispatchState> dispatchState_;
+  perastage::live::CatalogEndpoint catalog_;
   perastage::local_ipc::Server server_;
 };

@@ -370,7 +370,7 @@ fn dmx_tools_require_explicit_mutation_targets_and_reject_extra_fields() {
 }
 
 #[tokio::test]
-async fn dmx_requests_use_only_typed_live_arguments() {
+async fn dmx_and_catalog_requests_use_only_typed_live_arguments() {
     let (server, calls) = server(true);
     macro_rules! check {
         ($tool:ident, $op:literal, $id:literal, $args:expr) => {{
@@ -392,6 +392,55 @@ async fn dmx_requests_use_only_typed_live_arguments() {
             assert_eq!(argv[5..], args(&["--port", "5020"]));
         }};
     }
+    check!(live_gdtf_status, "query", "scene.gdtf.status", json!({}));
+    check!(
+        live_gdtf_search,
+        "query",
+        "scene.gdtf.search",
+        json!({"model":"Aura","offset":4,"limit":5})
+    );
+    check!(
+        live_gdtf_rank,
+        "query",
+        "scene.gdtf.rank",
+        json!({"model":"Spot","manufacturer":"Example","mode":"Wide","footprint":20})
+    );
+    check!(
+        live_gdtf_rank,
+        "query",
+        "scene.gdtf.rank",
+        json!({"fixture_uuid":"a"})
+    );
+    check!(
+        live_gdtf_revision,
+        "query",
+        "scene.gdtf.revision",
+        json!({"rid":"100"})
+    );
+    check!(
+        live_gdtf_refresh,
+        "execute",
+        "scene.gdtf.refresh",
+        json!({})
+    );
+    check!(
+        live_gdtf_download,
+        "execute",
+        "scene.gdtf.download",
+        json!({"rid":"100"})
+    );
+    check!(
+        live_gdtf_job,
+        "query",
+        "scene.gdtf.job",
+        json!({"job_id":"3"})
+    );
+    check!(
+        live_gdtf_cancel,
+        "execute",
+        "scene.gdtf.cancel",
+        json!({"job_id":"3"})
+    );
     check!(
         live_patch_status,
         "query",
@@ -434,4 +483,49 @@ async fn dmx_requests_use_only_typed_live_arguments() {
         "scene.autopatch.apply",
         json!({"scope":"selection","fixture_uuids":["b","a"],"preview_token":"plan"})
     );
+}
+
+#[test]
+fn catalog_schemas_only_expose_typed_inputs() {
+    let tools = PerastageMcp::tool_router().list_all();
+    for (name, keys) in [
+        ("live_gdtf_status", vec!["port"]),
+        ("live_gdtf_refresh", vec!["port"]),
+        ("live_gdtf_job", vec!["port", "job_id"]),
+        ("live_gdtf_cancel", vec!["port", "job_id"]),
+        ("live_gdtf_download", vec!["port", "rid"]),
+        ("live_gdtf_revision", vec!["port", "rid"]),
+        (
+            "live_gdtf_search",
+            vec![
+                "port",
+                "general",
+                "manufacturer",
+                "model",
+                "limit",
+                "offset",
+            ],
+        ),
+        (
+            "live_gdtf_rank",
+            vec![
+                "port",
+                "fixture_uuid",
+                "model",
+                "manufacturer",
+                "mode",
+                "footprint",
+                "limit",
+            ],
+        ),
+    ] {
+        let tool = tools.iter().find(|t| t.name == name).unwrap();
+        let schema = serde_json::to_value(&tool.input_schema).unwrap();
+        assert_eq!(schema["additionalProperties"], false);
+        let properties = schema["properties"].as_object().unwrap();
+        assert_eq!(properties.len(), keys.len());
+        assert!(keys.iter().all(|key| properties.contains_key(*key)));
+    }
+    assert!(serde_json::from_value::<CatalogRid>(json!({"rid":"2","path":"x"})).is_err());
+    assert!(serde_json::from_value::<CatalogEmpty>(json!({"password":"x"})).is_err());
 }

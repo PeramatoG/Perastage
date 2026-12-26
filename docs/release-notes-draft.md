@@ -4,6 +4,7 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Search the cached GDTF catalog, compare rider matches and download a chosen revision to the fixtures library through the live CLI or MCP.
 - Inspect and edit DMX patches and fixture modes in the active scene from the CLI or MCP. Preview AutoPatch before applying it and review overlap warnings.
 - Limit disk cache usage in General → Cache. Choose LRU, FIFO or Stop caching, change the 5 GB default or select Unlimited.
 - Work in the scene while reviewing grouped MVR import findings. Open Details to inspect each message.

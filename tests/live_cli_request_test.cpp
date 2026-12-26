@@ -54,6 +54,11 @@ int main() {
                  {{"schema_version", 1}, {"request_id", "cli-1"},
                   {"operation", "query"}, {"value", id}}, requests, mutex);
 
+  CheckRequest({"query", "scene.gdtf.search", "--args", R"({"model":"Aura","limit":2})", "--port", port},
+               {{"schema_version", 1}, {"request_id", "cli-1"},
+                {"operation", "query"}, {"value", "scene.gdtf.search"},
+                {"arguments", {{"model", "Aura"}, {"limit", 2}}}}, requests, mutex);
+
   const Json edits{{"fixture_uuids", {"b", "a"}}, {"addresses", {"", "3.10"}}};
   const auto editText = edits.dump();
   CheckRequest({"execute", "scene.patch.update", "--args", editText, "--port", port},

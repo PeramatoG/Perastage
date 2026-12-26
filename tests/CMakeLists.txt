@@ -231,6 +231,13 @@ add_test(NAME LiveSelection COMMAND live_selection_test)
 set_perastage_test_labels(LiveSelection LAYER integration
                           DOMAINS cli command query architecture)
 
+add_executable(live_catalog_test live_catalog_test.cpp)
+target_include_directories(live_catalog_test PRIVATE ../third_party)
+target_link_libraries(live_catalog_test PRIVATE perastage_live_catalog)
+add_test(NAME LiveCatalog COMMAND live_catalog_test)
+set_tests_properties(LiveCatalog PROPERTIES TIMEOUT 20)
+set_perastage_test_labels(LiveCatalog LAYER integration DOMAINS cli query gdtf)
+
 add_executable(live_dmx_test live_dmx_test.cpp)
 target_include_directories(live_dmx_test PRIVATE ../third_party)
 target_link_libraries(live_dmx_test PRIVATE perastage_live_request_executor perastage_mvr_scene_model)

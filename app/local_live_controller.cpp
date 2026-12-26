@@ -1,4 +1,5 @@
 #include "local_live_controller.h"
+#include "live_catalog_services.h"
 
 #include "active_project_command_context.h"
 #include "configmanager.h"
@@ -48,6 +49,7 @@ void LocalLiveController::Stop() {
     dispatchState_->owner = nullptr;
   }
   server_.Stop();
+  catalog_.Stop();
 }
 
 // Marshals a transport request to the GUI thread for active-project access.
@@ -87,6 +89,11 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
     return perastage::local_ipc::ErrorResponse(
         {}, "server_stopping", "The local live server is stopping.");
   ConfigManager &config = ConfigManager::Get();
+  perastage::local_ipc::Request request;
+  std::string parseError;
+  if (!perastage::local_ipc::ParseRequest(wireRequest, request, parseError)) return parseError;
+  if (request.operation != "command" && request.value.starts_with("scene.gdtf."))
+    return catalog_.Handle(request, [&](const auto &args) { return PrepareLiveCatalog(config, args); });
   ActiveProjectCommandContext activeProject(config);
   // Scope resource snapshots to this request, including unsuccessful lookups.
   std::map<std::string, std::shared_ptr<const gdtf::GdtfModeChannelDocument>> documents;

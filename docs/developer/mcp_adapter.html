@@ -167,7 +167,65 @@ dirty-state handling, and GUI refresh behavior.</p>
 <td>Read-only</td>
 <td><code>live query scene.patch.validate</code></td>
 </tr>
+<tr>
+<td><code>live_gdtf_status</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.status</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_search</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.search</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_revision</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.revision</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_rank</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.rank</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_job</code></td>
+<td>Read-only</td>
+<td><code>live query scene.gdtf.job</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_refresh</code></td>
+<td>Updates cache</td>
+<td><code>live execute scene.gdtf.refresh</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_download</code></td>
+<td>Stores library asset</td>
+<td><code>live execute scene.gdtf.download</code></td>
+</tr>
+<tr>
+<td><code>live_gdtf_cancel</code></td>
+<td>Requests cancellation</td>
+<td><code>live execute scene.gdtf.cancel</code></td>
+</tr>
 </tbody></table>
+<p>For a manual rider check, use the <a href="cli.html#live-gdtf-catalog">catalog job protocol and limits</a>.
+After each request poll <code>live_gdtf_job</code> with the returned ID, for example <code>{&quot;job_id&quot;:&quot;1&quot;}</code>.</p>
+<ol>
+<li>Check <code>live_gdtf_status</code> with <code>{}</code>. If needed, sign in and save credentials in
+Perastage and explicitly call <code>live_gdtf_refresh</code> with <code>{}</code>.</li>
+<li>Try <code>live_gdtf_rank</code> with <code>{&quot;manufacturer&quot;:&quot;Martin&quot;,&quot;model&quot;:&quot;MAC Quantum&quot;}</code>.
+Compare Wash and Profile using <code>live_gdtf_search</code> with <code>{&quot;general&quot;:&quot;Quantum&quot;}</code>.
+Results depend on the snapshot and matching preferences. Check ambiguity and
+the rider&#39;s mode and channel count before deciding.</li>
+<li>Inspect the chosen RID with <code>live_gdtf_revision</code>, for example <code>{&quot;rid&quot;:&quot;93699&quot;}</code>.
+Pass the same argument to <code>live_gdtf_download</code> and verify the actual package modes.
+Confirm that the scene and selection are unchanged. Use <code>live_gdtf_cancel</code>
+with the job ID to request cancellation during a long operation.</li>
+</ol>
+<p>Replacement remains a desktop workflow. The modal resolver can skip targets and
+its commit changes selection. Safe batch replacement needs an atomic plan that
+pins assets and revalidates the scene and patch across separate requests.
+MCP cannot open, close or save projects.</p>
 <p>The DMX tools forward the same typed arguments as the <a href="cli.html#active-scene-dmx">live CLI</a>.
 For example, call <code>live_patch_status</code> with <code>{&quot;universe&quot;:1}</code> or
 <code>live_autopatch_preview</code> with <code>{&quot;scope&quot;:&quot;selection&quot;,&quot;fixture_uuids&quot;:[&quot;A&quot;,&quot;B&quot;]}</code>.
@@ -286,7 +344,7 @@ JSON findings, exit code and stderr. Check the inspection report even when the
 tool reports an error. For connection failures, verify that Perastage is running
 on the selected loopback port.</p>
 <p>On Windows, macOS and Linux, launch the adapter from an MCP client and list
-the 14 tools. Call <code>discover_capabilities</code> and inspect a Unicode path containing
+the tools listed above. Call <code>discover_capabilities</code> and inspect a Unicode path containing
 spaces. In a disposable project, query the scene, select by UUID, apply one
 position change and undo it in Perastage. Repeat a query with the application
 closed and check the reported connection error.</p>
