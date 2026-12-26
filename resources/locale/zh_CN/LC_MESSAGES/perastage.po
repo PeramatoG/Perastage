@@ -9564,11 +9564,6 @@ msgstr "未找到 CLI"
 msgid "CLI installed"
 msgstr "已安装 CLI"
 
-#: gui/preferences/external_control_page.cpp:42
-msgid ""
-"Use the standalone desktop distribution to configure a local MCP client."
-msgstr "请使用独立桌面版配置本地 MCP 客户端。"
-
 #: gui/preferences/external_control_page.cpp:43
 msgid "Copy configuration"
 msgstr "复制配置"
@@ -9601,10 +9596,31 @@ msgstr "不可用。请检查端口 49155 是否已被占用。"
 msgid "Test passed"
 msgstr "测试通过"
 
-#: gui/preferences/external_control_page.cpp:126
-msgid "Test failed"
-msgstr "测试失败"
-
 #: gui/preferencesdialog.cpp:122
 msgid "External Control"
 msgstr "外部控制"
+
+
+#: gui/preferences/external_control_page.cpp:77
+msgid ""
+"MSIX alias missing or disabled. Check App execution aliases in Windows "
+"Settings."
+msgstr "MSIX 别名缺失或已禁用。请检查 Windows 设置中的应用执行别名。"
+
+#: gui/preferences/external_control_page.cpp:210
+msgid "Communication failed. Check the executables and local access."
+msgstr "通信失败。请检查可执行文件和本地访问权限。"
+
+#: gui/preferences/external_control_page.cpp:166
+#, c-format
+msgid "Merge into %s"
+msgstr "合并到 %s"
+
+#: gui/preferences/external_control_page.cpp:80
+msgid "MCP client"
+msgstr "MCP 客户端"
+
+#: gui/preferences/external_control_page.cpp:79
+msgid ""
+"External launch unavailable. Check the installation and executable paths."
+msgstr "无法从外部启动。请检查安装和可执行文件路径。"

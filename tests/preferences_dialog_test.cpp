@@ -657,6 +657,9 @@ int main(int argc, char **argv) {
     auto *invertPan = SelectionCheck(Page(book, "Selection & Movement"), "Invert vertical panning in 2D Viewer");
     auto *allow = SelectionCheck(Page(book, "External Control"), "Allow local CLI/MCP access");
     assert(!allow->GetValue());
+    auto *client = FindControls<wxChoice>(Page(book, "External Control")).at(0);
+    assert(client->GetCount() == 5 && client->GetSelection() == 0);
+    Select(client, 2);
     allow->SetValue(true);
     assert(!listening);
     assert(invertPan->GetValue());
@@ -664,6 +667,7 @@ int main(int argc, char **argv) {
     Select(FindControls<wxChoice>(Page(book, "3D Viewer")).at(0), 2);
     wxTheApp->CallAfter([&] { SendButton(dialog, wxID_OK); });
     assert(dialog.ShowModal() == wxID_OK);
+    assert(preferences.GetValue("ui_mcp_client") == "vscode");
     assert(listening && preferences.localAccess.Set(false));
     assert(!listening);
     assert(preferences.saves == 3 && appliedEvents == 3 && unitEvents == 1);
@@ -716,12 +720,12 @@ int main(int argc, char **argv) {
     return folder / file;
   };
   const auto desktop = executable("Perastage");
-  assert(local_access::Detect(desktop, {}, false).configuration.empty());
+  assert(local_access::Detect(desktop, {}, false).Configuration(local_access::Client::Claude).empty());
   const auto adapter = executable("perastage-mcp");
   executable("perastage-cli");
-  assert(local_access::Detect(desktop, {}, true).configuration.empty());
+  assert(local_access::Detect(desktop, {}, true).Configuration(local_access::Client::Claude).empty());
   const auto config = [&](fs::path image) {
-    return nlohmann::json::parse(local_access::Detect(desktop, image, false).configuration)
+    return nlohmann::json::parse(local_access::Detect(desktop, image, false).Configuration(local_access::Client::Claude))
         .at("mcpServers").at("perastage");
   };
   assert(config({})["command"] == PathUtils::PathToUtf8(fs::canonical(adapter)));

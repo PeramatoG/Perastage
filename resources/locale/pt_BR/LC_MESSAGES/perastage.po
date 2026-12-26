@@ -9210,13 +9210,6 @@ msgstr "CLI ausente"
 msgid "CLI installed"
 msgstr "CLI instalada"
 
-#: gui/preferences/external_control_page.cpp:42
-msgid ""
-"Use the standalone desktop distribution to configure a local MCP client."
-msgstr ""
-"Use a versão independente para computador para configurar um cliente MCP "
-"local."
-
 #: gui/preferences/external_control_page.cpp:43
 msgid "Copy configuration"
 msgstr "Copiar configuração"
@@ -9249,10 +9242,35 @@ msgstr "Indisponível. Verifique se a porta 49155 está em uso."
 msgid "Test passed"
 msgstr "Teste concluído com sucesso"
 
-#: gui/preferences/external_control_page.cpp:126
-msgid "Test failed"
-msgstr "Falha no teste"
-
 #: gui/preferencesdialog.cpp:122
 msgid "External Control"
 msgstr "Controle externo"
+
+
+#: gui/preferences/external_control_page.cpp:77
+msgid ""
+"MSIX alias missing or disabled. Check App execution aliases in Windows "
+"Settings."
+msgstr ""
+"Alias MSIX ausente ou desativado. Verifique os aliases de execução nas "
+"configurações do Windows."
+
+#: gui/preferences/external_control_page.cpp:210
+msgid "Communication failed. Check the executables and local access."
+msgstr "Falha na comunicação. Verifique os executáveis e o acesso local."
+
+#: gui/preferences/external_control_page.cpp:166
+#, c-format
+msgid "Merge into %s"
+msgstr "Integrar em %s"
+
+#: gui/preferences/external_control_page.cpp:80
+msgid "MCP client"
+msgstr "Cliente MCP"
+
+#: gui/preferences/external_control_page.cpp:79
+msgid ""
+"External launch unavailable. Check the installation and executable paths."
+msgstr ""
+"Inicialização externa indisponível. Verifique a instalação e os caminhos dos"
+" executáveis."

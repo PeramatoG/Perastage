@@ -18,7 +18,8 @@ bool Executable(const fs::path &path) {
 }
 } // namespace
 
-Installation Detect(const fs::path &desktop, const fs::path &appImage, bool store) {
+Installation Detect(const fs::path &desktop, const fs::path &appImage, bool packaged,
+                    const fs::path &alias) {
   Installation result;
   std::error_code ec;
   if (!desktop.is_absolute()) return result;
@@ -33,17 +34,39 @@ Installation Detect(const fs::path &desktop, const fs::path &appImage, bool stor
 #endif
   if (Executable(server)) result.adapter = server;
   if (Executable(cli)) result.cli = cli;
-  if (store || result.adapter.empty() || result.cli.empty()) return result;
-  auto command = server;
-  auto args = nlohmann::json::array();
-  if (!appImage.empty()) {
+  if (result.adapter.empty() || result.cli.empty()) return result;
+  if (packaged) {
+    if (alias.is_absolute() && alias.filename() == "perastage-mcp.exe")
+      result.command = alias;
+    else
+      result.aliasMissing = true;
+  } else if (!appImage.empty()) {
     if (!Executable(appImage)) return result;
-    command = appImage;
-    args.push_back("--mcp");
+    result.command = appImage;
+    result.appImage = true;
+  } else {
+    result.command = server;
   }
-  nlohmann::json config;
-  config["mcpServers"]["perastage"] = {{"command", PathUtils::PathToUtf8(command)}, {"args", args}};
-  result.configuration = config.dump(2);
   return result;
+}
+
+std::string Installation::Configuration(Client client) const {
+  if (command.empty()) return {};
+  const auto path = PathUtils::PathToUtf8(command);
+  auto args = nlohmann::json::array();
+  if (appImage) args.push_back("--mcp");
+  if (client == Client::Codex) {
+    // JSON string escaping is valid for TOML basic strings except literal DEL.
+    auto quoted = nlohmann::json(path).dump();
+    for (auto pos = quoted.find('\x7f'); pos != std::string::npos; pos = quoted.find('\x7f', pos))
+      quoted.replace(pos, 1, "\\u007f");
+    return "[mcp_servers.perastage]\ncommand = " + quoted + "\nargs = " + args.dump() + "\n";
+  }
+  nlohmann::json entry{{"command", path}, {"args", args}};
+  const bool vscode = client == Client::VSCode;
+  if (vscode) entry["type"] = "stdio";
+  nlohmann::json config;
+  config[vscode ? "servers" : "mcpServers"]["perastage"] = entry;
+  return config.dump(2);
 }
 } // namespace local_access

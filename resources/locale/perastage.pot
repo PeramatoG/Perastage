@@ -8771,11 +8771,6 @@ msgstr ""
 msgid "CLI installed"
 msgstr ""
 
-#: gui/preferences/external_control_page.cpp:42
-msgid ""
-"Use the standalone desktop distribution to configure a local MCP client."
-msgstr ""
-
 #: gui/preferences/external_control_page.cpp:43
 msgid "Copy configuration"
 msgstr ""
@@ -8808,10 +8803,31 @@ msgstr ""
 msgid "Test passed"
 msgstr ""
 
-#: gui/preferences/external_control_page.cpp:126
-msgid "Test failed"
-msgstr ""
-
 #: gui/preferencesdialog.cpp:122
 msgid "External Control"
+msgstr ""
+
+
+#: gui/preferences/external_control_page.cpp:77
+msgid ""
+"MSIX alias missing or disabled. Check App execution aliases in Windows "
+"Settings."
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:210
+msgid "Communication failed. Check the executables and local access."
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:166
+#, c-format
+msgid "Merge into %s"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:80
+msgid "MCP client"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:79
+msgid ""
+"External launch unavailable. Check the installation and executable paths."
 msgstr ""

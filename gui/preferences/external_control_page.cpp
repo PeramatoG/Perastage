@@ -3,7 +3,14 @@
 #include "mainwindow/ids/mainwindow_command_ids.h"
 #include "update/update_channel.h"
 
+#include "guiconfigservices.h"
+
+#include <array>
 #include <wx/app.h>
+#include <wx/choice.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/clipbrd.h>
@@ -13,6 +20,27 @@
 #include <wx/stdpaths.h>
 
 namespace {
+using local_access::Client;
+constexpr std::array keys{"codex", "claude", "vscode", "lmstudio", "generic"};
+constexpr auto clientKey = "ui_mcp_client";
+
+std::filesystem::path StoreAlias() {
+#ifdef _WIN32
+  wxString local;
+  if (!wxGetEnv("LOCALAPPDATA", &local) || local.empty()) return {};
+  auto path = std::filesystem::path(local.ToStdWstring()) /
+              L"Microsoft/WindowsApps/perastage-mcp.exe";
+  // Inspect the alias itself, without executing a PATH candidate.
+  WIN32_FIND_DATAW data{};
+  HANDLE find = FindFirstFileW(path.c_str(), &data);
+  if (find == INVALID_HANDLE_VALUE) return {};
+  FindClose(find);
+  if ((data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+      data.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK) return path;
+#endif
+  return {};
+}
+
 local_access::Installation Installed() {
   wxString image;
 #ifdef __linux__
@@ -23,10 +51,12 @@ local_access::Installation Installed() {
       !wxGetEnv("APPIMAGE", &image))
     image = mount; // Detect rejects a directory as a launch command.
 #endif
+  const auto channel = gui::update::ProcessChannel();
   return local_access::Detect(
       PathUtils::PathFromUtf8(wxStandardPaths::Get().GetExecutablePath().ToStdString(wxConvUTF8)),
       PathUtils::PathFromUtf8(image.ToStdString(wxConvUTF8)),
-      gui::update::ProcessChannel() != gui::update::Channel::Direct);
+      channel != gui::update::Channel::Direct,
+      channel == gui::update::Channel::Store ? StoreAlias() : std::filesystem::path{});
 }
 } // namespace
 
@@ -43,15 +73,28 @@ ExternalControlPage::ExternalControlPage(wxWindow *parent, local_access::Session
       _("MCP adapter missing") : _("MCP adapter installed")));
   add(new wxStaticText(this, wxID_ANY, installation_.cli.empty() ?
       _("CLI missing") : _("CLI installed")));
-  if (installation_.configuration.empty())
-    add(new wxStaticText(this, wxID_ANY, _("Use the standalone desktop distribution to configure a local MCP client.")));
+  if (installation_.aliasMissing)
+    add(new wxStaticText(this, wxID_ANY, _("MSIX alias missing or disabled. Check App execution aliases in Windows Settings.")));
+  else if (installation_.command.empty())
+    add(new wxStaticText(this, wxID_ANY, _("External launch unavailable. Check the installation and executable paths.")));
+  add(new wxStaticText(this, wxID_ANY, _("MCP client")));
+  client_ = new wxChoice(this, wxID_ANY);
+  for (const auto *name : {"Codex Desktop / CLI", "Claude Desktop", "Visual Studio Code",
+                           "LM Studio", "JSON (mcpServers)"})
+    client_->Append(wxString::FromUTF8(name));
+  client_->SetSelection(0);
+  add(client_);
+  hint_ = new wxStaticText(this, wxID_ANY, {});
+  add(hint_);
+  client_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { UpdateHint(); });
   auto *copy = new wxButton(this, wxID_ANY, _("Copy configuration"));
   add(copy);
-  copy->Enable(!installation_.configuration.empty());
+  copy->Enable(!installation_.command.empty());
   copy->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+    const auto config = installation_.Configuration(static_cast<Client>(client_->GetSelection()));
     wxClipboardLocker clipboard;
     const bool copied = !!clipboard && wxTheClipboard->SetData(
-        new wxTextDataObject(wxString::FromUTF8(installation_.configuration)));
+        new wxTextDataObject(wxString::FromUTF8(config)));
     if (copied) wxTheClipboard->Flush();
     result_->SetLabel(copied ? _("Configuration copied") : _("Clipboard unavailable"));
     Layout();
@@ -97,7 +140,35 @@ void ExternalControlPage::StopProbe() {
   }
 }
 
-void ExternalControlPage::LoadPreferences(const IGuiPreferencesService &) { UpdateStatus(); }
+void ExternalControlPage::LoadPreferences(const IGuiPreferencesService &prefs) {
+  const auto key = prefs.GetValue(clientKey);
+  for (size_t i = 0; i < keys.size(); ++i)
+    if (key == keys[i]) client_->SetSelection(static_cast<int>(i));
+  UpdateHint();
+  UpdateStatus();
+}
+
+void ExternalControlPage::ApplyPreferences(IGuiPreferencesService &prefs) {
+  const auto key = keys.at(client_->GetSelection());
+  if (prefs.GetValue(clientKey).value_or(keys.front()) != key)
+    prefs.SetValue(clientKey, key);
+}
+
+void ExternalControlPage::UpdateHint() {
+  wxString destination;
+  switch (static_cast<Client>(client_->GetSelection())) {
+  case Client::Codex: destination = "~/.codex/config.toml"; break;
+  case Client::Claude: destination = "claude_desktop_config.json"; break;
+  case Client::VSCode: destination = "MCP: Open User Configuration (mcp.json)"; break;
+  case Client::LMStudio: destination = "Program > Install > Edit mcp.json"; break;
+  case Client::Generic: destination = "mcpServers"; break;
+  }
+  hint_->SetLabel(wxString::Format(_("Merge into %s"), destination));
+  hint_->Wrap(FromDIP(480));
+  result_->SetLabel({});
+  Layout();
+  FitInside();
+}
 
 void ExternalControlPage::UpdateStatus() {
   using local_access::State;
@@ -136,6 +207,6 @@ void ExternalControlPage::Probe(bool adapter) {
 
 void ExternalControlPage::Finish(bool ok) {
   test_->Enable();
-  result_->SetLabel(ok ? _("Test passed") : _("Test failed"));
+  result_->SetLabel(ok ? _("Test passed") : _("Communication failed. Check the executables and local access."));
   Layout();
 }
