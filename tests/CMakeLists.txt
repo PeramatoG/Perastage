@@ -4622,6 +4622,9 @@ add_executable(preferences_dialog_test
                ../core/localization/app_language.cpp
                ../core/units/units.cpp
                ../viewer3d/render/viewer3d_render_style.cpp)
+add_test(NAME McpClientConfiguration
+         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/check_mcp_client_configuration.py"
+                 "$<TARGET_FILE:preferences_dialog_test>")
 target_include_directories(preferences_dialog_test PRIVATE
                            ../gui ../core ../models ../mvr ../viewer3d/render ../third_party)
 target_link_libraries(preferences_dialog_test PRIVATE ${wxWidgets_LIBRARIES}

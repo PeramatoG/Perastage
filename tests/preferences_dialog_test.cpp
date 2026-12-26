@@ -334,6 +334,19 @@ void CheckReminderPolicy() {
 }
 
 int main(int argc, char **argv) {
+  if (argc == 2 && std::string(argv[1]) == "--mcp-config") {
+    std::string path;
+    while (std::getline(std::cin, path)) {
+      local_access::Installation installation;
+      installation.command = PathUtils::PathFromUtf8(path);
+      installation.appImage = path.ends_with(".AppImage");
+      using local_access::Client;
+      for (auto client : {Client::Codex, Client::Claude, Client::VSCode,
+                          Client::LMStudio, Client::Generic})
+        std::cout << nlohmann::json(installation.Configuration(client)).dump() << '\n';
+    }
+    return 0;
+  }
   CheckReminderPolicy();
   assert(wxEntryStart(argc, argv));
   assert(wxTheApp->CallOnInit());
@@ -724,6 +737,11 @@ int main(int argc, char **argv) {
   const auto adapter = executable("perastage-mcp");
   executable("perastage-cli");
   assert(local_access::Detect(desktop, {}, true).Configuration(local_access::Client::Claude).empty());
+  const auto alias = folder / "Microsoft" / "WindowsApps" / "perastage-mcp.exe";
+  assert(local_access::Detect(desktop, {}, true).aliasMissing);
+  assert(local_access::Detect(desktop, {}, true, "perastage-mcp.exe").command.empty());
+  assert(local_access::Detect(desktop, {}, true, alias).command == alias);
+  assert(local_access::Detect(desktop, folder, false).command.empty());
   const auto config = [&](fs::path image) {
     return nlohmann::json::parse(local_access::Detect(desktop, image, false).Configuration(local_access::Client::Claude))
         .at("mcpServers").at("perastage");
