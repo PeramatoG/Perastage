@@ -135,14 +135,16 @@ class StorePackagingTests(unittest.TestCase):
             self.assertEqual(association.get("MultiSelectModel"), "Single")
             self.assertFalse(any("TakeOver" in key for key in association.attrib))
         aliases = apps[0].findall("f:Extensions/uap5:Extension", NS)
-        self.assertEqual(len(aliases), 1)
-        alias = aliases[0]
-        self.assertEqual(alias.get("Category"), "windows.appExecutionAlias")
-        self.assertEqual(alias.get("Executable"), "perastage-cli.exe")
-        self.assertEqual(alias.get(f"{{{NS['uap10']}}}RuntimeBehavior"), "packagedClassicApp")
-        self.assertEqual(alias.get(f"{{{NS['uap10']}}}TrustLevel"), "mediumIL")
-        self.assertEqual(alias.find("uap5:AppExecutionAlias", NS).get(f"{{{NS['uap10']}}}Subsystem"), "console")
-        self.assertEqual(alias.find("uap5:AppExecutionAlias/uap5:ExecutionAlias", NS).get("Alias"), "perastage-cli.exe")
+        expected = {"perastage-cli.exe", "perastage-mcp.exe"}
+        self.assertEqual(len(aliases), len(expected))
+        self.assertEqual({alias.get("Executable") for alias in aliases}, expected)
+        for alias in aliases:
+            self.assertEqual(alias.get("Category"), "windows.appExecutionAlias")
+            self.assertEqual(alias.get(f"{{{NS['uap10']}}}RuntimeBehavior"), "packagedClassicApp")
+            self.assertEqual(alias.get(f"{{{NS['uap10']}}}TrustLevel"), "mediumIL")
+            declaration = alias.find("uap5:AppExecutionAlias", NS)
+            self.assertEqual(declaration.get(f"{{{NS['uap10']}}}Subsystem"), "console")
+            self.assertEqual([entry.get("Alias") for entry in declaration], [alias.get("Executable")])
         for kind in ("FileSystem", "Registry"):
             self.assertEqual(tree.findtext(f"f:Properties/desktop6:{kind}WriteVirtualization", namespaces=NS), "disabled")
         self.assertEqual({c.get("Name") for c in tree.findall("f:Capabilities/rescap:Capability", NS)},
