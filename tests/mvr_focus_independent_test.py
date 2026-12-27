@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read generated round-trips with independent ZIP/XML implementations."""
 import hashlib
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -63,6 +64,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix='mvr-independent-') as temporary:
         directory = Path(temporary)
         subprocess.run([sys.argv[1], str(directory)], check=True)
+        with zipfile.ZipFile(directory / 'screens.pstg') as project:
+            packed, models = read_package(io.BytesIO(project.read('scene.mvr')))
+        screens = {item.attrib['uuid']: signature(item, models)
+                   for item in packed.iter('VideoScreen')}
+        assert len(screens) == 2
+        for archive in ('direct.mvr', 'screens-0.mvr'):
+            current, resources = read_package(directory / archive)
+            assert screens == {item.attrib['uuid']: signature(item, resources)
+                               for item in current.iter('VideoScreen')}
         original, original_payloads = read_package(directory / 'source.mvr')
         source_objects = standard_objects(original)
         for name in ('unchanged', 'edited', 'reopened', 'repeated'):

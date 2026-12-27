@@ -115,9 +115,9 @@ inline void AppendBytes(std::vector<uint8_t> &buffer, const void *data, size_t s
   buffer.insert(buffer.end(), ptr, ptr + size);
 }
 
-inline bool WriteGlb(const PrimitiveMeshData &mesh, const std::string &outputPath) {
+inline std::vector<uint8_t> EncodeGlb(const PrimitiveMeshData &mesh) {
   if (mesh.positions.empty() || mesh.indices.empty())
-    return false;
+    return {};
 
   float minX = mesh.positions[0], minY = mesh.positions[1], minZ = mesh.positions[2];
   float maxX = minX, maxY = minY, maxZ = minZ;
@@ -245,6 +245,13 @@ inline bool WriteGlb(const PrimitiveMeshData &mesh, const std::string &outputPat
   AppendU32(glb, 0x004E4942u);
   AppendBytes(glb, bin.data(), bin.size());
 
+  return glb;
+}
+
+inline bool WriteGlb(const PrimitiveMeshData &mesh, const std::string &outputPath) {
+  const auto glb = EncodeGlb(mesh);
+  if (glb.empty())
+    return false;
   std::error_code ec;
   const fs::path output = PathUtils::PathFromUtf8(outputPath);
   if (output.has_parent_path())

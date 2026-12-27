@@ -321,6 +321,8 @@ static void CheckCreatedEntitiesRoundTrip(const fs::path &dir, ConfigManager &co
   }));
 }
 
+void CheckScreenRoundTrip(const std::filesystem::path &dir);
+
 int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
@@ -474,6 +476,7 @@ int main(int argc, char **argv) {
   CheckFocusEdits(reimported);
   CheckVideoRoundTrip(dir, config, exporter);
   CheckCreatedEntitiesRoundTrip(dir, config, exporter);
+  CheckScreenRoundTrip(dir);
   WriteSource(dir, sourceXml);
   std::cout << "Focus and video preservation, editing, PSTG and merge checks passed\n";
 }

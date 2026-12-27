@@ -1,6 +1,10 @@
 #include "mvr_source_structure_internal.h"
 #include "mvr_matrix_precision.h"
 #include "uuidutils.h"
+#include "archive_entry_path.h"
+#include "filesystem_path_utils.h"
+#include "primitive_model_resources.h"
+#include "properties/screen_geometry.h"
 #include "inspection/xml_schema_validation.h"
 #include <algorithm>
 #include <cmath>
@@ -166,6 +170,36 @@ void IndexSourceStructure(MvrSourceStructure &source) {
           source.symbolOwnerIndex.try_emplace(Id(*symbol), index);
   }
 }
+// A native screen is already fully represented by its cube and placement.
+// Replaying its source geometry would register a second GLB after the
+// PrimitiveGeometryMap was written, breaking the UUID/file association.
+static bool RestoreNativeScreen(MvrScene &scene, const std::string &id,
+                                const Element &geometries) {
+  const auto found = scene.sceneObjects.find(id);
+  const auto *direct = geometries.FirstChildElement("Geometry3D");
+  if (found == scene.sceneObjects.end() || !direct ||
+      direct->NextSiblingElement("Geometry3D") || geometries.FirstChildElement("Symbol"))
+    return false;
+  auto &object = found->second;
+  if (perastage::screen::Compatible(object))
+    return true;
+  if (object.kind != SceneObjectKind::VideoScreen || object.geometries.size() != 1 ||
+      (object.video && object.video->gdtfSpec && !object.video->gdtfSpec->empty()))
+    return false;
+
+  // Older exports can reference a renamed copy. Strict exports have no map.
+  // Never infer a cube from a filename or bounding dimensions alone.
+  auto &model = object.geometries.front().modelFile;
+  std::string token;
+  if (perastage::archive::IsUnsafeNormalizedEntryPath(model) ||
+      !ResolvePrimitiveTokenFromModelRef(model, token) || token != "primitive:cube" ||
+      !IsCanonicalCubeResource(PathUtils::ResolveSceneResourcePath(
+          model, PathUtils::PathFromUtf8(scene.basePath))))
+    return false;
+  object.modelFile = model = token;
+  return true;
+}
+
 void CaptureSourceStructure(
     Element &root, MvrScene &scene,
     const std::function<std::string(const std::string &)> &remapResource) {
@@ -214,15 +248,18 @@ void CaptureSourceStructure(
     value.authoredWorld = MatrixUtils::Multiply(
         parentWorld,
         value.localSource ? value.localSource->projection : Matrix{});
+    auto *geometries = node.FirstChildElement("Geometries");
+    const bool nativeScreen = kind == "VideoScreen" && geometries &&
+                              RestoreNativeScreen(scene, id, *geometries);
     auto current = Current(scene, id);
     value.modeled = current.exists;
     value.displayedWorld = current.world;
     value.projectedParentUuid = current.parent;
     value.projectedGeometries = current.geometries;
     value.projectedModel = current.model;
-    auto *geometries = node.FirstChildElement("Geometries");
     value.geometryAuthority =
-        geometries && !(scene.trusses.contains(id) && scene.trusses.at(id).nativePipe) &&
+        geometries && !nativeScreen &&
+        !(scene.trusses.contains(id) && scene.trusses.at(id).nativePipe) &&
         (kind == "Truss" || kind == "VideoScreen" || kind == "Projector" ||
          geometries->FirstChildElement("Symbol"));
     needed |= value.geometryAuthority || kind == "VideoScreen" ||

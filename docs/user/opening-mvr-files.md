@@ -105,6 +105,8 @@ editing with the repaired scene. The diagnostic log lists the repairs.
 
 [Preferences](preferences.md#mvr-import--export) offers a truss-geometry compatibility option. Project symbols saved in PSTG are not exported into MVR or embedded GDTFs.
 
+Screens created in Perastage keep their editable width, height and depth when exported and imported again. Leave **Omit extended UserData** unchecked to retain the link to the original primitive. If the link is missing, Perastage can still recognize its own unchanged cube resource. Other screen models keep their imported geometry.
+
 Normal export always uses canonical MVR, matching `scene.mvr` saved in PSTG for the same scene state. To create an alternate file, enable **Use compatibility export for this file** in the export dialog and choose the representation. The saved preference suggests that choice; it does not enable compatibility export automatically. Direct Geometry3D expands truss Symbol/Symdef references without changing the project scene or its identifiers.
 
 After a successful import, you can work in the scene while the summary groups recoverable findings by code. Choose **Details** to read individual messages. Fatal errors still stop the import and preserve the previous scene. Cancelling the GDTF queue keeps the original MVR profiles or the existing fallback.

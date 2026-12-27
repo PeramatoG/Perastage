@@ -102,7 +102,7 @@ even if 1.7.0 shows a GitHub notification.
   and draw complete fixture geometry with black contours in Layout legends.
 
 - Drop 3DS, GLB and OBJ models into either scene viewport. Drop a single TXT or PDF to review it in Create from Text.
-- Edit width, height and depth at the top of Object Properties for a primitive video screen. The viewport menu no longer offers Convert to Truss for screens or projectors. Dimension geometry and measured distances display to the nearest millimetre without changing annotation precision.
+- Edit width, height and depth at the top of Object Properties for a primitive video screen, including after exporting and reimporting an MVR. The viewport menu no longer offers Convert to Truss for screens or projectors. Dimension geometry and measured distances display to the nearest millimetre without changing annotation precision.
 - Open the localized MCP instructions directly from Help in External Control preferences.
 - Drop GDTF, MVR or PSTG files from your file manager into either scene viewport. Place fixtures in the receiving viewport, or open and merge projects through their usual dialogs.
 
