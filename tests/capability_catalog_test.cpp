@@ -141,6 +141,28 @@ void CheckInventory() {
       query::kPatchQueryId,
       command::dmx::kUpdate,
       command::dmx::kValidate,
+      "scene.build.asset",
+      "scene.build.assets",
+      "scene.build.assign",
+      "scene.build.context",
+      "scene.build.definition.create",
+      "scene.build.definition.rename",
+      "scene.build.fixtures.create",
+      "scene.build.fixtures.preview",
+      "scene.build.group.add",
+      "scene.build.group.create",
+      "scene.build.group.remove",
+      "scene.build.group.ungroup",
+      "scene.build.membership",
+      "scene.build.pipes.create",
+      "scene.build.pipes.resize",
+      "scene.build.properties",
+      "scene.build.rename",
+      "scene.build.run.create",
+      "scene.build.run.preview",
+      "scene.build.screens.create",
+      "scene.build.trusses.create",
+      "scene.build.trusses.preview",
   };
   const auto catalog = capability::Catalog();
   assert(std::is_sorted(catalog.begin(), catalog.end(),
@@ -376,8 +398,17 @@ void CheckDescriptorFidelity() {
             descriptor.operationId == command::selection::kClearCommandId ||
             descriptor.operationId == command::transform::kPositionCommandId ||
             descriptor.operationId == command::transform::kRotationCommandId);
+      if (descriptor.operationId.starts_with("scene.build.")) {
+        assert(descriptor.frontends.size() == 2);
+        assert(frontend.frontendId == "mcp" || frontend.frontendId == "local_live_cli");
+        assert(frontend.state == ExposureState::Full);
+        assert((descriptor.kind == OperationKind::Query) == (descriptor.effect == Effect::ReadOnly));
+        if (descriptor.kind == OperationKind::Command)
+          CheckArgument(descriptor, "context", ArgumentType::String, true);
+      }
       if (frontend.frontendId == "mcp")
         assert(
+            descriptor.operationId.starts_with("scene.build.") ||
             descriptor.operationId == perastage::catalog::kCancel ||
             descriptor.operationId == perastage::catalog::kDownload ||
             descriptor.operationId == perastage::catalog::kJob ||

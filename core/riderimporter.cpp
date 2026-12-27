@@ -1,3 +1,4 @@
+#include "scene_creation.h"
 #include "native_pipe.h"
 #include "stock_run.h"
 /*
@@ -70,7 +71,6 @@
 #include <filesystem>
 
 namespace {
-constexpr const char *kPrimitiveCubeToken = "primitive:cube";
 constexpr float kLxSidesDefaultHeightMillimeters = 5000.0f;
 
 struct RiderImportTimingStats {
@@ -1913,7 +1913,7 @@ bool RiderImporter::ImportText(const std::string &text,
     }
     for (const auto &segment : run.segments) {
       auto started = std::chrono::steady_clock::now();
-      auto piece = definitions.Prepare(segment, start, lookupTrussDictionary);
+      auto piece = definitions.Prepare(segment, start, lookupTrussDictionary, rigging::MissingGeometry::PreserveDictionaryBinding);
       AddRiderImportPhaseTime(timing, "resolve truss definitions", started);
       if (!piece.resolved)
         riggingLog.Log(Logger::Level::Warn, piece.instance.name +
@@ -2657,20 +2657,11 @@ bool RiderImporter::ImportText(const std::string &text,
         info.found ? info.z : getHangHeight(request.positionName);
     const float centerZ = trussZ - 200.0f - request.heightMm * 0.5f;
 
-    SceneObject screenObject;
-    screenObject.kind = SceneObjectKind::VideoScreen;
-    screenObject.video.emplace().fixtureIdNumeric = 0;
-    screenObject.uuid = GenerateUuid();
-    screenObject.name = request.name;
+    Matrix center;
+    center.o = {centerX, centerY, centerZ};
+    auto screenObject = perastage::creation::Screen(GenerateUuid(), request.name,
+        center, request.widthMm, request.heightMm, kScreenThicknessMm);
     screenObject.layer = request.layer;
-    screenObject.transform.o[0] = centerX;
-    screenObject.transform.o[1] = centerY;
-    screenObject.transform.o[2] = centerZ;
-    const Matrix screenGeometryScale = PrimitiveTransform::BuildCubeScale(
-        request.widthMm / 1000.0f, kScreenThicknessMm / 1000.0f,
-        request.heightMm / 1000.0f);
-    screenObject.geometries.push_back(
-        {kPrimitiveCubeToken, screenGeometryScale});
     scene.sceneObjects[screenObject.uuid] = screenObject;
     addToLayer(screenObject.layer, screenObject.uuid);
   }

@@ -2,6 +2,7 @@
 
 #include "local_ipc/local_ipc_transport.h"
 #include "live/live_catalog_adapter.h"
+#include "live/scene_build.h"
 
 #include <memory>
 #include <string>
@@ -34,6 +35,7 @@ private:
   std::shared_ptr<DispatchState> dispatchState_;
   std::shared_ptr<perastage::command::profiles::Package> replacement_;
   std::shared_ptr<perastage::catalog::Catalog> catalogService_;
+  perastage::live::BuildSession build_;
   perastage::live::CatalogEndpoint catalog_;
   perastage::local_ipc::Server server_;
 };

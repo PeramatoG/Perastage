@@ -246,6 +246,12 @@ static void ReadStructure(tinyxml2::XMLElement &fixture, tinyxml2::XMLElement &m
 }
 
 bool LoadTrussGdtf(const std::string &gdtfPath, Truss &outTruss) {
+  return LoadTrussGdtfInto(gdtfPath, outTruss,
+                           BuildGdtfExtractionCacheDir(FromUtf8String(gdtfPath)));
+}
+
+bool LoadTrussGdtfInto(const std::string &gdtfPath, Truss &outTruss,
+                       const fs::path &baseDir) {
   fs::path inputPath = FromUtf8String(gdtfPath);
   if (!fs::exists(inputPath))
     return false;
@@ -254,7 +260,6 @@ bool LoadTrussGdtf(const std::string &gdtfPath, Truss &outTruss) {
   outTruss.modelFile = ToUtf8String(inputPath);
   outTruss.gdtfSpec = ToUtf8String(inputPath);
 
-  fs::path baseDir = BuildGdtfExtractionCacheDir(inputPath);
   std::error_code ec;
   const fs::path descPath = baseDir / "description.xml";
   if (!fs::is_regular_file(descPath, ec)) {
@@ -305,6 +310,9 @@ bool LoadTrussGdtf(const std::string &gdtfPath, Truss &outTruss) {
     std::string fileBase = "main";
     if (const char *fileAttr = model->Attribute("File"); fileAttr && *fileAttr)
       fileBase = fileAttr;
+    fileBase = perastage::archive::NormalizeEntrySeparators(fileBase);
+    if (perastage::archive::IsUnsafeNormalizedEntryPath(fileBase))
+      return false;
     fs::path modelPath = FindFirstExisting(
         baseDir,
         {fs::path("models/gltf") / (fileBase + ".glb"),

@@ -38,37 +38,6 @@ bool IsCanonicalColor(const std::string &color) {
   });
 }
 
-// Trims ASCII and common Unicode whitespace without changing interior text.
-std::string TrimLayerName(const std::string &name) {
-  auto isSpace = [](unsigned char c) { return std::isspace(c) != 0; };
-  size_t first = 0;
-  size_t last = name.size();
-  while (first < last && isSpace(static_cast<unsigned char>(name[first])))
-    ++first;
-  while (last > first && isSpace(static_cast<unsigned char>(name[last - 1])))
-    --last;
-  return name.substr(first, last - first);
-}
-
-// Validates and normalizes a layer name for editable scene storage.
-LayerResult NormalizeLayerName(const std::string &name, std::string &out) {
-  if (!IsValidUtf8(name))
-    return {LayerStatus::InvalidUtf8, "Layer name is not valid UTF-8"};
-  out = TrimLayerName(name);
-  if (out.empty())
-    return {LayerStatus::ValidationFailure, "Layer name is empty"};
-  if (out == DEFAULT_LAYER_NAME)
-    return {LayerStatus::ValidationFailure, "Default layer is reserved"};
-  if (out.size() > kMaxLayerNameBytes)
-    return {LayerStatus::ValidationFailure, "Layer name is too long"};
-  for (unsigned char c : out) {
-    if (c < 0x20 || c == 0x7F)
-      return {LayerStatus::ValidationFailure,
-              "Layer name contains a control character"};
-  }
-  return {};
-}
-
 // Returns the presentation label for an existing UUID.
 std::optional<std::string> FindLayerLabel(const MvrScene &scene,
                                          const std::string &uuid) {
@@ -159,24 +128,11 @@ std::vector<LayerEntry> EnumerateLayers(const MvrScene &scene) {
 
 // Creates a validated layer through the undoable domain pipeline.
 LayerResult CreateLayer(ConfigManager &config, const std::string &name) {
-  std::string normalized;
-  LayerResult result = NormalizeLayerName(name, normalized);
-  if (result.status != LayerStatus::Success) { LogLayerAction("create", result); return result; }
-  MvrScene &scene = config.GetScene();
-  for (const auto &[uuid, layer] : scene.layers) {
-    (void)uuid;
-    if (layer.name == normalized)
-      return {LayerStatus::DuplicateName, "Layer name already exists"};
+  auto result = CreateInScene(config.GetScene(), name, [&] { config.PushUndoState("add layer"); });
+  if (result.status == LayerStatus::Success) {
+    config.SetCurrentLayer(result.layerUuid);
+    result.changes.currentLayerChanged = true;
   }
-  const auto uuid = perastage::organization::AllocateSceneUuid(scene);
-  if (uuid.empty())
-    return {LayerStatus::InvalidUuid, "Could not generate a unique layer UUID"};
-  config.PushUndoState("add layer");
-  scene.layers.emplace(uuid, Layer{uuid, normalized, {}, {}});
-  config.SetCurrentLayer(uuid);
-  result = {LayerStatus::Success, {}, uuid, normalized, {}};
-  result.changes.layerStructureChanged = true;
-  result.changes.currentLayerChanged = true;
   LogLayerAction("create", result);
   return result;
 }

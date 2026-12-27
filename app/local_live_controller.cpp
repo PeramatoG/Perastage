@@ -1,5 +1,10 @@
 #include "local_live_controller.h"
 #include "live_catalog_services.h"
+#include "apppaths.h"
+#include "organization/scene_access_persistence.h"
+#include "projectutils.h"
+#include "uuidutils.h"
+#include <cstdlib>
 
 #include "active_project_command_context.h"
 #include "configmanager.h"
@@ -19,6 +24,29 @@
 #include <future>
 #include <wx/app.h>
 
+namespace {
+// Snapshot configured roots without invoking library bootstrap or dictionary repair.
+std::vector<perastage::live::Library> Libraries(const ConfigManager &config,
+                                               const std::string &kind) {
+  namespace fs = std::filesystem;
+  std::vector<perastage::live::Library> roots;
+  auto folder = kind == "fixture" ? "fixtures" : "trusses";
+  auto file = kind == "fixture" ? "gdtf_dictionary.json" : "truss_dictionary.json";
+  const auto active = config.GetValue(std::string(folder) + "_dictionary_active_path");
+  auto user = AppPaths::GetUserDataDir() / "library" / folder;
+  if (auto *env = std::getenv("PERASTAGE_LIBRARY_PATH"); env && *env)
+    user = PathUtils::PathFromUtf8(env) / folder;
+  auto dict = active && !active->empty() ? PathUtils::PathFromUtf8(*active) : user / file;
+  roots.push_back({user, "library", dict.parent_path() == user ? dict : fs::path{}});
+  auto installed = ProjectUtils::GetBaseLibraryPath(folder);
+  if (!installed.empty() && installed != user)
+    roots.push_back({installed, "installed", installed / file});
+  if (!dict.empty() && dict.extension() == ".json" && dict.parent_path() != user && dict.parent_path() != installed)
+    roots.push_back({dict.parent_path(), "dictionary", dict});
+  return roots;
+}
+} // namespace
+
 struct LocalLiveController::DispatchState {
   perastage::local_ipc::DispatchGate gate;
   LocalLiveController *owner = nullptr;
@@ -35,6 +63,7 @@ LocalLiveController::~LocalLiveController() { Stop(); }
 
 // Starts the local live endpoint on the fixed application port.
 bool LocalLiveController::Start(std::string &error) {
+  build_.session = GenerateUuid();
   return server_.Start(
       perastage::local_ipc::kDefaultPort,
       [this](const std::string &request) {
@@ -53,6 +82,7 @@ void LocalLiveController::Stop() {
   }
   server_.Stop();
   catalog_.Stop();
+  build_ = {};
 }
 
 // Marshals a transport request to the GUI thread for active-project access.
@@ -127,6 +157,28 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
   const perastage::live::DmxContext dmx{
       resolve, config.GetRenderRevision(), config.HasScenePreview(), config.GetSceneEpoch()};
   const auto execute = [&] {
+    if (request.value.starts_with("scene.build.")) {
+      namespace access = perastage::scene_access;
+      const auto metadata = config.GetValue(access::kProjectAccessKey);
+      if (metadata && access::DecodeProjectFlags(*metadata).status != access::MetadataStatus::Ok)
+        return perastage::live::ExecutionResult{perastage::local_ipc::ErrorResponse(
+            request.requestId, "invalid_access", "Project access settings cannot be verified."), {}};
+      build_.revision = [this, &config] {
+        const auto version = build_.session + "/" + std::to_string(config.GetSceneEpoch()) + "/" +
+               std::to_string(config.GetRenderRevision()) + "/" +
+               std::to_string(config.GetSceneAccessRevision());
+        return FileImportUtils::ComputeBytesSha256(version.data(), version.size());
+      };
+      build_.busy = [this, &config] {
+        auto *owner = window_.get();
+        return dispatchState_->gate.Stopping() || !owner || owner->IsBeingDeleted() ||
+               owner->IsMvrImportPipelineActive() || owner->IsScenePlacementActive() ||
+               config.HasScenePreview() || catalog_.Running();
+      };
+      build_.libraries = [&config](const auto &kind) { return Libraries(config, kind); };
+      return perastage::live::BuildScene(request, activeProject.Execution(), build_,
+                                         config.GetSceneAccessFlags());
+    }
     if (!replace)
       return perastage::live::ExecuteRequest(wireRequest, activeProject.Execution(),
                                              activeProject.TransformPolicy(), dmx);

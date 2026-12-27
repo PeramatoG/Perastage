@@ -102,6 +102,7 @@ public:
   bool IsStartupProjectLoadPending() const { return startupProjectLoadPending; }
   bool IsStartupInitializationPending() const { return startupSplashInitializationPending; }
   bool IsMvrImportPipelineActive() const { return mvrImportPipelineActive; }
+  bool IsScenePlacementActive() const;
   bool ShouldDeferAutomaticSceneWork() const;
   bool CanProcessExternalOpenPath() const;
   wxString GetCurrentProjectDisplayName() const;
@@ -338,7 +339,6 @@ private:
   bool CopyNativeDimensions();
   bool PasteNativeDimensions();
   std::optional<std::string> dimensionClipboard;
-  bool IsScenePlacementActive() const;
   void PasteSceneClipboard(std::optional<bool> target3D = std::nullopt);
   void InvalidateSceneClipboard();
   void CancelActiveSceneClipboardPlacement();

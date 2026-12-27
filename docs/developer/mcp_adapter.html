@@ -430,7 +430,7 @@ Your client choice is saved on Apply. Access expires at exit.</p>
 file (or edit <code>%USERPROFILE%\.codex\config.toml</code> for a native Windows
 client, under <code>CODEX_HOME</code> if overridden). Merge the copied table once,
 replacing an old Perastage table. Reload Codex. The local MCP list should
-show perastage and 31 tools. CLI users can inspect <code>codex mcp get perastage</code>
+show perastage and 53 tools. CLI users can inspect <code>codex mcp get perastage</code>
 and the interactive <code>/mcp</code> inventory. A WSL or remote host can have a different
 filesystem and configuration. Use the same Windows account and environment.</p>
 </li>
@@ -516,6 +516,49 @@ and rerun the adapter contract and architecture-boundary checks. Hosted Debug
 CI runs <code>cargo fmt --manifest-path tools/mcp/Cargo.toml --check</code> and
 <code>cargo test --manifest-path tools/mcp/Cargo.toml --locked</code>; the workflow
 architecture guard protects that coverage.</p>
+<h2 id="construct-an-active-scene">Construct an active scene</h2>
+<p>The <a href="capability_api.html">construction inventory</a> enumerates 22 additional
+typed tools. The adapter passes the same arguments as the <a href="cli.html">CLI example</a>.
+Use live_build_context before writing and after any scene change. A context
+or preview token detects stale state and grants no permissions. The opt-in
+listener remains unauthenticated.</p>
+<p>For a rider with a front pipe, backdrop screen and two fixtures, first create a
+layer with live_build_definition_create using kind layer, name and context.
+Replace C with the current context and L with the returned UUID on each call.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Example arguments</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>live_build_pipes_create</td>
+<td><code>{&quot;context&quot;:&quot;C&quot;,&quot;layer_uuid&quot;:&quot;L&quot;,&quot;names&quot;:[&quot;Front&quot;],&quot;poses&quot;:[-3000,0,5000,0,0,0],&quot;length_mm&quot;:6000,&quot;diameter_mm&quot;:50}</code></td>
+</tr>
+<tr>
+<td>live_build_screens_create</td>
+<td><code>{&quot;context&quot;:&quot;C&quot;,&quot;layer_uuid&quot;:&quot;L&quot;,&quot;names&quot;:[&quot;Backdrop&quot;],&quot;poses&quot;:[0,2000,2500,0,0,0],&quot;width_mm&quot;:4000,&quot;height_mm&quot;:2000}</code></td>
+</tr>
+<tr>
+<td>live_build_assets</td>
+<td><code>{&quot;kind&quot;:&quot;fixture&quot;,&quot;search&quot;:&quot;Generic_1ch&quot;}</code></td>
+</tr>
+<tr>
+<td>live_build_fixtures_preview</td>
+<td><code>{&quot;context&quot;:&quot;C&quot;,&quot;layer_uuid&quot;:&quot;L&quot;,&quot;asset_id&quot;:&quot;A&quot;,&quot;mode&quot;:&quot;1ch&quot;,&quot;names&quot;:[&quot;L&quot;,&quot;R&quot;],&quot;poses&quot;:[-1000,0,5000,0,0,0,1000,0,5000,0,0,0]}</code></td>
+</tr>
+</tbody></table>
+<p>Confirm A and the mode with live_build_asset. Pass the same preview arguments
+plus preview_token to live_build_fixtures_create. Use live_patch_update or
+live_autopatch_preview and live_autopatch_apply with the returned fixture
+UUIDs. Pipes start at the supplied point along local X. Omit wall_mm when
+unknown. Screens are centered, with width X, height Z and depth Y (100 mm
+by default). Dimensions are in millimeters, rotations in degrees.</p>
+<p>For manual verification, check scene tables, Navigator, 2D and 3D views,
+symbols and Layout. Inspect the objects by UUID, group two, resize one pipe,
+undo and redo. Verify selection and the current layer remain unchanged.
+Save and reopen in the desktop app. Disable access and confirm live calls fail.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

@@ -382,3 +382,63 @@ A changed batch creates one Undo entry. A no-op creates none. The operation
 retains fixture IDs, user data, placement, patch and network assignments while
 updating the profile and derived physical properties. Save and reopen the project
 from the desktop application.
+
+## Build a small rig in the active scene
+
+Open a disposable project and enable experimental external control for this
+launch only. Local processes can read and modify the project without
+authentication. Turn access off after testing. Save manually.
+
+This shell example uses jq and the bundled Generic profile. Use the actual
+returned UUIDs. Check that the selected package and mode match the rider before
+applying. If the file is absent, use the existing GDTF search and download
+tools and wait for the job to complete. Search local assets by RID and compare
+the download SHA-256. Creation never chooses or downloads a substitute.
+
+```sh
+scene_context() {
+  perastage-cli live query scene.build.context | jq -er .result.context
+}
+layer=$(perastage-cli live execute scene.build.definition.create --args \
+  "$(jq -nc --arg c "$(scene_context)" '{context:$c,kind:"layer",name:"Tour rig"}')" | jq -er .result.uuid)
+perastage-cli live query scene.build.assets --args '{"kind":"fixture","search":"Generic_1ch"}'
+# Copy the chosen asset_id below.
+asset='ASSET_ID'
+perastage-cli live query scene.build.asset --args "$(jq -nc --arg a "$asset" '{kind:"fixture",asset_id:$a}')"
+batch=$(jq -nc --arg c "$(scene_context)" --arg l "$layer" --arg a "$asset" \
+  '{context:$c,layer_uuid:$l,asset_id:$a,mode:"1ch",names:["Key L","Key R"],poses:[-1000,0,5000,0,0,0,1000,0,5000,0,0,0]}')
+plan=$(perastage-cli live query scene.build.fixtures.preview --args "$batch")
+echo "$plan"
+token=$(echo "$plan" | jq -er .result.preview_token)
+created=$(perastage-cli live execute scene.build.fixtures.create --args \
+  "$(echo "$batch" | jq -c --arg t "$token" '.+{preview_token:$t}')")
+patch=$(echo "$created" | jq -c '{fixture_uuids:[.result.objects[].uuid],addresses:["1.1","1.2"]}')
+perastage-cli live execute scene.patch.update --args "$patch"
+perastage-cli live query scene.patch.validate
+```
+
+Use a fresh context after every edit. A pose is world X, Y, Z in mm followed
+by roll, pitch, yaw in degrees. Concatenate six numbers per name, up to 64
+items per request within the existing 32 KiB arguments limit. Each batch
+shares layer_uuid, optional class_uuid and optional position_uuid. Screens
+omit position_uuid. Fixture IDs are positive integers or allocated from the
+lowest unused positive number. Creation leaves patch empty. Only exact modes
+with known positive footprints and supported breaks are accepted.
+
+List assets with kind fixture or truss, optional filename, alias or RID search,
+offset and limit (default 4, maximum 8). Only managed local GDTFs are eligible.
+Discovery is bounded to 4096 library entries per kind, 1024 project references
+and 32 MiB per package. Use the exact asset_id from the result. Inspect the
+actual package with scene.build.asset. Catalog revision metadata alone is
+insufficient. Use explicit stock asset IDs for runs, one per nominal size
+(500, 1000, 2000, 3000 mm). Supply one start pose, one name and length_mm.
+Without asset_ids the preview is generic. Unresolved segments and residuals
+require accept_generic set to true on apply. Review offsets and span first.
+
+Use scene.build.properties with parallel kinds and uuids arrays. Supported
+kinds are fixture, truss, support, scene_object and group. Supply the same
+arrays for assignment and group membership edits. The assignment kind is
+layer, class or position. An empty uuid clears class or position. Membership
+pages support offset, limit up to 32 and member_offset for pages of 64 members.
+A name edit can include parallel fixture functions. Use capabilities for the
+complete list of arguments.

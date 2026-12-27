@@ -1,7 +1,7 @@
 #pragma once
 
 #include "configservices.h"
-#include "layer_validation.h"
+#include "layer_names.h"
 
 #include <cstddef>
 #include <string>
@@ -11,7 +11,7 @@ class ConfigManager;
 
 namespace layerdomain {
 
-constexpr size_t kMaxLayerNameBytes = 256;
+
 
 struct LayerEntry {
   std::string uuid;

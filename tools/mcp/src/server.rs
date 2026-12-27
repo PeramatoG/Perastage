@@ -3,6 +3,7 @@ use crate::arguments::{
     SelectionObjectKind, SelectionOperationKind, SelectionUpdateArgs, TransformSpace,
 };
 use crate::backend::{CliBackend, args};
+use crate::build_scene::*;
 use crate::catalog::*;
 use crate::dmx::*;
 use rmcp::handler::server::wrapper::Parameters;
@@ -153,6 +154,28 @@ mod tests {
                 "live_autopatch_apply",
                 "live_autopatch_preview",
                 "live_batch_transform",
+                "live_build_asset",
+                "live_build_assets",
+                "live_build_assign",
+                "live_build_context",
+                "live_build_definition_create",
+                "live_build_definition_rename",
+                "live_build_fixtures_create",
+                "live_build_fixtures_preview",
+                "live_build_group_add",
+                "live_build_group_create",
+                "live_build_group_remove",
+                "live_build_group_ungroup",
+                "live_build_membership",
+                "live_build_pipes_create",
+                "live_build_pipes_resize",
+                "live_build_properties",
+                "live_build_rename",
+                "live_build_run_create",
+                "live_build_run_preview",
+                "live_build_screens_create",
+                "live_build_trusses_create",
+                "live_build_trusses_preview",
                 "live_current_selection",
                 "live_fixture_mode",
                 "live_fixture_modes",
@@ -213,6 +236,28 @@ mod tests {
                 "live_batch_transform" | "live_position_transform" | "live_rotation_transform" => {
                     (false, true, false)
                 }
+                "live_build_asset" => (true, false, true),
+                "live_build_assets" => (true, false, true),
+                "live_build_assign" => (false, true, false),
+                "live_build_context" => (true, false, true),
+                "live_build_definition_create" => (false, false, false),
+                "live_build_definition_rename" => (false, true, false),
+                "live_build_fixtures_create" => (false, false, false),
+                "live_build_fixtures_preview" => (true, false, false),
+                "live_build_group_add" => (false, true, false),
+                "live_build_group_create" => (false, false, false),
+                "live_build_group_remove" => (false, true, false),
+                "live_build_group_ungroup" => (false, true, false),
+                "live_build_membership" => (true, false, true),
+                "live_build_pipes_create" => (false, false, false),
+                "live_build_pipes_resize" => (false, true, false),
+                "live_build_properties" => (true, false, true),
+                "live_build_rename" => (false, true, false),
+                "live_build_run_create" => (false, false, false),
+                "live_build_run_preview" => (true, false, false),
+                "live_build_screens_create" => (false, false, false),
+                "live_build_trusses_create" => (false, false, false),
+                "live_build_trusses_preview" => (true, false, false),
                 unexpected => panic!("unexpected MCP tool: {unexpected}"),
             };
             assert_eq!(
@@ -948,6 +993,504 @@ impl PerastageMcp {
     ) -> Result<CallToolResult, McpError> {
         self.live_structured(cancel, "query", "scene.fixture.modes", &input, input.port)
             .await
+    }
+
+    #[tool(
+        description = "Inspect one exact fixture or truss package and its validated modes or dimensions.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_asset(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildAsset>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.build.asset", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "List local fixture or truss assets by name. Use asset for exact package details.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_assets(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildAssets>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.build.assets", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Set layer, class or position by UUID. Empty UUID clears class or position.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_assign(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildAssign>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.build.assign", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Read the active scene revision before editing. Refresh after every change.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_context(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildContext>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "query", "scene.build.context", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Create a layer, class or position.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_definition_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildDefinitionCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.definition.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Rename a layer, class or position by UUID.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_definition_rename(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildDefinitionRename>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.definition.rename",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Apply preview of unpatched fixtures with one exact asset and mode. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_fixtures_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildFixturesCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.fixtures.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Preview unpatched fixtures with one exact asset and mode. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_fixtures_preview(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildFixturesPreview>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.build.fixtures.preview",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Add explicit members to a group.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_group_add(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildGroupAdd>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.group.add",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Group explicit members in the same layer and parent.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_group_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildGroupCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.group.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Remove explicit members from their group.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_group_remove(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildGroupRemove>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.group.remove",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Dissolve one exact group, keeping children.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_group_ungroup(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildGroupUngroup>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.group.ungroup",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "List class or position definitions and member identities.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_membership(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildMembership>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.build.membership",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Create native pipes from start poses. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_pipes_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildPipesCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.pipes.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Resize native pipes at fixed starts. Omit wall for unknown thickness.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_pipes_resize(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildPipesResize>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.pipes.resize",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Inspect typed objects in request order. Kinds are fixture, truss, support, scene_object or group.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_properties(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildProperties>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.build.properties",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Edit object names and optional fixture functions in UUID order.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_rename(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildRename>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(cancel, "execute", "scene.build.rename", &input, input.port)
+            .await
+    }
+
+    #[tool(
+        description = "Apply preview of one stock run from a single start pose and optional same-family stock assets. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_run_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildRunCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.run.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Preview one stock run from a single start pose and optional same-family stock assets. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_run_preview(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildRunPreview>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.build.run.preview",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Create video screens centered at XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_screens_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildScreensCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.screens.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Apply preview of trusses from one exact definition. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_trusses_create(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildTrussesCreate>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "execute",
+            "scene.build.trusses.create",
+            &input,
+            input.port,
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Preview trusses from one exact definition. Supply XYZ mm and roll, pitch, yaw degrees per name.",
+        annotations(
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn live_build_trusses_preview(
+        &self,
+        cancel: CancellationToken,
+        Parameters(input): Parameters<BuildTrussesPreview>,
+    ) -> Result<CallToolResult, McpError> {
+        self.live_structured(
+            cancel,
+            "query",
+            "scene.build.trusses.preview",
+            &input,
+            input.port,
+        )
+        .await
     }
 
     #[tool(

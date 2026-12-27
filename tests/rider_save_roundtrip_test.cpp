@@ -141,10 +141,15 @@ void CheckPipeArchive(const std::filesystem::path &path, const std::string &id,
 }
 } // namespace
 
+void CheckLiveBuild(const std::filesystem::path &library);
 int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
   assert(argc >= 2);
+  if (argc == 3 && std::string(argv[1]) == "--live-build") {
+    CheckLiveBuild(argv[2]);
+    return 0;
+  }
 
   auto &cfg = ConfigManager::Get();
   cfg.Reset();

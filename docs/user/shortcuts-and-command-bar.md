@@ -108,6 +108,8 @@ validation and atomicity rules still apply. The standalone package includes the 
 
 Open a test project. In Preferences → Interface → External Control, allow local CLI/MCP access and apply. This resets at every launch. Any local process can now read or edit the active project without authentication. Copy configuration into a trusted local stdio client, restart it and request `live_scene_summary`. Select a fixture, request a 10 mm move on X, then Undo in Perastage. Disable access and apply when done. Test installation checks the binaries and, when listening, the live scene. If port 49155 is busy, check other instances. Use the standalone installer for MCP. Open and save projects manually.
 
+Use `live_build_context` to identify the open scene. Choose local GDTFs with `live_build_assets`, check the mode and preview fixtures or truss runs before applying them. You can also add pipes and video screens, organize objects and assign DMX addresses separately. Refresh the context after each edit. Each changed batch takes one Undo step.
+
 Choose Codex (config.toml), Claude Desktop, VS Code, LM Studio or generic JSON. Copy the configuration into the file shown and reload your local client. This works with live access off.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
