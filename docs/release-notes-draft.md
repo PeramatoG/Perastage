@@ -99,6 +99,9 @@ even if 1.7.0 shows a GitHub notification.
 - Regenerate incompatible Layout preview caches automatically on reopening
   and draw complete fixture geometry with black contours in Layout legends.
 
+- Drop 3DS, GLB and OBJ models into either scene viewport. Drop a single TXT or PDF to review it in Create from Text.
+- Edit width, height and thickness of a primitive video screen in Object Properties. Dimension geometry and measured distances display to the nearest millimetre without changing annotation precision.
+- Open the localized MCP instructions directly from Help in External Control preferences.
 - Drop GDTF, MVR or PSTG files from your file manager into either scene viewport. Place fixtures in the receiving viewport, or open and merge projects through their usual dialogs.
 
 - Scene rotation values now follow a consistent right-hand rule in tables,

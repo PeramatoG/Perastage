@@ -545,8 +545,13 @@ void MainWindow::OnImportRider(wxCommandEvent &event) {
 }
 
 void MainWindow::OnImportRiderText(wxCommandEvent &WXUNUSED(event)) {
-  RiderTextDialog dlg(this);
-  if (dlg.ShowModal() != wxID_OK)
+  OpenRiderEditor();
+}
+
+void MainWindow::OpenRiderEditor(const wxString &text, const wxString &source) {
+  const auto epoch = guiConfigServices->LegacyConfigManager().GetSceneEpoch();
+  RiderTextDialog dlg(this, text, source);
+  if (dlg.ShowModal() != wxID_OK || epoch != guiConfigServices->LegacyConfigManager().GetSceneEpoch())
     return;
 
   const std::string riderText = dlg.GetRiderTextUtf8();

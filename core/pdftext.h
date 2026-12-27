@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "background_stop_token.h"
 
 #include <string>
 #include <vector>
@@ -39,6 +40,6 @@ struct PdfTextExtractionResult {
   std::vector<std::vector<PdfTextFragment>> pages;
 };
 
-PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path);
+PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path, const perastage::BackgroundStopToken &stop = {});
 std::string ReconstructPdfText(std::vector<PdfTextFragment> fragments);
-std::string ExtractPdfText(const std::string &path);
+std::string ExtractPdfText(const std::string &path, const perastage::BackgroundStopToken &stop = {});

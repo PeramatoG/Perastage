@@ -13,7 +13,7 @@ struct AddSceneObjectRequest {
 
 class AddSceneObjectDialog final : public wxDialog {
 public:
-  explicit AddSceneObjectDialog(wxWindow *parent);
+  explicit AddSceneObjectDialog(wxWindow *parent, bool dropped = false);
 
   AddSceneObjectRequest GetRequest() const;
 

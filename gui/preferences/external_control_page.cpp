@@ -107,8 +107,10 @@ ExternalControlPage::ExternalControlPage(wxWindow *parent, local_access::Session
   add(result_);
   auto *help = new wxButton(this, wxID_ANY, _("Help"));
   add(help);
-  help->Bind(wxEVT_BUTTON, [](wxCommandEvent &) {
+  help->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
     wxCommandEvent event(wxEVT_MENU, ID_Help_Help);
+    event.SetString("mcp");
+    event.SetEventObject(this);
     wxTheApp->GetTopWindow()->GetEventHandler()->ProcessEvent(event);
   });
   Bind(wxEVT_END_PROCESS, [this](wxProcessEvent &event) {

@@ -434,20 +434,36 @@ std::string ReconstructPdfText(std::vector<PdfTextFragment> fragments) {
 
 // Extracts PDF text and returns parser status separately from extracted
 // content.
-PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path) {
+PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path, const perastage::BackgroundStopToken &stop) {
   PdfTextExtractionResult result;
   std::error_code filesystemError;
-  if (!std::filesystem::is_regular_file(path, filesystemError)) {
+  const std::filesystem::path source(std::u8string(path.begin(), path.end()));
+  if (!std::filesystem::is_regular_file(source, filesystemError)) {
     result.error = "Unable to read PDF file: " + path;
     return result;
   }
 
   try {
+    const auto checkBudget = [&] {
+      if (stop.StopRequested()) throw std::runtime_error("PDF extraction cancelled.");
+      if (result.text.size() > 2 * 1024 * 1024)
+        throw std::runtime_error("PDF text limit exceeded.");
+    };
+    checkBudget();
     PdfMemDocument document;
     document.Load(path.c_str());
 #if PODOFO_VERSION >= PODOFO_MAKE_VERSION(0, 10, 0)
+    if (document.IsEncrypted()) {
+#else
+    if (document.GetEncrypted()) {
+#endif
+      result.error = "Encrypted PDF documents are not supported.";
+      return result;
+    }
+#if PODOFO_VERSION >= PODOFO_MAKE_VERSION(0, 10, 0)
     auto &pages = document.GetPages();
     for (unsigned i = 0; i < pages.GetCount(); ++i) {
+      checkBudget();
       auto &page = pages.GetPageAt(i);
       PdfTextExtractParams params;
       params.Flags = PdfTextExtractFlags::ComputeBoundingBox;
@@ -468,6 +484,7 @@ PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path) {
     }
 #else
     for (int i = 0; i < document.GetPageCount(); ++i) {
+      checkBudget();
       PdfPage *page = document.GetPage(i);
       PdfContentsTokenizer tokenizer(page);
       EPdfContentsType type;
@@ -480,6 +497,7 @@ PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path) {
       double lastRight = 0.0;
       bool firstOnLine = true;
       while (tokenizer.ReadNext(type, token, value)) {
+        checkBudget();
         if (type == ePdfContentsType_Variant) {
           operands.push_back(value);
         } else if (type == ePdfContentsType_Keyword) {
@@ -551,6 +569,7 @@ PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path) {
       result.text.pop_back();
     RemoveEmbeddedNul(result.text);
 #endif
+    checkBudget();
     result.success = true;
     return result;
   } catch (const PdfError &error) {
@@ -562,6 +581,7 @@ PdfTextExtractionResult ExtractPdfTextWithResult(const std::string &path) {
 }
 
 // Preserves the legacy empty-string-on-failure extraction interface.
-std::string ExtractPdfText(const std::string &path) {
-  return ExtractPdfTextWithResult(path).text;
+std::string ExtractPdfText(const std::string &path, const perastage::BackgroundStopToken &stop) {
+  auto result = ExtractPdfTextWithResult(path, stop);
+  return result.success ? std::move(result.text) : std::string{};
 }

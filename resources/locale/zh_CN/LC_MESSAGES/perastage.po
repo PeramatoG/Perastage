@@ -7277,18 +7277,6 @@ msgstr ""
 msgid "Apply filter"
 msgstr "应用筛选"
 
-#: gui/ridertextdialog.cpp:218
-msgid "Unexpected error while loading rider file."
-msgstr "加载 Rider 文件时发生意外错误。"
-
-#: gui/ridertextdialog.cpp:224
-msgid "Unexpected unknown error while loading rider file."
-msgstr "加载 Rider 文件时发生未知错误。"
-
-#: gui/ridertextdialog.cpp:245
-msgid "Loaded rider text could not be decoded."
-msgstr "无法解码已加载的 Rider 文本。"
-
 #: gui/ridertextdialog.cpp:307
 msgid "Example text"
 msgstr "示例文本"
@@ -7418,14 +7406,6 @@ msgid "Delete the focus selection and clear %zu fixture reference?"
 msgid_plural "Delete the focus selection and clear %zu fixture references?"
 msgstr[0] "删除所选焦点并清除 %zu 个灯具关联吗？"
 
-#: gui/scene_file_drop.cpp:35
-msgid "Drop GDTF, MVR or PSTG files."
-msgstr "请拖放 GDTF、MVR 或 PSTG 文件。"
-
-#: gui/scene_file_drop.cpp:38
-msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
-msgstr "请拖放一个 MVR 或 PSTG 项目，或一个或多个 GDTF 文件。"
-
 #: gui/scene_file_drop.cpp:87 gui/scene_file_drop.cpp:113
 msgid "File drop"
 msgstr "文件拖放"
@@ -7442,10 +7422,6 @@ msgstr "是否导入下一个 GDTF 文件？"
 #: gui/scene_file_drop.cpp:126
 msgid "The dropped file could not be imported."
 msgstr "无法导入拖放的文件。"
-
-#: gui/scene_file_drop.cpp:164 gui/scene_file_drop.cpp:176
-msgid "Drop files to import"
-msgstr "拖放文件以导入"
 
 #: gui/scene_focus_properties.cpp:16
 msgid "Missing Focus Point"
@@ -9663,3 +9639,22 @@ msgstr "无法生成灯杆几何体。"
 #: gui/trusstablepanel.cpp:96
 msgid "Double-click the pipe row to edit its dimensions."
 msgstr "双击灯杆所在行以编辑尺寸。"
+
+#: gui/mainwindow_object_add_flow.cpp:49
+msgid ""
+"Cannot import the model. Check the geometry, local files and size limits."
+msgstr "无法导入模型。请检查几何体、本地文件和大小限制。"
+
+#: gui/scene_file_drop.cpp:189
+msgid "Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"
+msgstr "拖放 MVR、PSTG、GDTF、3DS、GLB、OBJ、TXT 或 PDF 文件"
+
+#: gui/scene_file_drop.cpp:41
+msgid ""
+"Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ "
+"models. Do not mix types."
+msgstr "请拖放一个 MVR、PSTG、TXT 或 PDF 文件，或一批 GDTF 灯具或 3DS、GLB、OBJ 模型。请勿混合不同类别。"
+
+#: gui/scene_file_drop.cpp:115
+msgid "Import the next model?"
+msgstr "导入下一个模型？"

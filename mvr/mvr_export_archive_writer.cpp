@@ -38,7 +38,8 @@ Result WriteBytes(wxZipOutputStream &zip,
                   const std::string &sourcePath, const char *data, size_t size) {
   if (!writtenEntries.insert(archivePath).second)
     return Failure(operation, archivePath, sourcePath, "duplicate ZIP entry");
-  auto *entry = new wxZipEntry(archivePath);
+  auto *entry = new wxZipEntry();
+  entry->SetName(wxString::FromUTF8(archivePath), wxPATH_UNIX);
   entry->SetMethod(wxZIP_METHOD_DEFLATE);
   if (!zip.PutNextEntry(entry))
     return Failure(operation, archivePath, sourcePath,
@@ -88,7 +89,8 @@ static Result WritePrepared(const Request &request) {
       return Failure("WriteResource", resource.archivePath,
                      resource.sourcePath.string(), "could not open source file");
     }
-    auto *entry = new wxZipEntry(resource.archivePath);
+    auto *entry = new wxZipEntry();
+    entry->SetName(wxString::FromUTF8(resource.archivePath), wxPATH_UNIX);
     entry->SetMethod(wxZIP_METHOD_DEFLATE);
     if (!zip.PutNextEntry(entry)) {
       zip.Close();

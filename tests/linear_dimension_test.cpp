@@ -5,12 +5,21 @@
 #include "dimensions/DimensionEdits.h"
 #include "layouts/PhysicalViewport.h"
 
+#include "units/geometry_display.h"
 #include <cassert>
 #include <limits>
 
 using namespace dimensions;
 
 int main() {
+  using Units::DistanceUnitSystem;
+  for (auto units : {DistanceUnitSystem::Metric, DistanceUnitSystem::Imperial}) {
+    assert(Units::GeometryDecimals(units) == (units == DistanceUnitSystem::Metric ? 3 : 4));
+    for (double mm : {-1234.56, -0.3, 0.1, 0.51, 1234.56789}) {
+      auto displayed = Units::GeometryDisplay(Units::DistanceMillimetersToDisplay(mm, units), units);
+      assert(std::abs(Units::DistanceDisplayToMillimeters(displayed, units) - std::round(mm)) < 1e-8);
+    }
+  }
   LinearDimension d;
   d.id = "d1170eee-b95e-43c6-bc03-234521628b2d";
   d.first = {-1, -2, -3};

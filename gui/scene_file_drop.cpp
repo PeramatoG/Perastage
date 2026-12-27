@@ -7,6 +7,8 @@
 #include "fixture_insertion_context.h"
 #include "guiconfigservices.h"
 #include "mainwindow.h"
+#include "services/window_tasks.h"
+#include "ridertextdialog.h"
 #include "scene_file_drop_plan.h"
 
 #include <exception>
@@ -32,10 +34,11 @@ bool ReadableFile(const std::filesystem::path &path) {
 wxString InvalidBatchMessage(Route route) {
   switch (route) {
   case Route::Empty: return {};
-  case Route::Unsupported: return _("Drop GDTF, MVR or PSTG files.");
+  case Route::Unsupported:
+  case Route::MultipleRiders:
   case Route::Mixed:
   case Route::MultipleProjects:
-    return _("Drop one MVR or PSTG project, or one or more GDTF fixtures.");
+    return _("Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ models. Do not mix types.");
   default: return {};
   }
 }
@@ -109,7 +112,7 @@ private:
           }
         }
       } else {
-        wxGenericMessageDialog dialog(owner_.get(), _("Import the next GDTF file?"),
+        wxGenericMessageDialog dialog(owner_.get(), route_ == Route::Models ? _("Import the next model?") : _("Import the next GDTF file?"),
                                       _("File drop"), wxOK | wxCANCEL | wxICON_QUESTION);
         if (dialog.ShowModal() != wxID_OK || !Ready()) return;
       }
@@ -119,6 +122,34 @@ private:
       case Route::Project: (void)owner_->OpenProjectAtRuntime(path); break;
       case Route::Mvr: (void)owner_->ImportMvrWithUserChoice(path); break;
       case Route::Fixtures: InsertFixture(path); break;
+      case Route::Models: {
+        const auto name = PathUtils::PathToUtf8(files_.at(next_ - 1).stem());
+        FixtureInsertionContext context{canvas_, position_, {}};
+        if (next_ < files_.size())
+          context.placementEnded = [self = shared_from_this()] { self->Schedule(); };
+        if (!owner_->InsertSceneObject(path, name, {}, &context) && next_ < files_.size())
+          Schedule();
+        break;
+      }
+      case Route::Rider:
+        owner_->windowTasks->Start([path](perastage::BackgroundStopToken stop) {
+          if (stop.StopRequested()) return std::string{};
+          return RiderTextDialog::LoadSource(path, stop);
+        }, [self = shared_from_this()](std::future<std::string> &result) {
+          if (!self->Ready()) return;
+          std::string raw;
+          try {
+            raw = result.get();
+          } catch (...) {
+            self->Error(_("Failed to import rider."));
+            return;
+          }
+          const auto text = RiderTextDialog::DecodeSource(self->owner_.get(), raw);
+          if (!text.empty() && self->Ready())
+            self->owner_->OpenRiderEditor(text, wxString::FromUTF8(
+                PathUtils::PathToUtf8(self->files_.front().filename())));
+        });
+        break;
       default: break;
       }
     } catch (const std::exception &error) {
@@ -161,7 +192,7 @@ public:
     if (action == wxDragCopy && owner_->GetStatusBar()) {
       status_ = owner_->GetStatusBar();
       previousStatus_ = status_->GetStatusText(0);
-      status_->SetStatusText(_("Drop files to import"), 0);
+      status_->SetStatusText(_("Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"), 0);
     }
     return action;
   }
@@ -173,7 +204,7 @@ public:
   }
 
   void OnLeave() override {
-    if (status_ && status_->GetStatusText(0) == _("Drop files to import"))
+    if (status_ && status_->GetStatusText(0) == _("Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"))
       status_->SetStatusText(previousStatus_, 0);
     status_.Release();
   }

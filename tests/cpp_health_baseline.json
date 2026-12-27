@@ -233,7 +233,6 @@
     "LayoutManager::Get": 1
   },
   "gui/mainwindow_menu.cpp": {
-    "ConsolePanel::Instance": 2,
     "Logger::Instance": 1,
     "Viewer3DPanel::Instance": 2,
     "lines MainWindow::CreateToolBars": 298
@@ -264,9 +263,6 @@
   "gui/rider_fixture_resolution_workflow.cpp": {
     "lines RunCreateFromTextPreflight": 361
   },
-  "gui/ridertextdialog.cpp": {
-    "ConsolePanel::Instance": 4
-  },
   "gui/riggingpanel.cpp": {
     "MainWindow::Instance": 4
   },
@@ -293,7 +289,7 @@
     "SummaryPanel::Instance": 8,
     "Viewer2DPanel::Instance": 4,
     "Viewer3DPanel::Instance": 4,
-    "lines SceneObjectTablePanel::OnContextMenu": 249
+    "lines SceneObjectTablePanel::OnContextMenu": 248
   },
   "gui/services/fixture_symbol_preparation_service.cpp": {
     "lines FixtureSymbolPreparationService::RunNextStep": 212

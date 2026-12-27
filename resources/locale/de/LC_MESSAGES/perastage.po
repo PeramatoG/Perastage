@@ -7502,18 +7502,6 @@ msgstr ""
 msgid "Apply filter"
 msgstr "Filter anwenden"
 
-#: gui/ridertextdialog.cpp:218
-msgid "Unexpected error while loading rider file."
-msgstr "Unerwarteter Fehler beim Laden der Rider-Datei."
-
-#: gui/ridertextdialog.cpp:224
-msgid "Unexpected unknown error while loading rider file."
-msgstr "Unerwarteter unbekannter Fehler beim Laden der Rider-Datei."
-
-#: gui/ridertextdialog.cpp:245
-msgid "Loaded rider text could not be decoded."
-msgstr "Geladener Rider-Text konnte nicht dekodiert werden."
-
 #: gui/ridertextdialog.cpp:307
 msgid "Example text"
 msgstr "Beispieltext"
@@ -7654,15 +7642,6 @@ msgid_plural "Delete the focus selection and clear %zu fixture references?"
 msgstr[0] "Fokuspunktauswahl löschen und %zu Geräteverknüpfung entfernen?"
 msgstr[1] "Fokuspunktauswahl löschen und %zu Geräteverknüpfungen entfernen?"
 
-#: gui/scene_file_drop.cpp:35
-msgid "Drop GDTF, MVR or PSTG files."
-msgstr "Legen Sie GDTF-, MVR- oder PSTG-Dateien ab."
-
-#: gui/scene_file_drop.cpp:38
-msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
-msgstr ""
-"Legen Sie ein MVR- oder PSTG-Projekt oder eine oder mehrere GDTF-Dateien ab."
-
 #: gui/scene_file_drop.cpp:87 gui/scene_file_drop.cpp:113
 msgid "File drop"
 msgstr "Dateien ablegen"
@@ -7679,10 +7658,6 @@ msgstr "Die nächste GDTF-Datei importieren?"
 #: gui/scene_file_drop.cpp:126
 msgid "The dropped file could not be imported."
 msgstr "Die abgelegte Datei konnte nicht importiert werden."
-
-#: gui/scene_file_drop.cpp:164 gui/scene_file_drop.cpp:176
-msgid "Drop files to import"
-msgstr "Dateien zum Importieren ablegen"
 
 #: gui/scene_focus_properties.cpp:16
 msgid "Missing Focus Point"
@@ -9538,3 +9513,26 @@ msgstr "Die Rohrgeometrie konnte nicht erstellt werden."
 #: gui/trusstablepanel.cpp:96
 msgid "Double-click the pipe row to edit its dimensions."
 msgstr "Doppelklicken Sie auf die Rohrzeile, um die Maße zu ändern."
+
+#: gui/mainwindow_object_add_flow.cpp:49
+msgid ""
+"Cannot import the model. Check the geometry, local files and size limits."
+msgstr ""
+"Modell kann nicht importiert werden. Prüfen Sie Geometrie, lokale Dateien "
+"und Größenbeschränkungen."
+
+#: gui/scene_file_drop.cpp:189
+msgid "Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"
+msgstr "MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT oder PDF ablegen"
+
+#: gui/scene_file_drop.cpp:41
+msgid ""
+"Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ "
+"models. Do not mix types."
+msgstr ""
+"Legen Sie eine MVR-, PSTG-, TXT- oder PDF-Datei, GDTF-Geräte oder 3DS-, GLB-"
+" oder OBJ-Modelle ab. Kategorien nicht mischen."
+
+#: gui/scene_file_drop.cpp:115
+msgid "Import the next model?"
+msgstr "Nächstes Modell importieren?"

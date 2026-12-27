@@ -5,13 +5,16 @@
 #include <span>
 
 namespace gui::file_drop {
-enum class Route { Empty, Unsupported, Mixed, MultipleProjects, Fixtures, Mvr, Project };
+enum class Route { Empty, Unsupported, Mixed, MultipleProjects, MultipleRiders, Models, Rider, Fixtures, Mvr, Project };
 
 inline Route Classify(const std::filesystem::path &file) {
   auto extension = file.extension().u8string();
   for (auto &character : extension)
     if (character >= u8'A' && character <= u8'Z')
       character += u8'a' - u8'A';
+  if (extension == u8".3ds" || extension == u8".glb" || extension == u8".obj")
+    return Route::Models;
+  if (extension == u8".txt" || extension == u8".pdf") return Route::Rider;
   if (extension == u8".gdtf") return Route::Fixtures;
   if (extension == u8".mvr") return Route::Mvr;
   if (extension == u8".pstg") return Route::Project;
@@ -28,7 +31,8 @@ inline Route Plan(std::span<const std::filesystem::path> paths) {
     mixed |= type != route;
   }
   if (mixed) return Route::Mixed;
-  if (paths.size() > 1 && route != Route::Fixtures) return Route::MultipleProjects;
+  if (paths.size() > 1 && route == Route::Rider) return Route::MultipleRiders;
+  if (paths.size() > 1 && route != Route::Fixtures && route != Route::Models) return Route::MultipleProjects;
   return route;
 }
 } // namespace gui::file_drop

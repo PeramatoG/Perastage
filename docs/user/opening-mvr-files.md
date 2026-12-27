@@ -15,11 +15,14 @@ Review the imported scene in [2D/3D](views.md) and the Fixtures, Trusses, Suppor
 
 Drag files from your system file manager into the **2D Viewport** or **3D Viewport**.
 
+- **3DS / GLB / OBJ** Drop models together, separately from other files. Confirm each placement in the receiving viewport. The project copies local resources and converts OBJ to GLB. Keep dependencies under the model folder.
+- **TXT / PDF** Drop a single file to review and edit it in Create from Text. Only Apply creates objects. Scanned PDFs require a text layer.
 - **GDTF** opens **Add Fixture** with continuous placement enabled. Confirm the settings, then click in the receiving viewport to place each fixture. Press Escape or right-click to finish and remove the unplaced preview. Clear **Place continuously in the viewer** to use a fixed quantity. The project keeps its own copy of the definition.
 - **MVR** opens the normal choice to open as a new project or merge into the current project. Imported objects keep their original coordinates.
 - **PSTG** opens the project, with the usual save prompt when the current project has changes.
 
 Drop one project file at a time, or drop several GDTFs together. After each GDTF workflow, choose whether to continue with the next file or cancel the rest. Fixtures already placed stay in the scene. Finish any active placement before starting another drop.
+Object Properties shows dimension geometry and measured distances to the nearest millimetre. Decimal feet are approximate. For a single editable video screen, change width, height or thickness under Geometry without changing its position.
 
 ## Merge conflicts
 

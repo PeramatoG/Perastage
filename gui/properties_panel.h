@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #pragma once
+#include "units/geometry_display.h"
 
 #include <cstdint>
 #include <functional>
@@ -54,6 +55,10 @@ struct NumberFormat {
   double increment = 1;
   double minimum = -1e9;
   double maximum = 1e9;
+  std::optional<Units::DistanceUnitSystem> geometryUnits;
+  double Presented(double value) const {
+    return geometryUnits ? Units::GeometryDisplay(value, *geometryUnits) : value;
+  }
   bool operator==(const NumberFormat &) const = default;
 };
 using Value = std::variant<wxString, double, bool, Choice, wxColour, Font, Action, std::int64_t, ReferenceChoice, ReferenceSelection, NumberStep>;

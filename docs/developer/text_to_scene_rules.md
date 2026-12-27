@@ -1,5 +1,10 @@
 # Text-to-scene rules (Rider importer)
 
+Dropping one TXT or PDF loads the unfiltered source in Create from Text.
+The editor shares extraction and decoding with its file picker. It accepts
+up to 32 MiB of input and 2 MiB of extracted text. The user can edit, filter
+or cancel before the usual preflight. There is no OCR or automatic creation.
+
 ## Fixture type resolution preflight
 
 Create from text analyzes unique normalized fixture aliases with the same rider

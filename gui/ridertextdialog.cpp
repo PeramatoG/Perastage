@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "ridertextdialog.h"
+#include "filesystem_path_utils.h"
 
 #include <wx/button.h>
 #include <wx/filedlg.h>
@@ -74,6 +75,7 @@ RiderTextDialog::RiderTextDialog(wxWindow *parent,
                wxDefaultPosition, wxSize(900, 700),
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       sourceLabel(initialSource) {
+  sourceLoadedFromFile = !initialSource.empty();
   SetTitle(_("Create from text"));
   SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
 
@@ -194,6 +196,31 @@ bool RiderTextDialog::TryGetCurrentText(std::string &outText) const {
   return true;
 }
 
+// Extraction is also used off the GUI thread for native drops.
+std::string RiderTextDialog::LoadSource(const std::string &path, const perastage::BackgroundStopToken &stop) {
+  try {
+    const auto file = PathUtils::PathFromUtf8(path);
+    if (!std::filesystem::is_regular_file(file) || std::filesystem::file_size(file) > 32 * 1024 * 1024)
+      return {};
+    auto text = RiderImporter::LoadText(path, stop);
+    if (text.size() <= 2 * 1024 * 1024 && text.find('\0') == std::string::npos &&
+        text.find_first_not_of(" \t\n\r") != std::string::npos)
+      return text;
+  } catch (const std::exception &) {
+    return {};
+  }
+  return {};
+}
+
+wxString RiderTextDialog::DecodeSource(wxWindow *parent, const std::string &text) {
+  auto decoded = wxString::FromUTF8(text.data(), text.size());
+  if (decoded.empty() && !text.empty())
+    decoded = wxString::From8BitData(text.data(), text.size());
+  if (decoded.empty())
+    wxMessageBox(_("Failed to import rider."), _("Error"), wxICON_ERROR, parent);
+  return decoded;
+}
+
 // Loads rider text from a selected TXT or PDF file into the editor.
 void RiderTextDialog::OnLoadFromFile(wxCommandEvent &WXUNUSED(event)) {
   wxString miscDir =
@@ -207,45 +234,8 @@ void RiderTextDialog::OnLoadFromFile(wxCommandEvent &WXUNUSED(event)) {
   const std::filesystem::path selectedPath(dlg.GetPath().ToStdWstring());
   const auto pathU8 = selectedPath.u8string();
   const std::string pathUtf8(pathU8.begin(), pathU8.end());
-  std::string text;
-  try {
-    text = RiderImporter::LoadText(pathUtf8);
-  } catch (const std::exception &ex) {
-    if (ConsolePanel *console = ConsolePanel::Instance()) {
-      console->AppendMessage("Rider import exception: " +
-                             wxString::FromUTF8(ex.what()));
-    }
-    wxMessageBox(_("Unexpected error while loading rider file."), _("Error"),
-                 wxICON_ERROR);
-    return;
-  } catch (...) {
-    if (ConsolePanel *console = ConsolePanel::Instance())
-      console->AppendMessage("Rider import exception: unknown error.");
-    wxMessageBox(_("Unexpected unknown error while loading rider file."), _("Error"),
-                 wxICON_ERROR);
-    return;
-  }
-  if (text.empty()) {
-    if (ConsolePanel *console = ConsolePanel::Instance()) {
-      console->AppendMessage("Rider import: no visible text extracted from " +
-                             dlg.GetFilename());
-    }
-    wxMessageBox(_("Failed to import rider."), _("Error"), wxICON_ERROR);
-    return;
-  }
-  wxString loadedText = wxString::FromUTF8(text.data(), text.size());
-  if (loadedText.empty() && !text.empty()) {
-    loadedText = wxString::From8BitData(text.data(), text.size());
-  }
-  if (loadedText.empty()) {
-    if (ConsolePanel *console = ConsolePanel::Instance()) {
-      console->AppendMessage("Rider import: extracted text could not be "
-                             "decoded for " + dlg.GetFilename());
-    }
-    wxMessageBox(_("Loaded rider text could not be decoded."), _("Error"),
-                 wxICON_ERROR);
-    return;
-  }
+  const auto loadedText = DecodeSource(this, LoadSource(pathUtf8));
+  if (loadedText.empty()) return;
   sourceLabel = dlg.GetFilename();
   sourceLoadedFromFile = true;
   if (sourceText)
@@ -296,7 +286,7 @@ void RiderTextDialog::OnLoadExample(wxCommandEvent &WXUNUSED(event)) {
       "1 TRUSS 40X40 12 m LX4\n"
       "1 TRUSS 40X40 6 m SIDES (1, 4) \n"
       "1 TRUSS 40X40 10 m SCREEN\n"
-      "1 PIPE 12 m BACKDROP *(Pipe as scene object)*\n"
+      "1 PIPE 12 m BACKDROP *(Native truss pipe)*\n"
       "4 MOTOR 500Kg FOR LX1 *(Auto-distribute across LX1 target)*\n"
       "2 MOTOR 1000Kg FOR LX2\n"
       "2 MOTOR 1000Kg FOR LX3\n"

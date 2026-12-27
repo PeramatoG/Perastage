@@ -26,7 +26,7 @@
 namespace gui::properties {
 namespace {
 wxString FormatNumber(double value, const NumberFormat &format) {
-  return wxNumberFormatter::ToString(value, format.decimals, wxNumberFormatter::Style_None);
+  return wxNumberFormatter::ToString(format.Presented(value), format.decimals, wxNumberFormatter::Style_None);
 }
 
 wxString KeyedText(const Row &row) {

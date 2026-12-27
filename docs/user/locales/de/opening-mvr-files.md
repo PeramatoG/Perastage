@@ -17,11 +17,14 @@ Prüfen Sie die importierte Szene in [2D/3D](views.md) und in den Tabellen Fixtu
 
 Ziehen Sie Dateien aus dem Dateimanager in die **2D-Ansicht** oder **3D-Ansicht**.
 
+- **3DS / GLB / OBJ** Legen Sie Modelle getrennt von anderen Dateien ab. Bestätigen Sie jede Platzierung in der Zielansicht. Das Projekt kopiert lokale Ressourcen und konvertiert OBJ in GLB. Abhängigkeiten müssen im Modellordner liegen.
+- **TXT / PDF** Legen Sie eine einzelne Datei zur Prüfung und Bearbeitung in Aus Text erstellen ab. Erst Anwenden erstellt Objekte. Gescannte PDFs benötigen eine Textebene.
 - **GDTF** öffnet **Scheinwerfer hinzufügen** mit aktiviertem fortlaufendem Platzieren. Bestätigen Sie die Einstellungen und klicken Sie in der empfangenden Ansicht, um jeden Scheinwerfer zu platzieren. Escape oder ein Rechtsklick beendet den Vorgang und entfernt die verbleibende Vorschau. Deaktivieren Sie die fortlaufende Platzierung für eine feste Anzahl. Das Projekt behält eine Kopie der Definition.
 - **MVR** bietet das Öffnen als neues Projekt oder das Zusammenführen mit dem aktuellen Projekt an. Importierte Objekte behalten ihre Koordinaten.
 - **PSTG** öffnet das Projekt und fragt bei Änderungen nach dem Speichern.
 
 Legen Sie eine einzelne Projektdatei oder mehrere GDTF-Dateien ab. Nach jeder GDTF-Datei können Sie mit der nächsten fortfahren oder die übrigen überspringen. Bereits platzierte Scheinwerfer bleiben erhalten. Beenden Sie eine laufende Platzierung, bevor Sie weitere Dateien ablegen.
+Die Eigenschaften zeigen Bemaßungsgeometrie und gemessene Abstände auf den nächsten Millimeter gerundet. Dezimalfuß sind Näherungswerte. Ändern Sie bei einer einzelnen bearbeitbaren Videoleinwand unter Geometrie Breite, Höhe oder Dicke, ohne die Leinwand zu verschieben.
 
 ## Konflikte bei der Zusammenführung
 

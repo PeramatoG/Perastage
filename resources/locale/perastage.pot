@@ -7250,18 +7250,6 @@ msgstr ""
 msgid "Apply filter"
 msgstr ""
 
-#: gui/ridertextdialog.cpp:218
-msgid "Unexpected error while loading rider file."
-msgstr ""
-
-#: gui/ridertextdialog.cpp:224
-msgid "Unexpected unknown error while loading rider file."
-msgstr ""
-
-#: gui/ridertextdialog.cpp:245
-msgid "Loaded rider text could not be decoded."
-msgstr ""
-
 #: gui/ridertextdialog.cpp:307
 msgid "Example text"
 msgstr ""
@@ -7392,14 +7380,6 @@ msgid_plural "Delete the focus selection and clear %zu fixture references?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/scene_file_drop.cpp:35
-msgid "Drop GDTF, MVR or PSTG files."
-msgstr ""
-
-#: gui/scene_file_drop.cpp:38
-msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
-msgstr ""
-
 #: gui/scene_file_drop.cpp:87 gui/scene_file_drop.cpp:113
 msgid "File drop"
 msgstr ""
@@ -7415,10 +7395,6 @@ msgstr ""
 
 #: gui/scene_file_drop.cpp:126
 msgid "The dropped file could not be imported."
-msgstr ""
-
-#: gui/scene_file_drop.cpp:164 gui/scene_file_drop.cpp:176
-msgid "Drop files to import"
 msgstr ""
 
 #: gui/scene_focus_properties.cpp:16
@@ -8869,4 +8845,23 @@ msgstr ""
 
 #: gui/trusstablepanel.cpp:96
 msgid "Double-click the pipe row to edit its dimensions."
+msgstr ""
+
+#: gui/mainwindow_object_add_flow.cpp:49
+msgid ""
+"Cannot import the model. Check the geometry, local files and size limits."
+msgstr ""
+
+#: gui/scene_file_drop.cpp:189
+msgid "Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"
+msgstr ""
+
+#: gui/scene_file_drop.cpp:41
+msgid ""
+"Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ "
+"models. Do not mix types."
+msgstr ""
+
+#: gui/scene_file_drop.cpp:115
+msgid "Import the next model?"
 msgstr ""

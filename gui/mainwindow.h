@@ -348,6 +348,9 @@ private:
       const FixtureInsertionContext *context = nullptr,
       const std::string &packageName = {}, const std::string &revisionId = {});
   void OnAddTruss(wxCommandEvent &event);       // Add truss from library
+  bool InsertSceneObject(std::string path, const std::string &name,
+                         const std::string &templateUuid, const FixtureInsertionContext *context);
+  void OpenRiderEditor(const wxString &text = {}, const wxString &source = {});
   void OnAddSceneObject(wxCommandEvent &event); // Add generic scene object
   void OnAddPrimitiveSphere(wxCommandEvent &event); // Add primitive sphere
   void OnAddPrimitiveCube(wxCommandEvent &event); // Add primitive cube

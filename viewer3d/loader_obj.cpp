@@ -1,4 +1,5 @@
 #include "loader_obj.h"
+#include "filesystem_path_utils.h"
 
 #include <algorithm>
 #include <charconv>
@@ -106,7 +107,7 @@ bool LoadOBJ(const std::string &path, Mesh &outMesh, std::string *errorMessage) 
   outMesh.textureWidth = 0;
   outMesh.textureHeight = 0;
 
-  std::ifstream file(path);
+  std::ifstream file(PathUtils::PathFromUtf8(path));
   if (!file.is_open()) {
     if (errorMessage)
       *errorMessage = "could not open OBJ file";
@@ -253,11 +254,11 @@ bool ConvertObjFileToGlb(const std::string &objPath, const std::string &glbPath,
   AppendU32(glb, 0x004E4942u);
   AppendBytes(glb, bin.data(), bin.size());
 
-  std::filesystem::path outPath(glbPath);
+  const auto outPath = PathUtils::PathFromUtf8(glbPath);
   std::error_code ec;
   std::filesystem::create_directories(outPath.parent_path(), ec);
 
-  std::ofstream out(glbPath, std::ios::binary);
+  std::ofstream out(PathUtils::PathFromUtf8(glbPath), std::ios::binary);
   if (!out.is_open()) {
     if (errorMessage)
       *errorMessage = "could not create output GLB file";

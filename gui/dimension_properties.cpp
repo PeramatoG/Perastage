@@ -49,7 +49,8 @@ Row Scalar(const ConfigManager &config, const dimensions::LinearDimension &d, in
   if (IsLength(field))
     label += " (" + LengthSuffix(config) + ")";
   Row row{field, label, Display(config, d, field), true};
-  row.number.decimals = field == Precision ? 0 : IsLength(field) ? 4 : 2;
+  row.number.decimals = field == Precision ? 0 : IsLength(field) ? ::Units::GeometryDecimals(UnitSystem(config)) : 2;
+  if (IsLength(field)) row.number.geometryUnits = UnitSystem(config);
   row.number.increment = field == Precision ? 1 : IsLength(field) ? 0.01 : 0.1;
   row.number.minimum = field == Precision ? 0 : field == TextSize ? 3 : field == LineWidth ? 0.1
                           : field == Distance ? 0.0001 : -dimensions::kCoordinateLimit;
@@ -121,7 +122,7 @@ wxString CellText(const ConfigManager &config, const dimensions::LinearDimension
   case Uuid: return wxString::FromUTF8(d.id);
   default: {
     const auto row = Scalar(config, d, field, {});
-    auto text = wxNumberFormatter::ToString(std::get<double>(row.value), row.number.decimals,
+    auto text = wxNumberFormatter::ToString(row.number.Presented(std::get<double>(row.value)), row.number.decimals,
                                             wxNumberFormatter::Style_None);
     if (IsLength(field) && field != Distance) text += " " + LengthSuffix(config);
     return text;
@@ -211,8 +212,15 @@ bool Apply(ConfigManager &config, std::span<const std::string> ids, int field, c
       if (IsLength(field))
         numeric.EndsWith(" " + LengthSuffix(config), &numeric);
       numeric.Trim().Trim(false);
-      if (numeric == wxNumberFormatter::ToString(current, spec.number.decimals, wxNumberFormatter::Style_None))
+      const auto presented = wxNumberFormatter::ToString(
+          spec.number.Presented(current), spec.number.decimals, wxNumberFormatter::Style_None);
+      double shown;
+      if (numeric == presented ||
+          (IsLength(field) && wxNumberFormatter::FromString(presented, &shown) &&
+           wxNumberFormatter::FromString(numeric, &number) && number == shown)) {
+        ++index;
         return true;
+      }
       if (!wxNumberFormatter::FromString(numeric, &number)) {
         const auto parsed = scene_tables::ParseNumericInput(numeric);
         if (!parsed) return false;

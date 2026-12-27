@@ -7498,18 +7498,6 @@ msgstr ""
 msgid "Apply filter"
 msgstr "Aplicar filtro"
 
-#: gui/ridertextdialog.cpp:218
-msgid "Unexpected error while loading rider file."
-msgstr "Error inesperado al cargar el archivo de rider."
-
-#: gui/ridertextdialog.cpp:224
-msgid "Unexpected unknown error while loading rider file."
-msgstr "Error desconocido inesperado al cargar el archivo de rider."
-
-#: gui/ridertextdialog.cpp:245
-msgid "Loaded rider text could not be decoded."
-msgstr "No se pudo decodificar el texto del rider cargado."
-
 #: gui/ridertextdialog.cpp:307
 msgid "Example text"
 msgstr "Texto de ejemplo"
@@ -7650,14 +7638,6 @@ msgstr[1] ""
 "¿Eliminar la selección de puntos de enfoque y borrar %zu vínculos de "
 "fixtures?"
 
-#: gui/scene_file_drop.cpp:35
-msgid "Drop GDTF, MVR or PSTG files."
-msgstr "Suelta archivos GDTF, MVR o PSTG."
-
-#: gui/scene_file_drop.cpp:38
-msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
-msgstr "Suelta un proyecto MVR o PSTG, o uno o más archivos GDTF."
-
 #: gui/scene_file_drop.cpp:87 gui/scene_file_drop.cpp:113
 msgid "File drop"
 msgstr "Arrastrar archivos"
@@ -7674,10 +7654,6 @@ msgstr "¿Importar el siguiente archivo GDTF?"
 #: gui/scene_file_drop.cpp:126
 msgid "The dropped file could not be imported."
 msgstr "No se pudo importar el archivo soltado."
-
-#: gui/scene_file_drop.cpp:164 gui/scene_file_drop.cpp:176
-msgid "Drop files to import"
-msgstr "Suelta los archivos para importarlos"
 
 #: gui/scene_focus_properties.cpp:16
 msgid "Missing Focus Point"
@@ -9982,3 +9958,26 @@ msgstr "No se pudo preparar la geometría de la barra."
 #: gui/trusstablepanel.cpp:96
 msgid "Double-click the pipe row to edit its dimensions."
 msgstr "Haz doble clic en la fila de la barra para editar sus dimensiones."
+
+#: gui/mainwindow_object_add_flow.cpp:49
+msgid ""
+"Cannot import the model. Check the geometry, local files and size limits."
+msgstr ""
+"No se puede importar el modelo. Comprueba la geometría, los archivos locales"
+" y los límites de tamaño."
+
+#: gui/scene_file_drop.cpp:189
+msgid "Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"
+msgstr "Suelta MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT o PDF"
+
+#: gui/scene_file_drop.cpp:41
+msgid ""
+"Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ "
+"models. Do not mix types."
+msgstr ""
+"Suelta un archivo MVR, PSTG, TXT o PDF, aparatos GDTF o modelos 3DS, GLB u "
+"OBJ. No mezcles categorías."
+
+#: gui/scene_file_drop.cpp:115
+msgid "Import the next model?"
+msgstr "¿Importar el siguiente modelo?"

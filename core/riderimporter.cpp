@@ -961,7 +961,7 @@ std::vector<std::string> ExpandRiggingTargets(const std::string &target,
 }
 
 std::string ReadTextFile(const std::string &path) {
-  std::ifstream ifs(path);
+  std::ifstream ifs(PathUtils::PathFromUtf8(path));
   if (!ifs)
     return {};
   std::ostringstream ss;
@@ -974,7 +974,7 @@ std::string ReadTextFile(const std::string &path) {
 } // namespace
 
 // Loads rider text from supported text or PDF file paths.
-std::string RiderImporter::LoadText(const std::string &path) {
+std::string RiderImporter::LoadText(const std::string &path, const perastage::BackgroundStopToken &stop) {
   std::string ext;
   const size_t dotPos = path.find_last_of('.');
   if (dotPos != std::string::npos)
@@ -984,7 +984,7 @@ std::string RiderImporter::LoadText(const std::string &path) {
   if (ext == ".txt")
     return ReadTextFile(path);
   if (ext == ".pdf")
-    return ExtractPdfText(path);
+    return ExtractPdfText(path, stop);
   return {};
 }
 

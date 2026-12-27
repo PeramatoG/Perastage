@@ -7691,19 +7691,6 @@ msgstr ""
 msgid "Apply filter"
 msgstr "Applicare il filtro"
 
-#: gui/ridertextdialog.cpp:218
-msgid "Unexpected error while loading rider file."
-msgstr "Errore inaspettato durante il caricamento del file del pilota."
-
-#: gui/ridertextdialog.cpp:224
-msgid "Unexpected unknown error while loading rider file."
-msgstr ""
-"Errore sconosciuto inaspettato durante il caricamento del file del pilota."
-
-#: gui/ridertextdialog.cpp:245
-msgid "Loaded rider text could not be decoded."
-msgstr "Il testo del pilota caricato non può essere decodificato."
-
 #: gui/ridertextdialog.cpp:307
 msgid "Example text"
 msgstr "Esempio di testo"
@@ -7849,14 +7836,6 @@ msgstr[1] ""
 "Eliminare la selezione di messa a fuoco e cancellare i riferimenti al "
 "apparecchio %zu?"
 
-#: gui/scene_file_drop.cpp:35
-msgid "Drop GDTF, MVR or PSTG files."
-msgstr "Rilasciare file GDTF, MVR o PSTG."
-
-#: gui/scene_file_drop.cpp:38
-msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
-msgstr "Rilasciare un progetto MVR o PSTG, o uno o più apparecchi GDTF."
-
 #: gui/scene_file_drop.cpp:87 gui/scene_file_drop.cpp:113
 msgid "File drop"
 msgstr "Rilascio di file"
@@ -7873,10 +7852,6 @@ msgstr "Importare il prossimo file GDTF?"
 #: gui/scene_file_drop.cpp:126
 msgid "The dropped file could not be imported."
 msgstr "Il file caduto non poteva essere importato."
-
-#: gui/scene_file_drop.cpp:164 gui/scene_file_drop.cpp:176
-msgid "Drop files to import"
-msgstr "Rilasciare i file per importare"
 
 #: gui/scene_focus_properties.cpp:16
 msgid "Missing Focus Point"
@@ -9366,3 +9341,26 @@ msgstr "Impossibile preparare la geometria della barra."
 #: gui/trusstablepanel.cpp:96
 msgid "Double-click the pipe row to edit its dimensions."
 msgstr "Fai doppio clic sulla riga della barra per modificarne le dimensioni."
+
+#: gui/mainwindow_object_add_flow.cpp:49
+msgid ""
+"Cannot import the model. Check the geometry, local files and size limits."
+msgstr ""
+"Impossibile importare il modello. Verifica la geometria, i file locali e i "
+"limiti di dimensione."
+
+#: gui/scene_file_drop.cpp:189
+msgid "Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"
+msgstr "Trascina file MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT o PDF"
+
+#: gui/scene_file_drop.cpp:41
+msgid ""
+"Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ "
+"models. Do not mix types."
+msgstr ""
+"Trascina un file MVR, PSTG, TXT o PDF, dispositivi GDTF oppure modelli 3DS, "
+"GLB o OBJ. Non mescolare le categorie."
+
+#: gui/scene_file_drop.cpp:115
+msgid "Import the next model?"
+msgstr "Importare il modello successivo?"
