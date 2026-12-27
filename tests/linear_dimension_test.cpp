@@ -12,12 +12,12 @@
 using namespace dimensions;
 
 int main() {
-  using Units::DistanceUnitSystem;
+  using ::Units::DistanceUnitSystem;
   for (auto units : {DistanceUnitSystem::Metric, DistanceUnitSystem::Imperial}) {
-    assert(Units::GeometryDecimals(units) == (units == DistanceUnitSystem::Metric ? 3 : 4));
+    assert(::Units::GeometryDecimals(units) == (units == DistanceUnitSystem::Metric ? 3 : 4));
     for (double mm : {-1234.56, -0.3, 0.1, 0.51, 1234.56789}) {
-      auto displayed = Units::GeometryDisplay(Units::DistanceMillimetersToDisplay(mm, units), units);
-      assert(std::abs(Units::DistanceDisplayToMillimeters(displayed, units) - std::round(mm)) < 1e-8);
+      auto displayed = ::Units::GeometryDisplay(::Units::DistanceMillimetersToDisplay(mm, units), units);
+      assert(std::abs(::Units::DistanceDisplayToMillimeters(displayed, units) - std::round(mm)) < 1e-8);
     }
   }
   LinearDimension d;
