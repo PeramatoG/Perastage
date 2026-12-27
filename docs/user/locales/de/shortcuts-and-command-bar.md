@@ -95,6 +95,8 @@ Prüfen Sie die installierte Version mit `--version`. Windows und macOS nehmen d
 
 Öffnen Sie ein Testprojekt. Erlauben Sie unter Einstellungen → Oberfläche → Externe Steuerung den lokalen CLI/MCP-Zugriff und übernehmen Sie die Änderung. Bei jedem Start ist er deaktiviert. Jeder lokale Prozess kann das aktive Projekt ohne Authentifizierung lesen oder ändern. Kopieren Sie die Konfiguration in einen vertrauenswürdigen lokalen stdio-Client, starten Sie ihn neu und fragen Sie `live_scene_summary` ab. Wählen Sie ein Gerät, lassen Sie es auf X um 10 mm verschieben und machen Sie dies in Perastage rückgängig. Deaktivieren Sie den Zugriff und übernehmen Sie die Änderung. Testen Sie die Installation und prüfen Sie bei belegtem Port 49155 andere Instanzen. Öffnen und speichern Sie Projekte manuell.
 
+Ermitteln Sie die geöffnete Szene mit `live_build_context`. Wählen Sie lokale GDTFs mit `live_build_assets`, prüfen Sie den Modus und sehen Sie sich die Vorschau der Geräte oder Traversenstrecken an. Sie können auch Rohre und Videowände hinzufügen, Objekte organisieren und DMX-Adressen separat zuweisen. Aktualisieren Sie den Kontext nach jeder Änderung. Jeder Änderungssatz lässt sich in einem Schritt rückgängig machen.
+
 Wählen Sie Codex (config.toml), Claude Desktop, VS Code, LM Studio oder generisches JSON. Kopieren Sie die Konfiguration in die angegebene Datei und starten Sie den lokalen Client neu. Das Kopieren funktioniert auch bei deaktiviertem Zugriff.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->

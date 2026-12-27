@@ -32,3 +32,7 @@ std::filesystem::path BuildGdtfExtractionCacheDirForTesting(
 
 bool IsTrussArchiveEntryTargetSafeForTesting(const std::string &entryName,
                                              const std::filesystem::path &destinationRoot);
+
+// Use a caller-owned extraction directory when a staged asset must outlive cache eviction.
+bool LoadTrussGdtfInto(const std::string &path, Truss &outTruss,
+                       const std::filesystem::path &directory);

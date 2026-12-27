@@ -101,6 +101,8 @@
 
 打开测试项目。在首选项 → 界面 → 外部控制中允许本地 CLI/MCP 访问并应用。每次启动时默认关闭。任何本地进程均可未经身份验证读取或编辑当前项目。将配置复制到可信的本地 stdio 客户端，重启客户端并请求 `live_scene_summary`。选择一台灯具，请求沿 X 轴移动 10 毫米，然后在 Perastage 中撤销。完成后关闭访问并应用。测试安装，若端口 49155 被占用，请检查其他实例。请手动打开和保存项目。
 
+使用 `live_build_context` 确认当前打开的场景。通过 `live_build_assets` 选择本地 GDTF，检查模式并在创建前预览灯具或桁架段。还可以添加灯杆和视频屏幕、整理对象并单独分配 DMX 地址。每次编辑后请刷新上下文。每批更改都可一次撤销。
+
 选择 Codex (config.toml)、Claude Desktop、VS Code、LM Studio 或通用 JSON。将配置复制到指定文件后重启本地客户端。关闭访问时仍可复制。
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->

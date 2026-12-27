@@ -140,7 +140,7 @@ BuildTrussDictionaryLookupKeys(const std::string &modelToken,
 }
 } // namespace
 StockResult Definitions::Prepare(const Segment &s, const Placement &start,
-                                 const Lookup &lookup) {
+                                 const Lookup &lookup, MissingGeometry missing) {
   std::ostringstream label;
   label.imbue(std::locale::classic());
   label << "TRUSS ";
@@ -176,6 +176,10 @@ StockResult Definitions::Prepare(const Segment &s, const Placement &start,
         result.diagnostic = "Stock length mismatch";
         continue;
       }
+      if (definition.symbolFile.empty() && missing == MissingGeometry::Generic) {
+        result.diagnostic = "Stock geometry unavailable";
+        continue;
+      }
       t = definition;
       if (t.modelFile.empty())
         t.modelFile = *path;
@@ -183,6 +187,7 @@ StockResult Definitions::Prepare(const Segment &s, const Placement &start,
         t.widthMm = start.widthMm;
       if (t.heightMm <= 0)
         t.heightMm = start.heightMm;
+      // Rider retains the dictionary archive even when drawing a dummy box.
       if (t.symbolFile.empty()) {
         result.diagnostic = "Stock geometry unavailable";
         continue;

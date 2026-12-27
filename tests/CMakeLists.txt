@@ -2714,11 +2714,15 @@ add_executable(rider_save_roundtrip_test rider_save_roundtrip_test.cpp
                ${LAYOUT_SOURCES})
 target_include_directories(rider_save_roundtrip_test PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
-target_link_libraries(rider_save_roundtrip_test PRIVATE ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
+target_sources(rider_save_roundtrip_test PRIVATE live_build_test.cpp ../core/gdtf_fixture_insertion_preparation.cpp)
+target_link_libraries(rider_save_roundtrip_test PRIVATE perastage_scene_build perastage_cli_support ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME RiderSaveRoundtrip COMMAND rider_save_roundtrip_test
          ${CMAKE_CURRENT_SOURCE_DIR}/data/rider_fixtureid_basic.txt)
 set_perastage_test_labels(RiderSaveRoundtrip LAYER perastage-extension DOMAINS rider project gdtf)
 set_library_env(RiderSaveRoundtrip)
+add_test(NAME LiveSceneBuild COMMAND rider_save_roundtrip_test --live-build ${CMAKE_CURRENT_SOURCE_DIR}/../library)
+set_perastage_test_labels(LiveSceneBuild LAYER perastage-extension DOMAINS rider project gdtf)
+set_library_env(LiveSceneBuild)
 
 # Compile the common Rider importer implementation once for the focused tests.
 add_library(perastage_test_rider_import_objects OBJECT

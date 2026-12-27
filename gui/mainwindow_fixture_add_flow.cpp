@@ -34,6 +34,7 @@
 #include "consolepanel.h"
 #include "continuous_placement_type.h"
 #include "fixture.h"
+#include "scene_creation.h"
 #include "fixture_insertion_context.h"
 #include "runtime_storage.h"
 #include "fixturetablepanel.h"
@@ -211,18 +212,12 @@ FixtureInsertionResult MainWindow::AddFixtureFromGdtfPath(
       firstAddedFixtureUuid = f.uuid;
     }
     f.instanceName = name;
-    f.typeName = defaultName;
     f.fixtureId = startId + i;
-    f.gdtfSpec = spec;
-    f.package = {spec, packageName.empty() ? PathUtils::PathToUtf8(source.filename()) : packageName,
-                 revisionId.empty() ? "local" : "share", revisionId};
-    f.gdtfMode = mode;
+    perastage::creation::BindFixture(f, defaultName, mode,
+        {spec, packageName.empty() ? PathUtils::PathToUtf8(source.filename()) : packageName,
+         revisionId.empty() ? "local" : "share", revisionId},
+        weight, preparation.powerConsumptionW, defaultColor);
     layerdomain::AssignLayer(sceneRef, f, layerName);
-    f.weightKg = weight;
-    f.SetSourcePlanningPower(preparation.powerConsumptionW);
-    f.physicalPropertiesSource = FixturePhysicalPropertiesSource::Gdtf;
-    f.physicalPropertiesDirty = false;
-    f.automaticVisualColorHex = defaultColor;
     sceneRef.fixtures[f.uuid] = f;
   }
 

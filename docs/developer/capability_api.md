@@ -80,3 +80,22 @@ adapters. Future adapters should
 consume this inventory rather than copy operation lists, while invoking Command
 or Query services directly for behavior. They must not turn the catalog into an
 execution registry.
+
+## Scene construction inventory
+
+The live-only scene.build descriptors in core/capability/build_operations.h
+declare the argument lists consumed by the desktop and mirrored in the Rust
+adapter. Each suffix below maps to an MCP tool named live_build_ followed by
+the suffix with dots replaced by underscores.
+
+| Kind | Suffixes |
+| --- | --- |
+| Query | context, assets, asset, properties, membership |
+| Preview query | fixtures.preview, trusses.preview, run.preview |
+| Confirmed creation | fixtures.create, trusses.create, run.create |
+| Direct command | pipes.create, pipes.resize, screens.create |
+| Organization command | definition.create, definition.rename, assign, group.create, group.add, group.remove, group.ungroup, rename |
+
+Only local_live_cli and mcp expose these operations. The older scene.group
+commands keep their desktop-only semantics. Consult the [CLI workflow](cli.md)
+for scene lifetime, confirmation, bounds and units.

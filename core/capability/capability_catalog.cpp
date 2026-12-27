@@ -3,6 +3,7 @@
 #include "command/command_operation_ids.h"
 #include "command/catalog_operation_ids.h"
 #include "query/query_contract.h"
+#include "build_operations.h"
 
 #include <algorithm>
 #include <set>
@@ -290,7 +291,9 @@ const std::vector<Descriptor> &Inventory() {
   };
   static const bool initialized = [] {
     AddTransformArguments(catalog);
-    for (auto &operation : CatalogOperations()) {
+    auto extra = CatalogOperations();
+    for (auto &operation : BuildOperations()) extra.push_back(std::move(operation));
+    for (auto &operation : extra) {
       const auto pos = std::lower_bound(catalog.begin(), catalog.end(), operation.operationId,
           [](const Descriptor &entry, auto key) { return entry.operationId < key; });
       catalog.insert(pos, std::move(operation));

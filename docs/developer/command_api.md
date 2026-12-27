@@ -326,3 +326,27 @@ physical-bounds provider. It resolves effective targets and prepares one
 `scene.transform.batch` request; the existing batch command owns publication.
 See [Scene alignment](scene_alignment.md). This PR adds no Console grammar or
 CLI allowlist entry.
+
+## Active-scene construction
+
+The scene.build family uses the live structured request contract. The desktop
+supplies a session and access snapshot to BuildScene. The live adapter decodes
+the flat lists against the capability descriptors, stages authorized local
+packages and maps to command::build::Input. Prepare works on one candidate
+scene per batch. A changed Plan is published through MutationTransaction
+after the context and packages have been checked again. Failures discard the
+candidate and temporary resources. Unchanged edits publish nothing. Successful
+edits report records with mutation facts and return objects in input order.
+
+Access is checked on targets, descendants and destination scopes. Group edits
+use EditHierarchy. Explicit ungroup refuses a selected group to avoid erasing
+a selection. Moving grouped objects to another layer requires first removing
+them from the group. Existing GUI group commands retain their selection
+semantics. No command changes the current layer, runs hoist calculations or
+assigns addresses during creation. Check hoist loads separately.
+
+A session retains one construction preview. Apply resubmits the same arguments
+and a preview_token, optionally adding accept_generic for a run. Replacing a
+project, editing scene or access state, creating a newer preview or restarting
+the listener can invalidate a pending request. Never retry a write blindly
+after a transport failure. Inspect the active scene first.

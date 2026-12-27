@@ -95,6 +95,8 @@ Utilisez `--version` pour vérifier la version installée. Windows et macOS n’
 
 Ouvrez un projet de test. Dans Préférences → Interface → Contrôle externe, autorisez l’accès local CLI/MCP et appliquez. Il est désactivé à chaque démarrage. Tout processus local peut lire ou modifier le projet actif sans authentification. Copiez la configuration dans un client stdio local fiable, redémarrez-le et demandez `live_scene_summary`. Sélectionnez un projecteur, demandez un déplacement de 10 mm sur X puis annulez dans Perastage. Désactivez ensuite l’accès et appliquez. Testez l’installation et vérifiez les autres instances si le port 49155 est occupé. Ouvrez et enregistrez les projets manuellement.
 
+Identifiez la scène ouverte avec `live_build_context`. Sélectionnez les GDTF locaux avec `live_build_assets`, vérifiez le mode et prévisualisez les projecteurs ou les tronçons de pont avant de les créer. Vous pouvez aussi ajouter des tubes et des écrans vidéo, organiser les objets et attribuer les adresses DMX séparément. Actualisez le contexte après chaque modification. Chaque lot de modifications s’annule en une seule fois.
+
 Choisissez Codex (config.toml), Claude Desktop, VS Code, LM Studio ou JSON générique. Copiez la configuration dans le fichier indiqué et relancez le client local. La copie fonctionne même si l’accès est désactivé.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->

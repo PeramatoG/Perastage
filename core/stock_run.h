@@ -29,11 +29,14 @@ struct StockResult {
   std::string diagnostic;
 };
 using Lookup = std::function<std::optional<std::string>(const std::string &)>;
+enum class MissingGeometry { Generic, PreserveDictionaryBinding };
 class Definitions {
   std::unordered_map<std::string, std::optional<Truss>> cache;
 
 public:
+  void RegisterLoaded(const Truss &stock) { cache[stock.modelFile] = stock; }
   StockResult Prepare(const Segment &segment, const Placement &start,
-                      const Lookup &lookup);
+                      const Lookup &lookup,
+                      MissingGeometry missing = MissingGeometry::Generic);
 };
 } // namespace rigging

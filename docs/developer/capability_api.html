@@ -108,6 +108,42 @@ adapters. Future adapters should
 consume this inventory rather than copy operation lists, while invoking Command
 or Query services directly for behavior. They must not turn the catalog into an
 execution registry.</p>
+<h2 id="scene-construction-inventory">Scene construction inventory</h2>
+<p>The live-only scene.build descriptors in core/capability/build_operations.h
+declare the argument lists consumed by the desktop and mirrored in the Rust
+adapter. Each suffix below maps to an MCP tool named live_build_ followed by
+the suffix with dots replaced by underscores.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Suffixes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Query</td>
+<td>context, assets, asset, properties, membership</td>
+</tr>
+<tr>
+<td>Preview query</td>
+<td>fixtures.preview, trusses.preview, run.preview</td>
+</tr>
+<tr>
+<td>Confirmed creation</td>
+<td>fixtures.create, trusses.create, run.create</td>
+</tr>
+<tr>
+<td>Direct command</td>
+<td>pipes.create, pipes.resize, screens.create</td>
+</tr>
+<tr>
+<td>Organization command</td>
+<td>definition.create, definition.rename, assign, group.create, group.add, group.remove, group.ungroup, rename</td>
+</tr>
+</tbody></table>
+<p>Only local_live_cli and mcp expose these operations. The older scene.group
+commands keep their desktop-only semantics. Consult the <a href="cli.html">CLI workflow</a>
+for scene lifetime, confirmation, bounds and units.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

@@ -103,6 +103,8 @@ gramática detallada en [Developer CLI](../../../developer/cli.md).
 
 Abre un proyecto de prueba. En Preferencias → Interfaz → Control externo, permite el acceso local CLI/MCP y aplica el cambio. Se desactiva en cada inicio. Cualquier proceso local puede leer o editar el proyecto activo sin autenticación. Copia la configuración en un cliente stdio local de confianza, reinícialo y solicita `live_scene_summary`. Selecciona un fixture, pide moverlo 10 mm en X y pulsa Deshacer en Perastage. Al terminar, desactiva el acceso y aplica. Probar instalación comprueba los ejecutables y, si el puerto está a la escucha, la escena. Si el puerto 49155 está ocupado, revisa otras instancias. Usa el instalador independiente para MCP. Abre y guarda los proyectos manualmente.
 
+Identifica la escena abierta con `live_build_context`. Elige los GDTF locales con `live_build_assets`, comprueba el modo y revisa la vista previa de los fixtures o tramos de truss antes de crearlos. También puedes añadir tubos y pantallas de vídeo, organizar los elementos y asignar las direcciones DMX por separado. Actualiza el contexto tras cada edición. Cada lote de cambios se deshace en un solo paso.
+
 Elige Codex (config.toml), Claude Desktop, VS Code, LM Studio o JSON genérico. Copia la configuración en el archivo indicado y reinicia el cliente local. Puedes copiarla con el acceso desactivado.
 
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->

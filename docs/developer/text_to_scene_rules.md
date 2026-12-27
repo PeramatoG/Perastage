@@ -713,3 +713,10 @@ application default uses `DeriveDeterministicUuid("mvr:layer:default")`. Generat
 objects acquire UUID ownership at the rider/domain boundary, including objects
 moved between rider layers during generation. No rider path emits
 `layer_default`. See [Layer identity](layer_identity.md) for legacy compatibility.
+
+The live scene creation tools accept explicit poses and exact package choices.
+They share fixture binding, screen geometry, stock planning and pipe services
+with desktop workflows. They do not parse rider text. The rider caller retains
+screen centering and its 200 mm hanging offset. Live screens use the supplied
+center directly. A stock definition without geometry cannot supply identity
+or manufacturer data to a generic fallback.

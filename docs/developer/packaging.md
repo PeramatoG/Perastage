@@ -342,7 +342,7 @@ Symbols must match the exact released binary, version, platform, architecture, a
    and `Get-Command perastage-cli.exe -All`. From the matching checkout run
    `python packaging/smoke_mcp.py --installed-msix`. The test uses the user
    WindowsApps CLI execution alias with `--mcp` with redirected pipes, no shell and
-   CREATE_NO_WINDOW. Check version, initialization, 31 tools, CLI discovery,
+   CREATE_NO_WINDOW. Check version, initialization, 53 tools, CLI discovery,
    failed live call on a reserved port, clean stdout and exit. Confirm the
    server and CLI belong to the same installed package in Task Manager.
 4. Check the alias with Inspector and a native Windows client. Verify stderr,

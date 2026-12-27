@@ -790,3 +790,15 @@ target_compile_features(perastage_fixture_pose PUBLIC cxx_std_20)
 target_include_directories(perastage_fixture_pose PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/models)
 target_link_libraries(${PROJECT_NAME} PRIVATE perastage_fixture_pose)
+
+add_library(perastage_scene_build STATIC
+    command/scene_build.cpp
+    command/build_organization.cpp
+    live/scene_build.cpp
+    library/scene_assets.cpp
+    live/build_assets.cpp
+    live/build_queries.cpp)
+target_include_directories(perastage_scene_build PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
+target_link_libraries(perastage_scene_build PUBLIC perastage_live_request_executor
+    perastage_scene_properties perastage_capability_core perastage_gdtf_resolution_resources)
+target_link_libraries(${PROJECT_NAME} PRIVATE perastage_scene_build)
