@@ -15,11 +15,14 @@ Reveja a cena importada em [2D/3D](views.md) e as tabelas Fixtures, Trusses, Sup
 
 Arraste arquivos do seu gerenciador de arquivos do sistema para o **2D Viewport** ou **3D Viewport**.
 
+- **3DS / GLB / OBJ** Solte os modelos separadamente dos outros arquivos. Confirme cada posicionamento na vista de destino. O projeto copia os recursos locais e converte OBJ em GLB. Mantenha as dependências na pasta do modelo.
+- **TXT / PDF** Solte um único arquivo para revisar e editar em Criar a partir de texto. Só Aplicar cria objetos. PDFs digitalizados precisam de uma camada de texto.
 - **GDTF** abre **Add Fixture** com colocação contínua habilitada. Confirme as configurações e clique no viewport de recebimento para colocar cada refletor. Pressione Escape ou clique com o botão direito para terminar e remova a visualização não colocada. Claro **Place continuously in the viewer** para usar uma quantidade fixa. O projeto mantém sua própria cópia da definição.
 - **MVR** abre a escolha normal para abrir como um novo projeto ou se fundir no projeto atual. Objetos importados mantêm suas coordenadas originais.
 - **PSTG** abre o projeto, com o prompt de salvamento habitual quando o projeto atual tiver alterações.
 
 Solte um arquivo de projeto de cada vez, ou solte vários GDTFs juntos. Após cada fluxo de trabalho do GDTF, escolha se deseja continuar com o próximo arquivo ou cancelar o resto. Os refletores já colocados ficam no local. Termine qualquer colocação ativa antes de iniciar outra queda.
+As propriedades mostram a geometria das cotas e as distâncias medidas arredondadas ao milímetro mais próximo. Pés decimais são aproximados. Selecione uma única tela de vídeo editável e ajuste a largura, altura ou profundidade em Geometria sem movê-la.
 
 ## Mesclar conflitos
 

@@ -51,7 +51,6 @@
 #include <wx/window.h>
 
 #include "addfixturedialog.h"
-#include "addsceneobjectdialog.h"
 #include "addtrussdialog.h"
 #include "pipe_dialog.h"
 #include "configmanager.h"
@@ -72,7 +71,6 @@
 #include "layerpanel.h"
 #include "layoutpanel.h"
 #include "layoutviewerpanel.h"
-#include "loader_obj.h"
 #include "logger.h"
 #include "magnet_snap.h"
 #include "viewport_interaction_scope.h"
@@ -81,7 +79,6 @@
 #include "preferencesdialog.h"
 #include "projectutils.h"
 #include "resource_path_utils.h"
-#include "runtime_storage.h"
 #include "rigging_extra_weight_settings.h"
 #include "riggingpanel.h"
 #include "scene_grouping.h"
@@ -765,11 +762,14 @@ void MainWindow::OnToggleRigging(wxCommandEvent &event) {
 }
 
 // Displays the help dialog from the packaged markdown documentation.
-void MainWindow::OnShowHelp(wxCommandEvent &WXUNUSED(event)) {
+void MainWindow::OnShowHelp(wxCommandEvent &event) {
   auto &services = guiConfigServices ? *guiConfigServices : GetDefaultGuiConfigServices();
   const std::string language = services.Preferences()
       .GetValue(localization::kUiLanguageConfigKey).value_or("en");
-  UserManualDialog dialog(this, ProjectUtils::ResolveResourcePath("help"), language);
+  const bool mcp = event.GetString() == "mcp";
+  auto *parent = mcp ? dynamic_cast<wxWindow *>(event.GetEventObject()) : nullptr;
+  UserManualDialog dialog(parent ? parent : this, ProjectUtils::ResolveResourcePath("help"), language);
+  if (mcp) dialog.NavigateLink("shortcuts-and-command-bar.md#mcp");
   dialog.ShowModal();
 }
 
@@ -1103,59 +1103,6 @@ void MainWindow::OnAddTruss(wxCommandEvent &WXUNUSED(event)) {
   RefreshSummary();
 }
 
-// Converts imported OBJ files into GLB assets so MVR exports always reference
-// official GLB resources.
-std::string
-NormalizeImportedObjectModelPathToGlb(const std::string &selectedPath,
-                                      const std::string &sceneBasePath,
-                                      std::string &consoleError,
-                                      runtime_storage::SceneResourceLeasePtr *outLease = nullptr) {
-  namespace fs = std::filesystem;
-  fs::path sourcePath = PathUtils::PathFromUtf8(selectedPath);
-  std::string ext = sourcePath.extension().string();
-  std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-    return static_cast<char>(std::tolower(c));
-  });
-  if (ext != ".obj")
-    return selectedPath;
-
-  std::error_code ec;
-  runtime_storage::TemporaryWorkspace importWorkspace("obj-import");
-  const fs::path importTempDir = importWorkspace.Path();
-  if (!importWorkspace.IsValid()) {
-    consoleError =
-        "Failed preparing temporary directory for OBJ import conversion";
-    return selectedPath;
-  }
-
-  const std::string uniqueSuffix = std::to_string(static_cast<long long>(
-      std::chrono::steady_clock::now().time_since_epoch().count()));
-  const std::string targetName =
-      sourcePath.stem().string() + "_" + uniqueSuffix + ".glb";
-  const fs::path targetPath = importTempDir / targetName;
-
-  std::string conversionError;
-  if (!ConvertObjFileToGlb(sourcePath.string(), targetPath.string(),
-                           &conversionError)) {
-    consoleError = "Failed converting OBJ to GLB: " + conversionError;
-    return selectedPath;
-  }
-
-  if (!sceneBasePath.empty()) {
-    const fs::path absTarget = fs::weakly_canonical(targetPath, ec);
-    const fs::path absBase =
-        fs::weakly_canonical(PathUtils::PathFromUtf8(sceneBasePath), ec);
-    if (!ec && !absTarget.empty() && !absBase.empty() &&
-        absTarget.string().rfind(absBase.string(), 0) == 0) {
-      return fs::relative(absTarget, absBase, ec).string();
-    }
-  }
-
-  if (outLease)
-    *outLease = importWorkspace.TransferToSceneLease();
-  return targetPath.string();
-}
-
 // Adds one or more scene objects to the scene from a selected model file.
 void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
@@ -1215,98 +1162,8 @@ void MainWindow::OnAddSceneObject(wxCommandEvent &WXUNUSED(event)) {
     path = WxToUtf8(fdlg.GetPath());
   }
 
-  AddSceneObjectDialog addDialog(this);
-  if (addDialog.ShowModal() != wxID_OK)
-    return;
-  const AddSceneObjectRequest addRequest = addDialog.GetRequest();
-  const bool continuousPlacement = addRequest.continuousPlacement;
-  const long qty = continuousPlacement ? 1 : addRequest.quantity;
-  if (qty <= 0 || cfg.GetSceneEpoch() != epoch)
-    return;
-
-  namespace fs = std::filesystem;
-  if (layerdomain::CreationLayer(cfg).empty() || !gui::organization::CheckScopeEditable(*this, cfg,
-          {perastage::scene_access::OrganizationKind::Layer, cfg.GetCurrentLayer()}))
-    return;
-  cfg.CancelScenePreview();
-  const auto templateEntry = scene.sceneObjects.find(templateUuid);
-  if (!templateUuid.empty()) {
-    if (templateEntry == scene.sceneObjects.end())
-      return;
-    path = templateEntry->second.GetPrimaryModel();
-  }
-  const SceneObject *templateObject = templateEntry == scene.sceneObjects.end()
-                                          ? nullptr : &templateEntry->second;
-  if (!continuousPlacement ||
-      ((!viewport2DPanel || !viewport2DPanel->IsShownOnScreen()) &&
-       (!viewportPanel || !viewportPanel->IsShownOnScreen())))
-    cfg.PushUndoState("add scene object");
-  std::string base = scene.basePath;
-  const bool useTemplateGeometry =
-      templateObject != nullptr && !templateObject->geometries.empty();
-  runtime_storage::SceneResourceLeasePtr convertedObjLease;
-  if (!useTemplateGeometry) {
-    std::string conversionError;
-    path = NormalizeImportedObjectModelPathToGlb(path, base, conversionError,
-                                                &convertedObjLease);
-    if (convertedObjLease)
-      scene.runtimeResourceLeases.push_back(convertedObjLease);
-    if (!conversionError.empty() && ConsolePanel::Instance())
-      ConsolePanel::Instance()->AppendMessage(
-          wxString::FromUTF8(conversionError));
-    if (!base.empty()) {
-      fs::path abs = fs::absolute(path);
-      fs::path b = fs::absolute(base);
-      if (abs.string().rfind(b.string(), 0) == 0)
-        path = fs::relative(abs, b).string();
-    }
-  }
-
-  std::string layerName = cfg.GetCurrentLayer();
-
-
-  std::vector<std::string> addedObjectUuids;
-  addedObjectUuids.reserve(static_cast<size_t>(qty));
-  for (long i = 0; i < qty; ++i) {
-    SceneObject obj;
-    obj.uuid = perastage::organization::AllocateSceneUuid(scene);
-    if (obj.uuid.empty())
-      break;
-    if (qty > 1)
-      obj.name = defaultName + " " + std::to_string(i + 1);
-    else
-      obj.name = defaultName;
-    if (useTemplateGeometry) {
-      obj.geometries = templateObject->geometries;
-      obj.modelFile = templateObject->modelFile;
-    } else {
-      obj.modelFile = path;
-    }
-    layerdomain::AssignLayer(scene, obj, layerName);
-    scene.sceneObjects[obj.uuid] = obj;
-    addedObjectUuids.push_back(obj.uuid);
-  }
-
-  if (sceneObjPanel)
-    sceneObjPanel->ReloadData();
-  if (viewportPanel) {
-    viewportPanel->UpdateScene();
-    viewportPanel->Refresh();
-  }
-  if (viewport2DPanel) {
-    viewport2DPanel->UpdateScene();
-    viewport2DPanel->Refresh();
-  }
-  if (continuousPlacement && !addedObjectUuids.empty()) {
-    if (viewport2DPanel && viewport2DPanel->IsShownOnScreen()) {
-      viewport2DPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::SceneObject, addedObjectUuids.front(), convertedObjLease);
-    } else if (viewportPanel && viewportPanel->IsShownOnScreen()) {
-      viewportPanel->BeginContinuousPlacement(
-          ContinuousPlacementType::SceneObject, addedObjectUuids.front(), convertedObjLease);
-    }
-  }
-  RefreshSummary();
+  if (cfg.GetSceneEpoch() == epoch)
+    InsertSceneObject(path, defaultName, templateUuid, nullptr);
 }
 
 // Adds sphere primitives to the scene from dialog input.

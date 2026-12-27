@@ -70,7 +70,7 @@ ModelResourcePrefix(const ModelResourceClosure &closure,
   }
 }
 ModelResourceClosure DiscoverModelResourceClosure(const fs::path &model,
-                                                  const fs::path &packageRoot) {
+                                                  const fs::path &packageRoot, bool looseImport) {
   ModelResourceClosure result;
   std::error_code error;
   auto primary = fs::weakly_canonical(model, error);
@@ -83,6 +83,11 @@ ModelResourceClosure DiscoverModelResourceClosure(const fs::path &model,
   auto boundary = fs::weakly_canonical(packageRoot, error);
   const bool constrained =
       !packageRoot.empty() && !error && Within(primary, boundary);
+  if (looseImport && !constrained) {
+    result.error = "Missing model acquisition boundary.";
+    return result;
+  }
+  std::uintmax_t remaining = 128 * 1024 * 1024;
   result.root = primary.parent_path();
   std::set<fs::path> seen;
   std::vector<fs::path> pending{primary};
@@ -91,6 +96,14 @@ ModelResourceClosure DiscoverModelResourceClosure(const fs::path &model,
     pending.pop_back();
     if (!seen.insert(file).second)
       continue;
+    if (looseImport) {
+      const auto bytes = fs::file_size(file, error);
+      if (error || !bytes || bytes > remaining || bytes > 64 * 1024 * 1024 || seen.size() > 256) {
+        result.error = "Invalid model size or dependency limit exceeded.";
+        return result;
+      }
+      remaining -= bytes;
+    }
     result.files.push_back(file);
     const auto extension = Lower(file.extension().string());
     if (extension != ".3ds" && extension != ".gltf" && extension != ".glb")
@@ -101,6 +114,10 @@ ModelResourceClosure DiscoverModelResourceClosure(const fs::path &model,
           inspected.error + " Resource: " + PathUtils::PathToUtf8(file);
       return result;
     }
+    if (looseImport && inspected.references.size() + pending.size() > 1024) {
+      result.error = "Too many model references.";
+      return result;
+    }
     for (auto reference : inspected.references) {
       // glTF uses URI escaping; 3DS texture references are literal filenames.
       if (extension != ".3ds" && !DecodeUri(reference)) {
@@ -109,7 +126,7 @@ ModelResourceClosure DiscoverModelResourceClosure(const fs::path &model,
       }
       std::replace(reference.begin(), reference.end(), '\\', '/');
       const auto relative = PathUtils::PathFromUtf8(reference);
-      if (relative.is_absolute() || reference.find(':') != std::string::npos ||
+      if ((looseImport && (reference.starts_with("/") || relative.has_root_path())) || relative.is_absolute() || reference.find(':') != std::string::npos ||
           reference.find('\0') != std::string::npos) {
         result.error =
             "Model dependency must be a portable relative URI: " + reference;

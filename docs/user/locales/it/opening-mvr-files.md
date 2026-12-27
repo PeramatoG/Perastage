@@ -15,11 +15,14 @@ Rivedere la scena importata in [2D/3D](views.md) e le tabelle Fixtures, Trusses,
 
 Trascina i file dal file manager del tuo sistema nel **2D Viewport** o **3D Viewport**.
 
+- **3DS / GLB / OBJ** Trascina i modelli separatamente dagli altri file. Conferma ogni posizionamento nella vista di destinazione. Il progetto copia le risorse locali e converte OBJ in GLB. Mantieni le dipendenze nella cartella del modello.
+- **TXT / PDF** Trascina un solo file per verificarlo e modificarlo in Crea da testo. Solo Applica crea gli oggetti. I PDF scansionati richiedono un livello di testo.
 - **GDTF** apre **Add Fixture** con il posizionamento continuo abilitato. Confermare le impostazioni, quindi fare clic nella viewport di ricezione per posizionare ogni apparecchio. Premere Escape o fare clic con il pulsante destro del mouse per completare e rimuovere l'anteprima non posizionata. Chiaro **Place continuously in the viewer** per utilizzare una quantità fissa. Il progetto conserva la propria copia della definizione.
 - **MVR** apre la scelta normale di aprire come nuovo progetto o di fondersi nel progetto attuale. Gli oggetti importati mantengono le loro coordinate originali.
 - **PSTG** apre il progetto, con il solito prompt di salvataggio quando il progetto corrente ha modifiche.
 
 Rilascia un file di progetto alla volta o rilascia diversi GDTF insieme. Dopo ogni flusso di lavoro GDTF, scegliere se continuare con il file successivo o annullare il resto. Gli apparecchi già posizionati rimangono sulla scena. Terminare qualsiasi posizionamento attivo prima di iniziare un'altra goccia.
+Le proprietà mostrano la geometria delle quote e le distanze misurate al millimetro più vicino. I piedi decimali sono approssimativi. Seleziona un solo schermo video modificabile per cambiarne larghezza, altezza o profondità in Geometria senza spostarlo.
 
 ## Unire i conflitti
 

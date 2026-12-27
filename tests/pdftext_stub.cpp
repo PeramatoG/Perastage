@@ -1,2 +1,2 @@
-#include <string>
-std::string ExtractPdfText(const std::string &) { return {}; }
+#include "pdftext.h"
+std::string ExtractPdfText(const std::string &, const perastage::BackgroundStopToken &) { return {}; }

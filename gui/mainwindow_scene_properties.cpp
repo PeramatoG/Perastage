@@ -152,6 +152,15 @@ void MainWindow::CreateObjectProperties() {
     }
     const auto &targets = state->projection.selection;
     if (targets.empty() || config.GetSceneAccessIndex().Validate(targets, false, false)) return false;
+    if (id <= gui::sceneproperties::kScreenWidth && id >= gui::sceneproperties::kScreenThickness &&
+        targets.size() == 1) {
+      const auto *number = std::get_if<double>(&value);
+      if (!number || !gui::sceneproperties::EditScreenSize(config, targets.front(),
+            gui::sceneproperties::kScreenWidth - id, *number, state->stamp->units, isCurrent))
+        return false;
+      RefreshAfterPublishedSceneUpdate(true);
+      return true;
+    }
     if (id == gui::sceneproperties::kEditVideoSources && targets.size() == 1) {
       gui::InspectOrEditVideoDevice(*this, config, targets.front().uuid);
       return true;

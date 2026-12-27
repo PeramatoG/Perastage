@@ -1,4 +1,5 @@
 #include "rider_fixture_resolution.h"
+#include "rider_profile_choice.h"
 
 #include <cassert>
 #include <filesystem>
@@ -75,7 +76,7 @@ int main() {
   GdtfCatalogEntry multiMode{"multi", "Maker", "Model", {{"A", 8}, {"B", 16}},
                              1, 1.0f};
   Service::SelectCatalogEntry(analysis.items[1], multiMode);
-  assert(analysis.items[1].RequiresModeSelection());
+  assert(analysis.items[1].selectedMode == "A");
   Service::SelectGeneric(analysis.items[2]);
   assert(analysis.items[2].IsReady());
 
@@ -85,7 +86,49 @@ int main() {
   Analysis ambiguousFallback = Service::Analyze({requests[1]}, dictionary, catalog);
   Service::SelectCatalogEntry(ambiguousFallback.items.front(), multiMode);
   Service::FinalizeDefaults(ambiguousFallback);
-  assert(ambiguousFallback.items.front().state == State::Generic);
+  assert(ambiguousFallback.items.front().selectedMode == "A");
+  std::vector<GdtfCatalogEntry> variants{
+      {"fs", "Robe Lighting", "Robin Esprite FS", {{"Full", 90}}, 9, 0},
+      {"std", "Robe Lighting", "Robin Esprite", {{"Extended", 90}, {"Standard", 49}}, 8, 0},
+      {"wash", "Robe Lighting", "Robin Spiider", {{"Basic", 12}}, 8, 0},
+      {"other", "Robe Lighting", "Robin LEDBeam 600", {{"Full", 80}}, 9, 0},
+      {"beam", "Robe Lighting", "Robin LEDBeam 150 RGBW", {{"Standard", 22}}, 8, 0},
+      {"strip", "Showtec", "Sunstrip Active MKII", {}, 8, 0},
+      {"lens", "ETC", "Source Four Zoom", {{"Full", 1}}, 8, 0}};
+  auto rider = Service::Analyze({{"Robe ESPRITE"}, {"Robe Spiider"}, {"Robe LEDBeam 150"},
+                                 {"Showtec Sunstrip Active"}, {"ETC Source Four 26 Degree"}}, {}, variants);
+  Service::FinalizeDefaults(rider);
+  for (size_t i = 0; i < 4; ++i) {
+    assert(rider.items[i].selectedEntry);
+    const std::string ids[] = {"std", "wash", "beam", "strip"};
+    assert(rider.items[i].selectedEntry->rid == ids[i]);
+  }
+  assert(rider.items[0].selectedMode == "Standard");
+  assert(rider.items[4].state == State::Generic);
+  assert(rider.items[3].state == State::Review);
+  Service::SetCreate(rider.items[0], false);
+  Service::SetCreate(rider.items[0], true);
+  assert(rider.items[0].origin == ResolutionOrigin::AutomaticMatch);
+  std::string selected = "Missing";
+  assert(!ResolvePackageMode(multiMode.modes, false, selected));
+  assert(ResolvePackageMode(multiMode.modes, true, selected) && selected == "A");
+  selected = "B";
+  assert(ResolvePackageMode(multiMode.modes, false, selected) && selected == "B");
+  selected.clear();
+  assert(!ResolvePackageMode({{"A", 0}, {"B", 8, true}}, true, selected));
+  assert(ResolvePackageMode({{"Full", 120}, {"Standard", 22}}, false, selected));
+  assert(selected == "Standard");
+  assert(ModelKey("Source Four 26 Degree") == ModelKey("Source Four 26\xC2\xB0"));
+  RankedCandidate beam;
+  beam.rid = "test";
+  beam.manufacturer = "Robe Lighting";
+  beam.fixtureName = "Robin LEDBeam 150 RGBW";
+  assert(TextEvidence("Robe LEDBeam 150 RGBW", beam, {}) > 0);
+  assert(!TextEvidence("Robe LEDBeam 150 RGBA", beam, {}));
+  assert(!TextEvidence("Robe LEDBeam 350", beam, {}));
+  assert(!TextEvidence("Robe LEDBeam 150", beam, {.acceptance = Acceptance::Strict}));
+  auto disabled = Service::Analyze({{"Robe Spiider"}}, {}, variants, {}, nullptr, {.preselect = false});
+  assert(!disabled.items.front().selectedEntry);
   Analysis preservedChoice = Service::Analyze({requests[1]}, dictionary, {});
   Service::SelectGeneric(preservedChoice.items.front());
   const Analysis backgroundMatch =

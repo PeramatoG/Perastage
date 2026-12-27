@@ -198,6 +198,7 @@ public:
     QueueRefresh(true);
   }
 
+  wxDataViewListCtrl *Control() const { return view_; }
   ~Table() override { config_.UnsubscribeChanges(subscription_); }
 
 private:
@@ -251,6 +252,10 @@ private:
   bool pending_ = false, rebuild_ = false, syncing_ = false;
 };
 } // namespace
+
+wxDataViewListCtrl *DimensionTableCtrl(wxPanel &panel) {
+  return static_cast<Table &>(panel).Control();
+}
 
 wxPanel *CreateDimensionTable(wxWindow &parent, IGuiConfigServices &services) {
   return new Table(parent, services);

@@ -30,7 +30,7 @@
 #include "truss.h"
 
 // Returns an empty string because PDF extraction is intentionally stubbed.
-std::string ExtractPdfText(const std::string &) { return {}; }
+std::string ExtractPdfText(const std::string &, const perastage::BackgroundStopToken &) { return {}; }
 
 namespace GdtfDictionary {
 // Returns an empty dictionary because loading is intentionally stubbed.

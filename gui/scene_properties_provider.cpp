@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_properties_provider.h"
+#include "properties/screen_geometry.h"
 
 #include "filesystem_path_utils.h"
 #include "gdtfloader.h"
@@ -345,6 +346,28 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
       fixtureMode = std::move(row);
     else
       sections[descriptor.id == "object.unit_number" ? 6 : Section(descriptor.category)].rows.push_back(std::move(row));
+  }
+  if (single && first.kind == ObjectKind::SceneObject) {
+    const auto &object = scene.sceneObjects.at(first.uuid);
+    if (const auto sizes = screen::Measure(object)) {
+      // Keep screen dimensions above the collapsible property sections.
+      auto &geometry = sheet.sections.emplace_back(properties::Section{_("Geometry"), {}});
+      sheet.startAtTopOnSelection = true;
+      const std::array labels{_("Width"), _("Height"), _("Depth")};
+      for (int i = 0; i < 3; ++i) {
+        properties::Row row{kScreenWidth - i, WithUnit(labels[i], Dimension::Distance, units),
+          Units::DistanceMillimetersToDisplay((*sizes)[i] * 1000, units.distance),
+          !projection.protectedCount};
+        row.number.geometryUnits = units.distance;
+        row.number.decimals = Units::GeometryDecimals(units.distance);
+        row.number.minimum = Units::DistanceMillimetersToDisplay(10, units.distance);
+        row.number.maximum = Units::DistanceMillimetersToDisplay(1000000, units.distance);
+        row.number.increment = 0.01;
+        geometry.rows.push_back(std::move(row));
+      }
+    } else if (object.kind == SceneObjectKind::VideoScreen) {
+      sheet.sections.push_back({_("Geometry"), {{kScreenWidth, _("Video Screen"), _("Provider data unavailable"), false}}});
+    }
   }
   auto &general = sections[0].rows;
   general.insert(general.end(), std::make_move_iterator(identifiers.begin()),

@@ -1,3 +1,4 @@
+#include "properties/screen_geometry.h"
 #include "scene_object_primitive_editing.h"
 
 #include "configmanager.h"
@@ -71,12 +72,7 @@ std::array<float, 3> AxisWithLength(const std::array<float, 3> &axis,
 }
 
 bool IsScreenObject(const SceneObject &object) {
-  if (object.geometries.size() != 1)
-    return false;
-  const auto &geometry = object.geometries.front();
-  if (geometry.modelFile != kPrimitiveCubeToken ||
-      !geometry.sourceSymbolUuid.empty() || !geometry.sourceSymdefUuid.empty())
-    return false;
+  if (!perastage::screen::Compatible(object, true)) return false;
   if (object.kind == SceneObjectKind::VideoScreen)
     return true;
   if (object.kind != SceneObjectKind::SceneObject)
@@ -159,6 +155,7 @@ Matrix ResolveEditableTransform(const SceneObject &object,
 } // namespace
 
 bool CanEditPrimitiveObject(const SceneObject &object) {
+  if (IsVideoDevice(object.kind)) return perastage::screen::Measure(object).has_value();
   return IsScreenObject(object) || IsPipeObject(object) ||
          ResolvePrimitiveTarget(object).kind != PrimitiveKind::None;
 }
@@ -185,44 +182,20 @@ bool EditPrimitiveObjectByUuid(wxWindow *parent, ConfigManager &cfg,
   SceneObject &object = it->second;
 
   if (IsScreenObject(object)) {
-    const Matrix geometry = object.geometries.front().localTransform;
-    // Measure each cube axis after the object's existing linear transform.
-    // Translation does not contribute to physical dimensions.
-    const auto physicalLength = [&](const std::array<float, 3> &axis) {
-      const auto &m = object.transform;
-      std::array<float, 3> composed{};
-      for (size_t i = 0; i < composed.size(); ++i)
-        composed[i] = m.u[i] * axis[0] + m.v[i] * axis[1] + m.w[i] * axis[2];
-      return static_cast<double>(AxisLength(composed));
-    };
-    ScreenEditRequest request;
-    request.widthMeters = physicalLength(geometry.u);
-    request.thicknessMeters = physicalLength(geometry.v);
-    request.heightMeters = physicalLength(geometry.w);
-    if (!std::isfinite(request.widthMeters) || request.widthMeters < 0.01 ||
-        !std::isfinite(request.thicknessMeters) || request.thicknessMeters < 0.01 ||
-        !std::isfinite(request.heightMeters) || request.heightMeters < 0.01)
-      return false;
-    const ScreenEditRequest before = request;
-    if (!ShowScreenEditDialog(parent, request) || !isEditable())
-      return false;
-
-    Matrix resized = geometry;
-    const auto resize = [](std::array<float, 3> &axis, double oldSize, double newSize) {
-      if (oldSize != newSize)
-        for (auto &component : axis)
-          component *= static_cast<float>(newSize / oldSize);
-    };
-    resize(resized.u, before.widthMeters, request.widthMeters);
-    resize(resized.v, before.thicknessMeters, request.thicknessMeters);
-    resize(resized.w, before.heightMeters, request.heightMeters);
-    if (resized.u == geometry.u && resized.v == geometry.v && resized.w == geometry.w)
-      return false;
+    const auto sizes = perastage::screen::Measure(object, true);
+    if (!sizes) return false;
+    ScreenEditRequest request{(*sizes)[0], (*sizes)[1], (*sizes)[2]};
+    if (!ShowScreenEditDialog(parent, request) || !isEditable()) return false;
+    auto &current = cfg.GetScene().sceneObjects.at(targetRef.uuid);
+    const auto resized = perastage::screen::Resize(current,
+        {request.widthMeters, request.heightMeters, request.thicknessMeters}, true);
+    if (!resized) return false;
     cfg.PushUndoState("edit screen geometry");
-    object.geometries.front().localTransform = resized;
+    current.geometries.front().localTransform = *resized;
     return true;
   }
 
+  if (IsVideoDevice(object.kind)) return false;
   if (IsPipeObject(object)) {
     PipeEditRequest request;
     request.lengthMeters = std::max(0.01, static_cast<double>(AxisLength(object.transform.u)));

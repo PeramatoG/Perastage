@@ -371,6 +371,10 @@ bool CheckDiagnosticContracts(const std::filesystem::path &directory) {
   }
   const auto empty = ExtractPdfTextWithResult(emptyPath.string());
   const auto pages = ExtractPdfTextWithResult(pagesPath.string());
+  perastage::BackgroundStopSource cancelled;
+  cancelled.RequestStop();
+  if (!ExtractPdfText(pagesPath.string(), cancelled.GetToken()).empty())
+    return false;
   const auto malformed = ExtractPdfTextWithResult(malformedPath.string());
   const auto missing =
       ExtractPdfTextWithResult((directory / "missing.pdf").string());

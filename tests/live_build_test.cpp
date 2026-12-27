@@ -11,6 +11,10 @@
 #include "stock_run.h"
 #include "support/zip_test_utils.h"
 #include <algorithm>
+#include "properties/screen_geometry.h"
+#include "loose_model.h"
+#include "filesystem_path_utils.h"
+#include <fstream>
 #include <cassert>
 #include <fstream>
 #include <iostream>
@@ -360,7 +364,45 @@ void CheckLiveBuild(const fs::path &library) {
   one["height_mm"] = 2000;
   auto screen = s.Call("screens.create", one).at("objects").at(0);
   assert(screen["type"] == "video_screen");
+  auto &device = s.ctx.scene.sceneObjects.at(screen["uuid"].get<std::string>());
+  auto sizes = perastage::screen::Measure(device);
+  assert(sizes);
+  (*sizes)[0] = 4.5;
+  auto resized = perastage::screen::Resize(device, *sizes);
+  assert(resized);
+  device.geometries.front().localTransform = *resized;
+  device.video->function = "Presentation";
   auto id = fixtures[0]["uuid"].get<std::string>();
+  const auto external = root / std::filesystem::path(u8"escena ü 1.OBJ");
+  std::ofstream(external) << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+  auto model = PathUtils::PathToUtf8(external);
+  auto lease = gui::file_drop::StageModel(model);
+  assert(lease && std::filesystem::is_regular_file(PathUtils::PathFromUtf8(model)));
+  auto other = PathUtils::PathToUtf8(external);
+  auto provisional = gui::file_drop::StageModel(other);
+  assert(provisional && model != other);
+  provisional.reset();
+  assert(!std::filesystem::exists(PathUtils::PathFromUtf8(other)));
+  std::filesystem::remove(external);
+  for (const auto *name : {"bad.glb", "bad.3ds", "bad.obj", "bad.gltf"}) {
+    auto bad = root / name;
+    std::ofstream(bad) << "not a model";
+    auto input = PathUtils::PathToUtf8(bad);
+    assert(!gui::file_drop::StageModel(input) && input == PathUtils::PathToUtf8(bad));
+  }
+  cfg.PushUndoState("add scene object");
+  SceneObject loose;
+  loose.uuid = "3b3688ab-61af-4f20-9eaa-dd902bafa361";
+  loose.modelFile = model;
+  loose.layer = device.layer;
+  loose.layerUuid = device.layerUuid;
+  s.ctx.scene.runtimeResourceLeases.push_back(std::move(lease));
+  s.ctx.scene.sceneObjects.emplace(loose.uuid, loose);
+  cfg.Undo();
+  assert(!cfg.GetScene().sceneObjects.contains(loose.uuid));
+  cfg.Redo();
+  assert(cfg.GetScene().sceneObjects.contains(loose.uuid));
+  assert(std::filesystem::is_regular_file(PathUtils::PathFromUtf8(model)));
   auto path = root / "scene.pstg";
   assert(cfg.GetCurrentLayer() == originalLayer && s.selection.fixtures == selected);
   assert(s.ctx.scene.fixtures.at(selected.front()).address == "8.120");
@@ -374,6 +416,12 @@ void CheckLiveBuild(const fs::path &library) {
   assert(!fixture.parentGroupUuid.empty() && scene.groupObjects.contains(fixture.parentGroupUuid));
   assert(scene.sceneObjects.at(screen["uuid"].get<std::string>()).kind ==
          SceneObjectKind::VideoScreen);
+  assert(std::filesystem::is_regular_file(PathUtils::ResolveSceneResourcePath(
+      scene.sceneObjects.at(loose.uuid).GetPrimaryModel(), PathUtils::PathFromUtf8(scene.basePath))));
+  const auto &reopened = scene.sceneObjects.at(screen["uuid"].get<std::string>());
+  auto dimensions = perastage::screen::Measure(reopened);
+  assert(reopened.video && reopened.video->function == "Presentation");
+  assert(dimensions && std::abs((*dimensions)[0] - 4.5) < 0.001);
   assert(scene.classes.contains(c) && scene.trusses.size() == 6);
   assert(scene.fixtures.at(selected.front()).address == "8.120");
   assert(scene.trusses.at(source).nativePipe);

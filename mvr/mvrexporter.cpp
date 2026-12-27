@@ -2186,6 +2186,8 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
     auto resolveGeometry = [&](const std::string &sourceModel,
                                const Matrix &sourceMatrix,
                                size_t geometryIndex) -> bool {
+      if (obj.kind == SceneObjectKind::VideoScreen && mvr::SourceOwnsGeometry(scene, obj.uuid))
+        return true;
       std::string modelRef = sourceModel;
       std::string archivePath =
           registerPrimitiveModelResource(modelRef, obj.uuid);
@@ -2241,13 +2243,11 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
     if (!obj.geometries.empty()) {
       size_t geometryIndex = 0;
       for (const auto &geometry : obj.geometries) {
-        if (!geometry.modelFile.empty()) {
-          if (resolveGeometry(geometry.modelFile, geometry.localTransform,
-                              geometryIndex))
-            ++geometryIndex;
-          else
-            unresolvedFocusGeometry = true;
-        }
+        if (geometry.modelFile.empty()) continue;
+        if (resolveGeometry(geometry.modelFile, geometry.localTransform, geometryIndex))
+          ++geometryIndex;
+        else
+          unresolvedFocusGeometry = true;
       }
     } else if (!obj.modelFile.empty()) {
       unresolvedFocusGeometry =

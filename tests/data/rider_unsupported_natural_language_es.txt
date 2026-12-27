@@ -1,0 +1,73 @@
+# AURORA LIVE 2026
+
+## Diseño de iluminación y espacio escénico
+
+### Escenario
+
+El espectáculo se desarrolla sobre un escenario de 14 metros de ancho por 10 metros de fondo, con una altura de 1,20 metros respecto al suelo del recinto.
+
+La parte frontal del escenario estará orientada hacia el público y la batería se situará en la zona central del fondo.
+
+### Estructuras de iluminación
+
+La iluminación aérea estará distribuida sobre cuatro estructuras de truss cuadrado de 40 cm:
+
+- Front Truss: 14 metros de longitud, a 7,5 metros de altura.
+- Mid Truss: 12 metros de longitud, a 8 metros de altura.
+- Back Truss: 12 metros de longitud, a 7 metros de altura.
+- Diagonal Trusses: dos estructuras de 6 metros de longitud.
+
+Las estructuras diagonales estarán situadas simétricamente a ambos lados del escenario.
+
+### Iluminación frontal
+
+- 8 Robe ESPRITE, distribuidos uniformemente a lo largo de 12 metros.
+- 4 ETC Source Four 26°, destinados a iluminación especial de músicos.
+- 4 Martin MAC Aura XB, intercalados entre los aparatos de iluminación frontal.
+
+### Iluminación central
+
+- 8 Ayrton Rivale Profile.
+- 8 Martin MAC Aura PXL.
+
+Ambos modelos deberán alternarse y mantener una distribución simétrica.
+
+### Contraluz
+
+- 10 Robe MegaPointe.
+- 6 GLP JDC1.
+
+Los aparatos deberán estar distribuidos simétricamente a lo largo de la estructura trasera.
+
+### Iluminación lateral
+
+Cada uno de los dos trusses diagonales tendrá:
+
+- 4 Ayrton MagicBlade FX.
+- 3 Robe LEDBeam 150.
+
+### Iluminación de suelo
+
+En el fondo del escenario habrá una línea de 8 Robe MegaPointe.
+
+Cada torre dispondrá de 3 GLP JDC1, situados a diferentes alturas: 0,8, 1,6 y 2,4 metros.
+
+### Escenografía y vídeo
+
+La batería estará situada sobre una plataforma de 3 × 2,5 metros y 40 cm de altura.
+
+### Puntos de enfoque
+
+- Lead Vocal: centro del escenario, a 2 metros de fondo.
+- Guitar: 4 metros a la izquierda y 3 metros de fondo.
+- Bass: 4 metros a la derecha y 3 metros de fondo.
+
+### Numeración y patch DMX
+
+- 101 en adelante: iluminación frontal.
+- 201 en adelante: iluminación central.
+- 301 en adelante: contraluz.
+- 401 en adelante: iluminación lateral.
+- 501 en adelante: iluminación de suelo.
+
+Reservar los universos DMX 1 y 2 para iluminación frontal, 3 y 4 para iluminación central, 5 y 6 para contraluz.

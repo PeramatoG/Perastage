@@ -21,6 +21,13 @@ opening method, including the dirty-project check for unnamed projects.
 The native load and MVR import services retain responsibility for validation,
 recovery, world transforms and archive publication.
 
+Model batches use the same continuation and receiver checks. Add Scene
+Object stages 3DS and binary GLB resource trees below the source directory.
+OBJ uses the existing mesh converter. JSON glTF remains unsupported.
+The acquisition limit is 256 files, 64 MiB per file and 128 MiB total.
+One TXT or PDF opens Create from Text after managed background extraction.
+A stale project epoch or a closed viewer discards the result.
+
 ## Acceptance checks
 
 Run these checks using Explorer on Windows, Finder on macOS and a file
@@ -28,6 +35,8 @@ manager on Linux.
 
 | Action | Expected result |
 | --- | --- |
+| Drop GLB, OBJ and 3DS together | Confirm or stop after each model. Check texture paths, delete originals, undo, redo, save and reopen. |
+| Drop one TXT or PDF | Review the source and cancel without scene changes. Repeat with Apply. |
 | Drop GDTF on each docked viewer, on a floating viewer, and with both shown | Add Fixture opens. The pointer preview starts in the receiving viewer, near the drop position. |
 | Cancel Add Fixture, or confirm one fixture and then cancel placement | The first case leaves the scene unchanged. The second keeps the confirmed fixture only. |
 | Turn off continuous placement and set a quantity | The fixtures are inserted through the usual fixed-quantity workflow. |

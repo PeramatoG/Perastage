@@ -79,6 +79,11 @@ int main(int argc, char **argv) {
       const auto expectedLocale = localization::AppLanguageCode(localization::ParseAppLanguageCode(locale));
       Check(dialog.CurrentPage().locale == expectedLocale, "Localized entry page");
       Check(!dialog.CurrentPage().englishFallback, "Complete entry must not fall back");
+      Check(dialog.NavigateLink("shortcuts-and-command-bar.md#mcp") &&
+            dialog.CurrentPage().locale == expectedLocale &&
+            dialog.CurrentPage().name == "shortcuts-and-command-bar.md" &&
+            dialog.NavigateLink("#mcp"), "External Control must reach the localized MCP anchor");
+      Check(dialog.GoBack() && dialog.CurrentPage().name == "index.md", "Back from MCP");
       const std::string exportFragment = expectedLocale == "it" ? "esporta-mvr" :
           expectedLocale == "pt_BR" ? "exportar-mvr" :
           expectedLocale == "es" ? "exportar-mvr" :

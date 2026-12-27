@@ -34,6 +34,12 @@ namespace AutoPatcher {
 namespace {
 
 constexpr double kCoordinateNoiseFloor = 0.01;
+// A pairwise epsilon comparison is non-transitive. Quantize each key once
+// per comparison so the sort remains a strict weak ordering.
+double CoordinateKey(double value) {
+  return std::round(value / kCoordinateNoiseFloor);
+}
+
 constexpr double kComponentGapFactor = 3.0;
 
 enum class Orientation { Transverse, Longitudinal };
@@ -151,23 +157,25 @@ ClusterPhysicalComponents(const std::vector<FixturePatchInfo *> &fixtures) {
 
   std::vector<bool> included(fixtures.size(), false);
   std::vector<Edge> mst;
-  included[0] = true;
+  // Dense Prim. Only edges from the last vertex can improve the frontier.
+  std::vector<Edge> frontier(fixtures.size(), {0, 0, std::numeric_limits<double>::max()});
+  size_t last = 0;
+  included[last] = true;
   for (size_t count = 1; count < fixtures.size(); ++count) {
     Edge best{0, 0, std::numeric_limits<double>::max()};
-    for (size_t i = 0; i < fixtures.size(); ++i) {
-      if (!included[i])
+    for (size_t j = 0; j < fixtures.size(); ++j) {
+      if (included[j])
         continue;
-      for (size_t j = 0; j < fixtures.size(); ++j) {
-        if (included[j])
-          continue;
-        const double distance = Distance(*fixtures[i], *fixtures[j]);
-        if (distance < best.distance ||
-            (std::abs(distance - best.distance) <= kCoordinateNoiseFloor &&
-             fixtures[j]->uuid < fixtures[best.b]->uuid))
-          best = {i, j, distance};
-      }
+      const double distance = Distance(*fixtures[last], *fixtures[j]);
+      if (distance < frontier[j].distance)
+        frontier[j] = {last, j, distance};
+      if (frontier[j].distance < best.distance ||
+          (std::abs(frontier[j].distance - best.distance) <= kCoordinateNoiseFloor &&
+           fixtures[j]->uuid < fixtures[best.b]->uuid))
+        best = frontier[j];
     }
-    included[best.b] = true;
+    last = best.b;
+    included[last] = true;
     mst.push_back(best);
   }
 
@@ -236,14 +244,14 @@ void BuildFixtureTypeGroups(PhysicalPatchComponent &component) {
               component.orientation == Orientation::Transverse ? a->x : a->y;
           const double primaryB =
               component.orientation == Orientation::Transverse ? b->x : b->y;
-          if (std::abs(primaryA - primaryB) > kCoordinateNoiseFloor)
+          if (CoordinateKey(primaryA) != CoordinateKey(primaryB))
             return component.reverseTraversal ? primaryA > primaryB
                                               : primaryA < primaryB;
           const double secondaryA =
               component.orientation == Orientation::Transverse ? a->y : a->x;
           const double secondaryB =
               component.orientation == Orientation::Transverse ? b->y : b->x;
-          if (std::abs(secondaryA - secondaryB) > kCoordinateNoiseFloor)
+          if (CoordinateKey(secondaryA) != CoordinateKey(secondaryB))
             return secondaryA < secondaryB;
           return a->uuid < b->uuid;
         });
@@ -285,9 +293,9 @@ void BuildPhysicalComponents(LogicalPatchPosition &position,
               const double primaryB =
                   position.orientation == Orientation::Longitudinal ? b.centerX
                                                                     : b.centerY;
-              if (std::abs(primaryA - primaryB) > kCoordinateNoiseFloor)
+              if (CoordinateKey(primaryA) != CoordinateKey(primaryB))
                 return primaryA < primaryB;
-              if (std::abs(a.centerX - b.centerX) > kCoordinateNoiseFloor)
+              if (CoordinateKey(a.centerX) != CoordinateKey(b.centerX))
                 return a.centerX < b.centerX;
               return a.fixtures.front()->uuid < b.fixtures.front()->uuid;
             });
@@ -299,7 +307,7 @@ void BuildPhysicalComponents(LogicalPatchPosition &position,
 }
 
 // Collects fixtures and groups them by standard Position identity.
-std::vector<LogicalPatchPosition>
+std::optional<std::vector<LogicalPatchPosition>>
 BuildLogicalPatchPositions(MvrScene &scene,
                            std::vector<FixturePatchInfo> &fixtureStorage, const Footprint &count) {
   std::vector<std::string> uuids;
@@ -315,6 +323,9 @@ BuildLogicalPatchPositions(MvrScene &scene,
     const Fixture &fixture = scene.fixtures.at(uuid);
     const int channels = count(scene, fixture);
     const auto coordinates = fixture.GetPosition();
+    if (channels <= 0 || channels > 512 || !std::isfinite(coordinates[0]) ||
+        !std::isfinite(coordinates[1]) || !std::isfinite(coordinates[2]))
+      return std::nullopt;
     fixtureStorage.push_back(
         {uuid, channels, coordinates[0], coordinates[1], fixture.typeName});
     grouped[LogicalPositionKey(fixture)].push_back(&fixtureStorage.back());
@@ -340,9 +351,9 @@ BuildLogicalPatchPositions(MvrScene &scene,
             [](const auto &a, const auto &b) {
               if (a.orientation != b.orientation)
                 return a.orientation == Orientation::Transverse;
-              if (std::abs(a.centerY - b.centerY) > kCoordinateNoiseFloor)
+              if (CoordinateKey(a.centerY) != CoordinateKey(b.centerY))
                 return a.centerY < b.centerY;
-              if (std::abs(a.centerX - b.centerX) > kCoordinateNoiseFloor)
+              if (CoordinateKey(a.centerX) != CoordinateKey(b.centerX))
                 return a.centerX < b.centerX;
               return a.key < b.key;
             });
@@ -425,12 +436,15 @@ FindNextAddressAfterHighestPatchedFixture(
 } // namespace
 
 // Automatically patches fixtures using logical and physical rig topology.
-static void PlanAutoPatch(MvrScene &scene, int startUniverse, int startChannel, const Footprint &count) {
+static bool PlanAutoPatch(MvrScene &scene, int startUniverse, int startChannel, const Footprint &count) {
   std::vector<FixturePatchInfo> fixtureStorage;
   fixtureStorage.reserve(scene.fixtures.size());
-  const std::vector<LogicalPatchPosition> positions =
+  const auto positions =
       BuildLogicalPatchPositions(scene, fixtureStorage, count);
-  PackLogicalPositions(scene, positions, startUniverse, startChannel);
+  if (!positions)
+    return false;
+  PackLogicalPositions(scene, *positions, startUniverse, startChannel);
+  return true;
 }
 
 // Re-patches selected fixtures in their exact user-provided order.
@@ -492,7 +506,9 @@ static perastage::patch::FixturePatchResult CommitPlan(MvrScene &scene, MvrScene
 }
 perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, int channel, const Footprint &count) {
   auto planned = scene;
-  PlanAutoPatch(planned, universe, channel, count);
+  if (!PlanAutoPatch(planned, universe, channel, count))
+    return perastage::patch::PatchFailure(Fixture{},
+        perastage::patch::FixturePatchConflict::InvalidPrimary, "Invalid footprint or coordinates.");
   return CommitPlan(scene, std::move(planned));
 }
 perastage::patch::FixturePatchResult AutoPatchSelection(MvrScene &scene,

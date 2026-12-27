@@ -17,11 +17,14 @@ Revisa la escena importada en [2D/3D](views.md) y en las tablas Fixtures, Trusse
 
 Arrastra archivos desde el gestor de archivos al **visor 2D** o al **visor 3D**.
 
+- **3DS / GLB / OBJ** Suelta varios modelos juntos, sin mezclarlos con otros archivos. Confirma cada colocación en el visor de destino. El proyecto copia los recursos locales y convierte OBJ a GLB. Mantén las dependencias dentro de la carpeta del modelo.
+- **TXT / PDF** Suelta un solo archivo para revisarlo y editarlo en Crear desde texto. Solo Aplicar crea objetos. Los PDF escaneados necesitan una capa de texto.
 - **GDTF** abre **Añadir aparato** con la colocación continua activada. Confirma los ajustes y haz clic en el visor que recibió el archivo para colocar cada aparato. Pulsa Esc o haz clic derecho para terminar y retirar la vista previa sin colocar. Desactiva la colocación continua para usar una cantidad fija. El proyecto guarda su propia copia de la definición.
 - **MVR** permite abrir como proyecto nuevo o fusionar con el proyecto actual. Los objetos importados mantienen sus coordenadas.
 - **PSTG** abre el proyecto y pide guardar cuando hay cambios pendientes.
 
 Suelta un solo archivo de proyecto o varios GDTF. Después de cada GDTF puedes continuar con el siguiente o cancelar el resto. Los aparatos ya colocados se mantienen. Termina cualquier colocación activa antes de volver a soltar archivos.
+Las propiedades muestran la geometría de las cotas y las distancias medidas al milímetro más próximo. Los pies decimales son aproximados. Selecciona una sola pantalla de vídeo editable para cambiar su anchura, altura o fondo en Geometría sin moverla.
 
 ## Conflictos al fusionar
 

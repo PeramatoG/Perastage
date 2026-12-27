@@ -4939,10 +4939,6 @@ msgstr "Não foi possível copiar o arquivo."
 msgid "Object exported successfully."
 msgstr "Objeto exportado com sucesso."
 
-#: gui/mainwindow_io.cpp:982 gui/mainwindow_print.cpp:578
-msgid "Select table"
-msgstr "Selecionar tabela"
-
 #: gui/mainwindow_io.cpp:982 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
 #: gui/tableprinter.cpp:190
 msgid "Export CSV"
@@ -7652,19 +7648,6 @@ msgstr ""
 msgid "Apply filter"
 msgstr "Aplicar filtro"
 
-#: gui/ridertextdialog.cpp:218
-msgid "Unexpected error while loading rider file."
-msgstr "Erro inesperado ao carregar o arquivo do piloto."
-
-#: gui/ridertextdialog.cpp:224
-msgid "Unexpected unknown error while loading rider file."
-msgstr ""
-"Erro desconhecido inesperado durante o carregamento do arquivo do piloto."
-
-#: gui/ridertextdialog.cpp:245
-msgid "Loaded rider text could not be decoded."
-msgstr "O texto do piloto carregado não podia ser decodificado."
-
 #: gui/ridertextdialog.cpp:307
 msgid "Example text"
 msgstr "Exemplo de texto"
@@ -7805,14 +7788,6 @@ msgid_plural "Delete the focus selection and clear %zu fixture references?"
 msgstr[0] "Excluir a seleção de foco e a referência de refletor clara %zu?"
 msgstr[1] "Excluir a seleção de foco e as referências de refletor claras %zu?"
 
-#: gui/scene_file_drop.cpp:35
-msgid "Drop GDTF, MVR or PSTG files."
-msgstr "Drop GDTF, MVR ou arquivos PSTG."
-
-#: gui/scene_file_drop.cpp:38
-msgid "Drop one MVR or PSTG project, or one or more GDTF fixtures."
-msgstr "Solte um projeto MVR ou PSTG, ou um ou mais refletores GDTF."
-
 #: gui/scene_file_drop.cpp:87 gui/scene_file_drop.cpp:113
 msgid "File drop"
 msgstr "Queda de arquivo"
@@ -7829,10 +7804,6 @@ msgstr "Importar o próximo arquivo GDTF?"
 #: gui/scene_file_drop.cpp:126
 msgid "The dropped file could not be imported."
 msgstr "O arquivo caído não poderia ser importado."
-
-#: gui/scene_file_drop.cpp:164 gui/scene_file_drop.cpp:176
-msgid "Drop files to import"
-msgstr "Soltar arquivos para importar"
 
 #: gui/scene_focus_properties.cpp:16
 msgid "Missing Focus Point"
@@ -9122,8 +9093,8 @@ msgid ""
 msgstr "Experimental: apenas metadados de vídeo MVR.\nA reprodução de vídeo e a simulação de projeção não são suportadas."
 
 #: gui/scene_object_primitive_dialogs.cpp:591
-msgid "Thickness"
-msgstr "Espessura"
+msgid "Depth"
+msgstr "Profundidade"
 
 #: gui/layout_scale_properties.h:55
 msgid "Two-sided"
@@ -9315,3 +9286,50 @@ msgstr "Não foi possível preparar a geometria da vara."
 #: gui/trusstablepanel.cpp:96
 msgid "Double-click the pipe row to edit its dimensions."
 msgstr "Clique duas vezes na linha da vara para editar suas dimensões."
+
+#: gui/mainwindow_object_add_flow.cpp:49
+msgid ""
+"Cannot import the model. Check the geometry, local files and size limits."
+msgstr ""
+"Não foi possível importar o modelo. Verifique a geometria, os arquivos "
+"locais e os limites de tamanho."
+
+#: gui/scene_file_drop.cpp:189
+msgid "Drop MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT or PDF"
+msgstr "Solte arquivos MVR, PSTG, GDTF, 3DS, GLB, OBJ, TXT ou PDF"
+
+#: gui/scene_file_drop.cpp:41
+msgid ""
+"Drop one MVR, PSTG, TXT or PDF file, GDTF fixtures, or 3DS, GLB or OBJ "
+"models. Do not mix types."
+msgstr ""
+"Solte um arquivo MVR, PSTG, TXT ou PDF, aparelhos GDTF ou modelos 3DS, GLB "
+"ou OBJ. Não misture categorias."
+
+#: gui/scene_file_drop.cpp:115
+msgid "Import the next model?"
+msgstr "Importar o próximo modelo?"
+
+#: gui/mainwindow_io.cpp:544 gui/mainwindow_io.cpp:638
+msgid "Scene created. Auto Patch failed. Check DMX addresses manually."
+msgstr "Cena criada. Falha no patch automático. Verifique os endereços DMX manualmente."
+
+#: gui/rider_fixture_resolution_workflow.cpp:160
+msgid "Rider too large. Check the quantities and line lengths."
+msgstr "Rider muito grande. Verifique as quantidades e o comprimento das linhas."
+
+#: gui/rider_fixture_resolution_workflow.cpp:345
+msgid "Continue with generic fixtures without signing in?"
+msgstr "Continuar com aparelhos genéricos sem entrar?"
+
+#: gui/tableprinter.cpp:175
+msgid "Multiple tables include all project rows and columns."
+msgstr "Ao selecionar várias tabelas, todas as linhas e colunas do projeto são incluídas."
+
+#: gui/mainwindow_io.cpp:545 gui/mainwindow_io.cpp:639
+msgid "Auto Patch"
+msgstr "Patch automático"
+
+#: gui/tableprinter.cpp:215
+msgid "Replace existing files?"
+msgstr "Substituir os arquivos existentes?"

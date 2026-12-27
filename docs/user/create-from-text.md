@@ -19,17 +19,21 @@ Opening the review does not require sign-in. A first catalog acquisition or down
 
 ### Generic fallback
 
-**Use generic** provides a one-import fallback without saving a dummy mapping. An absent catalog, cancelled sign-in or network failure still permits Generic creation. Recoverable download, validation, mode, authentication or dictionary errors fall back only for the affected type; the remaining import continues.
+**Use generic** provides a one-import fallback without saving a dummy mapping. An absent catalog, cancelled sign-in or network failure still permits Generic creation. If a download fails, review the warning for affected types. A usable downloaded profile remains available to this import if saving its dictionary entry fails.
 
 ### DMX modes
 
-Choose the intended mode explicitly when a profile has several modes. Double-click the **Mode** cell to review choices. Suggestions without a chosen mode use Generic fallback. Confirmed dictionary-mode changes are saved after **Resolve and create**.
+Double-click **Mode** to change the proposed mode. **Review required** can have a real profile selected. Confirming downloads that revision and checks its modes. If the catalog lacks mode names, Perastage chooses from the downloaded file. Check the footprint before using the patch. A generic fixture reserves one provisional address until you assign a profile.
+
+Check the filtered quantities before creating the scene. The importer accepts structured lists. It cannot interpret general prose reliably. Split large inputs if a line exceeds 2,048 bytes or the estimated quantity exceeds 20,000.
 
 ## Created content and parser highlights
 
 Depending on the text, the workflow creates fixtures, trusses, hoists/motors and scene objects such as screens. Screen/video-control entries are not treated as lighting fixtures.
 
 Useful patterns include quantities (`12 Spot`), combined lines (`8 Wash + 4 Beam`), positions such as `LX1`, `FLOOR` and `SIDES`, and truss/pipe or hoist entries. Rider Import [preferences](preferences.md#import) control automatic patching, layer organization and default LX placement.
+
+In metric projects, `1 TRUSS 40X40 16m FOR LX1 (-2, 9)` centers the span at X = 0, Y = -2 m, Z = 9 m. The three-coordinate form `(0, -2, 9)` starts at X = 0 and ends at X = 16 m. Pipes follow the same convention. Review missing weights in Supports before relying on estimated loads.
 
 Use Add Truss → Lighting pipe or enter `1 PIPE 14m PARA LX1`. Double-click the row in Trusses to change length, outer diameter and optional wall thickness in mm. Resizing keeps the start of the centerline fixed and leaves fixtures in place. Older cylinders remain scene objects. PSTG and MVR retain editing while Perastage metadata is present. The mesh does not certify load capacity.
 

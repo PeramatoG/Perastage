@@ -1,0 +1,71 @@
+(( AURORA TOUR 2026 ))
+(( Lighting, Rigging and Video ))
+
+RIGGING
+
+1 TRUSS 40X40 16m FOR LX1 (0, -2, 9) [0.8]
+1 TRUSS 40X40 14m FOR LX2 (0, 2, 8) [0.6]
+1 TRUSS 40X40 12m FOR LX3 (0, 5, 7.5) [0.5]
+1 TRUSS 40X40 10m FOR LX4 (0, 8, 7) [0.5]
+1 TRUSS 40X40 8m FOR SIDES
+1 PIPE 12m FOR LX5 (0, 9, 3.5) [0.5]
+1 TRUSS 40X40 10m FOR SCREEN (0, 10, 7)
+1 TRUSS 40X40 14m FOR BACKDROP
+
+4 MOTOR 1000Kg FOR LX1
+4 MOTOR 1000Kg FOR LX2
+3 MOTOR 1000Kg FOR LX3
+3 MOTOR 1000Kg FOR LX4
+6 MOTOR 500Kg FOR SIDES
+3 MOTOR 1000Kg FOR SCREEN
+3 MOTOR 500Kg FOR BACKDROP
+4 MOTOR 2000Kg FOR PA
+2 MOTOR 500Kg FOR SIDEFILL
+
+LIGHTING
+
+LX1:
+8 Robe ESPRITE
+6 Martin MAC Aura XB
+4 ETC Source Four 26 Degree
+4 Showtec Sunstrip Active
+
+LX2:
+8 Ayrton Rivale Profile
+8 Robe Spiider
+6 GLP JDC1
+
+LX3:
+10 Robe MegaPointe + 6 Martin MAC Aura PXL
+6 GLP JDC1
+
+LX4:
+2 Robe MegaPointe
+2 Ayrton MagicBlade FX
+2 Robe MegaPointe
+2 Ayrton MagicBlade FX
+2 Robe MegaPointe
+2 Ayrton MagicBlade FX
+2 Robe MegaPointe
+
+SIDES:
+12 Robe LEDBeam 150
+8 Martin MAC Aura XB
+
+LX5:
+12 Ayrton MagicBlade FX
+
+FLOOR:
+8 Robe MegaPointe
+6 GLP JDC1
+4 Robe Spiider
+
+EFFECTS
+
+2 MDG ATMe
+2 Martin Jem AF-1
+
+VIDEO
+
+SCREEN:
+1 LED SCREEN 8x4.5m

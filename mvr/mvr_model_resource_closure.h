@@ -22,5 +22,6 @@ ModelResourcePrefix(const ModelResourceClosure &closure,
                     const std::function<bool(const std::string &)> &available);
 ModelResourceClosure
 DiscoverModelResourceClosure(const std::filesystem::path &model,
-                             const std::filesystem::path &packageRoot = {});
+                             const std::filesystem::path &packageRoot = {},
+                             bool looseImport = false);
 } // namespace mvr

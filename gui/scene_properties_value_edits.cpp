@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "scene_properties_value_edits.h"
+#include "properties/screen_geometry.h"
 
 #include "command/command_mutation_transaction.h"
 #include "configmanager.h"
@@ -44,6 +45,29 @@ bool ConfirmFixtures(wxWindow &parent, std::size_t count) {
                       wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, &parent) == wxYES;
 }
 } // namespace
+
+bool EditScreenSize(ConfigManager &config, perastage::scene_identity::ObjectReference target,
+    int axis, double display, DisplayUnits units, const std::function<bool()> &contextCurrent) {
+  if (axis < 0 || axis >= 3 || target.kind != scene_identity::ObjectKind::SceneObject) return false;
+  config.CancelScenePreview();
+  if (!contextCurrent() || config.GetSceneAccessIndex().Validate(std::span(&target, 1), false, false))
+    return false;
+  auto &scene = config.GetScene();
+  auto found = scene.sceneObjects.find(target.uuid);
+  if (found == scene.sceneObjects.end()) return false;
+  auto sizes = screen::Measure(found->second);
+  if (!sizes) return false;
+  (*sizes)[axis] = Units::DistanceDisplayToMillimeters(display, units.distance) / 1000;
+  auto resized = screen::Resize(found->second, *sizes);
+  if (!resized) return false;
+  auto selection = organization::MakeSelection(std::span(&target, 1));
+  GuiProjectMutationHost host(config);
+  command::ExecutionContext context{scene, selection, host};
+  command::MutationTransaction transaction(context);
+  found->second.geometries.front().localTransform = *resized;
+  transaction.Commit({true, false}, "edit screen geometry");
+  return true;
+}
 
 std::optional<bool> EditObjectValue(wxWindow &parent, ConfigManager &config,
     scene_identity::ObjectReference target, const Field &field, const properties::Value &value,

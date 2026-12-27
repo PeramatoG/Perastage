@@ -5,6 +5,10 @@
 #include "dataview_item_identity.h"
 #include "dataview_row_drag.h"
 #include "table_export_columns.h"
+#include "csv_table_export.h"
+#include "table_print_document.h"
+#include <wx/html/htmprint.h>
+#include <set>
 #include "scene_table_columns.h"
 #include "table_cell_input.h"
 #include "scene_entity_store.h"
@@ -506,10 +510,108 @@ void CheckDefinitionAccessRendering(wxWindow *parent, perastage::tables::Id id) 
   table->Destroy();
 }
 
+void CheckPrintTables(wxWindow *frame) {
+  using namespace TablePrinter;
+  PrintDocument document;
+  int sections = 0;
+  for (const auto &schema : perastage::tables::Registry()) {
+    if (!schema.exportable) continue;
+    auto *table = new wxDataViewListCtrl(frame, wxID_ANY);
+    TableSource source{schema.id, table, gui::scene_tables::Labels(schema.id), false};
+    wxVector<wxVariant> row;
+    for (const auto &label : source.titles) {
+      table->AppendTextColumn(label);
+      row.push_back(wxString::Format("value<%d>&", static_cast<int>(row.size())));
+    }
+    const auto columns = AllColumns(source);
+    assert(!columns.empty());
+    PrintDocument single;
+    assert(!single.Append(source, {}));
+    assert(single.Append(source, {columns.back()}));
+    assert(single.Html().Contains("<th>") && !single.Html().Contains("<td>"));
+    table->AppendItem(row);
+    table->AppendItem(row);
+    table->SelectRow(0);
+    PrintDocument populated;
+    assert(populated.Append(source, columns));
+    auto html = populated.Html();
+    for (const auto &column : columns) {
+      const auto cell = wxString::Format("value&lt;%d&gt;&amp;", column.modelIndex);
+      assert(html.Replace(cell, "") >= 2);
+    }
+    assert(document.Append(source, {columns.front()}));
+    assert(table->IsRowSelected(0));
+    ++sections;
+    table->Destroy();
+  }
+  assert(sections == 7);
+  const auto html = document.Html();
+  for (const auto &schema : perastage::tables::Registry())
+    if (schema.exportable)
+      assert(html.Contains("<h2>" + gui::scene_tables::Title(schema.id) + "</h2>"));
+  wxBitmap bitmap(800, 1000);
+  wxMemoryDC dc(bitmap);
+  wxHtmlDCRenderer renderer;
+  renderer.SetDC(&dc);
+  renderer.SetSize(800, 1000);
+  renderer.SetHtmlText(html);
+  int pages = 0;
+  for (int pos = 0; pos < renderer.GetTotalHeight();) {
+    const auto next = renderer.FindNextPageBreak(pos);
+    assert(next > pos);
+    pos = next;
+    ++pages;
+  }
+  assert(pages == sections);
+}
+
+void CheckCsvTables(wxWindow *frame) {
+  using namespace TablePrinter;
+  const wxString name = wxString::FromUTF8("Gijón V.4");
+  const auto file = wxFileName::CreateTempFileName("perastage-csv");
+  const auto read = [&]() {
+    wxFile input(file);
+    wxString content;
+    assert(input.ReadAll(&content, wxConvUTF8));
+    return content;
+  };
+  auto *table = new wxDataViewListCtrl(frame, wxID_ANY);
+  table->AppendTextColumn("Name");
+  table->AppendTextColumn("Mode");
+  std::set<wxString> names;
+  for (const auto &schema : perastage::tables::Registry()) {
+    if (!schema.exportable) continue;
+    assert(!ExportFields(schema.id).empty());
+    names.insert(CsvName(schema.id, ""));
+    assert(CsvName(schema.id, "/folder/" + name + ".pstg").EndsWith("_" + name + ".csv"));
+    assert(WriteCsv(file, *table, {{0, "Name"}, {1, "Mode"}}));
+    assert(read() == "Name,Mode\n");
+  }
+  assert((names == std::set<wxString>{"fixtures_untitled.csv", "trusses_untitled.csv",
+      "supports_untitled.csv", "objects_untitled.csv", "focus_points_untitled.csv",
+      "video_untitled.csv", "dimensions_untitled.csv"}));
+  assert(CsvName(TableType::VideoDevices, "C:\\work\\a?b.pstg") == "video_a_b.csv");
+  wxVector<wxVariant> cells;
+  cells.push_back(name);
+  cells.push_back(wxString("a,\"b\"\nc"));
+  table->AppendItem(cells);
+  table->AppendItem(cells);
+  table->SelectRow(0);
+  assert(WriteCsv(file, *table, {{1, "Mode"}, {0, "Name"}}));
+  const wxString row = "\"a,\"\"b\"\"\nc\"," + name + "\n";
+  assert(read() == "Mode,Name\n" + row + row);
+  assert(!WriteCsv(file, *table, {}));
+  assert(read() == "Mode,Name\n" + row + row);
+  assert(wxRemoveFile(file));
+  table->Destroy();
+}
+
 int main(int argc, char **argv) {
   if (!wxEntryStart(argc, argv) || !wxTheApp->CallOnInit())
     return 77;
   auto *frame = new wxFrame(nullptr, wxID_ANY, "Table identity");
+  CheckCsvTables(frame);
+  CheckPrintTables(frame);
   CheckColumnIdentity(frame);
   CheckSelectionIdentity(frame);
   CheckPreferenceMigration();

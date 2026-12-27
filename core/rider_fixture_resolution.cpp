@@ -1,4 +1,5 @@
 #include "rider_fixture_resolution.h"
+#include "rider_profile_choice.h"
 #include "../mvr/gdtf_import_matching.h"
 
 #include <algorithm>
@@ -195,50 +196,51 @@ void Service::ResolveItem(
     matchRequest.displayTypeKey = item.effectiveFixtureType;
     const auto ranked = search ? search->Rank(matchRequest)
                                : RankDownloadCandidates(matchRequest, catalog);
-    const auto *entry = ranked.candidates.empty() || !ranked.candidates.front().modelSafe ? nullptr :
-        search ? search->Revision(ranked.candidates.front().rid) : FindRevision(catalog, ranked.candidates.front().rid);
-    if (!entry) {
-      item.state = State::Unresolved;
-      item.origin = ResolutionOrigin::GenericFallback;
-      item.details = "No reliable catalog match; generic will be used unless changed";
+    int best = 0;
+    for (const auto &candidate : ranked.candidates) {
+      const int evidence = TextEvidence(item.effectiveFixtureType, candidate, policy);
+      if (evidence <= best)
+        continue;
+      const auto *entry = search ? search->Revision(candidate.rid)
+                                 : FindRevision(catalog, candidate.rid);
+      if (!entry || !entry->downloadable ||
+          (!entry->modes.empty() && PreferredMode(entry->modes).empty()))
+        continue;
+      item.suggestedEntry = *entry;
+      best = evidence;
+    }
+    item.origin = ResolutionOrigin::GenericFallback;
+    item.state = State::Unresolved;
+    item.details = "No compatible catalog identity or mode";
+    if (!item.suggestedEntry)
       return;
-    }
-
-    item.suggestedEntry = *entry;
-    const NumericTokenCompatibility numeric = ComputeNumericTokenCompatibility(
-        BuildCanonicalFixtureModel(entry->fixtureName, entry->manufacturer),
-        BuildCanonicalFixtureModel(item.effectiveFixtureType));
-    if (!ranked.downloadRid) {
-      item.origin = ResolutionOrigin::GenericFallback;
-      item.state = State::Suggested;
-      item.details = "Review the proposed profile before applying it";
-    } else if (numeric == NumericTokenCompatibility::Different) {
-      item.state = State::Unresolved;
-      item.origin = ResolutionOrigin::GenericFallback;
-      item.details = "Conflicting numeric model identity; generic will be used unless changed";
-    } else {
-      item.state = State::Suggested;
-      SelectCatalogEntry(item, *entry, ResolutionOrigin::AutomaticMatch);
-      item.details = "Selected by the shared GDTF catalog matcher";
-    }
+    const auto &entry = *item.suggestedEntry;
+    const bool safe = ranked.downloadRid == entry.rid;
+    item.state = safe ? State::Suggested : State::Review;
+    item.details = safe ? "Catalog match pending validation" : "Review required";
+    if (safe || (policy.preselect && policy.acceptance != Acceptance::Strict))
+      SelectCatalogEntry(item, entry, ResolutionOrigin::AutomaticMatch);
 }
 
-// Applies a user-confirmed catalog selection and auto-selects only one mode.
+// A missing mode list is resolved against the actual downloaded archive.
 void Service::SelectCatalogEntry(Item &item, const GdtfCatalogEntry &entry,
                                  ResolutionOrigin origin) {
   item.selectedEntry = entry;
-  item.selectedMode = entry.modes.size() == 1 ? entry.modes.front().name : "";
+  item.selectedMode = PreferredMode(entry.modes);
   item.origin = origin;
+  if (entry.modes.size() != 1 && origin == ResolutionOrigin::AutomaticMatch)
+    item.state = State::Review;
 }
 
 // Marks a row as created or skipped without losing its original identity.
 void Service::SetCreate(Item &item, bool create) {
   item.create = create;
-  if (!create)
+  if (!create && item.origin != ResolutionOrigin::Skipped) {
+    item.beforeSkip = item.origin;
     item.origin = ResolutionOrigin::Skipped;
-  else
-    item.origin = item.dictionaryEntry ? ResolutionOrigin::Dictionary
-                                       : ResolutionOrigin::GenericFallback;
+  } else if (create && item.origin == ResolutionOrigin::Skipped) {
+    item.origin = item.beforeSkip;
+  }
 }
 
 // Marks an alias for the established generic fallback without dictionary state.
@@ -256,12 +258,12 @@ void Service::FallbackAfterFailure(Item &item, const std::string &reason) {
   item.details = reason + " - using generic fallback";
 }
 
-// Converts every incomplete non-dictionary row to Generic before import.
+// Converts rows without a chosen source to Generic before import.
 void Service::FinalizeDefaults(Analysis &analysis) {
   for (Item &item : analysis.items) {
     if (!item.create || item.state == State::Dictionary)
       continue;
-    if (!item.selectedEntry || item.RequiresModeSelection())
+    if (!item.selectedEntry)
       SelectGeneric(item);
   }
 }

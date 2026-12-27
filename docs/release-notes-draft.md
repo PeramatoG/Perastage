@@ -4,6 +4,9 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Print one, several or all seven Data Views in a single preview, including Focus Points, Video and Dimensions.
+- Export one or several Data Views as CSV, including Focus Points, Video and Dimensions. Multiple tables share a destination folder and a single overwrite prompt.
+- Create from Text skips numbering instructions such as `101 en adelante:`, assigns named Positions and handles large Auto Patch groups more efficiently. Review suggested profiles and DMX modes before confirming.
 - Build and organize fixtures, stock trusses, native pipes and video screens in the open project through experimental live CLI and MCP tools. Preview asset choices before applying them and patch the resulting UUIDs separately.
 - Add lighting pipes as editable trusses from Add Truss or Create from Text. Resize each pipe independently in Trusses. Stock runs retain their requested span when library lengths differ.
 - Copy local MCP configuration for Codex, Claude Desktop, VS Code, LM Studio or generic JSON. Windows Store packages support experimental MCP launch through the CLI execution alias.
@@ -99,6 +102,9 @@ even if 1.7.0 shows a GitHub notification.
 - Regenerate incompatible Layout preview caches automatically on reopening
   and draw complete fixture geometry with black contours in Layout legends.
 
+- Drop 3DS, GLB and OBJ models into either scene viewport. Drop a single TXT or PDF to review it in Create from Text.
+- Edit width, height and depth at the top of Object Properties for a primitive video screen, including after exporting and reimporting an MVR. The viewport menu no longer offers Convert to Truss for screens or projectors. Dimension geometry and measured distances display to the nearest millimetre without changing annotation precision.
+- Open the localized MCP instructions directly from Help in External Control preferences.
 - Drop GDTF, MVR or PSTG files from your file manager into either scene viewport. Place fixtures in the receiving viewport, or open and merge projects through their usual dialogs.
 
 - Scene rotation values now follow a consistent right-hand rule in tables,

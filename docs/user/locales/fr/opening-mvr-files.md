@@ -17,11 +17,14 @@ Vérifiez la scène importée en [2D/3D](views.md) et dans les tables Fixtures, 
 
 Glissez les fichiers du gestionnaire de fichiers vers la **vue 2D** ou la **vue 3D**.
 
+- **3DS / GLB / OBJ** Déposez les modèles séparément des autres fichiers. Confirmez chaque placement dans la vue cible. Le projet copie les ressources locales et convertit OBJ en GLB. Gardez les dépendances dans le dossier du modèle.
+- **TXT / PDF** Déposez un seul fichier pour le vérifier et le modifier dans Créer à partir de texte. Seul Appliquer crée les objets. Un PDF numérisé doit contenir du texte extractible.
 - **GDTF** ouvre **Ajouter un projecteur** avec le placement continu activé. Confirmez les paramètres puis cliquez dans la vue qui a reçu le fichier pour placer chaque projecteur. Appuyez sur Échap ou faites un clic droit pour terminer et retirer l’aperçu en cours. Désactivez le placement continu pour saisir une quantité fixe. Le projet conserve une copie de la définition.
 - **MVR** propose d’ouvrir un nouveau projet ou de fusionner le fichier avec le projet actuel. Les objets importés conservent leurs coordonnées.
 - **PSTG** ouvre le projet et propose d’enregistrer les changements en cours.
 
 Déposez un seul fichier de projet ou plusieurs GDTF. Après chaque GDTF, choisissez de passer au suivant ou d’annuler le reste. Les projecteurs déjà placés restent dans la scène. Terminez tout placement en cours avant un autre dépôt.
+Les propriétés affichent la géométrie des cotes et les distances mesurées au millimètre près. Les pieds décimaux sont approximatifs. Sélectionnez un seul écran vidéo modifiable et ajustez sa largeur, sa hauteur ou sa profondeur dans Géométrie sans le déplacer.
 
 ## Conflits de fusion
 

@@ -72,6 +72,9 @@
 #include "ridertextdialog.h"
 #include "sceneobjecttablepanel.h"
 #include "tableprinter.h"
+#include "dimension_table.h"
+#include "scene_entity_table.h"
+#include <wx/notebook.h>
 #include "truss_gdtf_builder.h"
 #include "trusstablepanel.h"
 #include "viewer2dpanel.h"
@@ -524,8 +527,10 @@ void MainWindow::OnImportRider(wxCommandEvent &event) {
 
   LockViewportInteraction();
   ScopeExit viewportUnlock([this]() { UnlockViewportInteraction(); });
+  bool patchFailed = false;
   if (!RiderImporter::ImportText(
-          preparedRiderText.empty() ? riderText : preparedRiderText, {}, true,
+          preparedRiderText.empty() ? riderText : preparedRiderText,
+          [&](const auto &step) { patchFailed = step.stage == "Auto Patch failed."; }, true,
           &importPlan)) {
     wxMessageBox(_("Failed to import rider."), _("Error"), wxICON_ERROR);
     if (consolePanel)
@@ -535,6 +540,9 @@ void MainWindow::OnImportRider(wxCommandEvent &event) {
         GetDefaultGuiConfigServices().LegacyConfigManager());
     importOverlay.reset();
     importDisabler.reset();
+    if (patchFailed)
+      wxMessageBox(_("Scene created. Auto Patch failed. Check DMX addresses manually."),
+                   _("Auto Patch"), wxOK | wxICON_WARNING, this);
     if (consolePanel)
       consolePanel->AppendMessage("[INFO] Imported " + dlg.GetPath());
     importDisabler = std::make_unique<wxWindowDisabler>();
@@ -545,8 +553,13 @@ void MainWindow::OnImportRider(wxCommandEvent &event) {
 }
 
 void MainWindow::OnImportRiderText(wxCommandEvent &WXUNUSED(event)) {
-  RiderTextDialog dlg(this);
-  if (dlg.ShowModal() != wxID_OK)
+  OpenRiderEditor();
+}
+
+void MainWindow::OpenRiderEditor(const wxString &text, const wxString &source) {
+  const auto epoch = guiConfigServices->LegacyConfigManager().GetSceneEpoch();
+  RiderTextDialog dlg(this, text, source);
+  if (dlg.ShowModal() != wxID_OK || epoch != guiConfigServices->LegacyConfigManager().GetSceneEpoch())
     return;
 
   const std::string riderText = dlg.GetRiderTextUtf8();
@@ -579,9 +592,11 @@ void MainWindow::OnImportRiderText(wxCommandEvent &WXUNUSED(event)) {
   std::unique_ptr<wxProgressDialog> createProgress;
   wxYieldIfNeeded();
 
+  bool patchFailed = false;
   if (!RiderImporter::ImportText(
           preparedRiderText.empty() ? riderText : preparedRiderText,
           [&](const RiderImporter::ProgressState &progress) {
+            patchFailed = progress.stage == "Auto Patch failed.";
             if (!GetStatusBar())
               return;
             const wxString stageText = wxString::FromUTF8(progress.stage);
@@ -619,6 +634,9 @@ void MainWindow::OnImportRiderText(wxCommandEvent &WXUNUSED(event)) {
   }
 
   createProgress.reset();
+  if (patchFailed)
+    wxMessageBox(_("Scene created. Auto Patch failed. Check DMX addresses manually."),
+                 _("Auto Patch"), wxOK | wxICON_WARNING, this);
   viewer2d::ReconcileFixtureLabelOverridesWithScene(
       GetDefaultGuiConfigServices().LegacyConfigManager());
   if (consolePanel)
@@ -958,41 +976,34 @@ void MainWindow::OnExportSceneObject(wxCommandEvent &WXUNUSED(event)) {
                wxOK | wxICON_INFORMATION);
 }
 
+std::vector<TablePrinter::TableSource> MainWindow::OutputTables() {
+  using perastage::tables::Id;
+  if (!notebook) return {};
+  auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
+  std::vector<TablePrinter::TableSource> tables;
+  auto *current = notebook->GetCurrentPage();
+  const auto add = [&](Id id, auto *panel) {
+    if (panel)
+      tables.push_back({id, panel->GetTableCtrl(), panel->GetModelColumnTitles(), panel == current});
+  };
+  add(Id::Fixtures, fixturePanel);
+  add(Id::Trusses, trussPanel);
+  add(Id::Supports, supportPanel);
+  add(Id::SceneObjects, sceneObjPanel);
+  const auto units = Units::ParseDistanceUnitSystem(cfg.GetValue("ui_distance_unit_system"));
+  for (size_t i = 0; i < notebook->GetPageCount(); ++i)
+    if (auto *page = dynamic_cast<gui::SceneEntityTable *>(notebook->GetPage(i)))
+      tables.push_back({page->TableId(), page->GetTableCtrl(),
+                        gui::scene_tables::Labels(page->TableId(), units), page == current});
+  if (dimensionsTable)
+    tables.push_back({Id::Dimensions, gui::DimensionTableCtrl(*dimensionsTable),
+                      gui::scene_tables::Labels(Id::Dimensions, units), dimensionsTable == current});
+  return tables;
+}
+
 void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
-  struct TableChoice {
-    wxDataViewListCtrl *control;
-    const std::vector<wxString> *titles;
-    TablePrinter::TableType type;
-  };
-
-  wxArrayString labels;
-  std::vector<TableChoice> choices;
-  const auto addTable = [&](auto *panel, const wxString &label,
-                            TablePrinter::TableType type) {
-    if (!panel)
-      return;
-    labels.Add(label);
-    choices.push_back({panel->GetTableCtrl(), &panel->GetModelColumnTitles(), type});
-  };
-  addTable(fixturePanel, gui::scene_tables::Title(perastage::tables::Id::Fixtures), TablePrinter::TableType::Fixtures);
-  addTable(trussPanel, gui::scene_tables::Title(perastage::tables::Id::Trusses), TablePrinter::TableType::Trusses);
-  addTable(supportPanel, gui::scene_tables::Title(perastage::tables::Id::Supports), TablePrinter::TableType::Supports);
-  addTable(sceneObjPanel, gui::scene_tables::Title(perastage::tables::Id::SceneObjects), TablePrinter::TableType::SceneObjects);
-  if (choices.empty())
-    return;
-
-  wxSingleChoiceDialog dlg(this, _("Select table"), _("Export CSV"), labels);
-  if (dlg.ShowModal() != wxID_OK)
-    return;
-
-  const int selected = dlg.GetSelection();
-  if (selected < 0 || static_cast<std::size_t>(selected) >= choices.size())
-    return;
-
-  const auto &choice = choices[static_cast<std::size_t>(selected)];
-  TablePrinter::ExportCSV(this, choice.control, choice.type,
-                          GetDefaultGuiConfigServices().LegacyConfigManager(),
-                          *choice.titles);
+  TablePrinter::ChooseCsvTables(this, GetDefaultGuiConfigServices().LegacyConfigManager(),
+                                currentProjectPath, OutputTables());
 }
 
 // Opens the MVR-xchange publisher dialog.

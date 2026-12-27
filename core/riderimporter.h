@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "background_stop_token.h"
 
 #include <functional>
 #include <string>
@@ -38,7 +39,8 @@ public:
         std::string originalNormalizedTypeName;
         std::string effectiveTypeName;
         bool create = true;
-        std::string packagePath, packageName, revisionId;
+        std::string packagePath, packageName, revisionId, mode;
+        bool generic = false;
     };
     struct ImportPlan {
         std::vector<FixtureImportSelection> fixtureSelections;
@@ -57,7 +59,7 @@ public:
     static bool Import(const std::string& path,
                        ProgressCallback progressCallback = {});
     // Load rider file into text. Returns empty string on failure.
-    static std::string LoadText(const std::string& path);
+    static std::string LoadText(const std::string& path, const perastage::BackgroundStopToken &stop = {});
     // Build a filtered text preview that keeps only fixture lines that would be
     // considered during text-to-scene import.
     static std::string BuildFixtureFilterPreview(const std::string& text);

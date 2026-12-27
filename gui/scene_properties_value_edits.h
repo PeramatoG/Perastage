@@ -6,6 +6,9 @@
 class ConfigManager;
 
 namespace gui::sceneproperties {
+bool EditScreenSize(ConfigManager &config, perastage::scene_identity::ObjectReference target,
+    int axis, double display, DisplayUnits units, const std::function<bool()> &contextCurrent);
+
 // No result indicates a field owned by another edit route.
 std::optional<bool> EditObjectValue(wxWindow &parent, ConfigManager &config,
     perastage::scene_identity::ObjectReference target,

@@ -40,9 +40,6 @@
 #include "guiconfigservices.h"
 #include "legendsymbolcapture.h"
 #include "consolepanel.h"
-#include "fixturetablepanel.h"
-#include "supporttablepanel.h"
-#include "scene_table_columns.h"
 #include "layouttextutils.h"
 #include "layout_image_export.h"
 #include "layouts/LayoutVisibility.h"
@@ -53,11 +50,9 @@
 #include "layoutlegenditems.h"
 #include "Viewer2DPrintSettings.h"
 #include "print_diagnostics.h"
-#include "sceneobjecttablepanel.h"
 #include "pdf/pdf_fixture_symbol_source.h"
 #include "services/window_tasks.h"
 #include "tableprinter.h"
-#include "trusstablepanel.h"
 #include "viewer2dpanel.h"
 #include "viewer2doffscreenrenderer.h"
 #include "viewer2dpdfexporter.h"
@@ -544,47 +539,5 @@ void MainWindow::OnPrintLayout(wxCommandEvent &WXUNUSED(event)) {
 }
 
 void MainWindow::OnPrintTable(wxCommandEvent &WXUNUSED(event)) {
-  struct PrintableTableChoice {
-    wxString label;
-    wxDataViewListCtrl *ctrl = nullptr;
-    const std::vector<wxString> *titles = nullptr;
-    TablePrinter::TableType type = TablePrinter::TableType::Fixtures;
-  };
-
-  std::vector<PrintableTableChoice> tableChoices;
-  if (fixturePanel)
-    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::Fixtures), fixturePanel->GetTableCtrl(),
-                            &fixturePanel->GetModelColumnTitles(),
-                            TablePrinter::TableType::Fixtures});
-  if (trussPanel)
-    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::Trusses), trussPanel->GetTableCtrl(),
-                            &trussPanel->GetModelColumnTitles(),
-                            TablePrinter::TableType::Trusses});
-  if (supportPanel)
-    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::Supports), supportPanel->GetTableCtrl(),
-                            &supportPanel->GetModelColumnTitles(),
-                            TablePrinter::TableType::Supports});
-  if (sceneObjPanel)
-    tableChoices.push_back({gui::scene_tables::Title(perastage::tables::Id::SceneObjects), sceneObjPanel->GetTableCtrl(),
-                            &sceneObjPanel->GetModelColumnTitles(),
-                            TablePrinter::TableType::SceneObjects});
-  if (tableChoices.empty())
-    return;
-
-  wxArrayString options;
-  for (const auto &choice : tableChoices)
-    options.Add(choice.label);
-
-  wxSingleChoiceDialog dlg(this, _("Select table"), _("Print Table"), options);
-  if (dlg.ShowModal() != wxID_OK)
-    return;
-
-  const int selection = dlg.GetSelection();
-  if (selection < 0 || static_cast<size_t>(selection) >= tableChoices.size())
-    return;
-
-  const auto &choice = tableChoices[static_cast<size_t>(selection)];
-  if (choice.ctrl)
-    TablePrinter::Print(this, choice.ctrl, choice.type,
-                        GetDefaultGuiConfigServices().LegacyConfigManager(), *choice.titles);
+  TablePrinter::Print(this, GetDefaultGuiConfigServices().LegacyConfigManager(), OutputTables());
 }

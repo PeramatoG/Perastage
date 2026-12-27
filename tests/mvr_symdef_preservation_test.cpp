@@ -143,6 +143,11 @@ int main() {
   const auto closure =
       mvr::DiscoverModelResourceClosure(dir / "external.gltf", dir);
   assert(closure.error.empty() && closure.files.size() == 2);
+  assert(mvr::DiscoverModelResourceClosure(dir / "external.gltf", dir, true).files.size() == 2);
+  assert(!mvr::DiscoverModelResourceClosure(dir / "external.gltf", dir / "assets", true).error.empty());
+  std::ofstream(dir / "remote.gltf")
+      << R"({"asset":{"version":"2.0"},"images":[{"uri":"https://example.invalid/map.png"}]})";
+  assert(!mvr::DiscoverModelResourceClosure(dir / "remote.gltf", dir, true).error.empty());
   assert(mvr::SymdefResourceProblem(model, "external.gltf").empty());
   fs::remove(dir / "assets" / "bytes value.bin");
   assert(mvr::DiscoverModelResourceClosure(dir / "external.gltf", dir)
@@ -152,6 +157,7 @@ int main() {
   const auto unsafe =
       mvr::DiscoverModelResourceClosure(dir / "escape.gltf", dir);
   assert(!unsafe.error.empty() && !unsafe.missingResource);
+  assert(!mvr::DiscoverModelResourceClosure(dir / "escape.gltf", dir, true).error.empty());
   std::ofstream(dir / "extensions.gltf") <<
       R"({"asset":{"version":"2.0"},"extensionsRequired":["KHR_draco_mesh_compression"]})";
   assert(!mvr::SymdefResourceProblem(model, "extensions.gltf").empty());

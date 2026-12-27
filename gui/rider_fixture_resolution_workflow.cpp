@@ -14,6 +14,8 @@
 #include "../core/gdtf_share_workflow.h"
 #include "../core/projectutils.h"
 #include "../core/riderimporter.h"
+#include "../core/rider_profile_choice.h"
+#include "../core/rider_import_safety.h"
 #include "../mvr/gdtf_catalog_parser.h"
 #include "gdtfloader.h"
 
@@ -99,6 +101,47 @@ void LogAnalysisCounts(const rider_fixture_resolution::Analysis &analysis) {
       " generic=" + std::to_string(counts[rider_fixture_resolution::State::Generic]));
 }
 
+struct DownloadedSelection {
+  std::filesystem::path path;
+  gdtf_resolution::Profile profile;
+  std::string packageName;
+};
+
+size_t ValidateDownloads(rider_fixture_resolution::Analysis &analysis,
+                         const std::map<std::string, DownloadedSelection> &downloads) {
+  size_t recoverableFailureCount = 0;
+  for (auto &item : analysis.items) {
+    if (!item.create)
+      continue;
+    if (!item.selectedEntry)
+      continue;
+    const auto found = downloads.find(item.selectedEntry->rid);
+    if (found == downloads.end()) {
+      rider_fixture_resolution::Service::FallbackAfterFailure(
+          item, "Selected GDTF is unavailable");
+      ++recoverableFailureCount;
+      continue;
+    }
+    const auto &profile = found->second.profile;
+    if (!rider_fixture_resolution::ResolvePackageMode(profile.modes,
+            item.origin == rider_fixture_resolution::ResolutionOrigin::AutomaticMatch,
+            item.selectedMode)) {
+      const std::string failedRid = item.selectedEntry->rid;
+      const std::string failedMode = item.selectedMode;
+      rider_fixture_resolution::Service::FallbackAfterFailure(
+          item, "Selected mode is unavailable or unsupported");
+      ++recoverableFailureCount;
+      diagnostics::DiagnosticLogger::Warning(
+          "Rider fixture resolution fallback: alias=" + item.request.typeName +
+          " effective_type=" + item.effectiveFixtureType +
+          " rid=" + failedRid + " mode=" + failedMode +
+          " stage=validate-mode");
+      continue;
+    }
+  }
+  return recoverableFailureCount;
+}
+
 } // namespace
 
 // Runs the complete non-destructive resolution gate before rider scene import.
@@ -107,6 +150,10 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
                                            const std::string &text,
                                            std::string *filteredTextOut,
                                            RiderImporter::ImportPlan *importPlanOut) {
+  if (!rider::WithinLimits(text)) {
+    wxMessageBox(_("Rider too large. Check the quantities and line lengths."), _("Error"), wxICON_ERROR, parent);
+    return PreflightResult::Cancelled;
+  }
   const auto preflightStarted = std::chrono::steady_clock::now();
   const auto riderStarted = std::chrono::steady_clock::now();
   const RiderImporter::TextAnalysis riderAnalysis =
@@ -260,11 +307,6 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
   analysis = dialog.TakeAnalysis();
   LogAnalysisCounts(analysis);
 
-  struct DownloadedSelection {
-    std::filesystem::path path;
-    std::vector<std::string> modes;
-    std::string packageName;
-  };
   std::map<std::string, DownloadedSelection> downloads;
   std::map<std::string, std::string> storedPaths;
   const std::filesystem::path fixtureDirectory(
@@ -293,6 +335,10 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
     if (authenticationUnavailable ||
         !EnsureAuthenticated(parent, configManager, client, credentials, aborted)) {
       if (aborted) return PreflightResult::Cancelled;
+      if (!authenticationUnavailable &&
+          wxMessageBox(_("Continue with generic fixtures without signing in?"),
+                       _("GDTF Share"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, parent) != wxYES)
+        return PreflightResult::Cancelled;
       authenticationUnavailable = true;
       rider_fixture_resolution::Service::FallbackAfterFailure(
           item, "Authentication unavailable");
@@ -322,8 +368,8 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       ++recoverableFailureCount;
       continue;
     }
-    auto modes = GetGdtfModes(PathUtils::PathToUtf8(staged));
-    if (modes.empty()) {
+    auto profile = gdtf_resolution::ReadProfile(staged);
+    if (!profile.usable || profile.modes.empty()) {
       rider_fixture_resolution::Service::FallbackAfterFailure(
           item, "Downloaded GDTF is invalid");
       ++recoverableFailureCount;
@@ -350,38 +396,12 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       ++recoverableFailureCount;
       continue;
     }
-    downloads.emplace(rid, DownloadedSelection{destination, std::move(modes), name});
+    downloads.emplace(rid, DownloadedSelection{destination, std::move(profile), name});
     diagnostics::DiagnosticLogger::Info(
         "Rider fixture GDTF download completed: revision=" + rid);
   }
 
-  for (auto &item : analysis.items) {
-    if (!item.create)
-      continue;
-    if (!item.selectedEntry)
-      continue;
-    const auto found = downloads.find(item.selectedEntry->rid);
-    if (found == downloads.end()) {
-      rider_fixture_resolution::Service::FallbackAfterFailure(
-          item, "Selected GDTF is unavailable");
-      ++recoverableFailureCount;
-      continue;
-    }
-    if (std::find(found->second.modes.begin(), found->second.modes.end(),
-                  item.selectedMode) == found->second.modes.end()) {
-      const std::string failedRid = item.selectedEntry->rid;
-      const std::string failedMode = item.selectedMode;
-      rider_fixture_resolution::Service::FallbackAfterFailure(
-          item, "Selected mode is not present in the GDTF");
-      ++recoverableFailureCount;
-      diagnostics::DiagnosticLogger::Warning(
-          "Rider fixture resolution fallback: alias=" + item.request.typeName +
-          " effective_type=" + item.effectiveFixtureType +
-          " rid=" + failedRid + " mode=" + failedMode +
-          " stage=validate-mode");
-      continue;
-    }
-  }
+  recoverableFailureCount += ValidateDownloads(analysis, downloads);
 
   for (auto &item : analysis.items) {
     if (!item.create)
@@ -419,19 +439,22 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
       continue;
     }
     const auto &downloaded = downloadedIt->second;
+    storedPaths[item.request.normalizedTypeName] = PathUtils::PathToUtf8(downloaded.path);
+    if (item.origin == rider_fixture_resolution::ResolutionOrigin::AutomaticMatch &&
+        (item.state == rider_fixture_resolution::State::Review ||
+         !mvr::gdtf_catalog_matcher::ReadPolicy(configManager).remember))
+      continue;
     const auto persisted = GdtfDictionary::CreateOrUpdateExternalLibraryMapping(
         item.request.typeName, PathUtils::PathToUtf8(downloaded.path), item.selectedMode);
     if (!persisted.success) {
       diagnostics::DiagnosticLogger::Warning(
-          "Rider fixture resolution fallback: alias=" + item.request.typeName +
+          "Rider mapping not saved: alias=" + item.request.typeName +
           " effective_type=" + item.effectiveFixtureType +
           " rid=" + item.selectedEntry->rid + " mode=" + item.selectedMode +
-          " source=" + downloaded.path.filename().string() +
+          " source=" + PathUtils::PathToUtf8(downloaded.path.filename()) +
           " source_valid=true derivative_attempted=false stage=" +
           persisted.failureStage + " reason=" + persisted.error);
-      rider_fixture_resolution::Service::FallbackAfterFailure(
-          item, "Dictionary mapping could not be saved");
-      ++recoverableFailureCount;
+      // Mapping persistence is independent of the validated import resource.
       continue;
     }
     storedPaths[item.request.normalizedTypeName] = persisted.entry.path;
@@ -446,9 +469,15 @@ PreflightResult RunCreateFromTextPreflight(wxWindow *parent,
           item.request.normalizedTypeName, item.effectiveFixtureType,
           item.create});
       auto &selection = importPlanOut->fixtureSelections.back();
+      selection.generic = item.state == rider_fixture_resolution::State::Generic;
+      diagnostics::DiagnosticLogger::Info(
+          "Rider plan: alias=" + item.request.typeName + " count=" + std::to_string(item.request.quantity) +
+          " source=" + rider_fixture_resolution::OriginName(item.origin) + " mode=" + item.selectedMode +
+          " revision=" + (item.selectedEntry ? item.selectedEntry->rid : "-") + " " + item.details);
       const auto path = storedPaths.find(item.request.normalizedTypeName);
       if (path != storedPaths.end() && item.selectedEntry) {
         selection.packagePath = path->second;
+        selection.mode = item.selectedMode;
         selection.revisionId = item.selectedEntry->rid;
         selection.packageName = downloads.at(selection.revisionId).packageName;
       }

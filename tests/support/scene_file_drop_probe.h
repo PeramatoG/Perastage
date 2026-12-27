@@ -2,6 +2,11 @@
 #pragma once
 
 #include "addfixturedialog.h"
+#include "addsceneobjectdialog.h"
+#include "ridertextdialog.h"
+#include <fstream>
+#include <wx/evtloop.h>
+#include <wx/timer.h>
 #include "configmanager.h"
 #include "filesystem_path_utils.h"
 #include "mainwindow.h"
@@ -165,6 +170,58 @@ inline void Check(MainWindow &window, ConfigManager &config, const std::filesyst
     up.SetPosition(point);
     canvas.ProcessWindowEvent(up);
   };
+  const auto model = scratch / fs::path(u8"escena ü.OBJ");
+  std::ofstream(model) << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+  const auto rider = scratch / "drop.TxT";
+  std::ofstream(rider) << "1 PIPE 12 m BACKDROP";
+  const auto objects = scene.sceneObjects.size();
+  for (wxWindow *view : {static_cast<wxWindow *>(twoD), static_cast<wxWindow *>(threeD)}) {
+    const auto revision = config.CaptureDirtyState().revision;
+    const auto resources = scene.runtimeResourceLeases.size();
+    require(targetFor(*view)->OnDropFiles(12, 14, {wxString::FromUTF8(PathUtils::PathToUtf8(model))}),
+            "Model drop rejected");
+    bool seen = false;
+    wxTheApp->CallAfter([&] {
+      for (auto *top : wxTopLevelWindows) {
+        auto *dialog = dynamic_cast<AddSceneObjectDialog *>(top);
+        if (!dialog || !dialog->IsModal()) continue;
+        seen = dialog->GetRequest().continuousPlacement;
+        dialog->EndModal(wxID_OK);
+        return;
+      }
+    });
+    wxTheApp->ProcessPendingEvents();
+    require(seen && config.HasScenePreview() && scene.sceneObjects.size() == objects + 1,
+            "Dropped model did not start continuous placement");
+    config.CancelScenePreview();
+    require(scene.sceneObjects.size() == objects && scene.runtimeResourceLeases.size() == resources &&
+            config.CaptureDirtyState().revision == revision, "Cancelled model leaked state");
+
+    // Pump native events until the managed worker presents the editor.
+    wxGUIEventLoop loop;
+    wxTimer poll;
+    wxTimer deadline;
+    deadline.Bind(wxEVT_TIMER, [&](wxTimerEvent &) { loop.ScheduleExit(); });
+    bool reviewed = false;
+    poll.Bind(wxEVT_TIMER, [&](wxTimerEvent &) {
+      for (auto *top : wxTopLevelWindows) {
+        auto *editor = dynamic_cast<RiderTextDialog *>(top);
+        if (!editor || !editor->IsModal()) continue;
+        reviewed = editor->GetLoadedFileTitle() == "drop" && !editor->IsCurrentTextFilteredPreview();
+        poll.Stop();
+        editor->EndModal(wxID_CANCEL);
+        loop.ScheduleExit();
+        return;
+      }
+    });
+    require(targetFor(*view)->OnDropFiles(12, 14, {wxString::FromUTF8(PathUtils::PathToUtf8(rider))}),
+            "Text drop rejected");
+    deadline.StartOnce(10000);
+    poll.Start(20);
+    loop.Run();
+    require(reviewed && config.CaptureDirtyState().revision == revision,
+            "Rider drop did not preserve the source or cancellation");
+  }
   const auto position = drop(*threeD, wxID_OK, true);
   require(!targetFor(*twoD)->OnDropFiles(10, 10, {wxString::FromUTF8(PathUtils::PathToUtf8(external))}),
           "A native drop cannot interrupt an active placement");

@@ -33,6 +33,8 @@
 #include <unordered_set>
 #include <vector>
 
+namespace TablePrinter { struct TableSource; }
+
 wxDECLARE_EVENT(EVT_PROJECT_LOADED, wxCommandEvent);
 
 // Forward declarations for GUI components
@@ -267,6 +269,7 @@ private:
   void OnAssignSelectedFixtureCategory(wxCommandEvent &event); // Debug category assignment
   void OnPrintViewer2D(wxCommandEvent &event); // Print 2D view to PDF
   void OnPrintLayout(wxCommandEvent &event);   // Print layout to PDF
+  std::vector<TablePrinter::TableSource> OutputTables();
   void OnPrintTable(wxCommandEvent &event);        // Print selected table
   void OnPrintMenu(wxCommandEvent &event);         // Show print options popup
   void OnExportCSV(wxCommandEvent &event);         // Export table to CSV
@@ -348,6 +351,9 @@ private:
       const FixtureInsertionContext *context = nullptr,
       const std::string &packageName = {}, const std::string &revisionId = {});
   void OnAddTruss(wxCommandEvent &event);       // Add truss from library
+  bool InsertSceneObject(std::string path, const std::string &name,
+                         const std::string &templateUuid, const FixtureInsertionContext *context);
+  void OpenRiderEditor(const wxString &text = {}, const wxString &source = {});
   void OnAddSceneObject(wxCommandEvent &event); // Add generic scene object
   void OnAddPrimitiveSphere(wxCommandEvent &event); // Add primitive sphere
   void OnAddPrimitiveCube(wxCommandEvent &event); // Add primitive cube

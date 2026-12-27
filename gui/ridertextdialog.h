@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #pragma once
+#include "background_stop_token.h"
 
 #include <string>
 #include <vector>
@@ -37,6 +38,8 @@ public:
                            const wxString &initialText = wxEmptyString,
                            const wxString &initialSource = wxEmptyString);
   const std::string &GetRiderTextUtf8() const;
+  static std::string LoadSource(const std::string &path, const perastage::BackgroundStopToken &stop = {});
+  static wxString DecodeSource(wxWindow *parent, const std::string &text);
   wxString GetLoadedFileTitle() const;
   bool IsCurrentTextFilteredPreview() const;
 

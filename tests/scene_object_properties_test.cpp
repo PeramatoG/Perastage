@@ -1,5 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "layer_identity.h"
+#include "properties/screen_geometry.h"
+#include "scene_creation.h"
 #include "fixture_identifier_values.h"
 #include "properties/object_property_values.h"
 #include "matrixutils.h"
@@ -333,6 +335,61 @@ void CheckFocusIndexing() {
 } // namespace
 
 int main() {
+  auto native = perastage::creation::Screen("video", "Video", {}, 2000, 1125, 50);
+  screen::Sizes expected{2, 1.125, 0.05};
+  for (size_t axis = 0; axis < expected.size(); ++axis) {
+    expected[axis] += 0.125;
+    const auto resized = screen::Resize(native, expected);
+    assert(resized);
+    native.geometries.front().localTransform = *resized;
+    const auto measured = screen::Measure(native);
+    assert(measured);
+    for (size_t i = 0; i < expected.size(); ++i)
+      assert(std::abs((*measured)[i] - expected[i]) < 1e-6);
+  }
+
+  SceneObject panel;
+  panel.kind = SceneObjectKind::VideoScreen;
+  panel.geometries.emplace_back("primitive:cube", Matrix{});
+  panel.transform.u = {0, 2, 0};
+  panel.transform.v = {-3, 0, 0};
+  panel.transform.o = {9, 8, 7};
+  auto &g = panel.geometries.front();
+  g.localTransform.w = {0, 0, 1.23456f};
+  auto sizes = screen::Measure(panel);
+  assert(sizes && (*sizes)[0] == 2 && (*sizes)[2] == 3);
+  assert(!screen::Resize(panel, *sizes));
+  (*sizes)[0] = 5;
+  auto changed = screen::Resize(panel, *sizes);
+  assert(changed && changed->u[0] == 2.5f && changed->w == g.localTransform.w &&
+         changed->v == g.localTransform.v && panel.transform.o[0] == 9);
+  for (double invalid : {0.0, -1.0, 0.009, 1001.0, std::numeric_limits<double>::infinity()}) {
+    (*sizes)[0] = invalid;
+    assert(!screen::Resize(panel, *sizes));
+  }
+  g.sourceSymdefUuid = "symbol";
+  assert(!screen::Measure(panel));
+  g.sourceSymdefUuid.clear();
+  panel.video.emplace().gdtfSpec = "model.gdtf";
+  assert(!screen::Measure(panel));
+  panel.video.reset();
+  MvrScene scene;
+  panel.uuid = "screen";
+  panel.layerUuid = layerdomain::EnsureDefaultLayer(scene).uuid;
+  scene.sceneObjects.emplace(panel.uuid, panel);
+  scene_access::Flags flags;
+  flags.locked.insert({query::OrganizationKind::Layer, panel.layerUuid});
+  const scene_access::Index access(scene, flags);
+  const ObjectReference target{ObjectKind::SceneObject, panel.uuid};
+  assert(Inspect(scene, std::span(&target, 1), access).protectedCount == 1);
+  panel.geometries.emplace_back("primitive:cube", Matrix{});
+  assert(!screen::Measure(panel));
+  panel.geometries.pop_back();
+  panel.kind = SceneObjectKind::Projector;
+  assert(!screen::Measure(panel));
+  panel.kind = SceneObjectKind::VideoScreen;
+  panel.transform.w = panel.transform.u;
+  assert(!screen::Measure(panel));
   CheckProperties();
   CheckValueEdits();
   CheckScaling();

@@ -41,6 +41,7 @@
 #include "support/layout_text_editor_font_probe.h"
 #include "support/table_presentation_probe.h"
 #include "support/scene_file_drop_probe.h"
+#include "scene_properties_provider.h"
 #include "support/fixture_label_composition_parity_probe.h"
 #include <cmath>
 #include <cstdlib>
@@ -290,6 +291,24 @@ void CheckStandardEntityPlacementCancellation(MainWindow &window, ConfigManager 
     Require(std::ranges::any_of(config.GetScene().sceneObjects, [=](const auto &row) {
       return row.second.kind == kind;
     }), "The staged object has the wrong MVR subtype");
+    if (kind == SceneObjectKind::VideoScreen) {
+      const auto &objects = config.GetScene().sceneObjects;
+      const auto screen = std::ranges::find_if(objects, [](const auto &row) {
+        return row.second.kind == SceneObjectKind::VideoScreen &&
+               row.second.GetPrimaryModel() == "primitive:cube";
+      });
+      Require(screen != objects.end(), "Missing primitive screen");
+      gui::sceneproperties::Projection projection;
+      projection.selection.push_back({perastage::scene_identity::ObjectKind::SceneObject, screen->first});
+      const auto sheet = gui::sceneproperties::Build(config.GetScene(), projection, {}, {});
+      Require(sheet.startAtTopOnSelection && !sheet.sections.empty() &&
+              sheet.sections.front().key.empty() && sheet.sections.front().rows.size() == 3,
+              "Screen dimensions must appear first without a collapsed pane");
+      int expected = gui::sceneproperties::kScreenWidth;
+      for (const auto &row : sheet.sections.front().rows)
+        Require(row.id == expected-- && row.editable && std::holds_alternative<double>(row.value),
+                "Missing editable screen size");
+    }
     config.CancelScenePreview();
     Require(config.GetScene().sceneObjects.size() == before,
             "Cancelling standard scene-object placement left a provisional node");

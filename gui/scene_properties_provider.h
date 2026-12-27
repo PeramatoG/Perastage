@@ -5,6 +5,7 @@
 #include "units/units.h"
 
 namespace gui::sceneproperties {
+inline constexpr int kScreenWidth = -10, kScreenHeight = -11, kScreenThickness = -12;
 inline constexpr int kEditVideoSources = -4;
 using perastage::object_properties::Projection;
 struct DisplayUnits {

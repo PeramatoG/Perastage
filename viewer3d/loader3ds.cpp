@@ -178,7 +178,7 @@ static bool LoadTextureImage(const fs::path& modelDir, const std::string& filena
         return false;
 
     wxImage textureImage;
-    if (!textureImage.LoadFile(wxString::FromUTF8(texturePath.string())))
+    if (!textureImage.LoadFile(wxString::FromUTF8(PathUtils::PathToUtf8(texturePath))))
         return false;
     if (!textureImage.IsOk())
         return false;
@@ -361,7 +361,7 @@ bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransf
              std::string* error, bool loadTextures)
 {
     try {
-        std::ifstream file(path, std::ios::binary);
+        std::ifstream file(PathUtils::PathFromUtf8(path), std::ios::binary);
         if (!file.is_open()) throw std::runtime_error("cannot open file");
         Reader reader(file);
         const auto root = reader.chunk(reader.size);

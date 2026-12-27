@@ -6,9 +6,11 @@
 #include "fixturetable/fixture_table_columns.h"
 #include "table_column_indices.h"
 
+#include <wx/dataview.h>
 #include <algorithm>
 #include <array>
 #include <span>
+#include <map>
 #include <string_view>
 #include <unordered_set>
 #include <wx/string.h>
@@ -46,25 +48,25 @@ inline std::span<const ExportField> ExportFields(TableType type) {
     }
     return fields;
   };
-  switch (type) {
-  case TableType::Fixtures: {
-    static const auto fields = describe(Id::Fixtures);
-    return fields;
-  }
-  case TableType::Trusses: {
-    static const auto fields = describe(Id::Trusses);
-    return fields;
-  }
-  case TableType::Supports: {
-    static const auto fields = describe(Id::Supports);
-    return fields;
-  }
-  case TableType::SceneObjects: {
-    static const auto fields = describe(Id::SceneObjects);
-    return fields;
-  }
-  }
+  static const auto registry = [describe] {
+    std::map<Id, std::vector<ExportField>> entries;
+    for (const auto &schema : perastage::tables::Registry())
+      if (schema.exportable)
+        entries.emplace(schema.id, describe(schema.id));
+    return entries;
+  }();
+  const auto found = registry.find(type);
+  if (found != registry.end()) return found->second;
   return {};
+}
+
+inline wxString CellText(wxDataViewListCtrl &table, unsigned row, int column) {
+  wxVariant value;
+  table.GetValue(value, row, column);
+  if (!value.IsType("wxDataViewIconText")) return value.GetString();
+  wxDataViewIconText icon;
+  icon << value;
+  return icon.GetText();
 }
 
 struct ExportColumn {
@@ -81,6 +83,12 @@ inline std::vector<ExportColumn> DescribeExportColumns(
     columns.push_back({index, modelTitles[index]});
   }
   return columns;
+}
+
+inline std::vector<ExportColumn> AllColumns(const TableSource &source) {
+  std::vector<int> columns;
+  for (const auto &field : ExportFields(source.type)) columns.push_back(field.modelIndex);
+  return DescribeExportColumns(source.titles, columns);
 }
 
 // Historical localized labels from the shipped catalogs. Kept separate from

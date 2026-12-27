@@ -2118,6 +2118,7 @@ if(Python3_Interpreter_FOUND)
 endif()
 
 add_executable(mvr_focus_integrity_test mvr_focus_integrity_test.cpp
+               mvr_screen_roundtrip.cpp
                ../core/scene_clipboard.cpp
                ../mvr/mvrscenemerger.cpp
                ../mvr/mvr_merge_analyzer.cpp
@@ -2714,7 +2715,8 @@ add_executable(rider_save_roundtrip_test rider_save_roundtrip_test.cpp
                ${LAYOUT_SOURCES})
 target_include_directories(rider_save_roundtrip_test PRIVATE
                            . ../core ../models ../mvr ../gui ../third_party)
-target_sources(rider_save_roundtrip_test PRIVATE live_build_test.cpp ../core/gdtf_fixture_insertion_preparation.cpp)
+target_sources(rider_save_roundtrip_test PRIVATE live_build_test.cpp ../core/gdtf_fixture_insertion_preparation.cpp
+               ../gui/loose_model.cpp ../viewer3d/loader_obj.cpp)
 target_link_libraries(rider_save_roundtrip_test PRIVATE perastage_scene_build perastage_cli_support ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2)
 add_test(NAME RiderSaveRoundtrip COMMAND rider_save_roundtrip_test
          ${CMAKE_CURRENT_SOURCE_DIR}/data/rider_fixtureid_basic.txt)
@@ -2838,6 +2840,7 @@ target_link_libraries(rider_autopatch_test PRIVATE ${wxWidgets_LIBRARIES} tinyxm
 add_test(NAME RiderAutoPatch COMMAND rider_autopatch_test
          ${CMAKE_CURRENT_SOURCE_DIR}/data/rider_fixtureid_basic.txt)
 set_library_env(RiderAutoPatch)
+set_tests_properties(RiderAutoPatch PROPERTIES TIMEOUT 60)
 
 add_executable(rider_layer_mode_test rider_layer_mode_test.cpp
                riderimporter_stubs.cpp

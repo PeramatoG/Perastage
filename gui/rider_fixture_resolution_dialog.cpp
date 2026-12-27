@@ -181,7 +181,7 @@ void RiderFixtureResolutionDialog::UpdateRow(size_t analysisIndex) {
 // Updates row-action availability for the selected fixture row.
 void RiderFixtureResolutionDialog::RefreshSelectionControls() {
   rider_fixture_resolution::Item *item = SelectedItem();
-  useSuggestedButton->Enable(item && item->create && item->state == rider_fixture_resolution::State::Suggested &&
+  useSuggestedButton->Enable(item && item->create && item->state != rider_fixture_resolution::State::Dictionary &&
                              item->suggestedEntry.has_value());
   searchButton->Enable(item && item->create && item->state != rider_fixture_resolution::State::Dictionary);
   useGenericButton->Enable(item && item->create && item->state != rider_fixture_resolution::State::Dictionary);
@@ -280,8 +280,10 @@ void RiderFixtureResolutionDialog::OnItemActivated(wxDataViewEvent &event) {
       choice.SetSelection(current);
     if (choice.ShowModal() != wxID_OK)
       return;
-    item->selectedMode = choice.GetStringSelection().ToStdString();
+    item->selectedMode = choice.GetStringSelection().ToStdString(wxConvUTF8);
   }
+  if (item->selectedEntry)
+    item->origin = rider_fixture_resolution::ResolutionOrigin::UserSelection;
   if (item->dictionaryEntry) {
     item->origin = item->selectedMode == item->originalDictionaryMode
         ? rider_fixture_resolution::ResolutionOrigin::Dictionary
@@ -681,8 +683,8 @@ void RiderFixtureResolutionDialog::OnUseGeneric(wxCommandEvent &) {
 // Accepts only safe Suggested rows and leaves Review rows untouched.
 void RiderFixtureResolutionDialog::OnAcceptAll(wxCommandEvent &) {
   for (auto &item : analysis.items) {
-    if (item.state == rider_fixture_resolution::State::Suggested &&
-        item.suggestedEntry) {
+    if (item.create && item.state == rider_fixture_resolution::State::Suggested &&
+        item.origin != rider_fixture_resolution::ResolutionOrigin::UserSelection && item.suggestedEntry) {
       rider_fixture_resolution::Service::SelectCatalogEntry(item,
                                                              *item.suggestedEntry);
     }

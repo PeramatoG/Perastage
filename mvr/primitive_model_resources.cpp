@@ -262,6 +262,19 @@ std::string PrimitiveArchivePathForToken(const std::string &primitiveToken,
   return {};
 }
 
+// Only the exact generated mesh can establish primitive identity without metadata.
+bool IsCanonicalCubeResource(const fs::path &path) {
+  static const auto cube = primitive_mesh::EncodeGlb(BuildCubeMesh());
+  std::error_code error;
+  if (cube.empty() || fs::file_size(path, error) != cube.size() || error)
+    return false;
+  std::ifstream input(path, std::ios::binary);
+  std::vector<uint8_t> bytes(cube.size());
+  return input.read(reinterpret_cast<char *>(bytes.data()),
+                    static_cast<std::streamsize>(bytes.size())) &&
+         bytes == cube && input.peek() == std::char_traits<char>::eof();
+}
+
 bool WritePrimitiveModelForToken(const std::string &primitiveToken,
                                  const std::string &outputPath) {
   const std::string normalized = NormalizeLower(primitiveToken);

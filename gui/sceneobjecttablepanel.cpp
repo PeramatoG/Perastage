@@ -443,8 +443,7 @@ void SceneObjectTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
     wxFileDialog fdlg(
         this, _("Select Object Model"), initialDir, wxEmptyString,
-        "3D files (*.glb;*.gltf;*.3ds;*.obj)|*.glb;*.gltf;*.3ds;*.obj|All "
-        "files|*.*",
+        "3D files (*.glb;*.3ds;*.obj)|*.glb;*.3ds;*.obj",
                           wxFD_OPEN | wxFD_FILE_MUST_EXIST);
         if (fdlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
             return;

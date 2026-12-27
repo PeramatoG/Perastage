@@ -74,7 +74,7 @@ struct GLBFile
 
 static std::optional<GLBFile> ParseGLBFile(const std::string& path, std::string& error)
 {
-    std::ifstream file(path, std::ios::binary);
+    std::ifstream file(PathUtils::PathFromUtf8(path), std::ios::binary);
     if (!file.is_open()) {
         error = "No se puede abrir el archivo";
         return std::nullopt;
@@ -347,7 +347,7 @@ bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error,
         return m;
     };
 
-    const fs::path glbPath(path);
+    const fs::path glbPath = PathUtils::PathFromUtf8(path);
     const fs::path glbDir = glbPath.has_parent_path() ? glbPath.parent_path() : fs::path();
 
     auto decodeTextureImage = [&](int imageIndex, std::vector<unsigned char>& rgba,
@@ -404,7 +404,7 @@ bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error,
                     return false;
             } else {
                 const fs::path uriPath = glbDir / PathUtils::PathFromUtf8(uri);
-                if (!wxImg.LoadFile(wxString::FromUTF8(uriPath.string())))
+                if (!wxImg.LoadFile(wxString::FromUTF8(PathUtils::PathToUtf8(uriPath))))
                     return false;
             }
         } else {

@@ -4,7 +4,9 @@
 #include <wx/panel.h>
 
 class IGuiConfigServices;
+class wxDataViewListCtrl;
 
 namespace gui {
+wxDataViewListCtrl *DimensionTableCtrl(wxPanel &panel);
 wxPanel *CreateDimensionTable(wxWindow &parent, IGuiConfigServices &services);
 }

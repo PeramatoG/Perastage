@@ -86,7 +86,10 @@ void RiderFixtureResolutionModel::GetValueByRow(wxVariant &value,
                                       : wxString::FromUTF8(item.selectedMode);
     break;
   case Status:
-    value = wxString::FromUTF8(rider_fixture_resolution::OriginName(item.origin));
+    value = item.state == rider_fixture_resolution::State::Review &&
+                    item.origin == rider_fixture_resolution::ResolutionOrigin::AutomaticMatch
+                ? _("Review required")
+                : wxString::FromUTF8(rider_fixture_resolution::OriginName(item.origin));
     break;
   case Details: {
     auto details = wxString::FromUTF8(item.details);
@@ -123,8 +126,11 @@ bool RiderFixtureResolutionModel::GetAttrByRow(unsigned int row,
                                                 wxDataViewItemAttr &attr) const {
   if (row >= analysis.items.size() || column != Status)
     return false;
-  const auto semantic = rider_fixture_resolution::StatusSemanticForOrigin(
-      analysis.items[row].origin);
+  const auto &item = analysis.items[row];
+  const auto semantic = item.state == rider_fixture_resolution::State::Review &&
+                                item.origin == rider_fixture_resolution::ResolutionOrigin::AutomaticMatch
+                            ? rider_fixture_resolution::StatusSemantic::Warning
+                            : rider_fixture_resolution::StatusSemanticForOrigin(item.origin);
   if (semantic == rider_fixture_resolution::StatusSemantic::Neutral)
     return false;
   attr.SetColour(GdtfResolutionStatusColour(semantic));
