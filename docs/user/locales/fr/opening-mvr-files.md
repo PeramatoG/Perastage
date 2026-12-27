@@ -24,7 +24,7 @@ Glissez les fichiers du gestionnaire de fichiers vers la **vue 2D** ou la **vue 
 - **PSTG** ouvre le projet et propose d’enregistrer les changements en cours.
 
 Déposez un seul fichier de projet ou plusieurs GDTF. Après chaque GDTF, choisissez de passer au suivant ou d’annuler le reste. Les projecteurs déjà placés restent dans la scène. Terminez tout placement en cours avant un autre dépôt.
-Les propriétés affichent la géométrie des cotes et les distances mesurées au millimètre près. Les pieds décimaux sont approximatifs. Sélectionnez un seul écran vidéo modifiable et ajustez sa largeur, sa hauteur ou son épaisseur dans Géométrie sans le déplacer.
+Les propriétés affichent la géométrie des cotes et les distances mesurées au millimètre près. Les pieds décimaux sont approximatifs. Sélectionnez un seul écran vidéo modifiable et ajustez sa largeur, sa hauteur ou sa profondeur dans Géométrie sans le déplacer.
 
 ## Conflits de fusion
 

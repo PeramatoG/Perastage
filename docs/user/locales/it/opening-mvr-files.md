@@ -22,7 +22,7 @@ Trascina i file dal file manager del tuo sistema nel **2D Viewport** o **3D View
 - **PSTG** apre il progetto, con il solito prompt di salvataggio quando il progetto corrente ha modifiche.
 
 Rilascia un file di progetto alla volta o rilascia diversi GDTF insieme. Dopo ogni flusso di lavoro GDTF, scegliere se continuare con il file successivo o annullare il resto. Gli apparecchi già posizionati rimangono sulla scena. Terminare qualsiasi posizionamento attivo prima di iniziare un'altra goccia.
-Le proprietà mostrano la geometria delle quote e le distanze misurate al millimetro più vicino. I piedi decimali sono approssimativi. Seleziona un solo schermo video modificabile per cambiarne larghezza, altezza o spessore in Geometria senza spostarlo.
+Le proprietà mostrano la geometria delle quote e le distanze misurate al millimetro più vicino. I piedi decimali sono approssimativi. Seleziona un solo schermo video modificabile per cambiarne larghezza, altezza o profondità in Geometria senza spostarlo.
 
 ## Unire i conflitti
 

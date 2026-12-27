@@ -9097,8 +9097,8 @@ msgid ""
 msgstr "Experimental: apenas metadados de vídeo MVR.\nA reprodução de vídeo e a simulação de projeção não são suportadas."
 
 #: gui/scene_object_primitive_dialogs.cpp:591
-msgid "Thickness"
-msgstr "Espessura"
+msgid "Depth"
+msgstr "Profundidade"
 
 #: gui/layout_scale_properties.h:55
 msgid "Two-sided"

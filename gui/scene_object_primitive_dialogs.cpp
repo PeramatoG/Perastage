@@ -588,7 +588,7 @@ public:
 
     widthCtrl_ = AddDimensionRow(grid, _("Width"), initial.widthMeters);
     heightCtrl_ = AddDimensionRow(grid, _("Height"), initial.heightMeters);
-    thicknessCtrl_ = AddDimensionRow(grid, _("Thickness"), initial.thicknessMeters);
+    thicknessCtrl_ = AddDimensionRow(grid, _("Depth"), initial.thicknessMeters);
 
     grid->AddGrowableCol(1, 1);
     root->Add(grid, 1, wxALL | wxEXPAND, 12);

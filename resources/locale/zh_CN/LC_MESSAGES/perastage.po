@@ -9491,8 +9491,8 @@ msgid ""
 msgstr "实验性功能：仅支持 MVR 视频元数据。\n不支持视频播放和投影模拟。"
 
 #: gui/scene_object_primitive_dialogs.cpp:591
-msgid "Thickness"
-msgstr "厚度"
+msgid "Depth"
+msgstr "深度"
 
 #: gui/layout_scale_properties.h:55
 msgid "Two-sided"

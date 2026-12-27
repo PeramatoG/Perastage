@@ -9802,8 +9802,8 @@ msgid ""
 msgstr "Experimental: solo metadatos de vídeo MVR.\nNo se admite la reproducción de vídeo ni la simulación de proyección."
 
 #: gui/scene_object_primitive_dialogs.cpp:591
-msgid "Thickness"
-msgstr "Grosor"
+msgid "Depth"
+msgstr "Fondo"
 
 #: gui/layout_scale_properties.h:55
 msgid "Two-sided"

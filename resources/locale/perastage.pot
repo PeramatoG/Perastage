@@ -8661,7 +8661,7 @@ msgid ""
 msgstr ""
 
 #: gui/scene_object_primitive_dialogs.cpp:591
-msgid "Thickness"
+msgid "Depth"
 msgstr ""
 
 #: gui/layout_scale_properties.h:55

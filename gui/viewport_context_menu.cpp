@@ -260,7 +260,7 @@ void ShowContextMenu(wxWindow &window, const wxPoint &position,
   if (input.hit.kind == Kind::SceneObject) {
     const auto &object = scene.sceneObjects.at(uuid);
     c.editPrimitive = scene_object_primitives::CanEditPrimitiveObject(object);
-    c.convertToTruss = !object.GetPrimaryModel().empty();
+    c.convertToTruss = object.kind == SceneObjectKind::SceneObject && !object.GetPrimaryModel().empty();
   }
   const auto editableCount = effective.fixtures.size() + effective.trusses.size() +
       effective.supports.size() + effective.sceneObjects.size();

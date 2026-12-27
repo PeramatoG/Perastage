@@ -207,7 +207,8 @@ void Panel::Rebuild() {
   if (!rejected_ && UpdateKeyedRows(next)) return;
   int scrollX = 0, scrollY = 0;
   wxString focusedName;
-  if (body_ && (sheet_.title == next.title || toggleSection_)) {
+  const bool resetView = next.startAtTopOnSelection && sheet_.generation != next.generation;
+  if (body_ && !resetView && (sheet_.title == next.title || toggleSection_)) {
     GetViewStart(&scrollX, &scrollY);
     if (auto *focused = wxWindow::FindFocus(); focused && body_->IsDescendant(focused))
       focusedName = focused->GetName();

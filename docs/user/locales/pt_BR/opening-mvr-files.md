@@ -22,7 +22,7 @@ Arraste arquivos do seu gerenciador de arquivos do sistema para o **2D Viewport*
 - **PSTG** abre o projeto, com o prompt de salvamento habitual quando o projeto atual tiver alterações.
 
 Solte um arquivo de projeto de cada vez, ou solte vários GDTFs juntos. Após cada fluxo de trabalho do GDTF, escolha se deseja continuar com o próximo arquivo ou cancelar o resto. Os refletores já colocados ficam no local. Termine qualquer colocação ativa antes de iniciar outra queda.
-As propriedades mostram a geometria das cotas e as distâncias medidas arredondadas ao milímetro mais próximo. Pés decimais são aproximados. Selecione uma única tela de vídeo editável e ajuste a largura, altura ou espessura em Geometria sem movê-la.
+As propriedades mostram a geometria das cotas e as distâncias medidas arredondadas ao milímetro mais próximo. Pés decimais são aproximados. Selecione uma única tela de vídeo editável e ajuste a largura, altura ou profundidade em Geometria sem movê-la.
 
 ## Mesclar conflitos
 

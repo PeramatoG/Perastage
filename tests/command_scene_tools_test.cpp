@@ -405,13 +405,15 @@ int main() {
       scene_tools::ExecuteSceneObjectsToTrusses({"missing"}, conversionContext)
           .outcome == Outcome::ValidationError);
 
-  for (int invalid = 0; invalid < 5; ++invalid) {
+  for (int invalid = 0; invalid < 7; ++invalid) {
     MvrScene guarded;
     guarded.sceneObjects[first.uuid] = first;
     guarded.sceneObjects[second.uuid] = second;
     auto &object = guarded.sceneObjects.at(second.uuid);
     if (invalid == 0) guarded.preservationIssues.push_back({"Addresses", "old-source-uuid", "SceneObject/Addresses", "", "unsupported standard source", "resolve source"});
     if (invalid == 1) object.kind = SceneObjectKind::FocusPoint;
+    if (invalid == 5) object.kind = SceneObjectKind::VideoScreen;
+    if (invalid == 6) object.kind = SceneObjectKind::Projector;
     if (invalid == 2) object.geometries = {{"truss.glb", MatrixUtils::Identity()}, {"second.glb", MatrixUtils::Identity()}};
     if (invalid == 3) { object.geometries = {{"truss.glb", MatrixUtils::Identity()}}; object.geometries.front().sourceSymdefUuid = "definition"; }
     if (invalid == 4) { object.geometries = {{"truss.glb", MatrixUtils::Identity()}}; object.geometries.front().localTransform.o[0] = 1.0f; }

@@ -24,7 +24,7 @@ Ziehen Sie Dateien aus dem Dateimanager in die **2D-Ansicht** oder **3D-Ansicht*
 - **PSTG** öffnet das Projekt und fragt bei Änderungen nach dem Speichern.
 
 Legen Sie eine einzelne Projektdatei oder mehrere GDTF-Dateien ab. Nach jeder GDTF-Datei können Sie mit der nächsten fortfahren oder die übrigen überspringen. Bereits platzierte Scheinwerfer bleiben erhalten. Beenden Sie eine laufende Platzierung, bevor Sie weitere Dateien ablegen.
-Die Eigenschaften zeigen Bemaßungsgeometrie und gemessene Abstände auf den nächsten Millimeter gerundet. Dezimalfuß sind Näherungswerte. Ändern Sie bei einer einzelnen bearbeitbaren Videoleinwand unter Geometrie Breite, Höhe oder Dicke, ohne die Leinwand zu verschieben.
+Die Eigenschaften zeigen Bemaßungsgeometrie und gemessene Abstände auf den nächsten Millimeter gerundet. Dezimalfuß sind Näherungswerte. Ändern Sie bei einer einzelnen bearbeitbaren Videoleinwand unter Geometrie Breite, Höhe oder Tiefe, ohne die Leinwand zu verschieben.
 
 ## Konflikte bei der Zusammenführung
 

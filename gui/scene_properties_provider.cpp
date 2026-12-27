@@ -194,11 +194,11 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
     sheet.title = _("No objects selected");
     return sheet;
   }
-  std::array<properties::Section, 8> sections{{
+  std::array<properties::Section, 7> sections{{
       {_("General"), {}, "general"}, {_("Organization"), {}, "organization"},
       {_("Transform (World)"), {}, "transform"}, {_("DMX and GDTF"), {}, "resource", true},
       {_("Physical and Rigging"), {}, "physical", true}, {_("Appearance"), {}, "appearance", true},
-      {_("Advanced MVR"), {}, "advanced", true}, {_("Geometry"), {}, "screen.geometry"}}};
+      {_("Advanced MVR"), {}, "advanced", true}}};
   const auto &first = projection.selection.front();
   const bool single = projection.selection.size() == 1;
   const bool focus = single && first.kind == ObjectKind::SceneObject &&
@@ -350,7 +350,10 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
   if (single && first.kind == ObjectKind::SceneObject) {
     const auto &object = scene.sceneObjects.at(first.uuid);
     if (const auto sizes = screen::Measure(object)) {
-      const std::array labels{_("Width"), _("Height"), _("Thickness")};
+      // Keep screen dimensions above the collapsible property sections.
+      auto &geometry = sheet.sections.emplace_back(properties::Section{_("Geometry"), {}});
+      sheet.startAtTopOnSelection = true;
+      const std::array labels{_("Width"), _("Height"), _("Depth")};
       for (int i = 0; i < 3; ++i) {
         properties::Row row{kScreenWidth - i, WithUnit(labels[i], Dimension::Distance, units),
           Units::DistanceMillimetersToDisplay((*sizes)[i] * 1000, units.distance),
@@ -360,10 +363,10 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
         row.number.minimum = Units::DistanceMillimetersToDisplay(10, units.distance);
         row.number.maximum = Units::DistanceMillimetersToDisplay(1000000, units.distance);
         row.number.increment = 0.01;
-        sections.back().rows.push_back(std::move(row));
+        geometry.rows.push_back(std::move(row));
       }
     } else if (object.kind == SceneObjectKind::VideoScreen) {
-      sections.back().rows.push_back({kScreenWidth, _("Geometry"), _("Provider data unavailable"), false});
+      sheet.sections.push_back({_("Geometry"), {{kScreenWidth, _("Video Screen"), _("Provider data unavailable"), false}}});
     }
   }
   auto &general = sections[0].rows;

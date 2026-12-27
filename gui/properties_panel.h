@@ -90,6 +90,7 @@ struct Sheet {
   wxString title;
   std::vector<Section> sections;
   wxString summary;
+  bool startAtTopOnSelection = false;
   bool operator==(const Sheet &) const = default;
 };
 

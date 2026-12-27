@@ -22,7 +22,7 @@ Drag files from your system file manager into the **2D Viewport** or **3D Viewpo
 - **PSTG** opens the project, with the usual save prompt when the current project has changes.
 
 Drop one project file at a time, or drop several GDTFs together. After each GDTF workflow, choose whether to continue with the next file or cancel the rest. Fixtures already placed stay in the scene. Finish any active placement before starting another drop.
-Object Properties shows dimension geometry and measured distances to the nearest millimetre. Decimal feet are approximate. For a single editable video screen, change width, height or thickness under Geometry without changing its position.
+Object Properties shows dimension geometry and measured distances to the nearest millimetre. Decimal feet are approximate. For a single editable video screen, change width, height or depth under Geometry without changing its position.
 
 ## Merge conflicts
 
