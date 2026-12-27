@@ -1,6 +1,7 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "layer_identity.h"
 #include "properties/screen_geometry.h"
+#include "scene_creation.h"
 #include "fixture_identifier_values.h"
 #include "properties/object_property_values.h"
 #include "matrixutils.h"
@@ -334,6 +335,19 @@ void CheckFocusIndexing() {
 } // namespace
 
 int main() {
+  auto native = perastage::creation::Screen("video", "Video", {}, 2000, 1125, 50);
+  screen::Sizes expected{2, 1.125, 0.05};
+  for (size_t axis = 0; axis < expected.size(); ++axis) {
+    expected[axis] += 0.125;
+    const auto resized = screen::Resize(native, expected);
+    assert(resized);
+    native.geometries.front().localTransform = *resized;
+    const auto measured = screen::Measure(native);
+    assert(measured);
+    for (size_t i = 0; i < expected.size(); ++i)
+      assert(std::abs((*measured)[i] - expected[i]) < 1e-6);
+  }
+
   SceneObject panel;
   panel.kind = SceneObjectKind::VideoScreen;
   panel.geometries.emplace_back("primitive:cube", Matrix{});

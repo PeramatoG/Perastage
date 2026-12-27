@@ -5,6 +5,8 @@
 #include "configmanager.h"
 #include "native_pipe.h"
 #include "riderimporter.h"
+#include "gdtfdictionary.h"
+#include "properties/screen_geometry.h"
 
 #include "mvrexporter.h"
 #include "mvrimporter.h"
@@ -152,6 +154,41 @@ int main(int argc, char **argv) {
   }
 
   auto &cfg = ConfigManager::Get();
+  cfg.Reset();
+  const auto source = std::filesystem::path(argv[1]).parent_path() /
+                      "rider_aurora_tour_2026.txt";
+  auto analysis = RiderImporter::AnalyzeText(RiderImporter::LoadText(source.string()));
+  RiderImporter::ImportPlan resolved;
+  const std::string file = "Martin@Rush_Par_2_RGBW_Zoom@Perastage.gdtf";
+  const auto library = std::filesystem::path(std::getenv("PERASTAGE_LIBRARY_PATH"));
+  const auto package = library / "fixtures" / file;
+  assert(std::filesystem::exists(package));
+  // Stand in for a manual selection without writing a dictionary mapping.
+  resolved.fixtureSelections.push_back({GdtfDictionary::NormalizeTypeKey("Robe ESPRITE"),
+      "Manual replacement", true, package.string(), file, "1234", "5ch"});
+  assert(RiderImporter::ImportText(analysis.filteredText, {}, true, &resolved));
+  const auto checkTour = [&] {
+    const auto &tour = cfg.GetScene();
+    assert(tour.fixtures.size() == 134 && tour.trusses.size() == 35 && tour.supports.size() == 32);
+    int assigned = 0;
+    for (const auto &[id, f] : tour.fixtures) {
+      if (f.gdtfMode != "5ch") continue;
+      assert(!f.gdtfSpec.empty() && f.package.revisionId == "1234");
+      assert(tour.positions.at(f.position) == "LX1");
+      ++assigned;
+    }
+    assert(assigned == 8);
+    assert(tour.sceneObjects.size() == 1);
+    const auto sizes = perastage::screen::Measure(tour.sceneObjects.begin()->second);
+    assert(sizes && (*sizes)[0] == 8 && (*sizes)[1] == 4.5);
+  };
+  checkTour();
+  const auto saved = std::filesystem::temp_directory_path() / "rider-tour-test.pstg";
+  assert(cfg.SaveProject(saved.string()));
+  cfg.Reset();
+  assert(cfg.LoadProject(saved.string()));
+  checkTour();
+  std::filesystem::remove(saved);
   cfg.Reset();
   assert(RiderImporter::Import(argv[1]));
 

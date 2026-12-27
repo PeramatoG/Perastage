@@ -56,7 +56,7 @@
     "ConfigManager::Get": 1,
     "Logger::Instance": 2,
     "lines ParseRiderImport": 459,
-    "lines RiderImporter::ImportText": 1651
+    "lines RiderImporter::ImportText": 1604
   },
   "core/runtime_storage.cpp": {
     "Logger::Instance": 4
@@ -261,7 +261,7 @@
     "Logger::Instance": 1
   },
   "gui/rider_fixture_resolution_workflow.cpp": {
-    "lines RunCreateFromTextPreflight": 361
+    "lines RunCreateFromTextPreflight": 347
   },
   "gui/riggingpanel.cpp": {
     "MainWindow::Instance": 4

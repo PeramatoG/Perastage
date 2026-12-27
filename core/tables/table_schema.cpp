@@ -342,9 +342,9 @@ constexpr Schema kTables[] = {
     {Id::Layers, "layers", TableLabel("Layers"), Row::Layer, kLayer, false},
     {Id::Classes, "classes", TableLabel("Classes"), Row::Class, kClasses, false, kClassesEssential},
     {Id::Positions, "positions", TableLabel("Hang Positions"), Row::Position, kPositions, false, kPositionsEssential},
-    {Id::FocusPoints, "focus_points", TableLabel("Focus Points"), Row::SceneObject, kFocusPoints, false, kFocusEssential},
-    {Id::VideoDevices, "video_devices", TableLabel("Video"), Row::SceneObject, kVideoDevices, false, kVideoEssential},
-    {Id::Dimensions, "dimensions", TableLabel("Dimensions"), Row::Dimension, kDimensions, false},
+    {Id::FocusPoints, "focus_points", TableLabel("Focus Points"), Row::SceneObject, kFocusPoints, true, kFocusEssential},
+    {Id::VideoDevices, "video_devices", TableLabel("Video"), Row::SceneObject, kVideoDevices, true, kVideoEssential},
+    {Id::Dimensions, "dimensions", TableLabel("Dimensions"), Row::Dimension, kDimensions, true},
 };
 } // namespace
 

@@ -9536,3 +9536,27 @@ msgstr ""
 #: gui/scene_file_drop.cpp:115
 msgid "Import the next model?"
 msgstr "Nächstes Modell importieren?"
+
+#: gui/mainwindow_io.cpp:544 gui/mainwindow_io.cpp:638
+msgid "Scene created. Auto Patch failed. Check DMX addresses manually."
+msgstr "Szene erstellt. Automatisches Patchen fehlgeschlagen. Prüfen Sie die DMX-Adressen manuell."
+
+#: gui/rider_fixture_resolution_workflow.cpp:160
+msgid "Rider too large. Check the quantities and line lengths."
+msgstr "Rider zu groß. Prüfen Sie die Mengen und die Zeilenlängen."
+
+#: gui/rider_fixture_resolution_workflow.cpp:345
+msgid "Continue with generic fixtures without signing in?"
+msgstr "Ohne Anmeldung mit generischen Geräten fortfahren?"
+
+#: gui/tableprinter.cpp:175
+msgid "Multiple tables include all project rows and columns."
+msgstr "Bei mehreren Tabellen werden alle Projektzeilen und -spalten exportiert."
+
+#: gui/mainwindow_io.cpp:545 gui/mainwindow_io.cpp:639
+msgid "Auto Patch"
+msgstr "Automatisch patchen"
+
+#: gui/tableprinter.cpp:215
+msgid "Replace existing files?"
+msgstr "Vorhandene Dateien ersetzen?"

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <span>
+#include <map>
 #include <string_view>
 #include <unordered_set>
 #include <wx/string.h>
@@ -46,24 +47,15 @@ inline std::span<const ExportField> ExportFields(TableType type) {
     }
     return fields;
   };
-  switch (type) {
-  case TableType::Fixtures: {
-    static const auto fields = describe(Id::Fixtures);
-    return fields;
-  }
-  case TableType::Trusses: {
-    static const auto fields = describe(Id::Trusses);
-    return fields;
-  }
-  case TableType::Supports: {
-    static const auto fields = describe(Id::Supports);
-    return fields;
-  }
-  case TableType::SceneObjects: {
-    static const auto fields = describe(Id::SceneObjects);
-    return fields;
-  }
-  }
+  static const auto registry = [describe] {
+    std::map<Id, std::vector<ExportField>> entries;
+    for (const auto &schema : perastage::tables::Registry())
+      if (schema.exportable)
+        entries.emplace(schema.id, describe(schema.id));
+    return entries;
+  }();
+  const auto found = registry.find(type);
+  if (found != registry.end()) return found->second;
   return {};
 }
 

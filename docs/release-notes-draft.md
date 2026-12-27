@@ -4,6 +4,8 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Export one or several Data Views as CSV, including Focus Points, Video and Dimensions. Multiple tables share a destination folder and a single overwrite prompt.
+- Create from Text skips numbering instructions such as `101 en adelante:`, assigns named Positions and handles large Auto Patch groups more efficiently. Review suggested profiles and DMX modes before confirming.
 - Build and organize fixtures, stock trusses, native pipes and video screens in the open project through experimental live CLI and MCP tools. Preview asset choices before applying them and patch the resulting UUIDs separately.
 - Add lighting pipes as editable trusses from Add Truss or Create from Text. Resize each pipe independently in Trusses. Stock runs retain their requested span when library lengths differ.
 - Copy local MCP configuration for Codex, Claude Desktop, VS Code, LM Studio or generic JSON. Windows Store packages support experimental MCP launch through the CLI execution alias.

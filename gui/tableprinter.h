@@ -17,6 +17,7 @@
  */
 #pragma once
 
+#include "tables/table_schema.h"
 #include <vector>
 #include <string>
 
@@ -26,9 +27,18 @@ class wxDataViewListCtrl;
 class ConfigManager;
 
 namespace TablePrinter {
-enum class TableType { Fixtures, Trusses, Supports, SceneObjects };
+using TableType = perastage::tables::Id;
+struct CsvTable {
+    TableType type;
+    wxDataViewListCtrl *control;
+    std::vector<wxString> titles;
+    bool active;
+};
+void ChooseCsvTables(wxWindow *parent, ConfigManager &cfg, const std::string &project,
+                     const std::vector<CsvTable> &tables);
 void Print(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
            ConfigManager &cfg, const std::vector<wxString> &modelTitles);
 void ExportCSV(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
-               ConfigManager &cfg, const std::vector<wxString> &modelTitles);
+               ConfigManager &cfg, const std::vector<wxString> &modelTitles,
+               const std::string &project = {});
 }

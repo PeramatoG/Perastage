@@ -18,6 +18,7 @@
 #include "autopatcher.h"
 #include "gdtfloader.h"
 #include <filesystem>
+#include <map>
 
 namespace AutoPatcher {
 namespace {
@@ -26,10 +27,12 @@ namespace fs = std::filesystem;
 int ResolveFixtureChannelCount(const MvrScene &scene, const Fixture &fixture) {
   std::string fullPath;
   if (!fixture.gdtfSpec.empty()) {
-    const fs::path path = scene.basePath.empty()
-                              ? fs::path(fixture.gdtfSpec)
-                              : fs::path(scene.basePath) / fixture.gdtfSpec;
-    fullPath = path.string();
+    const auto native = [](const std::string &text) {
+      return fs::path(std::u8string(text.begin(), text.end()));
+    };
+    const auto path = native(scene.basePath) / native(fixture.gdtfSpec);
+    const auto bytes = path.u8string();
+    fullPath.assign(bytes.begin(), bytes.end());
   }
   const int channelCount = GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
   return channelCount > 0 ? channelCount : 1;
@@ -38,7 +41,12 @@ int ResolveFixtureChannelCount(const MvrScene &scene, const Fixture &fixture) {
 } // namespace
 
 perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, int channel) {
-  return AutoPatch(scene, universe, channel, ResolveFixtureChannelCount);
+  std::map<std::pair<std::string, std::string>, int> footprints;
+  return AutoPatch(scene, universe, channel, [&](const MvrScene &target, const Fixture &fixture) {
+    auto &size = footprints[{fixture.gdtfSpec, fixture.gdtfMode}];
+    if (!size) size = ResolveFixtureChannelCount(target, fixture);
+    return size;
+  });
 }
 
 perastage::patch::FixturePatchResult AutoPatchSelection(

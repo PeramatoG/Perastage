@@ -17,6 +17,8 @@ public:
   ~SceneEntityTable() override;
   static SceneEntityTable *Active();
   static viewport_interaction_scope::SceneObjectScope ActiveSceneObjectScope();
+  wxDataViewListCtrl *GetTableCtrl() const { return table_; }
+  perastage::tables::Id TableId() const { return id_; }
   bool IsActivePage() const;
   void Inspect(const std::string &uuid);
   void RefreshOnActivate() { QueueRefresh(false); }

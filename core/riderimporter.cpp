@@ -20,6 +20,7 @@
  */
 #include "layer_identity.h"
 #include "riderimporter.h"
+#include "rider_import_safety.h"
 #include "filesystem_path_utils.h"
 #include "rider_text_semantics.h"
 
@@ -275,11 +276,11 @@ std::string ResolveGdtfPath(const MvrScene &scene,
   if (gdtfSpecPath.empty())
     return {};
 
-  std::filesystem::path specPath = std::filesystem::path(gdtfSpecPath);
+  std::filesystem::path specPath = PathUtils::PathFromUtf8(gdtfSpecPath);
   if (specPath.is_absolute() || scene.basePath.empty())
     return gdtfSpecPath;
 
-  return (std::filesystem::path(scene.basePath) / specPath).string();
+  return PathUtils::PathToUtf8(PathUtils::PathFromUtf8(scene.basePath) / specPath);
 }
 
 // Returns whether an imported fixture category is authoritative enough to keep.
@@ -379,11 +380,11 @@ void EnsureFixtureCategoryForImport(const MvrScene &scene, Fixture &fixture) {
   if (fixture.category.empty() && !fixture.gdtfSpec.empty()) {
     const std::string resolvedGdtfPath =
         ResolveGdtfPath(scene, fixture.gdtfSpec);
-    const std::filesystem::path gdtfPath(resolvedGdtfPath);
+    const auto gdtfPath = PathUtils::PathFromUtf8(resolvedGdtfPath);
     const bool washFromChannels =
         std::filesystem::exists(gdtfPath) &&
         looksLikeWashFromChannels(resolvedGdtfPath, fixture.gdtfMode);
-    fixture.category = inferCategoryFromName(gdtfPath.stem().string());
+    fixture.category = inferCategoryFromName(PathUtils::PathToUtf8(gdtfPath.stem()));
     if (!fixture.category.empty())
       fixture.categorySourceReason = "name hint gdtf filename";
 
@@ -420,58 +421,8 @@ void EnsureFixtureCategoryForImport(const MvrScene &scene, Fixture &fixture) {
     fixture.categorySourceReason.clear();
 }
 
-// Parses a trimmed float token and accepts only full-token numeric input.
-bool TryParseFloat(const std::string &text, float &out) {
-  if (text.empty())
-    return false;
-
-  const auto first =
-      std::find_if_not(text.begin(), text.end(),
-                       [](unsigned char c) { return std::isspace(c); });
-  if (first == text.end())
-    return false;
-  const auto last =
-      std::find_if_not(text.rbegin(), text.rend(), [](unsigned char c) {
-        return std::isspace(c);
-      }).base();
-  std::string_view trimmed(&(*first), static_cast<size_t>(last - first));
-
-  errno = 0;
-  std::string trimmedText(trimmed);
-  char *endPtr = nullptr;
-  const double parsed = std::strtod(trimmedText.c_str(), &endPtr);
-  if (endPtr == trimmedText.c_str() + trimmedText.size() && errno != ERANGE) {
-    out = static_cast<float>(parsed);
-    return true;
-  }
-  return false;
-}
-
-bool TryParseInt(std::string_view text, int &out) {
-  if (text.empty())
-    return false;
-
-  const auto first =
-      std::find_if_not(text.begin(), text.end(),
-                       [](unsigned char c) { return std::isspace(c); });
-  if (first == text.end())
-    return false;
-  const auto last =
-      std::find_if_not(text.rbegin(), text.rend(), [](unsigned char c) {
-        return std::isspace(c);
-      }).base();
-  std::string_view trimmed(&(*first), static_cast<size_t>(last - first));
-
-  int value = 0;
-  auto begin = trimmed.data();
-  auto end = trimmed.data() + trimmed.size();
-  auto result = std::from_chars(begin, end, value);
-  if (result.ec == std::errc{} && result.ptr == end) {
-    out = value;
-    return true;
-  }
-  return false;
-}
+using rider::TryParseFloat;
+using rider::TryParseInt;
 
 struct TrussCoordinateOverride {
   bool hasX = false;
@@ -1036,7 +987,7 @@ RiderEquipmentKind ClassifyRiderEquipment(const std::string &position,
 // Parses raw rider text into filtered import requests and preview metadata.
 ParsedRiderImport ParseRiderImport(const std::string &text) {
   ParsedRiderImport parsed;
-  if (text.empty())
+  if (text.empty() || !rider::WithinLimits(text))
     return parsed;
 
   std::istringstream iss(text);
@@ -1082,7 +1033,7 @@ ParsedRiderImport ParseRiderImport(const std::string &text) {
         part = Trim(pm[2]);
       }
       part = normalizeFixtureToken(part);
-      if (part.empty())
+      if (part.empty() || rider::NumberingInstruction(part))
         return;
 
       auto &bucket = fixturesByHang[hang];
@@ -1621,12 +1572,84 @@ void ApplyImportedGdtfMetadata(Fixture &fixture,
   }
 }
 
+static void AssignRiderIds(MvrScene &scene, const std::vector<std::string> &importedFixtureUuids,
+                           const std::vector<std::string> &typeOrder) {
+  // Assign fixture IDs and instance names to imported fixtures only.
+  // Existing fixtures keep their IDs and transforms untouched.
+  std::unordered_map<std::string, std::vector<Fixture *>> fixturesByType;
+  fixturesByType.reserve(typeOrder.size());
+  for (const std::string &uuid : importedFixtureUuids) {
+    auto fixtureIt = scene.fixtures.find(uuid);
+    if (fixtureIt == scene.fixtures.end())
+      continue;
+    fixturesByType[fixtureIt->second.typeName].push_back(&fixtureIt->second);
+  }
+
+
+  std::unordered_set<std::string> importedFixtureIdSet(
+      importedFixtureUuids.begin(), importedFixtureUuids.end());
+  int highestExistingFixtureId = 100;
+  std::unordered_map<std::string, int> nextUnitByType;
+  for (const auto &[uuid, fixture] : scene.fixtures) {
+    if (importedFixtureIdSet.count(uuid) != 0)
+      continue;
+    highestExistingFixtureId =
+        std::max(highestExistingFixtureId, fixture.fixtureId);
+
+    int nextUnit = fixture.unitNumber;
+    if (nextUnit <= 0)
+      nextUnit = ParseTrailingNumber(fixture.instanceName);
+    if (nextUnit > 0) {
+      int &tracked = nextUnitByType[fixture.typeName];
+      tracked = std::max(tracked, nextUnit);
+    }
+  }
+
+  auto baseName = [](const std::string &name) {
+    size_t space = name.find_last_of(' ');
+    if (space == std::string::npos)
+      return name;
+    bool numeric = true;
+    for (size_t i = space + 1; i < name.size(); ++i) {
+      if (!std::isdigit(static_cast<unsigned char>(name[i]))) {
+        numeric = false;
+        break;
+      }
+    }
+    return numeric ? name.substr(0, space) : name;
+  };
+
+  int baseId = ((highestExistingFixtureId + 99) / 100) * 100 + 1;
+  for (const std::string &type : typeOrder) {
+    auto it = fixturesByType.find(type);
+    if (it == fixturesByType.end())
+      continue;
+    auto &vec = it->second;
+    std::stable_sort(vec.begin(), vec.end(), [](Fixture *a, Fixture *b) {
+      if (a->transform.o[1] == b->transform.o[1])
+        return a->transform.o[0] < b->transform.o[0];
+      return a->transform.o[1] < b->transform.o[1];
+    });
+    std::string prefix =
+        vec.empty() ? type : baseName(vec.front()->instanceName);
+    int nextUnitNumber = nextUnitByType[type] + 1;
+    for (size_t i = 0; i < vec.size(); ++i) {
+      vec[i]->fixtureId = baseId + static_cast<int>(i);
+      vec[i]->unitNumber = nextUnitNumber + static_cast<int>(i);
+      vec[i]->instanceName =
+          prefix + " " + std::to_string(nextUnitNumber + static_cast<int>(i));
+    }
+    baseId = ((baseId - 1 + static_cast<int>(vec.size()) + 99) / 100) * 100 + 1;
+  }
+}
+
+
 // Imports rider text into the current scene.
 bool RiderImporter::ImportText(const std::string &text,
                                ProgressCallback progressCallback,
                                bool skipFixtureFilterPreview,
                                const ImportPlan *importPlan) {
-  if (text.empty())
+  if (text.empty() || !rider::WithinLimits(text))
     return false;
   RiderImportTimingStats timing;
   auto reportProgress = [&](std::string stage, int completed = 0,
@@ -1638,7 +1661,7 @@ bool RiderImporter::ImportText(const std::string &text,
 
   reportProgress(skipFixtureFilterPreview ? "Using filtered text..."
                                           : "Filtering text...",
-                 1, 6);
+                 1, 9);
   // Keep scene creation consistent with the dialog preview flow while allowing
   // callers that already hold preview text to avoid repeating the filter pass.
   auto phaseStartedAt = std::chrono::steady_clock::now();
@@ -1650,6 +1673,8 @@ bool RiderImporter::ImportText(const std::string &text,
   AddRiderImportPhaseTime(timing, "filter/reduce text", phaseStartedAt);
   const std::string &textToImport =
       parsedImportText.empty() ? text : parsedImportText;
+  if (!skipFixtureFilterPreview && !rider::WithinLimits(textToImport))
+    return false;
   phaseStartedAt = std::chrono::steady_clock::now();
   auto fixtureDictionaryOpt = GdtfDictionary::Load();
   AddRiderImportPhaseTime(timing, "load fixture dictionary", phaseStartedAt);
@@ -1663,7 +1688,7 @@ bool RiderImporter::ImportText(const std::string &text,
   const std::unordered_map<std::string, std::string> emptyTrussDictionary;
   const auto &trussDictionary =
       trussDictionaryOpt ? *trussDictionaryOpt : emptyTrussDictionary;
-  reportProgress("Parsing lines...", 2, 6);
+  reportProgress("Parsing lines...", 2, 9);
   const int totalInputLines = rider_text::CountInputLines(textToImport);
   const int parsingProgressReportEveryLines = [&]() {
     if (totalInputLines <= 0)
@@ -1673,8 +1698,14 @@ bool RiderImporter::ImportText(const std::string &text,
   }();
 
   ConfigManager &cfg = ConfigManager::Get();
-  cfg.PushUndoState("import rider");
   auto &scene = cfg.GetScene();
+  for (const auto &[id, fixture] : scene.fixtures)
+    if (fixture.fixtureId > std::numeric_limits<int>::max() - 2100000 ||
+        (fixture.unitNumber > 0 ? fixture.unitNumber : ParseTrailingNumber(fixture.instanceName)) >
+            std::numeric_limits<int>::max() - 20000)
+      return false;
+  cfg.PushUndoState("import rider");
+  rider::Positions positions(scene);
   std::string defaultLayer = cfg.GetCurrentLayer();
   auto modeVal = cfg.GetValue("rider_layer_mode");
   bool layerByType = modeVal && *modeVal == "type";
@@ -1876,6 +1907,7 @@ bool RiderImporter::ImportText(const std::string &text,
   auto &riggingLog = Logger::Instance();
   auto publishTruss = [&](Truss t) {
     auto started = std::chrono::steady_clock::now();
+    t.position = positions.Resolve(t.positionName);
     auto &created = scene.trusses.emplace(t.uuid, std::move(t)).first->second;
     addToLayer(created.layer, created.uuid);
     ++timing.trussCount;
@@ -1984,13 +2016,22 @@ bool RiderImporter::ImportText(const std::string &text,
             part = selection->effectiveTypeName;
         }
       }
+      if (rider::NumberingInstruction(part))
+        return;
+      auto dictEntry = profile && profile->generic ? std::optional<GdtfDictionary::Entry>{}
+                                                   : lookupFixtureDictionary(part);
+      if (profile && !profile->packagePath.empty()) {
+        if (!dictEntry) dictEntry.emplace();
+        dictEntry->path = profile->packagePath;
+        dictEntry->mode = profile->mode;
+      }
       int &counter = nameCounters[part];
       for (int i = 0; i < quantity; ++i) {
         Fixture f;
         f.uuid = GenerateUuid();
         f.instanceName = part + " " + std::to_string(++counter);
         f.typeName = part;
-        if (const auto &dictEntry = lookupFixtureDictionary(f.typeName)) {
+        if (dictEntry) {
           f.gdtfSpec = dictEntry->path;
           if (profile && profile->packagePath == f.gdtfSpec && !profile->packageName.empty())
             f.package = {f.gdtfSpec, profile->packageName, "share", profile->revisionId};
@@ -2027,6 +2068,7 @@ bool RiderImporter::ImportText(const std::string &text,
         }
         f.layer = fLayer;
         f.positionName = currentHang;
+        f.position = positions.Resolve(currentHang);
         f.transform.o[1] = getHangPos(currentHang);
         f.transform.o[2] = getHangHeight(currentHang);
         phaseStartedAt = std::chrono::steady_clock::now();
@@ -2049,7 +2091,7 @@ bool RiderImporter::ImportText(const std::string &text,
       reportProgress("Parsing lines... (" +
                          std::to_string(parsedInputLineCount) + "/" +
                          std::to_string(totalInputLines) + ")",
-                     2, 6);
+                     2, 9);
     }
     // Remove Windows carriage returns to allow regexes anchored with '$' to
     // match lines extracted from external tools.
@@ -2501,8 +2543,7 @@ bool RiderImporter::ImportText(const std::string &text,
 
   AddRiderImportPhaseTime(timing, "parse reduced text", parseStartedAt);
 
-  reportProgress("Resolving rigging data...", 3, 6);
-  reportProgress("Placing imported scene objects...", 4, 6);
+  reportProgress("Placing structures and supports...", 3, 9);
   const auto placementStartedAt = std::chrono::steady_clock::now();
   // Distribute fixtures along their hang positions using available truss
   // information. Fixtures are arranged symmetrically and alternately by type,
@@ -2673,7 +2714,7 @@ bool RiderImporter::ImportText(const std::string &text,
     Support support;
     support.uuid = GenerateUuid();
     support.positionName = positionName;
-    support.position = positionName;
+    support.position = positions.Resolve(positionName);
     support.transform.o[0] = x;
     support.transform.o[1] = y;
     support.transform.o[2] = z;
@@ -2868,7 +2909,7 @@ bool RiderImporter::ImportText(const std::string &text,
     }
   }
 
-  reportProgress("Assigning fixture identities...", 5, 6);
+  reportProgress("Calculating rigging loads...", 4, 9);
   std::vector<Support *> importedSupports;
   importedSupports.reserve(importedSupportUuids.size());
   for (const std::string &uuid : importedSupportUuids) {
@@ -2883,15 +2924,7 @@ bool RiderImporter::ImportText(const std::string &text,
   HoistWeightDistribution::ApplyForImportedSupports(
       scene, importedSupportUuids, roundedRiggingTotalsByPosition);
 
-  // Fill any missing fixture categories before placement so downstream
-  // distribution can rely on them.
-  for (const std::string &uuid : importedFixtureUuids) {
-    auto fixtureIt = scene.fixtures.find(uuid);
-    if (fixtureIt == scene.fixtures.end())
-      continue;
-    EnsureFixtureCategoryForImport(scene, fixtureIt->second);
-  }
-
+  reportProgress("Resolving categories and placing fixtures...", 5, 9);
   std::unordered_map<std::string, std::vector<Fixture *>> fixturesByPos;
   fixturesByPos.reserve(importedFixtureUuids.size());
   for (const std::string &uuid : importedFixtureUuids) {
@@ -3188,88 +3221,31 @@ bool RiderImporter::ImportText(const std::string &text,
                       });
   }
 
-  // Assign fixture IDs and instance names to imported fixtures only.
-  // Existing fixtures keep their IDs and transforms untouched.
-  std::unordered_map<std::string, std::vector<Fixture *>> fixturesByType;
-  fixturesByType.reserve(typeOrder.size());
-  for (const std::string &uuid : importedFixtureUuids) {
-    auto fixtureIt = scene.fixtures.find(uuid);
-    if (fixtureIt == scene.fixtures.end())
-      continue;
-    fixturesByType[fixtureIt->second.typeName].push_back(&fixtureIt->second);
-  }
-
   AddRiderImportPhaseTime(timing, "place imported objects", placementStartedAt);
+  reportProgress("Assigning fixture identities...", 6, 9);
   const auto identityStartedAt = std::chrono::steady_clock::now();
-  std::unordered_set<std::string> importedFixtureIdSet(
-      importedFixtureUuids.begin(), importedFixtureUuids.end());
-  int highestExistingFixtureId = 100;
-  std::unordered_map<std::string, int> nextUnitByType;
-  for (const auto &[uuid, fixture] : scene.fixtures) {
-    if (importedFixtureIdSet.count(uuid) != 0)
-      continue;
-    highestExistingFixtureId =
-        std::max(highestExistingFixtureId, fixture.fixtureId);
-
-    int nextUnit = fixture.unitNumber;
-    if (nextUnit <= 0)
-      nextUnit = ParseTrailingNumber(fixture.instanceName);
-    if (nextUnit > 0) {
-      int &tracked = nextUnitByType[fixture.typeName];
-      tracked = std::max(tracked, nextUnit);
-    }
-  }
-
-  auto baseName = [](const std::string &name) {
-    size_t space = name.find_last_of(' ');
-    if (space == std::string::npos)
-      return name;
-    bool numeric = true;
-    for (size_t i = space + 1; i < name.size(); ++i) {
-      if (!std::isdigit(static_cast<unsigned char>(name[i]))) {
-        numeric = false;
-        break;
-      }
-    }
-    return numeric ? name.substr(0, space) : name;
-  };
-
-  int baseId = ((highestExistingFixtureId + 99) / 100) * 100 + 1;
-  for (const std::string &type : typeOrder) {
-    auto it = fixturesByType.find(type);
-    if (it == fixturesByType.end())
-      continue;
-    auto &vec = it->second;
-    std::sort(vec.begin(), vec.end(), [](Fixture *a, Fixture *b) {
-      if (std::abs(a->transform.o[1] - b->transform.o[1]) < 1e-3f)
-        return a->transform.o[0] < b->transform.o[0];
-      return a->transform.o[1] < b->transform.o[1];
-    });
-    std::string prefix =
-        vec.empty() ? type : baseName(vec.front()->instanceName);
-    int nextUnitNumber = nextUnitByType[type] + 1;
-    for (size_t i = 0; i < vec.size(); ++i) {
-      vec[i]->fixtureId = baseId + static_cast<int>(i);
-      vec[i]->unitNumber = nextUnitNumber + static_cast<int>(i);
-      vec[i]->instanceName =
-          prefix + " " + std::to_string(nextUnitNumber + static_cast<int>(i));
-    }
-    baseId = ((baseId - 1 + static_cast<int>(vec.size()) + 99) / 100) * 100 + 1;
-  }
-
+  AssignRiderIds(scene, importedFixtureUuids, typeOrder);
   AddRiderImportPhaseTime(timing, "assign fixture identities",
                           identityStartedAt);
 
+  reportProgress("Updating layer membership...", 7, 9);
   layerdomain::EnsureDefaultLayer(scene);
   layerdomain::MigrateLayerMembership(scene);
 
   auto autoPref = cfg.GetValue("rider_autopatch");
   if (!autoPref || *autoPref != "0") {
     phaseStartedAt = std::chrono::steady_clock::now();
-    AutoPatcher::AutoPatch(scene);
+    reportProgress("Running Auto Patch...", 8, 9);
+    const auto patch = AutoPatcher::AutoPatch(scene);
+    if (!patch) {
+      riggingLog.Log(Logger::Level::Warn, "Auto Patch skipped: " + patch.detail);
+      reportProgress("Auto Patch failed.", 9, 9);
+      LogRiderImportTiming(timing);
+      return true;
+    }
     AddRiderImportPhaseTime(timing, "Auto Patch", phaseStartedAt);
   }
-  reportProgress("Completed.", 6, 6);
+  reportProgress("Completed.", 9, 9);
   LogRiderImportTiming(timing);
   return true;
 }

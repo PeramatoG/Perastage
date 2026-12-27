@@ -39,7 +39,8 @@ public:
         std::string originalNormalizedTypeName;
         std::string effectiveTypeName;
         bool create = true;
-        std::string packagePath, packageName, revisionId;
+        std::string packagePath, packageName, revisionId, mode;
+        bool generic = false;
     };
     struct ImportPlan {
         std::vector<FixtureImportSelection> fixtureSelections;

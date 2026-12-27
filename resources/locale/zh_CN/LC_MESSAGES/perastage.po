@@ -9658,3 +9658,27 @@ msgstr "请拖放一个 MVR、PSTG、TXT 或 PDF 文件，或一批 GDTF 灯具�
 #: gui/scene_file_drop.cpp:115
 msgid "Import the next model?"
 msgstr "导入下一个模型？"
+
+#: gui/mainwindow_io.cpp:544 gui/mainwindow_io.cpp:638
+msgid "Scene created. Auto Patch failed. Check DMX addresses manually."
+msgstr "场景已创建。自动配接失败。请手动检查 DMX 地址。"
+
+#: gui/rider_fixture_resolution_workflow.cpp:160
+msgid "Rider too large. Check the quantities and line lengths."
+msgstr "技术清单过大。请检查数量和行长度。"
+
+#: gui/rider_fixture_resolution_workflow.cpp:345
+msgid "Continue with generic fixtures without signing in?"
+msgstr "是否不登录并继续使用通用灯具？"
+
+#: gui/tableprinter.cpp:175
+msgid "Multiple tables include all project rows and columns."
+msgstr "选择多个表格将导出项目的所有行和列。"
+
+#: gui/mainwindow_io.cpp:545 gui/mainwindow_io.cpp:639
+msgid "Auto Patch"
+msgstr "自动配接"
+
+#: gui/tableprinter.cpp:215
+msgid "Replace existing files?"
+msgstr "替换现有文件？"

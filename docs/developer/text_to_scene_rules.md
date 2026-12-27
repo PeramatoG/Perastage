@@ -19,9 +19,13 @@ suggestions, plausible weaker matches require review, numeric model
 contradictions remain unresolved, and no selection is downloaded merely by
 opening preflight. A confirmed real selection is remembered in the fixture
 dictionary, while Generic means the established fallback for that import and
-does not create a permanent dummy mapping. Profiles with one valid DMX mode may
-select it automatically; profiles with multiple modes require an explicit mode
-choice before their mapping can be committed.
+does not create a permanent dummy mapping. Text requests use the shared catalog ranking, then compare the eligible
+revisions in order. A full model match outranks color or generation variants.
+A matching manufacturer and distinctive model can tolerate a family prefix.
+Strict and disabled preselection policies retain conservative matching.
+Prefer standard/default modes, then basic/normal, then catalog order among
+supported modes with positive footprints. Archive metadata takes precedence.
+Never substitute another mode for an explicit choice that fails validation.
 
 The runtime call chain is `RiderTextDialog` → `AnalyzeFixtureTypes` → cached
 catalog parsing and dictionary-first resolution → `RiderFixtureResolutionDialog`
@@ -34,8 +38,8 @@ Share credential flow. A successful validated refresh updates the normal shared
 cache and starts matching in the current resolver; cancellation or failure
 leaves Generic and Cancel available offline.
 For a confirmed Rider download, the import plan carries the package name,
-revision ID and saved dictionary path. The importer attaches this provenance
-only if the resulting dictionary binding still matches. Neither the display
+revision ID, validated path and mode keyed by the original alias. The importer
+applies these directly even if a dictionary mapping cannot be saved. Neither the display
 name nor the revision ID is a lookup path. Collisions use a separate file.
 
 The dialog owns the cache and online-acquisition workers. Network login,
@@ -55,9 +59,9 @@ objects, and semantic operator/content-control requests are non-fixture
 equipment rather than dummy fixtures.
 
 The dialog initially receives dictionary-only state and starts validated cached
-catalog loading after it becomes visible. Review and Unresolved rows visibly
-default to Generic; incomplete or mode-ambiguous real selections normalize to
-Generic on confirmation. Catalog payloads are usable only when their schema is
+catalog loading after it becomes visible. Review rows retain their selected revision through confirmation. A missing
+catalog mode list defers mode selection to the package. Explicit Generic
+and skipped rows are protected from late matching results. Catalog payloads are usable only when their schema is
 recognized and at least one downloadable named entry is parsed. Invalid online
 refreshes are rejected before cache publication, preserving the last known good
 snapshot.
@@ -69,12 +73,12 @@ Each resolution row preserves its immutable parsed fixture identity separately
 from its editable effective fixture type. A prepared import plan applies the
 effective type or skips the original normalized request during fixture creation;
 non-fixture scene elements are unaffected. Automatic resolution delegates to
-`SelectBestDownloadMatch()` from the shared MVR matcher.
+`CatalogSearch::Rank()` from the shared MVR matcher.
 
-Downloaded catalog profiles are registered as validated external library
+Confirmed profiles eligible for persistence are registered as external library
 sources through `CreateOrUpdateExternalLibraryMapping`; this path deliberately
 does not invoke the `@Perastage` derivative publication contract. Recoverable
-authentication, download, validation, mode, and persistence failures update
+authentication, download, validation and mode failures update
 only the affected row to Generic fallback. User cancellation remains the only
 normal preflight outcome that cancels the complete import.
 External downloads use the shared portable catalog-identity filename policy;
@@ -198,6 +202,23 @@ Ranking order is relevance-based (not alphabetical-only):
 Ranking is configurable through autocomplete ranking weights in code
 (`RiderTextAutocompleteProvider::RankingWeights`), allowing score tuning
 without changing matching logic.
+
+## Input bounds and regression examples
+
+The parser checks the input before expansion. It allows up to 4 MiB,
+2,048 bytes per line and an estimated 20,000 quantity units, including
+compound lines. Numeric prefixes used as numbering instructions such as
+`101 en adelante:` are excluded from fixture requests. Inspect the preview
+when converting prose. New named hang assignments resolve unique Position
+UUIDs or create a definition without changing existing objects.
+
+- `tests/data/rider_unsupported_natural_language_es.txt` exercises unsupported
+  prose and malformed requests. Recognition of individual lines does not
+  imply support for free-form specifications.
+- `tests/data/rider_aurora_tour_2026.txt` exercises creation, patch and storage.
+  The original triples specify starts. The centered regression also exercises
+  the two-value Y,Z form. A 16 m run at (0, -2, 9) extends from 0 to 16 m.
+  At (-2, 9) it extends from -8 to 8 m. Both use local longitudinal offsets.
 
 ## Input normalization
 
@@ -627,7 +648,11 @@ Only **newly imported fixtures** are renumbered/reassigned:
 
 At the end of import:
 
-- Auto-patch runs by default.
+- Auto-patch runs by default. Dense Prim updates only the frontier of the
+  newly included vertex, with quadratic time and linear auxiliary storage
+  per logical Position. Footprint lookups are scoped to one patch operation.
+- Unknown footprints reserve a provisional channel. An invalid patch plan
+  leaves the imported scene available with the original addresses and a warning.
 - It is skipped only when config `rider_autopatch = 0`.
 
 ## Auto-color behavior after text scene creation

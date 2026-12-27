@@ -101,6 +101,12 @@ the working layout. Reset restores Default and keeps saved presets.
 Table presentation follows your user preferences across projects. Print
 and CSV selections remain independent, including for hidden columns.
 
+### Export CSV
+
+Open **File → Export CSV**. The active Data View is checked initially. Select one table to choose and order columns, then edit the suggested filename in the Save dialog. Multiple tables use all exportable columns and all rows, including unselected objects and objects hidden in the viewport. **Select All** includes Fixtures, Trusses, Supports, Objects, Focus Points, Video and Dimensions.
+
+Choose a directory for multiple files. For example, `Aurora Tour.pstg` produces `fixtures_Aurora Tour.csv` and `video_Aurora Tour.csv`. Unsaved scenes use `untitled`. Files use UTF-8 and commas. Empty tables contain headers. Review the list of existing files before replacing them. A failed file is reported separately from the completed files.
+
 ## Formats
 
 ### GDTF resources

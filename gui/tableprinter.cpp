@@ -24,7 +24,13 @@
 #include <wx/filedlg.h>
 #include <wx/msgdlg.h>
 #include <algorithm>
-#include <fstream>
+#include "csv_table_export.h"
+#include "scene_table_columns.h"
+#include <wx/button.h>
+#include <wx/checklst.h>
+#include <wx/dirdlg.h>
+#include <wx/stattext.h>
+#include <wx/sizer.h>
 
 namespace TablePrinter {
 
@@ -44,6 +50,7 @@ std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigMana
     case TableType::Trusses: saved = cfg.GetTrussPrintColumns(); break;
     case TableType::Supports: saved = cfg.GetSupportPrintColumns(); break;
     case TableType::SceneObjects: saved = cfg.GetSceneObjectPrintColumns(); break;
+    default: break;
     }
     std::vector<int> initial;
     for (int modelIndex : ResolveExportPreferences(type, titles, saved)) {
@@ -77,6 +84,7 @@ std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigMana
     case TableType::Trusses: cfg.SetTrussPrintColumns(saved); break;
     case TableType::Supports: cfg.SetSupportPrintColumns(saved); break;
     case TableType::SceneObjects: cfg.SetSceneObjectPrintColumns(saved); break;
+    default: break;
     }
     return selected;
 }
@@ -132,7 +140,7 @@ void Print(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
 }
 
 void ExportCSV(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
-               ConfigManager &cfg, const std::vector<wxString> &modelTitles) {
+               ConfigManager &cfg, const std::vector<wxString> &modelTitles, const std::string &project) {
     if (!table || !table->GetStore())
         return;
     const auto titles = modelTitles;
@@ -140,7 +148,7 @@ void ExportCSV(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
     if (selected.empty())
         return;
 
-    wxFileDialog saveDlg(parent, _("Export CSV"), "", "", "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
+    wxFileDialog saveDlg(parent, _("Export CSV"), "", CsvName(type, wxString::FromUTF8(project)), "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
                          wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (saveDlg.ShowModal() != wxID_OK)
         return;
@@ -149,46 +157,75 @@ void ExportCSV(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
     if (fields.empty())
         return;
 
-    std::ofstream file(saveDlg.GetPath().ToUTF8().data());
-    if (!file)
-    {
+    if (!WriteCsv(saveDlg.GetPath(), *table, fields)) {
         wxMessageBox(_("Failed to save file."), _("Export CSV"), wxOK | wxICON_ERROR, parent);
         return;
     }
-
-    auto EscapeCSV = [](const wxString& text)
-    {
-        wxString s(text);
-        s.Replace("\"", "\"\"");
-        if (s.Contains(",") || s.Contains("\"") || s.Contains("\n") || s.Contains("\r"))
-            s = "\"" + s + "\"";
-        return std::string(s.ToUTF8());
-    };
-
-    for (size_t i = 0; i < fields.size(); ++i)
-    {
-        if (i)
-            file << ",";
-        file << EscapeCSV(fields[i].title);
-    }
-    file << "\n";
-
-    for (unsigned int r = 0; r < table->GetItemCount(); ++r)
-    {
-        for (size_t i = 0; i < fields.size(); ++i)
-        {
-            if (i)
-                file << ",";
-            wxVariant val;
-            table->GetValue(val, r, fields[i].modelIndex);
-            file << EscapeCSV(val.GetString());
-        }
-        file << "\n";
-    }
-
-    file.close();
     wxMessageBox(_("CSV exported successfully."), _("Export CSV"), wxOK | wxICON_INFORMATION, parent);
 }
 
+void ChooseCsvTables(wxWindow *parent, ConfigManager &cfg, const std::string &project,
+                     const std::vector<CsvTable> &tables) {
+    wxDialog dialog(parent, wxID_ANY, _("Export CSV"));
+    auto *layout = new wxBoxSizer(wxVERTICAL);
+    auto *list = new wxCheckListBox(&dialog, wxID_ANY);
+    for (const auto &table : tables)
+        list->Check(list->Append(gui::scene_tables::Title(table.type)), table.active);
+    const int gap = dialog.FromDIP(8);
+    layout->Add(new wxStaticText(&dialog, wxID_ANY, _("Multiple tables include all project rows and columns.")),
+                0, wxALL, gap);
+    layout->Add(list, 1, wxEXPAND | wxLEFT | wxRIGHT, gap);
+    auto *buttons = new wxBoxSizer(wxHORIZONTAL);
+    auto *all = new wxButton(&dialog, wxID_ANY, _("Select All"));
+    auto *none = new wxButton(&dialog, wxID_ANY, _("Deselect All"));
+    buttons->Add(all, 0, wxRIGHT, gap);
+    buttons->Add(none);
+    layout->Add(buttons, 0, wxALL, gap);
+    layout->Add(dialog.CreateButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
+    dialog.SetSizerAndFit(layout);
+    const auto refresh = [&] {
+        wxArrayInt checked;
+        dialog.FindWindow(wxID_OK)->Enable(list->GetCheckedItems(checked) > 0);
+    };
+    list->Bind(wxEVT_CHECKLISTBOX, [&](wxCommandEvent &) { refresh(); });
+    for (auto *button : {all, none})
+        button->Bind(wxEVT_BUTTON, [&, button](wxCommandEvent &) {
+            for (unsigned i = 0; i < list->GetCount(); ++i) list->Check(i, button == all);
+            refresh();
+        });
+    refresh();
+    if (dialog.ShowModal() != wxID_OK) return;
+    wxArrayInt checked;
+    if (!list->GetCheckedItems(checked)) return;
+    if (checked.size() == 1) {
+        const auto &t = tables.at(checked[0]);
+        return ExportCSV(parent, t.control, t.type, cfg, t.titles, project);
+    }
+    wxDirDialog directory(parent, _("Export CSV"));
+    if (directory.ShowModal() != wxID_OK) return;
+    wxString existing, written, failed;
+    const auto path = [&](const CsvTable &t) {
+        return wxFileName(directory.GetPath(), CsvName(t.type, wxString::FromUTF8(project))).GetFullPath();
+    };
+    for (int index : checked) {
+        const auto file = path(tables.at(index));
+        if (wxFileExists(file)) existing += file + "\n";
+    }
+    if (!existing.empty() &&
+        wxMessageBox(_("Replace existing files?") + wxString("\n") + existing,
+                     _("Export CSV"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, parent) != wxYES)
+        return;
+    for (int index : checked) {
+        const auto &t = tables.at(index);
+        std::vector<int> columns;
+        for (const auto &field : ExportFields(t.type)) columns.push_back(field.modelIndex);
+        const auto file = path(t);
+        const bool ok = t.control && WriteCsv(file, *t.control, DescribeExportColumns(t.titles, columns));
+        (ok ? written : failed) += file + "\n";
+    }
+    wxString message;
+    if (!written.empty()) message = _("CSV exported successfully.") + wxString("\n") + written;
+    if (!failed.empty()) message += _("Failed to save file.") + wxString("\n") + failed;
+    wxMessageBox(message, _("Export CSV"), wxOK | (failed.empty() ? wxICON_INFORMATION : wxICON_ERROR), parent);
+}
 } // namespace TablePrinter
-

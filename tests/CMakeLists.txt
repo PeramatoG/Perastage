@@ -2839,6 +2839,7 @@ target_link_libraries(rider_autopatch_test PRIVATE ${wxWidgets_LIBRARIES} tinyxm
 add_test(NAME RiderAutoPatch COMMAND rider_autopatch_test
          ${CMAKE_CURRENT_SOURCE_DIR}/data/rider_fixtureid_basic.txt)
 set_library_env(RiderAutoPatch)
+set_tests_properties(RiderAutoPatch PROPERTIES TIMEOUT 60)
 
 add_executable(rider_layer_mode_test rider_layer_mode_test.cpp
                riderimporter_stubs.cpp

@@ -59,6 +59,7 @@ struct Item {
   std::string selectedMode;
   std::string originalDictionaryMode;
   std::string details;
+  ResolutionOrigin beforeSkip = ResolutionOrigin::GenericFallback;
 
   bool RequiresModeSelection() const;
   bool IsReady() const;
