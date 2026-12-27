@@ -4,6 +4,7 @@
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.
 
+- Print one, several or all seven Data Views in a single preview, including Focus Points, Video and Dimensions.
 - Export one or several Data Views as CSV, including Focus Points, Video and Dimensions. Multiple tables share a destination folder and a single overwrite prompt.
 - Create from Text skips numbering instructions such as `101 en adelante:`, assigns named Positions and handles large Auto Patch groups more efficiently. Review suggested profiles and DMX modes before confirming.
 - Build and organize fixtures, stock trusses, native pipes and video screens in the open project through experimental live CLI and MCP tools. Preview asset choices before applying them and patch the resulting UUIDs separately.

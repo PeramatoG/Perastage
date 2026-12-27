@@ -33,6 +33,8 @@
 #include <unordered_set>
 #include <vector>
 
+namespace TablePrinter { struct TableSource; }
+
 wxDECLARE_EVENT(EVT_PROJECT_LOADED, wxCommandEvent);
 
 // Forward declarations for GUI components
@@ -267,6 +269,7 @@ private:
   void OnAssignSelectedFixtureCategory(wxCommandEvent &event); // Debug category assignment
   void OnPrintViewer2D(wxCommandEvent &event); // Print 2D view to PDF
   void OnPrintLayout(wxCommandEvent &event);   // Print layout to PDF
+  std::vector<TablePrinter::TableSource> OutputTables();
   void OnPrintTable(wxCommandEvent &event);        // Print selected table
   void OnPrintMenu(wxCommandEvent &event);         // Show print options popup
   void OnExportCSV(wxCommandEvent &event);         // Export table to CSV

@@ -16,7 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "tableprinter.h"
-#include "table_export_columns.h"
+#include "table_print_document.h"
 #include "columnselectiondialog.h"
 #include "configmanager.h"
 #include <wx/dataview.h>
@@ -90,15 +90,55 @@ std::vector<int> SelectExportFields(wxWindow *parent, TableType type, ConfigMana
 }
 } // namespace
 
-void Print(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
-           ConfigManager &cfg, const std::vector<wxString> &modelTitles) {
-    if (!table || !table->GetStore())
-        return;
-    const auto titles = modelTitles;
-    const auto fields = DescribeExportColumns(modelTitles, SelectExportFields(parent, type, cfg, titles));
-    if (fields.empty())
-        return;
+static wxArrayInt ChooseTables(wxWindow *parent, const wxString &title,
+                               const std::vector<TableSource> &tables) {
+    if (tables.empty()) return {};
+    wxDialog dialog(parent, wxID_ANY, title);
+    auto *layout = new wxBoxSizer(wxVERTICAL);
+    auto *list = new wxCheckListBox(&dialog, wxID_ANY);
+    for (const auto &table : tables)
+        list->Check(list->Append(gui::scene_tables::Title(table.type)), table.active);
+    const int gap = dialog.FromDIP(8);
+    layout->Add(new wxStaticText(&dialog, wxID_ANY, _("Multiple tables include all project rows and columns.")),
+                0, wxALL, gap);
+    layout->Add(list, 1, wxEXPAND | wxLEFT | wxRIGHT, gap);
+    auto *buttons = new wxBoxSizer(wxHORIZONTAL);
+    auto *all = new wxButton(&dialog, wxID_ANY, _("Select All"));
+    auto *none = new wxButton(&dialog, wxID_ANY, _("Deselect All"));
+    buttons->Add(all, 0, wxRIGHT, gap);
+    buttons->Add(none);
+    layout->Add(buttons, 0, wxALL, gap);
+    layout->Add(dialog.CreateButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
+    dialog.SetSizerAndFit(layout);
+    const auto refresh = [&] {
+        wxArrayInt checked;
+        dialog.FindWindow(wxID_OK)->Enable(list->GetCheckedItems(checked) > 0);
+    };
+    list->Bind(wxEVT_CHECKLISTBOX, [&](wxCommandEvent &) { refresh(); });
+    for (auto *button : {all, none})
+        button->Bind(wxEVT_BUTTON, [&, button](wxCommandEvent &) {
+            for (unsigned i = 0; i < list->GetCount(); ++i) list->Check(i, button == all);
+            refresh();
+        });
+    refresh();
+    if (dialog.ShowModal() != wxID_OK) return {};
+    wxArrayInt checked;
+    list->GetCheckedItems(checked);
+    return checked;
+}
 
+void Print(wxWindow *parent, ConfigManager &cfg, const std::vector<TableSource> &tables) {
+    const auto checked = ChooseTables(parent, _("Print Table"), tables);
+    if (checked.empty()) return;
+    PrintDocument document;
+    for (int index : checked) {
+        const auto &source = tables.at(index);
+        const auto fields = checked.size() == 1
+            ? DescribeExportColumns(source.titles,
+                                    SelectExportFields(parent, source.type, cfg, source.titles))
+            : AllColumns(source);
+        if (!document.Append(source, fields)) return;
+    }
     static wxHtmlEasyPrinting printer("Table Printer", parent);
     printer.SetParentWindow(parent);
     printer.SetStandardFonts(8, "Helvetica", "Courier");
@@ -106,37 +146,7 @@ void Print(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
     pageSetup->SetMarginTopLeft(wxPoint(5, 5));
     pageSetup->SetMarginBottomRight(wxPoint(5, 5));
 
-    auto EscapeHtml = [](const wxString &text) {
-        wxString s(text);
-        s.Replace("&", "&amp;");
-        s.Replace("<", "&lt;");
-        s.Replace(">", "&gt;");
-        s.Replace("\"", "&quot;");
-        return s;
-    };
-
-    wxString html;
-    html << "<html><body style=\"margin:5px;\">";
-    html << "<table border=\"1\" cellspacing=\"0\" cellpadding=\"2\" style=\"border-collapse:collapse;\">";
-
-    html << "<tr bgcolor=\"#C8C8C8\">";
-    for (const auto &field : fields)
-        html << "<th style=\"white-space:nowrap;\">" << EscapeHtml(field.title) << "</th>";
-    html << "</tr>";
-
-    for (unsigned int r = 0; r < table->GetItemCount(); ++r) {
-        html << wxString::Format("<tr bgcolor=\"%s\">", (r % 2 == 0) ? "#F2F2F2" : "#FFFFFF");
-        for (const auto &field : fields) {
-            wxVariant val;
-            table->GetValue(val, r, field.modelIndex);
-            html << "<td style=\"white-space:nowrap;\">" << EscapeHtml(val.GetString()) << "</td>";
-        }
-        html << "</tr>";
-    }
-
-    html << "</table></body></html>";
-
-    printer.PreviewText(html);
+    printer.PreviewText(document.Html());
 }
 
 void ExportCSV(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
@@ -165,38 +175,9 @@ void ExportCSV(wxWindow *parent, wxDataViewListCtrl *table, TableType type,
 }
 
 void ChooseCsvTables(wxWindow *parent, ConfigManager &cfg, const std::string &project,
-                     const std::vector<CsvTable> &tables) {
-    wxDialog dialog(parent, wxID_ANY, _("Export CSV"));
-    auto *layout = new wxBoxSizer(wxVERTICAL);
-    auto *list = new wxCheckListBox(&dialog, wxID_ANY);
-    for (const auto &table : tables)
-        list->Check(list->Append(gui::scene_tables::Title(table.type)), table.active);
-    const int gap = dialog.FromDIP(8);
-    layout->Add(new wxStaticText(&dialog, wxID_ANY, _("Multiple tables include all project rows and columns.")),
-                0, wxALL, gap);
-    layout->Add(list, 1, wxEXPAND | wxLEFT | wxRIGHT, gap);
-    auto *buttons = new wxBoxSizer(wxHORIZONTAL);
-    auto *all = new wxButton(&dialog, wxID_ANY, _("Select All"));
-    auto *none = new wxButton(&dialog, wxID_ANY, _("Deselect All"));
-    buttons->Add(all, 0, wxRIGHT, gap);
-    buttons->Add(none);
-    layout->Add(buttons, 0, wxALL, gap);
-    layout->Add(dialog.CreateButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
-    dialog.SetSizerAndFit(layout);
-    const auto refresh = [&] {
-        wxArrayInt checked;
-        dialog.FindWindow(wxID_OK)->Enable(list->GetCheckedItems(checked) > 0);
-    };
-    list->Bind(wxEVT_CHECKLISTBOX, [&](wxCommandEvent &) { refresh(); });
-    for (auto *button : {all, none})
-        button->Bind(wxEVT_BUTTON, [&, button](wxCommandEvent &) {
-            for (unsigned i = 0; i < list->GetCount(); ++i) list->Check(i, button == all);
-            refresh();
-        });
-    refresh();
-    if (dialog.ShowModal() != wxID_OK) return;
-    wxArrayInt checked;
-    if (!list->GetCheckedItems(checked)) return;
+                     const std::vector<TableSource> &tables) {
+    const auto checked = ChooseTables(parent, _("Export CSV"), tables);
+    if (checked.empty()) return;
     if (checked.size() == 1) {
         const auto &t = tables.at(checked[0]);
         return ExportCSV(parent, t.control, t.type, cfg, t.titles, project);
@@ -204,7 +185,7 @@ void ChooseCsvTables(wxWindow *parent, ConfigManager &cfg, const std::string &pr
     wxDirDialog directory(parent, _("Export CSV"));
     if (directory.ShowModal() != wxID_OK) return;
     wxString existing, written, failed;
-    const auto path = [&](const CsvTable &t) {
+    const auto path = [&](const TableSource &t) {
         return wxFileName(directory.GetPath(), CsvName(t.type, wxString::FromUTF8(project))).GetFullPath();
     };
     for (int index : checked) {
@@ -217,10 +198,8 @@ void ChooseCsvTables(wxWindow *parent, ConfigManager &cfg, const std::string &pr
         return;
     for (int index : checked) {
         const auto &t = tables.at(index);
-        std::vector<int> columns;
-        for (const auto &field : ExportFields(t.type)) columns.push_back(field.modelIndex);
         const auto file = path(t);
-        const bool ok = t.control && WriteCsv(file, *t.control, DescribeExportColumns(t.titles, columns));
+        const bool ok = t.control && WriteCsv(file, *t.control, AllColumns(t));
         (ok ? written : failed) += file + "\n";
     }
     wxString message;

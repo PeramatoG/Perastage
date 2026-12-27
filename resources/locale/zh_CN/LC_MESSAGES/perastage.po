@@ -4756,10 +4756,6 @@ msgstr "导入 Rider 失败。"
 msgid "Object exported successfully."
 msgstr "对象导出成功。"
 
-#: gui/mainwindow_io.cpp:980 gui/mainwindow_print.cpp:578
-msgid "Select table"
-msgstr "选择表格"
-
 #: gui/mainwindow_io.cpp:980 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
 #: gui/tableprinter.cpp:190
 msgid "Export CSV"

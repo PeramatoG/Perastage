@@ -6,6 +6,7 @@
 #include "fixturetable/fixture_table_columns.h"
 #include "table_column_indices.h"
 
+#include <wx/dataview.h>
 #include <algorithm>
 #include <array>
 #include <span>
@@ -59,6 +60,15 @@ inline std::span<const ExportField> ExportFields(TableType type) {
   return {};
 }
 
+inline wxString CellText(wxDataViewListCtrl &table, unsigned row, int column) {
+  wxVariant value;
+  table.GetValue(value, row, column);
+  if (!value.IsType("wxDataViewIconText")) return value.GetString();
+  wxDataViewIconText icon;
+  icon << value;
+  return icon.GetText();
+}
+
 struct ExportColumn {
   int modelIndex;
   wxString title;
@@ -73,6 +83,12 @@ inline std::vector<ExportColumn> DescribeExportColumns(
     columns.push_back({index, modelTitles[index]});
   }
   return columns;
+}
+
+inline std::vector<ExportColumn> AllColumns(const TableSource &source) {
+  std::vector<int> columns;
+  for (const auto &field : ExportFields(source.type)) columns.push_back(field.modelIndex);
+  return DescribeExportColumns(source.titles, columns);
 }
 
 // Historical localized labels from the shipped catalogs. Kept separate from

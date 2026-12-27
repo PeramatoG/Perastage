@@ -28,16 +28,15 @@ class ConfigManager;
 
 namespace TablePrinter {
 using TableType = perastage::tables::Id;
-struct CsvTable {
+struct TableSource {
     TableType type;
     wxDataViewListCtrl *control;
     std::vector<wxString> titles;
     bool active;
 };
 void ChooseCsvTables(wxWindow *parent, ConfigManager &cfg, const std::string &project,
-                     const std::vector<CsvTable> &tables);
-void Print(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
-           ConfigManager &cfg, const std::vector<wxString> &modelTitles);
+                     const std::vector<TableSource> &tables);
+void Print(wxWindow *parent, ConfigManager &cfg, const std::vector<TableSource> &tables);
 void ExportCSV(wxWindow* parent, wxDataViewListCtrl* table, TableType type,
                ConfigManager &cfg, const std::vector<wxString> &modelTitles,
                const std::string &project = {});

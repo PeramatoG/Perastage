@@ -41,17 +41,8 @@ inline bool WriteCsv(const wxString &path, wxDataViewListCtrl &table,
     for (const auto &field : fields) {
       if (&field != &fields.front()) line += ",";
       wxString cell = field.title;
-      if (row >= 0) {
-        wxVariant value;
-        table.GetValue(value, row, field.modelIndex);
-        if (value.IsType("wxDataViewIconText")) {
-          wxDataViewIconText icon;
-          icon << value;
-          cell = icon.GetText();
-        } else {
-          cell = value.GetString();
-        }
-      }
+      if (row >= 0)
+        cell = CellText(table, row, field.modelIndex);
       line += CsvEscape(cell);
     }
     return output.Write(line + "\n", wxConvUTF8);

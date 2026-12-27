@@ -4939,10 +4939,6 @@ msgstr "Não foi possível copiar o arquivo."
 msgid "Object exported successfully."
 msgstr "Objeto exportado com sucesso."
 
-#: gui/mainwindow_io.cpp:982 gui/mainwindow_print.cpp:578
-msgid "Select table"
-msgstr "Selecionar tabela"
-
 #: gui/mainwindow_io.cpp:982 gui/tableprinter.cpp:143 gui/tableprinter.cpp:155
 #: gui/tableprinter.cpp:190
 msgid "Export CSV"

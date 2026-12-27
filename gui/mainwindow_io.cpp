@@ -976,11 +976,11 @@ void MainWindow::OnExportSceneObject(wxCommandEvent &WXUNUSED(event)) {
                wxOK | wxICON_INFORMATION);
 }
 
-void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
+std::vector<TablePrinter::TableSource> MainWindow::OutputTables() {
   using perastage::tables::Id;
-  if (!notebook) return;
+  if (!notebook) return {};
   auto &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  std::vector<TablePrinter::CsvTable> tables;
+  std::vector<TablePrinter::TableSource> tables;
   auto *current = notebook->GetCurrentPage();
   const auto add = [&](Id id, auto *panel) {
     if (panel)
@@ -998,7 +998,12 @@ void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
   if (dimensionsTable)
     tables.push_back({Id::Dimensions, gui::DimensionTableCtrl(*dimensionsTable),
                       gui::scene_tables::Labels(Id::Dimensions, units), dimensionsTable == current});
-  TablePrinter::ChooseCsvTables(this, cfg, currentProjectPath, tables);
+  return tables;
+}
+
+void MainWindow::OnExportCSV(wxCommandEvent &WXUNUSED(event)) {
+  TablePrinter::ChooseCsvTables(this, GetDefaultGuiConfigServices().LegacyConfigManager(),
+                                currentProjectPath, OutputTables());
 }
 
 // Opens the MVR-xchange publisher dialog.
