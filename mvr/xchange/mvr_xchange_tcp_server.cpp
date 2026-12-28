@@ -42,9 +42,8 @@ bool MvrXchangeTcpServer::Start(const MvrXchangeSettings &settings, CommitResolv
   if (IsRunning()) return true;
   logCallback_ = std::move(logCallback);
   logCount_ = 0;
-  boundAddress_ = "0.0.0.0";
-  if (!settings.selectedInterfaceId.empty()) {
-    const auto selected = SelectMvrXchangeNetworkInterface(settings.selectedInterfaceId);
+  {
+    const auto selected = settings.Interface();
     if (!selected.isUp || selected.ipv4Address.empty()) {
       Log("MVR-xchange TCP listen failed: the selected interface is unavailable.");
       return false;
@@ -159,14 +158,17 @@ void MvrXchangeTcpServer::Run() {
 
 void MvrXchangeTcpServer::HandleClient(Socket fd) {
   const auto address = PeerAddress(fd);
+  bool handled = false;
   Log("MVR-xchange TCP client connected from " + address + ".");
   while (!stopRequested_) {
     std::string error;
     auto packet = ReceiveFramedMessage(fd, false, options_.incoming, options_.receive, error, &stopRequested_);
     if (!packet) {
+      if (handled && error == "TCP orderly EOF before header.") return;
       if (!stopRequested_) Log("MVR-xchange TCP connection closed (" + address + "): " + error);
       return;
     }
+    handled = true;
     const auto bytes = packet->payload.Bytes();
     auto msg = ParseMessage(std::string(bytes.begin(), bytes.end()));
     if (!msg) {
@@ -189,14 +191,14 @@ void MvrXchangeTcpServer::HandleClient(Socket fd) {
       station.incomingJoined = true;
       station.inventorySpecified = msg->inventoryPresence != InventoryPresence::Absent;
       station.commits = std::move(msg->commits);
+      auto commits = commitListProvider_ ? commitListProvider_() : std::vector<MvrXchangeCommit>{};
       if (joinCallback_) {
-        error = joinCallback_(std::move(station));
+        error = joinCallback_(std::move(station), commits);
         if (!error.empty()) {
           SendJson(fd, BuildTypedErrorResponse(msg->type, settings_.stationUuid, settings_.stationName, error));
           return;
         }
       }
-      const auto commits = commitListProvider_ ? commitListProvider_() : std::vector<MvrXchangeCommit>{};
       if (!SendJson(fd, BuildJoinRet(settings_.stationUuid, settings_.stationName, commits))) return;
       Log("MVR-xchange sent MVR_JOIN_RET to " + address + ".");
     } else if (msg->type == "MVR_LEAVE") {

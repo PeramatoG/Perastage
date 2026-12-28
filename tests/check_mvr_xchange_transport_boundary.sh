@@ -11,6 +11,11 @@ if rg -n '\b(send|recv|select|EncodePacket|DecodePacket)\(' "$client" "$server";
   exit 1
 fi
 
+rg -q --fixed-strings 'BindSourceIpv4(candidate, source_)' "$client"
+if rg -n '\b(bind|connect)\(' "$client"; then
+  echo "Outbound TCP must bind and connect through the transport." >&2
+  exit 1
+fi
 rg -q --fixed-strings 'ReceiveFramedMessage(fd, false,' "$server"
 rg -q --fixed-strings 'ReceiveFramedMessage(fd, true,' "$client"
 rg -q --fixed-strings 'StageReceivedMvr(' "$root/gui/mvrxchange/mvr_xchange_dialog.cpp"

@@ -185,7 +185,10 @@ def main() -> int:
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 0))
         check(binary, ["live", "query", "scene.summary", "--port", str(reserved.getsockname()[1])],
-              4, "", "perastage-cli live: connection_failed.\n")
+              4, '{"schema_version":1,"request_id":"cli-1","ok":false,'
+              '"error":{"code":"unavailable","message":"Enable local access and '
+              'authorize this client in External Control."}}\n',
+              "perastage-cli live: connection_failed\n")
     return 0
 
 

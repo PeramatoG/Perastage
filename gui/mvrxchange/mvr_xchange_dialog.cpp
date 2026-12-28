@@ -1,5 +1,7 @@
 #include "mvr_xchange_dialog.h"
 #include "runtime_storage.h"
+#include "diagnostics/DiagnosticLogger.h"
+#include <wx/checkbox.h>
 #include "../mainwindow.h"
 #include "xchange/mvr_xchange_import.h"
 #include "filesystem_path_utils.h"
@@ -76,6 +78,8 @@ MvrXchangeDialog::MvrXchangeDialog(wxWindow *parent, std::function<std::size_t()
   Bind(wxEVT_TIMER, &MvrXchangeDialog::FlushLogs, this, logTimer_.GetId());
   logTimer_.Start(100);
   BuildLayout();
+  for (const auto &line : diagnostics::DiagnosticLogger::RecentLines(256))
+    if (line.find("MVR-xchange") != std::string::npos) AppendLog(wxString::FromUTF8(line));
   RefreshState();
 }
 
@@ -121,21 +125,7 @@ void MvrXchangeDialog::BuildLayout() {
   stationUuidCtrl_ = new wxTextCtrl(settingsBox->GetStaticBox(), wxID_ANY, wxString::FromUTF8(settings_.stationUuid), wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
   portCtrl_ = new wxTextCtrl(settingsBox->GetStaticBox(), wxID_ANY, settings_.port > 0 ? wxString::Format("%d", settings_.port) : wxString("Auto"));
   interfaceChoice_ = new wxChoice(settingsBox->GetStaticBox(), wxID_ANY);
-  interfaceChoice_->Append(_("Auto / All suitable interfaces"));
-  interfaces_ = ListMvrXchangeNetworkInterfaces();
-  int selectedInterfaceIndex = 0;
-  for (std::size_t i = 0; i < interfaces_.size(); ++i) {
-    interfaceChoice_->Append(wxString::FromUTF8(FormatMvrXchangeNetworkInterface(interfaces_[i])));
-    if (!settings_.selectedInterfaceId.empty() && (settings_.selectedInterfaceId == interfaces_[i].id || settings_.selectedInterfaceId == interfaces_[i].ipv4Address)) selectedInterfaceIndex = static_cast<int>(i + 1);
-  }
-  if (selectedInterfaceIndex == 0 && !settings_.selectedInterfaceId.empty()) {
-    // Keep an unavailable saved interface selected until the user changes it.
-    interfaces_.push_back({settings_.selectedInterfaceId, {}, {}, false, false});
-    interfaceChoice_->Append(wxString::Format(
-        _("%s (%s)"), wxString::FromUTF8(settings_.selectedInterfaceId), _("Unavailable")));
-    selectedInterfaceIndex = static_cast<int>(interfaces_.size());
-  }
-  interfaceChoice_->SetSelection(selectedInterfaceIndex);
+  RefreshInterfaces();
   auto *statusRow = new wxBoxSizer(wxHORIZONTAL);
   statusRow->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Status:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
   statusRow->Add(statusText_, 1, wxALIGN_CENTER_VERTICAL);
@@ -151,9 +141,15 @@ void MvrXchangeDialog::BuildLayout() {
   auto *interfaceRow = new wxBoxSizer(wxHORIZONTAL);
   interfaceRow->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Network interface:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
   interfaceRow->Add(interfaceChoice_, 1, wxEXPAND);
+  refreshButton_ = new wxButton(settingsBox->GetStaticBox(), wxID_ANY, _("Refresh"));
+  refreshButton_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { RefreshInterfaces(); });
+  interfaceRow->Add(refreshButton_, 0, wxLEFT, 6);
+  auto *trace = new wxCheckBox(settingsBox->GetStaticBox(), wxID_ANY, _("Trace discovery"));
+  trace->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { service_->SetTrace(e.IsChecked()); });
+  interfaceRow->Add(trace, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
   settingsBox->Add(interfaceRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
   auto *notice = new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY,
-      _("Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."));
+      _("Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto selects one IPv4 interface."));
   notice->Wrap(FromDIP(640));
   settingsBox->Add(notice, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
   root->Add(settingsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
@@ -227,10 +223,37 @@ void MvrXchangeDialog::BuildLayout() {
   });
 }
 
+void MvrXchangeDialog::RefreshInterfaces() {
+  const int index = interfaceChoice_->GetSelection();
+  if (index >= 0) settings_.selectedInterfaceId = index ? interfaces_.at(index - 1).id : std::string{};
+  interfaceChoice_->Clear();
+  interfaceChoice_->Append(_("Auto / One IPv4 interface"));
+  interfaces_ = ListMvrXchangeNetworkInterfaces();
+  int selectedInterfaceIndex = 0;
+  for (std::size_t i = 0; i < interfaces_.size(); ++i) {
+    interfaceChoice_->Append(wxString::FromUTF8(FormatMvrXchangeNetworkInterface(interfaces_[i])));
+    if (!settings_.selectedInterfaceId.empty() && (settings_.selectedInterfaceId == interfaces_[i].id || settings_.selectedInterfaceId == interfaces_[i].ipv4Address)) selectedInterfaceIndex = static_cast<int>(i + 1);
+  }
+  if (selectedInterfaceIndex == 0 && !settings_.selectedInterfaceId.empty()) {
+    // Keep an unavailable saved interface selected until the user changes it.
+    interfaces_.push_back({settings_.selectedInterfaceId, {}, {}, false, false});
+    interfaceChoice_->Append(wxString::Format(
+        _("%s (%s)"), wxString::FromUTF8(settings_.selectedInterfaceId), _("Unavailable")));
+    selectedInterfaceIndex = static_cast<int>(interfaces_.size());
+  }
+  interfaceChoice_->SetSelection(selectedInterfaceIndex);
+}
+
 // Refreshes status labels, remote file rows, and button enablement from the service state.
 void MvrXchangeDialog::RefreshState() {
   if (shuttingDown_ || IsBeingDeleted() || !statusText_) return;
   const bool idle = Idle();
+  const bool configurable = idle && !service_->IsRunning();
+  interfaceChoice_->Enable(configurable);
+  refreshButton_->Enable(configurable);
+  portCtrl_->Enable(configurable);
+  stationNameCtrl_->Enable(configurable);
+  groupNameCtrl_->Enable(configurable);
   if (!idle) {
     startButton_->Disable();
     requestButton_->Disable();
@@ -240,7 +263,7 @@ void MvrXchangeDialog::RefreshState() {
     return;
   }
   const bool running = service_->IsRunning();
-  const wxString endpoint = wxString::FromUTF8(service_->AdvertisedIpAddress()) + wxString::Format(":%d", service_->Port());
+  const wxString endpoint = wxString::FromUTF8(service_->InterfaceDescription()) + wxString::Format(":%d", service_->Port());
   statusText_->SetLabel(running ? wxString(_("Running on ")) + endpoint : wxString(_("Stopped")));
   startButton_->Enable(!running);
   stopButton_->Enable(running);
@@ -288,6 +311,7 @@ void MvrXchangeDialog::RefreshAvailableFiles(const std::vector<MvrXchangeRemoteS
   availableFiles_.clear();
   availableFilesList_->DeleteAllItems();
   for (const auto &station : stations) {
+    if (station.left || !(station.incomingJoined || station.outgoingJoined)) continue;
     for (const auto &commit : station.commits) {
       AvailableMvrFile file;
       file.stationUuid = station.stationUuid;
@@ -438,9 +462,13 @@ void MvrXchangeDialog::OnStop(wxCommandEvent &) { StopSession(); }
 
 void MvrXchangeDialog::OnDiscover(wxCommandEvent &) {
   if (!Idle()) return;
-  Run(discoverButton_->GetLabel(), [service = service_.get()] {
-    service->DiscoverNow();
-    return true;
+  auto result = std::make_shared<MvrXchangeService::DiscoveryResult>();
+  Run(discoverButton_->GetLabel(), [service = service_.get(), result] {
+    *result = service->DiscoverNow();
+    return result->sent;
+  }, [this, result] {
+    AppendLog(wxString::Format(_("Discovery complete. New %d, rediscovered %d."),
+                               result->added, result->refreshed));
   });
 }
 
@@ -459,8 +487,14 @@ void MvrXchangeDialog::OnPublish(wxCommandEvent &) {
   }
   if (activity_.FinishWork()) return FinishStop();
   if (!snapshot) return RefreshState();
-  Run(publishButton_->GetLabel(), [service = service_.get(), commit = std::move(*snapshot)]() mutable {
-    return service->Publish(std::move(commit));
+  auto result = std::make_shared<MvrXchangeService::PublicationResult>();
+  Run(publishButton_->GetLabel(), [service = service_.get(), result, commit = std::move(*snapshot)]() mutable {
+    *result = service->Publish(std::move(commit));
+    return result->stored;
+  }, [this, result] {
+    AppendLog(result->eligible == 0 ? wxString(_("Published locally. No eligible stations.")) :
+              wxString::Format(_("Published locally. Notifications acknowledged by %d of %d stations."),
+                               result->acknowledged, result->eligible));
   });
 }
 
@@ -488,6 +522,7 @@ void MvrXchangeDialog::OnRequest(wxCommandEvent &) {
       AppendLog("MVR-xchange discarded a download after the project changed.");
       return;
     }
+    AppendLog(_("Transfer complete. Opening MVR import."));
     const auto utf8Path = PathUtils::PathToUtf8(received->workspace->Path() / name);
     if (auto *mainWindow = dynamic_cast<MainWindow *>(GetParent()))
       mainWindow->ImportMvrWithUserChoice(utf8Path);

@@ -18,6 +18,15 @@
 using namespace mvr::xchange;
 
 namespace {
+MvrXchangeTcpClient::LogCallback TransactionLog(MvrXchangeTcpClient::LogCallback sink,
+                                                const std::string &operation) {
+  if (!sink) return {};
+  return [sink, operation, start = std::chrono::steady_clock::now()](const std::string &message) {
+    const auto elapsed = std::chrono::duration_cast<Milliseconds>(std::chrono::steady_clock::now() - start);
+    sink(operation + " +" + std::to_string(elapsed.count()) + "ms " + message);
+  };
+}
+
 // Formats the display name used in outgoing connection diagnostics.
 std::string StationDisplayName(const MvrXchangeRemoteStation &station) {
   if (!station.stationName.empty()) return station.stationName;
@@ -45,21 +54,28 @@ MvrXchangeTcpClient::~MvrXchangeTcpClient() {
 
 // Sends an outgoing MVR_JOIN and parses the remote station's MVR_JOIN_RET response.
 bool MvrXchangeTcpClient::SendJoin(const MvrXchangeRemoteStation &station, const MvrXchangeSettings &settings, const std::vector<MvrXchangeCommit> &localCommits, MvrXchangeRemoteStation &joinedStation, LogCallback logCallback) {
+  logCallback = TransactionLog(logCallback, std::string("MVR_JOIN"));
   std::intptr_t fd = -1;
   if (!Connect(station, fd, logCallback)) return false;
   const OwnedSocket socket(fd);
-  const bool sent = SendJson(fd, mvr::xchange::BuildJoin(settings.stationUuid, settings.stationName, localCommits));
+  std::string transportError;
+  const bool sent = SendJson(fd, mvr::xchange::BuildJoin(settings.stationUuid, settings.stationName, localCommits), transportError);
   if (sent && logCallback) logCallback("MVR-xchange sent outgoing MVR_JOIN to " + StationDisplayName(station) + ", local commits=" + std::to_string(localCommits.size()) + ".");
   std::string response;
-  const bool received = sent && ReceiveJson(fd, response);
-  if (!sent) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN failed while sending to " + StationDisplayName(station) + "."); return false; }
-  if (!received) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN failed because no valid response was received from " + StationDisplayName(station) + "."); return false; }
+  const bool received = sent && ReceiveJson(fd, response, transportError);
+  if (!sent) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN failed while sending to " + StationDisplayName(station) + ": " + transportError); return false; }
+  if (!received) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN failed because no valid response was received from " + StationDisplayName(station) + ": " + transportError); return false; }
   auto message = mvr::xchange::ParseMessage(response);
-  if (!message) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN received malformed JSON from " + StationDisplayName(station) + "."); return false; }
+  if (!message) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN received malformed JSON from " + StationDisplayName(station) + ": " + transportError); return false; }
   if (message->type != "MVR_JOIN_RET") { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN expected MVR_JOIN_RET from " + StationDisplayName(station) + " but received " + message->type + "."); return false; }
   const std::string validationError = mvr::xchange::ValidateMessage(*message);
   if (!validationError.empty()) { if (logCallback) logCallback("MVR-xchange rejected MVR_JOIN_RET from " + StationDisplayName(station) + ": " + validationError); return false; }
   if (!message->ok) { if (logCallback) logCallback("MVR-xchange outgoing MVR_JOIN was rejected by " + StationDisplayName(station) + ": " + message->text); return false; }
+  if (!station.stationUuid.empty() && !message->stationUuid.empty() &&
+      CanonicalizeUuid(station.stationUuid) != CanonicalizeUuid(message->stationUuid)) {
+    if (logCallback) logCallback("MVR-xchange JOIN identity mismatch at advertised endpoint.");
+    return false;
+  }
   joinedStation = station;
   joinedStation.stationUuid = message->stationUuid.empty() ? station.stationUuid : message->stationUuid;
   joinedStation.stationName = message->stationName.empty() ? station.stationName : message->stationName;
@@ -75,17 +91,19 @@ bool MvrXchangeTcpClient::SendJoin(const MvrXchangeRemoteStation &station, const
 
 // Sends one outgoing MVR_COMMIT announcement to a joined remote station.
 bool MvrXchangeTcpClient::SendCommit(const MvrXchangeRemoteStation &station, const MvrXchangeCommit &commit, LogCallback logCallback) {
+  logCallback = TransactionLog(logCallback, std::string("MVR_COMMIT") + " FileUUID=" + commit.fileUuid);
   std::intptr_t fd = -1;
   if (!Connect(station, fd, logCallback)) return false;
   const OwnedSocket socket(fd);
-  const bool sent = SendJson(fd, mvr::xchange::BuildCommit(commit));
+  std::string transportError;
+  const bool sent = SendJson(fd, mvr::xchange::BuildCommit(commit), transportError);
   std::string response;
-  const bool received = sent && ReceiveJson(fd, response);
-  if (!sent) { if (logCallback) logCallback("MVR-xchange failed to send MVR_COMMIT to " + StationDisplayName(station) + "."); return false; }
-  if (!received) { if (logCallback) logCallback("MVR-xchange sent MVR_COMMIT to " + StationDisplayName(station) + " but did not receive MVR_COMMIT_RET."); return false; }
+  const bool received = sent && ReceiveJson(fd, response, transportError);
+  if (!sent) { if (logCallback) logCallback("MVR-xchange failed to send MVR_COMMIT to " + StationDisplayName(station) + ": " + transportError); return false; }
+  if (!received) { if (logCallback) logCallback("MVR-xchange sent MVR_COMMIT to " + StationDisplayName(station) + " without MVR_COMMIT_RET: " + transportError); return false; }
   auto message = mvr::xchange::ParseMessage(response);
   const bool ok = message && message->type == "MVR_COMMIT_RET" && mvr::xchange::ValidateMessage(*message).empty() && message->ok;
-  if (logCallback) logCallback(ok ? "MVR-xchange sent MVR_COMMIT to " + StationDisplayName(station) + " and received MVR_COMMIT_RET." : "MVR-xchange MVR_COMMIT was not acknowledged by " + StationDisplayName(station) + ".");
+  if (logCallback) logCallback(ok ? "MVR-xchange sent MVR_COMMIT to " + StationDisplayName(station) + " and received MVR_COMMIT_RET." : "MVR-xchange MVR_COMMIT was not acknowledged by " + StationDisplayName(station) + ": " + (message ? message->type + " " + message->text : "malformed JSON"));
   return ok;
 }
 
@@ -99,16 +117,20 @@ static bool IsGrandMa3Station(const MvrXchangeRemoteStation &station) {
 // Returns a reachable outgoing endpoint, including known compatibility fallbacks.
 MvrXchangeRemoteStation ResolveOutgoingEndpoint(MvrXchangeRemoteStation station) {
   static constexpr int kGrandMa3MvrXchangePort = 42424;
-  if (!station.ipAddress.empty() && station.port <= 0 && IsGrandMa3Station(station)) station.port = kGrandMa3MvrXchangePort;
+  if (!station.ipAddress.empty() && station.port <= 0 && IsGrandMa3Station(station)) {
+    station.port = kGrandMa3MvrXchangePort;
+    station.compatibilityPort = true;
+  }
   return station;
 }
 
 // Use a fresh cancellation context and one budget for the entire snapshot.
 void MvrXchangeTcpClient::NotifyDeparture(const std::vector<MvrXchangeRemoteStation> &members,
-                                           const std::string &localUuid, LogCallback log) {
+                                           const std::string &localUuid, LogCallback log, const std::string &source) {
   const auto local = CanonicalizeUuid(localUuid);
   if (local.empty() || members.empty()) return;
   MvrXchangeTcpClient client;
+  client.SetSourceAddress(source);
   std::set<std::string> attempted;
   const auto deadline = Clock::now() + Milliseconds{1000};
   for (const auto &member : members) {
@@ -120,14 +142,18 @@ void MvrXchangeTcpClient::NotifyDeparture(const std::vector<MvrXchangeRemoteStat
     const auto peer = ResolveOutgoingEndpoint(member);
     if (peer.ipAddress.empty() || peer.port <= 0 || peer.port > 65535 ||
         !attempted.insert(id).second) continue;
-    if (!client.SendLeave(peer, local, {}, std::min(deadline, now + Milliseconds{250})) && log)
-      log("MVR-xchange LEAVE was not acknowledged by " + id + ".");
+    std::string detail;
+    auto record = [&](const std::string &message) { detail = message; };
+    if (!client.SendLeave(peer, local, record, std::min(deadline, now + Milliseconds{250})) && log)
+      log("MVR-xchange LEAVE was not acknowledged by " + id + " destination=" + peer.ipAddress +
+          ":" + std::to_string(peer.port) + (peer.compatibilityPort ? " grandMA3 fallback" : " known endpoint") + " " + detail);
   }
 }
 
 // Sends one outgoing MVR_LEAVE transaction and validates its acknowledgement.
 bool MvrXchangeTcpClient::SendLeave(const MvrXchangeRemoteStation &station, const std::string &stationUuid,
                                     LogCallback logCallback, Clock::time_point cutoff) {
+  logCallback = TransactionLog(logCallback, std::string("MVR_LEAVE"));
   std::intptr_t fd = -1;
   const auto now = Clock::now();
   if (now >= cutoff || !Connect(station, fd, logCallback,
@@ -139,7 +165,10 @@ bool MvrXchangeTcpClient::SendLeave(const MvrXchangeRemoteStation &station, cons
   if (!SendFramedMessage(fd, PacketType::Json, JsonBytes(BuildLeave(stationUuid)),
                          timing, error, &stopRequested_)) return false;
   const auto reply = ReceiveFramedMessage(fd, false, IncomingPayloadBudget(), timing, error, &stopRequested_);
-  if (!reply) return false;
+  if (!reply) {
+    if (logCallback) logCallback(error);
+    return false;
+  }
   const auto bytes = reply->payload.Bytes();
   const auto message = ParseMessage(std::string(bytes.begin(), bytes.end()));
   return message && message->type == "MVR_LEAVE_RET" && message->ok && mvr::xchange::ValidateMessage(*message).empty();
@@ -148,13 +177,16 @@ bool MvrXchangeTcpClient::SendLeave(const MvrXchangeRemoteStation &station, cons
 
 // Requests one advertised MVR file from a remote MVR-xchange station.
 std::optional<MvrXchangeCommit> MvrXchangeTcpClient::RequestCommit(const MvrXchangeRemoteStation &station, const std::string &fileUuid, const std::string &sourceStationUuid, LogCallback logCallback) {
+  const auto requestLog = logCallback;
+  logCallback = TransactionLog(logCallback, std::string("MVR_REQUEST") + " FileUUID=" + fileUuid);
   std::intptr_t fd = -1;
   if (!Connect(station, fd, logCallback)) return std::nullopt;
   const OwnedSocket socket(fd);
   const std::string canonicalFileUuid = CanonicalizeUuid(fileUuid);
   const std::string canonicalSourceStationUuid = CanonicalizeUuid(sourceStationUuid);
-  if (logCallback) logCallback("MVR-xchange requesting FileUUID=" + canonicalFileUuid + " from StationUUID=" + canonicalSourceStationUuid + ".");
-  const bool sent = SendJson(fd, mvr::xchange::BuildRequest(canonicalFileUuid, {canonicalSourceStationUuid}));
+  if (requestLog) requestLog("MVR-xchange requesting FileUUID=" + canonicalFileUuid + " from StationUUID=" + canonicalSourceStationUuid + ".");
+  std::string transportError;
+  const bool sent = SendJson(fd, mvr::xchange::BuildRequest(canonicalFileUuid, {canonicalSourceStationUuid}), transportError);
   std::optional<std::uint64_t> advertisedSize;
   for (const auto &metadata : station.commits) {
     if ((!canonicalFileUuid.empty() && metadata.fileUuid == canonicalFileUuid) && metadata.declaredFileSizeSpecified) advertisedSize = metadata.declaredFileSize;
@@ -164,7 +196,7 @@ std::optional<MvrXchangeCommit> MvrXchangeTcpClient::RequestCommit(const MvrXcha
                      : std::nullopt;
   if (!packet) {
     if (logCallback) logCallback("MVR-xchange request failed for " + StationDisplayName(station) +
-                                 ": " + (sent ? error : "request could not be sent"));
+                                 ": " + (sent ? error : transportError));
     return std::nullopt;
   }
   const auto bytes = packet->payload.Bytes();
@@ -178,7 +210,8 @@ std::optional<MvrXchangeCommit> MvrXchangeTcpClient::RequestCommit(const MvrXcha
     return std::nullopt;
   }
   if (bytes.empty() || (advertisedSize && bytes.size() != *advertisedSize)) {
-    if (logCallback) logCallback("MVR-xchange rejected an empty payload or a FileSize mismatch.");
+    if (logCallback) logCallback("MVR-xchange FileSize mismatch received=" + std::to_string(bytes.size()) +
+        " expected=" + (advertisedSize ? std::to_string(*advertisedSize) : "nonempty"));
     return std::nullopt;
   }
   MvrXchangeCommit commit;
@@ -195,22 +228,31 @@ bool MvrXchangeTcpClient::Connect(const MvrXchangeRemoteStation &station, Socket
   if (!networkReady_ || stopRequested_) return false;
   OwnedSocket socketOwner(static_cast<Socket>(socket(AF_INET, SOCK_STREAM, 0)));
   const Socket candidate = socketOwner.Get();
-  if (candidate == kInvalidSocket || !ConfigureSocket(candidate) ||
-      !ConnectIpv4(candidate, station.ipAddress, station.port, timeout, &stopRequested_)) {
-    if (logCallback) logCallback("MVR-xchange connection failed or timed out to " + StationDisplayName(station) + ".");
+  const auto remote = station.ipAddress + ":" + std::to_string(station.port) +
+      (station.compatibilityPort ? " grandMA3 fallback" : station.discovered ? " DNS-SD SRV" : " known endpoint") +
+      " StationUUID=" + station.stationUuid + " incoming=" + std::to_string(station.incomingJoined) +
+      " outgoing=" + std::to_string(station.outgoingJoined);
+  const auto fail = [&](const std::string &reason) {
+    if (logCallback) logCallback("MVR-xchange " + reason + " source=" + source_ + " destination=" + remote);
     return false;
-  }
+  };
+  if (candidate == kInvalidSocket) return fail("socket creation failed");
+  if (!ConfigureSocket(candidate)) return fail("socket configuration failed");
+  if (!source_.empty() && !BindSourceIpv4(candidate, source_)) return fail("source bind failed");
+  const auto start = Clock::now();
+  if (!ConnectIpv4(candidate, station.ipAddress, station.port, timeout, &stopRequested_))
+    return fail(stopRequested_ ? "connect canceled" :
+                Clock::now() - start >= timeout ? "connect timeout" : "connect failed");
+  if (logCallback) logCallback("MVR-xchange local=" + LocalEndpoint(candidate) + " destination=" + remote);
   fd = socketOwner.Release();
   return true;
 }
 
-bool MvrXchangeTcpClient::SendJson(Socket fd, const std::string &json) {
-  std::string error;
+bool MvrXchangeTcpClient::SendJson(Socket fd, const std::string &json, std::string &error) {
   return SendFramedMessage(fd, PacketType::Json, JsonBytes(json), {}, error, &stopRequested_);
 }
 
-bool MvrXchangeTcpClient::ReceiveJson(Socket fd, std::string &json) {
-  std::string error;
+bool MvrXchangeTcpClient::ReceiveJson(Socket fd, std::string &json, std::string &error) {
   const auto message = ReceiveFramedMessage(fd, false, IncomingPayloadBudget(), {}, error, &stopRequested_);
   if (!message) return false;
   const auto bytes = message->payload.Bytes();

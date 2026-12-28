@@ -916,6 +916,7 @@ static void TestTcpTransactions() {
   const std::string remoteUuid = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff";
   MvrXchangeCommit available{"11111111-2222-3333-4444-555555555555", localUuid, "scene.mvr", {}, {}, mvr::xchange::Payload({'m', 'v', 'r'}), 0, false, 0, 0, {}, true};
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationName = "Server";
   settings.stationUuid = localUuid;
   settings.port = 0;
@@ -928,7 +929,7 @@ static void TestTcpTransactions() {
   assert(server.Start(settings,
                       [&](const std::string &fileUuid) { return fileUuid.empty() || fileUuid == available.fileUuid ? std::optional<MvrXchangeCommit>(available) : std::nullopt; },
                       [&] { return std::vector<MvrXchangeCommit>{available}; }, {},
-                      [&](const MvrXchangeRemoteStation &) { ++joins; return std::string{}; }, [&](const std::string &uuid) { std::lock_guard lock(leftStationMutex); leftStation = uuid; ++departures; return std::string{}; },
+                      [&](const MvrXchangeRemoteStation &, auto &) { ++joins; return std::string{}; }, [&](const std::string &uuid) { std::lock_guard lock(leftStationMutex); leftStation = uuid; ++departures; return std::string{}; },
                       [&](const MvrXchangeCommit &) { ++commits; return std::string{}; }));
   MvrXchangeRemoteStation endpoint;
   endpoint.stationName = "Server";
@@ -953,6 +954,9 @@ static void TestTcpTransactions() {
   endpoint.commits[0].declaredFileSize = 3;
   endpoint.commits[0].declaredFileSizeSpecified = true;
   std::vector<std::string> requestLogs;
+  client.SetSourceAddress("invalid");
+  assert(!client.RequestCommit(endpoint, available.fileUuid, localUuid, {}));
+  client.SetSourceAddress("127.0.0.1");
   const auto requested = client.RequestCommit(endpoint, available.fileUuid, localUuid, [&](const std::string &message) { requestLogs.push_back(message); });
   assert(requested && std::ranges::equal(requested->payload.Bytes(), available.payload.Bytes()));
   assert(std::find(requestLogs.begin(), requestLogs.end(),
@@ -997,6 +1001,7 @@ static void TestTcpTransactions() {
 static void TestStalledPeers() {
   using namespace std::chrono_literals;
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   settings.stationName = "Stalled";
   std::mutex mutex;
@@ -1048,6 +1053,7 @@ static void TestPersistentTcpConnection() {
   const std::string peerUuid = "11111111-2222-3333-4444-555555555555";
   MvrXchangeCommit available{"abcdefab-cdef-abcd-efab-cdefabcdefab", localUuid, "persistent.mvr", {}, {}, mvr::xchange::Payload({'m', 'v', 'r'}), 0, false, 0, 0, {}, true};
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationName = "Persistent server";
   settings.stationUuid = localUuid;
   std::atomic<int> joins{0};
@@ -1057,7 +1063,7 @@ static void TestPersistentTcpConnection() {
   assert(server.Start(settings,
                       [&](const std::string &fileUuid) { return fileUuid == available.fileUuid ? std::optional<MvrXchangeCommit>(available) : std::nullopt; },
                       [&] { return std::vector<MvrXchangeCommit>{available}; }, {},
-                      [&](const MvrXchangeRemoteStation &) { ++joins; return std::string{}; },
+                      [&](const MvrXchangeRemoteStation &, auto &) { ++joins; return std::string{}; },
                       [&](const std::string &uuid) { ++leaves; return uuid == peerUuid ? std::string{} : "Unexpected station."; },
                       [&](const MvrXchangeCommit &) { ++commits; return std::string{}; }));
 
@@ -1100,6 +1106,7 @@ static void TestPersistentTcpConnection() {
 // Verifies no-client, repeated, and destructor-driven shutdown paths remain bounded.
 static void TestTcpServerStopLifecycle() {
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationName = "Lifecycle server";
   settings.stationUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   MvrXchangeTcpServer noClientServer;
@@ -1132,6 +1139,7 @@ static void TestTcpServerStopLifecycle() {
 // Verifies an idle listener stops promptly without relying on accept interruption.
 static void TestTcpServerIdleStop() {
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationName = "Idle server";
   settings.stationUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   for (int iteration = 0; iteration < 10; ++iteration) {
@@ -1156,6 +1164,7 @@ static void TestTcpServerIdleStop() {
 // Verifies persistent clients remain bounded by the server connection limit.
 static void TestPersistentConnectionLimit() {
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationName = "Connection limit server";
   settings.stationUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   std::mutex logMutex;
@@ -1202,6 +1211,7 @@ static void TestPersistentConnectionLimit() {
 // Verifies the server returns the RET matching each recognizable malformed request.
 static void TestTcpTypedErrorResponses() {
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.stationName = "Error server";
   settings.stationUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   MvrXchangeTcpServer server;
@@ -1270,6 +1280,7 @@ static void TestHeaderAndConnectionDeadlines() {
   options.incoming = ByteBudget(64);
   MvrXchangeTcpServer server(options);
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   settings.selectedInterfaceId = "interface that is unavailable";
   assert(!server.Start(settings, {}, {}, {}));
   settings.selectedInterfaceId = "127.0.0.1";
@@ -1311,6 +1322,17 @@ static void TestHeaderAndConnectionDeadlines() {
 
 static void TestMultipartReceiveBudget() {
   using namespace mvr::xchange;
+  for (const std::size_t count : {0u, 5u, 20u}) {
+    TestTcpPair interrupted;
+    auto frame = EncodePacket(PacketType::MvrFile, {1, 2, 3, 4, 5, 6, 7, 8});
+    const auto sent = count > 5 ? frame.size() - 1 : count;
+    SendBytes(interrupted.client.fd, std::span(frame).first(sent));
+    CloseLoopback(interrupted.client);
+    interrupted.client.fd = kInvalidSocket;
+    std::string reason;
+    assert(!ReceiveFramedMessage(interrupted.accepted, true, IncomingPayloadBudget(), {}, reason));
+    assert(reason.find(count == 0 ? "before header" : count == 5 ? "header part" : "payload part") != reason.npos);
+  }
   const ByteBudget budget(8);
   std::string error;
   TestTcpPair first;
@@ -1396,6 +1418,7 @@ static void TestFileSendBudgetAndFailure() {
   MvrXchangeCommit commit;
   commit.payload = Payload({1, 2, 3});
   MvrXchangeSettings settings;
+  settings.selectedInterfaceId = "127.0.0.1";
   MvrXchangeTcpServer server(options);
   assert(server.Start(settings, [&](const std::string &) { return std::optional(commit); }, {}, {}));
   auto reserved = options.outgoing.TryReserve(3);
@@ -1437,6 +1460,8 @@ static void RunNamedTest(const char *name, TestFunction testFunction) {
   std::cerr << "[MvrXchangeProtocol] END " << name << std::endl;
 }
 
+void TestXchangeReliability();
+
 // Runs focused non-GUI MVR-xchange protocol coverage.
 int main() {
   [[maybe_unused]] TestSocketRuntime socketRuntime;
@@ -1455,6 +1480,7 @@ int main() {
   RunNamedTest("TestCanonicalUuidUse", TestCanonicalUuidUse);
   RunNamedTest("TestStationRegistry", TestStationRegistry);
   RunNamedTest("TestPublicationDestinationPolicy", TestPublicationDestinationPolicy);
+  RunNamedTest("TestXchangeReliability", TestXchangeReliability);
   RunNamedTest("TestNetworkInterfaces", TestNetworkInterfaces);
   RunNamedTest("TestTcpTransactions", TestTcpTransactions);
   RunNamedTest("TestStalledPeers", TestStalledPeers);

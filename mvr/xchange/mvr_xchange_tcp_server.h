@@ -16,7 +16,7 @@ public:
   using CommitResolver = std::function<std::optional<MvrXchangeCommit>(const std::string &)>;
   using CommitListProvider = std::function<std::vector<MvrXchangeCommit>()>;
   using LogCallback = std::function<void(const std::string &)>;
-  using JoinCallback = std::function<std::string(MvrXchangeRemoteStation)>;
+  using JoinCallback = std::function<std::string(MvrXchangeRemoteStation, std::vector<MvrXchangeCommit> &)>;
   using LeaveCallback = std::function<std::string(const std::string &)>;
   using CommitCallback = std::function<std::string(const MvrXchangeCommit &)>;
 

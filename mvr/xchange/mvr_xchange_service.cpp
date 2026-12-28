@@ -79,15 +79,31 @@ bool MvrXchangeService::Start(const MvrXchangeSettings &settings, perastage::Bac
     RequestStop();
     return false;
   }
+  manual_ = false;
   joinRetryAfter_.clear();
   { std::lock_guard lock(statusLogMutex_); lastStationCountsLog_.clear(); }
   settings_ = settings;
+  settings_.activeInterface = SelectMvrXchangeNetworkInterface(settings.selectedInterfaceId);
+  if (!settings_.activeInterface.isUp) {
+    Log("MVR-xchange selected interface unavailable. Refresh interfaces and select the intended network.");
+    RequestStop();
+    return false;
+  }
+  tcpClient_.SetSourceAddress(settings_.activeInterface.ipv4Address);
   settings_.stationUuid = CanonicalizeUuid(settings_.stationUuid);
-  if (!tcpServer_.Start(settings_, [this](const std::string &fileUuid) { return ResolveRequest(fileUuid); }, [this] { return GetLocalCommits(); }, [this](const std::string &msg) { Log(msg); }, [this](MvrXchangeRemoteStation station) { return HandleIncomingJoin(std::move(station)); }, [this](const std::string &stationUuid) { return HandleIncomingLeave(stationUuid); }, [this](const MvrXchangeCommit &commit) { return HandleIncomingCommit(commit); })) {
+  if (!tcpServer_.Start(settings_,
+        [this](const std::string &fileUuid) { return ResolveRequest(fileUuid); }, {},
+        [this](const std::string &msg) { Log(msg); },
+        [this](MvrXchangeRemoteStation station, auto &inventory) {
+          return HandleIncomingJoin(std::move(station), inventory);
+        },
+        [this](const std::string &stationUuid) { return HandleIncomingLeave(stationUuid); },
+        [this](const MvrXchangeCommit &commit) { return HandleIncomingCommit(commit); })) {
     RequestStop();
     Log("MVR-xchange service failed to start.");
     return false;
   }
+  settings_.port = tcpServer_.Port();
   sessionActive_ = true;
   if (discoveryStopRequested_) {
     StopLocked();
@@ -133,6 +149,7 @@ bool MvrXchangeService::Start(const MvrXchangeSettings &settings, perastage::Bac
 
 void MvrXchangeService::RequestStop() {
   discoveryStopRequested_ = true;
+  wake_.notify_all();
   tcpClient_.RequestStop();
   tcpServer_.RequestStop();
 }
@@ -156,7 +173,7 @@ void MvrXchangeService::StopLocked() {
         return stationRegistry_.IsOwnStation(ResolveOutgoingEndpoint(station));
       });
       MvrXchangeTcpClient::NotifyDeparture(members, settings_.stationUuid,
-                                          [this](const auto &message) { Log(message); });
+                                          [this](const auto &message) { Log(message); }, settings_.activeInterface.ipv4Address);
     } catch (const std::exception &) {
       Log("MVR-xchange departure notification failed.");
     }
@@ -208,28 +225,33 @@ std::optional<MvrXchangeCommit> MvrXchangeService::CaptureCurrentScene(const std
   return commit;
 }
 
-bool MvrXchangeService::Publish(MvrXchangeCommit commit) {
+MvrXchangeService::PublicationResult MvrXchangeService::Publish(MvrXchangeCommit commit) {
   std::lock_guard command(commandMutex_);
-  if (!IsRunning() || commit.stationUuid != settings_.stationUuid) return false;
+  if (!IsRunning() || commit.stationUuid != settings_.stationUuid) return {};
   std::vector<MvrXchangeRemoteStation> previouslyJoined;
   {
     // Freeze membership and inventory atomically against background discovery JOINs.
     std::lock_guard discoveryLock(discoveryMutex_);
     std::lock_guard lock(mutex_);
-    if (discoveryStopRequested_) return false;
+    if (discoveryStopRequested_) return {};
     const mvr::xchange::PublicationSession publication(stationRegistry_);
     previouslyJoined = publication.CommitDestinations();
-    if (!commits_.Add(commit)) return false;
+    if (!commits_.Add(commit)) return {};
   }
-  ReconcileDiscoveredStations(false);
-  SendCommitToJoinedStations(commit, previouslyJoined);
+  // Refresh endpoint evidence without queueing unrelated JOINs before delivery.
+  RefreshEndpoints();
+  auto result = SendCommitToJoinedStations(commit, previouslyJoined);
   Log("MVR-xchange published revision FileUUID=" + commit.fileUuid + ", bytes=" + std::to_string(commit.FileSize()) + ", created=" + commit.timestampUtc + ".");
-  return true;
+  return result;
 }
 
 // Returns a snapshot of locally published MVR commits.
 std::vector<MvrXchangeCommit> MvrXchangeService::GetLocalCommits() const {
   std::lock_guard lock(mutex_);
+  return InventoryLocked();
+}
+
+std::vector<MvrXchangeCommit> MvrXchangeService::InventoryLocked() const {
   auto commits = commits_.List();
   for (auto &commit : commits) {
     commit.declaredFileSize = commit.FileSize();
@@ -246,9 +268,44 @@ std::vector<MvrXchangeRemoteStation> MvrXchangeService::GetKnownStations() const
 }
 
 // Runs an immediate active discovery pass when requested by the user.
-void MvrXchangeService::DiscoverNow() {
+MvrXchangeService::DiscoveryResult MvrXchangeService::DiscoverNow() {
   std::lock_guard command(commandMutex_);
-  if (IsRunning()) ReconcileDiscoveredStations(true);
+  DiscoveryResult result;
+  if (!IsRunning()) return result;
+  const auto before = GetKnownStations();
+  const auto start = std::chrono::steady_clock::now();
+  const auto stamp = std::chrono::duration_cast<std::chrono::milliseconds>(start.time_since_epoch()).count();
+  Log("MVR-xchange Discover Now on " + InterfaceDescription() + " group=" + mdnsService_.GroupServiceName());
+  if (!mdnsDiscovery_.QueryNow()) {
+    Log("MVR-xchange discovery socket unavailable.");
+    return result;
+  }
+  // Observe responses on the command worker, never on the GUI or multicast thread.
+  {
+    std::unique_lock lock(wakeMutex_);
+    if (wake_.wait_until(lock, start + std::chrono::seconds(2),
+                         [this] { return discoveryStopRequested_.load(); })) return result;
+  }
+  const auto peers = mdnsDiscovery_.Snapshot();
+  {
+    std::lock_guard lock(mutex_);
+    stationRegistry_.ReconcileDiscovered(peers);
+    for (const auto &peer : peers) {
+      if (stationRegistry_.IsOwnStation(peer)) continue;
+      const auto prior = std::find_if(before.begin(), before.end(), [&](const auto &known) {
+        return (!peer.stationUuid.empty() && known.stationUuid == peer.stationUuid) ||
+               (known.stationUuid.empty() && mvr::xchange::DnsNamesEqual(known.serviceInstanceName, peer.serviceInstanceName));
+      });
+      if (prior == before.end() || !prior->discovered) ++result.added;
+      else if (peer.lastSeenMonotonicMs >= static_cast<std::uint64_t>(stamp)) ++result.refreshed;
+    }
+  }
+  result.sent = mdnsDiscovery_.QuerySent();
+  Log("MVR-xchange Discover Now sent=" + std::to_string(result.sent) +
+      " new=" + std::to_string(result.added) + " rediscovered=" + std::to_string(result.refreshed));
+  manual_ = true;
+  wake_.notify_all();
+  return result;
 }
 
 
@@ -258,16 +315,19 @@ std::optional<MvrXchangeCommit> MvrXchangeService::RequestRemoteCommit(const std
   if (!IsRunning()) return {};
   const std::string canonicalStationUuid = CanonicalizeUuid(stationUuid);
   const std::string canonicalFileUuid = CanonicalizeUuid(fileUuid);
+  RefreshEndpoints();
   const auto stations = GetKnownStations();
   auto stationIt = std::find_if(stations.begin(), stations.end(), [&](const MvrXchangeRemoteStation &station) {
-    return !canonicalStationUuid.empty() && station.stationUuid == canonicalStationUuid;
+    return !canonicalStationUuid.empty() && station.stationUuid == canonicalStationUuid &&
+           !station.left && (station.incomingJoined || station.outgoingJoined);
   });
   if (stationIt == stations.end()) {
     Log("MVR-xchange request failed because the remote station is no longer known.");
     return std::nullopt;
   }
   const auto endpoint = ResolveOutgoingEndpoint(*stationIt);
-  if (endpoint.ipAddress.empty() || endpoint.port <= 0) {
+  if (endpoint.ipAddress.empty() || endpoint.port <= 0 ||
+      (endpoint.ipAddress == AdvertisedIpAddress() && endpoint.port == Port())) {
     Log("MVR-xchange request failed because the remote station has no reachable endpoint.");
     return std::nullopt;
   }
@@ -289,11 +349,14 @@ std::optional<MvrXchangeCommit> MvrXchangeService::ResolveRequest(const std::str
 }
 
 // Tracks an incoming MVR_JOIN in the remote station registry.
-std::string MvrXchangeService::HandleIncomingJoin(MvrXchangeRemoteStation station) {
+std::string MvrXchangeService::HandleIncomingJoin(MvrXchangeRemoteStation station, std::vector<MvrXchangeCommit> &inventory) {
+  Log("MVR-xchange incoming JOIN StationUUID=" + station.stationUuid + " observed IP=" + station.ipAddress);
   {
     std::lock_guard lock(mutex_);
     if (discoveryStopRequested_ || !stationRegistry_.UpsertIncomingJoin(std::move(station)))
       return "Station admission failed (local identity or remote station limit).";
+    // Admission and JOIN_RET inventory share the publication boundary.
+    inventory = InventoryLocked();
   }
   LogStationCounts();
   return {};
@@ -301,12 +364,14 @@ std::string MvrXchangeService::HandleIncomingJoin(MvrXchangeRemoteStation statio
 
 // Applies explicit leave state received from a remote station.
 std::string MvrXchangeService::HandleIncomingLeave(const std::string &stationUuid) {
+  Log("MVR-xchange MVR_LEAVE StationUUID=" + stationUuid);
   std::lock_guard lock(mutex_);
   return stationRegistry_.MarkLeft(stationUuid) ? std::string{} : "MVR_LEAVE does not belong to a known station.";
 }
 
 // Validates targeting and records one incoming remote commit announcement.
 std::string MvrXchangeService::HandleIncomingCommit(const MvrXchangeCommit &commit) {
+  Log("MVR-xchange incoming MVR_COMMIT StationUUID=" + commit.stationUuid + " FileUUID=" + commit.fileUuid);
   if (!commit.forStationsUuid.empty() && std::find(commit.forStationsUuid.begin(), commit.forStationsUuid.end(), settings_.stationUuid) == commit.forStationsUuid.end())
     return "MVR_COMMIT is not addressed to this station.";
   std::lock_guard lock(mutex_);
@@ -343,37 +408,44 @@ bool MvrXchangeService::TryOutgoingJoin(const MvrXchangeRemoteStation &station) 
 }
 
 // Sends an MVR_COMMIT announcement to all joined remote stations with known endpoints.
-void MvrXchangeService::SendCommitToJoinedStations(const MvrXchangeCommit &commit, const std::vector<MvrXchangeRemoteStation> &destinations) {
-  int sent = 0;
-  int failed = 0;
-  int skipped = 0;
-  for (const auto &station : destinations) {
-    if (discoveryStopRequested_) break;
-    const bool stillJoined = [&] { std::lock_guard lock(mutex_); return stationRegistry_.CanSendCommitTo(station.stationUuid); }();
-    if (!stillJoined) { ++skipped; continue; }
-    const auto endpoint = ResolveOutgoingEndpoint(station);
-    if (endpoint.ipAddress.empty() || endpoint.port <= 0) { ++skipped; continue; }
-    if (tcpClient_.SendCommit(endpoint, commit, [this](const std::string &msg) { Log(msg); })) {
-      ++sent;
+MvrXchangeService::PublicationResult MvrXchangeService::SendCommitToJoinedStations(
+    const MvrXchangeCommit &commit, const std::vector<MvrXchangeRemoteStation> &destinations) {
+  PublicationResult result{true};
+  for (const auto &snapshot : destinations) {
+    MvrXchangeRemoteStation endpoint;
+    {
+      std::lock_guard lock(mutex_);
+      const auto *current = stationRegistry_.CurrentMember(snapshot);
+      if (!current) continue;
+      endpoint = ResolveOutgoingEndpoint(*current);
+      if (stationRegistry_.IsOwnStation(endpoint)) endpoint.port = 0;
+    }
+    ++result.eligible;
+    if (discoveryStopRequested_ || endpoint.ipAddress.empty() || endpoint.port <= 0) {
+      ++result.skipped;
+      Log("MVR_COMMIT unavailable StationUUID=" + snapshot.stationUuid);
+    } else if (tcpClient_.SendCommit(endpoint, commit, [this](const auto &msg) { Log(msg); })) {
+      ++result.acknowledged;
     } else {
-      ++failed;
+      ++result.failed;
     }
   }
-  if (destinations.empty()) {
-    const auto stations = GetKnownStations();
-    const auto discovered = std::count_if(stations.begin(), stations.end(), [](const auto &station) { return station.discovered; });
-    if (discovered > 0) Log("MVR-xchange has " + std::to_string(discovered) + " discovered station(s) but 0 joined station(s); no MVR_COMMIT was sent.");
-    else Log("MVR-xchange did not send MVR_COMMIT because there are no joined remote stations.");
-  } else {
-    Log("MVR-xchange sent MVR_COMMIT to " + std::to_string(sent) + " joined station(s), " + std::to_string(failed) + " failed, " + std::to_string(skipped) + " without advertised endpoints.");
-  }
+  Log("MVR-xchange local revision stored FileUUID=" + commit.fileUuid +
+      " MVR_COMMIT eligible=" + std::to_string(result.eligible) +
+      " acknowledged=" + std::to_string(result.acknowledged) +
+      " failed=" + std::to_string(result.failed) + " skipped=" + std::to_string(result.skipped));
+  return result;
+}
+
+void MvrXchangeService::RefreshEndpoints() {
+  std::lock_guard lock(mutex_);
+  stationRegistry_.ReconcileDiscovered(mdnsDiscovery_.Snapshot());
 }
 
 // Runs one active mDNS discovery pass and joins newly discovered stations.
 void MvrXchangeService::ReconcileDiscoveredStations(bool requestQuery) {
   std::lock_guard discoveryLock(discoveryMutex_);
   if (discoveryStopRequested_) return;
-  if (requestQuery) mdnsDiscovery_.QueryNow();
   const auto stations = mdnsDiscovery_.Snapshot();
   {
     std::lock_guard lock(mutex_);
@@ -384,7 +456,7 @@ void MvrXchangeService::ReconcileDiscoveredStations(bool requestQuery) {
   std::set<std::string> currentRetryKeys;
   for (const auto &station : stations) {
     if (discoveryStopRequested_) break;
-    const std::string retryKey = StationRetryKey(station);
+    const std::string retryKey = StationRetryKey(station) + "@" + station.ipAddress + ":" + std::to_string(station.port);
     currentRetryKeys.insert(retryKey);
     bool shouldJoin = false;
     {
@@ -399,14 +471,25 @@ void MvrXchangeService::ReconcileDiscoveredStations(bool requestQuery) {
   }
   for (auto it = joinRetryAfter_.begin(); it != joinRetryAfter_.end();)
     it = currentRetryKeys.count(it->first) == 0 ? joinRetryAfter_.erase(it) : std::next(it);
-  if (!stations.empty()) LogStationCounts();
+  LogStationCounts();
+  if (trace_) {
+    Log("MVR-xchange mDNS " + mdnsDiscovery_.Statistics());
+    for (std::size_t i = 0; i < stations.size() && i < 16; ++i) {
+      const auto &peer = stations[i];
+      Log("MVR-xchange DNS-SD instance=" + peer.serviceInstanceName + " responder=" +
+          peer.mdnsResponderAddress + " SRV=" + peer.hostName + " endpoint=" + peer.ipAddress +
+          ":" + std::to_string(peer.port) + " StationUUID=" + peer.stationUuid +
+          " TTL=" + std::to_string(peer.ttlSeconds));
+    }
+  }
 }
 
 // Reconciles the persistent discovery cache with station state periodically.
 void MvrXchangeService::DiscoveryLoop() {
   while (!discoveryStopRequested_) {
-    ReconcileDiscoveredStations(false);
-    for (int i = 0; i < 30 && !discoveryStopRequested_; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    ReconcileDiscoveredStations(manual_.exchange(false));
+    std::unique_lock lock(wakeMutex_);
+    wake_.wait_for(lock, std::chrono::seconds(3), [this] { return discoveryStopRequested_ || manual_; });
   }
 }
 
@@ -427,11 +510,13 @@ void MvrXchangeService::LogStationCounts() const {
 
 // Writes a service message to the application log and optional callback.
 void MvrXchangeService::Log(const std::string &message) const {
-  Logger::Instance().Log(Logger::Level::Info, message);
+  std::string line = message.substr(0, 1536);
+  std::replace_if(line.begin(), line.end(), [](unsigned char ch) { return ch < 32; }, ' ');
+  Logger::Instance().Log(Logger::Level::Info, line);
   LogCallback callback;
   {
     std::lock_guard lock(logCallbackMutex_);
     callback = logCallback_;
   }
-  if (callback) callback(message);
+  if (callback) callback(line);
 }

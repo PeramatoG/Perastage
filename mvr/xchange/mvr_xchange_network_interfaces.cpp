@@ -24,8 +24,9 @@ std::string WideToUtf8(const wchar_t *value) {
   if (!value) return {};
   const int size = WideCharToMultiByte(CP_UTF8, 0, value, -1, nullptr, 0, nullptr, nullptr);
   if (size <= 1) return {};
-  std::string out(static_cast<std::size_t>(size - 1), '\0');
+  std::string out(static_cast<std::size_t>(size), '\0');
   WideCharToMultiByte(CP_UTF8, 0, value, -1, out.data(), size, nullptr, nullptr);
+  out.pop_back();
   return out;
 }
 #endif
@@ -75,24 +76,34 @@ std::vector<MvrXchangeNetworkInterface> ListMvrXchangeNetworkInterfaces() {
   EnsureLoopback(interfaces);
   std::sort(interfaces.begin(), interfaces.end(), [](const auto &a, const auto &b) {
     if (a.isLoopback != b.isLoopback) return !a.isLoopback;
-    return a.displayName < b.displayName;
+    if (a.displayName != b.displayName) return a.displayName < b.displayName;
+    return a.ipv4Address < b.ipv4Address;
   });
   return interfaces;
 }
 
 // Selects a configured interface or returns the first suitable automatic choice.
 MvrXchangeNetworkInterface SelectMvrXchangeNetworkInterface(const std::string &selectedId) {
-  const auto interfaces = ListMvrXchangeNetworkInterfaces();
+  return ChooseInterface(ListMvrXchangeNetworkInterfaces(), selectedId);
+}
+
+MvrXchangeNetworkInterface ChooseInterface(std::vector<MvrXchangeNetworkInterface> interfaces,
+                                           const std::string &selectedId) {
+  std::erase_if(interfaces, [](const auto &iface) {
+    return !iface.isUp || iface.ipv4Address.empty() || iface.ipv4Address == "0.0.0.0";
+  });
   if (!selectedId.empty()) {
     for (const auto &iface : interfaces) {
       if (iface.isUp && (iface.id == selectedId || iface.ipv4Address == selectedId)) return iface;
     }
     return {};
   }
-  for (const auto &iface : interfaces) {
-    if (iface.isUp && !iface.isLoopback) return iface;
-  }
-  return interfaces.empty() ? MvrXchangeNetworkInterface{"127.0.0.1", "Loopback", "127.0.0.1", true, true} : interfaces.front();
+  if (interfaces.empty()) return {};
+  return *std::min_element(interfaces.begin(), interfaces.end(), [](const auto &a, const auto &b) {
+    if (a.isLoopback != b.isLoopback) return !a.isLoopback;
+    if (a.displayName != b.displayName) return a.displayName < b.displayName;
+    return a.ipv4Address < b.ipv4Address;
+  });
 }
 
 // Formats an interface for logs and GUI choices.

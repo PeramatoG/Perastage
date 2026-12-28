@@ -117,13 +117,28 @@ bool CheckReady(Ready ready, std::string &error) {
 
 bool ReceiveExact(Socket fd, std::span<std::uint8_t> bytes, Deadline &deadline,
                   std::string &error, const std::atomic<bool> *stop) {
+  const auto expected = bytes.size();
   while (!bytes.empty()) {
-    if (!CheckReady(Wait(fd, false, deadline.End(), stop), error)) return false;
+    if (!CheckReady(Wait(fd, false, deadline.End(), stop), error)) {
+      error += " received=" + std::to_string(expected - bytes.size()) + "/" + std::to_string(expected);
+      return false;
+    }
     const auto length = static_cast<int>(std::min<std::size_t>(bytes.size(), 64 * 1024));
     const auto count = recv(Native(fd), reinterpret_cast<char *>(bytes.data()), length, 0);
     if (count < 0 && (Interrupted() || WouldBlock())) continue;
     if (count <= 0) {
-      error = "TCP peer disconnected or the socket failed while receiving.";
+      if (count == 0) error = "TCP orderly EOF";
+      else {
+#ifdef _WIN32
+        const int code = WSAGetLastError();
+        const bool reset = code == WSAECONNRESET;
+#else
+        const int code = errno;
+        const bool reset = code == ECONNRESET;
+#endif
+        error = std::string(reset ? "TCP connection reset" : "TCP receive failed") + " code=" + std::to_string(code);
+      }
+      if (expected != bytes.size()) error += " partial=" + std::to_string(expected - bytes.size()) + "/" + std::to_string(expected);
       return false;
     }
     bytes = bytes.subspan(static_cast<std::size_t>(count));
@@ -232,6 +247,44 @@ bool WaitForListener(Socket fd, Milliseconds timeout) {
   return Wait(fd, false, Clock::now() + timeout) == Ready::Yes;
 }
 
+bool ConfigureMulticast(Socket fd, const std::string &address) {
+  in_addr local{};
+  if (inet_pton(AF_INET, address.c_str(), &local) != 1) return false;
+#ifdef IP_MULTICAST_ALL
+  const int off = 0;
+  if (setsockopt(Native(fd), IPPROTO_IP, IP_MULTICAST_ALL,
+                 reinterpret_cast<const char *>(&off), sizeof(off))) return false;
+#endif
+#ifdef _WIN32
+  const DWORD loop = 1, ttl = 255;
+#else
+  const unsigned char loop = 1, ttl = 255;
+#endif
+  const auto set = [&](int option, const auto &value) {
+    return setsockopt(Native(fd), IPPROTO_IP, option,
+                      reinterpret_cast<const char *>(&value), sizeof(value)) == 0;
+  };
+  return set(IP_MULTICAST_IF, local) && set(IP_MULTICAST_LOOP, loop) &&
+         set(IP_MULTICAST_TTL, ttl);
+}
+
+bool BindSourceIpv4(Socket fd, const std::string &source) {
+  sockaddr_in local{};
+  local.sin_family = AF_INET;
+  return inet_pton(AF_INET, source.c_str(), &local.sin_addr) == 1 &&
+         local.sin_addr.s_addr != INADDR_ANY &&
+         bind(Native(fd), reinterpret_cast<sockaddr *>(&local), sizeof(local)) == 0;
+}
+
+std::string LocalEndpoint(Socket fd) {
+  sockaddr_in local{};
+  SocketLength length = sizeof(local);
+  char ip[INET_ADDRSTRLEN]{};
+  if (getsockname(Native(fd), reinterpret_cast<sockaddr *>(&local), &length) ||
+      !inet_ntop(AF_INET, &local.sin_addr, ip, sizeof(ip))) return "unknown";
+  return std::string(ip) + ":" + std::to_string(ntohs(local.sin_port));
+}
+
 bool ConnectIpv4(Socket fd, const std::string &address, int port,
                  Milliseconds timeout, const std::atomic<bool> *stop) {
   if (port <= 0 || port > 65535 || (stop && stop->load())) return false;
@@ -270,7 +323,12 @@ std::optional<ReceivedMessage> ReceiveFramedMessage(
   try {
     for (std::uint32_t index = 0;; ++index) {
       PacketHeaderBytes bytes;
-      if (!ReceiveExact(fd, bytes, deadline, error, stop)) return {};
+      if (!ReceiveExact(fd, bytes, deadline, error, stop)) {
+        if (!index && error == "TCP orderly EOF") error += " before header.";
+        else if (!index && error.find("timed out. received=0/") != error.npos) error = "TCP first-byte timeout.";
+        else error = "TCP header part " + std::to_string(index) + ": " + error;
+        return {};
+      }
       PacketHeader header;
       if (!DecodePacketHeader(bytes, allowFiles, header, error)) return {};
       if (!index) {
@@ -286,7 +344,10 @@ std::optional<ReceivedMessage> ReceiveFramedMessage(
         error = "Reassembled payload exceeds the configured limit.";
         return {};
       }
-      if (!payload.Append(fd, header.length, limit, deadline, error, stop)) return {};
+      if (!payload.Append(fd, header.length, limit, deadline, error, stop)) {
+        error = "TCP payload part " + std::to_string(index) + ": " + error;
+        return {};
+      }
       if (index + 1 == first.count) return ReceivedMessage{first.type, payload.Complete()};
     }
   } catch (const std::bad_alloc &) {

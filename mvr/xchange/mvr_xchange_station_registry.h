@@ -18,6 +18,7 @@ public:
   bool ApplyCommit(const MvrXchangeCommit &commit);
   std::vector<MvrXchangeRemoteStation> List() const;
   std::vector<MvrXchangeRemoteStation> JoinedStations() const;
+  const MvrXchangeRemoteStation *CurrentMember(const MvrXchangeRemoteStation &snapshot) const;
   bool CanSendCommitTo(const std::string &stationUuid) const;
   bool IsOwnStation(const MvrXchangeRemoteStation &station) const;
 
@@ -28,6 +29,7 @@ private:
   std::string localStationUuid_;
   std::string localServiceInstanceName_;
   std::string localIpAddress_;
+  std::uint64_t nextMembership_ = 0;
   int localPort_ = 0;
   std::vector<MvrXchangeRemoteStation> stations_;
 };

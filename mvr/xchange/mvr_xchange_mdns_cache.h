@@ -34,6 +34,8 @@ public:
   void Clear();
   std::vector<MvrXchangeRemoteStation> Resolve(const std::string &groupServiceName,
                                                 std::uint64_t nowMonotonicMs) const;
+  using Question = std::pair<std::string, std::uint16_t>;
+  std::vector<Question> Missing(const std::string &group, std::uint64_t now) const;
   std::size_t Size() const;
 
 private:

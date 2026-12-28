@@ -146,6 +146,7 @@ bool MvrXchangeMdnsDiscovery::Start(const MvrXchangeSettings &settings, const st
 #endif
     return false;
   }
+  responses_ = matching_ = followUps_ = 0;
   running_ = true;
   queryRequested_ = true;
   try {
@@ -174,7 +175,12 @@ void MvrXchangeMdnsDiscovery::Stop() {
 }
 
 // Requests an immediate query without replacing the persistent browser.
-void MvrXchangeMdnsDiscovery::QueryNow() { queryRequested_ = true; }
+bool MvrXchangeMdnsDiscovery::QueryNow() {
+  if (!running_) return false;
+  sent_ = false;
+  queryRequested_ = true;
+  return true;
+}
 
 // Returns currently resolved, non-expired stations from the record cache.
 std::vector<MvrXchangeRemoteStation> MvrXchangeMdnsDiscovery::Snapshot() {
@@ -184,7 +190,10 @@ std::vector<MvrXchangeRemoteStation> MvrXchangeMdnsDiscovery::Snapshot() {
   auto stations = cache_.Resolve(groupServiceName_, now);
   stations.erase(std::remove_if(stations.begin(), stations.end(), [&](const auto &station) {
     return (!station.stationUuid.empty() && station.stationUuid == localStationUuid_) ||
-           (!station.serviceInstanceName.empty() && mvr::xchange::DnsNamesEqual(station.serviceInstanceName, localInstanceName_));
+           (settings_.port > 0 && station.port == settings_.port &&
+            station.ipAddress == settings_.activeInterface.ipv4Address) ||
+           (settings_.port <= 0 && station.stationUuid.empty() &&
+            mvr::xchange::DnsNamesEqual(station.serviceInstanceName, localInstanceName_));
   }), stations.end());
   return stations;
 }
@@ -211,7 +220,7 @@ bool MvrXchangeMdnsDiscovery::OpenSocket() {
   bindAddress.sin_port = htons(kMdnsPort);
   bindAddress.sin_addr.s_addr = htonl(INADDR_ANY);
   if (bind(fd, reinterpret_cast<sockaddr *>(&bindAddress), sizeof(bindAddress)) != 0) { CloseSocket(fd); return false; }
-  const auto selected = SelectMvrXchangeNetworkInterface(settings_.selectedInterfaceId);
+  const auto selected = settings_.Interface();
   ip_mreq membership{};
   inet_pton(AF_INET, "224.0.0.251", &membership.imr_multiaddr);
   if (inet_pton(AF_INET, selected.ipv4Address.c_str(), &membership.imr_interface) != 1) {
@@ -219,7 +228,10 @@ bool MvrXchangeMdnsDiscovery::OpenSocket() {
     return false;
   }
   if (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, reinterpret_cast<const char *>(&membership), sizeof(membership)) != 0) { CloseSocket(fd); return false; }
-  setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, reinterpret_cast<const char *>(&membership.imr_interface), sizeof(membership.imr_interface));
+  if (!mvr::xchange::ConfigureMulticast(fd, selected.ipv4Address)) {
+    CloseSocket(fd);
+    return false;
+  }
   socket_ = static_cast<std::intptr_t>(fd);
   return true;
 }
@@ -228,12 +240,35 @@ bool MvrXchangeMdnsDiscovery::OpenSocket() {
 void MvrXchangeMdnsDiscovery::Run() {
   auto nextQuery = std::chrono::steady_clock::now();
   bool initial = true;
+  auto followUp = nextQuery;
+  int remaining = 0;
+  bool failed = false;
   while (running_) {
     const auto now = std::chrono::steady_clock::now();
     if (queryRequested_.exchange(false) || now >= nextQuery) {
-      SendQueries();
+      const bool group = SendQuestion(groupServiceName_, 12);
+      const bool base = SendQuestion(mvr::xchange::kMvrXchangeServiceType, 12);
+      sent_ = group && base;
+      if (!sent_ && !failed && logCallback_) logCallback_("MVR-xchange mDNS PTR transmission failed.");
+      failed = !sent_;
+      followUp = now + std::chrono::milliseconds(250);
+      remaining = 2;
       nextQuery = now + std::chrono::seconds(initial ? kInitialQueryIntervalSeconds : kSteadyQueryIntervalSeconds);
       initial = false;
+    }
+    if (remaining && now >= followUp) {
+      std::vector<mvr::xchange::MdnsRecordCache::Question> missing;
+      {
+        std::lock_guard lock(mutex_);
+        missing = cache_.Missing(groupServiceName_, MonotonicMilliseconds());
+      }
+      for (const auto &[name, type] : missing) {
+        if (!running_) break;
+        ++followUps_;
+        if (!SendQuestion(name, type)) sent_ = false;
+      }
+      --remaining;
+      followUp = now + std::chrono::milliseconds(500);
     }
     if (mvr::xchange::WaitForListener(socket_, mvr::xchange::Milliseconds{200}) && running_)
       ReceiveDatagram();
@@ -242,13 +277,11 @@ void MvrXchangeMdnsDiscovery::Run() {
   }
 }
 
-// Sends PTR questions for the selected group and MVR-xchange base service.
-void MvrXchangeMdnsDiscovery::SendQueries() {
-  for (const std::string &name : {groupServiceName_, std::string(mvr::xchange::kMvrXchangeServiceType)}) {
+bool MvrXchangeMdnsDiscovery::SendQuestion(const std::string &name, std::uint16_t type) {
     std::vector<std::uint8_t> packet(12, 0);
     packet[5] = 1;
-    if (!AppendDnsName(packet, name)) continue;
-    packet.push_back(0); packet.push_back(12);
+    if (!AppendDnsName(packet, name)) return false;
+    packet.push_back(0); packet.push_back(static_cast<std::uint8_t>(type));
     packet.push_back(0); packet.push_back(1);
     sockaddr_in destination{};
     destination.sin_family = AF_INET;
@@ -259,9 +292,8 @@ void MvrXchangeMdnsDiscovery::SendQueries() {
 #else
     const int nativeFd = static_cast<int>(socket_);
 #endif
-    sendto(nativeFd, reinterpret_cast<const char *>(packet.data()), static_cast<int>(packet.size()), 0,
-           reinterpret_cast<sockaddr *>(&destination), sizeof(destination));
-  }
+    return sendto(nativeFd, reinterpret_cast<const char *>(packet.data()), static_cast<int>(packet.size()), 0,
+                  reinterpret_cast<sockaddr *>(&destination), sizeof(destination)) == static_cast<int>(packet.size());
 }
 
 // Receives and parses one multicast response or unsolicited announcement.
@@ -340,6 +372,8 @@ std::vector<mvr::xchange::DnsRecord> mvr::xchange::ParseMdnsRecords(const std::u
       supported = inet_ntop(AF_INET6, data + offset, address, sizeof(address)) != nullptr;
       record.address = address;
     } else supported = false;
+    if ((dnsClass & 0x7fff) != 1 || ((type == 12 || type == 33) && offset != recordEnd))
+      supported = false;
     offset = recordEnd;
     if (supported) parsedRecords.push_back(std::move(record));
   }
@@ -349,6 +383,24 @@ std::vector<mvr::xchange::DnsRecord> mvr::xchange::ParseMdnsRecords(const std::u
 // Applies one parsed DNS datagram to the persistent record cache.
 void MvrXchangeMdnsDiscovery::ApplyDatagram(const std::uint8_t *data, std::size_t size, std::uint32_t interfaceIndex,
                                             const std::string &responderAddress) {
+  // Queries may carry known answers. They are not fresh announcements.
+  if (size < 12 || !(data[2] & 0x80)) return;
+  ++responses_;
   auto parsedRecords = mvr::xchange::ParseMdnsRecords(data, size, interfaceIndex, MonotonicMilliseconds(), responderAddress);
-  if (!parsedRecords.empty()) { std::lock_guard lock(mutex_); cache_.ApplyBatch(std::move(parsedRecords)); }
+  if (parsedRecords.empty()) return;
+  for (const auto &record : parsedRecords) {
+    if (record.type != mvr::xchange::DnsRecordType::Ptr) continue;
+    if (mvr::xchange::DnsNamesEqual(record.owner, groupServiceName_) ||
+        mvr::xchange::DnsNamesEqual(record.owner, mvr::xchange::kMvrXchangeServiceType)) ++matching_;
+  }
+  std::lock_guard lock(mutex_);
+  cache_.ApplyBatch(std::move(parsedRecords));
+}
+
+std::string MvrXchangeMdnsDiscovery::Statistics() const {
+  std::lock_guard lock(mutex_);
+  return "responses=" + std::to_string(responses_.load()) +
+         " servicePTR=" + std::to_string(matching_.load()) +
+         " followUps=" + std::to_string(followUps_.load()) +
+         " cachedRecords=" + std::to_string(cache_.Size());
 }

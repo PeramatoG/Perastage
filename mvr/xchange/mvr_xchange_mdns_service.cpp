@@ -180,7 +180,7 @@ bool MvrXchangeMdnsService::Start(const MvrXchangeSettings &settings, int port) 
   port_ = port;
   hostName_ = mvr::xchange::BuildMvrXchangeHostName(LocalHostName(), stationUuid_);
   qualifiedHostName_ = hostName_ + ".local.";
-  const auto selectedInterface = SelectMvrXchangeNetworkInterface(settings.selectedInterfaceId);
+  const auto selectedInterface = settings.Interface();
   if (selectedInterface.ipv4Address.empty()) {
     lastError_ = "MVR-xchange mDNS could not use the selected interface.";
     Stop();
@@ -317,6 +317,12 @@ bool MvrXchangeMdnsService::OpenSocket() {
   sockaddr_in address = Ipv4AddressFromString(advertisedIpAddress_);
   address.sin_port = htons(MDNS_PORT);
   socket_ = mdns_socket_open_ipv4(&address);
+  if (socket_ >= 0 && !mvr::xchange::ConfigureMulticast(socket_, advertisedIpAddress_)) {
+    mdns_socket_close(socket_);
+    socket_ = -1;
+    lastError_ = "MVR-xchange multicast interface configuration failed.";
+    return false;
+  }
   if (socket_ < 0) {
     lastError_ = "The vcpkg mdns backend could not open UDP port 5353 for _mvrxchange._tcp.local on " + advertisedIpAddress_ + ".";
     return false;
