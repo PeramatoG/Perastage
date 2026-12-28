@@ -160,23 +160,23 @@ void MvrXchangeDialog::BuildLayout() {
   remoteBox->Add(remoteStationsText_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
   const int flags = wxDATAVIEW_COL_RESIZABLE | wxDATAVIEW_COL_SORTABLE;
   remoteBox->Add(new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("Stations")), 0, wxLEFT | wxRIGHT | wxTOP, 10);
-  stationsList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxSize(-1, 90), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
+  stationsList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 120)), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
   stationsList_->AppendTextColumn(_("Station"), wxDATAVIEW_CELL_INERT, 250, wxALIGN_LEFT, flags);
   stationsList_->AppendTextColumn(_("Membership"), wxDATAVIEW_CELL_INERT, 150, wxALIGN_LEFT, flags);
   stationsList_->AppendTextColumn(_("Endpoint"), wxDATAVIEW_CELL_INERT, 180, wxALIGN_LEFT, flags);
   stationsList_->AppendTextColumn(_("Station UUID"), wxDATAVIEW_CELL_INERT, 290, wxALIGN_LEFT, flags);
-  stationsList_->SetMinSize(wxSize(-1, 80));
+  stationsList_->SetMinSize(FromDIP(wxSize(-1, 100)));
   remoteBox->Add(stationsList_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
   remoteBox->Add(new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("Advertised MVR files")), 0, wxLEFT | wxRIGHT | wxTOP, 10);
-  availableFilesList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxSize(-1, 130), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
+  availableFilesList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 140)), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
   availableFilesList_->AppendTextColumn(_("Station"), wxDATAVIEW_CELL_INERT, 170, wxALIGN_LEFT, flags);
   availableFilesList_->AppendTextColumn(_("MVR file"), wxDATAVIEW_CELL_INERT, 230, wxALIGN_LEFT, flags);
   availableFilesList_->AppendTextColumn(_("Size"), wxDATAVIEW_CELL_INERT, 90, wxALIGN_LEFT, flags);
   availableFilesList_->AppendTextColumn(_("File UUID"), wxDATAVIEW_CELL_INERT, 250, wxALIGN_LEFT, flags);
   availableFilesList_->AppendTextColumn(_("Comment"), wxDATAVIEW_CELL_INERT, 220, wxALIGN_LEFT, flags);
-  availableFilesList_->SetMinSize(wxSize(-1, 100));
-  remoteBox->Add(availableFilesList_, 2, wxEXPAND | wxALL, 10);
-  root->Add(remoteBox, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  availableFilesList_->SetMinSize(FromDIP(wxSize(-1, 100)));
+  remoteBox->Add(availableFilesList_, 1, wxEXPAND | wxALL, 10);
+  root->Add(remoteBox, 4, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
 
   auto *logBox = new wxStaticBoxSizer(wxVERTICAL, this, _("Log"));
   auto *logActions = new wxBoxSizer(wxHORIZONTAL);
@@ -184,10 +184,10 @@ void MvrXchangeDialog::BuildLayout() {
   copyLogButton_ = new wxButton(logBox->GetStaticBox(), wxID_ANY, _("Copy Log"));
   logActions->Add(copyLogButton_, 0);
   logBox->Add(logActions, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-  logCtrl_ = new wxTextCtrl(logBox->GetStaticBox(), wxID_ANY, {}, wxDefaultPosition, wxSize(-1, 140), wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
+  logCtrl_ = new wxTextCtrl(logBox->GetStaticBox(), wxID_ANY, {}, wxDefaultPosition, FromDIP(wxSize(-1, 65)), wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
   ApplyConsoleLogStyle();
   logBox->Add(logCtrl_, 1, wxEXPAND | wxALL, 10);
-  root->Add(logBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  root->Add(logBox, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
 
   auto *buttons = new wxBoxSizer(wxHORIZONTAL);
   startButton_ = new wxButton(this, wxID_ANY, _("Start"));
@@ -205,6 +205,11 @@ void MvrXchangeDialog::BuildLayout() {
   root->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
 
   SetSizer(root);
+  const wxSize minimum = root->CalcMin();
+  SetMinSize(wxSize(std::max(GetMinSize().x, ClientToWindowSize(minimum).x),
+                    std::max(GetMinSize().y, ClientToWindowSize(minimum).y)));
+  SetSize(wxSize(std::max(GetSize().x, GetMinSize().x),
+                 std::max(GetSize().y, GetMinSize().y)));
   startButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnStart, this);
   stopButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnStop, this);
   publishButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnPublish, this);
