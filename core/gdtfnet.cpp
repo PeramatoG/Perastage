@@ -23,6 +23,7 @@
 #include "json.hpp"
 
 #include <curl/curl.h>
+#include "gdtf_https_policy.h"
 
 #include <algorithm>
 #include <array>
@@ -177,9 +178,6 @@ void ConfigureCommonCurl(CURL* curl, const std::string& cookieFile,
     curl_easy_setopt(curl, CURLOPT_COOKIEFILE, cookieFile.c_str());
     curl_easy_setopt(curl, CURLOPT_COOKIEJAR, cookieFile.c_str());
     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 45L);
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, errorBuffer);
@@ -221,6 +219,30 @@ CURLcode PerformCancelable(CURL* curl, const std::function<bool()>& canceled) {
     }
     curl_multi_cleanup(multi);
     return result;
+}
+
+static CURLcode PerformLogin(CURL *curl, const std::function<bool()> &cancel,
+                             std::string &response) {
+    if (!gdtf_share::ConfigureHttps(curl, true)) return CURLE_FAILED_INIT;
+    for (unsigned redirects = 0; redirects <= 8; ++redirects) {
+        const auto code = PerformCancelable(curl, cancel);
+        if (code != CURLE_OK) return code;
+        long status = 0;
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+        if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308)
+            return code;
+        char *url = nullptr;
+        if (curl_easy_getinfo(curl, CURLINFO_REDIRECT_URL, &url) != CURLE_OK ||
+            !url || !gdtf_share::LoginRedirectAllowed(url))
+            return CURLE_UNSUPPORTED_PROTOCOL;
+        const std::string destination(url);
+        if (curl_easy_setopt(curl, CURLOPT_URL, destination.c_str()) != CURLE_OK ||
+            (status != 307 && status != 308 &&
+             curl_easy_setopt(curl, CURLOPT_HTTPGET, 1L) != CURLE_OK))
+            return CURLE_FAILED_INIT;
+        response.clear();
+    }
+    return CURLE_TOO_MANY_REDIRECTS;
 }
 
 // Returns safe libcurl diagnostic text without request secrets.
@@ -560,7 +582,7 @@ GdtfShareResult GdtfShareClient::Login(const std::string& user, const std::strin
     curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(body.size()));
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     const auto start = std::chrono::steady_clock::now();
-    const CURLcode code = PerformCancelable(curl, shouldCancel);
+    const CURLcode code = PerformLogin(curl, shouldCancel, response);
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
     GdtfShareResult result = MapGdtfShareResponse(0, code, CurlErrorText(code, errorBuffer), response, "", elapsed, true);
     FillResponseInfo(curl, result);
@@ -588,7 +610,8 @@ GdtfShareResult GdtfShareClient::GetCatalog(std::function<bool()> shouldCancel) 
     ConfigureCommonCurl(curl, cookiePath, response, errorBuffer);
     curl_easy_setopt(curl, CURLOPT_URL, kListUrl);
     const auto start = std::chrono::steady_clock::now();
-    const CURLcode code = PerformCancelable(curl, shouldCancel);
+    const CURLcode code = gdtf_share::ConfigureHttps(curl, false)
+        ? PerformCancelable(curl, shouldCancel) : CURLE_FAILED_INIT;
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
     GdtfShareResult result = MapGdtfShareResponse(0, code, CurlErrorText(code, errorBuffer), response, "", elapsed, true);
     FillResponseInfo(curl, result);
@@ -651,9 +674,6 @@ GdtfShareResult GdtfShareClient::DownloadRevision(const std::string& rid, const 
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_COOKIEFILE, cookiePath.c_str());
     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 15L);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 512L);
     curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 60L);
@@ -665,7 +685,8 @@ GdtfShareResult GdtfShareClient::DownloadRevision(const std::string& rid, const 
     curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &ctx);
     curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
     const auto start = std::chrono::steady_clock::now();
-    const CURLcode code = PerformCancelable(curl, ctx.shouldCancelCallback);
+    const CURLcode code = gdtf_share::ConfigureHttps(curl, false)
+        ? PerformCancelable(curl, ctx.shouldCancelCallback) : CURLE_FAILED_INIT;
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
     ofs.close();
     GdtfShareResult result;
