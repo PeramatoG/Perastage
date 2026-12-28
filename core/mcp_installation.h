@@ -11,7 +11,7 @@ struct Installation {
   bool dispatchMcp = false;
   bool aliasMissing = false;
 
-  std::string Configuration(Client client) const;
+  std::string Configuration(Client client, const std::filesystem::path &file = {}) const;
 };
 
 // Only the Windows platform layer supplies an active execution alias.

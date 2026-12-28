@@ -1737,8 +1737,8 @@ void MainWindow::RefreshAutomaticLayoutSymbols(const std::unordered_set<std::str
 
 // Advances fixture-symbol lifetime state after project replacement or close.
 void MainWindow::NotifyFixtureSymbolProjectReplaced(bool scheduleScan) {
-  if (fixtureSymbolPreparationService)
-    fixtureSymbolPreparationService->BeginProjectEpoch(scheduleScan);
+  guiConfigServices->Preferences().localAccess.Revoke();
+  if (fixtureSymbolPreparationService) fixtureSymbolPreparationService->BeginProjectEpoch(scheduleScan);
 }
 
 // Promotes automatic work before the explicit manual symbol preview workflow.

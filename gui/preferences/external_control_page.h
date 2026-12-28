@@ -23,14 +23,15 @@ private:
   void UpdateHint();
   wxChoice *client_;
   wxStaticText *hint_;
-  void Probe(bool adapter);
+  std::filesystem::path KeyFile(int index) const;
+  void Probe(bool adapter, bool live = false);
   void StopProbe();
   void Finish(bool ok);
   local_access::Session &session_;
   local_access::Installation installation_;
-  wxCheckBox *allow_;
+  wxCheckBox *allow_, *edit_, *catalog_;
   wxStaticText *status_, *result_;
-  wxButton *test_;
+  wxButton *test_, *read_, *authorize_, *revoke_;
   wxTimer timer_{this};
   wxProcess *process_ = nullptr;
   bool checkingAdapter_ = false;

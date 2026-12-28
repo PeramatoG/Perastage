@@ -8744,14 +8744,48 @@ msgstr ""
 msgid "Warn when the cache limit is reached"
 msgstr ""
 
-#: gui/preferences/external_control_page.cpp:32
-msgid "Allow local CLI/MCP access"
+#: gui/preferences/external_control_page.cpp:69
+msgid "Experimental. Trust only local clients. Access ends on project change or exit."
 msgstr ""
 
-#: gui/preferences/external_control_page.cpp:34
-msgid ""
-"Experimental. Applies only to this session. Any local process can read or "
-"edit the active project without authentication."
+#: gui/preferences/external_control_page.cpp:89
+msgid "Allow scene edits"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:90
+msgid "Allow GDTF Share and fixture imports"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Authorize now"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Revoke access"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:114
+msgid "Pairing failed. Check the listener and private file permissions."
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:142
+msgid "Test live read"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:238
+msgid "Not authorized"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:240
+msgid "Authorized"
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:281
+msgid "Test failed. Check matching versions and authorize the selected client."
+msgstr ""
+
+#: gui/preferences/external_control_page.cpp:32
+msgid "Allow local CLI/MCP access"
 msgstr ""
 
 #: gui/preferences/external_control_page.cpp:38
@@ -8811,10 +8845,6 @@ msgstr ""
 msgid ""
 "MSIX alias missing or disabled. Check App execution aliases in Windows "
 "Settings."
-msgstr ""
-
-#: gui/preferences/external_control_page.cpp:210
-msgid "Communication failed. Check the executables and local access."
 msgstr ""
 
 #: gui/preferences/external_control_page.cpp:166

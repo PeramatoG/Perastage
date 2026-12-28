@@ -95,7 +95,11 @@ Utilisez `--version` pour vérifier la version installée. Windows et macOS n’
 
 **Accès local CLI/MCP expérimental**
 
-Ouvrez un projet de test. Dans Préférences → Interface → Contrôle externe, autorisez l’accès local CLI/MCP et appliquez. Il est désactivé à chaque démarrage. Tout processus local peut lire ou modifier le projet actif sans authentification. Copiez la configuration dans un client stdio local fiable, redémarrez-le et demandez `live_scene_summary`. Sélectionnez un projecteur, demandez un déplacement de 10 mm sur X puis annulez dans Perastage. Désactivez ensuite l’accès et appliquez. Testez l’installation et vérifiez les autres instances si le port 49155 est occupé. Ouvrez et enregistrez les projets manuellement.
+Dans Préférences → Interface → Contrôle externe, testez l’installation et copiez la configuration pour un client local de confiance. Activez l’accès local, cliquez sur **Autoriser maintenant** et testez la lecture avec `live_scene_summary`. Vérifiez les autres instances si le port 49155 est occupé.
+
+L’accès est désactivé au démarrage. La première autorisation permet uniquement la lecture. Modifier les droits révoque immédiatement l’accès. Autorisez séparément la modification de la scène et GDTF Share. Importer ou remplacer des projecteurs exige les deux droits. Autorisez à nouveau le client.
+
+Révoquez l’accès après utilisation. Décocher l’accès local arrête immédiatement le service, même si vous annulez les préférences. Autorisez à nouveau après un changement de projet ou un redémarrage. Fermer le chat ne révoque rien. La configuration contient le chemin du fichier privé. D’autres programmes du même compte peuvent le lire. Ne partagez jamais son contenu.
 
 Identifiez la scène ouverte avec `live_build_context`. Sélectionnez les GDTF locaux avec `live_build_assets`, vérifiez le mode et prévisualisez les projecteurs ou les tronçons de pont avant de les créer. Vous pouvez aussi ajouter des tubes et des écrans vidéo, organiser les objets et attribuer les adresses DMX séparément. Actualisez le contexte après chaque modification. Chaque lot de modifications s’annule en une seule fois.
 

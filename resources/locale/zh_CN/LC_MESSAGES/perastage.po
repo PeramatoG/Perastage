@@ -9537,15 +9537,49 @@ msgstr "标签位于比例尺左侧"
 msgid "Bar width (pt)"
 msgstr "比例尺宽度 (pt)"
 
+#: gui/preferences/external_control_page.cpp:69
+msgid "Experimental. Trust only local clients. Access ends on project change or exit."
+msgstr "实验性功能。请仅信任本地客户端。切换项目或退出时访问权限失效。"
+
+#: gui/preferences/external_control_page.cpp:89
+msgid "Allow scene edits"
+msgstr "允许编辑场景"
+
+#: gui/preferences/external_control_page.cpp:90
+msgid "Allow GDTF Share and fixture imports"
+msgstr "允许使用 GDTF Share 和导入灯具"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Authorize now"
+msgstr "立即授权"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Revoke access"
+msgstr "撤销访问权限"
+
+#: gui/preferences/external_control_page.cpp:114
+msgid "Pairing failed. Check the listener and private file permissions."
+msgstr "配对失败。请检查监听服务和私有文件权限。"
+
+#: gui/preferences/external_control_page.cpp:142
+msgid "Test live read"
+msgstr "测试实时读取"
+
+#: gui/preferences/external_control_page.cpp:238
+msgid "Not authorized"
+msgstr "未授权"
+
+#: gui/preferences/external_control_page.cpp:240
+msgid "Authorized"
+msgstr "已授权"
+
+#: gui/preferences/external_control_page.cpp:281
+msgid "Test failed. Check matching versions and authorize the selected client."
+msgstr "测试失败。请检查版本是否匹配并授权所选客户端。"
+
 #: gui/preferences/external_control_page.cpp:32
 msgid "Allow local CLI/MCP access"
 msgstr "允许本地 CLI/MCP 访问"
-
-#: gui/preferences/external_control_page.cpp:34
-msgid ""
-"Experimental. Applies only to this session. Any local process can read or "
-"edit the active project without authentication."
-msgstr "实验性功能，仅限本次会话。任何本地进程均可在未经身份验证的情况下读取或编辑当前项目。"
 
 #: gui/preferences/external_control_page.cpp:38
 msgid "MCP adapter missing"
@@ -9605,10 +9639,6 @@ msgid ""
 "MSIX alias missing or disabled. Check App execution aliases in Windows "
 "Settings."
 msgstr "MSIX 别名缺失或已禁用。请检查 Windows 设置中的应用执行别名。"
-
-#: gui/preferences/external_control_page.cpp:210
-msgid "Communication failed. Check the executables and local access."
-msgstr "通信失败。请检查可执行文件和本地访问权限。"
 
 #: gui/preferences/external_control_page.cpp:166
 #, c-format

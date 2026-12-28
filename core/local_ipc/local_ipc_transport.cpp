@@ -1,6 +1,8 @@
 #include "local_ipc/local_ipc_transport.h"
 #include "local_ipc/local_ipc_contract.h"
 
+#include "credential.h"
+#include <chrono>
 #include <array>
 #include <cstring>
 #include <utility>
@@ -64,6 +66,10 @@ void SetSocketTimeout(std::intptr_t socket) {
   setsockopt(static_cast<SOCKET>(socket), SOL_SOCKET, SO_SNDTIMEO,
              reinterpret_cast<const char *>(&timeout), sizeof(timeout));
 #else
+#ifdef __APPLE__
+  const int blockPipe = 1;
+  setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &blockPipe, sizeof(blockPipe));
+#endif
   const timeval timeout{3, 0};
   setsockopt(static_cast<int>(socket), SOL_SOCKET, SO_RCVTIMEO, &timeout,
              sizeof(timeout));
@@ -75,9 +81,14 @@ void SetSocketTimeout(std::intptr_t socket) {
 // Sends the complete byte sequence or reports a disconnected peer.
 bool SendAll(std::intptr_t socket, const std::string &bytes) {
   std::size_t sent = 0;
+#ifdef MSG_NOSIGNAL
+  constexpr int flags = MSG_NOSIGNAL;
+#else
+  constexpr int flags = 0;
+#endif
   while (sent < bytes.size()) {
     const int count = send(socket, bytes.data() + sent,
-                           static_cast<int>(bytes.size() - sent), 0);
+                           static_cast<int>(bytes.size() - sent), flags);
     if (count <= 0)
       return false;
     sent += static_cast<std::size_t>(count);
@@ -89,8 +100,21 @@ bool SendAll(std::intptr_t socket, const std::string &bytes) {
 bool ReceiveFrame(std::intptr_t socket, std::string &frame,
                   std::size_t maximumBytes, const std::atomic<bool> *stop = nullptr) {
   frame.clear();
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
   std::array<char, 4096> buffer{};
   while (frame.size() <= maximumBytes && (!stop || !*stop)) {
+    if (std::chrono::steady_clock::now() >= deadline) return false;
+    if (stop) {
+#ifdef _WIN32
+      WSAPOLLFD fd{static_cast<SOCKET>(socket), POLLRDNORM, 0};
+      const int ready = WSAPoll(&fd, 1, 100);
+#else
+      pollfd fd{static_cast<int>(socket), POLLIN, 0};
+      const int ready = poll(&fd, 1, 100);
+#endif
+      if (ready == 0) continue;
+      if (ready < 0) return false;
+    }
     const int count =
         recv(socket, buffer.data(), static_cast<int>(buffer.size()), 0);
     if (count <= 0)
@@ -107,6 +131,66 @@ bool ReceiveFrame(std::intptr_t socket, std::string &frame,
 }
 
 } // namespace
+
+bool Server::Pair(const std::filesystem::path &file) {
+  Revoke();
+  if (!Port() || file.empty()) return false;
+  auto key = RandomKey();
+  if (key.empty()) return false;
+  std::error_code ec;
+  // A crash may leave a private file. Never adopt its contents.
+  if (!ReadKey(file).empty() && !std::filesystem::remove(file, ec)) return false;
+  if (!StoreKey(file, key)) return false;
+  std::lock_guard lock(mutex_);
+  key_ = std::move(key);
+  file_ = file;
+  return true;
+}
+
+void Server::Revoke() {
+  std::lock_guard lock(mutex_);
+  ++generation_;
+  if (key_.empty()) return;
+  auto old = std::move(key_);
+  key_.clear();
+  std::error_code ec;
+  if (EqualProof(old, ReadKey(file_))) std::filesystem::remove(file_, ec);
+  file_.clear();
+}
+
+bool Server::Current(uint64_t generation) const {
+  std::lock_guard lock(mutex_);
+  return !stopping_ && !key_.empty() && generation == generation_;
+}
+
+// Mutual proof on a single connection. The server proves possession first.
+// The client proof covers both fresh challenges and the exact bounded frame.
+bool Server::Authenticate(std::intptr_t socket, std::string &request, std::string &error) {
+  std::string hello;
+  error = "unsupported_version";
+  if (!ReceiveFrame(socket, hello, 68, &stopping_) ||
+      hello.size() != 68 || !hello.starts_with("PS2 ")) return false;
+  std::string key;
+  {
+    std::lock_guard lock(mutex_);
+    key = key_;
+    authenticated_ = generation_;
+  }
+  error = "unauthorized";
+  if (key.empty()) return false;
+  const auto nonce = RandomKey();
+  const auto challenge = hello + nonce;
+  const auto proof = Proof(key, "server:" + challenge);
+  std::string frame;
+  if (nonce.empty() || proof.empty() || !SendAll(socket, nonce + proof + "\n") ||
+      !ReceiveFrame(socket, frame, kMaximumMessageBytes + 64, &stopping_) ||
+      frame.size() <= 64) return false;
+  request = frame.substr(64);
+  if (!EqualProof(std::string_view(frame).substr(0, 64), Proof(key, "client:" + challenge + request)))
+    return false;
+  error = "stale_session";
+  return Current(authenticated_);
+}
 
 // Stops the worker before releasing transport state.
 Server::~Server() { Stop(); }
@@ -127,7 +211,16 @@ bool Server::Start(std::uint16_t port, RequestHandler handler,
     error = "socket_creation_failed";
     return false;
   }
-#ifndef _WIN32
+#ifdef _WIN32
+  const BOOL exclusive = TRUE;
+  if (setsockopt(listenSocket_, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
+                 reinterpret_cast<const char *>(&exclusive), sizeof(exclusive))) {
+    CloseSocket(listenSocket_);
+    listenSocket_ = kInvalidSocket;
+    error = "loopback_bind_failed";
+    return false;
+  }
+#else
   // Permit immediate re-enabling after a previous client entered TIME_WAIT.
   const int reuse = 1;
   setsockopt(listenSocket_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
@@ -155,6 +248,7 @@ bool Server::Start(std::uint16_t port, RequestHandler handler,
 
 // Stops accepting connections and waits for the worker to finish.
 void Server::Stop() {
+  Revoke();
   if (!worker_.joinable())
     return;
   stopping_ = true;
@@ -192,20 +286,21 @@ void Server::Run() {
     SetSocketTimeout(connection);
     std::string request;
     std::string response;
-    if (ReceiveFrame(connection, request, kMaximumMessageBytes, &stopping_) && !stopping_) {
-      try {
+    try {
+      std::string error;
+      if (!Authenticate(connection, request, error)) {
+        response = ErrorResponse({}, error, "Pair this client in External Control using matching versions.");
+      } else if (!stopping_) {
         response = handler_(request);
-      } catch (...) {
-        Request parsedRequest;
-        std::string ignoredError;
-        ParseRequest(request, parsedRequest, ignoredError);
-        response = ErrorResponse(
-            parsedRequest.requestId, "internal_error",
-            "The local live request handler failed unexpectedly.");
+        if (!Current(authenticated_))
+          response = ErrorResponse({}, "stale_session", "Authorization ended. Verify changes before retrying.");
       }
-    } else {
-      response =
-          R"({"schema_version":1,"ok":false,"error":{"code":"invalid_frame","message":"Request must be one newline-terminated frame of at most 65536 bytes."}})";
+    } catch (...) {
+      Request parsedRequest;
+      std::string ignoredError;
+      ParseRequest(request, parsedRequest, ignoredError);
+      response = ErrorResponse(parsedRequest.requestId, "internal_error",
+                               "The local live request handler failed unexpectedly.");
     }
     if (response.size() > kMaximumResponseBytes) {
       Request parsedRequest;
@@ -260,7 +355,25 @@ bool Exchange(std::uint16_t port, const std::string &request,
     return false;
   }
   SetSocketTimeout(socketFd);
-  const bool sent = SendAll(socketFd, request + '\n');
+  const auto key = ReadKey(ClientKeyPath());
+  const auto nonce = RandomKey();
+  const std::string hello = "PS2 " + nonce;
+  std::string answer;
+  if (key.empty() || nonce.empty() || !SendAll(socketFd, hello + '\n') ||
+      !ReceiveFrame(socketFd, answer, 512)) {
+    CloseSocket(socketFd);
+    error = key.empty() ? "unauthorized" : "unsupported_version";
+    return false;
+  }
+  const auto challenge = hello + answer.substr(0, 64);
+  if (answer.size() != 128 || !EqualProof(answer.substr(64), Proof(key, "server:" + challenge))) {
+    CloseSocket(socketFd);
+    error = answer.size() == 128 || answer.find("unauthorized") != answer.npos
+        ? "unauthorized" : "unsupported_version";
+    return false;
+  }
+  const auto proof = Proof(key, "client:" + challenge + request);
+  const bool sent = !proof.empty() && SendAll(socketFd, proof + request + '\n');
   const bool received =
       sent && ReceiveFrame(socketFd, response, kMaximumResponseBytes);
   CloseSocket(socketFd);

@@ -289,16 +289,16 @@ bool MyApp::OnInit() {
   MainWindow *mainWindow =
       new MainWindow(app::kName, nullptr, startup_metrics_);
   SetTopWindow(mainWindow);
-  // Never start the unauthenticated endpoint from a saved project or profile.
+  // Never start the endpoint from a saved project or profile.
   auto &access = GetDefaultGuiConfigServices().Preferences().localAccess;
-  access.Bind([this, mainWindow](bool enable) {
+  access.Bind([this, mainWindow, &access](bool enable) {
     if (!enable) {
       // A nested GUI event must not destroy its active request handler.
-      if (local_live_controller_ && local_live_controller_->HandlingRequest()) return false;
-      local_live_controller_.reset();
+      if (local_live_controller_) local_live_controller_->Stop();
       return true;
     }
-    auto controller = std::make_unique<LocalLiveController>(*mainWindow);
+    if (local_live_controller_ && !local_live_controller_->CanRestart()) return false;
+    auto controller = std::make_unique<LocalLiveController>(*mainWindow, access);
     std::string error;
     if (!controller->Start(error)) {
       diagnostics::DiagnosticLogger::Warning("Local live IPC unavailable: " + error);
@@ -306,6 +306,8 @@ bool MyApp::OnInit() {
     }
     local_live_controller_ = std::move(controller);
     return true;
+  }, [this](const auto &file, auto grants) {
+    return local_live_controller_ && local_live_controller_->Authorize(file, grants);
   });
   osc_controller_ = std::make_unique<OscController>(*mainWindow);
   std::string oscError;
@@ -498,6 +500,7 @@ int MyApp::OnExit() {
   auto &access = GetDefaultGuiConfigServices().Preferences().localAccess;
   access.Set(false);
   access.Bind({});
+  local_live_controller_.reset();
   ShutdownGdtfCache();
   CacheService::Shutdown();
   diagnostics::CrashHandler::PrepareForRuntimeTeardown();

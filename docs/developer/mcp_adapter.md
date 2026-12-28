@@ -189,22 +189,39 @@ process. ChatGPT web cannot directly launch the executable. Remote connectors
 require another transport or integration. Perastage provides no daemon, tunnel
 or remote service. The client owns the process and Perastage never edits its files.
 
-1. Open a disposable project manually. Under **Preferences → Interface → External Control**
-   enable **Allow local CLI/MCP access** and apply. Consent resets at exit even
-   for existing users. Any local process can read or edit the active project
-   while the unauthenticated IPv4 loopback endpoint is enabled.
-2. **Test installation** checks both executable versions when disabled. While
-   listening it checks the adapter and runs a read-only CLI scene summary.
-   Listening on 127.0.0.1:49155 does not prove a client is connected. If unavailable,
-   disable access in the other instance or free port 49155, then retry. If a binary
-   is missing, reinstall the matching standalone package. Copying needs both files.
-3. Select the local client and use **Copy configuration** even with access off. Merge the entry
-   into the local host config, then reload or restart that host. Copy again if
-   you move the installation. Use the actual absolute paths, including spaces.
-4. Call `live_scene_summary`, select one fixture manually, then explicitly ask
-   to increase its X position by 10 mm with `live_position_transform`. Verify
-   the change and use Undo in Perastage. Disable access and apply. Opening,
-   creating, saving and closing projects remain manual.
+1. Open a disposable project. Under **Preferences → Interface → External Control**
+   run **Test installation** for both executables. Choose a trusted client, copy
+   configuration, merge it into the host and restart the host.
+2. Check **Allow local CLI/MCP access**, then **Authorize now**. The listener
+   starts disabled every launch. Listening on 127.0.0.1 port 49155 alone
+   grants nothing. Free the port in other instances if unavailable.
+3. Run **Test live read**, then `live_scene_summary`. Grant only what you need.
+   Changing permissions revokes immediately. Authorize again to apply them.
+4. Use **Revoke access** when finished or uncheck access to stop listening.
+   These controls act immediately, independently of Apply or Cancel. Switching
+   projects or restarting requires fresh pairing. The same configuration works.
+
+| Grant | Allowed operations |
+| --- | --- |
+| Paired, read only | Scene, selection, library metadata, patch and mode queries, AutoPatch and truss previews |
+| Edit | Selection and transforms, patch, mode, organization, pipe, screen and truss changes |
+| GDTF Share and fixture imports | All Share operations including cached queries, jobs, refresh, download, replacement and fixture previews |
+| Both | Also create fixtures and apply replacements |
+
+One active pairing uses a fresh 256-bit OS random key in a private directory
+and owner-only file. Configuration contains only its path. The adapter passes
+that reference only to live CLI calls. PS2 authenticates the listener first,
+then the exact request with HMAC-SHA256 and fresh challenges on each connection.
+Legacy clients fail closed. No client connection is maintained between calls.
+Revoke explicitly after disconnecting a host. Existing committed changes and
+published library downloads remain. Preview IDs never grant access.
+
+This experimental mechanism assumes trusted local software. Processes running
+as the same OS user can read the key and impersonate a paired client. It provides
+neither sandboxing nor process identity. Keep client settings private. Pair again
+for `unauthorized` or `stale_session`, check grants for `permission_denied`,
+check the listener for `unavailable` and install matching binaries for
+`unsupported_version`. Inspect the scene before retrying an interrupted edit.
 
 | Package | Command | Arguments |
 | --- | --- | --- |
@@ -221,14 +238,14 @@ Use the stable AppImage file, never its temporary mount point.
 in `claude_desktop_config.json`
 
 ```json
-{"mcpServers":{"perastage":{"command":"C:\\Program Files\\Perastage\\perastage-mcp.exe","args":[]}}}
+{"mcpServers":{"perastage":{"command":"C:\\Program Files\\Perastage\\perastage-mcp.exe","args":[],"env":{"PERASTAGE_LIVE_AUTH_FILE":"C:\\Users\\me\\.perastage-live\\claude"}}}}
 ```
 
 [VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 in local `mcp.json`
 
 ```json
-{"servers":{"perastage":{"type":"stdio","command":"/home/me/Applications/Perastage-1.8.0-x86_64.AppImage","args":["--mcp"]}}}
+{"servers":{"perastage":{"type":"stdio","command":"/home/me/Applications/Perastage-1.8.0-x86_64.AppImage","args":["--mcp"],"env":{"PERASTAGE_LIVE_AUTH_FILE":"/home/me/.perastage-live/vscode"}}}}
 ```
 
 [Codex CLI and IDE](https://developers.openai.com/codex/mcp/) in `~/.codex/config.toml`
@@ -237,6 +254,7 @@ in local `mcp.json`
 [mcp_servers.perastage]
 command = "/Applications/Perastage.app/Contents/MacOS/perastage-mcp"
 args = []
+env = { PERASTAGE_LIVE_AUTH_FILE = "/Users/me/.perastage-live/codex" }
 ```
 
 For GDTF Share, sign in and save credentials in Perastage before refresh or
@@ -256,7 +274,7 @@ and discards this replacement slot.
 2. Open a disposable project. Under Preferences → Interface → External Control,
    check the two installed indicators and run **Test installation** before
    enabling anything. Pick **Codex Desktop / CLI**, copy configuration, enable
-   local access, click Apply and test again. The second test queries the scene.
+   local access, authorize edits and run **Test live read**.
    Your client choice is saved on Apply. Access expires at exit.
 3. In Codex Desktop open Settings → MCP servers and open the user configuration
    file (or edit `%USERPROFILE%\.codex\config.toml` for a native Windows
@@ -289,7 +307,7 @@ and discards this replacement slot.
 If tools are absent, verify the host runs locally, the command path exists,
 the configuration has no duplicate server entry, and the host allows stdio.
 Remove any stale PERASTAGE_CLI override. For a live failure, check the owning
-instance and port. Any listening instance can receive local requests. Close
+instance and port. Only the paired listener accepts live requests. Close
 other instances when testing.
 
 ### Other local clients and model-free checks
@@ -305,7 +323,7 @@ other instances when testing.
   Node.js on the test machine. In PowerShell run
   `npx @modelcontextprotocol/inspector "C:\Program Files\Perastage\perastage-mcp.exe"`.
   Choose STDIO, Connect, Tools → List Tools. Run `discover_capabilities` and
-  `live_scene_summary` with empty arguments before and after enabling access.
+  `live_scene_summary` with empty arguments before and after pairing. Set the path variable in Inspector before connecting.
   Disconnect and check that the server exits. No AI account is needed.
 
 ### Verification status
@@ -360,8 +378,7 @@ architecture guard protects that coverage.
 The [construction inventory](capability_api.md) enumerates 22 additional
 typed tools. The adapter passes the same arguments as the [CLI example](cli.md).
 Use live_build_context before writing and after any scene change. A context
-or preview token detects stale state and grants no permissions. The opt-in
-listener remains unauthenticated.
+or preview token detects stale state and grants no permissions. Pair and authorize the required operations first.
 
 For a rider with a front pipe, backdrop screen and two fixtures, first create a
 layer with live_build_definition_create using kind layer, name and context.

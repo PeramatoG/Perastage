@@ -51,19 +51,23 @@ Installation Detect(const fs::path &desktop, const fs::path &appImage, bool pack
   return result;
 }
 
-std::string Installation::Configuration(Client client) const {
+std::string Installation::Configuration(Client client, const std::filesystem::path &file) const {
   if (command.empty()) return {};
   const auto path = PathUtils::PathToUtf8(command);
   auto args = nlohmann::json::array();
   if (dispatchMcp) args.push_back("--mcp");
+  const auto auth = PathUtils::PathToUtf8(file);
   if (client == Client::Codex) {
     // JSON string escaping is valid for TOML basic strings except literal DEL.
     auto quoted = nlohmann::json(path).dump();
     for (auto pos = quoted.find('\x7f'); pos != std::string::npos; pos = quoted.find('\x7f', pos))
       quoted.replace(pos, 1, "\\u007f");
-    return "[mcp_servers.perastage]\ncommand = " + quoted + "\nargs = " + args.dump() + "\n";
+    return "[mcp_servers.perastage]\ncommand = " + quoted + "\nargs = " + args.dump() + "\n" +
+        (file.empty() ? "" : "env = { PERASTAGE_LIVE_AUTH_FILE = " +
+            nlohmann::json(auth).dump(-1, ' ', true) + " }\n");
   }
   nlohmann::json entry{{"command", path}, {"args", args}};
+  if (!file.empty()) entry["env"]["PERASTAGE_LIVE_AUTH_FILE"] = auth;
   const bool vscode = client == Client::VSCode;
   if (vscode) entry["type"] = "stdio";
   nlohmann::json config;

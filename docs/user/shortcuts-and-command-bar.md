@@ -108,7 +108,12 @@ validation and atomicity rules still apply. The standalone package includes the 
 
 **Experimental local CLI/MCP access**
 
-Open a test project. In Preferences → Interface → External Control, allow local CLI/MCP access and apply. This resets at every launch. Any local process can now read or edit the active project without authentication. Copy configuration into a trusted local stdio client, restart it and request `live_scene_summary`. Select a fixture, request a 10 mm move on X, then Undo in Perastage. Disable access and apply when done. Test installation checks the binaries and, when listening, the live scene. If port 49155 is busy, check other instances. Use the standalone installer for MCP. Open and save projects manually.
+1. Open a test project. Under Preferences → Interface → External Control, use **Test installation** to check both binaries. Copy the configuration for your trusted local client and reload it.
+2. Check **Allow local CLI/MCP access** and click **Authorize now** for read-only access. Listening alone grants nothing. **Test live read** checks the selected pairing. Ask the client for `live_scene_summary`.
+3. Changing permissions immediately revokes the pairing. Enable **Allow scene edits** and authorize again to move a selected fixture 10 mm on X. Verify the change and Undo in Perastage. Enable **Allow GDTF Share and fixture imports** separately for Share, fixture imports or replacement. Applying imports and replacements requires both permissions.
+4. **Revoke access** disconnects the client. Uncheck local access to stop listening immediately. These actions and authorization take effect even if you cancel Preferences. Access starts off at launch. Authorize again after opening, creating or closing a project. If port 49155 is busy, stop the other listener.
+
+Only one client configuration is authorized at a time. The copied path points to a private file. Never share its contents. Other programs under the same OS account can read it. Closing the chat does not revoke access. Open and save projects manually.
 
 Use `live_build_context` to identify the open scene. Choose local GDTFs with `live_build_assets`, check the mode and preview fixtures or truss runs before applying them. You can also add pipes and video screens, organize objects and assign DMX addresses separately. Refresh the context after each edit. Each changed batch takes one Undo step.
 

@@ -66,7 +66,7 @@ ExternalControlPage::ExternalControlPage(wxWindow *parent, local_access::Session
   auto add = [&](wxWindow *control) { box->Add(control, 0, wxALL, FromDIP(6)); };
   allow_ = new wxCheckBox(this, wxID_ANY, _("Allow local CLI/MCP access"));
   add(allow_);
-  add(new wxStaticText(this, wxID_ANY, _("Experimental. Applies only to this session. Any local process can read or edit the active project without authentication.")));
+  add(new wxStaticText(this, wxID_ANY, _("Experimental. Trust only local clients. Access ends on project change or exit.")));
   status_ = new wxStaticText(this, wxID_ANY, {});
   add(status_);
   add(new wxStaticText(this, wxID_ANY, installation_.adapter.empty() ?
@@ -86,12 +86,48 @@ ExternalControlPage::ExternalControlPage(wxWindow *parent, local_access::Session
   add(client_);
   hint_ = new wxStaticText(this, wxID_ANY, {});
   add(hint_);
-  client_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { UpdateHint(); });
+  edit_ = new wxCheckBox(this, wxID_ANY, _("Allow scene edits"));
+  catalog_ = new wxCheckBox(this, wxID_ANY, _("Allow GDTF Share and fixture imports"));
+  add(edit_);
+  add(catalog_);
+  authorize_ = new wxButton(this, wxID_ANY, _("Authorize now"));
+  revoke_ = new wxButton(this, wxID_ANY, _("Revoke access"));
+  add(authorize_);
+  add(revoke_);
+  client_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
+    edit_->SetValue(false);
+    catalog_->SetValue(false);
+    UpdateHint();
+    UpdateStatus();
+  });
+  allow_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
+    if (!allow_->GetValue()) {
+      StopProbe();
+      session_.Set(false);
+    }
+    UpdateStatus();
+  });
+  authorize_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+    StopProbe();
+    const bool ok = allow_->GetValue() && session_.Set(true) &&
+        session_.Authorize(KeyFile(client_->GetSelection()), {edit_->GetValue(), catalog_->GetValue()});
+    result_->SetLabel(ok ? wxString{} : _("Pairing failed. Check the listener and private file permissions."));
+    UpdateStatus();
+  });
+  auto revoke = [this](wxCommandEvent &) {
+    StopProbe();
+    session_.Revoke();
+    result_->SetLabel({});
+    UpdateStatus();
+  };
+  revoke_->Bind(wxEVT_BUTTON, revoke);
+  edit_->Bind(wxEVT_CHECKBOX, revoke);
+  catalog_->Bind(wxEVT_CHECKBOX, revoke);
   auto *copy = new wxButton(this, wxID_ANY, _("Copy configuration"));
   add(copy);
   copy->Enable(!installation_.command.empty());
   copy->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
-    const auto config = installation_.Configuration(static_cast<Client>(client_->GetSelection()));
+    const auto config = installation_.Configuration(static_cast<Client>(client_->GetSelection()), KeyFile(client_->GetSelection()));
     wxClipboardLocker clipboard;
     const bool copied = !!clipboard && wxTheClipboard->SetData(
         new wxTextDataObject(wxString::FromUTF8(config)));
@@ -103,6 +139,11 @@ ExternalControlPage::ExternalControlPage(wxWindow *parent, local_access::Session
   add(test_);
   test_->Enable(!installation_.adapter.empty() && !installation_.cli.empty());
   test_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { Probe(true); });
+  read_ = new wxButton(this, wxID_ANY, _("Test live read"));
+  add(read_);
+  read_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+    if (session_.File() == KeyFile(client_->GetSelection())) Probe(false, true);
+  });
   result_ = new wxStaticText(this, wxID_ANY, {});
   add(result_);
   auto *help = new wxButton(this, wxID_ANY, _("Help"));
@@ -146,6 +187,7 @@ void ExternalControlPage::LoadPreferences(const IGuiPreferencesService &prefs) {
   const auto key = prefs.GetValue(clientKey);
   for (size_t i = 0; i < keys.size(); ++i)
     if (key == keys[i]) client_->SetSelection(static_cast<int>(i));
+  allow_->SetValue(session_.Current() == local_access::State::Listening);
   UpdateHint();
   UpdateStatus();
 }
@@ -172,12 +214,34 @@ void ExternalControlPage::UpdateHint() {
   FitInside();
 }
 
+std::filesystem::path ExternalControlPage::KeyFile(int index) const {
+  return PathUtils::PathFromUtf8(wxGetHomeDir().ToStdString(wxConvUTF8)) /
+      ".perastage-live" / keys.at(index);
+}
+
 void ExternalControlPage::UpdateStatus() {
   using local_access::State;
   const auto state = session_.Current();
-  allow_->SetValue(state == State::Listening);
+  const bool paired = !session_.File().empty();
+  const bool selected = paired && session_.File() == KeyFile(client_->GetSelection());
+  if (selected) {
+    edit_->SetValue(session_.Permissions().edit);
+    catalog_->SetValue(session_.Permissions().catalog);
+  }
+  authorize_->Enable(allow_->GetValue());
+  revoke_->Enable(paired);
+  read_->Enable(selected && !process_ && !installation_.cli.empty());
+  test_->Enable(!process_ && !installation_.adapter.empty() && !installation_.cli.empty());
   status_->SetLabel(state == State::Listening ? _("Listening on 127.0.0.1:49155") :
       state == State::Disabled ? _("Disabled") : _("Unavailable. Check whether port 49155 is in use."));
+  if (state == State::Listening) {
+    wxString detail = _("Not authorized");
+    for (size_t i = 0; i < keys.size(); ++i)
+      if (session_.File() == KeyFile(i)) detail = _("Authorized") + " - " + client_->GetString(i) +
+          (session_.Permissions().edit ? " + " + _("Allow scene edits") : " + " + _("Read only")) +
+          (session_.Permissions().catalog ? " + GDTF Share" : "");
+    status_->SetLabel(status_->GetLabel() + "\n" + detail);
+  }
   Layout();
 }
 
@@ -189,16 +253,21 @@ bool ExternalControlPage::Commit() {
 }
 
 // Direct argv only. Probe the running instance only when this session owns the port.
-void ExternalControlPage::Probe(bool adapter) {
+void ExternalControlPage::Probe(bool adapter, bool live) {
+  read_->Disable();
   checkingAdapter_ = adapter;
   test_->Disable();
   const auto file = wxString::FromUTF8(PathUtils::PathToUtf8(adapter ? installation_.adapter : installation_.cli)).ToStdWstring();
-  const bool live = !adapter && session_.Current() == local_access::State::Listening;
+  wxExecuteEnv env;
+  if (!wxGetEnvMap(&env.env)) { Finish(false); return; }
+  env.env.erase("PERASTAGE_LIVE_AUTH_FILE");
+  if (live) env.env["PERASTAGE_LIVE_AUTH_FILE"] = wxString::FromUTF8(PathUtils::PathToUtf8(session_.File()));
   const wchar_t *args[] = {file.c_str(), live ? L"live" : L"--version",
-                          live ? L"query" : nullptr, live ? L"scene.summary" : nullptr, nullptr};
+                          live ? L"query" : nullptr, live ? L"scene.summary" : nullptr,
+                          live ? L"--wire-version" : nullptr, live ? L"2" : nullptr, nullptr};
   process_ = new wxProcess(this);
   process_->Redirect();
-  if (wxExecute(args, wxEXEC_ASYNC | wxEXEC_HIDE_CONSOLE, process_) <= 0) {
+  if (wxExecute(args, wxEXEC_ASYNC | wxEXEC_HIDE_CONSOLE, process_, &env) <= 0) {
     delete process_;
     process_ = nullptr;
     Finish(false);
@@ -208,7 +277,7 @@ void ExternalControlPage::Probe(bool adapter) {
 }
 
 void ExternalControlPage::Finish(bool ok) {
-  test_->Enable();
-  result_->SetLabel(ok ? _("Test passed") : _("Communication failed. Check the executables and local access."));
+  UpdateStatus();
+  result_->SetLabel(ok ? _("Test passed") : _("Test failed. Check matching versions and authorize the selected client."));
   Layout();
 }

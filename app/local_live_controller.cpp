@@ -1,5 +1,6 @@
 #include "local_live_controller.h"
 #include "live_catalog_services.h"
+#include "live/authorization.h"
 #include "apppaths.h"
 #include "organization/scene_access_persistence.h"
 #include "projectutils.h"
@@ -53,8 +54,9 @@ struct LocalLiveController::DispatchState {
 };
 
 // Retains the application refresh owner used by live mutations.
-LocalLiveController::LocalLiveController(MainWindow &window)
-    : window_(&window), dispatchState_(std::make_shared<DispatchState>()) {
+LocalLiveController::LocalLiveController(MainWindow &window, local_access::Session &access)
+    : window_(&window), config_(ConfigManager::Get()), access_(access),
+      dispatchState_(std::make_shared<DispatchState>()) {
   dispatchState_->owner = this;
 }
 
@@ -63,7 +65,6 @@ LocalLiveController::~LocalLiveController() { Stop(); }
 
 // Starts the local live endpoint on the fixed application port.
 bool LocalLiveController::Start(std::string &error) {
-  build_.session = GenerateUuid();
   return server_.Start(
       perastage::local_ipc::kDefaultPort,
       [this](const std::string &request) {
@@ -80,9 +81,22 @@ void LocalLiveController::Stop() {
     dispatchState_->gate.Stop();
     dispatchState_->owner = nullptr;
   }
+  Authorize({}, {});
   server_.Stop();
-  catalog_.Stop();
+}
+
+bool LocalLiveController::Authorize(const std::filesystem::path &file, local_access::Grants grants) {
+  server_.Revoke();
+  catalog_.Invalidate();
+  replacement_.reset();
+  catalogService_.reset();
+  if (HandlingRequest()) return false;
   build_ = {};
+  if (file.empty()) return true;
+  grants_ = grants;
+  epoch_ = config_.GetSceneEpoch();
+  build_.session = GenerateUuid();
+  return server_.Pair(file);
 }
 
 // Marshals a transport request to the GUI thread for active-project access.
@@ -91,13 +105,16 @@ LocalLiveController::DispatchOnMainThread(const std::string &wireRequest) {
   auto promise = std::make_shared<std::promise<std::string>>();
   std::future<std::string> response = promise->get_future();
   std::weak_ptr<DispatchState> weakState = dispatchState_;
-  wxTheApp->CallAfter([weakState, promise, wireRequest]() {
+  const auto generation = server_.RequestGeneration();
+  wxTheApp->CallAfter([weakState, promise, wireRequest, generation]() {
     const auto state = weakState.lock();
-    if (!state)
+    if (!state || state->gate.Stopping() || state->gate.Busy()) {
+      promise->set_value(perastage::local_ipc::ErrorResponse({}, "stale_session", "Reconnect."));
       return;
+    }
     try {
       state->gate.Run([&] {
-        promise->set_value(state->owner->HandleOnMainThread(wireRequest));
+        promise->set_value(state->owner->HandleOnMainThread(wireRequest, generation));
       });
     } catch (...) {
       promise->set_value(perastage::local_ipc::ErrorResponse(
@@ -115,27 +132,48 @@ LocalLiveController::DispatchOnMainThread(const std::string &wireRequest) {
 
 // Executes one validated request against the active project.
 std::string
-LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
+LocalLiveController::HandleOnMainThread(const std::string &wireRequest, uint64_t generation) {
+  const auto stale = [] {
+    return perastage::local_ipc::ErrorResponse({}, "stale_session", "Authorize this project again.");
+  };
+  if (!server_.Current(generation)) return stale();
   auto *window = window_.get();
   if (!window || window->IsBeingDeleted())
     return perastage::local_ipc::ErrorResponse(
         {}, "server_stopping", "The local live server is stopping.");
-  ConfigManager &config = ConfigManager::Get();
+  ConfigManager &config = config_;
   perastage::local_ipc::Request request;
   std::string parseError;
   if (!perastage::local_ipc::ParseRequest(wireRequest, request, parseError)) return parseError;
+  if (!perastage::live::Allowed(request, grants_))
+    return perastage::local_ipc::ErrorResponse(request.requestId, "permission_denied",
+        "Check edit and GDTF Share permissions in External Control or use a supported operation.");
+  const auto current = [&, generation] {
+    return server_.Current(generation) && epoch_ == config.GetSceneEpoch();
+  };
+  if (!current()) {
+    access_.Revoke();
+    return stale();
+  }
   const bool replace = request.value == perastage::catalog::kReplacePreview ||
                        request.value == perastage::catalog::kReplaceApply;
-  if (replace && window->IsMvrImportPipelineActive())
+  if (window->IsMvrImportPipelineActive())
     return perastage::local_ipc::ErrorResponse(request.requestId, "scene_busy", "Wait for import to finish.");
   if (replace && catalog_.Running())
     return perastage::local_ipc::ErrorResponse(request.requestId, "busy", "Wait for the catalog job to finish.");
-  if (!replace && request.operation != "command" && request.value.starts_with("scene.gdtf."))
-    return catalog_.Handle(request, [&](const auto &args) {
+  if (!replace && request.operation != "command" && request.value.starts_with("scene.gdtf.")) {
+    const auto result = catalog_.Handle(request, [&](const auto &args) {
       if (!catalogService_) catalogService_ = std::make_shared<perastage::catalog::Catalog>();
       return perastage::catalog::MakeJob(catalogService_, args, PrepareLiveCatalog(config, args, replacement_));
     });
+    if (current()) return result;
+    catalog_.Invalidate();
+    replacement_.reset();
+    catalogService_.reset();
+    return stale();
+  }
   ActiveProjectCommandContext activeProject(config);
+  activeProject.RequireAuthorization(current);
   // Scope resource snapshots to this request, including unsuccessful lookups.
   std::map<std::string, std::shared_ptr<const gdtf::GdtfModeChannelDocument>> documents;
   const auto resolve = [&](const Fixture &fixture) {
@@ -155,7 +193,7 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
     return it->second;
   };
   const perastage::live::DmxContext dmx{
-      resolve, config.GetRenderRevision(), config.HasScenePreview(), config.GetSceneEpoch()};
+      resolve, config.GetRenderRevision(), config.HasScenePreview(), std::hash<std::string>{}(build_.session)};
   const auto execute = [&] {
     if (request.value.starts_with("scene.build.")) {
       namespace access = perastage::scene_access;
@@ -169,9 +207,9 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
                std::to_string(config.GetSceneAccessRevision());
         return FileImportUtils::ComputeBytesSha256(version.data(), version.size());
       };
-      build_.busy = [this, &config] {
+      build_.busy = [this, &config, generation] {
         auto *owner = window_.get();
-        return dispatchState_->gate.Stopping() || !owner || owner->IsBeingDeleted() ||
+        return !server_.Current(generation) || epoch_ != config.GetSceneEpoch() || !owner || owner->IsBeingDeleted() ||
                owner->IsMvrImportPipelineActive() || owner->IsScenePlacementActive() ||
                config.HasScenePreview() || catalog_.Running();
       };
@@ -201,6 +239,7 @@ LocalLiveController::HandleOnMainThread(const std::string &wireRequest) {
     return perastage::live::ReplaceProfiles(request, activeProject.Execution(), dmx, &package);
   };
   const auto execution = execute();
+  if (!current()) return stale();
   if (execution.fixtureDataChanged)
     window->RefreshAfterPublishedSceneUpdate(true, false);
   else

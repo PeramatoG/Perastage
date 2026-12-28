@@ -137,7 +137,7 @@ void Failures() {
   assert(refresh["state"] == "failed" && refresh["error"] == "timeout");
 }
 
-void Jobs() {
+void Jobs(bool revoke = false) {
   Client client;
   client.prepare = [](const Request &) -> Input { assert(false); return {}; };
   for (const auto &bad : std::vector<Json>{{{"limit",21}}, {{"offset",-1}}, {{"model",5}},
@@ -180,6 +180,14 @@ void Jobs() {
   const auto pending = client.Send(kRefresh, Json::object(), true);
   started.get_future().wait();
   assert(!client.Send(kStatus, Json::object()).at("ok"));
+  if (revoke) {
+    client.endpoint.Invalidate();
+    const auto id = pending.at("result").at("job_id");
+    assert(!client.Send(kJob, {{"job_id",id}}).at("ok"));
+    while (client.endpoint.Running()) std::this_thread::yield();
+    assert(!client.Send(kCancel, {{"job_id",id}}, true).at("ok"));
+    return;
+  }
   client.Send(kCancel, {{"job_id",pending.at("result").at("job_id")}}, true);
   assert(client.Finish(pending)["state"] == "cancelled");
 }
@@ -190,4 +198,12 @@ int main() {
   Ranking();
   Failures();
   Jobs();
+  Jobs(true);
+  Client reconnect;
+  reconnect.prepare = [&](const Request &request) {
+    reconnect.endpoint.Invalidate();
+    return Offline(request);
+  };
+  assert(reconnect.Send(kStatus, Json::object()).at("error").at("code") == "stale_session");
+  assert(!reconnect.endpoint.Running());
 }

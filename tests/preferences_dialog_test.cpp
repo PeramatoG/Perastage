@@ -343,7 +343,7 @@ int main(int argc, char **argv) {
       using local_access::Client;
       for (auto client : {Client::Codex, Client::Claude, Client::VSCode,
                           Client::LMStudio, Client::Generic})
-        std::cout << nlohmann::json(installation.Configuration(client)).dump() << '\n';
+        std::cout << nlohmann::json(installation.Configuration(client, PathUtils::PathFromUtf8(path + ".auth"))).dump() << '\n';
     }
     return 0;
   }

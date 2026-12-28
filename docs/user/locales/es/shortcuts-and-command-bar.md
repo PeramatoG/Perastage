@@ -103,7 +103,11 @@ gramática detallada en [Developer CLI](../../../developer/cli.md).
 
 **Acceso local CLI/MCP experimental**
 
-Abre un proyecto de prueba. En Preferencias → Interfaz → Control externo, permite el acceso local CLI/MCP y aplica el cambio. Se desactiva en cada inicio. Cualquier proceso local puede leer o editar el proyecto activo sin autenticación. Copia la configuración en un cliente stdio local de confianza, reinícialo y solicita `live_scene_summary`. Selecciona un fixture, pide moverlo 10 mm en X y pulsa Deshacer en Perastage. Al terminar, desactiva el acceso y aplica. Probar instalación comprueba los ejecutables y, si el puerto está a la escucha, la escena. Si el puerto 49155 está ocupado, revisa otras instancias. Usa el instalador independiente para MCP. Abre y guarda los proyectos manualmente.
+Abre un proyecto de prueba. En Preferencias → Interfaz → Control externo, comprueba la instalación y copia la configuración para un cliente local de confianza. Activa el acceso local y pulsa **Autorizar ahora**. Usa **Probar lectura en directo** y solicita `live_scene_summary`. Si el puerto 49155 está ocupado, comprueba las otras instancias.
+
+El acceso empieza desactivado y la autorización inicial solo permite leer. Cambiar permisos revoca el acceso. Para mover un fixture 10 mm en X, permite editar la escena y vuelve a autorizar. Comprueba el cambio y deshazlo. GDTF Share y la importación de fixtures tienen un permiso aparte. Importar o sustituir fixtures requiere ambos permisos.
+
+**Revocar acceso** desconecta al cliente y desmarcar el acceso local detiene el servicio de inmediato, incluso si cancelas Preferencias. Vuelve a autorizar al cambiar de proyecto o reiniciar. Cerrar el chat no revoca el acceso. La configuración solo incluye la ruta al archivo privado. Otros programas de tu misma cuenta pueden leerlo. No compartas su contenido.
 
 Identifica la escena abierta con `live_build_context`. Elige los GDTF locales con `live_build_assets`, comprueba el modo y revisa la vista previa de los fixtures o tramos de truss antes de crearlos. También puedes añadir tubos y pantallas de vídeo, organizar los elementos y asignar las direcciones DMX por separado. Actualiza el contexto tras cada edición. Cada lote de cambios se deshace en un solo paso.
 

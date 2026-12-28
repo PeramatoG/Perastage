@@ -2,6 +2,7 @@
 
 #include "capability/capability_catalog.h"
 #include "json.hpp"
+#include "local_ipc/credential.h"
 
 #include <algorithm>
 #include <chrono>
@@ -72,12 +73,20 @@ std::string Envelope(const std::string &id, const std::string &operation,
 bool CatalogEndpoint::Running() {
   if (!pending_.valid()) return false;
   if (pending_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return true;
-  completed_ = pending_.get();
+  auto result = pending_.get();
+  if (!id_.empty()) completed_ = std::move(result);
   return false;
 }
 
-void CatalogEndpoint::Stop() {
+void CatalogEndpoint::Invalidate() {
+  ++generation_;
   cancel_ = true;
+  id_.clear();
+  completed_.clear();
+}
+
+void CatalogEndpoint::Stop() {
+  Invalidate();
   if (pending_.valid()) pending_.wait();
 }
 
@@ -94,12 +103,19 @@ std::string CatalogEndpoint::Handle(const local_ipc::Request &wire, const Prepar
     return reply(Envelope(id_, wire.value, cancel_ ? "cancelling" : "running"));
   }
   if (Running()) return local_ipc::ErrorResponse(wire.requestId, "busy", "A catalog job is already running.");
+  // Native credential prompts may re-enter the event loop during preparation.
+  const auto generation = generation_;
   auto input = prepare(request);
+  if (generation != generation_)
+    return local_ipc::ErrorResponse(wire.requestId, "stale_session", "Authorize this project again.");
   if (!input.error.empty()) return reply(Envelope({}, wire.value, "failed", input.error));
   cancel_ = false;
-  id_ = std::to_string(++sequence_);
+  const auto nonce = local_ipc::RandomKey();
+  if (nonce.empty()) return local_ipc::ErrorResponse(wire.requestId, "unavailable", "Cannot start job.");
+  id_ = std::to_string(std::stoull(nonce.substr(0, 16), nullptr, 16));
   pending_ = std::async(std::launch::async, [this, request, input = std::move(input), id = id_]() mutable {
     try {
+      if (cancel_) return Envelope(id, request.operation, "cancelled", "cancelled");
       const auto result = input.run([this] { return cancel_.load(); });
       if (result.error == "cancelled")
         return Envelope(id, request.operation, "cancelled", "cancelled");
