@@ -18,7 +18,7 @@ jobs:
           [ -n "$RELEASE_APP_CLIENT_ID" ] || { echo "PERASTAGE_RELEASE_APP_CLIENT_ID is not configured."; exit 1; }
       - name: Create dedicated release App token
         id: release-app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         with:
           client-id: ${{ vars.PERASTAGE_RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.PERASTAGE_RELEASE_APP_PRIVATE_KEY }}

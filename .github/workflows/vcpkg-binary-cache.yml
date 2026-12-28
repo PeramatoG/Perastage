@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
       - name: Checkout trusted contract tests
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
       - name: Validate binary cache contract
@@ -74,7 +74,7 @@ jobs:
       VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/.vcpkg-cache/binary,readwrite
     steps:
       - name: Checkout trusted source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
 
@@ -110,7 +110,7 @@ jobs:
 
       - name: Restore vcpkg downloads
         id: vcpkg-downloads-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: .vcpkg-cache/downloads
           key: vcpkg-downloads-v3-${{ runner.os }}-${{ runner.arch }}-${{ matrix.triplet }}-${{ env.VCPKG_CACHE_SCOPE }}-${{ steps.vcpkg-baseline.outputs.baseline }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
@@ -124,7 +124,7 @@ jobs:
       - name: Restore vcpkg binary archives
         id: vcpkg-cache
         if: ${{ !inputs.bypass_local_compiled_cache }}
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: .vcpkg-cache/binary
           key: ${{ steps.vcpkg-contract.outputs.prefix }}snapshot
@@ -186,7 +186,7 @@ jobs:
           python3 .github/scripts/vcpkg_cache_diagnostics.py --label after-install --installed-root "$VCPKG_INSTALLED" --packages-root "$VCPKG_PACKAGES" --binary-root "$VCPKG_BINARY_CACHE" --output "$CI_LOG_DIR/vcpkg-cache-macos.json" --triplet "${{ matrix.triplet }}" --baseline "$VCPKG_BASELINE" --compiler "$(clang --version | head -1)" --sdk "$MACOS_SDK_REALPATH" --vcpkg-version "$("$VCPKG_ROOT/vcpkg" version | head -1)"
       - name: Upload vcpkg cache diagnostics
         if: ${{ always() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: vcpkg-cache-diagnostics-${{ matrix.runner }}-${{ matrix.triplet }}
           path: |
@@ -197,7 +197,7 @@ jobs:
 
       - name: Upload vcpkg failure diagnostics
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: vcpkg-warming-failure-${{ matrix.runner }}-${{ matrix.triplet }}
           path: |
@@ -214,7 +214,7 @@ jobs:
 
       - name: Save vcpkg downloads cache
         if: ${{ steps.vcpkg-downloads-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: .vcpkg-cache/downloads
           key: ${{ steps.vcpkg-downloads-cache.outputs.cache-primary-key }}
@@ -227,7 +227,7 @@ jobs:
       - name: Save vcpkg binary archives
         id: vcpkg-cache-save
         if: ${{ steps.vcpkg-snapshot.outputs.count != '' && steps.vcpkg-snapshot.outputs.count != '0' && steps.vcpkg-snapshot.outputs.key != steps.vcpkg-cache.outputs.cache-matched-key }}
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: .vcpkg-cache/binary
           key: ${{ steps.vcpkg-snapshot.outputs.key }}
