@@ -98,3 +98,55 @@ Keep this runbook concise by linking rather than repeating:
 When machine behavior and prose differ, verify the current repository workflow
 or test, then correct the canonical owning document rather than expanding this
 index with a second procedure.
+
+## 1.8 release gates
+
+Record the build SHA, OS, result and any redacted evidence in the release PR.
+Stop for data loss, unauthorized access, broken common workflows, failed builds
+or missing required checks. A cancelled runner leaves a check outstanding.
+
+### Before drafting — maintainer and desktop QA
+
+- Confirm the final PR checks on Linux, Windows and macOS and the integrated
+  main revision. Compare the public draft with [Release packaging](packaging.md).
+  Review Release controls, since extra direct 2D print options, fixture category
+  assignment and verbose catalog logging are Debug-only.
+- On a release candidate, open old and new PSTG and MVR scenes. Check resources,
+  transforms, secondary addresses, identities, editable screens and recovery
+  after a controlled save failure. Exercise native drops, panels and selection,
+  constrained and free movement, shared patch channels and Undo.
+- Print a dense repeated-geometry layout. Inspect vector edges, clipping,
+  legend symbols and scale at actual size. Record output size, progress and
+  responsiveness. Test a real GDTF Share login, download, cancellation and
+  replacement, then reopen the project.
+- Run the [MVR-xchange peer checks](technical-notes/mvr_xchange.md#manual-interoperability-checklist)
+  on a trusted LAN. Include both startup orders, same and separate machines,
+  interface choice, live notifications, repeated transfers and imports both
+  ways and a restart. Record the grandMA3 version if available. Retain
+  sanitized traces for intermittent failures.
+- With approval, dispatch **Minor Draft Release** on main with `dry_run`
+  enabled. Verify the proposed version and base commit. This checks metadata
+  only. Follow [versioning policy](versioning-policy.md) for the actual draft.
+
+### Validated draft — release engineer and platform testers
+
+- Verify the staged commit, tag, provenance and SHA256SUMS against the five
+  public packages and separate debug symbols. Keep the unsigned Store submission
+  out of public assets. Test clean installation and upgrade of each variant,
+  including the Ubuntu 22.04 baseline and both Apple Silicon targets. Check
+  launch, associations, Unicode paths, user content migration, libraries,
+  notices, seven offline manuals, CLI, startup update behavior and shutdown.
+- Use an installed [MCP adapter](mcp_adapter.md) with a real client on each
+  platform, including the Store alias. Confirm access starts disabled. Pair
+  read-only, deny edits, grant edit and Undo, then test catalog authorization,
+  revocation during pending work, switching projects and exit. Check logs and
+  copied configurations for secrets. Record untested clients separately.
+
+### Rollout — maintainer
+
+Follow the [Store procedure](../../packaging/windows/msix/README.md) for local
+signing, WACK, coexistence with Inno, manual submission of the unsigned artifact,
+certification and a real Store 1.7.0 upgrade. Verify actual availability before
+publishing on GitHub, ideally allowing 48–72 hours after Store availability.
+Publish through the GitHub UI or dedicated App. Verify the download links and
+fallback, Stable manifest and tagged manual, and that Next still follows main.

@@ -96,24 +96,17 @@ Scene alignment uses a 0.01 mm anchor tolerance and predicts the transform
 command's float addition before publication. Significant unrepresentable movements
 at extreme coordinates abort rather than falsely reporting successful alignment.
 The reusable rectangle API accepts an explicit tolerance for document adapters.
-The toolbar uses standard 16 px monochrome SVG bundles on the default toolbar
-row. Explicit disabled SVG variants use the Layout toolbar gray (#4A4A4A,
-0.95 opacity), assigned through `SetDisabledBitmap` rather than automatic
-grayscale conversion. Reference, plane and anchor controls are independent radio groups. A one-time
-preference migration removes the original forced second-row default while
-preserving subsequent user docking. The toolbar is constructed after the other
-primary bars, with a measured default position instead of an offscreen sentinel.
-Saved offscreen top-dock positions are repaired on workspace restoration; narrow
-windows use a second row when the combined toolbar widths do not fit. Control changes do not dirty the project.
-In 2D, `WorkPlaneForView` follows the active viewport's Top/Front/Side orientation;
-plane buttons show that plane and are disabled. In 3D, `Viewer3DPanel` owns runtime
-`m_sceneWorkPlane`, initially XY. The toolbar and selection drag projector use the
-same state. Standard views update it; camera orbit does not derive a plane from yaw.
-Free selection dragging intersects the mouse ray with the selected world plane
-through the current anchor. Axis Lock uses world/local directions projected onto
-that plane. Degenerate axes and parallel rays produce no movement. Magnet is deliberately exempt from the plane constraint: its existing full
-translation/attachment behavior can reach a nearby element outside the plane. Continuous placement retains its
-existing camera-plane/axis behavior; fixture distribution is unchanged.
+The toolbar has separate reference and anchor choices and three independent
+X, Y and Z toggles. In 2D the toggles indicate the view plane and are disabled.
+In 3D, `Viewer3DPanel` uses one selected axis for a line constraint and two
+for a world plane. Zero or three allow free screen-plane dragging when Axis
+Lock is off. Orbit before dragging if a constraint is edge-on. Magnet rejects
+snaps outside the active constraint.
+
+Alignment always needs a plane. Two selected axes define it. Otherwise the
+last alignment plane persists (initially XY) and standard views can change it.
+Orbiting does not change alignment. Layout aligns page frames independently
+of these controls.
 
 | Plane | Screen horizontal | Screen vertical | Unchanged axis |
 | --- | --- | --- | --- |
@@ -140,29 +133,7 @@ no resource-provider calls, differing physical widths, group origins, non-finite
 points and the same transaction/no-op/transform-basis contracts.
 These CTest tests run through the existing platform CI matrix.
 
-## Native toolbar evidence
-
-Linux wxWidgets application smoke test with three real GDTF primitive fixtures,
-including different dimensions and two rotated instances. Selection chronology was
-fixture 2, fixture 1, fixture 3, despite the fixture table displaying 1, 2, 3.
-First-selected Top in XY produced a shared maximum Y of -475 mm; repeating it
-created no extra Undo entry. One Undo restored original bounds and Redo restored
-the aligned result. Switching to the 2D workspace retained fixture 2 as reference;
-Bottom produced a shared minimum Y of -725 mm. X/Z, rotations and scales stayed
-unchanged. Canonical GUI MVR export and headless reread retained UUIDs, physical
-models, modes, DMX and transformed matrices.
-
-The insertion-point toolbar passed all 54 reference/operation/plane combinations
-in 3D, with Undo restoring each original selection snapshot. A 2D insertion-point
-operation was checked across workspace switching, Undo/Redo and a repeated no-op.
-The current 3D capture shows insertion-point alignment; the 2D capture shows
-geometric bounds after switching back with the independent anchor icon pair.
-
-A native restart regression also opened a saved project with the legacy alignment
-dock position of 10000 and the inline-migration preference already set. The
-complete toolbar recovered on the main row in 2D and remained visible after
-switching to 3D.
-
-![Shared toolbar and selected aligned fixtures in the 3D workspace](evidence/scene-alignment-3d.png)
-
-![Shared toolbar and selected aligned fixtures in the 2D workspace](evidence/scene-alignment-2d.png)
+For a native regression check, select three rotated objects in an order
+different from their table order. Align to the first selection, repeat to
+check for a no-op, then Undo and Redo. Switch views and confirm chronology,
+unchanged depth, rotation and scale after saving and reopening.

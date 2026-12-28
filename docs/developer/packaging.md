@@ -137,7 +137,7 @@ The generated installer is written to:
 Windows packaging follows a split model:
 
 - **Installed tree (`{autopf}\Perastage`)**: binaries and bundled base assets.
-- **User-data tree (`%APPDATA%\Perastage\library`)**: editable fixtures, trusses, scene objects, dictionaries, and related user library content.
+- **User-data tree (`%LOCALAPPDATA%\Perastage\library`)**: editable fixtures, trusses, scene objects, dictionaries, and related user library content.
 
 Perastage bootstrap/migration behavior on startup is non-destructive:
 

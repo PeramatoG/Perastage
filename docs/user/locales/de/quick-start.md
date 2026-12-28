@@ -8,3 +8,5 @@
 6. [Exportieren Sie MVR](opening-mvr-files.md#mvr-exportieren) zum Austausch oder erstellen Sie [Layouts und PDF](layouts.md) zum Drucken und Teilen.
 
 Fehlende Profile behandelt [GDTF-Download](gdtf-download.md). Die [Einstellungen](preferences.md) beschreiben Einheiten und Importoptionen; bei Laufzeitproblemen siehe [Fehlerbehebung](troubleshooting.md).
+
+**Datei → Zuletzt geöffnet** enthält bis zu zehn geöffnete PSTG- und MVR-Dateien und Ziele von Speichern unter. Zusammenführen ändert die Liste nicht. Leeren löscht keine Dateien.

@@ -10,7 +10,7 @@ Verifique a definição de refletor e o modo DMX selecionado. Uso **Tools → Do
 
 ## Biblioteca do usuário
 
-Use **Tools → Open user library folder**; no Windows o padrão é `%APPDATA%\Perastage\library\`. Confirme que seu perfil de usuário é gravável e faça backup de conteúdo personalizado antes de substituir arquivos. Editar arquivos de biblioteca de usuários em vez de padrão instalado.
+Use **Tools → Open user library folder**; no Windows o padrão é `%LOCALAPPDATA%\Perastage\library\`. Confirme que seu perfil de usuário é gravável e faça backup de conteúdo personalizado antes de substituir arquivos. Editar arquivos de biblioteca de usuários em vez de padrão instalado.
 
 ## Problemas de layout e PDF
 

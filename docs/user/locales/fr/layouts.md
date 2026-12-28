@@ -46,7 +46,7 @@ l’une des six opérations de bord ou de centrage. Premier et Dernier suivent
 l’ordre de sélection et laissent le cadre de référence immobile. Les limites
 géométriques utilisent les cadres entiers ; les points d’insertion désignent
 les coins supérieurs gauches des cadres sur la page, jamais ceux des projecteurs
-dans une vue. Les plans de travail sont désactivés en mode Layout.
+dans une vue. Les boutons X, Y et Z sont désactivés en mode Layout.
 
 Les vues conservent leur précision fractionnaire. Les autres éléments arrondissent
 la position au point le plus proche, les demi-points allant vers l’infini positif, avec

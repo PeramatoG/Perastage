@@ -42,6 +42,8 @@ OSC and MCP integration are experimental local integrations requiring separate s
 
 Standalone packages include MCP. Enable access under Preferences → Interface → External Control for this session and copy the configuration. Try `discover_capabilities` first. Live commands require Perastage on `127.0.0.1:49155` by default. Check the port, exit code, JSON diagnostics and stderr on failure. After a timeout, check the scene before repeating an edit. The Microsoft Store alias is experimental. Check App execution aliases in Windows Settings if copying is unavailable.
 
+Offline CLI commands work with live access off. For live MCP, authorize a trusted client for the current project. Start with read-only access and grant editing and catalog access separately.
+
 ## How do I exchange MVR files on a local network?
 
 Use MVR-xchange only on a trusted network. Anyone who can reach the TCP service can request published files without signing in. Auto chooses one active IPv4 address. With Ethernet and Wi-Fi enabled, select the show network explicitly. Stop and use Refresh to update the list. An unavailable saved address prevents startup. Stopping clears the publication history, so publish again after restarting.

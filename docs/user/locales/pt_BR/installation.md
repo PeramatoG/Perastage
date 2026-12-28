@@ -35,7 +35,7 @@ Isso remove recursivamente a quarentena deste aplicativo e ignora a verificaçã
 
 ## Linux AppImage
 
-1. Baixe o AppImage x86_64.
+1. Baixe o AppImage x86_64. Use um sistema x86_64 compatível com Ubuntu 22.04 ou posterior.
 2. Na pasta de download, torne-o executável:
 
 ```bash
@@ -56,7 +56,7 @@ Em seguida, inicie o Perastage no menu de aplicativos.
 
 ## Sua biblioteca editável
 
-Use **Tools → Open user library folder** para encontrar dicionários graváveis, perfis de refletor e outros conteúdos da biblioteca. No Windows o padrão é `%APPDATA%\Perastage\library\`.
+Use **Tools → Open user library folder** para encontrar dicionários graváveis, perfis de refletor e outros conteúdos da biblioteca. No Windows o padrão é `%LOCALAPPDATA%\Perastage\library\`.
 
 Mantenha o conteúdo da biblioteca personalizado apoiado. Os padrões agrupados preenchem arquivos ausentes da biblioteca de usuários sem sobrescrever seus arquivos existentes; edite a cópia do usuário em vez do diretório de instalação.
 

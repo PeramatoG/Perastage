@@ -8,3 +8,5 @@
 6. [导出 MVR](opening-mvr-files.md#导出-mvr) 用于数据交换，或制作 [Layouts 与 PDF](layouts.md) 用于打印和分享。
 
 缺少配置文件时，请参阅[下载 GDTF](gdtf-download.md)。单位和导入设置见[偏好设置](preferences.md)，运行问题见[故障排查](troubleshooting.md)。
+
+**文件 → 最近的文件**最多保留十个已打开的 PSTG 和 MVR 文件及另存为目标。合并不改变列表。清空列表会保留磁盘上的文件。

@@ -10,13 +10,15 @@
 
 ## 用户库
 
-使用 **Tools → Open user library folder**；Windows 默认路径为 `%APPDATA%\Perastage\library\`。确认用户配置目录可写，替换文件前备份自定义内容。应编辑用户库文件，而不是安装的默认文件。
+使用 **Tools → Open user library folder**；Windows 默认路径为 `%LOCALAPPDATA%\Perastage\library\`。确认用户配置目录可写，替换文件前备份自定义内容。应编辑用户库文件，而不是安装的默认文件。
 
 ## 版面与 PDF 问题
 
 选择有内容的版面，检查边框和方向，在 **File → Print Layout...** 前核对场景和表格内容。选择可写目标位置和非空文件名。检查导出的 PDF；流程见 [Layouts 与 PDF](layouts.md)。
 
 ## 项目与运行问题
+
+保存失败时，如果提供了恢复副本，请通过**文件 → 打开**打开该副本。解决提示的问题后，使用新名称另存为。确认新文件无误后再处理原件。
 
 尽可能另存一份项目，重启 Perastage 并重新打开。核对 2D、3D 和表格中的关键数据。 在灯具编辑器中检查所选 Model；项目符号单独保存到 PSTG。与小型项目比较，判断是否为特定场景的问题。
 

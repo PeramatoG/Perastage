@@ -10,13 +10,15 @@ Prüfen Sie Definition und ausgewählten DMX-Modus. Nutzen Sie **Tools → Downl
 
 ## Benutzerbibliothek
 
-Nutzen Sie **Tools → Open user library folder**; unter Windows ist die Vorgabe `%APPDATA%\Perastage\library\`. Prüfen Sie die Schreibbarkeit Ihres Benutzerprofils und sichern Sie eigene Inhalte vor Dateiersatz. Bearbeiten Sie Benutzerdateien statt installierter Standards.
+Nutzen Sie **Tools → Open user library folder**; unter Windows ist die Vorgabe `%LOCALAPPDATA%\Perastage\library\`. Prüfen Sie die Schreibbarkeit Ihres Benutzerprofils und sichern Sie eigene Inhalte vor Dateiersatz. Bearbeiten Sie Benutzerdateien statt installierter Standards.
 
 ## Layout- und PDF-Probleme
 
 Wählen Sie ein nicht leeres Layout, prüfen Sie Rahmen, Ausrichtung sowie Szenen-/Tabelleninhalt vor **File → Print Layout...**. Wählen Sie ein beschreibbares Ziel und einen nicht leeren Dateinamen. Prüfen Sie das PDF; den Ablauf beschreibt [Layouts und PDF](layouts.md).
 
 ## Projekt- und Laufzeitprobleme
+
+Falls das Speichern fehlschlägt und eine Wiederherstellungskopie angeboten wird, öffne sie über **Datei → Öffnen**. Behebe das gemeldete Problem und wähle **Speichern unter** mit neuem Namen. Behalte das Original bis zur Überprüfung.
 
 Speichern Sie möglichst eine separate Projektkopie, starten Sie Perastage neu und öffnen Sie sie erneut. Prüfen Sie kritische Daten in 2D, 3D und Tabellen. Bei langsamer 3D-Navigation reduzieren Sie [Modelldetails](preferences.md#3d-ansicht) oder aktivieren Sie das Navigationsersatzmodell. Vergleichen Sie mit einem kleinen Projekt zur Eingrenzung szenenspezifischer Probleme.
 

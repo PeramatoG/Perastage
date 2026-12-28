@@ -45,6 +45,8 @@ Elige la presentación y **Performance → Model detail**:
 
 ### Selección y movimiento
 
+En Visores, invertir el desplazamiento vertical 2D está desactivado inicialmente. Solo cambia el desplazamiento vertical con el ratón, sin afectar al zoom ni al movimiento de objetos.
+
 Elige qué tipos de objeto desplazan su grupo raíz durante las transformaciones con ratón, Console y Magnet. Los trusses agrupados mueven su grupo por defecto; luminarias, soportes/motores y objetos de escena se mueven de forma independiente. Seleccionar directamente un grupo lo mueve entero. La edición en tabla solo afecta al objeto editado.
 
 **Show anchor references while moving or inserting elements** muestra anclajes compatibles de Magnet al mover o insertar. Estas guías no forman parte de la escena ni de la exportación. Cambiar las preferencias de movimiento no modifica la jerarquía ni marca el proyecto como editado.
@@ -90,6 +92,10 @@ guardado o **Guardar como** para crear otro. Cambiar de perfil sustituye
 el diseño de trabajo. Restablecer conserva los perfiles guardados. Las
 preferencias se mantienen entre proyectos. La impresión y CSV conservan
 su propia selección, incluidas las columnas ocultas.
+
+### Imprimir tablas y exportar CSV
+
+En **Archivo → Imprimir tabla** o **Exportar CSV**, la tabla activa aparece marcada. Con una tabla puedes elegir y ordenar columnas. Si marcas varias, se incluyen todas las filas, incluso las ocultas en el visor, y todas las columnas exportables. **Seleccionar todo** incluye las siete tablas. Cada tabla empieza en una página nueva al imprimir. Para varios CSV, elige una carpeta y revisa qué archivos se sustituirán. Cada tabla genera un archivo UTF-8 separado por comas.
 
 ## Formatos
 

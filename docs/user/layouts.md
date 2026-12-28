@@ -96,7 +96,7 @@ elements. Choose **Extents**, **First selected**, or **Last selected**, then
 **Center Horizontally**, or **Center Vertically**. First and Last follow selection
 chronology and keep that reference frame stationary. Geometric bounds use complete
 page frames; insertion points mean the top-left page origins, never fixture
-insertion points inside a viewport. Work-plane buttons are disabled in Layout Mode.
+insertion points inside a viewport. The X, Y and Z toggles are disabled in Layout Mode.
 
 Viewports retain fractional point precision. Other elements use whole points:
 alignment rounds their target positions to the nearest point (half-point ties

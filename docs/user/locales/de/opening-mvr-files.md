@@ -1,5 +1,7 @@
 # MVR-Dateien öffnen
 
+Nach dem MVR-Import zeigt **Details** die Meldungen des nach Code gruppierten Berichts. Bei behebbaren Problemen kannst du weiterarbeiten. Ein schwerer Fehler stoppt den Import und erhält die bisherige Szene. Gleichnamige Ebenen unterscheiden sich durch ihre UUID.
+
 Bei fehlenden Profilen kann ein provisorischer Würfel die ursprüngliche Referenz, den Modus und die Adressen erhalten. Der DMX-Kanalbedarf ist unbekannt. Prüfen Sie offene Modi in der Downloadliste vor dem Patchen.
 
 ## Öffnen oder importieren

@@ -46,7 +46,7 @@ Zuletzt ausgewählt und eine der sechs Kanten- oder Zentrierungsaktionen. Die
 Referenz folgt der Auswahlreihenfolge und bleibt bei Zuerst/Zuletzt unverändert.
 Geometrische Grenzen verwenden vollständige Seitenrahmen; Einfügepunkte sind
 deren linke obere Seitenecken, niemals die Einfügepunkte der Geräte innerhalb
-einer Ansicht. Arbeitsebenen sind im Layout-Modus deaktiviert.
+einer Ansicht. Die Schalter X, Y und Z sind im Layout-Modus deaktiviert.
 
 Ansichten behalten Bruchteile von Punkten. Andere Elemente runden Zielpositionen
 auf ganze Punkte, halbe Punkte zur positiven Unendlichkeit; der Fehler beträgt höchstens 0,5 pt

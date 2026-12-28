@@ -123,10 +123,10 @@ only top-level Markdown pages, with no HTML conversion or new build dependency:<
         pt_BR/    # docs/user/locales/pt_BR/*.md, complete mirror
 </code></pre>
 <p>The asset root remains beside the executable on Windows/Linux and inside
-<code>Perastage.app/Contents/Resources</code> on macOS. All five complete manuals are required release payloads, including in builds
+<code>Perastage.app/Contents/Resources</code> on macOS. All seven complete manuals are required release payloads, including in builds
 with UI localization disabled. CMake tolerates absent localized directories
 for development fixtures; release guards require every canonical filename in
-<code>help/en/</code>, <code>help/es/</code>, <code>help/fr/</code>, <code>help/de/</code>, and <code>help/zh_CN/</code>, including <code>index.md</code>, with staged and
+<code>help/en/</code>, <code>help/es/</code>, <code>help/fr/</code>, <code>help/de/</code>, <code>help/zh_CN/</code>, <code>help/it/</code> and <code>help/pt_BR/</code>, including <code>index.md</code>, with staged and
 installed files byte-identical to their source pages. Locales are never
 recursively copied into <code>help/en/</code>. Links to developer/reference documents still resolve in the
 repository/website; these documents are outside the packaged user-manual bundle.

@@ -35,7 +35,7 @@ Cette commande supprime récursivement la quarantaine de cette application et co
 
 ## Linux AppImage
 
-1. Téléchargez l’AppImage x86_64.
+1. Téléchargez l’AppImage x86_64. Utilisez un système x86_64 compatible avec Ubuntu 22.04 ou une version ultérieure.
 2. Dans le dossier de téléchargement, rendez-la exécutable :
 
 ```bash
@@ -56,7 +56,7 @@ Lancez ensuite Perastage depuis le menu des applications.
 
 ## Votre bibliothèque modifiable
 
-Utilisez **Tools → Open user library folder** pour trouver les dictionnaires, profils de projecteurs et autres contenus modifiables. Sous Windows, le chemin par défaut est `%APPDATA%\Perastage\library\`.
+Utilisez **Tools → Open user library folder** pour trouver les dictionnaires, profils de projecteurs et autres contenus modifiables. Sous Windows, le chemin par défaut est `%LOCALAPPDATA%\Perastage\library\`.
 
 Sauvegardez vos contenus personnalisés. Les éléments fournis complètent les fichiers manquants sans écraser les fichiers existants ; modifiez la copie utilisateur plutôt que le dossier d’installation.
 

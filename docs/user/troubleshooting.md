@@ -10,7 +10,7 @@ Check the fixture definition and selected DMX mode. Use **Tools → Download GDT
 
 ## User library
 
-Use **Tools → Open user library folder**; on Windows the default is `%APPDATA%\Perastage\library\`. Confirm your user profile is writable and back up custom content before replacing files. Edit user-library files rather than installed defaults.
+Use **Tools → Open user library folder**; on Windows the default is `%LOCALAPPDATA%\Perastage\library\`. Confirm your user profile is writable and back up custom content before replacing files. Edit user-library files rather than installed defaults.
 
 ## Layout and PDF problems
 

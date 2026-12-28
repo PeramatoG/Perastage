@@ -14,7 +14,7 @@ O menu de grupo separa a seleção de um grupo, a seleção de seus filhos diret
 
 O equipamento calcula os totais separadamente para cada posição UUID. Se os dados legados forem ambíguos, os totais afetados não estão disponíveis e as cargas automáticas permanecem inalteradas. Uso **Resolve Extra Weight…** em Rigging para atribuir um peso extra legado a uma posição. As cargas manuais existentes são preservadas.
 
-Selecione uma camada editável para colocar novos objetos e dimensões lá. **No Layer** é um destino válido. Ctrl/Cmd-click ou Shift-click para selecionar várias camadas sem alterar a camada de criação. Delete remove essas camadas e seu conteúdo juntos. Camadas bloqueadas e nenhuma camada são protegidas. Desfazer restaura o lote.
+Clique duas vezes na coluna **Active** para definir a camada de novos objetos e cotas. A marca verde indica a camada ativa. **No Layer** é um destino válido. Ctrl/Cmd-click ou Shift-click para selecionar várias camadas sem alterar a camada de criação. Delete remove essas camadas e seu conteúdo juntos. Camadas bloqueadas e nenhuma camada são protegidas. Desfazer restaura o lote.
 
 Clique duas vezes em um refletor em qualquer visualizador para editar seu nome, camada, ID e endereço em uma etapa. Mover um refletor agrupado para outra camada requer confirmação. Clique com o botão direito do mouse em refletores no visualizador ou na tabela Fixtures para **Replace fixtures...**.
 
@@ -139,4 +139,4 @@ Use **Manage Dimensions…** para abrir a tabela Dimensões, incluindo entradas 
 
 Principais medidas XY, Frente mede XZ e Side mede YZ. As dimensões horizontal e vertical usam um eixo. As dimensões alinhadas usam a distância projetada entre os dois pontos. Mover ou excluir um objeto usado para estalar deixa os endpoints no lugar.
 
-Novas dimensões pertencem a **No Layer**. Reatribua-os na tabela ou Propriedades do objeto. As camadas bloqueadas protegem as edições. Alternar a renderização de dimensões de forma independente através **Show Dimensions** em 2D, **View → Show Dimensions in 3D**, e cada viewport de layout. As dimensões visíveis estão incluídas em PDFs vetoriais aplicáveis e o PSTG salva as anotações com o projeto. A troca de MVR omite-os.
+As novas cotas usam a camada ativa. Reatribua-as na tabela ou Propriedades do objeto. As camadas bloqueadas protegem as edições. Alternar a renderização de dimensões de forma independente através **Show Dimensions** em 2D, **View → Show Dimensions in 3D**, e cada viewport de layout. As dimensões visíveis estão incluídas em PDFs vetoriais aplicáveis e o PSTG salva as anotações com o projeto. A troca de MVR omite-os.

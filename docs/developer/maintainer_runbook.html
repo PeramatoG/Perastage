@@ -273,6 +273,54 @@ documentation to reflect that real ownership.</p>
 <p>When machine behavior and prose differ, verify the current repository workflow
 or test, then correct the canonical owning document rather than expanding this
 index with a second procedure.</p>
+<h2 id="18-release-gates">1.8 release gates</h2>
+<p>Record the build SHA, OS, result and any redacted evidence in the release PR.
+Stop for data loss, unauthorized access, broken common workflows, failed builds
+or missing required checks. A cancelled runner leaves a check outstanding.</p>
+<h3 id="before-drafting--maintainer-and-desktop-qa">Before drafting — maintainer and desktop QA</h3>
+<ul>
+<li>Confirm the final PR checks on Linux, Windows and macOS and the integrated
+main revision. Compare the public draft with <a href="packaging.html">Release packaging</a>.
+Review Release controls, since extra direct 2D print options, fixture category
+assignment and verbose catalog logging are Debug-only.</li>
+<li>On a release candidate, open old and new PSTG and MVR scenes. Check resources,
+transforms, secondary addresses, identities, editable screens and recovery
+after a controlled save failure. Exercise native drops, panels and selection,
+constrained and free movement, shared patch channels and Undo.</li>
+<li>Print a dense repeated-geometry layout. Inspect vector edges, clipping,
+legend symbols and scale at actual size. Record output size, progress and
+responsiveness. Test a real GDTF Share login, download, cancellation and
+replacement, then reopen the project.</li>
+<li>Run the <a href="technical-notes/mvr_xchange.html#manual-interoperability-checklist">MVR-xchange peer checks</a>
+on a trusted LAN. Include both startup orders, same and separate machines,
+interface choice, live notifications, repeated transfers and imports both
+ways and a restart. Record the grandMA3 version if available. Retain
+sanitized traces for intermittent failures.</li>
+<li>With approval, dispatch <strong>Minor Draft Release</strong> on main with <code>dry_run</code>
+enabled. Verify the proposed version and base commit. This checks metadata
+only. Follow <a href="versioning-policy.html">versioning policy</a> for the actual draft.</li>
+</ul>
+<h3 id="validated-draft--release-engineer-and-platform-testers">Validated draft — release engineer and platform testers</h3>
+<ul>
+<li>Verify the staged commit, tag, provenance and SHA256SUMS against the five
+public packages and separate debug symbols. Keep the unsigned Store submission
+out of public assets. Test clean installation and upgrade of each variant,
+including the Ubuntu 22.04 baseline and both Apple Silicon targets. Check
+launch, associations, Unicode paths, user content migration, libraries,
+notices, seven offline manuals, CLI, startup update behavior and shutdown.</li>
+<li>Use an installed <a href="mcp_adapter.html">MCP adapter</a> with a real client on each
+platform, including the Store alias. Confirm access starts disabled. Pair
+read-only, deny edits, grant edit and Undo, then test catalog authorization,
+revocation during pending work, switching projects and exit. Check logs and
+copied configurations for secrets. Record untested clients separately.</li>
+</ul>
+<h3 id="rollout--maintainer">Rollout — maintainer</h3>
+<p>Follow the <a href="https://github.com/PeramatoG/Perastage/blob/main/packaging/windows/msix/README.md">Store procedure</a> for local
+signing, WACK, coexistence with Inno, manual submission of the unsigned artifact,
+certification and a real Store 1.7.0 upgrade. Verify actual availability before
+publishing on GitHub, ideally allowing 48–72 hours after Store availability.
+Publish through the GitHub UI or dedicated App. Verify the download links and
+fallback, Stable manifest and tagged manual, and that Next still follows main.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

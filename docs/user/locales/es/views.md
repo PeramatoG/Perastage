@@ -83,7 +83,7 @@ Consulta [Atajos y barra de comandos](shortcuts-and-command-bar.md) para teclado
 
 Use la barra **Alineación** del espacio 2D o 3D. Seleccione al menos dos destinos efectivos en los visores o las tablas. Elija **Extremos**, **Primero seleccionado** o **Último seleccionado** y pulse **Alinear arriba**, **Alinear abajo**, **Alinear a la izquierda**, **Alinear a la derecha**, **Centrar horizontalmente** o **Centrar verticalmente**. La referencia primero/último sigue el orden de selección entre tipos y permanece fija. Quitar y volver a seleccionar un objeto lo convierte en el más reciente. Las selecciones masivas nuevas siguen el orden estable de UUID; ordenar las tablas conserva el orden anterior.
 
-La referencia y el plano son grupos de iconos exclusivos: siempre hay una opción activa en cada grupo. Pase el ratón sobre un icono para ver su ayuda. En 2D, el plano sigue automáticamente la vista: **XY** para Superior, **XZ** para Frontal y **YZ** para Lateral. En 3D, los botones **XY/XZ/YZ** comparten el plano entre alineación y arrastre de selecciones. Las vistas estándar actualizan el plano; orbitar en perspectiva lo conserva. El plano inicial es XY. La alineación conserva la tercera coordenada, la rotación y la escala; Lateral usa Y reflejado. Bloquear ejes elige una dirección dentro del plano; Ejes locales proyecta las direcciones locales sobre él. El arrastre libre usa el plano que pasa por la selección. Si se ve de canto, cambie la vista u orbite. Magnet es una excepción: puede salir del plano para ajustarse a un elemento cercano. La inserción continua y la distribución conservan su comportamiento. Los grupos siguen las preferencias de movimiento y nunca se desplazan dos veces sus descendientes seleccionados.
+En 2D, X, Y y Z indican el plano de la vista (XY superior, XZ frontal, YZ lateral). En 3D activa un eje para mover en línea o dos para mover en ese plano. Sin ejes o con los tres, desactiva el bloqueo de ejes para arrastrar libremente en el plano de la pantalla. El imán respeta las restricciones. Si ves el plano de canto, orbita. Alinear conserva la tercera coordenada, la rotación y la escala. Sin dos ejes activos se conserva el último plano de alineación, inicialmente XY. Las vistas estándar pueden cambiarlo. Al desplazar la cámara se usa la profundidad bajo el puntero al iniciar el gesto o, sobre el fondo, la del objetivo.
 
 Cada alineación con cambios crea un paso de Deshacer; repetirla sin cambios no crea historial. En el modo de límites geométricos, si falta geometría física, se cancela toda la operación: el diagnóstico identifica el UUID/recurso. Los motores ficticios sin geometría física no admiten alineación por extremos. La alineación de Layout no está incluida.
 
@@ -95,7 +95,7 @@ Abre **Herramienta de cotas** junto a las herramientas de medición. El botón p
 
 Usa **Gestionar cotas…** para abrir la tabla, incluidas las cotas ocultas. Con esa pestaña activa o con las acciones entre tablas habilitadas, puedes seleccionar cotas en 2D y 3D. En 2D, arrastra los extremos o el controlador central. En 3D, edita las coordenadas en **Propiedades del objeto**. Al editar la distancia se conserva el punto A y se ajusta el B. Puedes copiar, pegar, duplicar, eliminar y deshacer los cambios.
 
-Las cotas nuevas van a **Sin capa** y se pueden reasignar desde la tabla o las propiedades. Las capas bloqueadas protegen la edición. Controla la visibilidad por separado en 2D, en **Ver → Mostrar cotas en 3D** y en las propiedades de cada vista de Layout. Las cotas visibles se incluyen en el PDF correspondiente. Se guardan en PSTG y quedan fuera del intercambio MVR.
+Las cotas nuevas se crean en la capa activa y se pueden reasignar desde la tabla o las propiedades. Las capas bloqueadas protegen la edición. Controla la visibilidad por separado en 2D, en **Ver → Mostrar cotas en 3D** y en las propiedades de cada vista de Layout. Las cotas visibles se incluyen en el PDF correspondiente. Se guardan en PSTG y quedan fuera del intercambio MVR.
 
 ## Etiquetas dinámicas de luminarias
 
@@ -106,3 +106,11 @@ Puedes mostrar nombre, ID numérico, ID MVR original, número de unidad, tipo, f
 En Layout prevalece el perfil sobre el proyecto, después la vista y finalmente la luminaria de esa vista. Los campos nuevos requieren un lector de presentación versión 5.
 
 Haz clic derecho en una luminaria de la vista 2D, 3D o la tabla para editar las etiquetas. Intro confirma el valor sin cerrar el editor. La rotación de cada campo se mide en grados positivos en sentido antihorario alrededor de su anclaje. El zoom automático incluye todos los textos. La rueda y el arrastre con el botón central lo desactivan sin modificar las posiciones. Usa **Ajustar vista** una vez o reactiva **Zoom automático**.
+
+## Colocar y editar
+
+En **Capas**, haz doble clic en la columna de capa activa. La marca verde indica dónde se crearán los objetos y las cotas. Seleccionar filas no cambia ese destino. Ctrl/Cmd o Mayús permite seleccionar varias capas. Al eliminarlas borras también su contenido. Deshaz el lote en un paso.
+
+Al colocar un elemento, escribe las coordenadas absolutas en las unidades actuales, por ejemplo `-6,5; 3; 12`, y pulsa Intro para omitir el ajuste. Esc borra el campo y, si está vacío, cancela. Haz doble clic en una luminaria para editar nombre, capa, ID y dirección. En la tabla, activa una celda para editar las filas seleccionadas. Un objeto protegido impide la edición conjunta.
+
+En **Puntos de enfoque**, activa el movimiento por arrastre para mover un marcador desbloqueado. Asigna el punto a las luminarias en **Propiedades del objeto → Organización**. En **Vídeo**, selecciona una pantalla paramétrica para editar ancho, alto y fondo en Propiedades. Las fuentes se guardan como datos sin reproducción. Algunos dispositivos importados son de solo lectura.

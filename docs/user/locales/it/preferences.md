@@ -66,6 +66,10 @@ Utilizzare il selettore sopra la tabella per cambiare immediatamente i preset. L
 
 Conserva fino a cinque preset nominati per tabella. Modifica in un preset salvato produrre un **Custom** layout di lavoro. Uso **Update preset** per sostituire l'istantanea salvata, oppure **Save As** per conservare una copia separata. La commutazione dei preset sostituisce il layout di lavoro. Reimpostare ripristina Default e mantiene salvati i preset. La presentazione della tabella segue le preferenze dell'utente tra i progetti. Le selezioni di stampa e CSV rimangono indipendenti, anche per le colonne nascoste.
 
+### Stampa delle tabelle ed esportazione CSV
+
+In **File → Stampa tabella** o **Esporta CSV** la tabella attiva è preselezionata. Per una sola tabella puoi scegliere e ordinare le colonne. Per più tabelle vengono incluse tutte le righe, anche quelle degli oggetti nascosti nella vista, e tutte le colonne esportabili. **Seleziona tutto** include le sette tabelle. Ogni tabella inizia su una nuova pagina di stampa. Per più CSV scegli una cartella e controlla i file da sostituire. Ogni tabella genera un file UTF-8 con valori separati da virgole.
+
 ## Formati
 
 ### Risorse GDTF

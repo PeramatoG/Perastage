@@ -36,6 +36,8 @@ Wählen Sie die Darstellung und **Performance → Model detail**:
 
 ### Auswahl und Bewegung
 
+Die Umkehrung der vertikalen 2D-Verschiebung ist standardmäßig aus. Sie betrifft nur das vertikale Verschieben der Ansicht mit der Maus. Zoom und Objektbewegungen bleiben gleich.
+
 Wählen Sie, welche Objekttypen bei Maus-, Console- und Magnet-Transformationen ihre übergeordnete Wurzelgruppe verschieben. Gruppierte Traversen bewegen standardmäßig ihre Gruppe; Scheinwerfer, Stützen/Kettenzüge und Szenenobjekte bewegen sich unabhängig. Direkte Gruppenauswahl bewegt die Gruppe. Tabellenänderungen betreffen nur das bearbeitete Objekt.
 
 **Show anchor references while moving or inserting elements** zeigt kompatible Magnet-Anker beim Verschieben oder Einfügen. Die Hilfslinien gehören weder zur Szene noch zum Export. Änderungen der Bewegungseinstellungen ändern weder die Projekthierarchie noch den Bearbeitungsstatus.
@@ -83,6 +85,10 @@ um es zu ersetzen, oder speichere eine Kopie. Ein Profilwechsel ersetzt
 die aktuelle Arbeitsansicht. Beim Zurücksetzen bleiben die gespeicherten
 Profile erhalten. Die Einstellungen gelten projektübergreifend. Druck
 und CSV behalten ihre eigene Auswahl, einschließlich ausgeblendeter Spalten.
+
+### Tabellen drucken und CSV exportieren
+
+Unter **Datei → Tabelle drucken** oder **CSV exportieren** ist die aktive Tabelle vorausgewählt. Bei einer Tabelle kannst du die Spalten auswählen und sortieren. Mehrere Tabellen enthalten alle Zeilen einschließlich ausgeblendeter Objekte und alle exportierbaren Spalten. **Alle auswählen** umfasst alle sieben Tabellen. Jede beginnt auf einer neuen Druckseite. Wähle für mehrere CSV-Dateien einen Ordner und prüfe, welche Dateien ersetzt werden. Jede Tabelle ergibt eine UTF-8-Datei mit Kommas als Trennzeichen.
 
 ## Formate
 

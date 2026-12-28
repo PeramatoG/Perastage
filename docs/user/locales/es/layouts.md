@@ -46,7 +46,7 @@ operaciones de bordes o centrado. Primero y Último siguen el orden de selecció
 y mantienen inmóvil el marco de referencia. Los límites geométricos usan el
 marco completo; los puntos de inserción son las esquinas superiores izquierdas
 de los marcos en la página, no las de los aparatos dentro de una vista. Los
-controles del plano de trabajo están desactivados en el modo Layout.
+controles X, Y y Z están desactivados en el modo Layout.
 
 Las vistas conservan precisión fraccionaria. Los demás elementos redondean sus
 posiciones al punto más cercano, con empates de medio punto hacia el infinito positivo
