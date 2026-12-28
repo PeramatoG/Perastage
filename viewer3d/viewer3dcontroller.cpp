@@ -1198,8 +1198,8 @@ void Viewer3DController::RenderScene(bool wireframe, Viewer2DRenderMode mode,
   // Moving trusses and scene objects can cross the frustum while their
   // committed bounds are still cached. Layer and fixture type filters remain active.
   context.useFrustumCulling = culling.enabled && !previewingTransforms;
-  context.minCullingPixels =
-      context.is2DViewer ? culling.minPixels2D : culling.minPixels3D;
+  context.minCullingPixels = IsLayoutCapture() ? 0.0f :
+      (context.is2DViewer ? culling.minPixels2D : culling.minPixels3D);
 
   const bool isWireframeMode = context.mode == Viewer2DRenderMode::Wireframe;
   const bool isWhiteMode = context.mode == Viewer2DRenderMode::White;
@@ -1384,7 +1384,7 @@ Viewer3DController::PrepareRenderFrame(const RenderFrameContext &context,
   std::copy(std::begin(proj), std::end(proj), std::begin(frustum.projection));
   frustum.is2DViewer = context.is2DViewer;
   frustum.view = context.view;
-
+  frustum.layoutCapture = IsLayoutCapture();
   performance::Scope visibility(performance::Work::View2DVisibility,
                                 context.is2DViewer && performance::viewer2DFrameActive);
   return GetVisibleSet(frustum, context.hiddenLayers, context.useFrustumCulling,
@@ -1449,10 +1449,10 @@ void Viewer3DController::RenderOpaqueFrame(const RenderFrameContext &context,
     return std::array<float, 3>{1.0f, 1.0f, 1.0f};
   };
 
-  OpaqueObjectPass::Render(*this, context, visibleSet, getLayerColor,
-                           resolveSymbolView, getPickColor);
-  OpaqueTrussPass::Render(*this, context, visibleSet, getLayerColor,
-                          resolveSymbolView, getPickColor);
+  if (!(IsLayoutCapture() && IsCapturingLegendGeometry())) {
+    OpaqueObjectPass::Render(*this, context, visibleSet, getLayerColor, resolveSymbolView, getPickColor);
+    OpaqueTrussPass::Render(*this, context, visibleSet, getLayerColor, resolveSymbolView, getPickColor);
+  }
   OpaqueFixturePass::Render(*this, context, visibleSet, getTypeColor,
                             getLayerColor, resolveSymbolView, getPickColor);
   HoistSymbolRenderer::Render(*this, context);

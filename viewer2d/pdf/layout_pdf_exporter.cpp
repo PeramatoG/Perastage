@@ -688,14 +688,9 @@ Viewer2DExportResult ExportLayoutToPdf(
   }
 
 
-  struct CommandGroup {
-    std::vector<CanvasCommand> commands;
-    std::vector<CommandMetadata> metadata;
-    std::vector<std::string> sources;
-  };
-
+  using CommandGroup = CommandBuffer;
   struct LayoutCommandGroup {
-    CommandGroup commands;
+    std::optional<CommandGroup> filtered;
     Mapping mapping;
     double frameX = 0.0;
     double frameY = 0.0;
@@ -712,57 +707,38 @@ Viewer2DExportResult ExportLayoutToPdf(
   std::vector<LayoutCommandGroup> layoutGroups;
   std::shared_ptr<const SymbolDefinitionSnapshot> symbolSnapshot = nullptr;
 
-  auto captureCommands = [&](const CommandBuffer &buffer, CommandGroup &out,
-                             std::unordered_set<std::string> &viewSymbolKeys,
-                             std::unordered_set<uint32_t> &viewSymbolIds) {
-    std::string capturingKey;
-    std::vector<CanvasCommand> captureBuffer;
-    std::vector<CommandMetadata> captureMetadata;
-    std::vector<std::string> captureSources;
-
+  // Ordinary recorded views already contain only placements and drawing
+  // commands. Borrow them for the duration of this synchronous export.
+  auto captureCommands = [&](const CommandBuffer &buffer, std::optional<CommandGroup> &out,
+                             auto &keys, auto &ids) {
+    std::string key;
+    CommandBuffer definition;
+    auto append = [&](CommandBuffer &target, size_t i) {
+      target.commands.push_back(buffer.commands[i]);
+      target.metadata.push_back(buffer.metadata[i]);
+      target.sources.push_back(buffer.sources[i]);
+    };
     for (size_t i = 0; i < buffer.commands.size(); ++i) {
       if (i % 256 == 0 && options.stop.StopRequested()) return;
       const auto &cmd = buffer.commands[i];
-      const auto &meta = buffer.metadata[i];
-      const auto &source = buffer.sources[i];
-
       if (const auto *begin = std::get_if<BeginSymbolCommand>(&cmd)) {
-        capturingKey = begin->key;
-        captureBuffer.clear();
-        captureMetadata.clear();
-        captureSources.clear();
-        continue;
-      }
-      if (const auto *end = std::get_if<EndSymbolCommand>(&cmd)) {
-        if (!capturingKey.empty() && capturingKey == end->key &&
-            !symbolDefinitions.count(capturingKey)) {
-          symbolDefinitions.emplace(capturingKey,
-                                    CommandGroup{captureBuffer, captureMetadata,
-                                                 captureSources});
+        if (!out) {
+          out.emplace();
+          for (size_t j = 0; j < i; ++j) append(*out, j);
         }
-        capturingKey.clear();
-        captureBuffer.clear();
-        captureMetadata.clear();
-        captureSources.clear();
-        continue;
+        key = begin->key;
+        definition.Clear();
+      } else if (const auto *end = std::get_if<EndSymbolCommand>(&cmd)) {
+        if (!key.empty() && key == end->key)
+          symbolDefinitions.try_emplace(key, std::move(definition));
+        key.clear();
+      } else if (!key.empty()) {
+        append(definition, i);
+      } else {
+        if (auto *place = std::get_if<PlaceSymbolCommand>(&cmd)) keys.insert(place->key);
+        if (auto *instance = std::get_if<SymbolInstanceCommand>(&cmd)) ids.insert(instance->symbolId);
+        if (out) append(*out, i);
       }
-      if (const auto *place = std::get_if<PlaceSymbolCommand>(&cmd)) {
-        viewSymbolKeys.insert(place->key);
-      }
-      if (const auto *instance = std::get_if<SymbolInstanceCommand>(&cmd)) {
-        viewSymbolIds.insert(instance->symbolId);
-      }
-
-      if (!capturingKey.empty()) {
-        captureBuffer.push_back(cmd);
-        captureMetadata.push_back(meta);
-        captureSources.push_back(source);
-        continue;
-      }
-
-      out.commands.push_back(cmd);
-      out.metadata.push_back(meta);
-      out.sources.push_back(source);
     }
   };
 
@@ -783,7 +759,7 @@ Viewer2DExportResult ExportLayoutToPdf(
                     viewMapping.drawHeight,
                     false};
 
-    CommandGroup mainCommands;
+    std::optional<CommandGroup> mainCommands;
     std::unordered_set<std::string> viewSymbolKeys;
     std::unordered_set<uint32_t> viewSymbolIds;
     captureCommands(view.buffer, mainCommands, viewSymbolKeys, viewSymbolIds);
@@ -902,7 +878,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     if (compressed)
       xobj << " /Filter /FlateDecode";
     xobj << " >>\nstream\n" << symbolStream << "endstream";
-    objects.push_back({xobj.str()});
+    objects.push_back({std::move(xobj).str()});
     return objects.size();
   };
 
@@ -981,7 +957,7 @@ Viewer2DExportResult ExportLayoutToPdf(
     if (compressed)
       xobj << " /Filter /FlateDecode";
     xobj << " >>\nstream\n" << stream << "endstream";
-    objects.push_back({xobj.str()});
+    objects.push_back({std::move(xobj).str()});
     return objects.size();
   };
 
@@ -1066,6 +1042,7 @@ Viewer2DExportResult ExportLayoutToPdf(
                                defIt->second.localCommands.sources,
                                1.0, group.strokeScale,
                                defIt->second.bounds);
+        if (options.layoutSymbolsWritten) ++*options.layoutSymbolsWritten;
       }
     }
   }
@@ -1161,9 +1138,10 @@ Viewer2DExportResult ExportLayoutToPdf(
                   << formatter.Format(group.frameY) << ' '
                   << formatter.Format(group.frameW) << ' '
                   << formatter.Format(group.frameH) << " re f\n";
-    contentStream << RenderCommandsToStream(group.commands.commands,
-                                            group.commands.metadata,
-                                            group.commands.sources,
+    const auto &commands = group.filtered ? *group.filtered : views[group.viewIndex].buffer;
+    contentStream << RenderCommandsToStream(commands.commands,
+                                            commands.metadata,
+                                            commands.sources,
                                             group.mapping, formatter,
                                             mainOptions, options.stop);
     contentStream << viewer2d::pdf::RenderDimensions(
@@ -1263,7 +1241,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   }
 
   if (CheckCancellation(options, result)) return result;
-  std::string contentStr = contentStream.str();
+  std::string contentStr = std::move(contentStream).str();
 
   std::string compressedContent;
   bool useCompression = false;
@@ -1281,7 +1259,7 @@ Viewer2DExportResult ExportLayoutToPdf(
   if (useCompression)
     contentObj << " /Filter /FlateDecode";
   contentObj << " >>\nstream\n" << streamData << "endstream";
-  objects.push_back({contentObj.str()});
+  objects.push_back({std::move(contentObj).str()});
 
   const size_t contentIndex = objects.size();
   std::ostringstream resources;

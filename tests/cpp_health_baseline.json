@@ -241,7 +241,7 @@
     "ConsolePanel::Instance": 5,
     "LayoutManager::Get": 1,
     "Logger::Instance": 1,
-    "lines MainWindow::OnPrintLayout": 295
+    "lines MainWindow::OnPrintLayout": 263
   },
   "gui/mainwindow_scene_properties.cpp": {
     "MainWindow::Instance": 1
@@ -391,7 +391,7 @@
   },
   "viewer2d/pdf/layout_pdf_exporter.cpp": {
     "Logger::Instance": 2,
-    "lines ExportLayoutToPdf": 677,
+    "lines ExportLayoutToPdf": 655,
     "lines ExportViewer2DToPdf": 310
   },
   "viewer2d/render/viewer2d_performance.cpp": {
@@ -417,7 +417,7 @@
     "Viewer2DRenderPanel::Instance": 8,
     "Viewer3DPanel::Instance": 13,
     "lines Viewer2DPanel::OnMouseUp": 218,
-    "lines Viewer2DPanel::RenderInternal": 396
+    "lines Viewer2DPanel::RenderInternal": 395
   },
   "viewer2d/viewer2dpanel_dimensions.cpp": {
     "ConfigManager::Get": 6,
@@ -488,7 +488,7 @@
   },
   "viewer3d/render/opaque_object_pass.cpp": {
     "SceneDataManager::Instance": 2,
-    "lines OpaqueObjectPass::Render": 297
+    "lines OpaqueObjectPass::Render": 293
   },
   "viewer3d/render/opaque_truss_pass.cpp": {
     "SceneDataManager::Instance": 1,

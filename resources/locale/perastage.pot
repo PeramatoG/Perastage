@@ -5485,6 +5485,29 @@ msgstr ""
 msgid "Scale annotation #%d omitted. %s"
 msgstr ""
 
+#: gui/mainwindow_print.cpp:91
+msgid "Writing PDF..."
+msgstr ""
+
+#: gui/mainwindow_print.cpp:93
+#, c-format
+msgid "PDF symbols %zu/%zu"
+msgstr ""
+
+#: gui/mainwindow_print.cpp:164
+#, c-format
+msgid "Objects %zu/%zu"
+msgstr ""
+
+#: gui/mainwindow_print.cpp:514
+#, c-format
+msgid "PDF view %zu/%zu"
+msgstr ""
+
+#: gui/mainwindow_print.cpp:531
+msgid "Preparing PDF legends..."
+msgstr ""
+
 #: gui/mainwindow_print.cpp:503
 msgid "Printing layout..."
 msgstr ""

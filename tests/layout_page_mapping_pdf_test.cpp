@@ -55,7 +55,9 @@ bool Has(const std::vector<Box> &boxes,Box expected) {
 
 }
 void TestPhysicalViewportPdf();
+void TestLayoutVectorCapture();
 int main(int argc,char **argv) {
+  TestLayoutVectorCapture();
   TestPhysicalViewportPdf();
   LayoutViewExportData view; view.frame={20,30,101,73}; view.viewState.viewportWidth=501; view.viewState.viewportHeight=307;
   LineCommand line; line.x0=-1; line.y0=-1; line.x1=1; line.y1=1;

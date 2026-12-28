@@ -46,6 +46,7 @@ struct Viewer3DViewFrustumSnapshot {
   double model[16] = {0.0};
   double projection[16] = {0.0};
   bool is2DViewer = false;
+  bool layoutCapture = false;
   Viewer2DView view = Viewer2DView::Top;
 };
 

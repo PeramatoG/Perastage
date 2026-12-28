@@ -204,6 +204,25 @@ public:
   std::shared_ptr<const SymbolDefinitionSnapshot>
   GetBottomSymbolCacheSnapshot() const;
   void InvalidateBottomSymbolCache();
+  // Isolate per-frame mesh identities from preview and legend caches.
+  class LayoutCaptureScope {
+    Viewer3DController &controller;
+    SymbolCache saved;
+  public:
+    LayoutCaptureScope(Viewer2DPanel &panel, const viewer3d::layout::Capture &capture)
+        : controller(panel.m_controller) {
+      std::swap(saved, controller.LayoutCaptureSymbols());
+      controller.SetLayoutCapture(&capture);
+    }
+    LayoutCaptureScope(const LayoutCaptureScope &) = delete;
+    ~LayoutCaptureScope() {
+      controller.SetLayoutCapture(nullptr);
+      std::swap(saved, controller.LayoutCaptureSymbols());
+    }
+    auto TakeSymbols(const CommandBuffer &frame) {
+      return controller.LayoutCaptureSymbols().TakeUsed(frame);
+    }
+  };
 
   void SetLayoutEditOverlay(std::optional<float> aspectRatio,
                             std::optional<wxSize> viewportSize = std::nullopt);

@@ -25,6 +25,7 @@ private:
       const std::unordered_set<std::string> &hiddenTypes,
       const perastage::scene_access::VisibilitySnapshot &visibility,
       IVisibilityContext::VisibleSet &out) const;
+  mutable bool cachedLayoutCapture_ = false;
   mutable perastage::scene_access::VisibilitySnapshot candidateVisibility_;
   IVisibilityContext &m_controller;
 };

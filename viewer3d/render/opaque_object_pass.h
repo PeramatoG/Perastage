@@ -19,4 +19,9 @@ public:
       const std::function<std::array<float, 3>(const std::string &)> &getPickColor,
       viewport_interaction_scope::SceneObjectScope pickScope =
           viewport_interaction_scope::SceneObjectScope::All);
+
+private:
+  template<class Draw>
+  static SymbolDefinition RecordDefinition(Viewer3DController &, uint32_t,
+      Viewer2DView, const std::string &, Draw &&);
 };

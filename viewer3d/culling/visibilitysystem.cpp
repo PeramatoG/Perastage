@@ -580,7 +580,9 @@ bool VisibilitySystem::TryBuildVisibleSet(
 
   out.objectUuids.reserve(layerVisibleCandidates.objectUuids.size());
   for (const auto &uuid : layerVisibleCandidates.objectUuids) {
-    if (useFrustumCulling) {
+    // Layout object capture uses fresh resolved parts and the exact paper
+    // crop in OpaqueObjectPass. A cached interactive box can be incomplete.
+    if (useFrustumCulling && !frustum.layoutCapture) {
       auto bit = m_controller.GetObjectBounds().find(uuid);
       bool projected = false;
       if (bit != m_controller.GetObjectBounds().end() &&
@@ -657,7 +659,7 @@ const IVisibilityContext::VisibleSet &VisibilitySystem::GetVisibleSet(
       std::equal(std::begin(frustum.projection), std::end(frustum.projection),
                  m_controller.GetVisibleSetProjection().begin());
 
-  const bool cacheValid =
+  const bool cacheValid = cachedLayoutCapture_ == frustum.layoutCapture &&
       (m_controller.GetVisibleSetLayerCandidatesRevision() ==
        m_controller.GetLayerVisibleCandidatesRevision()) &&
       (m_controller.GetVisibleSetFrustumCulling() == useFrustumCulling) &&
@@ -687,6 +689,7 @@ const IVisibilityContext::VisibleSet &VisibilitySystem::GetVisibleSet(
     IVisibilityContext::VisibleSet built;
     if (TryBuildVisibleSet(frustum, useFrustumCulling, minPixels,
                            m_controller.GetCachedLayerVisibleCandidates(), built)) {
+      cachedLayoutCapture_ = frustum.layoutCapture;
       m_controller.GetCachedVisibleSet() = std::move(built);
       m_controller.GetVisibleSetLayerCandidatesRevision() =
           m_controller.GetLayerVisibleCandidatesRevision();

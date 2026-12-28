@@ -44,6 +44,7 @@
 #include <wx/gdicmn.h>
 #include <wx/string.h>
 
+namespace viewer3d::layout { struct Capture; }
 struct Mesh;
 class SceneRenderer;
 class VisibilitySystem;
@@ -205,6 +206,11 @@ public:
   std::shared_ptr<const SymbolDefinitionSnapshot>
   GetBottomSymbolCacheSnapshot() const;
   void ClearBottomSymbolCache();
+  bool IsLayoutCapture() const { return m_layoutCapture != nullptr; }
+  void SetLayoutCapture(const viewer3d::layout::Capture *capture) {
+    m_layoutCapture = capture;
+  }
+  SymbolCache &LayoutCaptureSymbols() { return m_bottomSymbolCache; }
 
   void SetCaptureCanvas(ICanvas2D *canvas, Viewer2DView view,
                         bool includeGrid = true,
@@ -246,6 +252,7 @@ private:
   bool &m_captureOnly;
   bool &m_captureUseSymbols;
   SymbolCache &m_bottomSymbolCache;
+  const viewer3d::layout::Capture *m_layoutCapture = nullptr;
 
   const VisibleSet &PrepareRenderFrame(const RenderFrameContext &context,
                                        ViewFrustumSnapshot &frustum);
