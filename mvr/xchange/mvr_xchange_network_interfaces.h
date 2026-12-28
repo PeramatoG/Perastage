@@ -12,4 +12,5 @@ struct MvrXchangeNetworkInterface {
 
 std::vector<MvrXchangeNetworkInterface> ListMvrXchangeNetworkInterfaces();
 MvrXchangeNetworkInterface SelectMvrXchangeNetworkInterface(const std::string &selectedId);
+MvrXchangeNetworkInterface ChooseInterface(std::vector<MvrXchangeNetworkInterface> interfaces, const std::string &selectedId);
 std::string FormatMvrXchangeNetworkInterface(const MvrXchangeNetworkInterface &iface);

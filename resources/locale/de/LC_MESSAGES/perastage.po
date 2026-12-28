@@ -1636,6 +1636,36 @@ msgid "Center"
 msgstr "Mitte"
 
 #: gui/dimension_properties.cpp:93 gui/dimension_properties.cpp:116
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:152
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto selects one IPv4 interface."
+msgstr "Nur vertrauenswürdige Netzwerke verwenden. Veröffentlichte Dateien sind ohne Anmeldung abrufbar. Auto wählt eine IPv4-Schnittstelle."
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:230
+msgid "Auto / One IPv4 interface"
+msgstr "Auto / Eine IPv4-Schnittstelle"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:147
+msgid "Trace discovery"
+msgstr "Erkennung protokollieren"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:470
+#, c-format
+msgid "Discovery complete. New %d, rediscovered %d."
+msgstr "Suche beendet. Neu %d, erneut gefunden %d."
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:495
+msgid "Published locally. No eligible stations."
+msgstr "Lokal veröffentlicht. Keine Empfänger."
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:496
+#, c-format
+msgid "Published locally. Notifications acknowledged by %d of %d stations."
+msgstr "Lokal veröffentlicht. %d von %d Stationen haben die Meldung bestätigt."
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:525
+msgid "Transfer complete. Opening MVR import."
+msgstr "Übertragung abgeschlossen. MVR-Import wird geöffnet."
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:189
 msgid "Start"
 msgstr "Starten"
@@ -6349,10 +6379,6 @@ msgstr "Warteschlange abgeschlossen."
 msgid "Canceling..."
 msgstr "Abbrechen..."
 
-#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
-msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
-msgstr "Verwenden Sie ein vertrauenswürdiges Netzwerk. Jeder mit Zugriff auf den Dienst kann veröffentlichte Dateien ohne Anmeldung herunterladen. Im Automatikmodus lauscht der Dienst auf allen IPv4-Schnittstellen."
-
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:98
 msgid "MVR-xchange"
 msgstr "MVR-xchange"
@@ -6373,10 +6399,6 @@ msgstr "Stationseinstellungen"
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:225
 msgid "Stopped"
 msgstr "Gestoppt"
-
-#: gui/mvrxchange/mvr_xchange_dialog.cpp:120
-msgid "Auto / All suitable interfaces"
-msgstr "Automatisch / Alle geeigneten Schnittstellen"
 
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:131 gui/riggingpanel.cpp:513
 #: gui/scene_navigator_groups.cpp:146 gui/table_presentation_editor.cpp:217

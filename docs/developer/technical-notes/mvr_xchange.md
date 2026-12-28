@@ -2,7 +2,7 @@
 
 MVR-xchange lets compatible applications discover each other on a local network and exchange MVR revisions. Perastage's current integration acts as a minimal TCP Mode station and publisher for the current scene.
 
-The TCP listener uses the selected IPv4 address or all IPv4 interfaces in Auto mode. A missing explicit interface prevents startup. Group discovery and MVR_JOIN provide no access control. Clients should send JOIN on connection. The server also accepts a request on a fresh transfer connection. An empty or omitted FileUUID resolves only the latest manually published snapshot. It never exports current edits on demand. Invalid and unknown UUIDs cannot select the latest snapshot. Stopping clears all published snapshots before another session can start.
+The TCP listener and outgoing connections use one selected IPv4 address, including in Auto mode. A missing explicit interface prevents startup. Group discovery and MVR_JOIN provide no access control. Clients should send JOIN on connection. The server also accepts a request on a fresh transfer connection. An empty or omitted FileUUID resolves only the latest manually published snapshot. It never exports current edits on demand. Invalid and unknown UUIDs cannot select the latest snapshot. Stopping clears all published snapshots before another session can start.
 
 ## Supported in this version
 
@@ -113,7 +113,7 @@ The browser owns a reusable UDP 5353 socket, joins `224.0.0.251` on the selected
 
 PTR, SRV, TXT, A, and AAAA records retain their owner, target or address, TTL, interface identifier, responder address, last-seen time, and calculated expiry. Resolution requires SRV and TXT ownership to match the exact station instance named by PTR; it never substitutes records owned by the group service while waiting for station records. Multiple responders and multiple station instances therefore remain separate cache origins, preventing one station's TXT identity, SRV port, or host address from being combined with another station. Both group-owned and base-service PTR discovery are accepted when their target is visibly a concrete instance in the selected group. Separate TXT strings in one DNS message merge case-insensitive keys, while a refreshed TXT RRset replaces the previous set. DNS identity is ASCII case-insensitive and ignores an optional trailing root dot while display spelling is preserved. TTL zero schedules the RFC 6762 one-second goodbye grace period; expiry removes the record from resolution, and station reconciliation clears stale incoming/outgoing handshake state. Absence is determined by TTL evidence rather than one unanswered query. IPv6 records are cached and displayed, although the current TCP transport still opens IPv4 sockets, so an AAAA-only peer is not yet reachable.
 
-The group service and concrete station instance are deliberately different names; startup refuses an ambiguous configuration if they ever compare equal. StationUUID remains the protocol identity once TXT or JOIN data is available. Perastage's SRV host label is derived from the application name, machine name, and a stable StationUUID suffix rather than the user-facing StationName, avoiding collisions with another application on the same machine without changing the persisted StationUUID. As a second defensive layer, the registry rejects its own StationUUID, service instance, or exact advertised IP-and-port endpoint while allowing other applications on the same IP when their TCP ports differ.
+The group service and concrete station instance are deliberately different names; startup refuses an ambiguous configuration if they ever compare equal. StationUUID remains the protocol identity once TXT or JOIN data is available. Perastage's SRV host label is derived from the application name, machine name, and a stable StationUUID suffix rather than the user-facing StationName, avoiding collisions with another application on the same machine without changing the persisted StationUUID. As a second defensive layer, the registry rejects its own StationUUID or exact advertised IP-and-port endpoint and uses the service name when identity and endpoint are incomplete while allowing other applications on the same IP when their TCP ports differ.
 
 ## UUID policy
 
@@ -121,7 +121,16 @@ MVR-xchange station and file identifiers use Perastage's shared `core/uuidutils.
 
 ## Network interface and port debugging
 
-The dialog includes a **Network interface** selector. **Auto / All suitable interfaces** listens on all local IPv4 addresses and advertises a suitable IPv4 address. A specific selection binds TCP and advertises mDNS on the selected IPv4 address. If that address is unavailable, the service fails to start. Choose **Loopback 127.0.0.1** for two applications on the same computer, or select the matching Ethernet or Wi-Fi address for communication between computers.
+The **Network interface** selector resolves one IPv4 address at Start. Auto considers active adapters, prefers non-loopback, then sorts by display name and IPv4 text. It cannot infer the intended show network or exclude VPN adapters. With multiple networks, choose the correct address explicitly. Stop and use **Refresh** after an address change. The local preference `/MvrXchange/SelectedInterfaceId` remains address-based. A missing address stays selected and prevents startup until restored or changed.
+
+The listener, outbound TCP source (including LEAVE), advertised A record and multicast interface use the same snapshot. The SRV port comes from the actual listener. UDP multicast reception uses a shared socket with membership on that interface. Linux disables multicast delivery from other memberships where supported. This does not isolate all unicast UDP traffic. On a shared Windows host, verify coexistence with other mDNS responders.
+
+**Discover Now** requests group and base PTR records and observes replies for two seconds in a worker. Missing SRV, TXT or IPv4 records trigger bounded follow-up questions. The counts distinguish new stations and fresh PTR responses for known stations. Cached stations can remain visible without replying. Discovery can retry a failed JOIN early. Existing incoming membership suffices, and explicit LEAVE remains in force. There is no reciprocal JOIN loop.
+
+An incoming TCP peer address alone does not identify a listener. Prefer the exact instance SRV and host A record associated with StationUUID. Never use the incoming ephemeral port. The existing grandMA3 compatibility path tries TCP 42424 only when a port is missing and logs the fallback. Other peers without a listening endpoint remain unavailable for outgoing transfers.
+
+Publication freezes eligible memberships when the local revision enters the inventory. JOIN admission snapshots the inventory under the same lock. Delivery checks current membership and endpoint again. Newly joined stations receive inventory through JOIN. Acknowledgements count positive MVR_COMMIT_RET replies only. A failed or partial announcement leaves the local revision available. File transfer and desktop import are separate subsequent operations.
+
 
 MVR-xchange TCP Mode is intended for a trusted local network. Access to the listener allows requests for published MVRs. The mDNS group organizes discovery and does not provide authentication. Restrict exposure using the interface selector and operating-system firewall.
 
@@ -139,6 +148,16 @@ Run this checklist with Perastage on Windows, Linux and macOS. Pair it with a se
 4. Let a persistent peer sit idle for two minutes and request a revision after it reconnects. Confirm that another station can still exchange a revision, including during simultaneous requests.
 5. Interrupt a large download by stopping the publishing station. Verify that the receiver reports a failed request and keeps the current project. Restart the service, publish again, discover it again, and request a complete revision.
 6. Stop during a download, then close during discovery. Confirm that no stale import opens. Check for one canonical LEAVE per reachable membership within the departure budget, including incoming-only membership with a resolved endpoint. Verify the listener closes and the DNS-SD advertisement disappears. Repeat Start/Stop and close the dialog with a connected peer. Repeat a same-machine exchange using explicit loopback.
+
+## Interoperability evidence
+
+The [MVR specification](https://github.com/mvrdevelopment/spec/blob/098d379/mvr-spec.md) describes the group service, PTR, SRV, TXT and address records and JOIN on discovery. [BlenderDMX](https://github.com/open-stage/blender-dmx/blob/3f1cd94/mvrxchange/mvrx_message.py) also builds an array for request sources. [libMVRgdtf issue 46](https://github.com/mvrdevelopment/libMVRgdtf/issues/46) reports asymmetric Windows discovery in the opposite direction with an earlier grandMA3 version. It does not establish a shared cause.
+
+Repeat the checklist with two Perastage stations, grandMA3 2.5.1.1 and BlenderDMX where available. Try each cold startup order on one Windows host and separate computers, with Ethernet and Wi-Fi active. Publish three distinct revisions per direction without reconnecting. Check immediate inventory, each file download, import and embedded GDTFs. Then test LEAVE, a new JOIN, dialog close/reopen, restart and a missing saved IP. Record exact versions, addresses, listening ports and membership direction.
+
+Enable **Trace discovery** temporarily. It records counts and up to 16 resolved records per pass. The dialog replays MVR-xchange entries from the last 256 application log lines. The diagnostic report includes a recent log tail. Save the application log before rotation. Closing the dialog stops the service and cancels outstanding transfers.
+
+For an authorized capture on the selected interface, start before either application. Use Wireshark display filter `udp.port == 5353 || tcp.port == 42424 || tcp.port == 54755` with both actual listener ports substituted. Compare cold failure and successful retry for the same station. Check PTR owner and target, SRV target and port, TXT UUID, A, TTL, source address, JOIN direction and reply. Compare the first COMMIT and REQUEST with their responses, FIN/RST and elapsed times. If there is no remote PTR response on the wire, investigate the peer advertisement and interface before blaming the parser. Captures may contain complete scene files. Share only redacted metadata.
 
 ## Troubleshooting
 

@@ -1512,6 +1512,36 @@ msgid "Center"
 msgstr ""
 
 #: gui/dimension_properties.cpp:93 gui/dimension_properties.cpp:116
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:152
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto selects one IPv4 interface."
+msgstr ""
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:230
+msgid "Auto / One IPv4 interface"
+msgstr ""
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:147
+msgid "Trace discovery"
+msgstr ""
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:470
+#, c-format
+msgid "Discovery complete. New %d, rediscovered %d."
+msgstr ""
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:495
+msgid "Published locally. No eligible stations."
+msgstr ""
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:496
+#, c-format
+msgid "Published locally. Notifications acknowledged by %d of %d stations."
+msgstr ""
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:525
+msgid "Transfer complete. Opening MVR import."
+msgstr ""
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:193
 msgid "Start"
 msgstr ""
@@ -6117,10 +6147,6 @@ msgstr ""
 msgid "MVR import completed. Findings: %d"
 msgstr ""
 
-#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
-msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
-msgstr ""
-
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:102
 msgid "MVR-xchange"
 msgstr ""
@@ -6138,10 +6164,6 @@ msgstr ""
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:115
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:240
 msgid "Stopped"
-msgstr ""
-
-#: gui/mvrxchange/mvr_xchange_dialog.cpp:124
-msgid "Auto / All suitable interfaces"
 msgstr ""
 
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:135 gui/riggingpanel.cpp:513

@@ -24,4 +24,7 @@ struct MvrXchangeRemoteStation {
   std::uint64_t lastSeenMonotonicMs = 0;
   bool inventorySpecified = false;
   std::vector<MvrXchangeCommit> commits;
+  bool compatibilityPort = false;
+  std::string observedIp;
+  std::uint64_t membership = 0;
 };

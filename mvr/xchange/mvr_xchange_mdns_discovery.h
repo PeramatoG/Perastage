@@ -23,14 +23,18 @@ public:
   bool Start(const MvrXchangeSettings &settings, const std::string &localInstanceName,
              const std::string &localStationUuid, LogCallback logCallback);
   void Stop();
-  void QueryNow();
+  bool QueryNow();
+  bool QuerySent() const { return sent_; }
   std::vector<MvrXchangeRemoteStation> Snapshot();
   bool IsRunning() const;
+  std::string Statistics() const;
 
 private:
   bool OpenSocket();
   void Run();
-  void SendQueries();
+  bool SendQuestion(const std::string &name, std::uint16_t type);
+  std::atomic<unsigned> responses_{0}, matching_{0}, followUps_{0};
+  std::atomic<bool> sent_{false};
   void ReceiveDatagram();
   void ApplyDatagram(const std::uint8_t *data, std::size_t size, std::uint32_t interfaceIndex,
                      const std::string &responderAddress);

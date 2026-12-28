@@ -20,6 +20,9 @@ void CloseSocket(Socket fd);
 void ShutdownSocket(Socket fd);
 bool ConfigureSocket(Socket fd);
 bool WaitForListener(Socket fd, Milliseconds timeout);
+bool ConfigureMulticast(Socket fd, const std::string &address);
+bool BindSourceIpv4(Socket fd, const std::string &source);
+std::string LocalEndpoint(Socket fd);
 bool ConnectIpv4(Socket fd, const std::string &address, int port,
                  Milliseconds timeout, const std::atomic<bool> *stop);
 

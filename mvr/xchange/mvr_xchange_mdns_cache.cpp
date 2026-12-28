@@ -13,7 +13,7 @@ constexpr std::size_t kMaxTxtBytes = 4096;
 // Returns a stable identity for replacement of one cached DNS resource record.
 std::string RecordIdentity(const DnsRecord &record) {
   std::string identity = std::to_string(static_cast<int>(record.type)) + "|" + NormalizeDnsName(record.owner);
-  if (record.type == DnsRecordType::Ptr || record.type == DnsRecordType::Srv) identity += "|" + NormalizeDnsName(record.target);
+  if (record.type == DnsRecordType::Ptr) identity += "|" + NormalizeDnsName(record.target);
   return identity + "|" + std::to_string(record.interfaceIndex) + "|" + record.responderAddress;
 }
 
@@ -39,7 +39,12 @@ void MdnsRecordCache::Apply(DnsRecord record) {
   auto existing = std::find_if(records_.begin(), records_.end(), [&](const auto &cached) {
     return RecordIdentity(cached.record) == identity;
   });
-  if (record.ttlSeconds == 0 && existing == records_.end()) return;
+  if (record.ttlSeconds == 0) {
+    if (existing == records_.end()) return;
+    if (record.type == DnsRecordType::Srv && (existing->record.port != record.port ||
+        !DnsNamesEqual(existing->record.target, record.target))) return;
+    if (record.address != existing->record.address) return;
+  }
   const std::uint64_t ttlMs = record.ttlSeconds == 0 ? 1000 : static_cast<std::uint64_t>(record.ttlSeconds) * 1000;
   const std::uint64_t expiry = record.lastSeenMonotonicMs > std::numeric_limits<std::uint64_t>::max() - ttlMs
                                    ? std::numeric_limits<std::uint64_t>::max()
@@ -112,7 +117,7 @@ std::vector<MvrXchangeRemoteStation> MdnsRecordCache::Resolve(const std::string 
     if ((!groupPtr && !compatibleBasePtr) || !seenInstances.insert(scopedInstance).second) continue;
     const DnsRecord *srv = FindRecord(records_, DnsRecordType::Srv, ptr.target, ptr, nowMonotonicMs);
     const DnsRecord *txt = FindRecord(records_, DnsRecordType::Txt, ptr.target, ptr, nowMonotonicMs);
-    if (!srv) continue;
+    if (!srv || !srv->port) continue;
     const DnsRecord *address = FindRecord(records_, DnsRecordType::A, srv->target, *srv, nowMonotonicMs);
     if (!address) address = FindRecord(records_, DnsRecordType::Aaaa, srv->target, *srv, nowMonotonicMs);
     if (!address) continue;
@@ -125,19 +130,39 @@ std::vector<MvrXchangeRemoteStation> MdnsRecordCache::Resolve(const std::string 
     station.port = srv->port;
     station.discovered = true;
     station.ttlSeconds = std::min({ptr.ttlSeconds, srv->ttlSeconds, address->ttlSeconds});
-    station.lastSeenMonotonicMs = std::min({ptr.lastSeenMonotonicMs, srv->lastSeenMonotonicMs, address->lastSeenMonotonicMs});
     if (txt) {
       station.ttlSeconds = std::min(station.ttlSeconds, txt->ttlSeconds);
-      station.lastSeenMonotonicMs = std::min(station.lastSeenMonotonicMs, txt->lastSeenMonotonicMs);
       const auto name = txt->text.find("stationname");
       const auto uuid = txt->text.find("stationuuid");
       if (name != txt->text.end()) station.stationName = name->second;
       if (uuid != txt->text.end()) station.stationUuid = CanonicalizeUuid(uuid->second);
     }
     if (station.stationName.empty()) station.stationName = ptr.target.substr(0, ptr.target.find('.'));
+    station.lastSeenMonotonicMs = ptr.lastSeenMonotonicMs;
     stations.push_back(std::move(station));
   }
   return stations;
+}
+
+// Limit follow-up queries even on a crowded multicast segment.
+std::vector<MdnsRecordCache::Question> MdnsRecordCache::Missing(
+    const std::string &group, std::uint64_t now) const {
+  std::set<Question> questions;
+  const auto suffix = "." + NormalizeDnsName(group);
+  for (const auto &cached : records_) {
+    const auto &ptr = cached.record;
+    if (ptr.type != DnsRecordType::Ptr || cached.expiryMonotonicMs <= now ||
+        (!DnsNamesEqual(ptr.owner, group) && !DnsNamesEqual(ptr.owner, kMvrXchangeServiceType)) ||
+        !NormalizeDnsName(ptr.target).ends_with(suffix)) continue;
+    const auto *srv = FindRecord(records_, DnsRecordType::Srv, ptr.target, ptr, now);
+    if (!srv) questions.emplace(ptr.target, 33);
+    else if (!FindRecord(records_, DnsRecordType::A, srv->target, ptr, now))
+      questions.emplace(srv->target, 1);
+    if (!FindRecord(records_, DnsRecordType::Txt, ptr.target, ptr, now))
+      questions.emplace(ptr.target, 16);
+    if (questions.size() >= 16) break;
+  }
+  return {questions.begin(), questions.end()};
 }
 
 // Returns the number of currently cached resource records.

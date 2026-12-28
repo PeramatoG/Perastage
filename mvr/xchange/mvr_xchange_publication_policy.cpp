@@ -17,7 +17,7 @@ bool PublicationSession::ShouldInitiateJoin(MvrXchangeStationRegistry &registry,
 
 // Allows COMMIT only for a frozen destination whose membership remains active.
 bool PublicationSession::ShouldSendCommit(const MvrXchangeStationRegistry &registry, const std::string &stationUuid) const {
-  return std::any_of(commitDestinations_.begin(), commitDestinations_.end(), [&](const auto &station) { return station.stationUuid == stationUuid; }) &&
+  return std::any_of(commitDestinations_.begin(), commitDestinations_.end(), [&](const auto &station) { return station.stationUuid == stationUuid && registry.CurrentMember(station); }) &&
          registry.CanSendCommitTo(stationUuid);
 }
 

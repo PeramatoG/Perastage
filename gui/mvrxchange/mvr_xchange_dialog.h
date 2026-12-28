@@ -34,6 +34,7 @@ private:
   };
 
   void BuildLayout();
+  void RefreshInterfaces();
   void RefreshState();
   void RefreshStations(const std::vector<MvrXchangeRemoteStation> &stations);
   void RefreshAvailableFiles(const std::vector<MvrXchangeRemoteStation> &stations);
@@ -78,6 +79,7 @@ private:
   std::vector<MvrXchangeNetworkInterface> interfaces_;
   std::vector<AvailableMvrFile> availableFiles_;
   wxTextCtrl *logCtrl_ = nullptr;
+  wxButton *refreshButton_ = nullptr;
   wxButton *startButton_ = nullptr;
   wxButton *stopButton_ = nullptr;
   wxButton *publishButton_ = nullptr;

@@ -1611,6 +1611,36 @@ msgid "Center"
 msgstr "居中"
 
 #: gui/dimension_properties.cpp:93 gui/dimension_properties.cpp:116
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:152
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto selects one IPv4 interface."
+msgstr "请使用可信网络。能访问此服务的人无需登录即可下载已发布的文件。自动模式只选择一个 IPv4 接口。"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:230
+msgid "Auto / One IPv4 interface"
+msgstr "自动 / 单个 IPv4 接口"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:147
+msgid "Trace discovery"
+msgstr "跟踪发现"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:470
+#, c-format
+msgid "Discovery complete. New %d, rediscovered %d."
+msgstr "发现完成。新增 %d，重新发现 %d。"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:495
+msgid "Published locally. No eligible stations."
+msgstr "已在本地发布。没有符合条件的站点。"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:496
+#, c-format
+msgid "Published locally. Notifications acknowledged by %d of %d stations."
+msgstr "已在本地发布。%d 个站点已确认通知，共 %d 个站点。"
+
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:525
+msgid "Transfer complete. Opening MVR import."
+msgstr "传输完成。正在打开 MVR 导入。"
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:189
 msgid "Start"
 msgstr "开始"
@@ -6185,10 +6215,6 @@ msgstr "队列已完成。"
 msgid "Canceling..."
 msgstr "正在取消..."
 
-#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
-msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
-msgstr "请使用可信网络。任何能访问此服务的人都可以免登录下载已发布的文件。自动模式会监听所有 IPv4 接口。"
-
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:98
 msgid "MVR-xchange"
 msgstr "MVR-xchange..."
@@ -6207,10 +6233,6 @@ msgstr "车站设置"
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:225
 msgid "Stopped"
 msgstr "已停止"
-
-#: gui/mvrxchange/mvr_xchange_dialog.cpp:120
-msgid "Auto / All suitable interfaces"
-msgstr "自动/所有合适的接口"
 
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:131 gui/riggingpanel.cpp:513
 #: gui/scene_navigator_groups.cpp:146 gui/table_presentation_editor.cpp:217

@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <thread>
+#include <condition_variable>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -26,25 +27,34 @@ public:
   bool IsRunning() const;
   int Port() const;
   std::string AdvertisedIpAddress() const;
-  bool Publish(MvrXchangeCommit commit);
+  struct PublicationResult {
+    bool stored = false;
+    int eligible = 0, acknowledged = 0, failed = 0, skipped = 0;
+  };
+  PublicationResult Publish(MvrXchangeCommit commit);
   std::optional<MvrXchangeCommit> CaptureCurrentScene(const std::string &comment, const std::string &fileNameBase = {});
   std::vector<MvrXchangeCommit> GetLocalCommits() const;
   std::vector<MvrXchangeRemoteStation> GetKnownStations() const;
-  void DiscoverNow();
+  struct DiscoveryResult { bool sent = false; int added = 0, refreshed = 0; };
+  DiscoveryResult DiscoverNow();
+  void SetTrace(bool enabled) { trace_ = enabled; }
+  std::string InterfaceDescription() const { return mdnsService_.SelectedInterfaceDescription(); }
   std::optional<MvrXchangeCommit> RequestRemoteCommit(const std::string &stationUuid, const std::string &fileUuid);
   void SetLogCallback(LogCallback callback);
 
 private:
   void StopLocked();
   std::optional<MvrXchangeCommit> ResolveRequest(const std::string &fileUuid) const;
-  std::string HandleIncomingJoin(MvrXchangeRemoteStation station);
+  std::string HandleIncomingJoin(MvrXchangeRemoteStation station, std::vector<MvrXchangeCommit> &inventory);
+  std::vector<MvrXchangeCommit> InventoryLocked() const;
   std::string HandleIncomingLeave(const std::string &stationUuid);
   std::string HandleIncomingCommit(const MvrXchangeCommit &commit);
+  void RefreshEndpoints();
   void ReconcileDiscoveredStations(bool requestQuery);
   void DiscoveryLoop();
   bool TryOutgoingJoin(const MvrXchangeRemoteStation &station);
   void LogStationCounts() const;
-  void SendCommitToJoinedStations(const MvrXchangeCommit &commit, const std::vector<MvrXchangeRemoteStation> &destinations);
+  PublicationResult SendCommitToJoinedStations(const MvrXchangeCommit &commit, const std::vector<MvrXchangeRemoteStation> &destinations);
   void Log(const std::string &message) const;
 
   MvrXchangeSettings settings_;
@@ -57,6 +67,9 @@ private:
   std::atomic<bool> sessionActive_{false};
   std::atomic<bool> discoveryStopRequested_{true};
   std::thread discoveryThread_;
+  std::mutex wakeMutex_;
+  std::condition_variable wake_;
+  std::atomic<bool> manual_{false}, trace_{false};
   mutable std::mutex logCallbackMutex_;
   LogCallback logCallback_;
   mutable std::mutex mutex_;

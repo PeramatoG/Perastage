@@ -58,6 +58,7 @@ bool MvrXchangeStationRegistry::UpsertDiscovered(MvrXchangeRemoteStation station
   if (!station.hostName.empty()) it->hostName = station.hostName;
   if (!station.ipAddress.empty()) it->ipAddress = station.ipAddress;
   if (station.port > 0) it->port = station.port;
+  it->mdnsResponderAddress = station.mdnsResponderAddress;
   if (station.ttlSeconds > 0) it->ttlSeconds = station.ttlSeconds;
   if (station.lastSeenMonotonicMs > 0) it->lastSeenMonotonicMs = station.lastSeenMonotonicMs;
   if (!it->stationUuid.empty()) MergeProvisionalDuplicates(it->stationUuid);
@@ -77,6 +78,8 @@ void MvrXchangeStationRegistry::ReconcileDiscovered(const std::vector<MvrXchange
   for (auto &known : stations_) {
     const std::string identity = !known.stationUuid.empty() ? known.stationUuid : known.normalizedDnsIdentity;
     if (!known.discovered && std::find(previouslyDiscovered.begin(), previouslyDiscovered.end(), identity) != previouslyDiscovered.end()) {
+      known.port = 0;
+      known.ipAddress = known.observedIp;
       known.incomingJoined = false;
       known.outgoingJoined = false;
     }
@@ -89,6 +92,8 @@ void MvrXchangeStationRegistry::ReconcileDiscovered(const std::vector<MvrXchange
 // Inserts or updates a station that sent an incoming MVR_JOIN.
 bool MvrXchangeStationRegistry::UpsertIncomingJoin(MvrXchangeRemoteStation station) {
   TrimInventory(station.commits);
+  station.membership = ++nextMembership_;
+  station.observedIp = station.ipAddress;
   station.incomingJoined = true;
   station.left = false;
   station.stationUuid = CanonicalizeUuid(station.stationUuid);
@@ -99,6 +104,9 @@ bool MvrXchangeStationRegistry::UpsertIncomingJoin(MvrXchangeRemoteStation stati
     stations_.push_back(std::move(station));
     return true;
   }
+  // A fresh JOIN also obtains the current inventory in JOIN_RET.
+  it->membership = station.membership;
+  it->observedIp = station.ipAddress;
   it->incomingJoined = true;
   if (!station.stationUuid.empty()) it->stationUuid = station.stationUuid;
   if (!station.stationName.empty()) it->stationName = station.stationName;
@@ -107,8 +115,10 @@ bool MvrXchangeStationRegistry::UpsertIncomingJoin(MvrXchangeRemoteStation stati
   it->verMinor = station.verMinor;
   it->left = false;
   if (station.inventorySpecified) it->commits = std::move(station.commits);
-  if (!station.ipAddress.empty()) it->ipAddress = station.ipAddress;
-  if (station.port > 0) it->port = station.port;
+  if (station.port > 0 || !it->discovered) {
+    if (!station.ipAddress.empty()) it->ipAddress = station.ipAddress;
+    it->port = station.port;
+  }
   if (!it->stationUuid.empty()) MergeProvisionalDuplicates(it->stationUuid);
   return true;
 }
@@ -141,12 +151,14 @@ bool MvrXchangeStationRegistry::UpsertOutgoingJoin(MvrXchangeRemoteStation stati
   TrimInventory(station.commits);
   if (it == stations_.end()) {
     if (!MakeRoomForStation()) return false;
+    station.membership = ++nextMembership_;
     station.outgoingJoined = true;
     station.left = false;
     stations_.push_back(std::move(station));
     return true;
   }
   if (it->left) return false;
+  if (!it->outgoingJoined && !it->incomingJoined) it->membership = ++nextMembership_;
   it->outgoingJoined = true;
   it->left = false;
   if (!station.stationUuid.empty()) it->stationUuid = station.stationUuid;
@@ -157,6 +169,7 @@ bool MvrXchangeStationRegistry::UpsertOutgoingJoin(MvrXchangeRemoteStation stati
   if (station.inventorySpecified) it->commits = std::move(station.commits);
   if (!station.ipAddress.empty()) it->ipAddress = station.ipAddress;
   if (station.port > 0) it->port = station.port;
+  if (!it->stationUuid.empty()) MergeProvisionalDuplicates(it->stationUuid);
   return true;
 }
 
@@ -169,6 +182,7 @@ bool MvrXchangeStationRegistry::MarkOutgoingJoined(const std::string &stationUui
   auto it = FindStation(key);
   if (it == stations_.end()) return false;
   if (it->left) return false;
+  if (!it->outgoingJoined && !it->incomingJoined) it->membership = ++nextMembership_;
   it->outgoingJoined = true;
   it->left = false;
   return true;
@@ -224,6 +238,16 @@ std::vector<MvrXchangeRemoteStation> MvrXchangeStationRegistry::JoinedStations()
   return joined;
 }
 
+// Only the original membership may receive a pending notification.
+const MvrXchangeRemoteStation *MvrXchangeStationRegistry::CurrentMember(
+    const MvrXchangeRemoteStation &snapshot) const {
+  for (const auto &known : stations_)
+    if (!snapshot.stationUuid.empty() && known.stationUuid == snapshot.stationUuid &&
+        known.membership == snapshot.membership && !known.left &&
+        (known.incomingJoined || known.outgoingJoined)) return &known;
+  return nullptr;
+}
+
 // Returns whether current membership permits a commit transaction.
 bool MvrXchangeStationRegistry::CanSendCommitTo(const std::string &stationUuid) const {
   const std::string canonical = CanonicalizeUuid(stationUuid);
@@ -235,7 +259,7 @@ bool MvrXchangeStationRegistry::CanSendCommitTo(const std::string &stationUuid) 
 // Returns true if a station appears to be this Perastage instance.
 bool MvrXchangeStationRegistry::IsOwnStation(const MvrXchangeRemoteStation &station) const {
   if (!station.stationUuid.empty() && station.stationUuid == localStationUuid_) return true;
-  if (!station.serviceInstanceName.empty() && mvr::xchange::DnsNamesEqual(station.serviceInstanceName, localServiceInstanceName_)) return true;
+  if ((station.port <= 0 || localPort_ <= 0) && station.stationUuid.empty() && !station.serviceInstanceName.empty() && mvr::xchange::DnsNamesEqual(station.serviceInstanceName, localServiceInstanceName_)) return true;
   if (!localIpAddress_.empty() && localPort_ > 0 && station.ipAddress == localIpAddress_ && station.port == localPort_) return true;
   return false;
 }
