@@ -1,41 +1,104 @@
 # Perastage 1.8.0
 
-Welcome to Perastage 1.8.0! This release makes it easier to follow a fixture from an incoming rig through patching and positioning to the final printed plan. You can review more of the scene directly in the editor and keep your drawings connected to the objects they describe.
+A major step forward for Perastage!
 
-> **Using Microsoft Store 1.7.0?** Update through [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z). Skip any GitHub update prompt in that version. Do not install the standalone installer over a Store copy. If the update is not listed yet, check the Store again later.
+Version 1.8.0 brings substantial improvements to scene editing, MVR and GDTF workflows, DMX patching, technical drawings, performance and external integrations. The goal is to make Perastage a more complete, reliable and efficient tool for everyday lighting and production workflows.
 
-## Organize and edit the scene
+## Scene Editing & Organization
 
-- Use Scene Navigator to review layers, classes, groups and positions. Choose the active layer for new objects and lock elements you want to protect.
-- Customize columns in seven Data Views, edit selections in Object Properties and print tables or export CSV files.
-- Place objects at exact coordinates or align their edges and centers. In 3D, drag freely or choose axes to constrain movement. Existing projects keep their physical orientations, but displayed rotation angles may differ. Check scripts that depend on numeric angles.
+- New Scene Navigator for managing layers, classes, groups and hang positions.
+- Improved Object Properties, seven Data Views, customizable tables and more flexible CSV export and printing.
+- New positioning and alignment tools, precise coordinate entry and improved 2D and 3D navigation.
+- Persistent dimensions, editable lighting pipes, focus points and basic video screen support.
+- Automatic fixture focusing using assigned Focus Points, where supported.
+- Expanded drag-and-drop support for projects, GDTF files, 3D models and rider documents.
 
-## Patch and replace fixtures
+## DMX & Fixture Management
 
-- Drag one or more fixtures onto the DMX Patch grid. Shared channels are allowed and highlighted so you can distinguish intentional overlaps from mistakes. Undo a batch in one step.
-- Compare GDTF Share candidates, review uncertain matches and choose the revision and mode before replacing fixtures. Provisional profiles can keep a rig usable while you locate the correct definitions. Check their modes and channel counts before relying on them.
+- New interactive DMX Patch workspace with visual channel allocation, selection synchronization and drag-and-drop patching.
+- Patch multiple fixtures in a single operation, with warnings for overlapping channels and integrated Undo/Redo.
+- Improved GDTF Share search, automatic fixture matching, DMX mode selection and fixture replacement workflows.
 
-## Exchange files and keep working
+## MVR & GDTF
 
-- Review import problems and inspect MVR and GDTF resources. Exchange preserves more scene relationships, original profiles and secondary DMX addresses.
-- Keep an editable PSTG project alongside exchange files. If a normal save fails and Perastage offers a recovery copy, open it and resolve the reported issue before saving again.
-- Drop supported models or project files onto the editor, or review a text or PDF list in Create from Text before placement. Add lighting pipes, focus points and video screens. Complex imported video geometry may have no editable dimensions.
+- Improved MVR import and export, with better preservation of original resources, scene relationships, fixture properties and DMX assignments.
+- More resilient handling of incomplete projects and missing fixture definitions.
+- More responsive MVR/GDTF Inspector, clearer import reports and improved project recovery.
 
-## Prepare technical drawings
+## Layouts & Technical Documentation
 
-- Add persistent dimensions, set independent view filters and tailor legends and reusable fixture labels for each drawing.
-- Choose a fixed or free scale and add linked scale bars. Vector PDF export reuses repeated geometry and shows progress in the status bar.
+- Persistent dimensions, fixed drawing scales, scale labels and graduated scale bars.
+- Redesigned fixture label editing with reusable styles, independent viewport settings and improved typography.
+- More flexible layout editing, filtering, legends, alignment and element properties.
+- Improved vector PDF generation, including more efficient handling of repeated geometry and visible export progress.
 
-## Connect on your terms
+## Performance & Usability
 
-MVR-xchange gives clearer feedback on discovery and publication. Use a trusted network. Group names do not restrict access to published files. Test exchanges with your receiving application.
+Numerous improvements to viewport navigation, large-scene interaction, layout rendering, project saving and resource preparation.
 
-Experimental live CLI and MCP access starts off. Authorize a trusted local client for the current project and grant editing or catalog access only when needed. Offline CLI commands work independently.
+New cache management options, recent files, improved contextual menus and many smaller workflow refinements make everyday work more comfortable.
 
-## Downloads and Help
+## Connectivity & Automation
 
-Direct installations use [GitHub stable releases](https://github.com/PeramatoG/Perastage/releases/latest). Choose Windows x64, Linux x86_64 (AppImage targeting Ubuntu 22.04 or newer, experimental Arch package), or the appropriate macOS 15 or 26 Apple Silicon build. Mac builds are not Developer ID signed or notarized.
+- Improved MVR-xchange discovery, network interface selection and file exchange.
+- Expanded experimental CLI and MCP integration, opening new possibilities for automation and AI-assisted scene editing.
+- Local client authorization with separate reading, editing and catalog permissions. Live external control is disabled by default on every launch.
 
-Offline Help includes English, Spanish, French, German, Simplified Chinese, Italian and Brazilian Portuguese.
+MCP remains experimental. MVR-xchange should be used on trusted networks.
 
-[Website](https://perastage.luismaperamato.com/) · [Documentation](https://perastage.luismaperamato.com/documentation.html) · [Feedback](https://github.com/PeramatoG/Perastage/issues)
+## Languages & Documentation
+
+Italian and Brazilian Portuguese join English, Spanish, French, German and Simplified Chinese, bringing Perastage to seven languages.
+
+The user manual, offline Help and online documentation have been updated to reflect the new workflows.
+
+## Downloads & Installation
+
+### Windows
+
+- **Microsoft Store:** Install or update directly through the [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z).
+- **Standalone installer:** Download and run the Windows x64 `.exe` installer.
+
+**Important for Microsoft Store users:** If Perastage 1.7.0 suggests a GitHub update, ignore that notification and update through the Microsoft Store instead. Do not install the standalone installer over a Store installation.
+
+### Linux
+
+**AppImage — x86_64**
+
+Compatible with Ubuntu 22.04 and newer compatible Linux distributions. Download the AppImage, make it executable and launch it:
+
+```sh
+chmod +x Perastage-*.AppImage
+./Perastage-*.AppImage
+```
+
+**Arch Linux — x86_64**
+
+Download the native package and install it using:
+
+```sh
+sudo pacman -U ./Perastage-*-arch-x86_64.pkg.tar.zst
+```
+
+### macOS — Apple Silicon
+
+Two separate DMG packages are available:
+
+- macOS 15 — Compatibility build.
+- macOS 26 — Current build.
+
+Open the appropriate DMG and drag Perastage into your Applications folder.
+
+These builds are not Developer ID signed or notarized. Please refer to the official installation guide if macOS displays a security warning. Intel Macs are not supported by these packages.
+
+## Compatibility Notes
+
+Existing projects retain their physical orientations, although displayed rotation values may differ due to the updated rotation conventions. Scripts relying on previous numeric rotation values may require adjustments.
+
+---
+
+Thank you to everyone who has tested Perastage, reported issues, shared projects and suggested improvements. Your feedback has been an important part of this release.
+
+Perastage remains free and open-source software, licensed under GPL-3.0-or-later.
+
+[Official Website](https://perastage.luismaperamato.com/) · [Documentation & Installation Guide](https://perastage.luismaperamato.com/documentation.html) · [Issues & Feedback](https://github.com/PeramatoG/Perastage/issues)
