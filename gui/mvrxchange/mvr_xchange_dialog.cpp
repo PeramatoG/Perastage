@@ -13,6 +13,7 @@
 #include <wx/statbox.h>
 #include <wx/stattext.h>
 #include <wx/settings.h>
+#include <wx/display.h>
 
 
 
@@ -68,7 +69,7 @@ wxString RequestedMvrFileName(const std::string &fileName, const std::string &fi
 // Creates the MVR-xchange dialog and loads persisted settings.
 MvrXchangeDialog::MvrXchangeDialog(wxWindow *parent, std::function<std::size_t()> sceneEpoch)
     : wxDialog(parent, wxID_ANY, "MVR-xchange", wxDefaultPosition,
-               wxSize(1150, 850), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+               wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       sceneEpoch_(std::move(sceneEpoch)), settings_(LoadMvrXchangeSettings()), service_(std::make_unique<MvrXchangeService>()) {
   service_->SetLogCallback([this](const std::string &message) {
     std::lock_guard lock(pendingLogsMutex_);
@@ -99,7 +100,6 @@ MvrXchangeDialog::~MvrXchangeDialog() {
 
 // Builds the dialog controls for service status, settings, file requests, and logging.
 void MvrXchangeDialog::BuildLayout() {
-  SetMinSize(wxSize(1050, 775));
   SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
 
   auto *root = new wxBoxSizer(wxVERTICAL);
@@ -112,8 +112,8 @@ void MvrXchangeDialog::BuildLayout() {
       this, wxID_ANY,
       _("Publish the current scene or request advertised MVR revisions from compatible TCP Mode stations."));
   subtitle->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
-  root->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, 14);
-  root->Add(subtitle, 0, wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  root->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+  root->Add(subtitle, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(8));
 
   auto *settingsBox = new wxStaticBoxSizer(wxVERTICAL, this, _("Station settings"));
   statusText_ = new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Stopped"));
@@ -129,15 +129,15 @@ void MvrXchangeDialog::BuildLayout() {
   auto *statusRow = new wxBoxSizer(wxHORIZONTAL);
   statusRow->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Status:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
   statusRow->Add(statusText_, 1, wxALIGN_CENTER_VERTICAL);
-  settingsBox->Add(statusRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-  auto *settingsGrid = new wxFlexGridSizer(4, 8, 8);
+  settingsBox->Add(statusRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(5));
+  auto *settingsGrid = new wxFlexGridSizer(4, FromDIP(4), FromDIP(6));
   settingsGrid->AddGrowableCol(1, 1);
   settingsGrid->AddGrowableCol(3, 1);
   settingsGrid->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Station name:")), 0, wxALIGN_CENTER_VERTICAL); settingsGrid->Add(stationNameCtrl_, 1, wxEXPAND);
   settingsGrid->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Group name:")), 0, wxALIGN_CENTER_VERTICAL); settingsGrid->Add(groupNameCtrl_, 1, wxEXPAND);
   settingsGrid->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Station UUID:")), 0, wxALIGN_CENTER_VERTICAL); settingsGrid->Add(stationUuidCtrl_, 1, wxEXPAND);
   settingsGrid->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("TCP port:")), 0, wxALIGN_CENTER_VERTICAL); settingsGrid->Add(portCtrl_, 1, wxEXPAND);
-  settingsBox->Add(settingsGrid, 0, wxEXPAND | wxALL, 10);
+  settingsBox->Add(settingsGrid, 0, wxEXPAND | wxALL, FromDIP(5));
   auto *interfaceRow = new wxBoxSizer(wxHORIZONTAL);
   interfaceRow->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Network interface:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
   interfaceRow->Add(interfaceChoice_, 1, wxEXPAND);
@@ -147,47 +147,46 @@ void MvrXchangeDialog::BuildLayout() {
   auto *trace = new wxCheckBox(settingsBox->GetStaticBox(), wxID_ANY, _("Trace discovery"));
   trace->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { service_->SetTrace(e.IsChecked()); });
   interfaceRow->Add(trace, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
-  settingsBox->Add(interfaceRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+  settingsBox->Add(interfaceRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(5));
   auto *notice = new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY,
       _("Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto selects one IPv4 interface."));
-  notice->Wrap(FromDIP(640));
-  settingsBox->Add(notice, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
-  root->Add(settingsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  notice->Wrap(FromDIP(820));
+  settingsBox->Add(notice, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(5));
+  root->Add(settingsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(8));
 
   auto *remoteBox = new wxStaticBoxSizer(wxVERTICAL, this, _("Remote stations and MVR files"));
   remoteStationsText_ = new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("0 discovered, 0 incoming joined, 0 outgoing joined"));
   remoteStationsText_->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
-  remoteBox->Add(remoteStationsText_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
+  remoteBox->Add(remoteStationsText_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(5));
   const int flags = wxDATAVIEW_COL_RESIZABLE | wxDATAVIEW_COL_SORTABLE;
-  remoteBox->Add(new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("Stations")), 0, wxLEFT | wxRIGHT | wxTOP, 10);
-  stationsList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxSize(-1, 90), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
-  stationsList_->AppendTextColumn(_("Station"), wxDATAVIEW_CELL_INERT, 250, wxALIGN_LEFT, flags);
-  stationsList_->AppendTextColumn(_("Membership"), wxDATAVIEW_CELL_INERT, 150, wxALIGN_LEFT, flags);
-  stationsList_->AppendTextColumn(_("Endpoint"), wxDATAVIEW_CELL_INERT, 180, wxALIGN_LEFT, flags);
-  stationsList_->AppendTextColumn(_("Station UUID"), wxDATAVIEW_CELL_INERT, 290, wxALIGN_LEFT, flags);
-  stationsList_->SetMinSize(wxSize(-1, 80));
-  remoteBox->Add(stationsList_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-  remoteBox->Add(new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("Advertised MVR files")), 0, wxLEFT | wxRIGHT | wxTOP, 10);
-  availableFilesList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, wxSize(-1, 130), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
-  availableFilesList_->AppendTextColumn(_("Station"), wxDATAVIEW_CELL_INERT, 170, wxALIGN_LEFT, flags);
-  availableFilesList_->AppendTextColumn(_("MVR file"), wxDATAVIEW_CELL_INERT, 230, wxALIGN_LEFT, flags);
-  availableFilesList_->AppendTextColumn(_("Size"), wxDATAVIEW_CELL_INERT, 90, wxALIGN_LEFT, flags);
-  availableFilesList_->AppendTextColumn(_("File UUID"), wxDATAVIEW_CELL_INERT, 250, wxALIGN_LEFT, flags);
-  availableFilesList_->AppendTextColumn(_("Comment"), wxDATAVIEW_CELL_INERT, 220, wxALIGN_LEFT, flags);
-  availableFilesList_->SetMinSize(wxSize(-1, 100));
-  remoteBox->Add(availableFilesList_, 2, wxEXPAND | wxALL, 10);
-  root->Add(remoteBox, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  remoteBox->Add(new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("Stations")), 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(5));
+  stationsList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 85)), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
+  stationsList_->AppendTextColumn(_("Station"), wxDATAVIEW_CELL_INERT, FromDIP(210), wxALIGN_LEFT, flags);
+  stationsList_->AppendTextColumn(_("Membership"), wxDATAVIEW_CELL_INERT, FromDIP(130), wxALIGN_LEFT, flags);
+  stationsList_->AppendTextColumn(_("Endpoint"), wxDATAVIEW_CELL_INERT, FromDIP(155), wxALIGN_LEFT, flags);
+  stationsList_->AppendTextColumn(_("Station UUID"), wxDATAVIEW_CELL_INERT, FromDIP(260), wxALIGN_LEFT, flags);
+  stationsList_->SetMinSize(FromDIP(wxSize(-1, 65)));
+  remoteBox->Add(stationsList_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(5));
+  remoteBox->Add(new wxStaticText(remoteBox->GetStaticBox(), wxID_ANY, _("Advertised MVR files")), 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(5));
+  availableFilesList_ = new wxDataViewListCtrl(remoteBox->GetStaticBox(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 100)), wxDV_ROW_LINES | wxDV_SINGLE | wxVSCROLL);
+  availableFilesList_->AppendTextColumn(_("Station"), wxDATAVIEW_CELL_INERT, FromDIP(145), wxALIGN_LEFT, flags);
+  availableFilesList_->AppendTextColumn(_("MVR file"), wxDATAVIEW_CELL_INERT, FromDIP(220), wxALIGN_LEFT, flags);
+  availableFilesList_->AppendTextColumn(_("Size"), wxDATAVIEW_CELL_INERT, FromDIP(65), wxALIGN_LEFT, flags);
+  availableFilesList_->AppendTextColumn(_("File UUID"), wxDATAVIEW_CELL_INERT, FromDIP(210), wxALIGN_LEFT, flags);
+  availableFilesList_->AppendTextColumn(_("Comment"), wxDATAVIEW_CELL_INERT, FromDIP(180), wxALIGN_LEFT, flags);
+  availableFilesList_->SetMinSize(FromDIP(wxSize(-1, 65)));
+  remoteBox->Add(availableFilesList_, 1, wxEXPAND | wxALL, FromDIP(5));
+  root->Add(remoteBox, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(8));
 
   auto *logBox = new wxStaticBoxSizer(wxVERTICAL, this, _("Log"));
   auto *logActions = new wxBoxSizer(wxHORIZONTAL);
-  logActions->AddStretchSpacer();
   copyLogButton_ = new wxButton(logBox->GetStaticBox(), wxID_ANY, _("Copy Log"));
-  logActions->Add(copyLogButton_, 0);
-  logBox->Add(logActions, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-  logCtrl_ = new wxTextCtrl(logBox->GetStaticBox(), wxID_ANY, {}, wxDefaultPosition, wxSize(-1, 140), wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
+  logCtrl_ = new wxTextCtrl(logBox->GetStaticBox(), wxID_ANY, {}, wxDefaultPosition, FromDIP(wxSize(-1, 65)), wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
   ApplyConsoleLogStyle();
-  logBox->Add(logCtrl_, 1, wxEXPAND | wxALL, 10);
-  root->Add(logBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  logActions->Add(logCtrl_, 1, wxEXPAND | wxRIGHT, FromDIP(6));
+  logActions->Add(copyLogButton_, 0, wxALIGN_TOP);
+  logBox->Add(logActions, 0, wxEXPAND | wxALL, FromDIP(5));
+  root->Add(logBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(8));
 
   auto *buttons = new wxBoxSizer(wxHORIZONTAL);
   startButton_ = new wxButton(this, wxID_ANY, _("Start"));
@@ -202,9 +201,21 @@ void MvrXchangeDialog::BuildLayout() {
   buttons->Add(publishButton_, 0, wxRIGHT, 8);
   buttons->Add(requestButton_, 0, wxRIGHT, 8);
   buttons->Add(new wxButton(this, wxID_CLOSE, _("Close")), 0);
-  root->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
+  root->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(8));
 
   SetSizer(root);
+  // Keep the initial dialog within the parent monitor's usable work area.
+  const int displayIndex = wxDisplay::GetFromWindow(GetParent() ? GetParent() : this);
+  const wxRect workArea = wxDisplay(displayIndex == wxNOT_FOUND ? 0 : displayIndex).GetClientArea();
+  const wxSize minimum = ClientToWindowSize(root->CalcMin());
+  SetMinSize(wxSize(std::min(minimum.x, workArea.width),
+                    std::min(minimum.y, workArea.height)));
+  const wxSize preferred = FromDIP(wxSize(1050, 680));
+  SetSize(wxSize(std::min(workArea.width, std::max(minimum.x, preferred.x)),
+                 std::min(workArea.height, std::max(minimum.y, preferred.y))));
+  Move(workArea.x + (workArea.width - GetSize().x) / 2,
+       workArea.y + (workArea.height - GetSize().y) / 2);
+  Layout();
   startButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnStart, this);
   stopButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnStop, this);
   publishButton_->Bind(wxEVT_BUTTON, &MvrXchangeDialog::OnPublish, this);
