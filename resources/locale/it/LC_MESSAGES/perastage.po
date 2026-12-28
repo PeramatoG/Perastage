@@ -5774,6 +5774,29 @@ msgstr "Non è riuscito a generare layout PDF : %s"
 msgid "Scale annotation #%d omitted. %s"
 msgstr "Annotazione di scala # %d omessa. %s"
 
+#: gui/mainwindow_print.cpp:91
+msgid "Writing PDF..."
+msgstr "Scrittura PDF..."
+
+#: gui/mainwindow_print.cpp:93
+#, c-format
+msgid "PDF symbols %zu/%zu"
+msgstr "Simboli PDF %zu/%zu"
+
+#: gui/mainwindow_print.cpp:164
+#, c-format
+msgid "Objects %zu/%zu"
+msgstr "Oggetti %zu/%zu"
+
+#: gui/mainwindow_print.cpp:514
+#, c-format
+msgid "PDF view %zu/%zu"
+msgstr "Vista PDF %zu/%zu"
+
+#: gui/mainwindow_print.cpp:531
+msgid "Preparing PDF legends..."
+msgstr "Preparazione legende PDF..."
+
 #: gui/mainwindow_print.cpp:503
 msgid "Printing layout..."
 msgstr "Layout di stampa..."

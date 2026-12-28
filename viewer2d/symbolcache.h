@@ -68,6 +68,22 @@ public:
                                       const BuilderFn &builder);
   const SymbolDefinition *GetById(uint32_t id) const;
   std::shared_ptr<SymbolDefinitionSnapshot> Snapshot() const;
+  // Consume the private cache of a completed layout capture. Only published
+  // instances need to cross the worker boundary. Other snapshots stay intact.
+  std::shared_ptr<const SymbolDefinitionSnapshot> TakeUsed(const CommandBuffer &frame) {
+    auto snapshot = std::make_shared<SymbolDefinitionSnapshot>();
+    for (const auto &command : frame.commands) {
+      auto *instance = std::get_if<SymbolInstanceCommand>(&command);
+      if (!instance || snapshot->contains(instance->symbolId)) continue;
+      auto key = idToKey_.find(instance->symbolId);
+      if (key == idToKey_.end()) continue;
+      auto definition = definitions_.find(key->second);
+      if (definition != definitions_.end())
+        snapshot->emplace(instance->symbolId, std::move(definition->second));
+    }
+    Clear();
+    return snapshot;
+  }
   void Clear();
 
   uint64_t HitCount() const { return hits_; }

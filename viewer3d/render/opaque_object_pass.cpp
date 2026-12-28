@@ -16,6 +16,7 @@
 #endif
 
 #include "matrixutils.h"
+#include "layout_vector_capture.h"
 #include "mesh.h"
 #include "meshprimitives.h"
 #include "opaque_pass_utils.h"
@@ -142,25 +143,6 @@ bool IsScreenSceneObject(const SceneObject &object) {
          lowerName.find("pantalla") != std::string::npos;
 }
 
-// Checks whether a scene object symbol can be placed with an affine view
-// transform.
-bool CanUseAffineSymbolInstance(const Matrix &transform, Viewer2DView view) {
-  constexpr float kEpsilon = 1e-4f;
-  switch (view) {
-  case Viewer2DView::Top:
-  case Viewer2DView::Bottom:
-    return std::abs(transform.w[0]) <= kEpsilon &&
-           std::abs(transform.w[1]) <= kEpsilon;
-  case Viewer2DView::Front:
-    return std::abs(transform.v[0]) <= kEpsilon &&
-           std::abs(transform.v[2]) <= kEpsilon;
-  case Viewer2DView::Side:
-    return std::abs(transform.u[1]) <= kEpsilon &&
-           std::abs(transform.u[2]) <= kEpsilon;
-  }
-  return false;
-}
-
 // Returns a primitive scene object mesh for supported primitive model
 // references.
 const Mesh *TryGetPrimitiveSceneObjectMesh(const std::string &modelRef) {
@@ -184,12 +166,6 @@ const Mesh *TryGetPrimitiveSceneObjectMesh(const std::string &modelRef) {
   (void)inserted;
   return &insertedIt->second;
 }
-
-struct SceneObjectSymbolPartSignature {
-  std::string modelKey;
-  std::string instanceKey;
-  Matrix localTransform = MatrixUtils::Identity();
-};
 
 using SceneObjectMeshPart = ResourceSyncState::SceneObjectMeshPart;
 
@@ -256,7 +232,7 @@ ResolveSceneObjectMeshParts(const ResourceSyncState &resourceSyncState,
 // Builds a cache signature for SceneObject symbol captures.
 std::string BuildSceneObjectSymbolSignature(
     const SceneObject &object,
-    const std::vector<SceneObjectSymbolPartSignature> &meshParts) {
+    const std::vector<SceneObjectMeshPart> &meshParts) {
   std::ostringstream signature;
   signature << std::fixed << std::setprecision(6);
 
@@ -297,6 +273,40 @@ std::string BuildSceneObjectSymbolSignature(
 }
 
 } // namespace
+
+template<class Draw>
+SymbolDefinition OpaqueObjectPass::RecordDefinition(
+    Viewer3DController &controller, uint32_t symbolId, Viewer2DView captureView,
+    const std::string &objectCaptureKey, Draw &&drawSceneObjectGeometry) {
+  SymbolDefinition definition{};
+  definition.symbolId = symbolId;
+  auto localCanvas =
+      CreateRecordingCanvas(definition.localCommands, false);
+  CanvasTransform transform{};
+  localCanvas->BeginFrame();
+  localCanvas->SetTransform(transform);
+
+  ICanvas2D *prevCanvas = controller.m_captureCanvas;
+  Viewer2DView prevView = controller.m_captureView;
+  bool prevCaptureOnly = controller.m_captureOnly;
+  bool prevIncludeGrid = controller.m_captureIncludeGrid;
+  controller.m_captureCanvas = localCanvas.get();
+  controller.m_captureView = captureView;
+  controller.m_captureOnly = true;
+  controller.m_captureIncludeGrid = false;
+
+  controller.m_captureCanvas->SetSourceKey(
+      objectCaptureKey.empty() ? "scene_object" : objectCaptureKey);
+  drawSceneObjectGeometry({}, false, false, false);
+  localCanvas->EndFrame();
+  definition.bounds = ComputeSymbolBounds(definition.localCommands);
+
+  controller.m_captureCanvas = prevCanvas;
+  controller.m_captureView = prevView;
+  controller.m_captureOnly = prevCaptureOnly;
+  controller.m_captureIncludeGrid = prevIncludeGrid;
+  return definition;
+}
 
 // Renders scene objects for color, capture, selection overlay, and ID picking
 // passes.
@@ -353,6 +363,9 @@ void OpaqueObjectPass::Render(
     }
     return;
   }
+  const auto *layout = controller.m_layoutCapture;
+  viewer3d::layout::MeshBounds layoutBounds;
+  size_t processed = 0;
   const bool wireframe = context.wireframe;
   const Viewer2DRenderMode mode = context.mode;
   const bool skipCapture = context.skipCapture;
@@ -368,6 +381,8 @@ void OpaqueObjectPass::Render(
                    ? GL_SMOOTH
                    : GL_FLAT);
   for (const auto &uuid : visibleSet.objectUuids) {
+    if (layout && layout->progress && processed++ % 128 == 0)
+      layout->progress(processed, visibleSet.objectUuids.size());
     auto sceneIt = sceneObjects.find(uuid);
     if (sceneIt == sceneObjects.end())
       continue;
@@ -522,17 +537,30 @@ void OpaqueObjectPass::Render(
           captureView == Viewer2DView::Front ||
           captureView == Viewer2DView::Side) &&
          mode != Viewer2DRenderMode::Wireframe &&
-         CanUseAffineSymbolInstance(captureTransform, captureView) &&
+         viewer3d::layout::CanUseAffineSymbolInstance(captureTransform, captureView) &&
          !highlight && !groupHighlight && !selected);
+    const auto instanceTransform = useSymbolInstancing
+        ? BuildInstanceTransform2D(captureTransform, captureView) : Transform2D::Identity();
+    if (layout && context.useFrustumCulling && controller.m_captureCanvas && !skipCapture) {
+      auto project = [&](Matrix local, const std::array<float, 3> &p) {
+        if (!useSymbolInstancing) local = MatrixUtils::Multiply(m.transform, local);
+        for (auto &value : local.o) value *= RENDER_SCALE;
+        return controller.ProjectToCanvas(TransformPoint(local, p));
+      };
+      if (layoutBounds.Outside(*layout, objectMeshParts, instanceTransform, RENDER_SCALE, project)) {
+        glPopMatrix();
+        continue;
+      }
+    }
     bool placedInstance = false;
     if (useSymbolInstancing && controller.m_captureCanvas && !skipCapture) {
-      std::vector<SceneObjectSymbolPartSignature> symbolMeshParts;
-      symbolMeshParts.reserve(objectMeshParts.size());
-      for (const auto &part : objectMeshParts)
-        symbolMeshParts.push_back(
-            {part.modelKey, part.instanceKey, part.localTransform});
-      const std::string modelKey =
-          BuildSceneObjectSymbolSignature(m, symbolMeshParts);
+      std::string modelKey;
+      if (layout && !objectMeshParts.empty()) {
+        modelKey = viewer3d::layout::DefinitionKey(objectMeshParts, captureView,
+            static_cast<int>(mode), r, g, b, drawRealTopInTopView);
+      } else {
+        modelKey = BuildSceneObjectSymbolSignature(m, objectMeshParts);
+      }
 
       if (!modelKey.empty()) {
         SymbolKey symbolKey;
@@ -542,44 +570,22 @@ void OpaqueObjectPass::Render(
 
         const auto &symbol = controller.m_bottomSymbolCache.GetOrCreate(
             symbolKey, [&](const SymbolKey &, uint32_t symbolId) {
-              SymbolDefinition definition{};
-              definition.symbolId = symbolId;
-              auto localCanvas =
-                  CreateRecordingCanvas(definition.localCommands, false);
-              CanvasTransform transform{};
-              localCanvas->BeginFrame();
-              localCanvas->SetTransform(transform);
-
-              ICanvas2D *prevCanvas = controller.m_captureCanvas;
-              Viewer2DView prevView = controller.m_captureView;
-              bool prevCaptureOnly = controller.m_captureOnly;
-              bool prevIncludeGrid = controller.m_captureIncludeGrid;
-              controller.m_captureCanvas = localCanvas.get();
-              controller.m_captureView = captureView;
-              controller.m_captureOnly = true;
-              controller.m_captureIncludeGrid = false;
-
-              controller.m_captureCanvas->SetSourceKey(
-                  objectCaptureKey.empty() ? "scene_object" : objectCaptureKey);
-              drawSceneObjectGeometry({}, false, false, false);
-              localCanvas->EndFrame();
-              definition.bounds = ComputeSymbolBounds(definition.localCommands);
-
-              controller.m_captureCanvas = prevCanvas;
-              controller.m_captureView = prevView;
-              controller.m_captureOnly = prevCaptureOnly;
-              controller.m_captureIncludeGrid = prevIncludeGrid;
-              return definition;
+              return RecordDefinition(controller, symbolId, captureView,
+                                      objectCaptureKey, drawSceneObjectGeometry);
             });
 
-        Transform2D instanceTransform =
-            BuildInstanceTransform2D(captureTransform, captureView);
         controller.m_captureCanvas->PlaceSymbolInstance(symbol.symbolId,
                                                         instanceTransform);
         placedInstance = true;
       }
     }
 
+    // A dedicated layout capture consumes only the recorded commands.
+    // Preview and interactive captures still require the framebuffer pass.
+    if (placedInstance && layout) {
+      glPopMatrix();
+      continue;
+    }
     if (placedInstance) {
       ICanvas2D *prevCanvas = controller.m_captureCanvas;
       bool prevCaptureOnly = controller.m_captureOnly;

@@ -164,6 +164,8 @@ in Undo/Redo and PSTG/PSLAYOUT persistence.
 
 ## Export PDF
 
+The status bar shows the current view, scene objects processed, legend preparation and PDF symbol progress. Each counter belongs to its own stage. A complex object can take longer than several simple ones. Wait for the save confirmation before opening the PDF.
+
 Select a non-empty layout and choose **File → Print Layout...**. Choose a writable `.pdf` destination. The PDF uses the selected layout's page size and orientation and includes its supported elements. Review the exported file before printing or sharing.
 
 For missing views, incorrect output or export errors, see [Troubleshooting](troubleshooting.md#layout-and-pdf-problems).

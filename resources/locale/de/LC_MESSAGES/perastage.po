@@ -5670,6 +5670,29 @@ msgstr "Layout-PDF konnte nicht erzeugt werden: %s"
 msgid "Scale annotation #%d omitted. %s"
 msgstr "Maßstabsannotation Nr. %d übersprungen. %s"
 
+#: gui/mainwindow_print.cpp:91
+msgid "Writing PDF..."
+msgstr "PDF wird geschrieben..."
+
+#: gui/mainwindow_print.cpp:93
+#, c-format
+msgid "PDF symbols %zu/%zu"
+msgstr "PDF-Symbole %zu/%zu"
+
+#: gui/mainwindow_print.cpp:164
+#, c-format
+msgid "Objects %zu/%zu"
+msgstr "Objekte %zu/%zu"
+
+#: gui/mainwindow_print.cpp:514
+#, c-format
+msgid "PDF view %zu/%zu"
+msgstr "PDF-Ansicht %zu/%zu"
+
+#: gui/mainwindow_print.cpp:531
+msgid "Preparing PDF legends..."
+msgstr "PDF-Legenden werden vorbereitet..."
+
 #: gui/mainwindow_print.cpp:503
 msgid "Printing layout..."
 msgstr "Layout wird gedruckt…"

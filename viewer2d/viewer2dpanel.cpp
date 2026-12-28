@@ -1465,10 +1465,9 @@ void Viewer2DPanel::RenderInternal(bool swapBuffers) {
     }
 
     if (m_captureCallback) {
-      // Capture buffer and state copies before invoking the callback to avoid
-      // lifetime issues once the next frame is rendered.
       auto callback = std::move(m_captureCallback);
-      CommandBuffer bufferCopy = m_lastCapturedFrame;
+      CommandBuffer bufferCopy = m_controller.IsLayoutCapture()
+          ? std::move(m_lastCapturedFrame) : m_lastCapturedFrame;
       Viewer2DViewState stateCopy = GetViewState();
 
       callback(std::move(bufferCopy), stateCopy);

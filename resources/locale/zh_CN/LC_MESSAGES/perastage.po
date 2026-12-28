@@ -5549,6 +5549,29 @@ msgstr "生成布局 PDF 失败：%s"
 msgid "Scale annotation #%d omitted. %s"
 msgstr "已省略比例标注 #%d。%s"
 
+#: gui/mainwindow_print.cpp:91
+msgid "Writing PDF..."
+msgstr "正在写入 PDF..."
+
+#: gui/mainwindow_print.cpp:93
+#, c-format
+msgid "PDF symbols %zu/%zu"
+msgstr "PDF 符号 %zu/%zu"
+
+#: gui/mainwindow_print.cpp:164
+#, c-format
+msgid "Objects %zu/%zu"
+msgstr "对象 %zu/%zu"
+
+#: gui/mainwindow_print.cpp:514
+#, c-format
+msgid "PDF view %zu/%zu"
+msgstr "PDF 视图 %zu/%zu"
+
+#: gui/mainwindow_print.cpp:531
+msgid "Preparing PDF legends..."
+msgstr "正在准备 PDF 图例..."
+
 #: gui/mainwindow_print.cpp:503
 msgid "Printing layout..."
 msgstr "正在打印布局..."

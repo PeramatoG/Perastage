@@ -5072,6 +5072,7 @@ add_bash_policy_test(EventTableCompositionBoundary
     LABELS "architecture;layout;pdf")
 
 add_executable(layout_page_mapping_pdf_test
+    layout_vector_capture_test.cpp ../viewer2d/symbolcache.cpp
     layout_page_mapping_pdf_test.cpp layout_physical_viewport_pdf_test.cpp layout_legend_pdf_resources_stub.cpp
     ../core/print/PageSetup.cpp
     ../viewer2d/pdf/layout_pdf_text_renderer.cpp

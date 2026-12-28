@@ -5667,6 +5667,29 @@ msgstr "Impossible de générer le PDF de mise en page : %s"
 msgid "Scale annotation #%d omitted. %s"
 msgstr "Annotation d’échelle nº %d omise. %s"
 
+#: gui/mainwindow_print.cpp:91
+msgid "Writing PDF..."
+msgstr "Écriture du PDF..."
+
+#: gui/mainwindow_print.cpp:93
+#, c-format
+msgid "PDF symbols %zu/%zu"
+msgstr "Symboles PDF %zu/%zu"
+
+#: gui/mainwindow_print.cpp:164
+#, c-format
+msgid "Objects %zu/%zu"
+msgstr "Objets %zu/%zu"
+
+#: gui/mainwindow_print.cpp:514
+#, c-format
+msgid "PDF view %zu/%zu"
+msgstr "Vue PDF %zu/%zu"
+
+#: gui/mainwindow_print.cpp:531
+msgid "Preparing PDF legends..."
+msgstr "Préparation des légendes du PDF..."
+
 #: gui/mainwindow_print.cpp:503
 msgid "Printing layout..."
 msgstr "Impression de la mise en page…"

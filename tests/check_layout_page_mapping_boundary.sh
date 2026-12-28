@@ -3,9 +3,13 @@ set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_tool_requirements.sh"
 run_test_python - <<'PY'
 from pathlib import Path
-orchestrator = Path('gui/mainwindow_print.cpp').read_text().split('void MainWindow::OnPrintLayout')[1].split('void MainWindow::OnPrintTable')[0]
-assert 'lround' not in orchestrator and 'settings.SaveToConfig' not in orchestrator
-assert 'data.frame = layouts::ResolveViewportFrame(view);' in orchestrator
+printing = Path('gui/mainwindow_print.cpp').read_text()
+capture = printing.split('std::optional<LayoutViewExportData> CaptureLayoutView(')[1].split('struct LayoutSymbolPreference')[0]
+orchestrator = printing.split('void MainWindow::OnPrintLayout')[1].split('void MainWindow::OnPrintTable')[0]
+assert 'lround' not in orchestrator + capture and 'settings.SaveToConfig' not in orchestrator + capture
+assert 'CaptureLayoutView(' in orchestrator
+assert 'const auto frame = layouts::ResolveViewportFrame(view);' in capture
+assert 'data.frame = frame;' in capture
 text = Path('gui/layouttextutils.cpp').read_text()
 extraction = text.split('LayoutTextExportData ExtractLayoutText')[1].split('wxImage RenderTextData')[0]
 entry = text.split('LayoutTextExportData BuildLayoutTextExportData')[1].split('wxImage RenderTextImage')[0]

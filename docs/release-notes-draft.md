@@ -1,5 +1,7 @@
 # Perastage 1.8.0
 
+- Layout PDF printing reuses equivalent vector geometry within each view and shows progress in the status bar.
+
 - Malformed GLB geometry fails safely. Model textures are restricted to local resources and GDTF Share transfers require HTTPS.
 - MVR-xchange explains network exposure and clears published revisions when stopped.
 
