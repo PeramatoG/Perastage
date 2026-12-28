@@ -1,3 +1,4 @@
+#include "support/live_authorization.h"
 #include "json.hpp"
 #include "live_command.h"
 #include "local_ipc/local_ipc_contract.h"
@@ -46,6 +47,8 @@ int main() {
             Json{{"success", success}}.dump());
       },
       transportError));
+  tests::LivePair pair;
+  assert(server.Pair(pair.file));
   const std::string port = std::to_string(server.Port());
   for (const std::string id : {"scene.summary", "scene.selection.get",
                               "scene.objects.list", "scene.layers.list",

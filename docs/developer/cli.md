@@ -14,12 +14,18 @@ separate output and never overwrites its source; `live` transport remains
 loopback-only. Platform locations and launch commands are documented in
 [Packaging](packaging.md) and the [user manual](../user/shortcuts-and-command-bar.md#experimental-cli).
 Standalone packages include the [experimental MCP adapter](mcp_adapter.md).
-Starting in 1.8.0, even existing CLI users must explicitly enable **Allow local
-CLI/MCP access** in Preferences → Interface → External Control and apply it each
-session. Any local process can access the active project without authentication
-while enabled. Disable it after use. This only affects live calls. Offline
-inspection, OSC and MVR-xchange keep their own behavior. The MCP client selector
-only changes copied configuration. The experimental Windows Store alias
+Live access starts off. In Preferences → Interface → External Control select
+generic JSON, enable local access and choose **Authorize now**. For a direct
+CLI call use the absolute path from the copied configuration, for example
+
+```sh
+PERASTAGE_LIVE_AUTH_FILE="$HOME/.perastage-live/generic" perastage-cli live query scene.summary
+```
+
+Only the path belongs in the environment. The CLI has no default key lookup.
+Use matching binaries. Offline inspection, OSC and MVR-xchange are independent.
+See [pairing and permissions](mcp_adapter.md) for grants and revocation.
+The experimental Windows Store alias
 `perastage-cli.exe --mcp` launches only the sibling Rust server and inherits stdio.
 
 ## Grammar
@@ -64,9 +70,9 @@ no persistent interactive Undo stack. It does report dirty semantic mutations
 through the normal Command transaction contract. It neither attaches to nor
 controls a running Perastage process.
 
-`live` connects to an already-running Perastage instance using bounded,
-newline-framed JSON schema version 1 over IPv4 TCP bound strictly to
-`127.0.0.1`; the default port is `49155`. `live command` uses the existing
+`live` connects to an already-running Perastage instance using a PS2 mutual challenge
+followed by bounded newline-framed JSON schema version 1 over IPv4 TCP bound strictly to
+`127.0.0.1`; the default port is `49155`. `live command` requires edit permission and accepts only `clear` or single-axis `pos` and `rot` as emitted by MCP. It uses the existing
 Console text adapter and Command transaction, Undo, validation, dirty-state,
 and frontend refresh boundaries against the active project and selection.
 `live execute` directly invokes the allowlisted typed semantic operations
@@ -386,8 +392,7 @@ from the desktop application.
 ## Build a small rig in the active scene
 
 Open a disposable project and enable experimental external control for this
-launch only. Local processes can read and modify the project without
-authentication. Turn access off after testing. Save manually.
+launch only. Authorize edits and fixture imports. Turn access off after testing. Save manually.
 
 This shell example uses jq and the bundled Generic profile. Use the actual
 returned UUIDs. Check that the selected package and mode match the rider before

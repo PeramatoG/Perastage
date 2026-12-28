@@ -1,3 +1,4 @@
+#include "support/live_authorization.h"
 #include "configmanager.h"
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
@@ -96,6 +97,8 @@ void Loopback(Session &test) {
         return live::BuildScene(request, test.ctx, test.session, test.flags).response;
       },
       error));
+  tests::LivePair pairing;
+  assert(server.Pair(pairing.file));
   auto port = std::to_string(server.Port());
   std::ostringstream out, err;
   const std::string_view args[]{"query", "scene.build.context", "--port", port};

@@ -57,8 +57,14 @@ impl ProcessCliBackend {
             && arguments
                 .get(1)
                 .is_some_and(|s| s == "execute" || s == "command");
-        let mut child = match Command::new(&self.executable)
-            .args(arguments)
+        let mut command = Command::new(&self.executable);
+        command.args(arguments);
+        if arguments.first().is_some_and(|s| s == "live") {
+            command.args(["--wire-version", "2"]);
+        } else {
+            command.env_remove("PERASTAGE_LIVE_AUTH_FILE");
+        }
+        let mut child = match command
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

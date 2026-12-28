@@ -95,7 +95,11 @@ Prüfen Sie die installierte Version mit `--version`. Windows und macOS nehmen d
 
 **Experimenteller lokaler CLI/MCP-Zugriff**
 
-Öffnen Sie ein Testprojekt. Erlauben Sie unter Einstellungen → Oberfläche → Externe Steuerung den lokalen CLI/MCP-Zugriff und übernehmen Sie die Änderung. Bei jedem Start ist er deaktiviert. Jeder lokale Prozess kann das aktive Projekt ohne Authentifizierung lesen oder ändern. Kopieren Sie die Konfiguration in einen vertrauenswürdigen lokalen stdio-Client, starten Sie ihn neu und fragen Sie `live_scene_summary` ab. Wählen Sie ein Gerät, lassen Sie es auf X um 10 mm verschieben und machen Sie dies in Perastage rückgängig. Deaktivieren Sie den Zugriff und übernehmen Sie die Änderung. Testen Sie die Installation und prüfen Sie bei belegtem Port 49155 andere Instanzen. Öffnen und speichern Sie Projekte manuell.
+Prüfen Sie unter Einstellungen → Oberfläche → Externe Steuerung die Installation und kopieren Sie die Konfiguration für einen vertrauenswürdigen lokalen Client. Aktivieren Sie den lokalen Zugriff, klicken Sie auf **Jetzt autorisieren** und testen Sie den Live-Lesezugriff mit `live_scene_summary`. Prüfen Sie bei belegtem Port 49155 andere Instanzen.
+
+Der Zugriff startet deaktiviert. Die erste Freigabe erlaubt nur Lesen. Änderungen der Rechte widerrufen den Zugriff sofort. Für Änderungen an der Szene und GDTF Share gibt es getrennte Rechte. Geräteimport und Austausch erfordern beide. Autorisieren Sie den Client erneut.
+
+Widerrufen Sie den Zugriff nach Gebrauch. Das Deaktivieren stoppt den Dienst sofort, auch wenn Sie die Einstellungen abbrechen. Nach Projektwechsel oder Neustart neu autorisieren. Das Schließen des Chats genügt nicht zum Widerruf. Die Konfiguration enthält den Pfad zur privaten Datei. Andere Programme Ihres Benutzerkontos können sie lesen. Geben Sie den Inhalt niemals weiter.
 
 Ermitteln Sie die geöffnete Szene mit `live_build_context`. Wählen Sie lokale GDTFs mit `live_build_assets`, prüfen Sie den Modus und sehen Sie sich die Vorschau der Geräte oder Traversenstrecken an. Sie können auch Rohre und Videowände hinzufügen, Objekte organisieren und DMX-Adressen separat zuweisen. Aktualisieren Sie den Kontext nach jeder Änderung. Jeder Änderungssatz lässt sich in einem Schritt rückgängig machen.
 

@@ -155,6 +155,10 @@ std::string Download(const CredentialStore::Credentials &credentials, const fs::
       return stop() ? "cancelled" : "asset_conflict";
   } else {
     std::string message;
+    if (stop()) {
+      fs::remove(folder, ec);
+      return "cancelled";
+    }
     if (!PublishStagedGdtf(path, destination, message)) {
       fs::remove(folder, ec);
       return "publication_failed";

@@ -95,7 +95,11 @@ Use `--version` para verificar a versão instalada. Windows e macOS não adicion
 
 **Acesso local CLI/MCP experimental**
 
-Abra um projeto de teste. Em Preferências → Interface → Controle externo, permita o acesso local CLI/MCP e aplique. Ele é desativado a cada inicialização. Qualquer processo local pode ler ou editar o projeto ativo sem autenticação. Copie a configuração para um cliente stdio local confiável, reinicie-o e solicite `live_scene_summary`. Selecione um aparelho, peça para movê-lo 10 mm em X e desfaça no Perastage. Desative o acesso e aplique ao terminar. Teste a instalação e verifique outras instâncias se a porta 49155 estiver ocupada. Abra e salve os projetos manualmente.
+Em Preferências → Interface → Controle externo, teste a instalação e copie a configuração para um cliente local confiável. Ative o acesso local, clique em **Autorizar agora** e teste a leitura com `live_scene_summary`. Se a porta 49155 estiver ocupada, verifique outras instâncias.
+
+O acesso começa desativado. A autorização inicial permite apenas leitura. Alterar permissões revoga o acesso imediatamente. Autorize separadamente a edição da cena e o GDTF Share. Importar ou substituir dispositivos exige ambas as permissões. Autorize o cliente novamente.
+
+Revogue o acesso após o uso. Desmarcar o acesso local interrompe o serviço imediatamente, mesmo se cancelar as preferências. Autorize novamente após trocar de projeto ou reiniciar. Fechar o chat não revoga o acesso. A configuração contém o caminho do arquivo privado. Outros programas da mesma conta podem lê-lo. Não compartilhe o conteúdo.
 
 Identifique a cena aberta com `live_build_context`. Escolha os GDTFs locais com `live_build_assets`, confira o modo e visualize os equipamentos ou trechos de treliça antes de criá-los. Você também pode adicionar tubos e telas de vídeo, organizar os objetos e atribuir endereços DMX separadamente. Atualize o contexto após cada edição. Cada lote de alterações pode ser desfeito em uma etapa.
 

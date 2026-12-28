@@ -9411,17 +9411,49 @@ msgstr "Étiquettes à gauche de la barre"
 msgid "Bar width (pt)"
 msgstr "Largeur de barre (pt)"
 
+#: gui/preferences/external_control_page.cpp:69
+msgid "Experimental. Trust only local clients. Access ends on project change or exit."
+msgstr "Expérimental. Utilisez uniquement des clients locaux de confiance. L’accès expire au changement de projet ou à la fermeture."
+
+#: gui/preferences/external_control_page.cpp:89
+msgid "Allow scene edits"
+msgstr "Autoriser la modification de la scène"
+
+#: gui/preferences/external_control_page.cpp:90
+msgid "Allow GDTF Share and fixture imports"
+msgstr "Autoriser GDTF Share et l’import de projecteurs"
+
+#: gui/preferences/external_control_page.cpp:93
+msgid "Authorize now"
+msgstr "Autoriser maintenant"
+
+#: gui/preferences/external_control_page.cpp:94
+msgid "Revoke access"
+msgstr "Révoquer l’accès"
+
+#: gui/preferences/external_control_page.cpp:114
+msgid "Pairing failed. Check the listener and private file permissions."
+msgstr "Échec de l’association. Vérifiez le service et les droits du fichier privé."
+
+#: gui/preferences/external_control_page.cpp:142
+msgid "Test live read"
+msgstr "Tester la lecture en direct"
+
+#: gui/preferences/external_control_page.cpp:238
+msgid "Not authorized"
+msgstr "Non autorisé"
+
+#: gui/preferences/external_control_page.cpp:240
+msgid "Authorized"
+msgstr "Autorisé"
+
+#: gui/preferences/external_control_page.cpp:281
+msgid "Test failed. Check matching versions and authorize the selected client."
+msgstr "Échec du test. Vérifiez les versions et autorisez le client sélectionné."
+
 #: gui/preferences/external_control_page.cpp:32
 msgid "Allow local CLI/MCP access"
 msgstr "Autoriser l’accès local CLI/MCP"
-
-#: gui/preferences/external_control_page.cpp:34
-msgid ""
-"Experimental. Applies only to this session. Any local process can read or "
-"edit the active project without authentication."
-msgstr ""
-"Expérimental. Uniquement pour cette session. Tout processus local peut lire "
-"ou modifier le projet actif sans authentification."
 
 #: gui/preferences/external_control_page.cpp:38
 msgid "MCP adapter missing"
@@ -9483,10 +9515,6 @@ msgid ""
 msgstr ""
 "Alias MSIX absent ou désactivé. Vérifiez les alias d’exécution dans les "
 "paramètres Windows."
-
-#: gui/preferences/external_control_page.cpp:210
-msgid "Communication failed. Check the executables and local access."
-msgstr "Échec de la communication. Vérifiez les exécutables et l’accès local."
 
 #: gui/preferences/external_control_page.cpp:166
 #, c-format

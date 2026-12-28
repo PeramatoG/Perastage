@@ -14,13 +14,14 @@ public:
   using Prepare = std::function<catalog::Job(const catalog::Request &)>;
   std::string Handle(const local_ipc::Request &, const Prepare &);
   bool Running();
+  void Invalidate();
   void Stop();
   ~CatalogEndpoint() { Stop(); }
 
 private:
+  std::uint64_t generation_{};
   std::atomic<bool> cancel_{false};
   std::future<std::string> pending_;
   std::string id_, completed_;
-  std::uint64_t sequence_ = 0;
 };
 } // namespace perastage::live

@@ -2,6 +2,7 @@
 
 #include "json.hpp"
 #include "local_ipc/local_ipc_transport.h"
+#include "local_ipc/local_ipc_contract.h"
 
 #include <charconv>
 #include <ostream>
@@ -32,6 +33,11 @@ int RunLive(std::span<const std::string_view> args, std::ostream &out,
     if (index + 1 == args.size()) {
       err << "perastage-cli live: invalid options.\n";
       return 2;
+    }
+    if (args[index] == "--wire-version") {
+      if (args[index + 1] == "2") continue;
+      out << local_ipc::ErrorResponse({}, "unsupported_version", "Install matching versions.") << '\n';
+      return 4;
     }
     if (args[index] == "--args" && !hasArguments && args[0] != "command") {
       hasArguments = true;
@@ -72,7 +78,14 @@ int RunLive(std::span<const std::string_view> args, std::ostream &out,
   std::string response;
   std::string error;
   if (!local_ipc::Exchange(port, request.dump(), response, error)) {
-    err << "perastage-cli live: " << error << ".\n";
+    err << "perastage-cli live: " << error << '\n';
+    const bool uncertain = error == "response_failed" || error == "request_failed";
+    out << local_ipc::ErrorResponse("cli-1",
+        uncertain ? "outcome_unknown" : error == "unauthorized" || error == "unsupported_version"
+                                         ? error : "unavailable",
+        uncertain ? "Request interrupted. Verify the scene before retrying." :
+        error == "unsupported_version" ? "Use matching desktop and CLI versions." :
+        "Enable local access and authorize this client in External Control.") << '\n';
     return 4;
   }
   out << response << '\n';

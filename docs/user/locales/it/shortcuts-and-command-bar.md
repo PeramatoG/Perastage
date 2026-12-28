@@ -95,7 +95,11 @@ Usa `--version` per verificare la versione installata. Windows e macOS non aggiu
 
 **Accesso locale CLI/MCP sperimentale**
 
-Apri un progetto di prova. In Preferenze → Interfaccia → Controllo esterno, consenti l’accesso locale CLI/MCP e applica. Si disattiva a ogni avvio. Qualsiasi processo locale può leggere o modificare il progetto attivo senza autenticazione. Copia la configurazione in un client stdio locale affidabile, riavvialo e richiedi `live_scene_summary`. Seleziona un apparecchio, chiedi di spostarlo di 10 mm su X e annulla in Perastage. Disattiva poi l’accesso e applica. Verifica l’installazione e controlla le altre istanze se la porta 49155 è occupata. Apri e salva i progetti manualmente.
+In Preferenze → Interfaccia → Controllo esterno verifica l’installazione e copia la configurazione per un client locale attendibile. Attiva l’accesso locale, scegli **Autorizza ora** e prova la lettura con `live_scene_summary`. Se la porta 49155 è occupata, controlla le altre istanze.
+
+L’accesso è disattivato all’avvio. La prima autorizzazione consente solo la lettura. Cambiare permessi revoca subito l’accesso. Autorizza separatamente le modifiche alla scena e GDTF Share. Per importare o sostituire fixture servono entrambi i permessi. Autorizza di nuovo il client.
+
+Revoca l’accesso dopo l’uso. Disattivare l’accesso locale arresta subito il servizio anche se annulli le preferenze. Autorizza di nuovo dopo il cambio di progetto o il riavvio. Chiudere la chat non revoca l’accesso. La configurazione contiene il percorso del file privato. Altri programmi dello stesso account possono leggerlo. Non condividerne il contenuto.
 
 Identifica la scena aperta con `live_build_context`. Scegli i GDTF locali con `live_build_assets`, verifica la modalità e controlla l’anteprima degli apparecchi o delle campate di traliccio prima di crearli. Puoi anche aggiungere tubi e schermi video, organizzare gli oggetti e assegnare separatamente gli indirizzi DMX. Aggiorna il contesto dopo ogni modifica. Ogni gruppo di modifiche si annulla in un solo passaggio.
 

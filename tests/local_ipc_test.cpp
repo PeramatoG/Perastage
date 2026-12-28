@@ -1,4 +1,6 @@
+#include "support/live_authorization.h"
 #include "local_access.h"
+#include "live/authorization.h"
 #include "local_ipc/dispatch_gate.h"
 #include "json.hpp"
 #include "live/live_request_executor.h"
@@ -10,6 +12,8 @@
 #include <array>
 #include <cassert>
 #include <cmath>
+#include <chrono>
+#include <future>
 #include <sstream>
 #include <stdexcept>
 
@@ -41,7 +45,90 @@ std::string Request(const std::string &id, const std::string &operation,
 } // namespace
 
 // Verifies real semantic execution and CLI round trips share one live scene.
+static void CheckAuthorization() {
+  using namespace perastage;
+  const local_access::Grants edit{true, false}, catalog{false, true}, both{true, true};
+  assert(live::Allowed({{}, "query", "scene.autopatch.preview"}, {}));
+  assert(!live::Allowed({{}, "query", "scene.autopatch.apply"}, both));
+  assert(!live::Allowed({{}, "execute", "scene.autopatch.apply"}, {}));
+  assert(live::Allowed({{}, "execute", "scene.autopatch.apply"}, edit));
+  assert(!live::Allowed({{}, "execute", "scene.gdtf.download"}, edit));
+  assert(live::Allowed({{}, "execute", "scene.gdtf.cancel"}, catalog));
+  assert(!live::Allowed({{}, "query", "scene.gdtf.job"}, edit));
+  assert(live::Allowed({{}, "query", "scene.gdtf.replace.preview"}, catalog));
+  assert(!live::Allowed({{}, "execute", "scene.gdtf.replace.apply"}, catalog));
+  assert(live::Allowed({{}, "execute", "scene.gdtf.replace.apply"}, both));
+  assert(!live::Allowed({{}, "execute", "scene.build.fixtures.create"}, edit));
+  assert(!live::Allowed({{}, "execute", "unknown"}, both));
+  assert(!live::Allowed({{}, "command", "clear"}, {}));
+  assert(live::Allowed({{}, "command", "pos x ++1.25 --local --group"}, edit));
+  for (auto text : {"clear;clear", "rot z 2\nclear", "pos x nan", "open", "f 1", "pos x 1 junk"})
+    assert(!live::Allowed({{}, "command", text}, both));
+
+  tests::LivePair pair;
+  local_ipc::Server server;
+  local_access::Session session;
+  std::string response, error;
+  std::atomic<uint64_t> queued{};
+  session.Bind([&](bool on) {
+    if (!on) { server.Stop(); return true; }
+    return server.Start(0, [&](const auto &) {
+      queued = server.RequestGeneration();
+      return std::string("ok");
+    }, error);
+  }, [&](const auto &file, auto) {
+    if (file.empty()) { server.Revoke(); return true; }
+    return server.Pair(file);
+  });
+  const auto call = [&] { return local_ipc::Exchange(server.Port(), "test", response, error); };
+  assert(!session.Authorize(pair.file, both));
+  assert(session.Set(true) && !call() && error == "unauthorized");
+  assert(session.Authorize(pair.file, both) && call());
+  auto old = local_ipc::ReadKey(pair.file);
+  const auto generation = queued.load();
+  assert(server.Current(generation));
+  assert(session.Authorize(pair.file, {}) && !server.Current(generation));
+  assert(old != local_ipc::ReadKey(pair.file));
+  namespace fs = std::filesystem;
+  fs::remove(pair.file);
+  assert(local_ipc::StoreKey(pair.file, old));
+  assert(!call() && error == "unauthorized" && queued == generation);
+#ifndef _WIN32
+  fs::permissions(pair.file, fs::perms::others_read, fs::perm_options::add);
+  assert(local_ipc::ReadKey(pair.file).empty() && !server.Pair(pair.file));
+  fs::remove(pair.file);
+  fs::create_symlink("missing", pair.file);
+  assert(!server.Pair(pair.file));
+#endif
+  fs::remove(pair.file);
+  session.Revoke();
+  assert(!call() && session.File().empty());
+  assert(session.Authorize(pair.file, {}) && call());
+  assert(session.Set(false) && !fs::exists(pair.file));
+  assert(session.Set(true) && !call());
+  assert(session.Set(false));
+
+  std::promise<void> dispatched, release;
+  assert(server.Start(0, [&](const auto &) {
+    dispatched.set_value();
+    release.get_future().wait();
+    return std::string("old project data");
+  }, error));
+  assert(server.Pair(pair.file));
+  auto pending = std::async(std::launch::async, call);
+  if (dispatched.get_future().wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+    release.set_value();
+    throw std::runtime_error("Live dispatch timed out");
+  }
+  server.Revoke();
+  release.set_value();
+  assert(pending.get() && response.find("old project data") == response.npos);
+  assert(nlohmann::json::parse(response)["error"]["code"] == "stale_session");
+  server.Stop();
+}
+
 int main() {
+  CheckAuthorization();
   std::string rejectedRequestResponse;
   std::string rejectedRequestError;
   assert(!perastage::local_ipc::Exchange(
@@ -80,6 +167,8 @@ int main() {
   assert(session.Set(true));
   assert(session.Current() == local_access::State::Listening);
   const auto boundPort = server.Port();
+  tests::LivePair pair;
+  assert(server.Pair(pair.file));
   perastage::local_ipc::Server second;
   local_access::Session conflict;
   conflict.Bind([&](bool) {
@@ -223,6 +312,7 @@ int main() {
         return std::string(perastage::local_ipc::kMaximumResponseBytes + 1, 'x');
       },
       transportError));
+  assert(oversizedServer.Pair(pair.file));
   std::string oversizedResponse;
   assert(perastage::local_ipc::Exchange(
       oversizedServer.Port(), Request("oversized", "query", "scene.summary"),
@@ -241,6 +331,7 @@ int main() {
         throw std::runtime_error("handler failure");
       },
       transportError));
+  assert(throwingServer.Pair(pair.file));
   std::string failureResponse;
   assert(perastage::local_ipc::Exchange(
       throwingServer.Port(), Request("failure", "query", "scene.summary"),

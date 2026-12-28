@@ -12,6 +12,8 @@ public:
   // Acquires the active scene, selection, mutation host, and transform policy.
   explicit ActiveProjectCommandContext(ConfigManager &config);
 
+  void RequireAuthorization(std::function<bool()> check) { host_.authorization = std::move(check); }
+
   // Returns the semantic execution context for the active project.
   perastage::command::ExecutionContext &Execution() { return execution_; }
   // Returns the GUI-configured interactive transform policy.
