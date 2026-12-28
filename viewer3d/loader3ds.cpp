@@ -74,107 +74,12 @@ static bool EnsureImageHandlersInitialized()
     return true;
 }
 
-static std::string ToLower(std::string value)
-{
-    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return value;
-}
-
-static bool FilenameEqualsInsensitive(const fs::path& a, const fs::path& b)
-{
-    return ToLower(a.filename().string()) == ToLower(b.filename().string());
-}
-
-static bool FindTextureByFilename(const fs::path& root, const fs::path& targetName, fs::path& outPath)
-{
-    if (root.empty() || !fs::exists(root) || !fs::is_directory(root))
-        return false;
-
-    // Avoid blocking scene build when an archive is extracted into a large
-    // temp folder tree. Keep the search bounded and local to model content.
-    constexpr size_t kMaxScannedEntries = 5000;
-    constexpr int kMaxSearchDepth = 4;
-
-    std::error_code ec;
-    size_t scannedEntries = 0;
-    for (fs::recursive_directory_iterator it(root,
-                                             fs::directory_options::skip_permission_denied,
-                                             ec);
-         it != fs::recursive_directory_iterator(); it.increment(ec)) {
-        if (ec) {
-            ec.clear();
-            continue;
-        }
-        if (it.depth() > kMaxSearchDepth) {
-            it.disable_recursion_pending();
-            continue;
-        }
-        if (it->is_symlink(ec))
-            continue;
-        if (ec) {
-            ec.clear();
-            continue;
-        }
-        if (!it->is_regular_file(ec))
-            continue;
-        if (ec) {
-            ec.clear();
-            continue;
-        }
-        if (FilenameEqualsInsensitive(it->path(), targetName)) {
-            outPath = it->path();
-            return true;
-        }
-        ++scannedEntries;
-        if (scannedEntries >= kMaxScannedEntries)
-            break;
-    }
-    return false;
-}
-
-static bool ResolveTexturePath(const fs::path& modelDir, const std::string& filename, fs::path& outPath)
-{
-    if (filename.empty())
-        return false;
-
-    fs::path texturePath = PathUtils::PathFromUtf8(filename);
-    if (texturePath.is_absolute() && fs::exists(texturePath)) {
-        outPath = texturePath;
-        return true;
-    }
-
-    const fs::path directCandidate = modelDir / texturePath;
-    if (fs::exists(directCandidate)) {
-        outPath = directCandidate;
-        return true;
-    }
-
-    fs::path currentDir = modelDir;
-    while (!currentDir.empty()) {
-        const fs::path ancestorCandidate = currentDir / texturePath;
-        if (fs::exists(ancestorCandidate)) {
-            outPath = ancestorCandidate;
-            return true;
-        }
-        if (currentDir == currentDir.parent_path())
-            break;
-        currentDir = currentDir.parent_path();
-    }
-
-    if (FindTextureByFilename(modelDir, texturePath, outPath))
-        return true;
-
-    return false;
-}
-
-static bool LoadTextureImage(const fs::path& modelDir, const std::string& filename, Mesh& outMesh)
+static bool LoadTextureImage(const fs::path& modelDir, const std::string& filename, Mesh& outMesh, const std::string &root)
 {
     EnsureImageHandlersInitialized();
 
-    fs::path texturePath;
-    if (!ResolveTexturePath(modelDir, filename, texturePath))
+    const auto texturePath = PathUtils::ModelDependency(modelDir, filename, PathUtils::PathFromUtf8(root), false);
+    if (texturePath.empty())
         return false;
 
     wxImage textureImage;
@@ -186,7 +91,7 @@ static bool LoadTextureImage(const fs::path& modelDir, const std::string& filena
     const int width = static_cast<int>(textureImage.GetWidth());
     const int height = static_cast<int>(textureImage.GetHeight());
     const unsigned char* rgb = textureImage.GetData();
-    if (!rgb || width <= 0 || height <= 0)
+    if (!rgb || width <= 0 || height <= 0 || width > 64000000 / height)
         return false;
 
     const unsigned char* alpha = textureImage.HasAlpha() ? textureImage.GetAlpha() : nullptr;
@@ -358,7 +263,7 @@ static void parseMesh(Reader& reader, std::streamoff end, Mesh& output,
 
 // Parse into a private mesh: failure leaves the caller's mesh untouched.
 bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransform,
-             std::string* error, bool loadTextures)
+             std::string* error, bool loadTextures, const std::string &resourceRoot)
 {
     try {
         std::ifstream file(PathUtils::PathFromUtf8(path), std::ios::binary);
@@ -415,7 +320,7 @@ bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransf
             // Missing or inaccessible textures must not discard valid geometry.
             try {
                 const auto modelPath = PathUtils::PathFromUtf8(path);
-                LoadTextureImage(modelPath.parent_path(), textureFilename, mesh);
+                LoadTextureImage(modelPath.parent_path(), textureFilename, mesh, resourceRoot);
             } catch (const fs::filesystem_error&) {}
         }
         ComputeNormals(mesh);

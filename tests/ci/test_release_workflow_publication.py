@@ -42,7 +42,7 @@ def test_workflows_encode_safe_publication_and_recovery_guards() -> None:
 
 def test_release_app_credentials_are_confined_and_fail_closed() -> None:
     workflows = {path.name: path.read_text() for path in WORKFLOWS.glob("*.yml")}
-    action = "actions/create-github-app-token@v3"
+    action = "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e"
     expected_users = {
         "main-patch-test-build.yml": "  bump-version:",
         "minor-draft-release.yml": "  publish-release:",

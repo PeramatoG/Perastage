@@ -5,6 +5,12 @@
 #include <system_error>
 
 namespace PathUtils {
+// Resolve a model-supplied reference inside the caller's authorized local directory.
+std::filesystem::path ModelDependency(const std::filesystem::path &directory,
+                                      std::string reference,
+                                      const std::filesystem::path &scope,
+                                      bool uri, bool *missing = nullptr);
+
 
 std::filesystem::path PathFromUtf8(const std::string &text);
 std::string PathToUtf8(const std::filesystem::path &path);

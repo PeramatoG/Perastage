@@ -6320,6 +6320,10 @@ msgstr "Cola finalizada."
 msgid "Canceling..."
 msgstr "Cancelando..."
 
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
+msgstr "Usa una red de confianza. Cualquiera que pueda acceder al servicio puede descargar los archivos publicados sin iniciar sesión. El modo automático escucha en todas las interfaces IPv4."
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:98
 msgid "MVR-xchange"
 msgstr "MVR-xchange"

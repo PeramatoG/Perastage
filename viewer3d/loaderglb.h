@@ -21,4 +21,4 @@
 
 // Loads GLB geometry and optionally decodes texture images.
 bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error = nullptr,
-             bool loadTextures = true);
+             bool loadTextures = true, const std::string &resourceRoot = {});

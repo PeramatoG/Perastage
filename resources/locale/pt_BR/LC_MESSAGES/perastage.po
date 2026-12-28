@@ -6409,6 +6409,10 @@ msgstr "Importação MVR"
 msgid "MVR import completed. Findings: %d"
 msgstr "Importação MVR concluída. Resultados: %d"
 
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
+msgstr "Use uma rede confiável. Qualquer pessoa com acesso ao serviço pode baixar os arquivos publicados sem fazer login. O modo automático escuta em todas as interfaces IPv4."
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:102
 msgid "MVR-xchange"
 msgstr "MVR-xchange"

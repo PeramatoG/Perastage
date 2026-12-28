@@ -152,6 +152,10 @@ void MvrXchangeDialog::BuildLayout() {
   interfaceRow->Add(new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY, _("Network interface:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
   interfaceRow->Add(interfaceChoice_, 1, wxEXPAND);
   settingsBox->Add(interfaceRow, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+  auto *notice = new wxStaticText(settingsBox->GetStaticBox(), wxID_ANY,
+      _("Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."));
+  notice->Wrap(FromDIP(640));
+  settingsBox->Add(notice, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
   root->Add(settingsBox, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 14);
 
   auto *remoteBox = new wxStaticBoxSizer(wxVERTICAL, this, _("Remote stations and MVR files"));

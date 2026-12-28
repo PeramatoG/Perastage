@@ -79,7 +79,15 @@ ModelDependencies InspectGltf(std::ifstream &file, std::streamoff size, bool bin
     result.error = "Cannot read model JSON.";
     return result;
   }
-  const auto json = nlohmann::json::parse(text, nullptr, false);
+  // Dependency inspection runs before the viewer loader during loose import.
+  // Limit nesting here too, before recursively walking URI extensions.
+  bool tooDeep = false;
+  const auto json = nlohmann::json::parse(text,
+      [&](int depth, nlohmann::json::parse_event_t, nlohmann::json &) {
+        if (depth > 256) tooDeep = true;
+        return !tooDeep;
+      }, false);
+  if (tooDeep) { result.error = "Model JSON nesting limit exceeded."; return result; }
   if (json.is_discarded()) { result.error = "Cannot parse model JSON."; return result; }
   if (!json.is_object() || !json.contains("asset") || !json["asset"].is_object() ||
       !json["asset"].contains("version") || json["asset"]["version"] != "2.0" ||

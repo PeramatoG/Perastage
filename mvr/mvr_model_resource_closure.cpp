@@ -20,31 +20,6 @@ std::string Lower(std::string value) {
       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
   return value;
 }
-bool DecodeUri(std::string &value) {
-  std::string decoded;
-  const auto hex = [](char c) {
-    if (c >= '0' && c <= '9')
-      return c - '0';
-    if (c >= 'a' && c <= 'f')
-      return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F')
-      return c - 'A' + 10;
-    return -1;
-  };
-  for (size_t index = 0; index < value.size(); ++index) {
-    if (value[index] != '%')
-      decoded += value[index];
-    else {
-      if (index + 2 >= value.size() || hex(value[index + 1]) < 0 ||
-          hex(value[index + 2]) < 0)
-        return false;
-      decoded += char(hex(value[index + 1]) * 16 + hex(value[index + 2]));
-      index += 2;
-    }
-  }
-  value = std::move(decoded);
-  return true;
-}
 } // namespace
 std::string ModelResourceRelativeName(const fs::path &file,
                                       const fs::path &root) {
@@ -119,51 +94,13 @@ ModelResourceClosure DiscoverModelResourceClosure(const fs::path &model,
       return result;
     }
     for (auto reference : inspected.references) {
-      // glTF uses URI escaping; 3DS texture references are literal filenames.
-      if (extension != ".3ds" && !DecodeUri(reference)) {
-        result.error = "Model dependency has malformed URI escaping.";
-        return result;
-      }
-      std::replace(reference.begin(), reference.end(), '\\', '/');
-      const auto relative = PathUtils::PathFromUtf8(reference);
-      if ((looseImport && (reference.starts_with("/") || relative.has_root_path())) || relative.is_absolute() || reference.find(':') != std::string::npos ||
-          reference.find('\0') != std::string::npos) {
-        result.error =
-            "Model dependency must be a portable relative URI: " + reference;
-        return result;
-      }
-      auto target = fs::weakly_canonical(file.parent_path() / relative, error);
-      if (error || (constrained && !Within(target, boundary))) {
-        result.error =
-            "Model dependency leaves its acquired package: " + reference;
-        return result;
-      }
-      if (!fs::is_regular_file(target, error)) {
-        // ZIP spelling comparisons are case-insensitive for legacy archives.
-        const auto parent = target.parent_path();
-        for (const auto &entry : fs::directory_iterator(
-                 parent, fs::directory_options::skip_permission_denied,
-                 error)) {
-          if (error)
-            break;
-          if (entry.is_regular_file() &&
-              Lower(entry.path().filename().string()) ==
-                  Lower(target.filename().string())) {
-            target = entry.path();
-            break;
-          }
-        }
-        if (!fs::is_regular_file(target, error)) {
-          result.missingResource = true;
-          result.error =
-              "Required model dependency is unavailable: " + reference;
-          return result;
-        }
-      }
-      target = fs::weakly_canonical(target, error);
-      if (error || (constrained && !Within(target, boundary))) {
-        result.error =
-            "Model dependency leaves its acquired package: " + reference;
+      bool missing = false;
+      const auto target = PathUtils::ModelDependency(file.parent_path(), reference,
+          constrained ? boundary : primary.parent_path(), extension != ".3ds", &missing);
+      if (target.empty()) {
+        result.missingResource = missing;
+        result.error = (missing ? "Required model dependency is unavailable: "
+                                : "Model dependency leaves its acquired package: ") + reference;
         return result;
       }
       while (!Within(target, result.root) && result.root.has_parent_path() &&

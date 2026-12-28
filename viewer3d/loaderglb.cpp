@@ -17,7 +17,9 @@
  */
 #include "loaderglb.h"
 #include "filesystem_path_utils.h"
-#include "json.hpp"
+#include "glb_validation.h"
+#include <cstring>
+#include <cmath>
 #include "matrixutils.h"
 #include <fstream>
 #include <limits>
@@ -39,32 +41,6 @@ using json = nlohmann::json;
 // coordinate system used for 3DS files and the rest of the viewer.
 static constexpr float GLB_TO_MVR_SCALE = 1000.0f;
 namespace fs = std::filesystem;
-
-static size_t ComponentSize(int compType)
-{
-    switch(compType) {
-        case 5120: // BYTE
-        case 5121: return 1; // UNSIGNED_BYTE
-        case 5122: // SHORT
-        case 5123: return 2; // UNSIGNED_SHORT
-        case 5124: // INT
-        case 5125: return 4; // UNSIGNED_INT
-        case 5126: return 4; // FLOAT
-        default: return 0;
-    }
-}
-
-static size_t TypeCount(const std::string& type)
-{
-    if (type == "SCALAR") return 1;
-    if (type == "VEC2") return 2;
-    if (type == "VEC3") return 3;
-    if (type == "VEC4") return 4;
-    if (type == "MAT2") return 4;
-    if (type == "MAT3") return 9;
-    if (type == "MAT4") return 16;
-    return 0;
-}
 
 struct GLBFile
 {
@@ -94,6 +70,12 @@ static std::optional<GLBFile> ParseGLBFile(const std::string& path, std::string&
         return std::nullopt;
     }
 
+    file.seekg(0, std::ios::end);
+    if (file.tellg() != static_cast<std::streampos>(length)) {
+        error = "GLB length does not match file size";
+        return std::nullopt;
+    }
+    file.seekg(12);
     std::string jsonText;
     std::vector<unsigned char> binData;
 
@@ -157,7 +139,10 @@ static std::optional<GLBFile> ParseGLBFile(const std::string& path, std::string&
         return std::nullopt;
     }
 
-    json doc = json::parse(jsonText, nullptr, false);
+    json doc = json::parse(jsonText, [](int depth, json::parse_event_t, json&) {
+        if (depth > 512) throw std::runtime_error("GLB JSON nesting limit");
+        return true;
+    }, false);
     if (doc.is_discarded()) {
         error = "JSON de escena inválido";
         return std::nullopt;
@@ -169,13 +154,251 @@ static std::optional<GLBFile> ParseGLBFile(const std::string& path, std::string&
     return result;
 }
 
-// Loads a GLB file into a mesh by concatenating all available primitives across scene nodes.
-bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error,
-             bool loadTextures)
-{
-    outMesh.vertices.clear();
-    outMesh.indices.clear();
+static const auto readInt = glb::ReadIndex<int>;
+static bool readFloat(const json& j, float& out) {
+    if(!(j.is_number_float() || j.is_number_integer()))
+        return false;
+    out = j.get<float>();
+    return true;
+}
 
+static std::array<float, 3> transformPoint(const Matrix& m, const std::array<float,3>& p) {
+    return std::array<float,3>{
+        (m.u[0]*p[0] + m.v[0]*p[1] + m.w[0]*p[2] + m.o[0]) * GLB_TO_MVR_SCALE,
+        (m.u[1]*p[0] + m.v[1]*p[1] + m.w[1]*p[2] + m.o[1]) * GLB_TO_MVR_SCALE,
+        (m.u[2]*p[0] + m.v[2]*p[1] + m.w[2]*p[2] + m.o[2]) * GLB_TO_MVR_SCALE
+    };
+}
+
+static Matrix nodeMatrix(const json& node) {
+    Matrix m = MatrixUtils::Identity();
+    if(!node.is_object())
+        return m;
+    if(node.contains("matrix")) {
+        const auto& arr = node["matrix"];
+        if(arr.is_array() && arr.size() == 16) {
+            std::array<float, 16> vals{};
+            for(size_t i = 0; i < 16; ++i) {
+                if(!readFloat(arr[i], vals[i]))
+                    return m;
+            }
+            m.u = {vals[0], vals[1], vals[2]};
+            m.v = {vals[4], vals[5], vals[6]};
+            m.w = {vals[8], vals[9], vals[10]};
+            m.o = {vals[12], vals[13], vals[14]};
+        }
+        return m;
+    }
+
+    std::array<float,3> t{0.f,0.f,0.f};
+    std::array<float,3> s{1.f,1.f,1.f};
+    std::array<float,4> r{0.f,0.f,0.f,1.f};
+
+    if(node.contains("translation")) {
+        const auto& tr = node["translation"];
+        if(tr.is_array() && tr.size() >= 3) {
+            float x = 0, y = 0, z = 0;
+            if(readFloat(tr[0], x) && readFloat(tr[1], y) && readFloat(tr[2], z))
+                t = {x, y, z};
+        }
+    }
+    if(node.contains("scale")) {
+        const auto& sc = node["scale"];
+        if(sc.is_array() && sc.size() >= 3) {
+            float x = 1, y = 1, z = 1;
+            if(readFloat(sc[0], x) && readFloat(sc[1], y) && readFloat(sc[2], z))
+                s = {x, y, z};
+        }
+    }
+    if(node.contains("rotation")) {
+        const auto& rot = node["rotation"];
+        if(rot.is_array() && rot.size() >= 4) {
+            float x = 0, y = 0, z = 0, w = 1;
+            if(readFloat(rot[0], x) && readFloat(rot[1], y) && readFloat(rot[2], z) && readFloat(rot[3], w))
+                r = {x, y, z, w};
+        }
+    }
+
+    float x=r[0], y=r[1], z=r[2], w=r[3];
+    float xx=x*x, yy=y*y, zz=z*z;
+    float xy=x*y, xz=x*z, yz=y*z;
+    float wx=w*x, wy=w*y, wz=w*z;
+
+    std::array<float,3> col0{
+        (1.f - 2.f*(yy + zz)) * s[0],
+        (2.f*(xy + wz)) * s[0],
+        (2.f*(xz - wy)) * s[0]
+    };
+    std::array<float,3> col1{
+        (2.f*(xy - wz)) * s[1],
+        (1.f - 2.f*(xx + zz)) * s[1],
+        (2.f*(yz + wx)) * s[1]
+    };
+    std::array<float,3> col2{
+        (2.f*(xz + wy)) * s[2],
+        (2.f*(yz - wx)) * s[2],
+        (1.f - 2.f*(xx + yy)) * s[2]
+    };
+
+    m.u = col0;
+    m.v = col1;
+    m.w = col2;
+    m.o = t;
+    return m;
+}
+
+static bool DecodeTextureImage(const GLBFile &file, const fs::path &glbDir,
+                               const std::string &resourceRoot, int imageIndex, std::vector<unsigned char>& rgba,
+                              int& width, int& height) {
+    const auto &doc = file.doc;
+    const auto &binData = file.binData;
+    if (wxImage::FindHandler(wxBITMAP_TYPE_PNG) == nullptr)
+        wxInitAllImageHandlers();
+    if (!doc.contains("images") || !doc["images"].is_array() ||
+        imageIndex < 0 || imageIndex >= static_cast<int>(doc["images"].size())) {
+        return false;
+    }
+    const auto& image = doc["images"][imageIndex];
+    const auto resolveBitmapType = [&](const json& imageNode) {
+        if (!imageNode.contains("mimeType") || !imageNode["mimeType"].is_string())
+            return wxBITMAP_TYPE_ANY;
+        const std::string mime = imageNode["mimeType"].get<std::string>();
+        if (mime == "image/png")
+            return wxBITMAP_TYPE_PNG;
+        if (mime == "image/jpeg" || mime == "image/jpg")
+            return wxBITMAP_TYPE_JPEG;
+        if (mime == "image/bmp")
+            return wxBITMAP_TYPE_BMP;
+        return wxBITMAP_TYPE_ANY;
+    };
+    wxImage wxImg;
+    if (image.contains("bufferView")) {
+        size_t byteOffset, byteLength, stride;
+        if (!glb::View(doc, binData.size(), image["bufferView"], byteOffset, byteLength, stride) ||
+            stride) return false;
+        wxMemoryInputStream stream(binData.data() + byteOffset, byteLength);
+        if (!wxImg.LoadFile(stream, resolveBitmapType(image)))
+            return false;
+    } else if (image.contains("uri") && image["uri"].is_string()) {
+        const std::string uri = image["uri"].get<std::string>();
+        if (uri.rfind("data:", 0) == 0) {
+            const auto commaPos = uri.find(',');
+            if (commaPos == std::string::npos)
+                return false;
+            const std::string encoded = uri.substr(commaPos + 1);
+            const wxMemoryBuffer decoded = wxBase64Decode(encoded);
+            if (decoded.IsEmpty())
+                return false;
+            wxMemoryInputStream stream(decoded.GetData(), decoded.GetDataLen());
+            if (!wxImg.LoadFile(stream, resolveBitmapType(image)))
+                return false;
+        } else {
+            const auto uriPath = PathUtils::ModelDependency(
+                glbDir, uri, PathUtils::PathFromUtf8(resourceRoot), true);
+            if (uriPath.empty()) return false;
+            if (!wxImg.LoadFile(wxString::FromUTF8(PathUtils::PathToUtf8(uriPath))))
+                return false;
+        }
+    } else {
+        return false;
+    }
+
+    if (!wxImg.IsOk())
+        return false;
+    width = static_cast<int>(wxImg.GetWidth());
+    height = static_cast<int>(wxImg.GetHeight());
+    const unsigned char* rgb = wxImg.GetData();
+    if (!rgb || width <= 0 || height <= 0 || width > 64000000 / height)
+        return false;
+    const unsigned char* alpha = wxImg.HasAlpha() ? wxImg.GetAlpha() : nullptr;
+    rgba.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
+    for (int i = 0; i < width * height; ++i) {
+        rgba[static_cast<size_t>(i) * 4u + 0u] = rgb[i * 3 + 0];
+        rgba[static_cast<size_t>(i) * 4u + 1u] = rgb[i * 3 + 1];
+        rgba[static_cast<size_t>(i) * 4u + 2u] = rgb[i * 3 + 2];
+        rgba[static_cast<size_t>(i) * 4u + 3u] = alpha ? alpha[i] : 255u;
+    }
+    return true;
+}
+
+static void ApplyMaterial(const GLBFile &file, const fs::path &glbDir, const std::string &resourceRoot,
+                          bool loadTextures, Mesh &outMesh, const json& prim) {
+    const auto &doc = file.doc;
+    if (!prim.contains("material") || !doc.contains("materials") ||
+        !doc["materials"].is_array())
+        return;
+    int materialIndex = -1;
+    if (!readInt(prim["material"], materialIndex) || materialIndex < 0 ||
+        materialIndex >= static_cast<int>(doc["materials"].size()))
+        return;
+    const auto& material = doc["materials"][materialIndex];
+    if (!material.contains("pbrMetallicRoughness"))
+        return;
+    const auto& pbr = material["pbrMetallicRoughness"];
+    if (!outMesh.hasMaterialBaseColor && pbr.contains("baseColorFactor") &&
+        pbr["baseColorFactor"].is_array() && pbr["baseColorFactor"].size() >= 3) {
+        float r = 1.0f, g = 1.0f, b = 1.0f;
+        if (readFloat(pbr["baseColorFactor"][0], r) &&
+            readFloat(pbr["baseColorFactor"][1], g) &&
+            readFloat(pbr["baseColorFactor"][2], b)) {
+            outMesh.materialBaseColor = {
+                std::clamp(r, 0.0f, 1.0f),
+                std::clamp(g, 0.0f, 1.0f),
+                std::clamp(b, 0.0f, 1.0f)};
+            outMesh.hasMaterialBaseColor = true;
+        }
+    }
+    if (!pbr.contains("baseColorTexture"))
+        return;
+    if (outMesh.textureWidth > 0)
+        return;
+    int textureIndex = -1;
+    if (!pbr["baseColorTexture"].contains("index") ||
+        !readInt(pbr["baseColorTexture"]["index"], textureIndex) ||
+        textureIndex < 0 || !doc.contains("textures") ||
+        !doc["textures"].is_array() ||
+        textureIndex >= static_cast<int>(doc["textures"].size()))
+        return;
+    const auto& texture = doc["textures"][textureIndex];
+    int imageIndex = -1;
+    if (!texture.contains("source") || !readInt(texture["source"], imageIndex))
+        return;
+
+    std::vector<unsigned char> rgba;
+    int width = 0;
+    int height = 0;
+    if (loadTextures && DecodeTextureImage(file, glbDir, resourceRoot, imageIndex, rgba, width, height)) {
+        outMesh.textureRgba = std::move(rgba);
+        outMesh.textureWidth = width;
+        outMesh.textureHeight = height;
+    }
+}
+
+static int TexCoordSet(const json &doc, const json& prim) {
+    if (!prim.contains("material") || !doc.contains("materials") ||
+        !doc["materials"].is_array())
+        return 0;
+    int materialIndex = -1;
+    if (!readInt(prim["material"], materialIndex) || materialIndex < 0 ||
+        materialIndex >= static_cast<int>(doc["materials"].size()))
+        return 0;
+    const auto& material = doc["materials"][materialIndex];
+    if (!material.contains("pbrMetallicRoughness"))
+        return 0;
+    const auto& pbr = material["pbrMetallicRoughness"];
+    if (!pbr.contains("baseColorTexture"))
+        return 0;
+    const auto& bct = pbr["baseColorTexture"];
+    int texCoordSet = 0;
+    if (bct.contains("texCoord"))
+        readInt(bct["texCoord"], texCoordSet);
+    return std::max(0, texCoordSet);
+}
+
+// Loads a GLB file into a mesh by concatenating all available primitives across scene nodes.
+static bool DecodeGLB(const std::string& path, Mesh& outMesh, std::string* error,
+                      bool loadTextures, const std::string &resourceRoot)
+{
     std::string parseError;
     auto glbFile = ParseGLBFile(path, parseError);
     if (!glbFile) {
@@ -192,409 +415,65 @@ bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error,
         return false;
     }
 
-    auto readInt = [](const json& j, int& out) {
-        if(!j.is_number_integer())
-            return false;
-        out = j.get<int>();
-        return true;
-    };
-
-    auto readSize = [](const json& j, size_t& out) {
-        if(!j.is_number_integer())
-            return false;
-        out = j.get<size_t>();
-        return true;
-    };
-
-    auto readString = [](const json& j, std::string& out) {
-        if(!j.is_string())
-            return false;
-        out = j.get<std::string>();
-        return true;
-    };
-
-    auto readFloat = [](const json& j, float& out) {
-        if(!(j.is_number_float() || j.is_number_integer()))
-            return false;
-        out = j.get<float>();
-        return true;
-    };
-
-    auto getAccessorInfo = [&](int idx, size_t& offset, size_t& stride,
-                               int& compType, std::string& type, size_t& count) -> bool
-    {
-        if(idx < 0 || !doc.contains("accessors")) return false;
-        const auto& accs = doc["accessors"];
-        if(!accs.is_array() || idx >= accs.size()) return false;
-        const auto& acc = accs[idx];
-        if(!acc.contains("componentType") || !acc["componentType"].is_number_integer())
-            return false;
-        if(!acc.contains("type") || !acc["type"].is_string())
-            return false;
-        if(!acc.contains("count") || !acc["count"].is_number_integer())
-            return false;
-        compType = acc["componentType"].get<int>();
-        type = acc["type"].get<std::string>();
-        count = acc["count"].get<size_t>();
-        size_t accOffset = acc.value("byteOffset", 0);
-        if(!acc.contains("bufferView") || !acc["bufferView"].is_number_integer()) return false;
-        size_t viewIdx = acc["bufferView"].get<size_t>();
-        if(!doc.contains("bufferViews")) return false;
-        const auto& views = doc["bufferViews"];
-        if(!views.is_array() || viewIdx >= views.size()) return false;
-        const auto& view = views[viewIdx];
-        size_t viewOffset = 0;
-        if(view.contains("byteOffset") && !readSize(view["byteOffset"], viewOffset))
-            return false;
-        offset = viewOffset + accOffset;
-        stride = 0;
-        if(view.contains("byteStride")) {
-            if(!readSize(view["byteStride"], stride))
-                return false;
-        }
-        if(stride == 0)
-            stride = ComponentSize(compType) * TypeCount(type);
-        size_t bufferIdx = 0;
-        if(view.contains("buffer") && !readSize(view["buffer"], bufferIdx))
-            return false;
-        if(!doc.contains("buffers") || !doc["buffers"].is_array() || bufferIdx >= doc["buffers"].size())
-            return false;
-        return true;
-    };
-
-    auto transformPoint = [](const Matrix& m, const std::array<float,3>& p) {
-        return std::array<float,3>{
-            (m.u[0]*p[0] + m.v[0]*p[1] + m.w[0]*p[2] + m.o[0]) * GLB_TO_MVR_SCALE,
-            (m.u[1]*p[0] + m.v[1]*p[1] + m.w[1]*p[2] + m.o[1]) * GLB_TO_MVR_SCALE,
-            (m.u[2]*p[0] + m.v[2]*p[1] + m.w[2]*p[2] + m.o[2]) * GLB_TO_MVR_SCALE
-        };
-    };
-
-    auto nodeMatrix = [&readFloat](const json& node) {
-        Matrix m = MatrixUtils::Identity();
-        if(!node.is_object())
-            return m;
-        if(node.contains("matrix")) {
-            const auto& arr = node["matrix"];
-            if(arr.is_array() && arr.size() == 16) {
-                std::array<float, 16> vals{};
-                for(size_t i = 0; i < 16; ++i) {
-                    if(!readFloat(arr[i], vals[i]))
-                        return m;
-                }
-                m.u = {vals[0], vals[1], vals[2]};
-                m.v = {vals[4], vals[5], vals[6]};
-                m.w = {vals[8], vals[9], vals[10]};
-                m.o = {vals[12], vals[13], vals[14]};
-            }
-            return m;
-        }
-
-        std::array<float,3> t{0.f,0.f,0.f};
-        std::array<float,3> s{1.f,1.f,1.f};
-        std::array<float,4> r{0.f,0.f,0.f,1.f};
-
-        if(node.contains("translation")) {
-            const auto& tr = node["translation"];
-            if(tr.is_array() && tr.size() >= 3) {
-                float x = 0, y = 0, z = 0;
-                if(readFloat(tr[0], x) && readFloat(tr[1], y) && readFloat(tr[2], z))
-                    t = {x, y, z};
-            }
-        }
-        if(node.contains("scale")) {
-            const auto& sc = node["scale"];
-            if(sc.is_array() && sc.size() >= 3) {
-                float x = 1, y = 1, z = 1;
-                if(readFloat(sc[0], x) && readFloat(sc[1], y) && readFloat(sc[2], z))
-                    s = {x, y, z};
-            }
-        }
-        if(node.contains("rotation")) {
-            const auto& rot = node["rotation"];
-            if(rot.is_array() && rot.size() >= 4) {
-                float x = 0, y = 0, z = 0, w = 1;
-                if(readFloat(rot[0], x) && readFloat(rot[1], y) && readFloat(rot[2], z) && readFloat(rot[3], w))
-                    r = {x, y, z, w};
-            }
-        }
-
-        float x=r[0], y=r[1], z=r[2], w=r[3];
-        float xx=x*x, yy=y*y, zz=z*z;
-        float xy=x*y, xz=x*z, yz=y*z;
-        float wx=w*x, wy=w*y, wz=w*z;
-
-        std::array<float,3> col0{
-            (1.f - 2.f*(yy + zz)) * s[0],
-            (2.f*(xy + wz)) * s[0],
-            (2.f*(xz - wy)) * s[0]
-        };
-        std::array<float,3> col1{
-            (2.f*(xy - wz)) * s[1],
-            (1.f - 2.f*(xx + zz)) * s[1],
-            (2.f*(yz + wx)) * s[1]
-        };
-        std::array<float,3> col2{
-            (2.f*(xz + wy)) * s[2],
-            (2.f*(yz - wx)) * s[2],
-            (1.f - 2.f*(xx + yy)) * s[2]
-        };
-
-        m.u = col0;
-        m.v = col1;
-        m.w = col2;
-        m.o = t;
-        return m;
-    };
-
-    const fs::path glbPath = PathUtils::PathFromUtf8(path);
-    const fs::path glbDir = glbPath.has_parent_path() ? glbPath.parent_path() : fs::path();
-
-    auto decodeTextureImage = [&](int imageIndex, std::vector<unsigned char>& rgba,
-                                  int& width, int& height) -> bool {
-        if (!loadTextures)
-            return false;
-        if (wxImage::FindHandler(wxBITMAP_TYPE_PNG) == nullptr)
-            wxInitAllImageHandlers();
-        if (!doc.contains("images") || !doc["images"].is_array() ||
-            imageIndex < 0 || imageIndex >= static_cast<int>(doc["images"].size())) {
-            return false;
-        }
-        const auto& image = doc["images"][imageIndex];
-        const auto resolveBitmapType = [&](const json& imageNode) {
-            if (!imageNode.contains("mimeType") || !imageNode["mimeType"].is_string())
-                return wxBITMAP_TYPE_ANY;
-            const std::string mime = imageNode["mimeType"].get<std::string>();
-            if (mime == "image/png")
-                return wxBITMAP_TYPE_PNG;
-            if (mime == "image/jpeg" || mime == "image/jpg")
-                return wxBITMAP_TYPE_JPEG;
-            if (mime == "image/bmp")
-                return wxBITMAP_TYPE_BMP;
-            return wxBITMAP_TYPE_ANY;
-        };
-        wxImage wxImg;
-        if (image.contains("bufferView")) {
-            int bufferView = -1;
-            if (!readInt(image["bufferView"], bufferView) ||
-                bufferView < 0 || !doc.contains("bufferViews") ||
-                !doc["bufferViews"].is_array() ||
-                bufferView >= static_cast<int>(doc["bufferViews"].size()))
-                return false;
-            const auto& bv = doc["bufferViews"][bufferView];
-            size_t byteOffset = bv.value("byteOffset", 0u);
-            size_t byteLength = bv.value("byteLength", 0u);
-            if (byteLength == 0 || byteOffset + byteLength > binData.size())
-                return false;
-            wxMemoryInputStream stream(binData.data() + byteOffset, byteLength);
-            if (!wxImg.LoadFile(stream, resolveBitmapType(image)))
-                return false;
-        } else if (image.contains("uri") && image["uri"].is_string()) {
-            const std::string uri = image["uri"].get<std::string>();
-            if (uri.rfind("data:", 0) == 0) {
-                const auto commaPos = uri.find(',');
-                if (commaPos == std::string::npos)
-                    return false;
-                const std::string encoded = uri.substr(commaPos + 1);
-                const wxMemoryBuffer decoded = wxBase64Decode(encoded);
-                if (decoded.IsEmpty())
-                    return false;
-                wxMemoryInputStream stream(decoded.GetData(), decoded.GetDataLen());
-                if (!wxImg.LoadFile(stream, resolveBitmapType(image)))
-                    return false;
-            } else {
-                const fs::path uriPath = glbDir / PathUtils::PathFromUtf8(uri);
-                if (!wxImg.LoadFile(wxString::FromUTF8(PathUtils::PathToUtf8(uriPath))))
-                    return false;
-            }
-        } else {
-            return false;
-        }
-
-        if (!wxImg.IsOk())
-            return false;
-        width = static_cast<int>(wxImg.GetWidth());
-        height = static_cast<int>(wxImg.GetHeight());
-        const unsigned char* rgb = wxImg.GetData();
-        if (!rgb || width <= 0 || height <= 0)
-            return false;
-        const unsigned char* alpha = wxImg.HasAlpha() ? wxImg.GetAlpha() : nullptr;
-        rgba.resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4u);
-        for (int i = 0; i < width * height; ++i) {
-            rgba[static_cast<size_t>(i) * 4u + 0u] = rgb[i * 3 + 0];
-            rgba[static_cast<size_t>(i) * 4u + 1u] = rgb[i * 3 + 1];
-            rgba[static_cast<size_t>(i) * 4u + 2u] = rgb[i * 3 + 2];
-            rgba[static_cast<size_t>(i) * 4u + 3u] = alpha ? alpha[i] : 255u;
-        }
-        return true;
-    };
-
-    auto applyPrimitiveBaseColorTexture = [&](const json& prim) {
-        if (!prim.contains("material") || !doc.contains("materials") ||
-            !doc["materials"].is_array())
-            return;
-        int materialIndex = -1;
-        if (!readInt(prim["material"], materialIndex) || materialIndex < 0 ||
-            materialIndex >= static_cast<int>(doc["materials"].size()))
-            return;
-        const auto& material = doc["materials"][materialIndex];
-        if (!material.contains("pbrMetallicRoughness"))
-            return;
-        const auto& pbr = material["pbrMetallicRoughness"];
-        if (!outMesh.hasMaterialBaseColor && pbr.contains("baseColorFactor") &&
-            pbr["baseColorFactor"].is_array() && pbr["baseColorFactor"].size() >= 3) {
-            float r = 1.0f, g = 1.0f, b = 1.0f;
-            if (readFloat(pbr["baseColorFactor"][0], r) &&
-                readFloat(pbr["baseColorFactor"][1], g) &&
-                readFloat(pbr["baseColorFactor"][2], b)) {
-                outMesh.materialBaseColor = {
-                    std::clamp(r, 0.0f, 1.0f),
-                    std::clamp(g, 0.0f, 1.0f),
-                    std::clamp(b, 0.0f, 1.0f)};
-                outMesh.hasMaterialBaseColor = true;
-            }
-        }
-        if (!pbr.contains("baseColorTexture"))
-            return;
-        if (outMesh.textureWidth > 0)
-            return;
-        int textureIndex = -1;
-        if (!pbr["baseColorTexture"].contains("index") ||
-            !readInt(pbr["baseColorTexture"]["index"], textureIndex) ||
-            textureIndex < 0 || !doc.contains("textures") ||
-            !doc["textures"].is_array() ||
-            textureIndex >= static_cast<int>(doc["textures"].size()))
-            return;
-        const auto& texture = doc["textures"][textureIndex];
-        int imageIndex = -1;
-        if (!texture.contains("source") || !readInt(texture["source"], imageIndex))
-            return;
-
-        std::vector<unsigned char> rgba;
-        int width = 0;
-        int height = 0;
-        if (decodeTextureImage(imageIndex, rgba, width, height)) {
-            outMesh.textureRgba = std::move(rgba);
-            outMesh.textureWidth = width;
-            outMesh.textureHeight = height;
-        }
-    };
-
-    auto resolvePrimitiveBaseColorTexCoordSet = [&](const json& prim) -> int {
-        if (!prim.contains("material") || !doc.contains("materials") ||
-            !doc["materials"].is_array())
-            return 0;
-        int materialIndex = -1;
-        if (!readInt(prim["material"], materialIndex) || materialIndex < 0 ||
-            materialIndex >= static_cast<int>(doc["materials"].size()))
-            return 0;
-        const auto& material = doc["materials"][materialIndex];
-        if (!material.contains("pbrMetallicRoughness"))
-            return 0;
-        const auto& pbr = material["pbrMetallicRoughness"];
-        if (!pbr.contains("baseColorTexture"))
-            return 0;
-        const auto& bct = pbr["baseColorTexture"];
-        int texCoordSet = 0;
-        if (bct.contains("texCoord"))
-            readInt(bct["texCoord"], texCoordSet);
-        return std::max(0, texCoordSet);
-    };
-
-    bool invalidIndices = false;
+    const auto glbDir = PathUtils::PathFromUtf8(path).parent_path();
     auto readPrimitive = [&](const json& prim, const Matrix& transform) -> bool {
-        if(!prim.contains("attributes") || !prim.contains("indices"))
-            return false;
-        auto attributes = prim.find("attributes");
-        if(attributes == prim.end() || !attributes->is_object())
-            return false;
-        auto posIt = attributes->find("POSITION");
-        if(posIt == attributes->end())
-            return false;
-
-        int posAccessor = 0;
-        if(!readInt(*posIt, posAccessor))
-            return false;
-        int idxAccessor = 0;
-        auto idxIt = prim.find("indices");
-        if(idxIt == prim.end() || !readInt(*idxIt, idxAccessor))
-            return false;
-
-        size_t posOff, posStride, posCount; int posCT; std::string posType;
-        if(!getAccessorInfo(posAccessor, posOff, posStride, posCT, posType, posCount))
-            return false;
-        if(posCT != 5126 || posType != "VEC3")
-            return false;
-
-        size_t idxOff, idxStride, idxCount; int idxCT; std::string idxType;
-        if(!getAccessorInfo(idxAccessor, idxOff, idxStride, idxCT, idxType, idxCount))
-            return false;
-        if(idxType != "SCALAR")
-            return false;
-
-        if(posOff + posStride * posCount > binData.size())
-            return false;
-        if(idxOff + idxStride * idxCount > binData.size())
-            return false;
-
-        size_t base = outMesh.vertices.size() / 3;
-        outMesh.vertices.resize(base*3 + posCount*3);
-        if (outMesh.texcoords.size() < base * 2u)
-            outMesh.texcoords.resize(base * 2u, 0.0f);
-        outMesh.texcoords.resize((base + posCount) * 2u, 0.0f);
-        for(size_t i=0;i<posCount;i++) {
-            const float* src = reinterpret_cast<const float*>(binData.data()+posOff+posStride*i);
-            std::array<float,3> p{src[0], src[1], src[2]};
-            p = transformPoint(transform, p);
-            outMesh.vertices[(base+i)*3 + 0] = p[0];
-            outMesh.vertices[(base+i)*3 + 1] = p[1];
-            outMesh.vertices[(base+i)*3 + 2] = p[2];
+        if (!prim.contains("attributes")) return false;
+        const bool indexed = prim.contains("indices");
+        const auto &attributes = prim["attributes"];
+        glb::Accessor pos, idx, uv;
+        if (!attributes.contains("POSITION") ||
+            !glb::ReadAccessor(doc, binData.size(), attributes["POSITION"], "VEC3", 3, pos)) return false;
+        if (indexed) {
+            if (!glb::ReadAccessor(doc, binData.size(), prim["indices"], "SCALAR", 1, idx))
+                return false;
+        } else {
+            idx.count = pos.count;
         }
+        if (idx.count % 3 != 0) return false;
+        const auto set = TexCoordSet(doc, prim);
+        auto tex = attributes.find("TEXCOORD_" + std::to_string(set));
+        if (tex == attributes.end()) tex = attributes.find("TEXCOORD_0");
+        if (tex != attributes.end() &&
+            (!glb::ReadAccessor(doc, binData.size(), *tex, "VEC2", 2, uv) ||
+             uv.count != pos.count)) return false;
 
-        const int texCoordSet = resolvePrimitiveBaseColorTexCoordSet(prim);
-        const std::string uvAttributeName = "TEXCOORD_" + std::to_string(texCoordSet);
-        auto uvIt = attributes->find(uvAttributeName);
-        if (uvIt == attributes->end() && texCoordSet != 0)
-            uvIt = attributes->find("TEXCOORD_0");
-        if (uvIt != attributes->end()) {
-            int uvAccessor = -1;
-            if (readInt(*uvIt, uvAccessor)) {
-                size_t uvOff = 0, uvStride = 0, uvCount = 0;
-                int uvCT = 0;
-                std::string uvType;
-                if (getAccessorInfo(uvAccessor, uvOff, uvStride, uvCT, uvType, uvCount) &&
-                    uvCT == 5126 && uvType == "VEC2" &&
-                    uvOff + uvStride * std::min(uvCount, posCount) <= binData.size()) {
-                    const size_t copyCount = std::min(uvCount, posCount);
-                    for (size_t i = 0; i < copyCount; ++i) {
-                        const float* uv =
-                            reinterpret_cast<const float*>(binData.data() + uvOff + uvStride * i);
-                        outMesh.texcoords[(base + i) * 2u + 0u] = uv[0];
-                        outMesh.texcoords[(base + i) * 2u + 1u] = uv[1];
+        // Bound expanded instances independently of the compressed input size.
+        const size_t base = outMesh.vertices.size() / 3;
+        if (pos.count > 9000000 - base || idx.count > 30000000 - outMesh.indices.size())
+            return false;
+        for (size_t i = 0; i < idx.count; ++i) {
+            uint32_t v = indexed ? 0 : static_cast<uint32_t>(i);
+            if (indexed) std::memcpy(&v, binData.data() + idx.offset + idx.stride * i, idx.component);
+            if (v >= pos.count) return false;
+            outMesh.indices.push_back(static_cast<uint32_t>(base + v));
+        }
+        for (size_t i = 0; i < pos.count; ++i) {
+            std::array<float, 3> point{};
+            std::memcpy(point.data(), binData.data() + pos.offset + pos.stride * i, sizeof(float) * 3);
+            for (float value : transformPoint(transform, point)) {
+                if (!std::isfinite(value)) return false;
+                outMesh.vertices.push_back(value);
+            }
+            for (size_t j = 0; j < 2; ++j) {
+                float value = 0;
+                if (uv.count) {
+                    const auto *src = binData.data() + uv.offset + uv.stride * i + j * uv.component;
+                    if (uv.component == 4) std::memcpy(&value, src, sizeof(value));
+                    else {
+                        uint16_t n = 0;
+                        std::memcpy(&n, src, uv.component);
+                        value = n / (uv.component == 1 ? 255.f : 65535.f);
                     }
                 }
+                if (!std::isfinite(value)) return false;
+                outMesh.texcoords.push_back(value);
             }
         }
-
-        outMesh.indices.resize(outMesh.indices.size() + idxCount);
-        for(size_t i=0;i<idxCount;i++) {
-            unsigned int v = 0;
-            if(idxCT == 5123) {
-                v = *reinterpret_cast<const uint16_t*>(binData.data()+idxOff+idxStride*i);
-            } else if(idxCT == 5125) {
-                v = *reinterpret_cast<const uint32_t*>(binData.data()+idxOff+idxStride*i);
-            } else if(idxCT == 5121) {
-                v = *(binData.data()+idxOff+idxStride*i);
-            } else {
-                return false;
-            }
-            if (v >= posCount || base > std::numeric_limits<uint32_t>::max() - v) {
-                invalidIndices = true;
-                return false;
-            }
-            outMesh.indices[outMesh.indices.size()-idxCount+i] = static_cast<uint32_t>(v + base);
+        try {
+            ApplyMaterial(*glbFile, glbDir, resourceRoot, loadTextures, outMesh, prim);
+        } catch (const std::exception &) {
+            // Optional material resources must not invalidate decoded geometry.
         }
-        applyPrimitiveBaseColorTexture(prim);
         return true;
     };
 
@@ -607,80 +486,45 @@ bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error,
     axisConv.w = {0.f, -1.f, 0.f};  // Z -> -Y
     axisConv.o = {0.f, 0.f, 0.f};
 
-    std::function<bool(int,const Matrix&)> parseNode;
-    parseNode = [&](int nodeIdx, const Matrix& parent) -> bool {
-        if(!doc.contains("nodes")) return false;
-        const auto& nodes = doc["nodes"];
-        if(!nodes.is_array() || nodeIdx < 0 || nodeIdx >= nodes.size()) return false;
-        const auto& node = nodes[nodeIdx];
-        if(!node.is_object()) return false;
-        Matrix local = nodeMatrix(node);
-        Matrix transform = MatrixUtils::Multiply(parent, local);
-        bool any = false;
-        if(node.contains("mesh")) {
-            int meshIdx = 0;
-            if(readInt(node["mesh"], meshIdx) && meshIdx >=0 && doc.contains("meshes")) {
-                const auto& meshes = doc["meshes"];
-                if(meshes.is_array() && meshIdx < meshes.size()) {
-                    const auto& mesh = meshes[meshIdx];
-                    if(mesh.contains("primitives")) {
-                        const auto& prims = mesh["primitives"];
-                        if(prims.is_array()) {
-                            for(const auto& p : prims) {
-                                if(readPrimitive(p, transform))
-                                    any = true;
-                            }
-                        }
-                    }
-                }
-            }
+    std::vector<Matrix> transforms{axisConv};
+    size_t remaining = 1000000;
+    const auto &meshes = doc["meshes"];
+    const bool ok = meshes.is_array() && glb::Traverse(doc, [&](const json &node, size_t depth) {
+        transforms.resize(depth);
+        const Matrix transform = MatrixUtils::Multiply(transforms.back(), nodeMatrix(node));
+        transforms.push_back(transform);
+        if (!node.contains("mesh")) return true;
+        size_t id;
+        if (!glb::ReadIndex(node["mesh"], id) || id >= meshes.size() ||
+            !meshes[id].contains("primitives")) return false;
+        const auto &prims = meshes[id]["primitives"];
+        if (!prims.is_array() || prims.empty() || prims.size() > remaining) return false;
+        remaining -= prims.size();
+        for (const auto &prim : prims) {
+            if (prim.contains("mode") && prim["mode"] != 4) continue;
+            if (!readPrimitive(prim, transform)) return false;
         }
-        if(node.contains("children")) {
-            const auto& children = node["children"];
-            if(children.is_array()) {
-                for(const auto& c : children) {
-                    if(c.is_number_integer())
-                        if(parseNode(c.get<int>(), transform))
-                            any = true;
-                }
-            }
-        }
-        return any;
-    };
-
-    bool ok = false;
-    if(doc.contains("scenes")) {
-        const auto& scenes = doc["scenes"];
-        if(scenes.is_array() && !scenes.empty()) {
-            const auto& scene = scenes[0];
-            if(scene.contains("nodes") && scene["nodes"].is_array()) {
-                for(const auto& n : scene["nodes"]) {
-                    if(n.is_number_integer()) {
-                        if(parseNode(n.get<int>(), axisConv))
-                            ok = true;
-                    }
-                }
-            }
-        }
-    }
-    if(!ok && doc.contains("nodes")) {
-        const auto& nodes = doc["nodes"];
-        if(nodes.is_array()) {
-            for(size_t i=0;i<nodes.size(); ++i)
-                if(parseNode(static_cast<int>(i), axisConv))
-                    ok = true;
-        }
-    }
-
-    if (invalidIndices || !HasValidTriangleIndices(outMesh)) {
-        outMesh = Mesh{};
-        if (error) *error = "glTF triangle indices are outside their primitive vertex list";
+        return true;
+    });
+    if (!ok || outMesh.indices.empty() || !HasValidTriangleIndices(outMesh)) {
+        if (error) *error = "Invalid or unsupported GLB hierarchy, accessor or triangle data";
         return false;
     }
-    if (ok)
-        ComputeNormals(outMesh);
-    if (!ok && error)
-        *error = "unsupported glTF structure or missing positions/indices";
+    ComputeNormals(outMesh);
+    return true;
+}
 
-    return ok;
+bool LoadGLB(const std::string& path, Mesh& outMesh, std::string* error, bool loadTextures,
+             const std::string &resourceRoot)
+{
+    outMesh = Mesh{};
+    try {
+        Mesh mesh;
+        if (!DecodeGLB(path, mesh, error, loadTextures, resourceRoot)) return false;
+        outMesh = std::move(mesh);
+        return true;
+    } catch (const std::exception &) {
+        if (error) *error = "Could not decode GLB model";
+        return false;
+    }
 }

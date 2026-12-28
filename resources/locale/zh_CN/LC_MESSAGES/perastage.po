@@ -6162,6 +6162,10 @@ msgstr "队列已完成。"
 msgid "Canceling..."
 msgstr "正在取消..."
 
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
+msgstr "请使用可信网络。任何能访问此服务的人都可以免登录下载已发布的文件。自动模式会监听所有 IPv4 接口。"
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:98
 msgid "MVR-xchange"
 msgstr "MVR-xchange..."

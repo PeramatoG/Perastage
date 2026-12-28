@@ -1,3 +1,4 @@
+#include "../viewer3d/loaderglb.h"
 #include "support/mvr_recovery_assertions.h"
 /* This file is part of Perastage. */
 #include "configmanager.h"
@@ -63,11 +64,12 @@ static std::string FocusXml(const char *id) {
       "</Geometry3D></Geometries></FocusPoint>";
 }
 
-static void WriteSource(const fs::path &dir, const std::string &xml, bool media = false) {
+static void WriteSource(const fs::path &dir, const std::string &xml, bool media = false,
+                        std::string model = tests::gdtf::BuildMinimalValidGlb()) {
   const auto gdtf = tests::archive::ReadBinaryFile((dir / "fixture.gdtf").string());
   std::string error;
   std::vector<std::pair<std::string, std::string>> files{
-      {"GeneralSceneDescription.xml", xml}, {"target.glb", tests::gdtf::BuildMinimalValidGlb()},
+      {"GeneralSceneDescription.xml", xml}, {"target.glb", std::move(model)},
       {"fixture.gdtf", std::string(gdtf.begin(), gdtf.end())}};
   if (media) files.emplace_back("media/screen.mov", "Synthetic media bytes");
   assert(tests::archive::WriteStoredZipWithRawNames(dir / "source.mvr", files, error));
@@ -337,6 +339,17 @@ int main(int argc, char **argv) {
       "</ChildList></GroupObject>" + FixtureXml(1) + FixtureXml(2) +
       "</ChildList></GroupObject>" + FocusXml(secondFocusId));
   CheckSchema(sourceXml);
+  {
+    auto truncated = tests::gdtf::BuildMinimalValidGlb();
+    truncated.pop_back();
+    WriteSource(dir, sourceXml, false, truncated);
+    auto damaged = Import(dir / "source.mvr");
+    const auto model = fs::path(damaged.basePath) / "target.glb";
+    Mesh mesh;
+    assert(fs::exists(model) && !LoadGLB(model.string(), mesh, nullptr, false));
+    assert(damaged.sceneObjects.at(focusId).transform.o[0] == 1110);
+    assert(damaged.fixtures.size() == 2);
+  }
   WriteSource(dir, sourceXml);
   MvrScene scene = Import(dir / "source.mvr");
   MvrExporter exporter;

@@ -25,4 +25,4 @@
 // Callers own any existing GPU resources and must release them before replacement.
 bool Load3DS(const std::string& path, Mesh& outMesh,
              bool applyObjectLocalTransform = viewer3d::kApplyThreeDsObjectTransforms,
-             std::string* error = nullptr, bool loadTextures = true);
+             std::string* error = nullptr, bool loadTextures = true, const std::string &resourceRoot = {});

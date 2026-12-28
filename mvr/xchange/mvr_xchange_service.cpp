@@ -165,6 +165,8 @@ void MvrXchangeService::StopLocked() {
   {
     std::lock_guard lock(mutex_);
     stationRegistry_ = {};
+    // A restart may publish on a different interface or in a different group.
+    commits_.Clear();
   }
   if (wasRunning) Log("MVR-xchange service stopped.");
 }

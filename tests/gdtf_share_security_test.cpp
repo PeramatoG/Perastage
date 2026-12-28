@@ -1,6 +1,7 @@
 #include "credentialstore.h"
 #include "configmanager.h"
 #include "gdtfnet.h"
+#include "gdtf_https_policy.h"
 #include "gdtf_response_filename.h"
 #include "gdtf_share_workflow.h"
 #include "json.hpp"
@@ -407,6 +408,17 @@ void TestRedaction() {
 
 // Runs focused GDTF Share security tests.
 int main() {
+    assert(gdtf_share::LoginRedirectAllowed("https://gdtf-share.com/apis/login"));
+    assert(!gdtf_share::LoginRedirectAllowed("https://gdtf-share.com.example.org/"));
+    assert(!gdtf_share::LoginRedirectAllowed("https://gdtf-share.com@example.org/"));
+    assert(!gdtf_share::LoginRedirectAllowed("http://gdtf-share.com/"));
+    for (bool login : {false, true}) {
+        auto *handle = curl_easy_init();
+        assert(handle && gdtf_share::ConfigureHttps(handle, login));
+        curl_easy_setopt(handle, CURLOPT_URL, "http://127.0.0.1/");
+        assert(curl_easy_perform(handle) == CURLE_UNSUPPORTED_PROTOCOL);
+        curl_easy_cleanup(handle);
+    }
     using gdtf_download_filename::DispositionName;
     assert(DispositionName("attachment; filename*=UTF-8''Clay_Paky%2540Mini-B%2540Updated_Defaults.gdtf") ==
            "Clay_Paky@Mini-B@Updated_Defaults.gdtf");

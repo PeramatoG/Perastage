@@ -1,5 +1,9 @@
 #include "loader3ds.h"
 #include "loaderglb.h"
+#include "filesystem_path_utils.h"
+#include "json.hpp"
+#include <functional>
+#include <wx/image.h>
 #include "loader_obj.h"
 #include "support/three_ds_test_utils.h"
 
@@ -66,17 +70,24 @@ static bool Write(const fs::path& path, const Bytes& bytes) {
     return file.good();
 }
 
-static Bytes Glb(uint16_t index) {
+using Json = nlohmann::json;
+static Bytes Glb(uint16_t index, std::function<void(Json&, Bytes&)> change = {}) {
     std::string json = R"({"asset":{"version":"2.0"},"buffers":[{"byteLength":44}],
 "bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":6}],
 "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":1,"componentType":5123,"count":3,"type":"SCALAR"}],
 "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1},{"attributes":{"POSITION":0},"indices":1}]}],
 "nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0})";
-    while (json.size() % 4) json.push_back(' ');
+
     Bytes bin;
     for (float f : {0.f,0.f,0.f,1.f,0.f,0.f,0.f,1.f,0.f}) AppendFloat(bin, f);
     for (uint16_t v : {uint16_t(0),uint16_t(1),index}) AppendValue(bin, v);
     while (bin.size() % 4) bin.push_back(0);
+    if (change) {
+        auto doc = Json::parse(json);
+        change(doc, bin);
+        json = doc.dump();
+    }
+    while (json.size() % 4) json.push_back(' ');
     Bytes bytes;
     for (uint32_t v : {0x46546c67u,2u,static_cast<uint32_t>(28 + json.size() + bin.size()),
                        static_cast<uint32_t>(json.size()),0x4e4f534au}) AppendValue(bytes, v);
@@ -94,6 +105,113 @@ static void Check(bool condition, const std::string& name) {
     }
 }
 
+static void CheckGlbValidation(const fs::path &dir) {
+    const auto model = dir / "test.glb";
+    const auto invalid = [&](const char *name, auto change) {
+        Check(Write(model, Glb(2, change)), name);
+        Mesh mesh;
+        std::string error;
+        Check(!LoadGLB(model.string(), mesh, &error, false) && !error.empty() &&
+              mesh.vertices.empty() && mesh.indices.empty(), name);
+    };
+    invalid("self cycle", [](Json &d, Bytes&) { d["nodes"][0]["children"] = {0}; });
+    invalid("cycle", [](Json &d, Bytes&) {
+        d["nodes"][0]["children"] = {1};
+        d["nodes"][1]["children"] = {0};
+    });
+    invalid("depth", [](Json &d, Bytes&) {
+        for (int i = 0; i < 256; ++i) d["nodes"][i]["children"] = {i+1};
+        d["nodes"][256]["mesh"] = 0;
+    });
+    invalid("repeated nodes", [](Json &d, Bytes&) {
+        d["nodes"][0] = Json::object();
+        for (int i = 0; i < 20; ++i) d["nodes"][i]["children"] = {i+1, i+1};
+        d["nodes"][20] = Json::object();
+        d["scenes"][0]["nodes"] = {0, 21};
+        d["nodes"][21]["mesh"] = 0;
+    });
+    invalid("bad root", [](Json &d, Bytes&) { d["scenes"][0]["nodes"] = {0, 2}; });
+    invalid("bad child", [](Json &d, Bytes&) { d["nodes"][0]["children"] = {-1}; });
+    invalid("bad default scene", [](Json &d, Bytes&) { d["scene"] = 5; });
+    invalid("huge index", [](Json &d, Bytes&) { d["nodes"][0]["mesh"] = 1ULL << 32; });
+    invalid("count", [](Json &d, Bytes&) { d["accessors"][0]["count"] = 1ULL << 62; });
+    invalid("view offset", [](Json &d, Bytes&) { d["bufferViews"][1]["byteOffset"] = UINT64_MAX; });
+    invalid("accessor offset", [](Json &d, Bytes&) { d["accessors"][0]["byteOffset"] = -1; });
+    invalid("buffer", [](Json &d, Bytes&) { d["bufferViews"][0]["buffer"] = 1; });
+    invalid("missing view", [](Json &d, Bytes&) { d["accessors"][0]["bufferView"] = 2; });
+    invalid("short view", [](Json &d, Bytes&) { d["bufferViews"][0]["byteLength"] = 35; });
+    invalid("short index view", [](Json &d, Bytes&) { d["bufferViews"][1]["byteLength"] = 5; });
+    invalid("padded buffer", [](Json &d, Bytes&) { d["buffers"][0]["byteLength"] = 41; });
+    invalid("stride", [](Json &d, Bytes&) { d["bufferViews"][0]["byteStride"] = 8; });
+    invalid("sparse", [](Json &d, Bytes&) { d["accessors"][1]["sparse"] = Json::object(); });
+    invalid("index format", [](Json &d, Bytes&) { d["accessors"][1]["componentType"] = 5126; });
+    invalid("uv offset", [](Json &d, Bytes&) {
+        d["meshes"][0]["primitives"][1]["attributes"]["TEXCOORD_0"] = 2;
+        d["accessors"][2] = {{"type","VEC2"},{"count",3},{"componentType",5126},
+                             {"bufferView",0},{"byteOffset",UINT64_MAX}};
+    });
+    Check(Write(model, Glb(2, [](Json &d, Bytes &bin) {
+        d["meshes"][0]["primitives"][0].erase("indices");
+        d["nodes"][1]["mesh"] = 0;
+        d["nodes"][1]["translation"] = {1,0,0};
+        d["scenes"][0]["nodes"] = {0,1};
+        d["bufferViews"][0]["byteStride"] = 16;
+        d["bufferViews"][0]["byteLength"] = 44;
+        d["bufferViews"][1]["byteOffset"] = 44;
+        d["buffers"][0]["byteLength"] = 50;
+        bin.insert(bin.begin()+24, 4, 0);
+        bin.insert(bin.begin()+12, 4, 0);
+    })), "interleaved write");
+    Mesh mesh;
+    Check(LoadGLB(model.string(), mesh, nullptr, false) && mesh.indices.size() == 12 &&
+          mesh.vertices[18] == 1000, "valid last element and mesh instances");
+}
+
+static void CheckModelPaths(const fs::path &dir) {
+    const auto root = dir / "package";
+    const auto models = root / "models";
+    fs::create_directories(models);
+    const auto file = root / "local image.png";
+    wxInitAllImageHandlers();
+    wxImage image(1,1);
+    image.SetRGB(0,0,255,0,0);
+    Check(image.SaveFile(wxString::FromUTF8(file.string()), wxBITMAP_TYPE_PNG), "texture fixture");
+    Check(PathUtils::ModelDependency(models, "../local%20image.png", root, true) ==
+          fs::canonical(file), "package relative path");
+    for (const auto *ref : {"../local%20image.png", "%2e%2e%2flocal%20image.png", "/etc/passwd",
+         "file:///test", "https://example.invalid/x", R"(C:\test)", "//server/share",
+         "%5c%5cserver%5cshare", "x%00.png", "a%3Ab"})
+        Check(PathUtils::ModelDependency(models, ref, models, true).empty(), ref);
+    std::error_code ec;
+    fs::create_directory_symlink(root, models / "link", ec);
+    if (!ec) Check(PathUtils::ModelDependency(models, "link/local image.png", models, true).empty(),
+                   "symlink escape");
+    Check(PathUtils::ModelDependency(root, "local image.png", models, false).empty(),
+          "explicit boundary cannot expand to model folder");
+    const auto legacy = models / "textured.3ds";
+    const std::string name = "../local image.png";
+    Bytes texture(name.begin(), name.end());
+    texture.push_back(0);
+    Bytes editor = Chunk(0xAFFF, Chunk(0xA200, Chunk(0xA300, texture)));
+    Join(editor, Object(Geometry()));
+    Mesh material;
+    Check(Write(legacy, File(editor)) && Load3DS(legacy.string(), material) &&
+          material.textureRgba.empty(), "3DS geometry survives blocked texture");
+    Check(Load3DS(legacy.string(), material, false, nullptr, true, root.string()) &&
+          material.textureRgba.size() == 4, "3DS in-package texture");
+    const auto path = models / "textured.glb";
+    Check(Write(path, Glb(2, [](Json &d, Bytes&) {
+        d["meshes"][0]["primitives"][0]["material"] = 0;
+        d["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"] = 0;
+        d["textures"][0]["source"] = 0;
+        d["images"][0]["uri"] = "../local%20image.png";
+    })), "textured model");
+    Mesh mesh;
+    Check(LoadGLB(path.string(), mesh) && mesh.textureRgba.empty(), "texture outside standalone scope");
+    Check(LoadGLB(path.string(), mesh, nullptr, true, root.string()) &&
+          mesh.textureRgba.size() == 4, "in-package texture");
+}
+
 int main(int argc, char** argv) {
     wxInitializer wx;
     if (!wx.IsOk()) return 1;
@@ -105,6 +223,8 @@ int main(int argc, char** argv) {
         fs::path path;
         ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
     } cleanup{dir};
+    CheckGlbValidation(dir);
+    CheckModelPaths(dir);
     const auto path = dir / "model.3ds";
     auto reject = [&](const std::string& name, const Bytes& bytes) {
         if (argc > 1 && name != argv[1]) return;

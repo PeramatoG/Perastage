@@ -2,6 +2,7 @@
 #include "archive_entry_path.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cwctype>
 #include <stdexcept>
 #include <system_error>
@@ -14,6 +15,102 @@
 #endif
 
 namespace PathUtils {
+static bool DecodeUri(std::string &value) {
+  std::string decoded;
+  const auto hex = [](char c) {
+    if (c >= '0' && c <= '9')
+      return c - '0';
+    if (c >= 'a' && c <= 'f')
+      return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F')
+      return c - 'A' + 10;
+    return -1;
+  };
+  for (size_t index = 0; index < value.size(); ++index) {
+    if (value[index] != '%')
+      decoded += value[index];
+    else {
+      if (index + 2 >= value.size() || hex(value[index + 1]) < 0 ||
+          hex(value[index + 2]) < 0)
+        return false;
+      decoded += char(hex(value[index + 1]) * 16 + hex(value[index + 2]));
+      index += 2;
+    }
+  }
+  value = std::move(decoded);
+  return true;
+}
+
+std::filesystem::path ModelDependency(const std::filesystem::path &directory,
+                                      std::string reference,
+                                      const std::filesystem::path &scope,
+                                      bool uri, bool *missing) {
+  namespace fs = std::filesystem;
+  if (missing) *missing = false;
+  if (uri && !DecodeUri(reference)) return {};
+  reference = perastage::archive::NormalizeEntrySeparators(reference);
+  if (reference.empty() || reference.front() == '/' ||
+      reference.find(':') != std::string::npos || reference.find('\0') != std::string::npos)
+    return {};
+  std::error_code ec;
+  const auto dir = fs::canonical(directory.empty() ? fs::path(".") : directory, ec);
+  if (ec) return {};
+  auto root = scope.empty() ? dir : fs::canonical(scope, ec);
+  if (ec) return {};
+  auto within = [](const fs::path &relative) {
+    return !relative.empty() && !relative.has_root_path() && *relative.begin() != "..";
+  };
+  if (!within(dir.lexically_relative(root))) return {};
+  const auto relative = (dir / PathFromUtf8(reference)).lexically_normal().lexically_relative(root);
+  if (!within(relative)) return {};
+  auto current = root;
+  for (const auto &part : relative) {
+    if (part == ".") continue;
+    if (part == ".." || part.has_root_path()) return {};
+    auto candidate = current / part;
+#ifdef _WIN32
+    // Do not follow junctions, redirected shares or device aliases.
+    auto name = part.native();
+    if (name.empty() || name.back() == L'.' || name.back() == L' ') return {};
+    name = name.substr(0, name.find(L'.'));
+    std::transform(name.begin(), name.end(), name.begin(), [](wchar_t c) { return std::towupper(c); });
+    if (name == L"CON" || name == L"PRN" || name == L"AUX" || name == L"NUL" ||
+        (name.size() == 4 && (name.starts_with(L"COM") || name.starts_with(L"LPT"))))
+      return {};
+    const auto attributes = GetFileAttributesW(candidate.c_str());
+    if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT))
+      return {};
+#else
+    if (!fs::exists(fs::symlink_status(candidate, ec))) {
+      // Preserve case-insensitive legacy archive lookup within the checked directory.
+      const auto lower = [](const fs::path &path) {
+        auto text = path.string();
+        std::transform(text.begin(), text.end(), text.begin(),
+                       [](unsigned char ch) { return std::tolower(ch); });
+        return text;
+      };
+      const auto wanted = lower(part);
+      size_t scanned = 0;
+      for (fs::directory_iterator it(current, ec), end; !ec && it != end && scanned++ < 4096;
+           it.increment(ec)) {
+        if (lower(it->path().filename()) == wanted) {
+          candidate = it->path();
+          break;
+        }
+      }
+    }
+#endif
+    const auto status = fs::symlink_status(candidate, ec);
+    if (fs::is_symlink(status)) return {};
+    if (ec || !fs::exists(status)) {
+      if (missing) *missing = true;
+      return {};
+    }
+    current = candidate;
+  }
+  return fs::is_regular_file(current, ec) ? current : fs::path{};
+}
+
 
 
 // Resolves a path for identity-key generation without throwing on filesystem errors.

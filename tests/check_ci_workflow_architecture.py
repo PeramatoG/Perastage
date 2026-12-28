@@ -519,7 +519,7 @@ assert re.search(r'git\s+push\s+origin\s+":\$\{TEMP_REF\}"', minor), 'successful
 assert 'git push origin --delete "$TEMP_REF"' not in minor, 'minor release must not delete temporary refs through short-name guessing'
 cleanup = minor[minor.index('  cleanup-temp-ref:'):]
 assert 'if: ${{ always() && needs.resolve-release.outputs.dry_run != \'true\' }}' in cleanup
-assert 'actions/checkout@v6' in cleanup
+assert 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803' in cleanup
 assert re.search(r'git\s+ls-remote\s+--exit-code\s+origin\s+"\$\{TEMP_REF\}"', cleanup), 'fallback cleanup must check the exact fully qualified temporary ref'
 assert re.search(r'git\s+push\s+origin\s+":\$\{TEMP_REF\}"', cleanup), 'fallback cleanup must delete the exact temporary refspec'
 assert not re.search(r'automation/\*|refs/heads/automation/\*|for\s+.+automation|git\s+branch\s+-r[\s\S]+automation', cleanup), 'fallback cleanup must not enumerate or wildcard-delete automation branches'
