@@ -6094,6 +6094,10 @@ msgstr ""
 msgid "MVR import completed. Findings: %d"
 msgstr ""
 
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
+msgstr ""
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:102
 msgid "MVR-xchange"
 msgstr ""

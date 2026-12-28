@@ -1,5 +1,8 @@
 # Perastage 1.8.0
 
+- Malformed GLB geometry fails safely. Model textures are restricted to local resources and GDTF Share transfers require HTTPS.
+- MVR-xchange explains network exposure and clears published revisions when stopped.
+
 **Already using Microsoft Store?** Update through [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z).
 Do not install the standalone Windows installer to upgrade a Store copy,
 even if 1.7.0 shows a GitHub notification.

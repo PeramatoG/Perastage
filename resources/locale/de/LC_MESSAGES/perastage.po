@@ -6326,6 +6326,10 @@ msgstr "Warteschlange abgeschlossen."
 msgid "Canceling..."
 msgstr "Abbrechen..."
 
+#: gui/mvrxchange/mvr_xchange_dialog.cpp:156
+msgid "Use a trusted network. Anyone who can reach this service can download published files without signing in. Auto listens on all IPv4 interfaces."
+msgstr "Verwenden Sie ein vertrauenswürdiges Netzwerk. Jeder mit Zugriff auf den Dienst kann veröffentlichte Dateien ohne Anmeldung herunterladen. Im Automatikmodus lauscht der Dienst auf allen IPv4-Schnittstellen."
+
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:98
 msgid "MVR-xchange"
 msgstr "MVR-xchange"

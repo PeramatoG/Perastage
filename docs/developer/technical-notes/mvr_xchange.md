@@ -2,6 +2,8 @@
 
 MVR-xchange lets compatible applications discover each other on a local network and exchange MVR revisions. Perastage's current integration acts as a minimal TCP Mode station and publisher for the current scene.
 
+The TCP listener uses the selected IPv4 address or all IPv4 interfaces in Auto mode. A missing explicit interface prevents startup. Group discovery and MVR_JOIN provide no access control. Clients should send JOIN on connection. The server also accepts a request on a fresh transfer connection. An empty or omitted FileUUID resolves only the latest manually published snapshot. It never exports current edits on demand. Invalid and unknown UUIDs cannot select the latest snapshot. Stopping clears all published snapshots before another session can start.
+
 ## Supported in this version
 
 - Manual TCP Mode service start and stop from **File → MVR-xchange...**.
@@ -135,7 +137,7 @@ Run this checklist with Perastage on Windows, Linux and macOS. Pair it with a se
 2. Publish and request a small MVR in both directions. Repeat with a large real project. Compare file size, fixture identities, transforms, hierarchy and embedded resources. Confirm that existing stations receive one COMMIT and a newly joining peer sees the revision in its JOIN inventory.
 3. Open and merge a remote revision, then save and reopen the PSTG. Also cancel an import and confirm the active project and selection remain intact.
 4. Let a persistent peer sit idle for two minutes and request a revision after it reconnects. Confirm that another station can still exchange a revision, including during simultaneous requests.
-5. Interrupt a large download by stopping the publishing station. Verify that the receiver reports a failed request and keeps the current project. Restart the service, discover it again, and request a complete revision.
+5. Interrupt a large download by stopping the publishing station. Verify that the receiver reports a failed request and keeps the current project. Restart the service, publish again, discover it again, and request a complete revision.
 6. Stop during a download, then close during discovery. Confirm that no stale import opens. Check for one canonical LEAVE per reachable membership within the departure budget, including incoming-only membership with a resolved endpoint. Verify the listener closes and the DNS-SD advertisement disappears. Repeat Start/Stop and close the dialog with a connected peer. Repeat a same-machine exchange using explicit loopback.
 
 ## Troubleshooting

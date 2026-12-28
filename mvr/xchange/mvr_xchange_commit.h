@@ -31,6 +31,7 @@ public:
   explicit MvrXchangeCommitStore(std::size_t maxCommits = 5,
                                  std::size_t maxBytes = 1024ULL * 1024 * 1024);
   bool Add(MvrXchangeCommit commit);
+  void Clear() { commits_.clear(); retainedBytes_ = 0; }
   std::optional<MvrXchangeCommit> FindByFileUuid(const std::string &fileUuid) const;
   std::optional<MvrXchangeCommit> Latest() const;
   std::vector<MvrXchangeCommit> List() const;

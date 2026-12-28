@@ -44,4 +44,6 @@ Standalone packages include MCP. Enable access under Preferences → Interface �
 
 ## How do I exchange MVR files on a local network?
 
+Use MVR-xchange only on a trusted network. Anyone who can reach the TCP service can request published files without signing in. Auto listens on all IPv4 interfaces. Select a specific interface to limit exposure. Stopping clears the publication history, so publish again after restarting.
+
 On a trusted network, open **File → MVR-xchange...** on both stations. Choose the interface connected to the same network and use the same group. Click **Start**, then **Discover Now**. Publish on one station and request the advertised file on the other. Preparing the export may briefly pause the interface. **Stop** or closing the dialog cancels pending transfers. Check the log and firewall, restart and request again if needed.

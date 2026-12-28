@@ -306,6 +306,9 @@ static void TestCommitStore() {
   assert(store.FindByFileUuid("22222222-2222-2222-2222-222222222222"));
   assert(store.Latest()->fileUuid == "33333333-3333-3333-3333-333333333333");
   assert(store.Latest()->FileSize() == 1);
+  store.Clear();
+  assert(store.List().empty() && !store.Latest() && !store.FindByFileUuid(third.fileUuid));
+  assert(store.Add(first) && store.Latest()->fileUuid == first.fileUuid);
 }
 
 // Verifies official MVR-xchange TCP packet framing constants and roundtrip behavior.
