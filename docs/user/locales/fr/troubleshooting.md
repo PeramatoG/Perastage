@@ -10,13 +10,15 @@ Vérifiez la définition et le mode DMX sélectionné. Utilisez **Tools → Down
 
 ## Bibliothèque utilisateur
 
-Utilisez **Tools → Open user library folder** ; sous Windows, le chemin par défaut est `%APPDATA%\Perastage\library\`. Vérifiez que votre profil est accessible en écriture et sauvegardez les contenus personnalisés avant remplacement. Modifiez les fichiers utilisateur plutôt que les valeurs installées.
+Utilisez **Tools → Open user library folder** ; sous Windows, le chemin par défaut est `%LOCALAPPDATA%\Perastage\library\`. Vérifiez que votre profil est accessible en écriture et sauvegardez les contenus personnalisés avant remplacement. Modifiez les fichiers utilisateur plutôt que les valeurs installées.
 
 ## Problèmes de mise en page et de PDF
 
 Sélectionnez une mise en page non vide, vérifiez ses cadres et orientation ainsi que les données de scène et tables avant **File → Print Layout...**. Choisissez une destination accessible en écriture et un nom non vide. Vérifiez le PDF ; consultez [Mises en page et PDF](layouts.md).
 
 ## Problèmes de projet et d’exécution
+
+Si l’enregistrement échoue et qu’une copie de récupération est proposée, ouvrez-la avec **Fichier → Ouvrir**. Corrigez le problème signalé et utilisez **Enregistrer sous** avec un nouveau nom. Conservez l’original jusqu’à vérification.
 
 Enregistrez si possible une copie distincte du projet, redémarrez Perastage et rouvrez-la. Vérifiez les données critiques en 2D, 3D et dans les tables. Si la navigation 3D est lente, réduisez [le détail des modèles](preferences.md#vue-3d) ou activez la représentation simplifiée de navigation. Comparez avec un petit projet pour isoler les problèmes propres à la scène.
 

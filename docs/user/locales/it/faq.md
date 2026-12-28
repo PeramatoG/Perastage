@@ -42,6 +42,8 @@ L'integrazione di OSC e MCP sono integrazioni locali sperimentali che richiedono
 
 La versione autonoma include MCP. Attiva l’accesso per questa sessione in Preferenze → Interfaccia → Controllo esterno e copia la configurazione. Prova `discover_capabilities` prima. I comandi live richiedono Perastage su `127.0.0.1:49155` per impostazione predefinita. Controlla la porta, il codice di uscita, la diagnostica JSON e lo stderr sul guasto. Dopo un timeout, controllare la scena prima di ripetere una modifica. L’alias Microsoft Store è sperimentale. Se non puoi copiare, verifica gli alias di esecuzione nelle impostazioni di Windows.
 
+I comandi offline della CLI funzionano anche con l’accesso in tempo reale disattivato. Per MCP, autorizza un client affidabile per il progetto corrente. Inizia con la sola lettura e concedi separatamente i permessi di modifica e di accesso al catalogo.
+
 ## Come faccio a scambiare file MVR su una rete locale?
 
 Su una rete di fiducia, aperto **File → MVR-xchange...** su entrambe le stazioni. Scegliere l'interfaccia collegata alla stessa rete e utilizzare lo stesso gruppo. Clicca **Start**, allora **Discover Now**. Pubblica su una stazione e richiedi il file pubblicizzato dall'altra. Preparare l'esportazione può mettere brevemente in pausa l'interfaccia. **Stop** o chiudere la finestra di dialogo annulla i trasferimenti in sospeso. Controllare il registro e firewall, riavviare e richiedere di nuovo, se necessario.

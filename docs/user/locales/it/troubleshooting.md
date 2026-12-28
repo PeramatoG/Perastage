@@ -10,7 +10,7 @@ Controllare la definizione dell'apparecchio e la modalità DMX selezionata. Uso 
 
 ## Libreria utente
 
-Usa **Tools → Open user library folder**; su Windows l'impostazione predefinita è `%APPDATA%\Perastage\library\`. Conferma che il tuo profilo utente è scrivibile e esegui il backup dei contenuti personalizzati prima di sostituire i file. Modificare i file della libreria utente piuttosto che i valori predefiniti installati.
+Usa **Tools → Open user library folder**; su Windows l'impostazione predefinita è `%LOCALAPPDATA%\Perastage\library\`. Conferma che il tuo profilo utente è scrivibile e esegui il backup dei contenuti personalizzati prima di sostituire i file. Modificare i file della libreria utente piuttosto che i valori predefiniti installati.
 
 ## Problemi di layout e PDF
 

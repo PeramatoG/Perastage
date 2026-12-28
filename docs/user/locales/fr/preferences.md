@@ -36,6 +36,8 @@ Choisissez la présentation et **Performance → Model detail** :
 
 ### Sélection et déplacement
 
+Dans les vues, l’inversion du panoramique vertical 2D est désactivée par défaut. Elle agit uniquement sur le panoramique vertical à la souris. Le zoom et le déplacement des objets restent inchangés.
+
 Choisissez les types d’objets qui déplacent leur groupe racine pendant les transformations souris, Console et aimant. Par défaut, les structures groupées déplacent leur groupe ; les projecteurs, supports/palans et objets de scène se déplacent indépendamment. Sélectionner directement un groupe le déplace. Les modifications de table ne touchent que l’objet modifié.
 
 **Show anchor references while moving or inserting elements** affiche les ancrages compatibles de Magnet pendant le déplacement ou l’insertion. Ces guides ne font pas partie de la scène ni de l’export. Changer ces préférences ne modifie pas la hiérarchie du projet et ne le marque pas comme modifié.
@@ -82,6 +84,10 @@ l’écraser ou enregistrez une copie. Changer de profil remplace la disposition
 de travail. La réinitialisation conserve les profils enregistrés. Les
 préférences restent disponibles d’un projet à l’autre. L’impression et
 l’export CSV gardent leur sélection, y compris les colonnes masquées.
+
+### Impression des tableaux et export CSV
+
+Dans **Fichier → Imprimer le tableau** ou **Exporter CSV**, le tableau actif est coché. Pour un seul tableau, choisissez et ordonnez les colonnes. Avec plusieurs tableaux, toutes les lignes, même masquées dans la vue, et toutes les colonnes exportables sont incluses. **Tout sélectionner** inclut les sept tableaux. Chacun commence sur une nouvelle page. Pour plusieurs CSV, choisissez un dossier et vérifiez les fichiers à remplacer. Chaque tableau produit un fichier UTF-8 séparé par des virgules.
 
 ## Formats
 

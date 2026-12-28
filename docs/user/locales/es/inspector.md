@@ -21,6 +21,8 @@ Utiliza los controles de búsqueda, plegado y copia para examinar XML. Los docum
 
 ## Incidencias y diagnóstico
 
+La potencia para planificación es el consumo máximo de entrada. Una raya indica que falta el dato. El cero declarado se mantiene y la potencia del haz solo se muestra como información. Revisa los diagnósticos si hay entradas contradictorias.
+
 **Issues** agrupa los problemas detectados; **Diagnostics** aporta más detalle para investigarlos. Una limitación de la vista previa no implica que el archivo sea inválido. Inspector no repara paquetes ni descarga recursos que falten. Utiliza los flujos de edición habituales para corregirlos, o [exporta un informe de diagnóstico](troubleshooting.md#registros-e-informes-de-diagnóstico) al comunicar una incidencia.
 
 ## Vistas previas del editor de luminarias

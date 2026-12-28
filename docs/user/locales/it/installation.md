@@ -35,7 +35,7 @@ Questo rimuove ricorsivamente la quarantena da questa app e bypassa il controllo
 
 ## AppImage di Linux
 
-1. Scarica l'AppImage x86_64.
+1. Scarica l'AppImage x86_64. Usa un sistema x86_64 compatibile con Ubuntu 22.04 o versioni successive.
 2. Nella cartella di download, rendilo eseguibile:
 
 ```bash
@@ -56,7 +56,7 @@ Quindi avviare Perastage dal menu dell'applicazione.
 
 ## La tua libreria modificabile
 
-Usa **Tools → Open user library folder** per trovare dizionari scritti, profili di apparecchi e altri contenuti della libreria. Su Windows l'impostazione predefinita è `%APPDATA%\Perastage\library\`.
+Usa **Tools → Open user library folder** per trovare dizionari scritti, profili di apparecchi e altri contenuti della libreria. Su Windows l'impostazione predefinita è `%LOCALAPPDATA%\Perastage\library\`.
 
 Tenere il back up dei contenuti della libreria personalizzati. I valori predefiniti in bundle riempiono i file della biblioteca utente mancanti senza sovrascrivere i file esistenti; modifica la copia dell'utente piuttosto che la directory di installazione.
 

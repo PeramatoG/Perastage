@@ -35,7 +35,7 @@ xattr -dr com.apple.quarantine /Applications/Perastage.app
 
 ## Linux AppImage
 
-1. 下载 x86_64 AppImage。
+1. 下载 x86_64 AppImage。 请使用与 Ubuntu 22.04 或更高版本兼容的 x86_64 系统。
 2. 在下载目录中赋予执行权限：
 
 ```bash
@@ -56,7 +56,7 @@ sudo pacman -U ./Perastage-*-arch-x86_64.pkg.tar.zst
 
 ## 可编辑的用户库
 
-使用 **Tools → Open user library folder** 查找可写的字典、灯具配置文件和其他库内容。Windows 的默认路径为 `%APPDATA%\Perastage\library\`。
+使用 **Tools → Open user library folder** 查找可写的字典、灯具配置文件和其他库内容。Windows 的默认路径为 `%LOCALAPPDATA%\Perastage\library\`。
 
 请备份自定义内容。随软件提供的默认文件只补充用户库中缺失的文件，不覆盖已有文件；应编辑用户副本，而不是安装目录中的文件。
 

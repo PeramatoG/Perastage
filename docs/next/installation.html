@@ -94,7 +94,7 @@
 <p>This recursively removes quarantine from this app and bypasses the quarantine-based Gatekeeper check for it. It does not verify the app or repair corruption. Never use it on an untrusted download or remove quarantine globally.</p>
 <h2 id="linux-appimage">Linux AppImage</h2>
 <ol>
-<li>Download the x86_64 AppImage.</li>
+<li>Download the x86_64 AppImage. Use an x86_64 system compatible with Ubuntu 22.04 or newer.</li>
 <li>In the download folder, make it executable:</li>
 </ol>
 <pre><code class="language-bash">chmod +x Perastage-*.AppImage
@@ -108,7 +108,7 @@
 </code></pre>
 <p>Then launch Perastage from the application menu.</p>
 <h2 id="your-editable-library">Your editable library</h2>
-<p>Use <strong>Tools → Open user library folder</strong> to find writable dictionaries, fixture profiles and other library content. On Windows the default is <code>%APPDATA%\Perastage\library\</code>.</p>
+<p>Use <strong>Tools → Open user library folder</strong> to find writable dictionaries, fixture profiles and other library content. On Windows the default is <code>%LOCALAPPDATA%\Perastage\library\</code>.</p>
 <p>Keep custom library content backed up. Bundled defaults fill missing user-library files without overwriting your existing files; edit the user copy rather than the installation directory.</p>
 <p>For launch, import or missing-content problems, see <a href="troubleshooting.html">Troubleshooting</a>. Source-build instructions belong in the <a href="../developer/build.html">developer build guide</a>.</p>
 </div>

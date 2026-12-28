@@ -85,7 +85,7 @@ Consultez [Raccourcis et barre de commandes](shortcuts-and-command-bar.md) pour 
 
 Utilisez la barre **Alignement** dans l’espace 2D ou 3D. Sélectionnez au moins deux cibles effectives dans les vues ou les tableaux. Choisissez **Étendue**, **Premier sélectionné** ou **Dernier sélectionné**, puis **Aligner en haut**, **Aligner en bas**, **Aligner à gauche**, **Aligner à droite**, **Centrer horizontalement** ou **Centrer verticalement**. La référence premier/dernier suit l’ordre de sélection entre types et reste fixe. Retirer puis sélectionner à nouveau un objet le place en dernier. Les ajouts groupés suivent l’ordre stable des UUID ; trier les tableaux conserve l’ordre précédent.
 
-La référence et le plan utilisent deux groupes d’icônes exclusifs, avec une option active dans chaque groupe. Survolez une icône pour afficher son aide. En 2D, le plan suit automatiquement la vue : **XY** pour Dessus, **XZ** pour Face et **YZ** pour Côté. En 3D, les boutons **XY/XZ/YZ** partagent le plan entre alignement et déplacement des sélections. Les vues standard actualisent le plan ; orbiter en perspective le conserve. Le plan initial est XY. L’alignement conserve la troisième coordonnée, la rotation et l’échelle ; la vue de côté inverse Y. Le verrouillage des axes choisit une direction dans le plan ; les axes locaux sont projetés sur celui-ci. Le déplacement libre utilise le plan passant par la sélection. Si le plan est vu par la tranche, changez de vue ou orbitez. Magnet est une exception : l’accrochage peut sortir du plan pour atteindre un élément proche. Le placement continu et la distribution conservent leur comportement. Les groupes suivent les préférences de déplacement ; leurs descendants sélectionnés ne sont jamais déplacés deux fois.
+En 2D, X, Y et Z indiquent le plan de la vue (XY dessus, XZ face, YZ côté). En 3D, cochez un axe pour suivre une droite ou deux pour suivre un plan. Avec zéro ou trois axes, désactivez le verrouillage des axes pour déplacer librement dans le plan de l’écran. L’aimant respecte les contraintes. Si le plan est vu de profil, faites pivoter la vue. L’alignement conserve la troisième coordonnée, la rotation et l’échelle. Sans paire d’axes, il utilise le dernier plan actif, XY au départ. Les vues standard peuvent le modifier. Le panoramique utilise la profondeur sous le pointeur au départ ou celle de la cible sur le fond.
 
 Un alignement modifié crée une étape Annuler ; le répéter sans changement ne crée pas d’historique. En mode limites géométriques, une géométrie physique manquante annule toute l’opération ; les diagnostics identifient l’UUID/la ressource. Les palans fictifs sans géométrie physique ne peuvent pas être alignés par étendue. L’alignement Layout n’est pas inclus.
 
@@ -97,7 +97,7 @@ L’**Outil de cotation** se trouve à côté des outils de mesure. Le bouton pr
 
 La table inclut les cotes masquées. Lorsque cet onglet est actif ou que les actions intertables sont activées, les cotes sont sélectionnables en 2D et en 3D. Glissez les poignées en 2D ou modifiez les coordonnées dans les propriétés de l’objet. La modification de la distance déplace le second point dans le plan de mesure.
 
-Les nouvelles cotes sont créées dans **Sans calque**. Affectez-les à un calque dans la table ou dans les propriétés. Les calques verrouillés empêchent les modifications. Gérez la visibilité séparément en 2D, en 3D et dans chaque fenêtre de mise en page. Les cotes visibles sont incluses dans les PDF vectoriels. Le PSTG enregistre les cotes et l’échange MVR les omet.
+Les nouvelles cotes sont créées sur le calque actif. Affectez-les à un calque dans la table ou dans les propriétés. Les calques verrouillés empêchent les modifications. Gérez la visibilité séparément en 2D, en 3D et dans chaque fenêtre de mise en page. Les cotes visibles sont incluses dans les PDF vectoriels. Le PSTG enregistre les cotes et l’échange MVR les omet.
 
 ## Étiquettes dynamiques des projecteurs
 
@@ -108,3 +108,11 @@ Les champs comprennent le nom, l’ID numérique, l’ID MVR original, le numér
 Dans une mise en page, le profil remplace les réglages du projet, puis viennent la vue et le projecteur de cette vue. Les nouveaux champs nécessitent la version 5 du format de présentation.
 
 Faites un clic droit sur un projecteur dans la vue 2D, 3D ou le tableau pour modifier les étiquettes. Entrée valide le nombre sans fermer la fenêtre. Chaque champ pivote autour de son ancrage en degrés positifs dans le sens antihoraire. Le zoom automatique inclut tous les textes. La molette et le déplacement avec le bouton central le désactivent sans modifier les positions. Utilisez **Ajuster la vue** une fois ou réactivez **Zoom automatique**.
+
+## Placer et modifier
+
+Dans **Calques**, double-cliquez dans la colonne du calque actif. La coche verte indique la destination des nouveaux objets et des cotes. La sélection des lignes ne la change pas. Ctrl/Cmd ou Maj permet de sélectionner plusieurs calques. Leur suppression inclut leur contenu et s’annule en une seule fois.
+
+Pendant le placement, saisissez les coordonnées absolues dans les unités courantes, par exemple `-6,5; 3; 12`, puis appuyez sur Entrée pour ignorer l’accrochage. Échap efface le champ ou annule s’il est vide. Double-cliquez sur un appareil pour changer son nom, son calque, son ID et son adresse. Activez une cellule pour modifier les lignes sélectionnées. Un objet protégé bloque la modification collective.
+
+Dans **Points de focus**, activez le déplacement par glissement pour déplacer un repère déverrouillé. Affectez le point aux appareils dans **Propriétés de l’objet → Organisation**. Dans **Vidéo**, choisissez un écran paramétrique pour régler largeur, hauteur et profondeur dans les propriétés. Les sources sont enregistrées sans lecture vidéo. Certains appareils importés sont en lecture seule.

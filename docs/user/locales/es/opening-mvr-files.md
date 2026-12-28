@@ -1,5 +1,7 @@
 # Abrir archivos MVR
 
+Al importar MVR, **Detalles** muestra los avisos agrupados por código. Puedes seguir trabajando si son recuperables. Un error fatal detiene la importación y conserva la escena anterior. Las capas con nombres repetidos se distinguen por su UUID.
+
 Si falta un perfil, se puede guardar un cubo provisional con la referencia, el modo y las direcciones originales. Se desconoce su ocupación DMX. Revisa los modos pendientes en la cola de descargas antes de usar el patch.
 
 ## Abrir o importar

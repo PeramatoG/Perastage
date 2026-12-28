@@ -14,7 +14,7 @@ Il menu di gruppo separa la selezione di un gruppo, selezionando i suoi figli di
 
 Rigging calcola i totali separatamente per ogni posizione UUID. Se i dati legacy sono ambigui, i totali interessati non sono disponibili e i carichi automatici sono lasciati invariati. Uso **Resolve Extra Weight…** in Rigging per assegnare un peso extra legacy a una posizione. I carichi manuali esistenti vengono conservati.
 
-Selezionare un livello modificabile per posizionare nuovi oggetti e dimensioni lì. **No Layer** è una destinazione valida. Ctrl/Cmd-click o Shift-click per selezionare più livelli senza modificare il livello di creazione. Elimina rimuove quei livelli e il loro contenuto insieme. Gli livelli bloccati e il livello no sono protetti. Undo ripristina il lotto.
+Fai doppio clic nella colonna **Active** per scegliere il livello di destinazione di nuovi oggetti e quote. Il segno di spunta verde indica il livello attivo. **No Layer** è una destinazione valida. Ctrl/Cmd-click o Shift-click per selezionare più livelli senza modificare il livello di creazione. Elimina rimuove quei livelli e il loro contenuto insieme. Gli livelli bloccati e il livello no sono protetti. Undo ripristina il lotto.
 
 Fare doppio clic su un apparecchio in entrambi i visualizzatori per modificare il nome, il livello, l'ID e l'indirizzo in un unico passaggio. Spostare un apparecchio raggruppato su un altro livello richiede la conferma. Fare clic con il pulsante destro del mouse sugli apparecchi in uno dei visualizzatori o nella tabella Fixtures per **Replace fixtures...**.
 
@@ -139,4 +139,4 @@ Usa **Manage Dimensions…** per aprire la tabella Dimensioni, comprese le voci 
 
 Misure principali XY, misure anteriori XZ e misure laterali YZ. Le dimensioni orizzontali e verticali utilizzano un asse. Le dimensioni allineate utilizzano la distanza prevista tra entrambi i punti. Lo spostamento o l'eliminazione di un oggetto utilizzato per lo snapping lascia gli endpoint in posizione.
 
-Le nuove dimensioni appartengono a **No Layer**. Riassegnarli nella tabella o nelle proprietà degli oggetti. I livelli bloccati proteggono le modifiche. Toggle dimension rendering in modo indipendente attraverso **Show Dimensions** in 2D, **View → Show Dimensions in 3D**, e ogni viewport di Layout. Le dimensioni visibili sono incluse nei PDF vettoriali applicabili e PSTG salva le annotazioni con il progetto. Lo scambio MVR li omette.
+Le nuove quote usano il livello attivo. Puoi riassegnarle nella tabella o nelle proprietà degli oggetti. I livelli bloccati proteggono le modifiche. Toggle dimension rendering in modo indipendente attraverso **Show Dimensions** in 2D, **View → Show Dimensions in 3D**, e ogni viewport di Layout. Le dimensioni visibili sono incluse nei PDF vettoriali applicabili e PSTG salva le annotazioni con il progetto. Lo scambio MVR li omette.

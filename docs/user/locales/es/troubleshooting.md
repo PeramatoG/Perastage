@@ -10,13 +10,15 @@ Comprueba la definición de la luminaria y el modo DMX seleccionado. Utiliza **T
 
 ## Biblioteca de usuario
 
-Utiliza **Tools → Open user library folder**; en Windows la ruta predeterminada es `%APPDATA%\Perastage\library\`. Comprueba los permisos de escritura de tu perfil y haz una copia del contenido personalizado antes de sustituir archivos. Edita los archivos de usuario, no los valores instalados.
+Utiliza **Tools → Open user library folder**; en Windows la ruta predeterminada es `%LOCALAPPDATA%\Perastage\library\`. Comprueba los permisos de escritura de tu perfil y haz una copia del contenido personalizado antes de sustituir archivos. Edita los archivos de usuario, no los valores instalados.
 
 ## Problemas con layouts y PDF
 
 Selecciona un layout con contenido, comprueba los marcos y la orientación y verifica los datos de escena y tablas antes de **File → Print Layout...**. Elige un destino con permisos de escritura y un nombre de archivo no vacío. Revisa el PDF exportado; consulta [Layouts y PDF](layouts.md) para el flujo de trabajo.
 
 ## Problemas del proyecto y de ejecución
+
+Si falla el guardado y se ofrece una copia de recuperación, abre esa copia desde **Archivo → Abrir**. Corrige el problema indicado y usa **Guardar como** con otro nombre. Conserva el original hasta comprobar el nuevo archivo.
 
 Si puedes, guarda una copia independiente del proyecto, reinicia Perastage y vuelve a abrirla. Revisa los datos críticos en 2D, 3D y tablas. Si la navegación 3D es lenta, reduce [Model detail](preferences.md#3d-viewer) o activa la representación simplificada durante la navegación. Compara con un proyecto pequeño para aislar problemas propios de la escena.
 

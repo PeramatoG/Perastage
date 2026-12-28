@@ -8,3 +8,5 @@
 6. [Exportez en MVR](opening-mvr-files.md#exporter-mvr) pour les échanges, ou préparez des [mises en page et PDF](layouts.md) pour l’impression et le partage.
 
 Si des profils manquent, consultez [Téléchargement GDTF](gdtf-download.md). Les [Préférences](preferences.md) décrivent les unités et réglages d’import ; [Dépannage](troubleshooting.md) traite les problèmes d’exécution.
+
+**Fichier → Fichiers récents** conserve jusqu’à dix fichiers PSTG et MVR ouverts et destinations d’Enregistrer sous. Une fusion ne modifie pas la liste. La vider conserve les fichiers sur disque.

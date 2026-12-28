@@ -85,7 +85,7 @@ Tastatur-, Maus- und Console-Eingaben beschreibt [Tastenkürzel und Befehlsleist
 
 Verwenden Sie die gemeinsame Symbolleiste **Ausrichtung** im 2D- oder 3D-Arbeitsbereich. Wählen Sie mindestens zwei effektive Ziele in Ansichten oder Tabellen aus. Wählen Sie **Gesamtausdehnung**, **Zuerst ausgewählt** oder **Zuletzt ausgewählt** und danach **Oben ausrichten**, **Unten ausrichten**, **Links ausrichten**, **Rechts ausrichten**, **Horizontal zentrieren** oder **Vertikal zentrieren**. Die erste/letzte Referenz folgt der Auswahlreihenfolge über Objekttypen hinweg und bleibt fest. Entfernen und erneutes Auswählen macht ein Objekt zum neuesten. Neue Sammelauswahlen verwenden eine stabile UUID-Reihenfolge; Tabellensortierung erhält die bisherige Reihenfolge.
 
-Referenz und Ebene sind zwei exklusive Symbolgruppen mit jeweils einer aktiven Option. Bewegen Sie den Zeiger über ein Symbol, um die Hilfe anzuzeigen. In 2D folgt die Ebene automatisch der Ansicht: **XY** für Oben, **XZ** für Vorne und **YZ** für Seite. In 3D verwenden die Schaltflächen **XY/XZ/YZ** dieselbe Ebene zum Ausrichten und Ziehen der Auswahl. Standardansichten aktualisieren die Ebene; perspektivisches Orbitieren behält sie bei. Anfangs gilt XY. Beim Ausrichten bleiben dritte Koordinate, Drehung und Skalierung erhalten; die Seitenansicht spiegelt Y. Die Achsensperre wählt eine Richtung innerhalb der Ebene; lokale Achsen werden auf sie projiziert. Freies Ziehen nutzt die Ebene durch die Auswahl. Bei einer Ansicht auf die Kante wechseln oder drehen Sie die Ansicht. Magnet ist eine Ausnahme: Das Einrasten darf die Ebene verlassen, um ein nahes Element zu erreichen. Kontinuierliches Platzieren und Verteilen behalten ihr Verhalten. Gruppen folgen den Bewegungseinstellungen; ausgewählte Nachkommen werden nie doppelt verschoben.
+In 2D zeigen X, Y und Z die Ansichtsebene an (XY oben, XZ vorne, YZ seitlich). In 3D wählst du eine Achse für eine Gerade oder zwei für eine Ebene. Bei keiner oder drei Achsen kannst du mit ausgeschalteter Achsensperre frei in der Bildschirmebene ziehen. Der Magnet beachtet die Einschränkung. Drehe die Ansicht bei seitlicher Sicht auf die Ebene. Ausrichten erhält die dritte Koordinate, Drehung und Skalierung. Ohne Achsenpaar gilt die letzte Ausrichtungsebene, anfangs XY. Standardansichten können sie ändern. Beim Schwenken gilt die Tiefe unter dem Mauszeiger zu Beginn oder über leerem Raum die Tiefe des Kameraziels.
 
 Eine geänderte Ausrichtung erzeugt einen Rückgängig-Schritt; Wiederholung ohne Änderung erzeugt keinen Verlauf. Im Modus für geometrische Grenzen bricht fehlende physische Geometrie den gesamten Vorgang ab; die Diagnose nennt UUID/Ressource. Dummy-Kettenzüge ohne physische Geometrie können nicht anhand ihrer Ausdehnung ausgerichtet werden. Layout-Ausrichtung ist nicht enthalten.
 
@@ -97,7 +97,7 @@ Das **Bemaßungswerkzeug** befindet sich neben den Messwerkzeugen. Die Hauptscha
 
 In der Bemaßungstabelle sind auch ausgeblendete Einträge verfügbar. Bei aktiver Tabelle oder tabellenübergreifenden Aktionen sind Bemaßungen in 2D und 3D auswählbar. Ziehe die Griffe in 2D oder bearbeite die Koordinaten in den Objekteigenschaften. Ein neuer Abstand verschiebt nur den zweiten Punkt in der Messebene.
 
-Neue Bemaßungen beginnen unter **Keine Ebene**. Weise sie in der Tabelle oder den Eigenschaften einer Ebene zu. Gesperrte Ebenen schützen vor Bearbeitung. Die Anzeige lässt sich getrennt für 2D, 3D und jeden Layout-Ansichtsbereich einstellen. Sichtbare Bemaßungen erscheinen im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.
+Neue Bemaßungen entstehen auf der aktiven Ebene. Weise sie in der Tabelle oder den Eigenschaften einer Ebene zu. Gesperrte Ebenen schützen vor Bearbeitung. Die Anzeige lässt sich getrennt für 2D, 3D und jeden Layout-Ansichtsbereich einstellen. Sichtbare Bemaßungen erscheinen im Vektor-PDF. PSTG speichert sie im Projekt. Beim MVR-Austausch werden sie ausgelassen.
 
 ## Dynamische Gerätebeschriftungen
 
@@ -108,3 +108,11 @@ Verfügbar sind Name, numerische ID, ursprüngliche MVR-ID, Gerätenummer, Typ, 
 Im Layout gilt zuerst das Projekt, dann das Profil, danach die Ansicht und zuletzt das Gerät in der Ansicht. Neue Felder erfordern Version 5 des Präsentationsformats.
 
 Klicken Sie in 2D, 3D oder der Tabelle mit der rechten Maustaste auf ein Gerät, um Beschriftungen zu bearbeiten. Die Eingabetaste übernimmt Zahlen, ohne den Editor zu schließen. Positive Winkel drehen jedes Feld gegen den Uhrzeigersinn um seinen Anker. Der automatische Zoom erfasst alle Texte. Mausrad und Ziehen mit der mittleren Taste deaktivieren ihn, ohne Positionen zu ändern. Verwenden Sie **Ansicht einpassen** einmalig oder aktivieren Sie **Automatischer Zoom** erneut.
+
+## Platzieren und bearbeiten
+
+Doppelklicke unter **Ebenen** in die Spalte für die aktive Ebene. Der grüne Haken zeigt das Ziel neuer Objekte und Bemaßungen. Die Zeilenauswahl ändert es nicht. Wähle mit Strg/Cmd oder Umschalt mehrere Ebenen. Das Löschen entfernt auch den Inhalt und lässt sich in einem Schritt rückgängig machen.
+
+Gib beim Platzieren absolute Koordinaten in den aktuellen Einheiten ein, etwa `-6,5; 3; 12`. Eingabe übernimmt die Werte ohne Einrasten. Esc leert das Feld oder bricht bei leerem Feld ab. Doppelklicke auf einen Scheinwerfer, um Name, Ebene, ID und Adresse zu ändern. Aktiviere eine Tabellenzelle für die ausgewählten Zeilen. Ein geschütztes Objekt verhindert die gemeinsame Änderung.
+
+Unter **Fokuspunkte** kannst du bei aktivierter Ziehfunktion eine entsperrte Markierung verschieben. Weise den Punkt unter **Objekteigenschaften → Organisation** zu. Unter **Video** lassen sich Breite, Höhe und Tiefe parametrischer Bildschirme in den Eigenschaften ändern. Quellen werden ohne Wiedergabe gespeichert. Manche importierten Geräte sind schreibgeschützt.

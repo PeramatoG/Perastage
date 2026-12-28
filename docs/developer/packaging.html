@@ -171,7 +171,7 @@ iscc /DMyAppVersion=$version packaging/windows/Perastage.iss
 <p>Windows packaging follows a split model:</p>
 <ul>
 <li><strong>Installed tree (<code>{autopf}\Perastage</code>)</strong>: binaries and bundled base assets.</li>
-<li><strong>User-data tree (<code>%APPDATA%\Perastage\library</code>)</strong>: editable fixtures, trusses, scene objects, dictionaries, and related user library content.</li>
+<li><strong>User-data tree (<code>%LOCALAPPDATA%\Perastage\library</code>)</strong>: editable fixtures, trusses, scene objects, dictionaries, and related user library content.</li>
 </ul>
 <p>Perastage bootstrap/migration behavior on startup is non-destructive:</p>
 <ol>

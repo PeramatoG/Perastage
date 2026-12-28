@@ -35,7 +35,7 @@ Esto elimina recursivamente la cuarentena de esta aplicación y omite su comprob
 
 ## Linux AppImage
 
-1. Descarga la AppImage x86_64.
+1. Descarga la AppImage x86_64. Utiliza un sistema x86_64 compatible con Ubuntu 22.04 o posterior.
 2. En la carpeta de descarga, dale permiso de ejecución:
 
 ```bash
@@ -56,7 +56,7 @@ Después abre Perastage desde el menú de aplicaciones.
 
 ## Tu biblioteca editable
 
-Utiliza **Tools → Open user library folder** para localizar los diccionarios, perfiles de luminarias y demás contenido que puedes editar. En Windows, la ruta predeterminada es `%APPDATA%\Perastage\library\`.
+Utiliza **Tools → Open user library folder** para localizar los diccionarios, perfiles de luminarias y demás contenido que puedes editar. En Windows, la ruta predeterminada es `%LOCALAPPDATA%\Perastage\library\`.
 
 Haz copias de seguridad de tu contenido personalizado. Los valores incluidos con la aplicación completan los archivos que falten sin sobrescribir los existentes; edita la copia de usuario, no la carpeta de instalación.
 

@@ -100,10 +100,10 @@ only top-level Markdown pages, with no HTML conversion or new build dependency:
 ```
 
 The asset root remains beside the executable on Windows/Linux and inside
-`Perastage.app/Contents/Resources` on macOS. All five complete manuals are required release payloads, including in builds
+`Perastage.app/Contents/Resources` on macOS. All seven complete manuals are required release payloads, including in builds
 with UI localization disabled. CMake tolerates absent localized directories
 for development fixtures; release guards require every canonical filename in
-`help/en/`, `help/es/`, `help/fr/`, `help/de/`, and `help/zh_CN/`, including `index.md`, with staged and
+`help/en/`, `help/es/`, `help/fr/`, `help/de/`, `help/zh_CN/`, `help/it/` and `help/pt_BR/`, including `index.md`, with staged and
 installed files byte-identical to their source pages. Locales are never
 recursively copied into `help/en/`. Links to developer/reference documents still resolve in the
 repository/website; these documents are outside the packaged user-manual bundle.

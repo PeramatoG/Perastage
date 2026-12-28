@@ -66,6 +66,10 @@ Use o seletor acima da tabela para alternar predefinições imediatamente. A eng
 
 Mantenha até cinco predefinições nomeadas por tabela. Edições para uma predefinição salva produzem a **Custom** layout de trabalho. Uso **Update preset** para substituir o instantâneo salvo, ou **Save As** para manter uma cópia separada. As predefinições de comutação substituim o layout de trabalho. Redefinir restaura o padrão e mantém as predefinições salvas. A apresentação da tabela segue suas preferências de usuário em todos os projetos. As seleções de impressão e CSV permanecem independentes, incluindo colunas ocultas.
 
+### Imprimir tabelas e exportar CSV
+
+Em **Arquivo → Imprimir tabela** ou **Exportar CSV**, a tabela ativa já está marcada. Para uma tabela, escolha e ordene as colunas. Ao selecionar várias tabelas, são incluídas todas as linhas, mesmo de objetos ocultos na vista, e todas as colunas exportáveis. **Selecionar tudo** inclui as sete tabelas. Cada uma começa em uma nova página impressa. Para vários CSV, escolha uma pasta e confira os arquivos a substituir. Cada tabela gera um arquivo UTF-8 com valores separados por vírgulas.
+
 ## Formatos
 
 ### Recursos do GDTF

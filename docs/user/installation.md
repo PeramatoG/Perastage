@@ -35,7 +35,7 @@ This recursively removes quarantine from this app and bypasses the quarantine-ba
 
 ## Linux AppImage
 
-1. Download the x86_64 AppImage.
+1. Download the x86_64 AppImage. Use an x86_64 system compatible with Ubuntu 22.04 or newer.
 2. In the download folder, make it executable:
 
 ```bash
@@ -56,7 +56,7 @@ Then launch Perastage from the application menu.
 
 ## Your editable library
 
-Use **Tools → Open user library folder** to find writable dictionaries, fixture profiles and other library content. On Windows the default is `%APPDATA%\Perastage\library\`.
+Use **Tools → Open user library folder** to find writable dictionaries, fixture profiles and other library content. On Windows the default is `%LOCALAPPDATA%\Perastage\library\`.
 
 Keep custom library content backed up. Bundled defaults fill missing user-library files without overwriting your existing files; edit the user copy rather than the installation directory.
 

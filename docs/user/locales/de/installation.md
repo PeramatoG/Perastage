@@ -35,7 +35,7 @@ Dies entfernt rekursiv die Quarantäne dieser App und umgeht deren quarantäneba
 
 ## Linux AppImage
 
-1. Laden Sie das x86_64-AppImage herunter.
+1. Laden Sie das x86_64-AppImage herunter. Verwenden Sie ein x86_64-System, das mit Ubuntu 22.04 oder neuer kompatibel ist.
 2. Machen Sie es im Downloadordner ausführbar:
 
 ```bash
@@ -56,7 +56,7 @@ Starten Sie Perastage anschließend über das Anwendungsmenü.
 
 ## Ihre bearbeitbare Bibliothek
 
-Mit **Tools → Open user library folder** finden Sie beschreibbare Verzeichnisse, Scheinwerferprofile und weitere Bibliotheksinhalte. Unter Windows ist der Standardpfad `%APPDATA%\Perastage\library\`.
+Mit **Tools → Open user library folder** finden Sie beschreibbare Verzeichnisse, Scheinwerferprofile und weitere Bibliotheksinhalte. Unter Windows ist der Standardpfad `%LOCALAPPDATA%\Perastage\library\`.
 
 Sichern Sie eigene Bibliotheksinhalte. Mitgelieferte Standarddateien ergänzen fehlende Dateien, ohne vorhandene Benutzerdateien zu überschreiben. Bearbeiten Sie die Benutzerkopie anstelle des Installationsverzeichnisses.
 
