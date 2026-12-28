@@ -15,10 +15,10 @@ Mesh Triangle() {
   return mesh;
 }
 }
-bool Load3DS(const std::string &, Mesh &mesh, bool, std::string *, bool) {
+bool Load3DS(const std::string &, Mesh &mesh, bool, std::string *, bool, const std::string &) {
   ++modelLoads; mesh = Triangle(); return true;
 }
-bool LoadGLB(const std::string &, Mesh &mesh, std::string *, bool) {
+bool LoadGLB(const std::string &, Mesh &mesh, std::string *, bool, const std::string &) {
   ++modelLoads; mesh = Triangle(); return true;
 }
 bool LoadOBJ(const std::string &, Mesh &mesh, std::string *) {

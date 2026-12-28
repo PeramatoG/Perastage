@@ -439,20 +439,19 @@ static std::string FindModelFile(const std::string& baseDir,
                                  const std::string& fileName)
 {
     const fs::path modelsDir = PathUtils::PathFromUtf8(baseDir) / "models";
-    if (!fs::exists(modelsDir))
+    if (fileName.empty() || fileName.find_first_of("/\\") == 0 ||
+        fileName.find(':') != std::string::npos || !fs::exists(modelsDir))
         return {};
 
     const fs::path requested = PathUtils::PathFromUtf8(fileName);
     const std::string requestedName = requested.filename().string();
-    const bool hasExtension = requested.has_extension();
 
     auto tryCandidate = [&](const fs::path& candidate) -> std::string {
-        if (fs::exists(candidate) && fs::is_regular_file(candidate))
-            return candidate.string();
-        return {};
+        const auto relative = PathUtils::PathToUtf8(candidate.lexically_relative(modelsDir));
+        return PathUtils::PathToUtf8(PathUtils::ModelDependency(modelsDir, relative, modelsDir, false));
     };
 
-    if (hasExtension) {
+    if (requested.has_extension()) {
         const fs::path direct = modelsDir / requested;
         if (std::string resolved = tryCandidate(direct); !resolved.empty())
             return resolved;
@@ -478,22 +477,22 @@ static std::string FindModelFile(const std::string& baseDir,
     if (indexIt == modelFileIndexCache.end()) {
         std::vector<fs::path> indexedPaths;
         for (const auto& entry : fs::recursive_directory_iterator(modelsDir)) {
-            if (entry.is_regular_file())
+            if (fs::is_regular_file(entry.symlink_status()))
                 indexedPaths.push_back(entry.path());
         }
         indexIt = modelFileIndexCache.emplace(modelsDir.string(), std::move(indexedPaths)).first;
     }
 
     for (const fs::path& path : indexIt->second) {
-        if (hasExtension) {
+        if (requested.has_extension()) {
             if (ToLower(path.filename().string()) == ToLower(requestedName))
-                return path.string();
+                return tryCandidate(path);
             continue;
         }
         if (ToLower(path.stem().string()) != ToLower(requestedName))
             continue;
         if (HasExtension(path, ".glb") || HasExtension(path, ".3ds"))
-            return path.string();
+            return tryCandidate(path);
     }
 
     return {};
@@ -1336,13 +1335,13 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
                             if (!loaded && HasExtension(loadedPath, ".3ds")) {
                                 tried3ds = true;
                                 std::string loadError3ds;
-                                loaded = Load3DS(path, mesh, false, &loadError3ds);
+                                loaded = Load3DS(path, mesh, false, &loadError3ds, true, baseDir);
                                 if (!loaded) {
                                     fallbackGlbPath = FindModelFile(baseDir, loadedPath.stem().string());
                                     if (!fallbackGlbPath.empty() && HasExtension(PathUtils::PathFromUtf8(fallbackGlbPath), ".glb")) {
                                         triedGlb = true;
                                         std::string loadErrorGlbFallback;
-                                        loaded = LoadGLB(fallbackGlbPath, mesh, &loadErrorGlbFallback);
+                                        loaded = LoadGLB(fallbackGlbPath, mesh, &loadErrorGlbFallback, true, baseDir);
                                         if (loaded)
                                             path = fallbackGlbPath;
                                     }
@@ -1350,7 +1349,7 @@ static void ParseGeometry(tinyxml2::XMLElement* node,
                             } else if (!loaded && HasExtension(loadedPath, ".glb")) {
                                 triedGlb = true;
                                 std::string loadErrorGlb;
-                                loaded = LoadGLB(path, mesh, &loadErrorGlb);
+                                loaded = LoadGLB(path, mesh, &loadErrorGlb, true, baseDir);
                             }
 
                             if (loaded) {

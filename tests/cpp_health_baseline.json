@@ -465,9 +465,6 @@
     "ConfigManager::Get": 4,
     "SceneDataManager::Instance": 3
   },
-  "viewer3d/loaderglb.cpp": {
-    "lines LoadGLB": 514
-  },
   "viewer3d/picking/id_pick_pass.cpp": {
     "ConfigManager::Get": 1
   },

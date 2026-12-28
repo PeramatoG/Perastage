@@ -629,10 +629,10 @@ void EnsureModelLoaded(const std::string &path, ResourceSyncState &state,
       if (ext == ".3ds") {
         performance::Scope metric(performance::Work::ThreeDsLoad);
         loadedFromSource = Load3DS(path, mesh,
-                         meshProcessingOptions.applyThreeDsObjectTransforms);
+                         meshProcessingOptions.applyThreeDsObjectTransforms, nullptr, true, state.lastSceneBasePath);
       }
       else if (ext == ".glb")
-        loadedFromSource = LoadGLB(path, mesh);
+        loadedFromSource = LoadGLB(path, mesh, nullptr, true, state.lastSceneBasePath);
       else if (ext == ".obj") {
         std::string objError;
         loadedFromSource = LoadOBJ(path, mesh, &objError);

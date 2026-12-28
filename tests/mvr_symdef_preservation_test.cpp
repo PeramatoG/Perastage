@@ -145,6 +145,10 @@ int main() {
   assert(closure.error.empty() && closure.files.size() == 2);
   assert(mvr::DiscoverModelResourceClosure(dir / "external.gltf", dir, true).files.size() == 2);
   assert(!mvr::DiscoverModelResourceClosure(dir / "external.gltf", dir / "assets", true).error.empty());
+  std::ofstream(dir / "nested.gltf")
+      << R"({"asset":{"version":"2.0"},"extras":)" << std::string(300, '[')
+      << "0" << std::string(300, ']') << "}";
+  assert(!mvr::DiscoverModelResourceClosure(dir / "nested.gltf", dir, true).error.empty());
   std::ofstream(dir / "remote.gltf")
       << R"({"asset":{"version":"2.0"},"images":[{"uri":"https://example.invalid/map.png"}]})";
   assert(!mvr::DiscoverModelResourceClosure(dir / "remote.gltf", dir, true).error.empty());
