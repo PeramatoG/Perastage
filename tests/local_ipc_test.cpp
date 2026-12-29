@@ -60,10 +60,25 @@ static void CheckAuthorization() {
   assert(live::Allowed({{}, "execute", "scene.gdtf.replace.apply"}, both));
   assert(!live::Allowed({{}, "execute", "scene.build.fixtures.create"}, edit));
   assert(!live::Allowed({{}, "execute", "unknown"}, both));
-  assert(!live::Allowed({{}, "command", "clear"}, {}));
-  assert(live::Allowed({{}, "command", "pos x ++1.25 --local --group"}, edit));
-  for (auto text : {"clear;clear", "rot z 2\nclear", "pos x nan", "open", "f 1", "pos x 1 junk"})
+  for (const char *text : {"clear", "pos x 0", "rot y -0.5", "pos z .25 --local",
+                           "rot x -2. --group", "pos x ++1.25 --local --group",
+                           "rot z ++-3.5e-2", "pos y 1E+3", "rot y -0e-500"}) {
+    const local_ipc::Request command{{}, "command", text, {}};
+    assert(live::Allowed(command, edit));
+    assert(!live::Allowed(command, {}));
+    assert(!live::Allowed(command, catalog));
+  }
+  for (const char *text : {"clear;clear", "rot z 2\nclear", "open", "f 1", "pos x 1 junk",
+                           "pos x nan", "rot y -inf", "pos x 1e", "rot x 1E+", "pos x 2e-",
+                           "pos y 1.2.3", "rot z 1e3x", "pos x ++", "pos y +1", "rot x --2",
+                           "pos x +++2", "pos x ++-", "rot z 1e9999", "pos x -1e-9999",
+                           "pos w 1", "pos x 1 --world", "rot x 2 --group --local",
+                           "pos x 1 --local --local", "pos x 1 --local --group extra"})
     assert(!live::Allowed({{}, "command", text}, both));
+  assert(!live::Allowed({{}, "command", "pos x 1", "{}"}, both));
+  const std::string limit = "pos x 1" + std::string(121, ' ');
+  assert(live::Allowed({{}, "command", limit}, edit));
+  assert(!live::Allowed({{}, "command", limit + " "}, edit));
 
   tests::LivePair pair;
   local_ipc::Server server;
