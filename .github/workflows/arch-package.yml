@@ -152,6 +152,29 @@ jobs:
             fi
           fi
 
+      - name: Prepare verified PipeWire source for Arch
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reproduce the pinned GitLab tarball from PipeWire's GitHub mirror.
+          # Stop prefetching automatically when the port changes its digest.
+          sha=4dc757e8d7538f5d7845f85ba2267943c849f4acec4af049127f2f690b0a97b6c81802277782d548b9143511b4b24732e61bcdd867d0fc10fe7196b8eb999533
+          archive="$VCPKG_DOWNLOADS/pipewire-pipewire-1.6.12.tar.gz"
+          if ! grep -Fq "SHA512 $sha" "$VCPKG_ROOT/ports/pipewire/portfile.cmake"; then
+            exit 0
+          fi
+          if [[ -f "$archive" ]] && echo "$sha  $archive" | sha512sum -c -; then
+            exit 0
+          fi
+          work=$(mktemp -d "$VCPKG_DOWNLOADS/pipewire.XXXXXX")
+          trap 'rm -rf "$work"' EXIT
+          commit=d3069f761fe7d6e54980d55d59de22ce8cdf6bb4
+          git init -q --bare "$work/repo"
+          git -C "$work/repo" fetch --no-tags --depth=1 https://github.com/PipeWire/pipewire.git "$commit"
+          git -C "$work/repo" archive --format=tar --prefix=pipewire-1.6.12/ "$commit" | gzip -n -6 > "$work/source.tar.gz"
+          echo "$sha  $work/source.tar.gz" | sha512sum -c -
+          mv "$work/source.tar.gz" "$archive"
+
       - name: Install vcpkg packages
         run: |
           set -euo pipefail
