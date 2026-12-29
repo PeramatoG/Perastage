@@ -1,11 +1,12 @@
 #pragma once
 
+#include "decimal_parse.h"
 #include "local_access.h"
 #include "local_ipc/local_ipc_contract.h"
 #include <algorithm>
-#include <charconv>
-#include <cmath>
+#include <cstddef>
 #include <sstream>
+#include <string>
 #include <string_view>
 
 namespace perastage::live {
@@ -20,9 +21,9 @@ inline bool RemoteCommand(const std::string &text) {
       (axis != "x" && axis != "y" && axis != "z")) return false;
   if (amount.starts_with("++")) amount.erase(0, 2);
   double value{};
-  auto end = amount.data() + amount.size();
-  auto result = std::from_chars(amount.data(), end, value);
-  if (result.ec != std::errc{} || result.ptr != end || !std::isfinite(value)) return false;
+  std::size_t consumed{};
+  if (!numeric::ParseDecimalPrefix(amount, value, consumed) || consumed != amount.size())
+    return false;
   if (!(input >> flag)) return true;
   if (flag == "--local" && !(input >> flag)) return true;
   return flag == "--group" && !(input >> flag);
