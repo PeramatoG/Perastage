@@ -1,5 +1,7 @@
 # Perastage 1.8.0
 
+> **Important for Microsoft Store users:** If Perastage 1.7.0 suggests a GitHub update, ignore that notification and update through the [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z) instead. Do not install the standalone installer over a Store installation. If the update is not available yet, check the Store again later.
+
 A major step forward for Perastage!
 
 Version 1.8.0 brings substantial improvements to scene editing, MVR and GDTF workflows, DMX patching, technical drawings, performance and external integrations. The goal is to make Perastage a more complete, reliable and efficient tool for everyday lighting and production workflows.
@@ -59,8 +61,6 @@ The user manual, offline Help and online documentation have been updated to refl
 - **Microsoft Store:** Install or update directly through the [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z).
 - **Standalone installer:** Download and run the Windows x64 `.exe` installer.
 
-**Important for Microsoft Store users:** If Perastage 1.7.0 suggests a GitHub update, ignore that notification and update through the Microsoft Store instead. Do not install the standalone installer over a Store installation.
-
 ### Linux
 
 **AppImage — x86_64**
@@ -90,10 +90,6 @@ Two separate DMG packages are available:
 Open the appropriate DMG and drag Perastage into your Applications folder.
 
 These builds are not Developer ID signed or notarized. Please refer to the official installation guide if macOS displays a security warning. Intel Macs are not supported by these packages.
-
-## Compatibility Notes
-
-Existing projects retain their physical orientations, although displayed rotation values may differ due to the updated rotation conventions. Scripts relying on previous numeric rotation values may require adjustments.
 
 ---
 
