@@ -1,4 +1,5 @@
 #pragma once
+#include "projected_selection.h"
 
 #include "viewport_interaction_scope.h"
 
@@ -37,13 +38,13 @@ public:
   bool GetHoverUuidAt(int mouseX, int mouseY, int width, int height,
                       HoverPickTarget target, std::string &outUuid, bool confirmDepth,
                       viewport_interaction_scope::SceneObjectScope scope, bool crossTable);
-  std::vector<std::string> GetFixturesInScreenRect(int x1, int y1, int x2,
+  std::vector<selection::ProjectedHit> GetFixturesInScreenRect(int x1, int y1, int x2,
                                                    int y2, int width,
                                                    int height) const;
-  std::vector<std::string> GetTrussesInScreenRect(int x1, int y1, int x2,
+  std::vector<selection::ProjectedHit> GetTrussesInScreenRect(int x1, int y1, int x2,
                                                   int y2, int width,
                                                   int height) const;
-  std::vector<std::string> GetSceneObjectsInScreenRect(int x1, int y1,
+  std::vector<selection::ProjectedHit> GetSceneObjectsInScreenRect(int x1, int y1,
                                                        int x2, int y2,
                                                        int width,
                                                        int height,

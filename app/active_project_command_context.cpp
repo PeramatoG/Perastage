@@ -19,7 +19,10 @@ ActiveProjectCommandContext::ActiveProjectCommandContext(ConfigManager &config)
 void ActiveProjectCommandContext::Publish(
     MainWindow &window, const perastage::command::MutationSummary &mutation) {
   if (!mutation.sceneChanged && !mutation.selectionChanged) return;
-  config_.SetSceneSelection(selection_);
+  if (mutation.selectionChanged && !mutation.sceneChanged)
+    config_.SetCommandSelection(selection_);
+  else
+    config_.SetSceneSelection(selection_);
   if (mutation.sceneChanged)
     window.RefreshAfterToolSceneUpdate(selection_);
   else if (mutation.selectionChanged)

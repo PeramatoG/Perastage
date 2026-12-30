@@ -1,4 +1,5 @@
 #include "colorstore.h"
+#include "visual_selection.h"
 #include "dataview_sort_profiles.h"
 #include "fixturetable/fixture_table_columns.h"
 
@@ -60,6 +61,19 @@ static void TestSemanticComparisons() {
   store.SetColumnSortMode(0, Mode::Integer);
   assert(store.Compare(two, ten, 0, true) < 0);
   assert(store.Compare(two, ten, 0, false) > 0);
+
+  // Use the real wx model comparator. Model rows are 10, 2, 6.
+  AppendValue(store, wxVariant(wxString("6")), 3);
+  auto range = [&](bool ascending, int first, int last) {
+    return gui::VisualSelection({0, 1, 2}, first, last,
+        [&](unsigned a, unsigned b) {
+          return store.Compare(store.GetItem(a), store.GetItem(b), 0, ascending) < 0;
+        }, [](unsigned row) { return std::to_string(row); }, {});
+  };
+  using Ids = std::vector<std::string>;
+  assert(range(true, 1, 0) == Ids({"1", "2", "0"}));
+  assert(range(false, 0, 1) == Ids({"0", "2", "1"}));
+  assert(range(false, 1, 0) == Ids({"1", "2", "0"}));
 
   ColorfulDataViewListStore tieStore;
   tieStore.AppendColumn("string");

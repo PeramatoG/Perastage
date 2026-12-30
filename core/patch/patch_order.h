@@ -31,4 +31,14 @@ inline std::vector<std::string> OrderedFixtures(const MvrScene &scene,
   for (const auto &id : groups) expand(id);
   return result;
 }
+
+// A selected handle starts the entire ordered drag. An empty result tells
+// the panel to apply its ordinary pick policy and resolve the new selection.
+inline std::vector<std::string> DragSelection(
+    std::vector<std::string> ordered, const std::vector<std::string> &hits) {
+  for (const auto &hit : hits)
+    if (std::find(ordered.begin(), ordered.end(), hit) != ordered.end())
+      return ordered;
+  return {};
+}
 } // namespace dmx_patch

@@ -4,6 +4,8 @@
 
 ## DMX & Fixture Management
 
+- Fixed selection order across viewports and tables so sequential edits and DMX drag-and-drop patching follow your selection.
+
 ## MVR & GDTF
 
 - Fixed missing video screens in older MVR files. Static 3DS images now appear on the correct faces and travel with the model through project saves and MVR exports.

@@ -1,4 +1,5 @@
 #pragma once
+#include "projected_selection.h"
 
 #include "mvrscene.h"
 #include "organization/scene_access_visibility.h"
@@ -17,7 +18,7 @@ bool FindSupportAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
                             wxString &outLabel,
                             const perastage::scene_access::VisibilitySnapshot &visibility = {});
 
-std::vector<std::string>
+std::vector<selection::ProjectedHit>
 GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
                       int viewportHeight, const MvrScene &scene,
                       const std::unordered_set<std::string> &hiddenLayers,

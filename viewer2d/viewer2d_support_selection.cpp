@@ -125,7 +125,7 @@ bool FindSupportAtScreenPoint(int mouseX, int mouseY, int viewportHeight,
   return found;
 }
 
-std::vector<std::string>
+std::vector<selection::ProjectedHit>
 GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
                       int viewportHeight, const MvrScene &scene,
                       const std::unordered_set<std::string> &hiddenLayers,
@@ -135,7 +135,7 @@ GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
   const int minY = std::max(0, std::min(y1, y2));
   const int maxY = std::min(viewportHeight, std::max(y1, y2));
 
-  std::vector<std::string> selection;
+  std::vector<selection::ProjectedHit> selection;
   selection.reserve(scene.supports.size());
 
   for (const auto &[uuid, support] : scene.supports) {
@@ -151,7 +151,7 @@ GetSupportsInScreenRect(int x1, int y1, int x2, int y2, int viewportWidth,
         projected.y > maxY) {
       continue;
     }
-    selection.push_back(uuid);
+    selection.push_back({{MvrNodeType::Support, uuid}, double(projected.x), double(projected.y)});
   }
 
   return selection;

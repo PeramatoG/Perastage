@@ -6,6 +6,7 @@
 #include <string>
 
 class MvrScene;
+namespace scene_grouping { struct SceneTransformTarget; }
 
 namespace viewer3d::interaction {
 
@@ -16,6 +17,7 @@ TypedSelection BuildHoverSelection(const MvrScene &scene,
 // Builds the typed selection represented by clicking an item or its group.
 TypedSelection BuildClickSelection(const MvrScene &scene,
                                    const std::string &clickedUuid,
-                                   const scene_grouping::InteractiveTransformPolicy &policy = {});
+                                   const scene_grouping::InteractiveTransformPolicy &policy = {},
+                                   std::vector<scene_grouping::SceneTransformTarget> *order = nullptr);
 
 } // namespace viewer3d::interaction

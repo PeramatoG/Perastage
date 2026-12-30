@@ -19,6 +19,7 @@
 #include "dimensions/LinearDimension.h"
 #include "layer_identity.h"
 #include "configmanager.h"
+#include "selection_update.h"
 #include "object_properties_preferences.h"
 #include "organization/scene_access_persistence.h"
 #include "rigging_extra_weight_settings.h"
@@ -554,14 +555,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedFixtures() const {
 }
 
 void ConfigManager::SetSelectedFixtures(const std::vector<std::string> &uuids) {
-  const bool hadDimensions = !dimensionSelection.empty();
-  dimensionSelection.clear();
-  if (!hadDimensions && selectionState.GetSelectedFixtures() == uuids &&
-      selectionState.GetSelectedGroupObjects().empty())
-    return;
-  selectionState.SetSelectedGroupObjects({});
-  selectionState.SetSelectedFixtures(uuids);
-  NotifyChange(Change::Selection);
+  if (selection_update::SetDirect(selectionState, dimensionSelection, GetSelectedFixtures(),
+                                  uuids, &SelectionState::SetSelectedFixtures))
+    NotifyChange(Change::Selection);
 }
 
 const std::vector<std::string> &ConfigManager::GetSelectedTrusses() const {
@@ -569,14 +565,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedTrusses() const {
 }
 
 void ConfigManager::SetSelectedTrusses(const std::vector<std::string> &uuids) {
-  const bool hadDimensions = !dimensionSelection.empty();
-  dimensionSelection.clear();
-  if (!hadDimensions && selectionState.GetSelectedTrusses() == uuids &&
-      selectionState.GetSelectedGroupObjects().empty())
-    return;
-  selectionState.SetSelectedGroupObjects({});
-  selectionState.SetSelectedTrusses(uuids);
-  NotifyChange(Change::Selection);
+  if (selection_update::SetDirect(selectionState, dimensionSelection, GetSelectedTrusses(),
+                                  uuids, &SelectionState::SetSelectedTrusses))
+    NotifyChange(Change::Selection);
 }
 
 const std::vector<std::string> &ConfigManager::GetSelectedSupports() const {
@@ -584,14 +575,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedSupports() const {
 }
 
 void ConfigManager::SetSelectedSupports(const std::vector<std::string> &uuids) {
-  const bool hadDimensions = !dimensionSelection.empty();
-  dimensionSelection.clear();
-  if (!hadDimensions && selectionState.GetSelectedSupports() == uuids &&
-      selectionState.GetSelectedGroupObjects().empty())
-    return;
-  selectionState.SetSelectedGroupObjects({});
-  selectionState.SetSelectedSupports(uuids);
-  NotifyChange(Change::Selection);
+  if (selection_update::SetDirect(selectionState, dimensionSelection, GetSelectedSupports(),
+                                  uuids, &SelectionState::SetSelectedSupports))
+    NotifyChange(Change::Selection);
 }
 
 const std::vector<std::string> &ConfigManager::GetSelectedSceneObjects() const {
@@ -600,14 +586,9 @@ const std::vector<std::string> &ConfigManager::GetSelectedSceneObjects() const {
 
 void ConfigManager::SetSelectedSceneObjects(
     const std::vector<std::string> &uuids) {
-  const bool hadDimensions = !dimensionSelection.empty();
-  dimensionSelection.clear();
-  if (!hadDimensions && selectionState.GetSelectedSceneObjects() == uuids &&
-      selectionState.GetSelectedGroupObjects().empty())
-    return;
-  selectionState.SetSelectedGroupObjects({});
-  selectionState.SetSelectedSceneObjects(uuids);
-  NotifyChange(Change::Selection);
+  if (selection_update::SetDirect(selectionState, dimensionSelection, GetSelectedSceneObjects(),
+                                  uuids, &SelectionState::SetSelectedSceneObjects))
+    NotifyChange(Change::Selection);
 }
 
 const std::vector<std::string> &ConfigManager::GetSelectedGroupObjects() const {
@@ -622,19 +603,32 @@ void ConfigManager::SetSelectedGroupObjects(const std::vector<std::string> &uuid
   NotifyChange(Change::Selection);
 }
 
+void ConfigManager::SetCommandSelection(const scene_grouping::ObjectSelection &selection) {
+  selection_update::RetainCommandPrefixes(selectionState, selection);
+  SetSceneSelection(selection);
+}
+
 // Shared synchronization replaces membership atomically without clearing direct groups.
-void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &selection) {
+void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &selection,
+    const std::vector<scene_grouping::SceneTransformTarget> &additions) {
   const bool hadDimensions = !dimensionSelection.empty();
   dimensionSelection.clear();
   const bool changed = GetSelectedFixtures() != selection.fixtures ||
       GetSelectedTrusses() != selection.trusses || GetSelectedSupports() != selection.supports ||
       GetSelectedSceneObjects() != selection.sceneObjects || GetSelectedGroupObjects() != selection.groupObjects;
   if (!changed && !hadDimensions) return;
+  // Preserve interleaved gesture order before splitting into typed views.
+  std::vector<scene_grouping::SceneTransformTarget> order;
+  if (!additions.empty()) {
+    order = selectionState.GetOrderedSelection();
+    order.insert(order.end(), additions.begin(), additions.end());
+  }
   selectionState.SetSelectedFixtures(selection.fixtures);
   selectionState.SetSelectedTrusses(selection.trusses);
   selectionState.SetSelectedSupports(selection.supports);
   selectionState.SetSelectedSceneObjects(selection.sceneObjects);
   selectionState.SetSelectedGroupObjects(selection.groupObjects);
+  if (!order.empty()) selectionState.RestoreOrderedSelection(order);
   NotifyChange(Change::Selection);
 }
 
@@ -1353,6 +1347,12 @@ std::string ConfigManager::Undo() {
   CancelScenePreview();
   if (!historyManager.CanUndo())
     return {};
+  if (historyManager.UndoIsSelectionOnly()) {
+    auto action = historyManager.Undo(GetScene(), selectionState);
+    selectionState.Prune(GetScene());
+    NotifyChange(Change::Selection);
+    return action;
+  }
   projectSession.InvalidateRenderState();
   projectSession.Touch();
   std::optional<std::string> layoutsCollection = GetValue(kLayoutsConfigKey);
@@ -1393,6 +1393,12 @@ std::string ConfigManager::Redo() {
   CancelScenePreview();
   if (!historyManager.CanRedo())
     return {};
+  if (historyManager.RedoIsSelectionOnly()) {
+    auto action = historyManager.Redo(GetScene(), selectionState);
+    selectionState.Prune(GetScene());
+    NotifyChange(Change::Selection);
+    return action;
+  }
   projectSession.InvalidateRenderState();
   projectSession.Touch();
   std::optional<std::string> layoutsCollection = GetValue(kLayoutsConfigKey);

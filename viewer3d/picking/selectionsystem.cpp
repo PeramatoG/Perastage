@@ -1311,7 +1311,7 @@ bool SelectionSystem::GetSceneObjectLabelAt(int mouseX, int mouseY, int width,
   return found;
 }
 
-std::vector<std::string> SelectionSystem::GetFixturesInScreenRect(
+std::vector<selection::ProjectedHit> SelectionSystem::GetFixturesInScreenRect(
     int x1, int y1, int x2, int y2, int width, int height) const {
   ConfigManager &cfg = ConfigManager::Get();
   const ProjectionSnapshot projection = CaptureProjectionSnapshot();
@@ -1329,7 +1329,7 @@ std::vector<std::string> SelectionSystem::GetFixturesInScreenRect(
              rect.maxY < selectionRect.minY || rect.minY > selectionRect.maxY);
   };
 
-  std::vector<std::string> selection;
+  std::vector<selection::ProjectedHit> selection;
   const ISelectionContext::ViewFrustumSnapshot frustum =
       BuildFrustumSnapshot(projection);
   const ISelectionContext::VisibleSet &visibleSet =
@@ -1343,13 +1343,14 @@ std::vector<std::string> SelectionSystem::GetFixturesInScreenRect(
     if (!ProjectBoundingBox(*bbPtr, projection, height, rect))
       continue;
     if (intersects(rect))
-      selection.push_back(uuid);
+      selection.push_back({{MvrNodeType::Fixture, uuid}, (rect.minX + rect.maxX) / 2,
+                           (rect.minY + rect.maxY) / 2});
   }
 
   return selection;
 }
 
-std::vector<std::string> SelectionSystem::GetTrussesInScreenRect(
+std::vector<selection::ProjectedHit> SelectionSystem::GetTrussesInScreenRect(
     int x1, int y1, int x2, int y2, int width, int height) const {
   ConfigManager &cfg = ConfigManager::Get();
   const ProjectionSnapshot projection = CaptureProjectionSnapshot();
@@ -1367,7 +1368,7 @@ std::vector<std::string> SelectionSystem::GetTrussesInScreenRect(
              rect.maxY < selectionRect.minY || rect.minY > selectionRect.maxY);
   };
 
-  std::vector<std::string> selection;
+  std::vector<selection::ProjectedHit> selection;
   const ISelectionContext::ViewFrustumSnapshot frustum =
       BuildFrustumSnapshot(projection);
   const ISelectionContext::VisibleSet &visibleSet =
@@ -1381,13 +1382,14 @@ std::vector<std::string> SelectionSystem::GetTrussesInScreenRect(
     if (!ProjectBoundingBox(*bbPtr, projection, height, rect))
       continue;
     if (intersects(rect))
-      selection.push_back(uuid);
+      selection.push_back({{MvrNodeType::Truss, uuid}, (rect.minX + rect.maxX) / 2,
+                           (rect.minY + rect.maxY) / 2});
   }
 
   return selection;
 }
 
-std::vector<std::string> SelectionSystem::GetSceneObjectsInScreenRect(
+std::vector<selection::ProjectedHit> SelectionSystem::GetSceneObjectsInScreenRect(
     int x1, int y1, int x2, int y2, int width, int height, SceneObjectScope scope) const {
   ConfigManager &cfg = ConfigManager::Get();
   const ProjectionSnapshot projection = CaptureProjectionSnapshot();
@@ -1405,7 +1407,7 @@ std::vector<std::string> SelectionSystem::GetSceneObjectsInScreenRect(
              rect.maxY < selectionRect.minY || rect.minY > selectionRect.maxY);
   };
 
-  std::vector<std::string> selection;
+  std::vector<selection::ProjectedHit> selection;
   const ISelectionContext::ViewFrustumSnapshot frustum =
       BuildFrustumSnapshot(projection);
   const ISelectionContext::VisibleSet &visibleSet =
@@ -1419,7 +1421,8 @@ std::vector<std::string> SelectionSystem::GetSceneObjectsInScreenRect(
     if (!ProjectBoundingBox(*bbPtr, projection, height, rect))
       continue;
     if (intersects(rect))
-      selection.push_back(uuid);
+      selection.push_back({{MvrNodeType::SceneObject, uuid}, (rect.minX + rect.maxX) / 2,
+                           (rect.minY + rect.maxY) / 2});
   }
 
   return selection;

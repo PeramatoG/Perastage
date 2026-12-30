@@ -255,7 +255,11 @@ least two effective scene targets in a viewer or in the scene tables. Choose
 **Align Bottom**, **Align Left**, **Align Right**, **Center Horizontally** or
 **Center Vertically**. First/last refers to selection order across object types;
 the reference stays fixed. Removing and selecting an object again makes it newest.
-Bulk additions use stable UUID order, while table sorting preserves prior order.
+A rectangle adds objects in the direction you drag. Imagine a line perpendicular
+to your drag moving across the screen. Each object joins the selection as the
+line crosses its projected centre. Reverse the drag to reverse the sweep.
+In tables, ranges follow the displayed rows from the starting row to the end
+of the range. Sorting afterwards keeps the existing selection order.
 
 In 2D the X, Y and Z indicators follow the view (XY for Top, XZ for Front and
 YZ for Side). In 3D select one axis to move along it or two to move in that

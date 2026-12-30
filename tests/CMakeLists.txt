@@ -1362,6 +1362,7 @@ add_test(NAME FixtureTableParser COMMAND fixture_table_parser_test)
 
 add_executable(truss_table_edit_service_test
                truss_table_edit_service_test.cpp
+               ../gui/dataview_deferred_selection_guard.cpp
                ../gui/trusstable/truss_table_edit_service.cpp
                ../gui/resource_reference_sync.cpp
                ../core/filesystem_path_utils.cpp

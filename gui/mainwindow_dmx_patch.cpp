@@ -75,11 +75,7 @@ void MainWindow::SyncDmxPatchWorkspace() {
               selection.supports == config.GetSelectedSupports() &&
               selection.sceneObjects == config.GetSelectedSceneObjects() &&
               selection.groupObjects == config.GetSelectedGroupObjects()) return;
-          if (record) {
-            const auto dirty = config.CaptureDirtyState();
-            config.PushUndoState("object selection");
-            config.RestoreDirtyState(dirty);
-          }
+          if (record) config.PushSelectionUndo("object selection");
           RefreshAfterToolSelectionUpdate(selection);
         }, [this] { RefreshAfterSceneChange(true, true, false); });
   long height = 240;

@@ -447,14 +447,15 @@ void ConsolePanel::ProcessCommand(const wxString &cmdWx) {
             perastage::command::text::SelectionTarget::Fixtures;
         const auto &current = fixtures ? record.selectionAfter.fixtures
                                        : record.selectionAfter.trusses;
+        auto requested = record.selectionAfter;
+        requested.groupObjects.clear();
+        cfg.SetCommandSelection(requested);
         if (fixtures) {
-          cfg.SetSelectedFixtures(current);
           if (FixtureTablePanel::Instance())
-            FixtureTablePanel::Instance()->SelectByUuid(current);
+            FixtureTablePanel::Instance()->SelectByUuid(current, false);
         } else {
-          cfg.SetSelectedTrusses(current);
           if (TrussTablePanel::Instance())
-            TrussTablePanel::Instance()->SelectByUuid(current);
+            TrussTablePanel::Instance()->SelectByUuid(current, false);
         }
         if (Viewer2DPanel::Instance())
           Viewer2DPanel::Instance()->SetSelectedUuids(current);

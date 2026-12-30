@@ -361,7 +361,7 @@ void MainWindow::PasteSceneClipboard(std::optional<bool> target3D) {
     placement->nodes.push_back({node.type, node.uuid});
   WritePreviewLabels(config, overrides);
   config.InvalidateScenePreviewRenderData();
-  config.SetSceneSelection({fixtures, trusses, supports, objects});
+  config.SetSceneSelection({fixtures, trusses, supports, objects}, placement->nodes);
   placement->previewSelectionRevision = config.GetSelectionRevision();
   if (result.nodes.size() == 1) {
     const ContinuousPlacementType type =

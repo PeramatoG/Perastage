@@ -1,4 +1,5 @@
 #include "stable_dataview_identity_index.h"
+#include "visual_selection.h"
 
 #include <algorithm>
 #include <cassert>
@@ -74,6 +75,19 @@ void CheckIdentityWorkload(unsigned count, bool report) {
 } // namespace
 
 int main(int argc, char **argv) {
+  using Ids = std::vector<std::string>;
+  const Ids keys{"a", "hidden", "z", "q", "f"};
+  const int numbers[]{50, 25, 30, 10, 70};
+  auto range = [&](bool ascending, int start, int end, Ids previous = {}) {
+    return gui::VisualSelection({2, 4, 3, 0}, start, end,
+        [&](unsigned a, unsigned b) {
+          return ascending ? numbers[a] < numbers[b] : numbers[a] > numbers[b];
+        }, [&](unsigned row) { return keys[row]; }, previous);
+  };
+  assert(range(true, 3, 4) == Ids({"q", "z", "a", "f"}));
+  assert(range(false, 4, 3) == Ids({"f", "a", "z", "q"}));
+  assert(range(true, 4, 3) == Ids({"f", "a", "z", "q"}));
+  assert(range(false, 3, 4, {"a", "f"}) == Ids({"a", "f", "q", "z"}));
   gui::StableDataViewIdentityIndex index;
   assert(index.Add(10, "truss-a", {"/show/a/model.glb", "/show/a/symbol.glb"}));
   assert(index.Add(20, "truss-b", {"/show/b/model.glb", "/show/b/symbol.glb"}));

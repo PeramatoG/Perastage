@@ -498,8 +498,8 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
       static_cast<size_t>(col) >= columnLabels.size())
     return;
 
-  wxDataViewItemArray selections;
-  table->GetSelections(selections);
+  auto selections = deferredSelectionGuard->OrderedItems(
+      guiConfigServices->LegacyConfigManager().GetSelectedFixtures());
   if (selections.empty())
     selections.push_back(item);
 
@@ -822,7 +822,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
     auto orderedRows = FixtureTableEditService::BuildOrderedRows(
         selectedRows,
-        BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
+        BuildRowsFromSelectionOrderUuids(selectedUuids, identityIndex));
 
     std::vector<int> counts;
     counts.reserve(orderedRows.size());
@@ -1068,10 +1068,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         table->SetValue(wxVariant(out), r, col);
       }
     } else {
-      auto capturedRows = BuildRowsFromSelectionOrderUuids(selectedUuids, identityIndex);
-      std::sort(capturedRows.begin(), capturedRows.end());
-      const auto orderedRows = FixtureTableEditService::BuildOrderedRows(
-          capturedRows, BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
+      const auto orderedRows = BuildRowsFromSelectionOrderUuids(selectedUuids, identityIndex);
       auto range = FixtureTableParser::SplitRangeParts(value);
       wxArrayString parts = range.parts;
       if (parts.size() == 0 || parts.size() > 2) {
@@ -1182,7 +1179,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
 
         auto orderedRows = FixtureTableEditService::BuildOrderedRows(
             selectedRows,
-            BuildRowsFromSelectionOrderUuids(selectionOrderUuids, identityIndex));
+            BuildRowsFromSelectionOrderUuids(selectedUuids, identityIndex));
 
         for (size_t i = 0; i < orderedRows.size(); ++i) {
           wxString newName =
@@ -1276,7 +1273,6 @@ void FixtureTablePanel::ClearSelection() {
   if (deferredSelectionGuard)
     deferredSelectionGuard->NotifyContentChanged();
   table->UnselectAll();
-  selectionOrderUuids.clear();
   UpdateSelectionHighlight();
 }
 
@@ -1383,7 +1379,6 @@ void FixtureTablePanel::DeleteSelected(bool pushUndoState) {
   if (RiggingPanel::Instance())
     RiggingPanel::Instance()->RefreshData();
 
-  selectionOrderUuids.clear();
   RestoreTableSelection({});
 }
 
@@ -1537,30 +1532,11 @@ void FixtureTablePanel::SyncSelectionFromTable() {
       return;
   }
 
-  wxDataViewItemArray selections;
-  table->GetSelections(selections);
-  std::vector<std::string> currentUuids;
-  currentUuids.reserve(selections.size());
-  for (const auto &item : selections) {
-    if (auto uuid = UuidForItem(item); !uuid.empty())
-      currentUuids.push_back(std::move(uuid));
-  }
-
-  // Preserve the user's chronology for items that are still selected.
-  std::unordered_set<std::string> unrecorded(currentUuids.begin(), currentUuids.end());
-  std::vector<std::string> orderedUuids;
-  orderedUuids.reserve(currentUuids.size());
-  for (const auto &uuid : selectionOrderUuids)
-    if (unrecorded.erase(uuid))
-      orderedUuids.push_back(uuid);
-  for (const auto &uuid : currentUuids)
-    if (unrecorded.erase(uuid))
-      orderedUuids.push_back(uuid);
-  selectionOrderUuids = orderedUuids;
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
-  if (orderedUuids != cfg.GetSelectedFixtures()) {
-    cfg.PushUndoState("fixture selection");
-    cfg.SetSelectedFixtures(orderedUuids);
+  const auto uuids = deferredSelectionGuard->OrderedKeys(cfg.GetSelectedFixtures());
+  if (uuids != cfg.GetSelectedFixtures()) {
+    cfg.PushSelectionUndo("fixture selection");
+    cfg.SetSelectedFixtures(uuids);
   }
   std::vector<std::string> mergedSelection;
   const auto appendSelection = [&](const std::vector<std::string> &source) {
@@ -1864,8 +1840,7 @@ void FixtureTablePanel::HighlightAutoFallbackCategories() {
 // Restores selection by UUID while retaining fixture selection chronology.
 void FixtureTablePanel::RestoreTableSelection(
     const std::vector<std::string> &selectedUuids) {
-  selectionOrderUuids = identityIndex.PruneExistingUuids(selectedUuids);
-  gui::RestoreTableSelection(*table, identityIndex, selectionOrderUuids);
+  gui::RestoreTableSelection(*table, identityIndex, selectedUuids);
   UpdateSelectionHighlight();
 }
 

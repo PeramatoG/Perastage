@@ -1,6 +1,8 @@
 #include "trusstable/truss_table_edit_service.h"
 
 #include "matrixutils.h"
+#include "dataview_deferred_selection_guard.h"
+#include "dataview_row_drag.h"
 #include "table_column_indices.h"
 
 #include <cassert>
@@ -237,6 +239,44 @@ void RunCases(wxWindow *parent) {
   std::filesystem::remove_all(temp);
 }
 
+// Exercise native membership enumeration and the real sorted drag handler.
+void CheckSortedRanges(wxFrame *frame) {
+  wxDataViewListCtrl table(frame, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxDV_MULTIPLE);
+  auto *column = table.AppendTextColumn("Name", wxDATAVIEW_CELL_INERT, 120,
+                                        wxALIGN_LEFT, wxDATAVIEW_COL_SORTABLE);
+  using Ids = std::vector<std::string>;
+  const Ids ids{"a", "z", "q", "r"};
+  for (auto value : {"50", "30", "10", "70"}) {
+    wxVector<wxVariant> row;
+    row.push_back(wxVariant(wxString(value)));
+    table.AppendItem(row);
+  }
+  frame->Show();
+  wxYield();
+  gui::DataViewDeferredSelectionGuard guard(frame, &table,
+      [&](const wxDataViewItem &item) { return ids.at(table.ItemToRow(item)); },
+      [&](const std::string &key) {
+        auto it = std::find(ids.begin(), ids.end(), key);
+        return it == ids.end() ? wxDataViewItem() : table.RowToItem(it - ids.begin());
+      }, [] {}, [] {});
+  for (bool ascending : {true, false}) {
+    column->SetSortOrder(ascending);
+    wxYield();
+    assert(table.GetSortingColumn() == column);
+    gui::DataViewRowDrag drag;
+    drag.Begin(3, 1, table, false);
+    wxDataViewItemArray range;
+    assert(drag.GetSelection(table, 2, 1, range));
+    guard.NotifyDragStarted(range.front(), table.RowToItem(2));
+    table.SetSelections(range);
+    wxYield();
+    assert(guard.OrderedKeys({}) == Ids({"r", "a", "z", "q"}));
+    assert(guard.OrderedKeys({"z", "q"}) == Ids({"z", "q", "r", "a"}));
+    assert(!drag.GetSelection(table, 0, 2, range));
+  }
+  frame->Hide();
+}
+
 } // namespace
 
 // Executes the service tests when a GUI runtime is available.
@@ -246,6 +286,7 @@ int main() {
     return 77;
   auto frame = std::make_unique<wxFrame>(nullptr, wxID_ANY, "test");
   RunCases(frame.get());
+  CheckSortedRanges(frame.get());
   frame.reset();
   return 0;
 }

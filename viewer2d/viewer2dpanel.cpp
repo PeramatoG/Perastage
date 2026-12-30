@@ -2327,11 +2327,8 @@ void Viewer2DPanel::RefreshContinuousPlacementViews() {
 // Selects scene items inside a dragged screen rectangle.
 void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
                                             const wxPoint &end,
-                                            bool selectAcrossAllTables,
-                                            bool additive) {
-  if (!m_enableSelection)
-    return;
-  if (!IsShownOnScreen())
+                                            bool selectAcrossAllTables) {
+  if (!m_enableSelection || !IsShownOnScreen())
     return;
 
   const RenderSize renderSize = ResolveRenderSize(this);
@@ -2347,144 +2344,45 @@ void Viewer2DPanel::ApplyRectangleSelection(const wxPoint &start,
   const wxPoint pickEnd = ToFramebufferPoint(this, end);
 
   ConfigManager &cfg = ConfigManager::Get();
-  if (selectAcrossAllTables) {
-    auto fixtures = m_controller.GetFixturesInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
-    auto trusses = m_controller.GetTrussesInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
-    auto supports = Viewer2DSupportSelection::GetSupportsInScreenRect(
+  const auto scope = ResolveActiveTableScope();
+  selection::ProjectedSelection hits;
+  if (selectAcrossAllTables || scope == InteractionScope::Fixture)
+    hits.Add(m_controller.GetFixturesInScreenRect(
+        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h));
+  if (selectAcrossAllTables || scope == InteractionScope::Truss)
+    hits.Add(m_controller.GetTrussesInScreenRect(
+        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h));
+  if (selectAcrossAllTables || scope == InteractionScope::Support)
+    hits.Add(Viewer2DSupportSelection::GetSupportsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
-        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility());
-    auto sceneObjects = m_controller.GetSceneObjectsInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
-    if (additive) {
-      fixtures = MergeSelectionAdditive(cfg.GetSelectedFixtures(), fixtures);
-      trusses = MergeSelectionAdditive(cfg.GetSelectedTrusses(), trusses);
-      supports = MergeSelectionAdditive(cfg.GetSelectedSupports(), supports);
-      sceneObjects =
-          MergeSelectionAdditive(cfg.GetSelectedSceneObjects(), sceneObjects);
-    }
-
-    const bool selectionChanged = fixtures != cfg.GetSelectedFixtures() ||
-                                  trusses != cfg.GetSelectedTrusses() ||
-                                  supports != cfg.GetSelectedSupports() ||
-                                  sceneObjects != cfg.GetSelectedSceneObjects();
-    if (selectionChanged)
-      cfg.PushUndoState("global selection");
-
-    cfg.SetSelectedFixtures(fixtures);
-    cfg.SetSelectedTrusses(trusses);
-    cfg.SetSelectedSupports(supports);
-    cfg.SetSelectedSceneObjects(sceneObjects);
-
-    std::set<std::string> mergedSelection;
-    mergedSelection.insert(fixtures.begin(), fixtures.end());
-    mergedSelection.insert(trusses.begin(), trusses.end());
-    mergedSelection.insert(supports.begin(), supports.end());
-    mergedSelection.insert(sceneObjects.begin(), sceneObjects.end());
-    m_controller.SetSelectedUuids(std::vector<std::string>(
-        mergedSelection.begin(), mergedSelection.end()));
-
-    if (FixtureTablePanel::Instance()) {
-      if (fixtures.empty())
-        FixtureTablePanel::Instance()->ClearSelection();
-      else
-        FixtureTablePanel::Instance()->SelectByUuid(fixtures, false);
-    }
-    if (TrussTablePanel::Instance()) {
-      if (trusses.empty())
-        TrussTablePanel::Instance()->ClearSelection();
-      else
-        TrussTablePanel::Instance()->SelectByUuid(trusses, false);
-    }
-    if (SupportTablePanel::Instance()) {
-      if (supports.empty())
-        SupportTablePanel::Instance()->ClearSelection();
-      else
-        SupportTablePanel::Instance()->SelectByUuid(supports, false);
-    }
-    if (SceneObjectTablePanel::Instance()) {
-      if (sceneObjects.empty())
-        SceneObjectTablePanel::Instance()->ClearSelection();
-      else
-        SceneObjectTablePanel::Instance()->SelectByUuid(sceneObjects, false);
-    }
-    if (Viewer2DRenderPanel::Instance())
-      Viewer2DRenderPanel::Instance()->RefreshLabelControlsFromSelection();
-    return;
-  }
-
-  if (FixtureTablePanel::Instance() &&
-      FixtureTablePanel::Instance()->IsActivePage()) {
-    auto selection = m_controller.GetFixturesInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
-    if (additive)
-      selection = MergeSelectionAdditive(cfg.GetSelectedFixtures(), selection);
-    if (selection != cfg.GetSelectedFixtures()) {
-      cfg.PushUndoState("fixture selection");
-      cfg.SetSelectedFixtures(selection);
-      if (Viewer2DRenderPanel::Instance())
-        Viewer2DRenderPanel::Instance()->RefreshLabelControlsFromSelection();
-    }
-    m_controller.SetSelectedUuids(
-        BuildViewerSelectionForTableSelection(cfg, selection, additive),
-        additive ? BuildDirectSelection(cfg) : selection);
-    if (selection.empty())
-      FixtureTablePanel::Instance()->ClearSelection();
-    else
-      FixtureTablePanel::Instance()->SelectByUuid(selection, false);
-  } else if (TrussTablePanel::Instance() &&
-             TrussTablePanel::Instance()->IsActivePage()) {
-    auto selection = m_controller.GetTrussesInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h);
-    if (additive)
-      selection = MergeSelectionAdditive(cfg.GetSelectedTrusses(), selection);
-    if (selection != cfg.GetSelectedTrusses()) {
-      cfg.PushUndoState("truss selection");
-      cfg.SetSelectedTrusses(selection);
-    }
-    m_controller.SetSelectedUuids(
-        BuildViewerSelectionForTableSelection(cfg, selection, additive),
-        additive ? BuildDirectSelection(cfg) : selection);
-    if (selection.empty())
-      TrussTablePanel::Instance()->ClearSelection();
-    else
-      TrussTablePanel::Instance()->SelectByUuid(selection, false);
-  } else if (SupportTablePanel::Instance() &&
-             SupportTablePanel::Instance()->IsActivePage()) {
-    auto selection = Viewer2DSupportSelection::GetSupportsInScreenRect(
-        pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h, cfg.GetScene(),
-        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility());
-    if (additive)
-      selection = MergeSelectionAdditive(cfg.GetSelectedSupports(), selection);
-    if (selection != cfg.GetSelectedSupports()) {
-      cfg.PushUndoState("support selection");
-      cfg.SetSelectedSupports(selection);
-    }
-    m_controller.SetSelectedUuids(
-        BuildViewerSelectionForTableSelection(cfg, selection, additive),
-        additive ? BuildDirectSelection(cfg) : selection);
-    if (selection.empty())
-      SupportTablePanel::Instance()->ClearSelection();
-    else
-      SupportTablePanel::Instance()->SelectByUuid(selection, false);
-  } else if (ResolveActiveTableScope() == InteractionScope::SceneObject) {
-    auto selection = m_controller.GetSceneObjectsInScreenRect(
+        cfg.GetHiddenLayers(), m_controller.GetSceneVisibility()));
+  if (selectAcrossAllTables || scope == InteractionScope::SceneObject)
+    hits.Add(m_controller.GetSceneObjectsInScreenRect(
         pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h,
-        gui::SceneEntityTable::ActiveSceneObjectScope());
-    if (additive)
-      selection =
-          MergeSelectionAdditive(cfg.GetSelectedSceneObjects(), selection);
-    if (selection != cfg.GetSelectedSceneObjects()) {
-      cfg.PushUndoState("scene object selection");
-      cfg.SetSelectedSceneObjects(selection);
-    }
-    m_controller.SetSelectedUuids(
-        BuildViewerSelectionForTableSelection(cfg, selection, additive),
-        additive ? BuildDirectSelection(cfg) : selection);
-    if (auto *objects = SceneObjectTablePanel::Instance(); objects && objects->IsActivePage())
-      objects->SelectByUuid(selection, false);
-  }
+        selectAcrossAllTables ? viewport_interaction_scope::SceneObjectScope::All
+                              : gui::SceneEntityTable::ActiveSceneObjectScope()));
+
+  scene_grouping::ObjectSelection current{cfg.GetSelectedFixtures(),
+      cfg.GetSelectedTrusses(), cfg.GetSelectedSupports(), cfg.GetSelectedSceneObjects()};
+  const auto additions = hits.AppendTo(current, pickEnd.x - pickStart.x,
+                                      pickEnd.y - pickStart.y);
+  if (additions.empty()) return;
+  cfg.PushSelectionUndo("global selection");
+  selection::ScopedOrigin origin(selection::Origin::Viewer2D);
+  cfg.SetSceneSelection(current, additions);
+  if (auto *viewer = Viewer3DPanel::Instance())
+    viewer->SetSelectedFixtures(BuildDirectSelection(cfg));
+  m_controller.SetSelectedUuids(BuildCombinedSelection(cfg), BuildDirectSelection(cfg));
+  if (auto *table = FixtureTablePanel::Instance())
+    table->SelectByUuid(current.fixtures, false);
+  if (auto *table = TrussTablePanel::Instance())
+    table->SelectByUuid(current.trusses, false);
+  if (auto *table = SupportTablePanel::Instance())
+    table->SelectByUuid(current.supports, false);
+  if (auto *table = SceneObjectTablePanel::Instance())
+    table->SelectByUuid(current.sceneObjects, false);
+  if (Viewer2DRenderPanel::Instance())
+    Viewer2DRenderPanel::Instance()->RefreshLabelControlsFromSelection();
 }
 
 void Viewer2DPanel::DrawSelectionRectangle(int width, int height,
@@ -2989,8 +2887,8 @@ bool Viewer2DPanel::ApplyClickSelectionDecision(
                                               decision.additive),
         decision.additive ? BuildDirectSelection(cfg) : selection);
   }
-  if (changed && Viewer3DPanel::Instance())
-    Viewer3DPanel::Instance()->SetSelectedFixtures(BuildDirectSelection(cfg));
+  if (auto *viewer = Viewer3DPanel::Instance(); changed && viewer)
+    viewer->SetSelectedFixtures(BuildDirectSelection(cfg));
   return changed;
 }
 
@@ -3332,8 +3230,7 @@ void Viewer2DPanel::OnMouseUp(wxMouseEvent &event) {
       ApplyRectangleSelection(
           wxPoint(m_interaction.rectangleStart.x,
                   m_interaction.rectangleStart.y),
-          wxPoint(m_interaction.rectangleEnd.x, m_interaction.rectangleEnd.y),
-          m_interaction.rectangleAcrossAllTables, true);
+          event.GetPosition(), m_interaction.rectangleAcrossAllTables);
     m_interaction.ResetGesture();
     RequestRepaint(dirtyRect);
     return;

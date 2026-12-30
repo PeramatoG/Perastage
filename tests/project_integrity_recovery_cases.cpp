@@ -7,6 +7,7 @@
 #include "mvrimporter.h"
 #include "patch/interactive_patch.h"
 #include "patch/patch_order.h"
+#include "projected_selection.h"
 #include "project_recovery.h"
 #include "dimensions/DimensionDocument.h"
 #include "scene_transform_integrity.h"
@@ -131,7 +132,48 @@ void CheckPatchHistory(ConfigManager &cfg, const fs::path &dir) {
   selection.fixtures = {ids.back(), first};
   auto sorted = dmx_patch::OrderedFixtures(scene, selection, {});
   assert(sorted.size() == 2 && sorted.front() < sorted.back());
-  cfg.SetSelectedFixtures(ids);
+  const auto root = DeriveDeterministicUuid("integrity:group");
+  selection.groupObjects = {root, group};
+  const auto nested = dmx_patch::OrderedFixtures(scene, selection,
+      {{MvrNodeType::Fixture, ids.back()}, {MvrNodeType::GroupObject, root},
+       {MvrNodeType::Fixture, first}, {MvrNodeType::GroupObject, group}});
+  auto expected = ids;
+  std::rotate(expected.begin(), expected.end() - 1, expected.end());
+  assert(nested == expected);
+
+  // Publication must retain a group between two direct selections even
+  // when a table later reports the same members in a different order.
+  cfg.SetSceneSelection(selection, {{MvrNodeType::Fixture, ids.back()},
+      {MvrNodeType::GroupObject, root}, {MvrNodeType::Fixture, first},
+      {MvrNodeType::GroupObject, group}});
+  std::reverse(selection.fixtures.begin(), selection.fixtures.end());
+  cfg.SetSceneSelection(selection);
+  assert(cfg.GetOrderedSelection()[1].uuid == root);
+  assert(cfg.GetOrderedSelection()[2].uuid == first);
+  assert(dmx_patch::OrderedFixtures(scene, selection, cfg.GetOrderedSelection()) == expected);
+  cfg.SetSceneSelection({});
+
+  // The screen sweep is independent of fixture numbers and child order.
+  std::swap(ids[1], ids[6]);
+  std::swap(ids[0], ids[4]);
+  selection = {};
+  selection::ProjectedSelection sweep;
+  for (size_t i = ids.size(); i-- > 0;)
+    sweep.Add({{{MvrNodeType::Fixture, ids[i]}, double(i), 0}});
+  const auto additions = sweep.AppendTo(selection, 10, 0);
+  cfg.SetSceneSelection(selection, additions);
+  std::reverse(selection.fixtures.begin(), selection.fixtures.end());
+  cfg.SetSceneSelection(selection);
+  assert(!cfg.IsDirty() && cfg.GetSelectedFixtures() == ids);
+  cfg.SetCommandSelection(selection);
+  assert(cfg.GetSelectedFixtures() == selection.fixtures);
+  std::reverse(selection.fixtures.begin(), selection.fixtures.end());
+  cfg.SetCommandSelection(selection);
+  assert(!cfg.IsDirty() && cfg.GetSelectedFixtures() == ids);
+  auto drag = dmx_patch::DragSelection(dmx_patch::OrderedFixtures(
+      scene, selection, cfg.GetOrderedSelection()), {ids[5]});
+  assert(drag == ids);
+  assert(dmx_patch::DragSelection(ids, {"unselected"}).empty());
   auto doc = std::make_shared<gdtf::GdtfModeChannelDocument>();
   auto &mode = doc->modes.emplace_back();
   mode.name = "Mode";
@@ -143,13 +185,15 @@ void CheckPatchHistory(ConfigManager &cfg, const fs::path &dir) {
     offset.valid = true;
   }
   auto snapshot = dmx_patch::BuildSnapshot(scene, 3, [&](const Fixture &) { return doc; });
-  auto plan = dmx_patch::Prepare(scene, snapshot, ids, true, {}).At({3, 10});
+  auto plan = dmx_patch::Prepare(scene, snapshot, drag, true, {}).At({3, 10});
   const auto before = scene.fixtures;
   assert(!cfg.CanUndo() && dmx_patch::Commit(cfg, plan));
   assert(cfg.GetSelectedFixtures() == ids);
   assert(cfg.Undo() == "interactive DMX patch" && !cfg.CanUndo());
   for (const auto &id : ids) assert(scene.fixtures.at(id).address == before.at(id).address);
+  assert(cfg.GetSelectedFixtures() == ids);
   assert(cfg.Redo() == "interactive DMX patch");
+  assert(dmx_patch::OrderedFixtures(scene, selection, cfg.GetOrderedSelection()) == ids);
   auto check = [&](const MvrScene &result) {
     for (size_t i = 0; i < ids.size(); ++i) {
       const auto &f = result.fixtures.at(ids[i]);
@@ -161,6 +205,14 @@ void CheckPatchHistory(ConfigManager &cfg, const fs::path &dir) {
   auto project = PathToUtf8(dir / "patched.pstg");
   assert(cfg.SaveProject(project) && cfg.LoadProject(project));
   check(cfg.GetScene());
+  cfg.SetSelectedFixtures(ids);
+  cfg.PushSelectionUndo("fixture selection");
+  cfg.SetSelectedFixtures({ids.back()});
+  assert(!cfg.IsDirty());
+  assert(cfg.Undo() == "fixture selection" && cfg.GetSelectedFixtures() == ids);
+  assert(cfg.Redo() == "fixture selection" && cfg.GetSelectedFixtures().size() == 1);
+  assert(!cfg.IsDirty());
+
   const auto file = PathToUtf8(dir / "patched.mvr");
   assert(MvrExporter().ExportCanonicalSnapshotToFile(cfg.GetScene(), file));
   MvrScene imported;

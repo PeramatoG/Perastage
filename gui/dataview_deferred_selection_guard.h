@@ -35,7 +35,7 @@ public:
   using SelectionSyncCallback = std::function<void()>;
   using HighlightCallback = std::function<void()>;
 
-  DataViewDeferredSelectionGuard(wxWindow *owner, wxDataViewCtrl *table,
+  DataViewDeferredSelectionGuard(wxWindow *owner, wxDataViewListCtrl *table,
                                  ItemKeyProvider itemKeyProvider,
                                  ItemFinder itemFinder,
                                  SelectionSyncCallback selectionSyncCallback,
@@ -46,7 +46,9 @@ public:
   bool HandleSelectionChanged();
   void NotifyItemActivated(const wxDataViewItem &item, int modelColumn);
   void NotifyContentChanged();
-  void NotifyDragStarted();
+  void NotifyDragStarted(const wxDataViewItem &start, const wxDataViewItem &end);
+  std::vector<ItemKey> OrderedKeys(const std::vector<ItemKey> &previous) const;
+  wxDataViewItemArray OrderedItems(const std::vector<ItemKey> &previous) const;
   void NotifyContextActionStarted();
 
 private:
@@ -64,7 +66,7 @@ private:
   int DoubleClickIntervalMs() const;
 
   wxWindow *owner = nullptr;
-  wxDataViewCtrl *table = nullptr;
+  wxDataViewListCtrl *table = nullptr;
   wxWindow *mainWindow = nullptr;
   ItemKeyProvider itemKeyProvider;
   ItemFinder itemFinder;
@@ -73,6 +75,7 @@ private:
   wxTimer timer;
   bool pending = false;
   bool restoringSelection = false;
+  ItemKey anchorKey, endpointKey;
   ItemKey clickedKey;
   int clickedModelColumn = wxNOT_FOUND;
   std::vector<ItemKey> snapshotKeys;

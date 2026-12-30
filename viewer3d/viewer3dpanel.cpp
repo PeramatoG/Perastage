@@ -500,16 +500,15 @@ void DrawTexturedGroundPlaneBackdrop() {
     glShadeModel(shadeModel);
 }
 
-
-
 // Applies cross-table scene selections to config, viewport, and table panels.
 void ApplyObjectSelectionToUi(const HoverTableHighlights& selection,
-                              Viewer3DPanel* panel)
+    Viewer3DPanel* panel,
+    const std::vector<scene_grouping::SceneTransformTarget>& additions = {})
 {
     selection::ScopedOrigin selectionOrigin(selection::Origin::Viewer3D);
     ConfigManager::Get().SetSceneSelection({
         .fixtures = selection.fixtures, .trusses = selection.trusses,
-        .supports = selection.supports, .sceneObjects = selection.sceneObjects});
+        .supports = selection.supports, .sceneObjects = selection.sceneObjects}, additions);
 
     const auto visible = viewer3d::interaction::FlattenTypedSelection(selection);
     if (panel)
@@ -1770,7 +1769,7 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
     }
   if (event.LeftUp() && m_rectSelecting) {
         m_mouseCapture.Release("rectangle-selection");
-        ApplyRectangleSelection(m_rectSelectStart, m_rectSelectEnd);
+        ApplyRectangleSelection(m_rectSelectStart, event.GetPosition());
         m_rectSelecting = false;
         m_navigationSession.Reset();
         m_runtimeState.TouchInteraction(std::chrono::steady_clock::now());
@@ -1876,10 +1875,11 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
     if (found) {
             const bool additive = event.ShiftDown() || event.ControlDown();
             const bool addOnly = event.ControlDown();
+            std::vector<scene_grouping::SceneTransformTarget> order;
             const HoverTableHighlights clickedSelection =
                 viewer3d::interaction::BuildClickSelection(
                     cfg.GetScene(), uuid,
-                    selection_movement_settings::LoadInteractiveTransformPolicy(cfg));
+                    selection_movement_settings::LoadInteractiveTransformPolicy(cfg), &order);
             HoverTableHighlights resolvedSelection;
       resolvedSelection.fixtures =
           viewer3d::interaction::ResolveClickedSelection(cfg.GetSelectedFixtures(),
@@ -1895,7 +1895,7 @@ void Viewer3DPanel::OnMouseUp(wxMouseEvent &event) {
                 additive, addOnly);
             const auto native = additive && IsCrossTableViewportActionsEnabled()
                 ? cfg.GetSelectedDimensions() : std::vector<std::string>{};
-            ApplyObjectSelectionToUi(resolvedSelection, this);
+            ApplyObjectSelectionToUi(resolvedSelection, this, order);
             if (!native.empty()) cfg.SetSelectedDimensions(native, true);
     } else {
             ClearAllObjectSelections();
@@ -2154,49 +2154,24 @@ void Viewer3DPanel::ApplyRectangleSelection(const wxPoint& start,
     ConfigManager& cfg = ConfigManager::Get();
     const wxPoint pickStart = ToFramebufferPoint(this, start);
     const wxPoint pickEnd = ToFramebufferPoint(this, end);
-  if (m_rectSelectionAcrossAllTables) {
-        HoverTableHighlights selection = BuildCurrentSelectionHighlights(cfg);
-        selection.fixtures = viewer3d::interaction::AddSelectionUuids(
-        selection.fixtures,
-        m_controller.GetFixturesInScreenRect(pickStart.x, pickStart.y,
-                                             pickEnd.x, pickEnd.y, w, h));
-        selection.trusses = viewer3d::interaction::AddSelectionUuids(
-        selection.trusses,
-        m_controller.GetTrussesInScreenRect(pickStart.x, pickStart.y, pickEnd.x,
-                                   pickEnd.y, w, h));
-        selection.sceneObjects = viewer3d::interaction::AddSelectionUuids(
-        selection.sceneObjects,
-        m_controller.GetSceneObjectsInScreenRect(pickStart.x, pickStart.y,
-                                                 pickEnd.x, pickEnd.y, w, h));
-        ApplyObjectSelectionToUi(selection, this);
-        return;
-    }
-
-  if (FixtureTablePanel::Instance() &&
-      FixtureTablePanel::Instance()->IsActivePage()) {
-        HoverTableHighlights selection = BuildCurrentSelectionHighlights(cfg);
-        selection.fixtures = viewer3d::interaction::AddSelectionUuids(
-        selection.fixtures,
-        m_controller.GetFixturesInScreenRect(pickStart.x, pickStart.y,
-                                             pickEnd.x, pickEnd.y, w, h));
-        ApplyObjectSelectionToUi(selection, this);
-  } else if (TrussTablePanel::Instance() &&
-             TrussTablePanel::Instance()->IsActivePage()) {
-        HoverTableHighlights selection = BuildCurrentSelectionHighlights(cfg);
-        selection.trusses = viewer3d::interaction::AddSelectionUuids(
-        selection.trusses,
-        m_controller.GetTrussesInScreenRect(pickStart.x, pickStart.y, pickEnd.x,
-                                   pickEnd.y, w, h));
-        ApplyObjectSelectionToUi(selection, this);
-  } else if (ResolveActiveHoverTargetTable() == HoverTargetTable::SceneObjects) {
-        HoverTableHighlights selection = BuildCurrentSelectionHighlights(cfg);
-        selection.sceneObjects = viewer3d::interaction::AddSelectionUuids(
-        selection.sceneObjects,
-        m_controller.GetSceneObjectsInScreenRect(pickStart.x, pickStart.y,
-                                                 pickEnd.x, pickEnd.y, w, h,
-                                                 gui::SceneEntityTable::ActiveSceneObjectScope()));
-        ApplyObjectSelectionToUi(selection, this);
-    }
+    const auto scope = ResolveActiveHoverTargetTable();
+    selection::ProjectedSelection hits;
+    if (m_rectSelectionAcrossAllTables || scope == HoverTargetTable::Fixtures)
+        hits.Add(m_controller.GetFixturesInScreenRect(
+            pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h));
+    if (m_rectSelectionAcrossAllTables || scope == HoverTargetTable::Trusses)
+        hits.Add(m_controller.GetTrussesInScreenRect(
+            pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h));
+    if (m_rectSelectionAcrossAllTables || scope == HoverTargetTable::SceneObjects)
+        hits.Add(m_controller.GetSceneObjectsInScreenRect(
+            pickStart.x, pickStart.y, pickEnd.x, pickEnd.y, w, h,
+            m_rectSelectionAcrossAllTables ? viewport_interaction_scope::SceneObjectScope::All
+                                           : gui::SceneEntityTable::ActiveSceneObjectScope()));
+    auto current = BuildCurrentSelectionHighlights(cfg);
+    const auto additions = hits.AppendTo(current, pickEnd.x - pickStart.x,
+                                         pickEnd.y - pickStart.y);
+    if (!additions.empty())
+        ApplyObjectSelectionToUi(current, this, additions);
 }
 
 // Draws the current screen-space selection rectangle overlay.
