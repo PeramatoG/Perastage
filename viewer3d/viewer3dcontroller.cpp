@@ -2114,7 +2114,7 @@ size_t Viewer3DController::GetSceneVersionSnapshot() const {
 }
 
 // Returns fixtures In Screen Rect.
-std::vector<std::string>
+std::vector<selection::ProjectedHit>
 Viewer3DController::GetFixturesInScreenRect(int x1, int y1, int x2, int y2,
                                             int width, int height) const {
   return m_impl->selectionSystem->GetFixturesInScreenRect(x1, y1, x2, y2, width,
@@ -2122,7 +2122,7 @@ Viewer3DController::GetFixturesInScreenRect(int x1, int y1, int x2, int y2,
 }
 
 // Returns trusses In Screen Rect.
-std::vector<std::string>
+std::vector<selection::ProjectedHit>
 Viewer3DController::GetTrussesInScreenRect(int x1, int y1, int x2, int y2,
                                            int width, int height) const {
   return m_impl->selectionSystem->GetTrussesInScreenRect(x1, y1, x2, y2, width,
@@ -2130,7 +2130,7 @@ Viewer3DController::GetTrussesInScreenRect(int x1, int y1, int x2, int y2,
 }
 
 // Returns scene Objects In Screen Rect.
-std::vector<std::string>
+std::vector<selection::ProjectedHit>
 Viewer3DController::GetSceneObjectsInScreenRect(int x1, int y1, int x2, int y2,
                                                 int width, int height,
     viewport_interaction_scope::SceneObjectScope scope) const {

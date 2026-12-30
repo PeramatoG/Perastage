@@ -12,7 +12,10 @@ namespace gui {
 // first movement of the gesture, then visit only the selected range.
 class DataViewRowDrag {
 public:
-  void Begin(unsigned row, std::uint64_t modelGeneration) {
+  void Begin(unsigned row, std::uint64_t modelGeneration, const wxDataViewListCtrl &table,
+             bool additive) {
+    retained.clear();
+    if (additive) table.GetSelections(retained);
     anchor = row;
     generation = modelGeneration;
     lastRow = wxNOT_FOUND;
@@ -58,6 +61,9 @@ public:
     items.reserve(std::max(first, last) - std::min(first, last) + 1);
     for (auto i = std::min(first, last); i <= std::max(first, last); ++i)
       items.push_back(table.RowToItem(orderedRows.empty() ? i : orderedRows[i]));
+    if (first > last) std::reverse(items.begin(), items.end());
+    for (const auto &item : retained)
+      if (std::find(items.begin(), items.end(), item) == items.end()) items.push_back(item);
     return true;
   }
 
@@ -65,6 +71,7 @@ private:
   std::vector<unsigned> orderedRows;
   std::vector<unsigned> positions;
   std::uint64_t generation = 0;
+  wxDataViewItemArray retained;
   unsigned anchor = 0;
   int lastRow = wxNOT_FOUND;
   int sortColumn = wxNOT_FOUND;

@@ -442,8 +442,8 @@ void TrussTablePanel::OnContextMenu(wxDataViewEvent &event) {
     // improving responsiveness during edits.
     wxWindowUpdateLocker locker(table);
 
-    wxDataViewItemArray selections;
-    table->GetSelections(selections);
+    auto selections = deferredSelectionGuard->OrderedItems(
+      guiConfigServices->LegacyConfigManager().GetSelectedTrusses());
     if (selections.empty())
         selections.push_back(item);
 
@@ -767,7 +767,7 @@ void TrussTablePanel::OnLeftDown(wxMouseEvent& evt)
     const int row = item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
     if (row != wxNOT_FOUND && !dragSelecting)
     {
-        rowDrag.Begin(row, identityIndex.Generation());
+        rowDrag.Begin(row, identityIndex.Generation(), *table, evt.CmdDown() || evt.ControlDown());
         dragSelecting = mouseCapture.TryAcquire("row-selection");
     }
     evt.Skip();
@@ -816,7 +816,7 @@ void TrussTablePanel::OnMouseMove(wxMouseEvent &evt) {
     if (row != wxNOT_FOUND &&
         rowDrag.GetSelection(*table, row, identityIndex.Generation(), items)) {
         if (deferredSelectionGuard)
-            deferredSelectionGuard->NotifyDragStarted();
+            deferredSelectionGuard->NotifyDragStarted(items.front(), item);
         {
             wxEventBlocker blocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
             table->SetSelections(items);
@@ -845,19 +845,11 @@ void TrussTablePanel::SyncSelectionFromTable() {
               return;
     }
 
-    wxDataViewItemArray selections;
-    table->GetSelections(selections);
-    std::vector<std::string> uuids;
-    uuids.reserve(selections.size());
-  for (const auto &it : selections) {
-        const std::string uuid = UuidForItem(it);
-        if (!uuid.empty())
-            uuids.push_back(uuid);
-    }
-    ConfigManager& cfg = guiConfigServices->LegacyConfigManager();
+    ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
+    const auto uuids = deferredSelectionGuard->OrderedKeys(cfg.GetSelectedTrusses());
     if (uuids != cfg.GetSelectedTrusses()) {
-        cfg.PushUndoState("truss selection");
-        cfg.SetSelectedTrusses(uuids);
+      cfg.PushSelectionUndo("truss selection");
+      cfg.SetSelectedTrusses(uuids);
     }
     std::vector<std::string> mergedSelection;
     const auto appendSelection = [&](const std::vector<std::string>& source) {
@@ -1106,6 +1098,7 @@ std::vector<std::string> TrussTablePanel::GetSelectedUuids() const {
 void TrussTablePanel::SelectByUuid(const std::vector<std::string>& uuids,
                                    bool notifySelectionChanged) {
 
+    deferredSelectionGuard->Cancel();
     std::unique_ptr<wxEventBlocker> selectionBlocker;
     if (!notifySelectionChanged) {
         selectionBlocker = std::make_unique<wxEventBlocker>(

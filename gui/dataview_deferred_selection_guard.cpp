@@ -16,6 +16,8 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "columnutils.h"
+#include "visual_selection.h"
+#include <wx/utils.h>
 #include "dataview_deferred_selection_guard.h"
 
 #include <algorithm>
@@ -28,7 +30,7 @@ namespace gui {
 
 // Creates a guard and binds mouse hooks to the table item area.
 DataViewDeferredSelectionGuard::DataViewDeferredSelectionGuard(
-    wxWindow *owner, wxDataViewCtrl *table, ItemKeyProvider itemKeyProvider,
+    wxWindow *owner, wxDataViewListCtrl *table, ItemKeyProvider itemKeyProvider,
     ItemFinder itemFinder, SelectionSyncCallback selectionSyncCallback,
     HighlightCallback highlightCallback)
     : owner(owner), table(table), itemKeyProvider(std::move(itemKeyProvider)),
@@ -93,7 +95,56 @@ void DataViewDeferredSelectionGuard::NotifyItemActivated(
 void DataViewDeferredSelectionGuard::NotifyContentChanged() { Cancel(); }
 
 // Cancels pending work before drag range selection changes the table selection.
-void DataViewDeferredSelectionGuard::NotifyDragStarted() { Cancel(); }
+void DataViewDeferredSelectionGuard::NotifyDragStarted(
+    const wxDataViewItem &start, const wxDataViewItem &end) {
+  Cancel();
+  anchorKey = itemKeyProvider(start);
+  endpointKey = itemKeyProvider(end);
+}
+
+std::vector<std::string> DataViewDeferredSelectionGuard::OrderedKeys(
+    const std::vector<ItemKey> &previous) const {
+  wxDataViewItemArray selected;
+  table->GetSelections(selected);
+  std::vector<unsigned> rows;
+  for (const auto &item : selected) {
+    const int row = table->ItemToRow(item);
+    if (row != wxNOT_FOUND) rows.push_back(row);
+  }
+  const auto *sort = table->GetSortingColumn();
+  auto before = [&](unsigned a, unsigned b) {
+    if (sort) {
+      const int cmp = table->GetModel()->Compare(table->RowToItem(a), table->RowToItem(b),
+          sort->GetModelColumn(), sort->IsSortOrderAscending());
+      if (cmp) return cmp < 0;
+    }
+    return a < b;
+  };
+  auto rowFor = [&](const ItemKey &key) {
+    const auto item = FindItem(key);
+    return item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
+  };
+  int end = rowFor(endpointKey);
+  if (wxGetMouseState().LeftIsDown()) {
+    wxDataViewItem item;
+    wxDataViewColumn *column = nullptr;
+    table->HitTest(table->ScreenToClient(wxGetMousePosition()), item, column);
+    if (item.IsOk()) end = table->ItemToRow(item);
+  }
+  return VisualSelection(std::move(rows), rowFor(anchorKey), end, before,
+      [&](unsigned row) { return itemKeyProvider(table->RowToItem(row)); }, previous);
+}
+
+// Bulk edits consume the same chronology as viewport and patch operations.
+wxDataViewItemArray DataViewDeferredSelectionGuard::OrderedItems(
+    const std::vector<ItemKey> &previous) const {
+  wxDataViewItemArray items;
+  for (const auto &key : OrderedKeys(previous)) {
+    const auto item = FindItem(key);
+    if (item.IsOk()) items.push_back(item);
+  }
+  return items;
+}
 
 // Cancels pending work before right-click/context actions proceed.
 void DataViewDeferredSelectionGuard::NotifyContextActionStarted() { Cancel(); }
@@ -126,7 +177,7 @@ void DataViewDeferredSelectionGuard::UnbindMouseEvents() {
 // Detects selected-row clicks that may become double-click bulk edits.
 void DataViewDeferredSelectionGuard::OnLeftDown(wxMouseEvent &event) {
   Cancel();
-  if (!table || HasModifier(event)) {
+  if (!table) {
     event.Skip();
     return;
   }
@@ -136,7 +187,14 @@ void DataViewDeferredSelectionGuard::OnLeftDown(wxMouseEvent &event) {
   table->HitTest(ToTablePosition(dynamic_cast<wxWindow *>(event.GetEventObject()),
                                  event.GetPosition()),
                  item, column);
-  if (!item.IsOk() || !column) {
+  if (item.IsOk()) {
+    if (!event.ShiftDown())
+      anchorKey = itemKeyProvider(item);
+    else if (anchorKey.empty() && table->GetCurrentItem().IsOk())
+      anchorKey = itemKeyProvider(table->GetCurrentItem());
+    endpointKey = itemKeyProvider(item);
+  }
+  if (!item.IsOk() || !column || HasModifier(event)) {
     event.Skip();
     return;
   }

@@ -108,7 +108,8 @@ const std::vector<std::string> &ConfigManager::GetSelectedGroupObjects() const {
   return g_selectedGroups;
 }
 
-void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &selection) {
+void ConfigManager::SetSceneSelection(const scene_grouping::ObjectSelection &selection,
+    const std::vector<scene_grouping::SceneTransformTarget> &) {
   g_selectedFixtures = selection.fixtures;
   g_selectedTrusses = selection.trusses;
   g_selectedSupports = selection.supports;

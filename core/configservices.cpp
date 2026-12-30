@@ -541,8 +541,7 @@ const std::vector<std::string> &SelectionState::GetSelectedFixtures() const {
 }
 
 void SelectionState::SetSelectedFixtures(const std::vector<std::string> &uuids) {
-  orderedSelection.Reconcile(MvrNodeType::Fixture, uuids);
-  selectedFixtures = uuids;
+  selectedFixtures = orderedSelection.ReconcileOrdered(MvrNodeType::Fixture, uuids);
 }
 
 const std::vector<std::string> &SelectionState::GetSelectedTrusses() const {
@@ -550,8 +549,7 @@ const std::vector<std::string> &SelectionState::GetSelectedTrusses() const {
 }
 
 void SelectionState::SetSelectedTrusses(const std::vector<std::string> &uuids) {
-  orderedSelection.Reconcile(MvrNodeType::Truss, uuids);
-  selectedTrusses = uuids;
+  selectedTrusses = orderedSelection.ReconcileOrdered(MvrNodeType::Truss, uuids);
 }
 
 const std::vector<std::string> &SelectionState::GetSelectedSupports() const {
@@ -559,8 +557,7 @@ const std::vector<std::string> &SelectionState::GetSelectedSupports() const {
 }
 
 void SelectionState::SetSelectedSupports(const std::vector<std::string> &uuids) {
-  orderedSelection.Reconcile(MvrNodeType::Support, uuids);
-  selectedSupports = uuids;
+  selectedSupports = orderedSelection.ReconcileOrdered(MvrNodeType::Support, uuids);
 }
 
 const std::vector<std::string> &SelectionState::GetSelectedSceneObjects() const {
@@ -569,8 +566,7 @@ const std::vector<std::string> &SelectionState::GetSelectedSceneObjects() const 
 
 void SelectionState::SetSelectedSceneObjects(
     const std::vector<std::string> &uuids) {
-  orderedSelection.Reconcile(MvrNodeType::SceneObject, uuids);
-  selectedSceneObjects = uuids;
+  selectedSceneObjects = orderedSelection.ReconcileOrdered(MvrNodeType::SceneObject, uuids);
 }
 
 const std::vector<std::string> &SelectionState::GetSelectedGroupObjects() const {
@@ -578,8 +574,7 @@ const std::vector<std::string> &SelectionState::GetSelectedGroupObjects() const 
 }
 
 void SelectionState::SetSelectedGroupObjects(const std::vector<std::string> &uuids) {
-  orderedSelection.Reconcile(MvrNodeType::GroupObject, uuids);
-  selectedGroupObjects = uuids;
+  selectedGroupObjects = orderedSelection.ReconcileOrdered(MvrNodeType::GroupObject, uuids);
 }
 
 void SelectionState::Clear() {
@@ -589,6 +584,17 @@ void SelectionState::Clear() {
   selectedSupports.clear();
   selectedSceneObjects.clear();
   selectedGroupObjects.clear();
+}
+
+// A runtime gesture needs no copy of scene resources or project metadata.
+void HistoryManager::PushSelectionUndo(const SelectionState &selection,
+                                       const std::string &description) {
+  Snapshot entry;
+  entry.description = description;
+  entry.selectionOnly = selection;
+  undoStack.push_back(std::move(entry));
+  if (undoStack.size() > maxHistory) undoStack.erase(undoStack.begin());
+  redoStack.clear();
 }
 
 void HistoryManager::PushUndoState(
@@ -667,6 +673,13 @@ std::string HistoryManager::RestoreSnapshot(
     std::optional<std::string> *dimensions) {
   if (from.empty())
     return {};
+  if (from.back().selectionOnly) {
+    auto entry = std::move(from.back());
+    from.pop_back();
+    std::swap(selection, *entry.selectionOnly);
+    to.push_back(std::move(entry));
+    return to.back().description;
+  }
   const Snapshot snap = from.back();
   to.push_back({scene,
                        selection.GetSelectedFixtures(),
@@ -1477,9 +1490,9 @@ void SelectionState::Prune(const MvrScene &scene) {
 void SelectionState::RestoreOrderedSelection(
     const std::vector<scene_grouping::SceneTransformTarget> &ordered) {
   orderedSelection.Replace(ordered);
-  orderedSelection.Reconcile(MvrNodeType::Fixture, selectedFixtures);
-  orderedSelection.Reconcile(MvrNodeType::Truss, selectedTrusses);
-  orderedSelection.Reconcile(MvrNodeType::Support, selectedSupports);
-  orderedSelection.Reconcile(MvrNodeType::SceneObject, selectedSceneObjects);
-  orderedSelection.Reconcile(MvrNodeType::GroupObject, selectedGroupObjects);
+  SetSelectedFixtures(selectedFixtures);
+  SetSelectedTrusses(selectedTrusses);
+  SetSelectedSupports(selectedSupports);
+  SetSelectedSceneObjects(selectedSceneObjects);
+  SetSelectedGroupObjects(selectedGroupObjects);
 }

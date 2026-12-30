@@ -8,26 +8,23 @@
 namespace viewer3d::interaction {
 namespace {
 
-// Appends a non-empty UUID when it is not already in the target bucket.
-void AppendUniqueUuid(std::vector<std::string> &uuids,
-                      const std::string &uuid) {
-  if (!uuid.empty() &&
-      std::find(uuids.begin(), uuids.end(), uuid) == uuids.end()) {
-    uuids.push_back(uuid);
-  }
-}
-
-// Appends a UUID to the typed bucket owning its scene element.
+// Keep cross-type group traversal available before splitting table highlights.
 void AppendTypedUuid(const MvrScene &scene, const std::string &uuid,
-                     TypedSelection &selection) {
+                     TypedSelection &selection,
+                     std::vector<scene_grouping::SceneTransformTarget> *order = nullptr) {
+  auto append = [&](MvrNodeType type, auto &bucket) {
+    if (uuid.empty() || std::find(bucket.begin(), bucket.end(), uuid) != bucket.end()) return;
+    bucket.push_back(uuid);
+    if (order) order->push_back({type, uuid});
+  };
   if (scene.fixtures.contains(uuid))
-    AppendUniqueUuid(selection.fixtures, uuid);
+    append(MvrNodeType::Fixture, selection.fixtures);
   else if (scene.trusses.contains(uuid))
-    AppendUniqueUuid(selection.trusses, uuid);
+    append(MvrNodeType::Truss, selection.trusses);
   else if (scene.supports.contains(uuid))
-    AppendUniqueUuid(selection.supports, uuid);
+    append(MvrNodeType::Support, selection.supports);
   else if (scene.sceneObjects.contains(uuid))
-    AppendUniqueUuid(selection.sceneObjects, uuid);
+    append(MvrNodeType::SceneObject, selection.sceneObjects);
 }
 
 } // namespace
@@ -46,12 +43,13 @@ TypedSelection BuildHoverSelection(const MvrScene &scene,
 // Builds the typed selection represented by clicking an item or its group.
 TypedSelection BuildClickSelection(const MvrScene &scene,
                                    const std::string &clickedUuid,
-                                   const scene_grouping::InteractiveTransformPolicy &policy) {
+                                   const scene_grouping::InteractiveTransformPolicy &policy,
+                                   std::vector<scene_grouping::SceneTransformTarget> *order) {
   TypedSelection selection;
-  AppendTypedUuid(scene, clickedUuid, selection);
+  AppendTypedUuid(scene, clickedUuid, selection, order);
   for (const auto &uuid :
        scene_grouping::ExpandHoverForGroupHighlights(scene, clickedUuid, policy)) {
-    AppendTypedUuid(scene, uuid, selection);
+    AppendTypedUuid(scene, uuid, selection, order);
   }
   return selection;
 }

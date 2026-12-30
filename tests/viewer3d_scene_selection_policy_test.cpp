@@ -48,7 +48,10 @@ int main() {
   assert(independent.trusses.empty() && independent.supports.empty() && independent.sceneObjects.empty());
 
   const auto hover = viewer3d::interaction::BuildHoverSelection(scene, "truss");
-  const auto click = viewer3d::interaction::BuildClickSelection(scene, "truss");
+  std::vector<scene_grouping::SceneTransformTarget> order;
+  const auto click = viewer3d::interaction::BuildClickSelection(scene, "truss", {}, &order);
+  assert(order.size() == 4 && order.front().type == MvrNodeType::Truss);
+  assert(order[1].uuid == "fixture" && order[2].uuid == "support" && order.back().uuid == "object");
   assert(OccursOnce(hover.fixtures, "fixture"));
   assert(hover.trusses.empty());
   assert(OccursOnce(hover.supports, "support"));

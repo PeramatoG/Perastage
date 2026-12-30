@@ -381,7 +381,7 @@ private:
   void RefreshContinuousPlacementViews();
   void DrawSelectionDragGizmo(int width, int height);
   void ApplyRectangleSelection(const wxPoint &start, const wxPoint &end,
-                               bool selectAcrossAllTables, bool additive);
+                               bool selectAcrossAllTables);
   void DrawSelectionRectangle(int width, int height, bool darkMode);
   bool ShouldPauseHeavyTasks();
   void MarkInteractionActivity();

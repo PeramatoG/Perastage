@@ -653,8 +653,8 @@ void SupportTablePanel::OnContextMenu(wxDataViewEvent &event) {
   // after all modifications are complete.
   wxWindowUpdateLocker locker(table);
 
-  wxDataViewItemArray selections;
-  table->GetSelections(selections);
+  auto selections = deferredSelectionGuard->OrderedItems(
+      guiConfigServices->LegacyConfigManager().GetSelectedSupports());
   if (selections.empty())
     selections.push_back(item);
 
@@ -975,7 +975,7 @@ void SupportTablePanel::OnLeftDown(wxMouseEvent &evt) {
   table->HitTest(evt.GetPosition(), item, col);
   const int row = item.IsOk() ? table->ItemToRow(item) : wxNOT_FOUND;
   if (row != wxNOT_FOUND && !dragSelecting) {
-    rowDrag.Begin(row, identityIndex.Generation());
+    rowDrag.Begin(row, identityIndex.Generation(), *table, evt.CmdDown() || evt.ControlDown());
     dragSelecting = mouseCapture.TryAcquire("row-selection");
   }
   evt.Skip();
@@ -1011,7 +1011,7 @@ void SupportTablePanel::OnMouseMove(wxMouseEvent &evt) {
   if (row != wxNOT_FOUND &&
     rowDrag.GetSelection(*table, row, identityIndex.Generation(), items)) {
     if (deferredSelectionGuard)
-      deferredSelectionGuard->NotifyDragStarted();
+      deferredSelectionGuard->NotifyDragStarted(items.front(), item);
     {
       wxEventBlocker blocker(table, wxEVT_DATAVIEW_SELECTION_CHANGED);
       table->SetSelections(items);
@@ -1092,18 +1092,10 @@ void SupportTablePanel::SyncSelectionFromTable() {
       return;
   }
 
-  wxDataViewItemArray selections;
-  table->GetSelections(selections);
-  std::vector<std::string> uuids;
-  uuids.reserve(selections.size());
-  for (const auto &it : selections) {
-    const std::string uuid = UuidForItem(it);
-    if (!uuid.empty())
-      uuids.push_back(uuid);
-  }
   ConfigManager &cfg = guiConfigServices->LegacyConfigManager();
+  const auto uuids = deferredSelectionGuard->OrderedKeys(cfg.GetSelectedSupports());
   if (uuids != cfg.GetSelectedSupports()) {
-    cfg.PushUndoState("support selection");
+    cfg.PushSelectionUndo("support selection");
     cfg.SetSelectedSupports(uuids);
   }
   std::vector<std::string> mergedSelection;
@@ -1294,6 +1286,7 @@ std::vector<std::string> SupportTablePanel::GetSelectedUuids() const {
 void SupportTablePanel::SelectByUuid(const std::vector<std::string> &uuids,
                                    bool notifySelectionChanged) {
 
+  deferredSelectionGuard->Cancel();
   std::unique_ptr<wxEventBlocker> selectionBlocker;
   if (!notifySelectionChanged) {
     selectionBlocker = std::make_unique<wxEventBlocker>(

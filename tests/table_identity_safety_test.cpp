@@ -82,7 +82,7 @@ void CheckSelectionIdentity(wxWindow *parent) {
   sortColumn->SetSortOrder(true);
   gui::DataViewRowDrag drag;
   const auto generation = index.Generation();
-  drag.Begin(1, generation);
+  drag.Begin(1, generation, *table, false);
   wxDataViewItemArray range;
   assert(drag.GetSelection(*table, 0, generation, range));
   assert(range.size() >= 3);
@@ -91,10 +91,18 @@ void CheckSelectionIdentity(wxWindow *parent) {
 
   sortColumn->SetSortOrder(false);
   assert(!drag.GetSelection(*table, 2, generation, range));
-  drag.Begin(0, generation);
+  drag.Begin(0, generation, *table, false);
   assert(drag.GetSelection(*table, 2, generation, range));
   assert(range.size() == 2);
   assert(range[0] == table->RowToItem(0) && range[1] == table->RowToItem(2));
+
+  // An upward additive drag retains the previously selected row.
+  table->Select(table->RowToItem(1));
+  drag.Begin(2, generation, *table, true);
+  assert(drag.GetSelection(*table, 0, generation, range));
+  assert(range.size() == 3);
+  assert(range[0] == table->RowToItem(2) && range[1] == table->RowToItem(0));
+  assert(range[2] == table->RowToItem(1));
 
   const auto removed = table->RowToItem(0);
   const auto surviving = table->RowToItem(1);

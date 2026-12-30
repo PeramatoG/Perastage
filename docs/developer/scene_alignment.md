@@ -26,20 +26,32 @@ scene refresh boundary; incremental renderer notifications remain owned there.
 
 ## Selection chronology
 
-`SelectionState` adds `OrderedSceneSelection`, a runtime vector of typed UUIDs;
-vector position is the selection sequence. Category setters reconcile membership:
-surviving identities never move, removal deletes the identity, and a later addition
-appends it. Thus sorted table/viewer refreshes do not replace chronology. A batch of
-new identities in one setter uses ascending UUID order. Calls replacing several
-categories use their explicit call order (the existing shared adapters call fixture,
-truss, support, scene object, group). This policy makes no claim to individual click
-chronology within a rectangle/range selection. Explicit neutral replacement through
-`OrderedSceneSelection::Replace` honors caller order, removes duplicates, and does
-not reconstruct history from maps. No metadata, dirty state or Undo entry is added
-for chronology. Existing Undo snapshots retain order so history restoration does not
-change first/last reference identity. Shared command publication uses atomic
-`SetSceneSelection` membership synchronization to avoid clearing/re-adding groups. Project replacement clears the selection through existing Reset/load
-paths; the ordered-query boundary prunes deleted UUIDs before use.
+SelectionState keeps a runtime sequence of typed identities and typed lists in
+the same relative order. ReconcileOrdered retains survivors and appends unique
+additions. Removing and selecting an object again puts it last. Reconcile sorts
+only unordered membership. History uses Replace to restore the saved order.
+Selection has no MVR or GDTF representation.
+
+The 2D and 3D pickers keep their existing intersection and visibility tests.
+On release, ProjectedSelection combines all eligible types. It sorts projected
+bounds centres (support points in 2D) by their dot product with the screen
+drag vector (dx, dy), then by projection onto (-dy, dx). This sweeps diagonal
+and multi-row layouts without a row tolerance or camera-dependent world axis.
+Reversing the gesture reverses both axes. A stationary click uses positive X,
+then positive Y. Coincident centres fall back to type and UUID.
+
+Table events provide membership. The active model comparator orders displayed
+rows, with model row breaking equal keys. Stable anchor and endpoint keys give
+the range direction. Presentation updates restore rows without publishing a
+new gesture. SetSceneSelection publishes interleaved additions atomically.
+SetCommandSelection honours explicit sequences from the Console and live
+CLI/MCP commands, retaining the longest surviving prefix for each type.
+
+Alignment uses the mixed sequence. Distribution and sequential fixture edits
+use its fixture order. Position edits retain their existing transform policy.
+DMX expands explicit groups at their chronological position in recursive child
+order, counting each fixture once. A drag on any selected fixture freezes this
+order for preview and commit. Unordered patch membership uses UUID fallback.
 
 Normalization preserves the earliest chronological occurrence of each surviving
 effective target. A group selected with a descendant or several leaves promoted to

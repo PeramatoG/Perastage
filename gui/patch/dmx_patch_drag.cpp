@@ -148,11 +148,9 @@ void DmxPatchPanel::Motion(wxPoint screen) {
       return dmx_patch::OrderedFixtures(config_.GetScene(), position_selection::SelectionFrom(config_),
                                         config_.GetOrderedSelection());
     };
-    auto ids = order();
     const auto hits = gesture_->hits;
-    if (std::none_of(hits.begin(), hits.end(), [&](const auto &id) {
-          return std::find(ids.begin(), ids.end(), id) != ids.end();
-        })) {
+    auto ids = dmx_patch::DragSelection(order(), hits);
+    if (ids.empty()) {
       // Selection synchronization can notify subscribers immediately.
       auto pending = std::move(*gesture_);
       gesture_.reset();

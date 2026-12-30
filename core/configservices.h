@@ -126,7 +126,12 @@ public:
     std::optional<std::string> riggingExtraWeights;
     SceneAccessPreferences sceneAccess;
     std::optional<std::string> dimensions;
+    std::optional<SelectionState> selectionOnly;
   };
+
+  void PushSelectionUndo(const SelectionState &selection, const std::string &description);
+  bool UndoIsSelectionOnly() const { return CanUndo() && undoStack.back().selectionOnly.has_value(); }
+  bool RedoIsSelectionOnly() const { return CanRedo() && redoStack.back().selectionOnly.has_value(); }
 
   void PushUndoState(const MvrScene &scene, const SelectionState &selection,
                      const std::string &description = "",

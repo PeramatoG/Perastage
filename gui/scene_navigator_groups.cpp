@@ -220,26 +220,25 @@ std::optional<ObjectReference> GroupTab::Selected() const {
 
 std::vector<ObjectReference> GroupTab::Members(const std::string &uuid, bool recursive, bool includeGroups) const {
   std::vector<ObjectReference> result;
-  std::vector<std::string> pending{uuid};
-  std::unordered_set<std::string> found;
+  // Resume each parent at its next sibling after visiting a nested group.
+  std::vector<std::pair<std::string, size_t>> pending{{uuid, 0}};
+  std::unordered_set<std::string> found{uuid};
   while (!pending.empty()) {
-    auto parent = std::move(pending.back());
-    pending.pop_back();
-    if (!found.insert(parent).second)
-      continue;
+    auto &[parent, index] = pending.back();
     const auto group = groups_.find(parent);
-    if (group == groups_.end())
+    if (group == groups_.end() || index == group->second.children.size()) {
+      pending.pop_back();
       continue;
-    for (const auto &child : group->second.children) {
-      const auto object = objects_.find(child.uuid);
-      if (object == objects_.end() || object->second.kind != child.kind ||
-          object->second.parentGroupUuid != parent || child.uuid == uuid)
-        continue;
-      if (recursive && child.kind == ObjectKind::Group)
-        pending.push_back(child.uuid);
-      if (includeGroups || !recursive || child.kind != ObjectKind::Group)
-        result.push_back(child);
     }
+    const auto &child = group->second.children[index++];
+    const auto object = objects_.find(child.uuid);
+    if (object == objects_.end() || object->second.kind != child.kind ||
+        object->second.parentGroupUuid != parent || !found.insert(child.uuid).second)
+      continue;
+    if (includeGroups || !recursive || child.kind != ObjectKind::Group)
+      result.push_back(child);
+    if (recursive && child.kind == ObjectKind::Group)
+      pending.emplace_back(child.uuid, 0);
   }
   return result;
 }
@@ -362,7 +361,20 @@ void GroupTab::Run(Action action) {
     return;
   }
   if (action == DirectMembers || action == AllMembers) {
-    owner_.RefreshAfterToolSelectionUpdate(MakeSelection(Members(group, action == AllMembers)));
+    const auto members = Members(group, action == AllMembers);
+    const auto selected = MakeSelection(members);
+    std::vector<scene_grouping::SceneTransformTarget> order;
+    for (const auto &member : members) {
+      switch (member.kind) {
+      case ObjectKind::Fixture: order.push_back({MvrNodeType::Fixture, member.uuid}); break;
+      case ObjectKind::Truss: order.push_back({MvrNodeType::Truss, member.uuid}); break;
+      case ObjectKind::Support: order.push_back({MvrNodeType::Support, member.uuid}); break;
+      case ObjectKind::SceneObject: order.push_back({MvrNodeType::SceneObject, member.uuid}); break;
+      case ObjectKind::Group: order.push_back({MvrNodeType::GroupObject, member.uuid}); break;
+      }
+    }
+    config_.SetSceneSelection(selected, order);
+    owner_.RefreshAfterToolSelectionUpdate(selected);
     return;
   }
   if (action == AssignClass && !group.empty()) {

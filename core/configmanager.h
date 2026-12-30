@@ -149,7 +149,15 @@ public:
     const std::vector<std::string>& GetSelectedSceneObjects() const;
     const std::vector<std::string>& GetSelectedGroupObjects() const;
     void SetSelectedGroupObjects(const std::vector<std::string>& uuids);
-    void SetSceneSelection(const scene_grouping::ObjectSelection &selection);
+    // An optional gesture interleaves additions across typed lists.
+    void SetSceneSelection(const scene_grouping::ObjectSelection &selection,
+        const std::vector<scene_grouping::SceneTransformTarget> &additions = {});
+    // Semantic commands may explicitly replace the order of an existing list.
+    void SetCommandSelection(const scene_grouping::ObjectSelection &selection);
+    void PushSelectionUndo(const std::string &description) {
+        CancelScenePreview();
+        historyManager.PushSelectionUndo(selectionState, description);
+    }
     const std::vector<scene_grouping::SceneTransformTarget>& GetOrderedSelection() {
         selectionState.Prune(GetScene());
         return selectionState.GetOrderedSelection();

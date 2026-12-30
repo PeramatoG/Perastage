@@ -125,7 +125,7 @@
     "SummaryPanel::Instance": 6,
     "Viewer2DPanel::Instance": 5,
     "Viewer3DPanel::Instance": 7,
-    "lines FixtureTablePanel::OnContextMenu": 735
+    "lines FixtureTablePanel::OnContextMenu": 732
   },
   "gui/gdtf_share_download_workflow.cpp": {
     "lines RunGdtfShareDownloadWorkflow": 447
@@ -408,15 +408,15 @@
   },
   "viewer2d/viewer2dpanel.cpp": {
     "ConfigManager::Get": 51,
-    "FixtureTablePanel::Instance": 23,
+    "FixtureTablePanel::Instance": 17,
     "Logger::Instance": 7,
     "MainWindow::Instance": 10,
-    "SceneObjectTablePanel::Instance": 19,
-    "SupportTablePanel::Instance": 21,
-    "TrussTablePanel::Instance": 23,
-    "Viewer2DRenderPanel::Instance": 8,
+    "SceneObjectTablePanel::Instance": 16,
+    "SupportTablePanel::Instance": 15,
+    "TrussTablePanel::Instance": 17,
+    "Viewer2DRenderPanel::Instance": 6,
     "Viewer3DPanel::Instance": 13,
-    "lines Viewer2DPanel::OnMouseUp": 218,
+    "lines Viewer2DPanel::OnMouseUp": 217,
     "lines Viewer2DPanel::RenderInternal": 395
   },
   "viewer2d/viewer2dpanel_dimensions.cpp": {
@@ -523,11 +523,11 @@
   "viewer3d/viewer3dpanel.cpp": {
     "ConfigManager::Get": 56,
     "ConsolePanel::Instance": 2,
-    "FixtureTablePanel::Instance": 15,
+    "FixtureTablePanel::Instance": 13,
     "MainWindow::Instance": 11,
     "SceneObjectTablePanel::Instance": 14,
     "SupportTablePanel::Instance": 9,
-    "TrussTablePanel::Instance": 15,
+    "TrussTablePanel::Instance": 13,
     "Viewer2DPanel::Instance": 12,
     "lines Viewer3DPanel::OnPaint": 330
   },
