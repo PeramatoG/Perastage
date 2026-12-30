@@ -127,8 +127,11 @@ std::optional<int> OptionalUnit(const std::optional<MvrIdentifierSource> &source
 // Unsupported integer ranges and scalar shapes retain durable loss evidence.
 void ScanSource(const tinyxml2::XMLElement &node, MvrScene &scene,
                 const std::string &location) {
-  if (!IsConsumer(node.Name())) return;
-  const auto names = (std::string_view(node.Name()) == "Support" || std::string_view(node.Name()) == "Fixture" || std::string_view(node.Name()) == "Truss")
+  const std::string_view kind = node.Name();
+  const bool screen = kind == "VideoScreen" && node.Attribute("uuid") &&
+                      scene.sceneObjects.contains(node.Attribute("uuid"));
+  if (!screen && !IsConsumer(node.Name())) return;
+  const auto names = kind != "SceneObject"
       ? std::vector<const char *>{"FixtureID", "FixtureIDNumeric", "UnitNumber", "CustomId", "CustomIdType"}
       : std::vector<const char *>{"FixtureID", "FixtureIDNumeric", "UnitNumber"};
   for (const auto *name : names) {
@@ -244,7 +247,10 @@ std::vector<MvrExportDiagnostic> CheckProjection(
         for (const auto &[name, value] : {std::pair{"FixtureIDNumeric", device.fixtureIdNumeric},
             std::pair{"UnitNumber", device.unitNumber}, std::pair{"CustomId", device.customId},
             std::pair{"CustomIdType", device.customIdType}}) {
-          if ((node.FirstChildElement(name) != nullptr) != value.has_value() ||
+          const auto *field = node.FirstChildElement(name);
+          const auto retained = value ? std::nullopt : RetainedIntegerText(scene, uuid, name, 0);
+          if ((field != nullptr) != (value || retained) ||
+              (retained && Text(field) != *retained) ||
               (value && ReadOptionalInteger(node, name) != value))
             result.push_back(Block(uuid, "Serialized video device identifier presence or value changed."));
         }

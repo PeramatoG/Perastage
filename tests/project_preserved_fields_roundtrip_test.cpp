@@ -213,6 +213,9 @@ int main(int argc, char **argv) {
   assert(layouts::LayoutManager::Get().AddLayout(layout));
   std::map<std::string, Matrix> editedWorlds;
   if (structured) {
+    // A valid XML integer outside the editor range must not hide the screen.
+    const auto &screen = cfg.GetScene().sceneObjects.at(tests::mvr_structure::video);
+    assert(screen.video && !screen.video->fixtureIdNumeric && !screen.geometries.empty());
     auto &child = cfg.GetScene().fixtures.at(tests::mvr_structure::child);
     child.instanceName = "Edited child";
     child.transform.o[1] += 2.5f;
@@ -355,9 +358,8 @@ int main(int argc, char **argv) {
       assert(find(definition) && find(nested));
     } else
       assert(std::string(find(focusSymbol)->Attribute("symdef")) == nested);
-    assert(std::string(
-               find(video)->FirstChildElement("FixtureIDNumeric")->GetText()) ==
-           "4294967296");
+    const auto *number = find(video)->FirstChildElement("FixtureIDNumeric");
+    assert(number && number->GetText() && std::string(number->GetText()) == "4294967296");
     if (merge) {
       assert(find(mergedFixture));
       assert(std::string(find(mergedFixture)->Attribute("name")) == "Original");

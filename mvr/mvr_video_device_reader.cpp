@@ -143,10 +143,15 @@ void RecoverScreen(Element &node, const std::string &uuid, MvrImportResult &resu
   for (auto name : {"FixtureIDNumeric", "UnitNumber", "CustomIdType", "CustomId"}) {
     if (auto *field = node.FirstChildElement(name)) {
       const auto number = mvr_identifiers::ReadOptionalInteger(node, name);
-      if (!number || field->FirstAttribute() || field->FirstChildElement() ||
-          (*number < 0 && (std::string_view(name) == "FixtureIDNumeric" ||
-                          std::string_view(name) == "UnitNumber")))
-        reject(*field, "Invalid or out-of-range programming identifier.");
+      const bool nonnegative = std::string_view(name) == "FixtureIDNumeric" ||
+                               std::string_view(name) == "UnitNumber";
+      if (!conforming && !ValidField(*field, nonnegative ? "positiveinteger" : "xs:integer")) {
+        reject(*field, "Invalid programming identifier.");
+      } else if (!number) {
+        // Keep the XML for ScanSource, after occurrence UUIDs are resolved.
+        result.diagnostics.push_back({"video_identifier_range", uuid + " VideoScreen/" +
+            name + ": " + mvr_identifiers::kLexicalIntegerReason});
+      }
     }
   }
   if (!conforming) {
@@ -189,12 +194,16 @@ std::optional<MvrVideoDevice> ReadEditableVideoDevice(Element &node,
       return {};
   }
   auto &scene = importResult.scene;
-  if (!node.FirstChildElement("Geometries")) return {};
-  if (kind == "VideoScreen") {
+  const auto *geometries = node.FirstChildElement("Geometries");
+  if (!geometries) return {};
+  // Without geometry to recover, keep the original source-only fallback
+  // for unavailable media instead of creating an empty editable object.
+  const bool recover = kind == "VideoScreen" &&
+      (geometries->FirstChildElement("Geometry3D") || geometries->FirstChildElement("Symbol"));
+  if (recover) {
     RecoverScreen(node, uuid, importResult, remap);
   } else {
     if (!source_structure::ValidateType(source_structure::Xml(node), kind, kind)) return {};
-    const auto *geometries = node.FirstChildElement("Geometries");
     for (auto *geometry = geometries->FirstChildElement("Geometry3D"); geometry;
          geometry = geometry->NextSiblingElement("Geometry3D")) {
       const std::string file = geometry->Attribute("fileName");
@@ -252,7 +261,7 @@ std::optional<MvrVideoDevice> ReadEditableVideoDevice(Element &node,
       std::pair{"CustomIdType", &result.customIdType}}) {
     if (node.FirstChildElement(name)) {
       *field = mvr_identifiers::ReadOptionalInteger(node, name);
-      if (!*field) return {};
+      if (!*field && !recover) return {};
     }
   }
   Truss addresses;

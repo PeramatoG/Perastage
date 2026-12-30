@@ -20,7 +20,24 @@
 namespace mvr::publication {
 using namespace source_structure;
 namespace {
-void Prune(tinyxml2::XMLElement &root, const MvrScene &scene,
+// Mirror a retained media omission on the publication snapshot only. A
+// replacement authored in the editor still goes through strict resource checks.
+void OmitImportedScreenMedia(MvrScene &scene, const std::string &owner,
+                             const tinyxml2::XMLElement &source) {
+  const auto object = scene.sceneObjects.find(owner);
+  if (object == scene.sceneObjects.end() || !object->second.video ||
+      !source.GetText() || !source.Attribute("linkedGeometry"))
+    return;
+  auto &sources = object->second.video->sources;
+  if (!sources) return;
+  std::erase_if(*sources, [&](const MvrVideoSource &entry) {
+    return entry.type == MvrVideoSourceType::File && entry.value == source.GetText() &&
+           entry.linkedGeometry == source.Attribute("linkedGeometry");
+  });
+  if (sources->empty()) sources.reset();
+}
+
+void Prune(tinyxml2::XMLElement &root, MvrScene &scene,
            const std::set<std::string> &ids, const std::string &owner,
            Findings &out) {
   for (auto *child = root.FirstChildElement(); child;) {
@@ -54,6 +71,8 @@ void Prune(tinyxml2::XMLElement &root, const MvrScene &scene,
       erase = FailedResourceReference(scene, owner, file) ||
               perastage::archive::IsUnsafeNormalizedEntryPath(file) ||
               !std::filesystem::is_regular_file(path, error);
+      if (erase && std::string_view(root.Name()) == "Sources")
+        OmitImportedScreenMedia(scene, owner, *child);
       cause = "unsafe or unavailable source media";
     } else if (name == "Symbol") {
       auto *target = child->Attribute("symdef");
