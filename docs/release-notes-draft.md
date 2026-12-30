@@ -1,3 +1,7 @@
+# Next release
+
+- Fixed missing video screens in older MVR files. Static 3DS images now appear on the correct faces and travel with the model through project saves and MVR exports.
+
 # Perastage 1.8.0
 
 > **Important for Microsoft Store users:** If Perastage 1.7.0 suggests a GitHub update, ignore that notification and update through the [Microsoft Store](https://apps.microsoft.com/detail/9NM4CFTK4H6Z) instead. Do not install the standalone installer over a Store installation. If the update is not available yet, check the Store again later.

@@ -5,12 +5,12 @@
 
 #include <functional>
 
-class MvrScene;
+struct MvrImportResult;
 namespace tinyxml2 { class XMLElement; }
 
 namespace mvr {
-// Rejects payloads whose authoritative fields cannot be safely projected.
+// Recover screen fields independently before projecting the editable device.
 std::optional<MvrVideoDevice> ReadEditableVideoDevice(
-    tinyxml2::XMLElement &node, const std::string &uuid, MvrScene &scene,
+    tinyxml2::XMLElement &node, const std::string &uuid, MvrImportResult &result,
     const std::function<std::string(const std::string &)> &remap);
 } // namespace mvr

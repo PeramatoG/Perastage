@@ -18,8 +18,8 @@ uint32_t Read32(const unsigned char *bytes) {
 ModelDependencies Inspect3ds(std::ifstream &file, std::streamoff size) {
   ModelDependencies result;
   std::set<std::string> references;
-  std::function<bool(std::streamoff, std::streamoff, int)> visit;
-  visit = [&](std::streamoff start, std::streamoff end, int depth) {
+  std::function<bool(std::streamoff, std::streamoff, int, uint16_t)> visit;
+  visit = [&](std::streamoff start, std::streamoff end, int depth, uint16_t parent) {
     if (depth > 32) return false;
     for (auto offset = start; offset < end;) {
       unsigned char header[6];
@@ -41,15 +41,16 @@ ModelDependencies Inspect3ds(std::ifstream &file, std::streamoff size) {
         if (!terminated) return false;
         if (!reference.empty()) references.insert(reference);
       } else if (type == 0x4D4D || type == 0x3D3D || type == 0xAFFF ||
-                 (type >= 0xA200 && type <= 0xA3FF)) {
-        // Include all material map kinds, not just the diffuse texture map.
-        if (!visit(offset + 6, offset + length, depth + 1)) return false;
+                 (parent == 0xAFFF && type >= 0xA200 && type <= 0xA3FF)) {
+        // Map containers are material children. Their parameters (e.g.
+        // A351 tiling flags) are binary leaves in the same ID range.
+        if (!visit(offset + 6, offset + length, depth + 1, type)) return false;
       }
       offset += length;
     }
     return true;
   };
-  if (size < 6 || !visit(0, size, 0)) result.error = "Cannot inspect the 3DS dependency structure.";
+  if (size < 6 || !visit(0, size, 0, 0)) result.error = "Cannot inspect the 3DS dependency structure.";
   result.references.assign(references.begin(), references.end());
   return result;
 }

@@ -19,6 +19,11 @@ Mesh BuildRuntimeRepresentation(const Mesh &source,
   proxy.materialBaseColor = source.materialBaseColor;
   proxy.hasMaterialBaseColor = source.hasMaterialBaseColor;
   proxy.windingChecked = source.windingChecked;
+  if (!source.faceMaterials.empty()) {
+    // The simplifier cannot carry discrete triangle assignments across seams.
+    proxy.faceMaterials = source.faceMaterials;
+    return proxy;
+  }
 
   const size_t vertexCount = proxy.vertices.size() / 3;
   if (vertexCount >= 3 && proxy.indices.size() >= 3) {
