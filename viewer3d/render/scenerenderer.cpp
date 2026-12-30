@@ -626,7 +626,7 @@ void SceneRenderer::DrawMesh(const Mesh &mesh, float scale,
       flatGpuHandlesValid;
 
   const auto diagnosticDraw = GetDiagnosticMeshDraw();
-  const bool allowGpuFlatTriangles = canUseGpuFlatTriangles && useFaceNormals &&
+  const bool allowGpuFlatTriangles = canUseGpuFlatTriangles && useFaceNormals && !useTexture &&
                                      diagnosticDraw == DiagnosticMeshDraw::Default;
   const bool allowGpuTriangles = canUseGpuTriangles && !useTexture &&
                                  !allowGpuFlatTriangles &&
@@ -689,9 +689,25 @@ void SceneRenderer::DrawMesh(const Mesh &mesh, float scale,
       glEnable(GL_TEXTURE_2D);
       glBindTexture(GL_TEXTURE_2D, mesh.textureId);
     }
+    const bool mixed = textureEnabled && !mesh.faceMaterials.empty() &&
+                       mesh.faceMaterials.size() == triangleIndices->size() / 3;
+    if (mixed) glPushAttrib(GL_CURRENT_BIT);
+    bool mapped = textureEnabled;
     glBegin(GL_TRIANGLES);
     for (size_t i = 0; i + 2 < triangleIndices->size(); i += 3) {
       if (!IsMeshTriangleIndexRangeValid(mesh, i)) continue;
+      if (mixed) {
+        const auto &face = mesh.faceMaterials[i / 3];
+        if (mapped != bool(face.textured)) {
+          glEnd();
+          mapped = face.textured;
+          if (mapped) glEnable(GL_TEXTURE_2D);
+          else glDisable(GL_TEXTURE_2D);
+          glBegin(GL_TRIANGLES);
+        }
+        if (mapped) glColor3f(1, 1, 1);
+        else glColor3fv(face.color.data());
+      }
       const size_t i0 = (*triangleIndices)[i];
       const size_t i1 = (*triangleIndices)[i + 1];
       const size_t i2 = (*triangleIndices)[i + 2];
@@ -706,7 +722,7 @@ void SceneRenderer::DrawMesh(const Mesh &mesh, float scale,
       const float v2y = mesh.vertices[i2 * 3 + 1] * scale;
       const float v2z = mesh.vertices[i2 * 3 + 2] * scale;
 
-      if (useFaceNormals) {
+      if (useFaceNormals || mapped) {
         float nx = (v1y - v0y) * (v2z - v0z) - (v1z - v0z) * (v2y - v0y);
         float ny = (v1z - v0z) * (v2x - v0x) - (v1x - v0x) * (v2z - v0z);
         float nz = (v1x - v0x) * (v2y - v0y) - (v1y - v0y) * (v2x - v0x);
@@ -739,56 +755,16 @@ void SceneRenderer::DrawMesh(const Mesh &mesh, float scale,
           glNormal3f(0.0f, 0.0f, 1.0f);
         }
 
+        if (mapped) glTexCoord2fv(&mesh.texcoords[i0 * 2]);
         glVertex3f(v0x, v0y, v0z);
+        if (mapped) glTexCoord2fv(&mesh.texcoords[i1 * 2]);
         glVertex3f(v1x, v1y, v1z);
+        if (mapped) glTexCoord2fv(&mesh.texcoords[i2 * 2]);
         glVertex3f(v2x, v2y, v2z);
         continue;
       }
 
       if (hasNormals) {
-        if (textureEnabled) {
-          float faceNx = (v1y - v0y) * (v2z - v0z) - (v1z - v0z) * (v2y - v0y);
-          float faceNy = (v1z - v0z) * (v2x - v0x) - (v1x - v0x) * (v2z - v0z);
-          float faceNz = (v1x - v0x) * (v2y - v0y) - (v1y - v0y) * (v2x - v0x);
-          const float faceLen =
-              std::sqrt(faceNx * faceNx + faceNy * faceNy + faceNz * faceNz);
-          if (faceLen > 0.0f) {
-            faceNx /= faceLen;
-            faceNy /= faceLen;
-            faceNz /= faceLen;
-            const float avgNx = ((*normalData)[i0 * 3] + (*normalData)[i1 * 3] +
-                                 (*normalData)[i2 * 3]) /
-                                3.0f;
-            const float avgNy =
-                ((*normalData)[i0 * 3 + 1] + (*normalData)[i1 * 3 + 1] +
-                 (*normalData)[i2 * 3 + 1]) /
-                3.0f;
-            const float avgNz =
-                ((*normalData)[i0 * 3 + 2] + (*normalData)[i1 * 3 + 2] +
-                 (*normalData)[i2 * 3 + 2]) /
-                3.0f;
-            const float alignment =
-                faceNx * avgNx + faceNy * avgNy + faceNz * avgNz;
-            if (alignment < 0.0f) {
-              faceNx = -faceNx;
-              faceNy = -faceNy;
-              faceNz = -faceNz;
-            }
-          } else {
-            faceNx = 0.0f;
-            faceNy = 0.0f;
-            faceNz = 1.0f;
-          }
-
-          glNormal3f(faceNx, faceNy, faceNz);
-          glTexCoord2f(mesh.texcoords[i0 * 2], mesh.texcoords[i0 * 2 + 1]);
-          glVertex3f(v0x, v0y, v0z);
-          glTexCoord2f(mesh.texcoords[i1 * 2], mesh.texcoords[i1 * 2 + 1]);
-          glVertex3f(v1x, v1y, v1z);
-          glTexCoord2f(mesh.texcoords[i2 * 2], mesh.texcoords[i2 * 2 + 1]);
-          glVertex3f(v2x, v2y, v2z);
-          continue;
-        }
         glNormal3f((*normalData)[i0 * 3], (*normalData)[i0 * 3 + 1],
                    (*normalData)[i0 * 3 + 2]);
         glVertex3f(v0x, v0y, v0z);
@@ -810,21 +786,13 @@ void SceneRenderer::DrawMesh(const Mesh &mesh, float scale,
         }
 
         glNormal3f(nx, ny, nz);
-        if (textureEnabled) {
-          glTexCoord2f(mesh.texcoords[i0 * 2], mesh.texcoords[i0 * 2 + 1]);
-        }
         glVertex3f(v0x, v0y, v0z);
-        if (textureEnabled) {
-          glTexCoord2f(mesh.texcoords[i1 * 2], mesh.texcoords[i1 * 2 + 1]);
-        }
         glVertex3f(v1x, v1y, v1z);
-        if (textureEnabled) {
-          glTexCoord2f(mesh.texcoords[i2 * 2], mesh.texcoords[i2 * 2 + 1]);
-        }
         glVertex3f(v2x, v2y, v2z);
       }
     }
     glEnd();
+    if (mixed) glPopAttrib();
     if (textureEnabled) {
       glBindTexture(GL_TEXTURE_2D, 0);
       glDisable(GL_TEXTURE_2D);

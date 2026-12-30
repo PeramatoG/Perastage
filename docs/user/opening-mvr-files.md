@@ -11,6 +11,12 @@ Opening an `.mvr` directly through startup or a supported operating-system file 
 
 Review the imported scene in [2D/3D](views.md) and the Fixtures, Trusses, Supports and Objects tables. Use the [Inspector](inspector.md) to examine a package without importing it.
 
+## Video screens
+
+Older MVR files can contain video screens without a fixture ID or video source. Perastage imports the available geometry and leaves unassigned screens unpatched. In the textured 3D view, a static image referenced by a 3DS material appears on the faces assigned to that material. The image stays with the model when you save or export.
+
+If an image is missing, you can still inspect the geometry. Check the import diagnostics and restore the missing file in the source package before exporting. Unusable field values can also require repair before a canonical save or export.
+
 ## Drag and drop into a scene viewport
 
 Drag files from your system file manager into the **2D Viewport** or **3D Viewport**.

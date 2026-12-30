@@ -22,7 +22,7 @@ namespace {
 
 constexpr uint32_t kMeshCacheMagic = 0x4843534Du; // MSCH
 constexpr uint32_t kGdtfCacheMagic = 0x48434747u; // GGCH
-constexpr uint32_t kCacheVersion = 4u;
+constexpr uint32_t kCacheVersion = 5u;
 constexpr float kOverdrawThreshold = 1.05f;
 
 struct CacheLookupMetric {
@@ -80,7 +80,7 @@ bool ReadVector(std::ifstream &in, std::vector<T> &values) {
 bool WriteMesh(std::ostream &out, const Mesh &mesh) {
   if (!WriteVector(out, mesh.vertices) || !WriteVector(out, mesh.indices) ||
       !WriteVector(out, mesh.normals) || !WriteVector(out, mesh.texcoords) ||
-      !WriteVector(out, mesh.textureRgba)) {
+      !WriteVector(out, mesh.textureRgba) || !WriteVector(out, mesh.faceMaterials)) {
     return false;
   }
 
@@ -96,7 +96,7 @@ bool ReadMesh(std::ifstream &in, Mesh &mesh) {
   Mesh loaded;
   if (!ReadVector(in, loaded.vertices) || !ReadVector(in, loaded.indices) ||
       !ReadVector(in, loaded.normals) || !ReadVector(in, loaded.texcoords) ||
-      !ReadVector(in, loaded.textureRgba)) {
+      !ReadVector(in, loaded.textureRgba) || !ReadVector(in, loaded.faceMaterials)) {
     return false;
   }
 
@@ -106,7 +106,8 @@ bool ReadMesh(std::ifstream &in, Mesh &mesh) {
     return false;
   }
 
-  if (!HasValidTriangleIndices(loaded))
+  if (!HasValidTriangleIndices(loaded) ||
+      (!loaded.faceMaterials.empty() && loaded.faceMaterials.size() != loaded.indices.size() / 3))
     return false;
   mesh = std::move(loaded);
   return true;
@@ -126,6 +127,7 @@ bool ValidateHeader(const CacheHeader &header, uint32_t expectedMagic,
 }
 
 void OptimizeIndices(Mesh &mesh) {
+  if (!mesh.faceMaterials.empty()) return; // Keep face-to-material correspondence.
   if (mesh.vertices.size() < 9 || mesh.indices.size() < 3 ||
       !HasValidTriangleIndices(mesh))
     return;

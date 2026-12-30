@@ -2119,6 +2119,7 @@ endif()
 
 add_executable(mvr_focus_integrity_test mvr_focus_integrity_test.cpp
                mvr_screen_roundtrip.cpp
+               mvr_legacy_screen.cpp
                ../core/scene_clipboard.cpp
                ../mvr/mvrscenemerger.cpp
                ../mvr/mvr_merge_analyzer.cpp

@@ -1339,7 +1339,7 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
         const bool representableParent = directLayerChildren ||
             (!parentGroupUuid.empty() && directParentUuid == parentGroupUuid);
         if (representableParent && !neutral.uuid.empty()) {
-          if (auto video = ReadEditableVideoDevice(*child, neutral.uuid, scene,
+          if (auto video = ReadEditableVideoDevice(*child, neutral.uuid, importResult,
                                                    remapArchivePathIfNeeded)) {
             const auto uuid = parseSceneObj(child, layerName, nodeTransform, local, parentGroupUuid);
             scene.sceneObjects.at(uuid).video = std::move(video);

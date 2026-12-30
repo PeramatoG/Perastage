@@ -35,6 +35,13 @@ struct Mesh {
     std::array<float, 3> materialBaseColor = {1.0f, 1.0f, 1.0f};
     bool hasMaterialBaseColor = false;
 
+    // Only mixed 3DS meshes need an override for each indexed triangle.
+    struct FaceMaterial {
+        std::array<float, 3> color{1.0f, 1.0f, 1.0f};
+        uint32_t textured = 0;
+    };
+    std::vector<FaceMaterial> faceMaterials;
+
     // OpenGL resources for VBO/VAO based rendering.
     uint32_t vao = 0;
     uint32_t vboVertices = 0;

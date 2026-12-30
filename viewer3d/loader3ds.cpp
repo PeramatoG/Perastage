@@ -34,6 +34,30 @@ namespace fs = std::filesystem;
 
 using loader3ds::Reader;
 
+struct Material3ds {
+    std::array<float, 3> color{1.0f, 1.0f, 1.0f};
+    std::string texture;
+    bool declared = false;
+};
+
+struct Materials3ds {
+    // References to map entries stay valid when later declarations rehash.
+    std::unordered_map<std::string, Material3ds> definitions;
+    std::vector<const Material3ds*> faces;
+    std::string texture;
+
+    void assignFaces(Mesh& mesh) const {
+        if (mesh.textureRgba.empty() || faces.empty()) return;
+        const auto mapped = [&](const Material3ds* m) { return m && m->texture == texture; };
+        if (std::all_of(faces.begin(), faces.end(), mapped) ||
+            std::none_of(faces.begin(), faces.end(), [](auto m) { return m != nullptr; }))
+            return;
+        mesh.faceMaterials.reserve(faces.size());
+        for (auto m : faces)
+            mesh.faceMaterials.push_back({m ? m->color : mesh.materialBaseColor, mapped(m)});
+    }
+};
+
 struct FaceColorAccum {
     double r = 0.0;
     double g = 0.0;
@@ -130,7 +154,7 @@ static std::array<float, 3> readColorChunk(Reader& reader, std::streamoff end)
 // Keep indices local until the complete mesh has been read. Faces may precede
 // vertices, and must never resolve against vertices from another object.
 static void parseMesh(Reader& reader, std::streamoff end, Mesh& output,
-                      const std::unordered_map<std::string, std::array<float, 3>>& materials,
+                      Materials3ds& materials,
                       FaceColorAccum& colorAccum, bool applyObjectLocalTransform)
 {
     Mesh mesh;
@@ -156,6 +180,7 @@ static void parseMesh(Reader& reader, std::streamoff end, Mesh& output,
                 hasFaces = true;
                 const auto count = reader.value<uint16_t>(ch.end);
                 reader.require(static_cast<std::streamoff>(count) * 8, ch.end);
+                materials.faces.resize(output.indices.size() / 3 + count);
                 mesh.indices.reserve(static_cast<size_t>(count) * 3);
                 for (size_t i = 0; i < count; ++i) {
                     for (int corner = 0; corner < 3; ++corner)
@@ -167,13 +192,15 @@ static void parseMesh(Reader& reader, std::streamoff end, Mesh& output,
                     const auto materialName = reader.string(sub.end);
                     const auto faceCount = reader.value<uint16_t>(sub.end);
                     reader.require(static_cast<std::streamoff>(faceCount) * 2, sub.end);
+                    const auto* material = &materials.definitions[materialName];
                     for (size_t i = 0; i < faceCount; ++i) {
-                        if (reader.value<uint16_t>(sub.end) >= count)
+                        const auto face = reader.value<uint16_t>(sub.end);
+                        if (face >= count)
                             throw std::runtime_error("3DS material group face index is out of range");
+                        materials.faces[output.indices.size() / 3 + face] = material;
                     }
-                    const auto mit = materials.find(materialName);
-                    if (mit != materials.end()) {
-                        const auto& c = mit->second;
+                    if (material->declared) {
+                        const auto& c = material->color;
                         colorAccum.r += static_cast<double>(c[0]) * faceCount;
                         colorAccum.g += static_cast<double>(c[1]) * faceCount;
                         colorAccum.b += static_cast<double>(c[2]) * faceCount;
@@ -274,9 +301,9 @@ bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransf
         if (root.end != reader.size) throw std::runtime_error("3DS root length does not match file size");
 
         Mesh mesh;
-        std::unordered_map<std::string, std::array<float, 3>> materials;
+        Materials3ds materials;
         FaceColorAccum colorAccum;
-        std::string textureFilename;
+
         reader.children(root.end, [&](Reader::Chunk editor) {
             if (editor.id != 0x3D3D) return;
             reader.children(editor.end, [&](Reader::Chunk sub) {
@@ -288,7 +315,7 @@ bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransf
                                       applyObjectLocalTransform);
                     });
                 } else if (sub.id == 0xAFFF) {
-                    std::string materialName;
+                    std::string materialName, textureFilename;
                     std::array<float, 3> color{1.0f, 1.0f, 1.0f};
                     reader.children(sub.end, [&](Reader::Chunk child) {
                         if (child.id == 0xA000) materialName = reader.string(child.end);
@@ -302,7 +329,8 @@ bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransf
                             });
                         }
                     });
-                    if (!materialName.empty()) materials[materialName] = color;
+                    if (!textureFilename.empty()) materials.texture = textureFilename;
+                    if (!materialName.empty()) materials.definitions[materialName] = {color, textureFilename, true};
                 }
             });
         });
@@ -316,11 +344,12 @@ bool Load3DS(const std::string& path, Mesh& outMesh, bool applyObjectLocalTransf
             mesh.hasMaterialBaseColor = true;
         }
         if (!mesh.texcoords.empty()) mesh.texcoords.resize(mesh.vertices.size() / 3 * 2, 0.0f);
-        if (loadTextures && !textureFilename.empty()) {
+        if (loadTextures && !materials.texture.empty()) {
             // Missing or inaccessible textures must not discard valid geometry.
             try {
                 const auto modelPath = PathUtils::PathFromUtf8(path);
-                LoadTextureImage(modelPath.parent_path(), textureFilename, mesh, resourceRoot);
+                LoadTextureImage(modelPath.parent_path(), materials.texture, mesh, resourceRoot);
+                materials.assignFaces(mesh);
             } catch (const fs::filesystem_error&) {}
         }
         ComputeNormals(mesh);

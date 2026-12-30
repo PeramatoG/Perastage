@@ -21,6 +21,13 @@ Description Describe(const MvrPreservationIssue &issue) {
   const auto prefix = issue.sourceLocation.substr(0, slash);
   const auto parent = prefix.substr(prefix.rfind('/') + 1);
   if (parent == "AUXData" && issue.node == "MappingDefinition") return {parent, "MappingDefinition", true};
+  if (parent == "VideoScreen" && issue.reason == mvr_identifiers::kLexicalIntegerReason &&
+      !CanonicalizeUuid(issue.objectUuid).empty()) {
+    if (issue.node == "FixtureIDNumeric" || issue.node == "UnitNumber")
+      return {parent, "positiveinteger"};
+    if (issue.node == "CustomId" || issue.node == "CustomIdType")
+      return {parent, "xs:integer"};
+  }
   if (parent != "Fixture" && parent != "Truss" && parent != "Support" && parent != "SceneObject") return {};
   if (CanonicalizeUuid(issue.objectUuid).empty()) return {};
   if (issue.reason == mvr_identifiers::kLexicalIntegerReason &&
@@ -80,6 +87,11 @@ const std::vector<std::string> &Order(const std::string &parent) {
         "Overwrites",    "Connections", "FixtureID",    "FixtureIDNumeric",
         "FixtureTypeId", "UnitNumber",  "CustomIdType", "CustomId",
         "ChildList"}},
+      {"VideoScreen",
+       {"Matrix", "Classing", "Geometries", "Sources", "Function", "GDTFSpec",
+        "GDTFMode", "CastShadow", "Addresses", "Alignments", "CustomCommands",
+        "Overwrites", "Connections", "ChildList", "FixtureID", "FixtureIDNumeric",
+        "FixtureTypeId", "UnitNumber", "CustomIdType", "CustomId"}},
       {"SceneObject",
        {"Matrix", "Classing", "Geometries", "GDTFSpec", "GDTFMode",
         "CastShadow", "Addresses", "Alignments", "CustomCommands", "Overwrites",
@@ -158,6 +170,8 @@ StandardFieldProjectionResult ProjectStandardSourceFields(
     }
     if (issue.reason == mvr_identifiers::kLexicalIntegerReason) {
       auto *existing = owner->FirstChildElement(issue.node.c_str());
+      // Video identifiers are optional. Even an explicit zero is an edit.
+      if (existing && description.parent == "VideoScreen") continue;
       int native = 0;
       if (existing &&
           !mvr_identifiers::ParseInteger(

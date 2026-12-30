@@ -148,7 +148,8 @@ static void CheckVideoRoundTrip(const fs::path &dir, ConfigManager &config, MvrE
       tag("VideoScreen", screen) + geo +
       "<Sources><Source type='File' linkedGeometry='Display'>media/screen.mov</Source>"
       "<Source type='NDI' linkedGeometry='Display2'>Office source</Source></Sources>"
-      "<Function>Backdrop</Function><CastShadow>false</CastShadow>"
+      "<Function>Backdrop</Function><GDTFSpec>fixture.gdtf</GDTFSpec>"
+      "<GDTFMode>Mode</GDTFMode><CastShadow>false</CastShadow>"
       "<Addresses><Address break='0'>513</Address><Address break='1'>2048</Address></Addresses>"
       "<FixtureID>Screen A</FixtureID><FixtureIDNumeric>0</FixtureIDNumeric></VideoScreen>" +
       tag("Projector", projector) + geo +
@@ -187,6 +188,9 @@ static void CheckVideoRoundTrip(const fs::path &dir, ConfigManager &config, MvrE
   const auto reopened = Import(output);
   const auto &device = *reopened.sceneObjects.at(screen).video;
   assert(device.addresses->entries[1].value == "2048");
+  assert(device.gdtfSpec && device.gdtfMode == "Mode");
+  std::string definition;
+  assert(tests::zip::ReadEntry(output, *device.gdtfSpec, &definition) && !definition.empty());
   const auto *source = device.sources ? &device.sources->front() : nullptr;
   assert(source && source->type == MvrVideoSourceType::File);
   std::string bytes;
@@ -323,6 +327,7 @@ static void CheckCreatedEntitiesRoundTrip(const fs::path &dir, ConfigManager &co
   }));
 }
 
+void CheckLegacyScreen(const std::filesystem::path &dir);
 void CheckScreenRoundTrip(const std::filesystem::path &dir);
 
 int main(int argc, char **argv) {
@@ -490,6 +495,7 @@ int main(int argc, char **argv) {
   CheckVideoRoundTrip(dir, config, exporter);
   CheckCreatedEntitiesRoundTrip(dir, config, exporter);
   CheckScreenRoundTrip(dir);
+  CheckLegacyScreen(dir);
   WriteSource(dir, sourceXml);
   std::cout << "Focus and video preservation, editing, PSTG and merge checks passed\n";
 }

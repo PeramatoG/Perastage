@@ -173,7 +173,8 @@ void WriteCanonicalMatrices(tinyxml2::XMLElement &sceneElement, const MvrScene &
       if (kind == "Truss") object(scene.trusses);
       else if (kind == "Fixture") object(scene.fixtures);
       else if (kind == "Support") object(scene.supports);
-      else if (kind == "SceneObject" || kind == "FocusPoint") object(scene.sceneObjects);
+      else if (kind == "SceneObject" || kind == "FocusPoint" || kind == "VideoScreen")
+        object(scene.sceneObjects);
       else if (kind == "GroupObject") {
         if (const auto found = scene.groupObjects.find(uuid); found != scene.groupObjects.end())
           Write(node, found->second.localTransform, found->second.matrixSource);

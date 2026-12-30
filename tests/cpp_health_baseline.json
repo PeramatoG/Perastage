@@ -499,7 +499,7 @@
   },
   "viewer3d/render/scenerenderer.cpp": {
     "ConfigManager::Get": 4,
-    "lines SceneRenderer::DrawMesh": 247,
+    "lines SceneRenderer::DrawMesh": 215,
     "lines SceneRenderer::DrawMeshWithOutline": 322
   },
   "viewer3d/render/selection_overlay_pass.cpp": {
