@@ -62,18 +62,58 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Workflows / <span id="pageTitle">Layouts and PDF</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="layouts.html" aria-current="page">Stable</a><a href="../next/layouts.html">Next</a></nav>
 
 
 </div>
 <div id="content" tabindex="-1"><h1 id="layouts-and-pdf">Layouts and PDF</h1>
 <p>Layouts arrange scene views and supporting information on printable pages.</p>
+<h2 id="layout-mode-workspace">Layout Mode workspace</h2>
+<p>Choose <strong>View → Layout Views → Layout Mode View</strong>. The <strong>Layouts</strong> list is on
+the left, the editable sheet is in the center, and <strong>Properties</strong> is on the
+right. The icons below the list add, rename, delete, import, and export pages.
+The same commands are available from a page&#39;s context menu.</p>
+<p>Toggle <strong>Snap to grid</strong> on the Layout toolbar to align dragged frames
+and resize handles to the page grid. Click empty paper and set <strong>Grid spacing</strong>
+under <strong>Properties → Page setup</strong>. Each page saves its own spacing, from 0.5 to
+50 mm (default 2 mm). Imperial mode shows inches. Zoom does not change spacing.
+For a group, the first selected element anchors the move and the others keep
+their relative positions. The grid starts off and does not print.</p>
+<p>Use <strong>View → Properties</strong> to show or hide the panel. Drag its caption to float
+or dock it and drag the divider to resize it. The Layout workspace remembers
+its docking and visibility between visits. To restore the default docking,
+choose <strong>Layout Mode View</strong> again while already in Layout Mode.</p>
+<p>Click empty sheet space to see the page name, A3/A4 paper size, orientation,
+and dimensions. Select one element to edit its frame and see its stacking
+order and type-specific settings. Properties follows the distance unit
+preference. Paper dimensions and frames use millimeters in Metric and
+inches in Imperial, with one and three decimal places respectively.
+The viewport center uses meters or feet. Use the step arrows to adjust
+numbers or enter a value directly.
+Enter applies a typed number or name, and Escape discards the pending entry.
+Image dimensions retain the image&#39;s aspect ratio, and viewport frames retain
+their fractional point precision.</p>
+<p>Every element shows <strong>Transform</strong>, <strong>Stacking order</strong>, then <strong>Appearance</strong>.
+In <strong>Stacking order</strong>, use the arrows to move one position toward the front or
+back, or use the icons to move directly to either end.
+Appearance controls the outline, its color and its width in document points.
+Text Boxes, Legends, and Event Tables also support a solid color or
+transparent background. Hover over an icon for its action name. Text Boxes,
+Legends, and Event Tables use the same font picker as the Fixture Label Editor.
+To edit fixture labels while framing a view, open the <strong>2D View Editor</strong>.</p>
+<p>When several elements are selected, the panel shows common frame values and
+marks differing values <strong>Mixed</strong>. Use the existing <strong>Alignment</strong> toolbar to
+edit the selection together.</p>
+<p>For a Text Box, the panel shows its content and lets you edit uniform
+typography for the entire box. Use <strong>Edit Text…</strong> for content edits, formatting
+individual runs, or working with mixed or legacy formatting. Background and
+outline can be changed independently. Each accepted change can be undone.</p>
 <h2 id="prepare-a-page">Prepare a page</h2>
 <ol>
 <li>Open <strong>View → Layout Views → Layout Mode View</strong>. Show the <strong>Layouts</strong> panel from <strong>View</strong> if needed.</li>
 <li>Select a layout, or use <strong>Add</strong> to create one. <strong>Rename</strong> and <strong>Delete</strong> manage pages; the last layout cannot be deleted.</li>
-<li>Use the layout&#39;s context menu to choose orientation.</li>
+<li>Use the layout&#39;s context menu to choose A3/A4 paper size and orientation. Changing paper keeps element positions, frame sizes and drawing scales unchanged.</li>
 <li>Add elements from the Layout toolbar:</li>
 </ol>
 <table>
@@ -105,12 +145,249 @@
 </tr>
 </tbody></table>
 <p>Edit each element&#39;s available settings to choose content and presentation. Check scene data in the <a href="views.html">views and tables</a> before producing documentation.</p>
+<p>Edit a legend to reorder or hide types, set custom names, choose Bottom/Front/Side symbols, and show or hide the channel column. Enabled Side symbols are included in the vector PDF when a corresponding symbol is available. Oversized symbols are clipped to their column and row; very small frames can hide rows.</p>
 <h2 id="arrange-and-edit">Arrange and edit</h2>
-<p>Drag a frame to move it and a frame handle to resize it. Double-click a frame to edit the element. Right-click for editing, deletion and stacking controls. Drag empty space to pan and use the wheel to zoom. <strong>Z</strong> fits the layout; <strong>Delete</strong> removes the selected layout element.</p>
+<p>Click a frame to select it. <strong>Ctrl + click</strong> toggles an element and <strong>Shift + click</strong>
+adds one. <strong>Shift + drag</strong> on empty page space adds every intersecting frame;
+marquee additions follow back-to-front stacking order, with ties ordered by
+2D View, Legend, Event Table, Text, Image and then their stored order. Overlapping
+frames are picked from the front. The newest remaining selection is the primary
+(darker outline). Removing and selecting an element again makes it the newest.
+Click empty space to clear selection; an ordinary empty-space drag still pans.
+Selection is independent of scene selection and clears when switching pages.</p>
+<p>Drag any selected frame to move the whole selection. Relative positions and frame
+sizes remain unchanged. Resize a single frame using any of its four side or
+four corner handles. The opposite edge or corner stays anchored in the drag
+direction. Images retain their existing proportional resizing behavior. A multiple
+selection has outlines and a collective boundary, without resize handles.
+Double-click a specific frame to edit only that element. Right-click a single
+frame for editing, deletion and stacking controls; a multiple selection offers
+batch deletion. <strong>Delete</strong> removes all selected elements in one Undo step.
+Use the wheel to zoom and <strong>Z</strong> to fit the layout.</p>
+<p>The shared <strong>Alignment</strong> toolbar works on mixed Layout selections of two or more
+elements. Choose <strong>Extents</strong>, <strong>First selected</strong>, or <strong>Last selected</strong>, then
+<strong>Align Top</strong>, <strong>Align Bottom</strong>, <strong>Align Left</strong>, <strong>Align Right</strong>,
+<strong>Center Horizontally</strong>, or <strong>Center Vertically</strong>. First and Last follow selection
+chronology and keep that reference frame stationary. Geometric bounds use complete
+page frames; insertion points mean the top-left page origins, never fixture
+insertion points inside a viewport. The X, Y and Z toggles are disabled in Layout Mode.</p>
+<p>Viewports retain fractional point precision. Other elements use whole points:
+alignment rounds their target positions to the nearest point (half-point ties
+toward positive infinity), with at most 0.5 pt error per axis. A mixed group drag rounds its
+common delta to whole points so all relative positions remain exact. Extents
+alignment of selections containing integer frames stops within 0.5 pt, avoiding
+drift on repeated clicks. Pure viewport alignment retains
+fractional precision. Alignment and page movement preserve viewport scales,
+cameras, filters and scene positions; selection decorations never print.</p>
+<p>Page Add, Rename, Delete, Orientation and template Import share the project&#39;s
+Undo/Redo history with element editing. Selection clicks and unchanged edits do
+not add history. A completed move or resize records one change; <strong>Escape</strong> or
+loss of mouse capture cancels the preview without changing the saved document.</p>
 <p>Save the <code>.pstg</code> project to keep your layouts. <strong>Export template</strong> creates a portable <code>.pslayout</code> package including referenced images. <strong>Import template</strong> accepts <code>.pslayout</code> and legacy <code>.json</code> templates.</p>
+<h2 id="viewport-scale-and-numeric-frame-properties">Viewport scale and numeric frame properties</h2>
+<p>Double-click a 2D view, then choose <strong>Viewport properties</strong>. Frame width and
+height use millimeters. Move the element on the Layout page to change its
+position. Millimeters display
+without decimal places. You can enter fractional values; unchanged fields retain
+their full stored precision in projects and templates. Arrow buttons adjust
+frame dimensions by 1 mm, world centers by 0.01 m and the scale
+denominator by 1. They retain fractional values internally; typing custom values
+and choosing a common scale remain available. Frames can be partly outside the page;
+only the portion inside the page prints. Frame dimensions must be at least
+1 point (about 0.353 mm), with positions and dimensions bounded to 200000 points.</p>
+<p><strong>Free / Variable</strong> is the default for new views, old projects and templates.
+Use the existing visual editor to zoom, pan and fit the scene. Resizing retains
+the established flexible workflow. The approximate effective free scale, when
+available, describes the stored camera and current frame; it is not a lock.
+The editor&#39;s <strong>Visual framing</strong> slider adjusts visual framing, not a physical ratio.</p>
+<p>Choose <strong>Fixed</strong> explicitly for an exact drawing scale. Switching modes
+keeps the current view center in both directions. Panning or numeric center edits
+in fixed mode remain in place when the scale lock is released.
+Select 1:25, 1:50,
+1:100, 1:200 or 1:500, or enter a custom denominator between 0.01 and 10000000.
+At 1:50, one scene meter occupies 20 mm on paper; at 1:100 it occupies 10 mm.
+The stored center uses scene meters: Top X/Y, Front X/Z, Side Y/Z. Side&#39;s
+horizontal display runs toward negative Y; the numeric center remains world Y.
+Change the center numerically or pan directly in the visual editor. In fixed
+mode the red rectangle shows the actual crop at the selected scale. A visible
+notice identifies the fixed ratio and explains why zoom is locked. Zoom, fit
+and the Visual framing slider are locked; dragging and arrow keys move the
+center without changing scale. Resizing the editor fits the displayed rectangle
+to the window while preserving the world area inside it. Switching back to free
+mode restores the previous free zoom while retaining the latest view center. Both modes use the ordinary 2D scene
+renderer for the Layout preview, preserving the same scene drawing and symbols.</p>
+<p>Fixed scale preserves object size and center when moving or resizing the frame;
+a larger frame reveals more scene. Layout editor zoom, display DPI and capture
+resolution affect screen rasterization, independently of paper geometry.
+Switch back to <strong>Free / Variable</strong> to use the preserved free zoom at the latest center. Filters,
+labels and presentation settings are retained. Valid changes in <strong>Viewport properties</strong>
+preview immediately in the editor, including scale mode, drawing scale, center
+and frame size. Incomplete or invalid numbers keep the last valid preview.
+<strong>Cancel</strong> (or closing the properties dialog) restores the previous properties
+and framing; <strong>OK</strong> keeps the changes in the editor draft. Property edits are drafts until
+the outer editor&#39;s <strong>OK</strong>; <strong>Cancel</strong> discards them. Accepted changes participate
+in Undo/Redo and PSTG/PSLAYOUT persistence.</p>
 <h2 id="export-pdf">Export PDF</h2>
+<p>The status bar shows the current view, scene objects processed, legend preparation and PDF symbol progress. Each counter belongs to its own stage. A complex object can take longer than several simple ones. Wait for the save confirmation before opening the PDF.</p>
 <p>Select a non-empty layout and choose <strong>File → Print Layout...</strong>. Choose a writable <code>.pdf</code> destination. The PDF uses the selected layout&#39;s page size and orientation and includes its supported elements. Review the exported file before printing or sharing.</p>
 <p>For missing views, incorrect output or export errors, see <a href="troubleshooting.html#layout-and-pdf-problems">Troubleshooting</a>.</p>
+<p>Fixture labels use the selected face in the Fixture Label Editor and in 2D and
+Layout viewports. PDF uses the same face when it can embed it. Project defaults and fixture overrides feed Layout
+viewports. See <a href="views.html#fixture-labels">Fixture labels</a> for scope and units.</p>
+<p>Use <strong>Font family</strong> when editing a legend or Event Table. The selection applies
+to that element and preserves its Regular and Bold roles. For free text, select
+a span to apply a family to that span or leave the selection empty to apply it
+to the whole element. Each text element can use different fonts. PerastageSans,
+Noto Serif and Source Sans 3 have genuine italic and bold italic faces. Noto
+Sans Mono has Regular and Bold. Use <strong>Document preview</strong> in the text editor
+to see the shared Layout rendering. The native editing control can display a
+different system rendering while you edit.</p>
+<p>Free text uses the same searchable <strong>Font family</strong> picker as fixture labels.
+<strong>Size (pt)</strong> sets the size in document points. <strong>Color</strong> applies to the
+selected text, or to the whole box when there is no selection. Legacy text
+boxes start in black. Editing a legacy box keeps a recovery copy of its
+original rich text. The Layout and PDF use the colors you choose in Edit Text.</p>
+<h3 id="event-table-preview-and-pdf">Event Table preview and PDF</h3>
+<p>Layout and PDF use the same font advances and baselines. Zoom and output paper
+scale transform the composition. Legends wrap group names within their columns.
+Event Table cells display one line and use an ellipsis for overflow when it
+fits. The complete source remains editable in both cases.</p>
+<h3 id="installed-fonts-and-portability">Installed fonts and portability</h3>
+<p>The font picker groups plain family names under <strong>Included with Perastage</strong>
+and <strong>Installed on this computer</strong>. Type in <strong>Search fonts</strong> to filter either
+group. Hover over a font or use the arrow keys to preview it in the Fixture
+Label Editor or in the Layout Text Editor&#39;s popup sample. Click a family or
+press <strong>Enter</strong> to choose it. Press <strong>Escape</strong> or click outside the list to
+discard the preview. The editor&#39;s <strong>Apply</strong>, <strong>OK</strong>, and <strong>Cancel</strong> actions
+still control the pending edit.</p>
+<p>The selected font&#39;s tooltip describes its source, availability and PDF
+capability. Included fonts keep the document appearance portable across
+computers. Fixture labels offer Bold and Italic. If the requested style is
+missing, Perastage uses a real compatible face and reports the substitution.</p>
+<p>Projects store the selection and keep it when a font is missing. They do not
+carry installed font files. Use <strong>Refresh fonts</strong> in a font editor after
+installing or removing a font, or select a different family. The same saved
+selection can recover after the matching face becomes available.</p>
+<p>Perastage can render compatible static TrueType and OpenType/CFF fonts locally,
+including individual faces from supported collections. PDF can embed a supported
+standalone TrueType face when its metadata permits it. It uses an approved
+fallback for restricted, preview-and-print-only, bitmap-only or unsupported
+faces and reports the substitutions after export. Different fallback advances
+can change line breaks. Font metadata cannot confirm every license term.
+Check the license for the intended use and distribution.</p>
+<p>The bundled fallback covers Spanish accents, Greek, Cyrillic, and common
+Arabic and Hebrew text. PDF preserves supported shaped text for selection and
+searching. Missing glyphs are reported in the export details.</p>
+<h3 id="output-paper-size">Output paper size</h3>
+<p>Pages containing a fixed viewport require <strong>100% document-size output</strong>: select
+the same paper size as the Layout. A different output paper size is rejected
+with an explanation, before writing a PDF. To use a different paper size,
+change the Layout paper first; existing fixed scales and element geometry stay
+unchanged, while the page boundary changes. Print the PDF at <strong>Actual size /
+100%</strong> in the printer driver; Perastage cannot control subsequent driver scaling.</p>
+<p>For pages containing only free-scale viewports, PDF printing uniformly fits the
+complete original Layout page to the output
+paper, anchored at the top left, with unused space at the right or bottom. 2D
+views, Legends, Event Tables, free text and images preserve their relative
+positions, proportions, overlap and clips. Changing paper does not refit the 2D
+camera or change its visible crop. Content outside the original page remains
+clipped. Printing keeps the document orientation and does not edit the Layout or
+mark the project dirty.</p>
+<p>Images retain their document frames; print raster resolution follows final size
+at the existing 300 DPI target, subject to pixel limits. Alpha continues to flatten
+to white. Free text keeps its existing formatting and PDF typography; this page
+mapping correction does not establish free-text preview/PDF typography parity.</p>
+<p>Physical scale guarantees scene geometry placement, not typography parity for
+all existing presentation features. Existing paper-space text, outline and
+symbol styling limitations remain; annotations and broad typography changes
+belong to later milestones.</p>
+<h2 id="reusable-fixture-label-styles">Reusable fixture label styles</h2>
+<p>Right-click a 2D viewport frame and choose <strong>Fixture label settings...</strong>. Select
+<strong>Inherit project presentation</strong> or a named project style. <strong>Create style from
+current settings...</strong> captures reusable field settings; named styles can be edited,
+renamed or duplicated. Creating a style moves shared viewport fields into the
+profile; fixture-local adjustments remain local. The dialog indicates active local
+adjustments. Editing a named style updates every viewport using it,
+including other pages. Referenced styles cannot be deleted; restore inheritance
+in their referencing views first.</p>
+<p><strong>Customize current viewport...</strong> opens the existing Fixture Label Editor with
+explicit <strong>Current Layout viewport</strong> and <strong>Selected fixtures in current Layout
+viewport</strong> scopes. In the <strong>2D View Editor</strong>, click a fixture to select its
+labels; Shift-click adds or removes a fixture. The selected fixtures are outlined,
+and <strong>Edit Fixture Labels...</strong> opens their local scope. Dragging still pans the
+camera and cannot move scene fixtures. This selection does not alter the project
+selection or create Undo entries. For the frame context-menu workflow, select
+fixtures in the ordinary scene before opening label settings. The same preview, background selector and field dragging
+remain available. Only the edited orientation and field become explicit. Each
+field&#39;s visibility, font, ink, outline, anchor, alignment and offsets inherit as
+one unit; changing a field copies its current properties into that scope.
+<strong>Reset to Default</strong> in this editor clears only that scope&#39;s local settings.
+<strong>Restore inherited settings</strong> in the viewport dialog clears its profile assignment
+and all local adjustments. Neither operation removes project fixture overrides.</p>
+<p>Precedence, highest first: viewport-local fixture field, customized viewport field,
+named profile field, project fixture override, project default field, legacy
+configuration. Missing fields inherit. A local field stays independent of later
+profile edits until reset. Profiles cover Fixture Name, Fixture ID and DMX Address
+for Top, Front and Side. Bottom retains its historical Side style-key mapping
+and Top-plane placement; it is not an additional standard GDTF SVG orientation.</p>
+<p>The nested editor&#39;s <strong>Apply</strong> keeps the preview draft; <strong>OK</strong> accepts it into the
+outer dialog. The outer <strong>OK</strong> publishes one Undo operation; <strong>Cancel</strong> discards
+all of its changes. Opening settings, selecting a style or changing preview
+background does not save or dirty the project. Camera/scale edits use the same
+local label scope when opened from the Layout camera editor.</p>
+<p>Profiles and local adjustments are project presentation metadata in PSTG.
+Portable PSLAYOUT files include referenced profile definitions. Imports reuse an
+identical ID/definition or deterministically remap a conflicting ID. Missing
+profiles reject the operation with diagnostics instead of silently changing the
+appearance. MVR scene data and external GDTF archives are unchanged.</p>
+<p>Sizes, outlines and offsets remain in <strong>scene metres</strong>, including in vector PDF.
+A label therefore prints at different sizes at 1:100 and 1:25. Editing a label
+does not alter drawing scales, camera framing, scene transforms or symbols.
+Paper-sized typography and broader Unicode support remain separate work.</p>
+<h2 id="scale-labels-and-bars">Scale labels and bars</h2>
+<p>In Layout Mode, select a 2D viewport and choose <strong>Add Scale Label</strong> or
+<strong>Add Scale Bar</strong> on the Layout toolbar. With no compatible viewport selected,
+the tool uses the only compatible viewport on the page or asks you to choose.
+Under <strong>Properties → Scale annotation</strong>, choose <strong>Scale Label and Scale Bar</strong>
+to show both. Fixed and free orthographic views are supported.</p>
+<p>A fixed viewport uses its declared scale. A free viewport uses the ratio of
+world metres to paper points after the camera view is fitted into its Layout
+frame. Changing the content zoom or fit can change this ratio. Panning,
+Layout Viewer zoom and display scaling leave it unchanged. The label displays
+up to two decimal places at ordinary scales. The bar uses the unrounded
+mapping. Tick labels display up to two decimal places without changing the
+physical bar length.</p>
+<p>Select an annotation to change its source, distance, subdivisions, font,
+colors, background or bar height. When the source scale changes, an existing
+bar keeps its length on paper and updates the distance shown on its ticks.
+Set <strong>Represented distance</strong> to resize the bar at the current scale. Move the annotation on the page or use
+<strong>Transform</strong> and the <strong>Alignment</strong> toolbar. Choose project units, meters
+or feet for the tick labels. Changing the displayed units preserves the
+represented distance. Enable <strong>Two-sided</strong> to center zero on the bar and show
+negative and positive distances without changing its paper length. Odd
+subdivision counts are rounded up to an even count for the displayed bar.
+Enable <strong>Vertical labels</strong> to rotate tick text by 90 degrees, and <strong>Labels
+above bar</strong> to place it above the bar instead of below.</p>
+<p>If the source is missing or its scale cannot be resolved, the sheet shows
+<strong>N/A</strong> and Properties explains the cause. Choose another viewport or restore
+the original source. Perspective views have no single drawing scale. The
+project keeps unresolved annotations. The PDF export reports and omits them.</p>
+<p>Export at the Layout&#39;s document size. Print at actual size (100%) and disable
+printer or PDF viewer fitting so printed paper distances remain accurate.
+Scale annotations are stored with Perastage Layouts in PSTG and Layout
+templates. They are outside the standard MVR scene.</p>
+<p>On reopening a PSTG, Layouts reuses matching preview images and automatically
+regenerates missing or obsolete images. Fixture legends use project symbols
+when available. Otherwise they assemble compatible GDTF drawings or use a
+projection of the full fixture geometry. Legend views use fixture-relative
+orientation, independent of how each fixture is aimed in the scene.</p>
+<h3 id="dimensions-in-a-viewport">Dimensions in a viewport</h3>
+<p>Select <strong>Show Dimensions</strong> in the viewport properties to display the project&#39;s confirmed dimensions. Top displays XY, Front displays XZ, and Side displays YZ. Each viewport controls visibility independently of the standalone viewer. Fixed and free viewport scales change the space occupied by the geometry on paper. The measurement stays in scene units. Layout PDFs include vector dimensions, and portable Layout templates retain the visibility setting.</p>
+<h2 id="content-filters-and-dynamic-legends">Content filters and dynamic legends</h2>
+<p>Select a 2D view and choose <strong>Content filters</strong> in Properties or in the 2D editor. Checked entries are included. Search the list, include or exclude a category’s entries, or reset all filters. Confirm the editor to keep the draft. A hidden layer, class, group, hang position, fixture type or object category excludes matching objects. Group exclusions include descendants. Locked items can still appear. Dimensions follow their own visibility, layer and category.</p>
+<p>Edit a legend and choose <strong>Entire project</strong> (the default for older legends), <strong>Linked viewport</strong> or <strong>Custom filters</strong>. Adding a legend with one view selected links it to that view. Linked counts follow the view’s filters even outside the camera crop. Custom filters belong only to that legend. New objects appear unless excluded. An empty result stays empty. Choose another source if a view goes missing. Missing organization IDs have no effect and remain listed until checked or reset.</p>
+<p>Show quantity, manufacturer, DMX mode and total as needed. A dash indicates mixed values or unavailable per-fixture channel counts. The total counts fixtures in enabled rows, including rows clipped by the frame. Text size and row height use points, with zero for automatic fitting. PSTG and Layout templates retain these settings. PDF uses the same content as preview. Standard MVR export keeps the complete scene.</p>
+<p>Select a view and its legend together and choose <strong>Duplicate</strong> to link the copies. Duplicating only a legend keeps its existing link.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

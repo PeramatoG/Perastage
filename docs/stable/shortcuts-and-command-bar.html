@@ -62,7 +62,7 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Reference / <span id="pageTitle">Shortcuts and Command Bar</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="shortcuts-and-command-bar.html" aria-current="page">Stable</a><a href="../next/shortcuts-and-command-bar.html">Next</a></nav>
 
 
@@ -71,9 +71,17 @@
 <p>This reference page consolidates the most practical keyboard, mouse, and command-bar workflows from the in-app help so you can work faster without leaving the docs shell.</p>
 <h2 id="scene-editing">Scene editing</h2>
 <ul>
-<li><code>Ctrl+X</code>: cut the selected fixtures, trusses, hoists, and scene objects.</li>
-<li><code>Ctrl+C</code>: copy the selected scene elements.</li>
-<li><code>Ctrl+V</code>: paste copied scene elements into the current project.</li>
+<li><p><code>Alt+Enter</code> reveals Object Properties outside text editing and placement.</p>
+</li>
+<li><p>During single-element placement, type an absolute XYZ triple such as
+<code>-6, 3, 12</code> and press Enter. Escape clears typed coordinates first, then cancels.</p>
+</li>
+<li><p><code>Ctrl+X</code>: cut the selected fixtures, trusses, supports, and scene objects.</p>
+</li>
+<li><p><code>Ctrl+C</code>: copy the selected scene elements.</p>
+</li>
+<li><p><code>Ctrl+V</code>: paste copied scene elements into the current project.</p>
+</li>
 </ul>
 <p>These commands support mixed selections and are also available from the
 <strong>Edit</strong> menu. When a text field or table cell is being edited, the same keys
@@ -136,7 +144,7 @@ keep their native text-editing behavior.</p>
 </tr>
 <tr>
 <td><code>1 / 2 / 3 / 4</code></td>
-<td>Switch to Fixtures / Trusses / Hoists / Objects</td>
+<td>Switch to Fixtures / Trusses / Supports / Objects</td>
 </tr>
 </tbody></table>
 <h2 id="viewer-shortcuts">Viewer shortcuts</h2>
@@ -303,9 +311,19 @@ the CLI to PATH. Commands and options remain in English. <code>inspect</code> re
 without changing them; <code>scene</code> requires a separate output file and never
 overwrites its source; <code>live</code> connects only to a running local Perastage instance
 over loopback. Experimental refers to support and stability maturity; existing
-validation and atomicity rules still apply. The MCP adapter is configured
-separately and is not included in the installer. For detailed grammar, see
-<a href="https://github.com/PeramatoG/Perastage/blob/v1.7.0/docs/developer/cli.md">Developer CLI</a>.</p>
+validation and atomicity rules still apply. The standalone package includes the MCP adapter. For detailed grammar, see
+<a href="https://github.com/PeramatoG/Perastage/blob/v1.8.0/docs/developer/cli.md">Developer CLI</a>.</p>
+<h2 id="mcp">MCP</h2>
+<p><strong>Experimental local CLI/MCP access</strong></p>
+<ol>
+<li>Open a test project. Under Preferences → Interface → External Control, use <strong>Test installation</strong> to check both binaries. Copy the configuration for your trusted local client and reload it.</li>
+<li>Check <strong>Allow local CLI/MCP access</strong> and click <strong>Authorize now</strong> for read-only access. Listening alone grants nothing. <strong>Test live read</strong> checks the selected pairing. Ask the client for <code>live_scene_summary</code>.</li>
+<li>Changing permissions immediately revokes the pairing. Enable <strong>Allow scene edits</strong> and authorize again to move a selected fixture 10 mm on X. Verify the change and Undo in Perastage. Enable <strong>Allow GDTF Share and fixture imports</strong> separately for Share, fixture imports or replacement. Applying imports and replacements requires both permissions.</li>
+<li><strong>Revoke access</strong> disconnects the client. Uncheck local access to stop listening immediately. These actions and authorization take effect even if you cancel Preferences. Access starts off at launch. Authorize again after opening, creating or closing a project. If port 49155 is busy, stop the other listener.</li>
+</ol>
+<p>Only one client configuration is authorized at a time. The copied path points to a private file. Never share its contents. Other programs under the same OS account can read it. Closing the chat does not revoke access. Open and save projects manually.</p>
+<p>Use <code>live_build_context</code> to identify the open scene. Choose local GDTFs with <code>live_build_assets</code>, check the mode and preview fixtures or truss runs before applying them. You can also add pipes and video screens, organize objects and assign DMX addresses separately. Refresh the context after each edit. Each changed batch takes one Undo step.</p>
+<p>Choose Codex (config.toml), Claude Desktop, VS Code, LM Studio or generic JSON. Copy the configuration into the file shown and reload your local client. This works with live access off.</p>
 <!-- PERASTAGE_CONSOLE_HELP_BEGIN -->
 
 <h2 id="console-commands-frequent-and-useful">Console commands (frequent and useful)</h2>
@@ -395,7 +413,7 @@ rot y ++ 45
 rot y ++ 45 -l
 rot z ++ 30 --group --local
 </code></pre>
-<p>Transform-space modifiers affect incremental operations (<code>++</code> and <code>--</code>). Absolute position commands still set world coordinates, and absolute rotation commands keep the existing Euler-angle behavior. The <strong>Local Axes</strong> toolbar button is persistent and affects viewport transforms only; command-bar history and scripts stay deterministic and do not inherit that toolbar state.</p>
+<p>Transform-space modifiers affect incremental operations (<code>++</code> and <code>--</code>). Absolute positions use world coordinates. Absolute rotations edit the world Euler angles in degrees using Rz × Ry × Rx. X is Roll, Y is Pitch and Z is Yaw. Positive angles follow the right-hand rule, so +90° around Z turns +X towards +Y. Existing projects retain their physical orientation. Displayed angles can change and scripts using earlier rotation values may need updating. The <strong>Local Axes</strong> toolbar button is persistent and affects viewport transforms only. Command-bar history and scripts run independently of that toolbar state.</p>
 <!-- PERASTAGE_CONSOLE_HELP_END -->
 
 <h2 id="focus-and-priority-behavior">Focus and priority behavior</h2>

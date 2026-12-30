@@ -62,7 +62,7 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Reference / <span id="pageTitle">Preferences</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="preferences.html" aria-current="page">Stable</a><a href="../next/preferences.html">Next</a></nav>
 
 
@@ -75,7 +75,10 @@
 <li><strong>Units:</strong> choose distance and weight units. Unit changes apply immediately.</li>
 <li><strong>Updates:</strong> <strong>Check on startup (recommended)</strong> checks at most once every 24 hours. You can suppress reminders for a specific version. <strong>Manual only</strong> disables startup checks; <strong>Help → Check for Updates</strong> still checks on demand.</li>
 </ul>
+<p>For direct installations, GitHub notifications cover stable major and minor releases only. The Microsoft Store edition uses Store updates instead. <strong>Help → Check for Updates</strong> opens the Store or offers its official web listing if the app cannot open.</p>
+<p>Choose Italian or Brazilian Portuguese in <strong>Language</strong> and restart to switch both the interface and offline Help.</p>
 <h3 id="cache">Cache</h3>
+<p>Choose a preset, enter a custom size in MiB, or select Unlimited. The default is 5 GB. LRU removes entries unused for the longest time. FIFO removes the oldest entries by creation date. Both aim for about 90% usage after cleanup. Stop caching keeps existing entries and skips writes that would exceed the limit. Apply also enforces a lower limit immediately. Limit warnings go to the log and can be turned off.</p>
 <p><strong>General → Cache</strong> shows the read-only cache location and current disk usage.
 <strong>Open Cache Folder</strong> opens the folder in your system file manager.
 <strong>Clear Cache...</strong> asks for confirmation and immediately deletes regenerable
@@ -99,8 +102,52 @@ in <code>cache/</code>, rather than beside source assets.</p>
 <p>During loading, the bottom-left status bar shows completed resource requests, the total and a percentage. New geometry appears automatically, without moving the camera. Loading pauses during navigation and resumes from the same position afterwards. A separate preparation message covers navigation proxies; <strong>Ready</strong> appears after the final scene update. If a resource is unavailable, the status bar points to the Console when loading finishes.</p>
 <p>Closing the application pauses viewport work before asking whether to save. <strong>Cancel</strong> resumes pending loading; confirming the close discards remaining runtime preparation.</p>
 <h3 id="selection--movement">Selection &amp; Movement</h3>
-<p>Choose which object types move their containing root group during mouse, Console and Magnet transforms. Grouped trusses move their group by default; fixtures, supports/hoists and scene objects move independently. Direct group selection moves the group. Table edits affect only the edited object.</p>
+<p><strong>Invert vertical panning in 2D Viewer</strong> reverses vertical mouse panning in
+standalone orthographic views. It starts off. Dragging objects and zooming keep
+their usual directions.</p>
+<p>Choose which object types move their containing root group during mouse, Console and Magnet transforms. Grouped trusses move their group by default; fixtures, supports and scene objects move independently. Direct group selection moves the group. Table edits affect only the edited object.</p>
 <p><strong>Show anchor references while moving or inserting elements</strong> displays compatible Magnet anchors during movement or insertion. These guides are not scene or export content. Changing movement preferences does not change the project&#39;s hierarchy or mark it as edited.</p>
+<h3 id="focus-points">Focus Points</h3>
+<p><strong>Automatic focusing</strong> defaults to <strong>Conventional fixtures only</strong>. This mode
+aims fixtures that have suitable virtual Pan or Tilt and excludes any fixture
+with physical DMX Pan or Tilt. <strong>All compatible fixtures</strong> also evaluates
+physical articulation. <strong>Disabled</strong> restores the authored view while keeping
+the Focus Point assignments.</p>
+<p><strong>Rotate complete fixture model when suitable articulation is unavailable</strong>
+is off by default. It requires a reliable Beam direction and may rotate
+mounting components. It cannot extend a fixture&#39;s physical movement limits.</p>
+<p><strong>Focus lines</strong> can be hidden, shown for selected fixtures and points, or
+shown for all visible links. Amber marks a link where the beam is not known
+to reach the target. Lines are viewport guides. Technical symbols keep
+their installation orientation. Object Properties shows aiming status and
+angles under <strong>Focus orientation</strong>.</p>
+<p>MVR and PSTG retain the original installation matrices, GDTF and Focus
+references. Perastage computes the pose when displaying the scene. Other
+applications may interpret the same Focus Point differently.</p>
+<h2 id="interface">Interface</h2>
+<h3 id="tables">Tables</h3>
+<p>Open <strong>Preferences → Interface → Tables</strong> and choose Fixtures, Trusses,
+Supports, Objects or Layers. Tick the columns to show, use <strong>Up</strong> and <strong>Down</strong>
+to change their order, and enter a width in logical pixels. The preview
+shows the visible headers. Keep at least one column visible. Layers always
+show their name.</p>
+<p>Use the selector above the table to switch presets immediately. The gear
+opens the same editor and provides <strong>Save as Preset</strong>, <strong>Manage Presets</strong>
+and <strong>Reset to Defaults</strong>. <strong>Default</strong> restores the original presentation.
+<strong>All</strong> shows every column. <strong>Essential</strong> and the other factory presets
+offer shorter layouts for specific tasks.</p>
+<p>Keep up to five named presets per table. Edits to a saved preset produce
+a <strong>Custom</strong> working layout. Use <strong>Update preset</strong> to replace the saved
+snapshot, or <strong>Save As</strong> to keep a separate copy. Switching presets replaces
+the working layout. Reset restores Default and keeps saved presets.
+Table presentation follows your user preferences across projects. Print
+and CSV selections remain independent, including for hidden columns.</p>
+<h3 id="print-table">Print Table</h3>
+<p>Choose <strong>File → Print Table</strong>. The active Data View is checked initially. Select one table to choose and order its columns, or check several tables for one combined print preview. <strong>Select All</strong> prints Fixtures, Trusses, Supports, Objects, Focus Points, Video and Dimensions together.</p>
+<p>Printing multiple tables includes all rows and exportable columns. Each table starts on a new page. Wide tables continue in groups of up to six columns, repeating the first column to help identify each row.</p>
+<h3 id="export-csv">Export CSV</h3>
+<p>Open <strong>File → Export CSV</strong>. The active Data View is checked initially. Select one table to choose and order columns, then edit the suggested filename in the Save dialog. Multiple tables use all exportable columns and all rows, including unselected objects and objects hidden in the viewport. <strong>Select All</strong> includes Fixtures, Trusses, Supports, Objects, Focus Points, Video and Dimensions.</p>
+<p>Choose a directory for multiple files. For example, <code>Aurora Tour.pstg</code> produces <code>fixtures_Aurora Tour.csv</code> and <code>video_Aurora Tour.csv</code>. Unsaved scenes use <code>untitled</code>. Files use UTF-8 and commas. Empty tables contain headers. Review the list of existing files before replacing them. A failed file is reported separately from the completed files.</p>
 <h2 id="formats">Formats</h2>
 <h3 id="gdtf-resources">GDTF resources</h3>
 <p>GDTF preferences manage Share credentials. Perastage automatically stores
@@ -109,12 +156,21 @@ generated symbols and user overrides; they do not become GDTF or MVR resources.
 The Fixture Editor inspects authored SVGs per Model and preserves their bytes
 and offsets. Explicit physical-property edits remain available.</p>
 <h3 id="mvr-import--export">MVR Import / Export</h3>
+<p><strong>Automatically close the GDTF download window when finished</strong> is off by
+default, including for existing installations. After downloading, the queue
+keeps its final statuses, colors, progress and summary visible until you click
+<strong>OK</strong> or close the window. The import then continues. Enable this option to
+continue automatically when the queue finishes. During downloads, <strong>Cancel</strong>
+or the window close button requests cancellation; completed downloads are kept
+and remaining fixtures use the existing fallbacks. This preference is saved
+across restarts and is independent of GDTF Share credentials.</p>
 <p><strong>Truss geometry export mode</strong> offers:</p>
 <ul>
 <li><strong>Standard MVR representation</strong> (default): preserve imported symbol references where possible.</li>
 <li><strong>Direct Geometry3D for truss symbols:</strong> expand truss symbol references for receiving applications that need direct geometry.</li>
 </ul>
 <p>Both write MVR 1.6-compatible output. Project saves keep the standard representation. Import choices are described in <a href="opening-mvr-files.html">Opening MVR Files</a>.</p>
+<p>Normal export always uses canonical MVR, matching <code>scene.mvr</code> saved in PSTG for the same scene state. To create an alternate file, enable <strong>Use compatibility export for this file</strong> in the export dialog and choose the representation. The saved preference suggests that choice; it does not enable compatibility export automatically. Direct Geometry3D expands truss Symbol/Symdef references without changing the project scene or its identifiers.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

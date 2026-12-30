@@ -62,7 +62,7 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Help / <span id="pageTitle">FAQ</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="faq.html" aria-current="page">Stable</a><a href="../next/faq.html">Next</a></nav>
 
 
@@ -87,7 +87,12 @@
 <h2 id="where-are-logs-how-do-i-report-a-useful-problem">Where are logs? How do I report a useful problem?</h2>
 <p>Use <strong>Help → Open Logs Folder</strong> and <strong>Help → Export Diagnostic Report...</strong>. Include reproduction steps and review files before sharing. See <a href="troubleshooting.html#logs-and-diagnostic-reports">Troubleshooting</a>.</p>
 <h2 id="is-external-automation-available">Is external automation available?</h2>
-<p>OSC and MCP integration are experimental local integrations requiring separate setup. See the developer <a href="https://github.com/PeramatoG/Perastage/blob/v1.7.0/docs/developer/index.md">integration documentation</a> and <a href="https://github.com/PeramatoG/Perastage/blob/v1.7.0/docs/developer/mcp_adapter.md">MCP adapter</a>. For everyday embedded commands, see <a href="shortcuts-and-command-bar.html">Shortcuts and Command Bar</a>.</p>
+<p>OSC and MCP integration are experimental local integrations requiring separate setup. See the developer <a href="https://github.com/PeramatoG/Perastage/blob/v1.8.0/docs/developer/index.md">integration documentation</a> and <a href="https://github.com/PeramatoG/Perastage/blob/v1.8.0/docs/developer/mcp_adapter.md">MCP adapter</a>. For everyday embedded commands, see <a href="shortcuts-and-command-bar.html">Shortcuts and Command Bar</a>.</p>
+<p>Standalone packages include MCP. Enable access under Preferences → Interface → External Control for this session and copy the configuration. Try <code>discover_capabilities</code> first. Live commands require Perastage on <code>127.0.0.1:49155</code> by default. Check the port, exit code, JSON diagnostics and stderr on failure. After a timeout, check the scene before repeating an edit. The Microsoft Store alias is experimental. Check App execution aliases in Windows Settings if copying is unavailable.</p>
+<p>Offline CLI commands work with live access off. For live MCP, authorize a trusted client for the current project. Start with read-only access and grant editing and catalog access separately.</p>
+<h2 id="how-do-i-exchange-mvr-files-on-a-local-network">How do I exchange MVR files on a local network?</h2>
+<p>Use MVR-xchange only on a trusted network. Anyone who can reach the TCP service can request published files without signing in. Auto chooses one active IPv4 address. With Ethernet and Wi-Fi enabled, select the show network explicitly. Stop and use Refresh to update the list. An unavailable saved address prevents startup. Stopping clears the publication history, so publish again after restarting.</p>
+<p>On a trusted network, open <strong>File → MVR-xchange...</strong> on both stations. Choose the interface connected to the same network and use the same group. Click <strong>Start</strong>, then <strong>Discover Now</strong>. Allow two seconds for replies. Check <strong>Trace discovery</strong> and the application log if a station is missing. A notification acknowledgement confirms the announcement only. The receiver still needs to request and import the file. A failed announcement leaves the local publication available. Publish on one station and request the advertised file on the other. Preparing the export may briefly pause the interface. <strong>Stop</strong> or closing the dialog cancels pending transfers. Check the log and firewall, restart and request again if needed.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

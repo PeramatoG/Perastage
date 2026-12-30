@@ -62,19 +62,24 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Workflows / <span id="pageTitle">MVR / GDTF Inspector</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="inspector.html" aria-current="page">Stable</a><a href="../next/inspector.html">Next</a></nav>
 
 
 </div>
 <div id="content" tabindex="-1"><h1 id="mvr--gdtf-inspector">MVR / GDTF Inspector</h1>
 <p>Open <strong>View → Layout Views → MVR / GDTF Inspector</strong> to examine the current project&#39;s snapshot. Inspection is read-only: it does not modify the project or the inspected file, change project selection, or mark the project as edited.</p>
+<p>Hover over the square action buttons to see their names. Drag either vertical
+divider to allocate more space to the XML source or preview.</p>
 <h2 id="choose-what-to-inspect">Choose what to inspect</h2>
 <ul>
 <li>The current-project view is a snapshot, not a continuously updating scene. Use <strong>Refresh</strong> after editing to capture the latest project state.</li>
 <li>Use <strong>Open external...</strong> to inspect an external <code>.mvr</code> or <code>.gdtf</code> without importing it.</li>
 </ul>
 <h2 id="browse-mvr-and-gdtf-content">Browse MVR and GDTF content</h2>
+<p>You can expand folders in <strong>Package</strong> while inspection continues. Resource
+previews and scene details become available when analysis finishes. Switching
+tabs does not restart the analysis.</p>
 <p>For MVR, navigate the package tree to inspect archive entries, or use the scene tree to examine scene objects and their names, types and UUIDs. Activate an embedded GDTF to open its fixture definition, then return to the parent MVR.</p>
 <p>For GDTF, review FixtureType identity, physical information and revisions. Select a DMX mode to inspect its channels, functions and sets. Review wheels, slots, filters and resource references in the detail pages.</p>
 <h2 id="source-and-preview">Source and preview</h2>

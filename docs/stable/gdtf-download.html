@@ -62,13 +62,18 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Workflows / <span id="pageTitle">GDTF Download</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="gdtf-download.html" aria-current="page">Stable</a><a href="../next/gdtf-download.html">Next</a></nav>
 
 
 </div>
 <div id="content" tabindex="-1"><h1 id="gdtf-download">GDTF Download</h1>
 <p>Use <strong>Tools → Download GDTF</strong> to find and download fixture profiles from GDTF Share. Online catalog loading and downloads require a GDTF Share account and an Internet connection.</p>
+<p><strong>Selected GDTF</strong> shows manufacturer, fixture and DMX mode. Select a row to see its <strong>Revision ID</strong> in the details panel. The save dialog opens after the transfer so it can suggest the name sent by GDTF Share. If the server supplies no usable filename, Perastage suggests a readable name from the manufacturer and model.</p>
+<p><strong>Model File</strong> shows the package name independently of internal storage. Changing modes leaves the package intact. MVR export uses portable filenames and adds a suffix when names collide. Keep a PSTG to retain the original names and revision information even when exporting without extended UserData.</p>
+<p>In <strong>Resolve GDTF source conflicts</strong>, scroll to review long lists. The application log records the catalog source and matching decisions. With inference enabled outside strict matching, a matching manufacturer, FixtureTypeID, model identity, declared short name, mode and footprint can identify a revision to download for validation. The downloaded profile must still pass the full model and compatibility checks.</p>
+<p>In <strong>Preferences → GDTF</strong>, choose the revision priority, matching strictness, review behavior and detail level. The latest compatible revision is preferred by default. Manufacturer-only searches exclude unknown uploaders. An equal channel count alone does not establish mode compatibility. The temporary catalog is usable offline for less than 24 hours. Profiles saved in projects or libraries do not expire.</p>
+<p>By default, saving the project remembers explicitly confirmed, validated single-mode replacements in the fixture dictionary. Conflicting bindings are left unchanged. This option can be disabled. Powered by <a href="https://gdtf-share.com/">GDTF</a>.</p>
 <h2 id="find-a-profile">Find a profile</h2>
 <ol>
 <li>Open <strong>Tools → Download GDTF</strong>. A usable cached catalog opens immediately; without one, sign in to load the catalog. Cancelling initial sign-in cancels the operation.</li>
@@ -77,11 +82,104 @@
 <li>Download the selected profile and check the fixture&#39;s definition and mode in your project or dictionary.</li>
 </ol>
 <h2 id="cached-and-offline-browsing">Cached and offline browsing</h2>
-<p>A fresh catalog is reused for one hour. Stale cached data refreshes in the background while browsing remains available; a failed refresh keeps cached results usable. Cached browsing works offline without sign-in. Downloads require online authentication and wait for an active refresh to finish.</p>
+<p>A fresh catalog is reused for two hours. Stale cached data refreshes in the background while browsing remains available; a failed refresh keeps cached results usable. Cached browsing works offline without sign-in. Downloads require online authentication and wait for an active refresh to finish.</p>
 <p>A failed or cancelled download preserves an existing destination profile.</p>
 <h2 id="credentials-and-local-profiles">Credentials and local profiles</h2>
 <p>Passwords use the operating system&#39;s secure credential store when available. If the runtime store is unavailable, Perastage warns you and can use credentials for the current operation without persisting the password. You may need to enter it again in a later session. The username may be remembered as a sign-in hint.</p>
 <p>Use <strong>Tools → Edit dictionaries</strong> to manage profile mappings and <strong>Tools → Open user library folder</strong> to find local content. See <a href="troubleshooting.html#gdtf-share-credentials">credential troubleshooting</a> if passwords are not retained.</p>
+<h2 id="resolve-profiles-during-an-mvr-import">Resolve profiles during an MVR import</h2>
+<p>Keep using the MVR/App/Download source dialog. Choosing Download opens the import
+queue with safe catalog suggestions and available MVR or application fallbacks.
+Select a row to inspect ranked revisions and compatibility warnings. You can
+change successful rows too. <strong>OK</strong> remains enabled while the queue is idle: it
+processes pending selections and closes when they finish. During analysis and
+downloads it is disabled. New failures or unresolved choices keep the queue open
+for review. There is no separate Apply button. Accepted choices apply to every
+instance of that fixture type.</p>
+<p>Choosing <strong>Download</strong> requests a repository file when there is an unambiguous
+model match, even if the MVR mode name differs from the catalog. For example,
+<code>DMX Mode</code> does not prevent downloading ELP PAR with <code>Basic</code> and <code>Compact</code> modes.
+The DMX mode is assigned automatically after download, without a picker or
+compatibility confirmation. Priority is: the MVR mode name (ignoring case,
+spaces and punctuation), a unique mode with the original profile&#39;s channel count,
+then a unique mode inferred from repeated equal patch spacing when that count is
+unknown. Details show which evidence was used. Selecting another catalog candidate
+or using full-catalog search follows the same automatic mode assignment; missing
+catalog modes are resolved from the downloaded package.</p>
+<p><strong>Preferences → GDTF → Preselect and apply best matches requiring review</strong>
+is enabled by default. A <strong>Review required</strong> row shows the suggested profile
+and mode, with the revision ID in details. For example, an imported <code>Mode 2</code>
+can suggest <code>Mode2: Full 1Group 16bit</code>. Review the selection or choose another
+source. <strong>OK</strong> downloads missing revisions and checks the actual package before
+applying it. These suggestions never close the queue automatically or create
+confirmed dictionary mappings. Disable the option to keep the previous fallback
+selection. Strict matching and the inference setting still apply.</p>
+<p>When reviewing matches, the queue can ignore packaging labels such as <code>Boxed</code>
+if the manufacturer and model agree. It may propose a mode with one extra
+channel when the patch supports it. Repeated spacing is measured separately
+in each universe. A single gap can support a profile with just one mode.
+Check the suggestion before pressing <strong>OK</strong>. DMX addresses stay unchanged.</p>
+<p>When a console appends the DMX mode to a family name, the queue can suggest an optical variant matching the manufacturer, mode and channel count. For a numeric mode such as <code>8</code> with eight channels, it prefers a native mode over a named emulation. Check the channel functions before accepting. With review preselection enabled, equally supported models or modes get a stable selection and a review warning. Confirm or change the selection before accepting.</p>
+<p>Selecting a catalog revision loads its actual GDTF. The mode controls stay disabled during download and validation. Choose a mode from the file or switch sources before pressing <strong>OK</strong>. The queue reuses downloads and removes unused copies when closed. A trailing lens annotation can yield a review suggestion when the manufacturer, base model, mode and channel count match.</p>
+<p>When a console lists two alternative models and a numbered mode, the queue can
+propose a matching catalog model for review. Check the mode before pressing OK.
+The space between patched addresses is a hint. Insufficient space or overlapping
+addresses do not prevent profile assignment or move fixtures to other addresses.
+Check the patch for conflicts after importing.</p>
+<p>If no mode can be proposed, the file stays downloaded and the original MVR
+profile and modes remain selected. The row explains this fallback; <strong>OK</strong> can
+continue without choosing a mode. <strong>Choose DMX mode...</strong> remains an optional manual
+override. Several imported modes are preserved rather than collapsed into one.</p>
+<p>Each row has mutually exclusive <strong>MVR</strong>, <strong>Perastage</strong> and <strong>Selected file</strong>
+checkboxes. Unavailable sources are disabled. MVR preserves the imported instance
+modes; Perastage selects an available library profile; Selected file restores the
+last downloaded or local choice. Switching back to a downloaded file reuses its
+validated package. <strong>Downloaded; identical to original MVR</strong> means the downloaded
+bytes were compared with the embedded profile and matched exactly; a shared name
+or FixtureTypeID does not establish file equality.</p>
+<p>Use <strong>Search GDTF Share...</strong> to select a revision from the full existing catalog
+browser, or <strong>Load local GDTF...</strong> to validate and copy a local profile into the
+import&#39;s resources. Compatible local profiles also receive a mode automatically
+when the imported evidence identifies one. Otherwise, a manual mode choice is
+available. Review any model, mode or footprint differences. The original local file remains unchanged. Available fallback
+sources can be selected explicitly from the same row.</p>
+<p>The option <strong>Close GDTF download window automatically when finished</strong> is available
+only in <strong>Preferences → MVR Import/Export</strong> and defaults to off. With automatic
+close enabled, safe completed choices continue the import directly. Ambiguous or
+failed results remain open for review.</p>
+<p>Original GDTF Share filenames are decoded once from the HTTP response, including
+encoded <code>@</code> separators. Local filenames retain their literal characters.</p>
+<p>The queue shows catalog/sign-in activity, elapsed time, analysis progress by
+fixture type and download bytes. Green indicates a successful download, reuse or
+local selection; amber indicates an original MVR or application fallback; red
+indicates a failure or unresolved profile.</p>
+<p>Candidates list all available modes and their channel counts. Missing catalog
+metadata is shown as unavailable, rather than zero channels, and is updated from
+the actual package after downloading. The imported mode and its known channel
+count appear in the details. Patch inference requires at least two equal adjacent intervals in the same
+universe, with no duplicate or invalid addresses or intervening fixtures of
+another type. It never overrides a known original channel count or breaks a tie
+between modes with the same footprint. Gaps may include unused addresses, and
+equal footprints do not guarantee equal DMX channel functions.</p>
+<p><strong>Cancel</strong>, <strong>Escape</strong> and the window close button stop the queue and continue
+importing with the original MVR profiles and modes for all its rows. This discards
+all queue substitutions, including completed downloads and local selections.
+Use <strong>OK</strong> to accept the results.</p>
+<p><strong>OK</strong> also retries failed downloads. To continue with an original profile after
+a failure, select its <strong>MVR</strong> source and press <strong>OK</strong>. Canceling authentication
+stops the remaining attempts without repeating the sign-in dialog for every row.</p>
+<p>Accepted downloaded, local-file and application-library replacements are retained
+with the scene. Saving a project embeds the selected profiles and modes in its
+<code>scene.mvr</code>; reopening and subsequent MVR export do not need GDTF Share or the
+original download directory. Moving the saved project keeps those resources with it.
+If an assigned GDTF becomes unavailable or invalid, saving/exporting reports an
+error and retains the previous saved file. Restore that selected resource or
+explicitly choose another profile; Perastage does not silently replace it with a
+dummy or the original imported definition.</p>
+<p>Balanced matching can infer a compatible DMX mode. Orange rows distinguish inferred modes from choices requiring review. Disable inference or request a fresh catalog in GDTF preferences. For strict MVR readers, save a PSTG first and choose <strong>Omit extended UserData</strong> during standalone export. This excludes populated provider blocks, including third-party data, from that copy.</p>
+<h2 id="replace-profiles-in-the-current-scene">Replace profiles in the current scene</h2>
+<p>Select editable fixtures in the Fixtures table or either viewer. Right-click a selected fixture and choose <strong>Find replacement in GDTF Share...</strong>. The manual <strong>Replace fixtures...</strong> command is still available. Different source profiles or modes get separate rows, even when the displayed model is identical.</p>
+<p><strong>Downloaded</strong> counts packages. <strong>Ready</strong> counts choices validated for the queue. Choose <strong>Keep current</strong> to skip one group, including a group without a profile. Check proposed modes before pressing <strong>OK</strong>. This command always waits for confirmation. <strong>Cancel</strong> leaves the bindings unchanged. An incompatible break, universe boundary or network connection keeps that instance on its current profile. Expand the result details to see affected UUIDs. One <strong>Undo</strong> restores the whole batch.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "version": "1.7.0",
-  "tag": "v1.7.0",
-  "published_at": "2026-10-15T16:25:24Z",
-  "release_notes_url": "https://github.com/PeramatoG/Perastage/releases/tag/v1.7.0",
+  "version": "1.8.0",
+  "tag": "v1.8.0",
+  "published_at": "2026-12-30T16:40:49Z",
+  "release_notes_url": "https://github.com/PeramatoG/Perastage/releases/tag/v1.8.0",
   "assets": {
     "windows": {
-      "name": "Perastage_1.7.0_Setup.exe",
-      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.7.0/Perastage_1.7.0_Setup.exe",
-      "size": 50612741
+      "name": "Perastage_1.8.0_Setup.exe",
+      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.8.0/Perastage_1.8.0_Setup.exe",
+      "size": 65933199
     },
     "linux": {
-      "name": "Perastage-1.7.0-x86_64.AppImage",
-      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.7.0/Perastage-1.7.0-x86_64.AppImage",
-      "size": 78559736
+      "name": "Perastage-1.8.0-x86_64.AppImage",
+      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.8.0/Perastage-1.8.0-x86_64.AppImage",
+      "size": 102152696
     },
     "macos15": {
-      "name": "Perastage-1.7.0-macOS15-arm64.dmg",
-      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.7.0/Perastage-1.7.0-macOS15-arm64.dmg",
-      "size": 67741184
+      "name": "Perastage-1.8.0-macOS15-arm64.dmg",
+      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.8.0/Perastage-1.8.0-macOS15-arm64.dmg",
+      "size": 92592271
     },
     "macos26": {
-      "name": "Perastage-1.7.0-macOS26-arm64.dmg",
-      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.7.0/Perastage-1.7.0-macOS26-arm64.dmg",
-      "size": 69877207
+      "name": "Perastage-1.8.0-macOS26-arm64.dmg",
+      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.8.0/Perastage-1.8.0-macOS26-arm64.dmg",
+      "size": 93614178
     },
     "arch": {
-      "name": "Perastage-1.7.0-arch-x86_64.pkg.tar.zst",
-      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.7.0/Perastage-1.7.0-arch-x86_64.pkg.tar.zst",
-      "size": 79495837
+      "name": "Perastage-1.8.0-arch-x86_64.pkg.tar.zst",
+      "url": "https://github.com/PeramatoG/Perastage/releases/download/v1.8.0/Perastage-1.8.0-arch-x86_64.pkg.tar.zst",
+      "size": 101337430
     }
   }
 }

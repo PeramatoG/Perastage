@@ -62,7 +62,7 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Help / <span id="pageTitle">Troubleshooting</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="troubleshooting.html" aria-current="page">Stable</a><a href="../next/troubleshooting.html">Next</a></nav>
 
 
@@ -73,9 +73,28 @@
 <h2 id="missing-or-incorrect-gdtf-fixtures">Missing or incorrect GDTF fixtures</h2>
 <p>Check the fixture definition and selected DMX mode. Use <strong>Tools → Download GDTF</strong> for profiles and <strong>Tools → Edit dictionaries</strong> for local mappings. Reopen and review the scene after correcting missing profiles. Review the selected Model in the Fixture Editor; project symbols are stored independently in PSTG.</p>
 <h2 id="user-library">User library</h2>
-<p>Use <strong>Tools → Open user library folder</strong>; on Windows the default is <code>%APPDATA%\Perastage\library\</code>. Confirm your user profile is writable and back up custom content before replacing files. Edit user-library files rather than installed defaults.</p>
+<p>Use <strong>Tools → Open user library folder</strong>; on Windows the default is <code>%LOCALAPPDATA%\Perastage\library\</code>. Confirm your user profile is writable and back up custom content before replacing files. Edit user-library files rather than installed defaults.</p>
 <h2 id="layout-and-pdf-problems">Layout and PDF problems</h2>
 <p>Select a non-empty layout, check its frames and orientation, and verify scene/table content before <strong>File → Print Layout...</strong>. Choose a writable destination and a non-empty filename. Review the exported PDF; see <a href="layouts.html">Layouts and PDF</a> for the workflow.</p>
+<h2 id="project-save-failures">Project save failures</h2>
+<p>Save and Save As close the saving indicator and re-enable Perastage before
+showing a failure dialog. The indicator belongs to the Perastage window and
+has no system-wide always-on-top style.</p>
+<p>Duplicate imported SceneObject UUIDs and empty optional Truss GDTF fields no
+longer prevent normal project saving or canonical MVR export. Separate objects,
+Class assignments and shared model resources are retained. Incomplete optional
+Truss/Support bindings are omitted with precise warnings in the log; the MVR
+export result also exposes the warning details.</p>
+<p>Standard video/projector nodes, nested Symbols and parametric children are
+retained during normal project saving and MVR export; they do not need an
+editor to survive. Recoverable source defects are repaired or projected with
+field-specific warnings in the log. Missing media/model references and invalid
+relationships may be omitted while other project content remains available;
+missing required fixture profiles may use the installed generic definition.
+Recovery disclosures remain in the saved scene and are logged on reopen. Keep
+the original source package to restore missing assets. For an actual archive
+error, check the destination, permissions and free space. Failed writes preserve
+the previous file and unsaved session state. The imported MVR is never rewritten.</p>
 <h2 id="project-and-runtime-problems">Project and runtime problems</h2>
 <p>Save a separate project copy when possible, restart Perastage and reopen it. Recheck critical data in 2D, 3D and tables. For slow 3D navigation, lower <a href="preferences.html#3d-viewer">Model detail</a> or enable the navigation proxy. Compare with a small project to isolate scene-specific problems.</p>
 <h2 id="gdtf-share-credentials">GDTF Share credentials</h2>
@@ -90,7 +109,7 @@
 <li>Linux: <code>${XDG_STATE_HOME}/perastage/logs/</code>, or <code>~/.local/state/perastage/logs/</code> if unset.</li>
 </ul>
 <p>Use <strong>Help → Export Diagnostic Report...</strong> for a text report with build/platform details, available OpenGL information and recent log lines. Reports stay local and are not uploaded automatically. Review the report before sharing it, together with reproduction steps and a small example file when possible.</p>
-<p>Source-build, dependency and toolchain failures belong in the <a href="https://github.com/PeramatoG/Perastage/blob/v1.7.0/docs/developer/build.md">developer build guide</a>.</p>
+<p>Source-build, dependency and toolchain failures belong in the <a href="https://github.com/PeramatoG/Perastage/blob/v1.8.0/docs/developer/build.md">developer build guide</a>.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

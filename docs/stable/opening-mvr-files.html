@@ -62,7 +62,7 @@
 <main class="content-panel">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="documentation.html">Documentation</a> / Getting Started / <span id="pageTitle">Opening MVR Files</span></nav>
 <div class="doc-channel">
-<span class="channel-label">Stable 1.7.0</span>
+<span class="channel-label">Stable 1.8.0</span>
 <nav aria-label="Documentation version" class="channel-switcher"><a href="opening-mvr-files.html" aria-current="page">Stable</a><a href="../next/opening-mvr-files.html">Next</a></nav>
 
 
@@ -75,7 +75,18 @@
 <li><strong>Merge into current project</strong> to add content while keeping your existing work.</li>
 </ul>
 <p>Opening an <code>.mvr</code> directly through startup or a supported operating-system file association opens it as a new project. Cancelling the import choice leaves the current project unchanged.</p>
-<p>Review the imported scene in <a href="views.html">2D/3D</a> and the Fixtures, Trusses, Hoists and Objects tables. Use the <a href="inspector.html">Inspector</a> to examine a package without importing it.</p>
+<p>Review the imported scene in <a href="views.html">2D/3D</a> and the Fixtures, Trusses, Supports and Objects tables. Use the <a href="inspector.html">Inspector</a> to examine a package without importing it.</p>
+<h2 id="drag-and-drop-into-a-scene-viewport">Drag and drop into a scene viewport</h2>
+<p>Drag files from your system file manager into the <strong>2D Viewport</strong> or <strong>3D Viewport</strong>.</p>
+<ul>
+<li><strong>3DS / GLB / OBJ</strong> Drop models together, separately from other files. Confirm each placement in the receiving viewport. The project copies local resources and converts OBJ to GLB. Keep dependencies under the model folder.</li>
+<li><strong>TXT / PDF</strong> Drop a single file to review and edit it in Create from Text. Only Apply creates objects. Scanned PDFs require a text layer.</li>
+<li><strong>GDTF</strong> opens <strong>Add Fixture</strong> with continuous placement enabled. Confirm the settings, then click in the receiving viewport to place each fixture. Press Escape or right-click to finish and remove the unplaced preview. Clear <strong>Place continuously in the viewer</strong> to use a fixed quantity. The project keeps its own copy of the definition.</li>
+<li><strong>MVR</strong> opens the normal choice to open as a new project or merge into the current project. Imported objects keep their original coordinates.</li>
+<li><strong>PSTG</strong> opens the project, with the usual save prompt when the current project has changes.</li>
+</ul>
+<p>Drop one project file at a time, or drop several GDTFs together. After each GDTF workflow, choose whether to continue with the next file or cancel the rest. Fixtures already placed stay in the scene. Finish any active placement before starting another drop.
+Object Properties shows dimension geometry and measured distances to the nearest millimetre. Decimal feet are approximate. For a single editable video screen, change width, height or depth under Geometry without changing its position.</p>
 <h2 id="merge-conflicts">Merge conflicts</h2>
 <p>When UUIDs collide, choose whether to create new UUIDs for incoming objects (the default, keeping both scenes), replace matching project objects, or skip incoming colliding objects.</p>
 <p>When a fixture type name refers to a different GDTF definition or mode, choose the current project definition, keep the imported definition under a renamed type, or cancel the merge. A cancelled or failed merge restores the current project.</p>
@@ -85,9 +96,53 @@
 the same name. The layer list adds a UUID to labels when needed to distinguish
 these layers. Renaming a layer keeps its objects assigned to it, and export
 preserves the authored layer name independently of that display label.</p>
+<p>Authored MVR layer elevations are retained when saving and reopening a project
+or exporting MVR. Objects keep their world placement when regrouped or moved
+between layers. Layer rotation and scale are not supported by MVR 1.6.</p>
 <h2 id="resources-and-project-storage">Resources and project storage</h2>
 <p>Imported GDTFs, symbols and models are retained with project resources so they can be resolved after saving and reopening. Check missing profiles and modes before export; see <a href="gdtf-download.html">GDTF Download</a> and <a href="troubleshooting.html">Troubleshooting</a>.</p>
 <p>Save ongoing work as <code>.pstg</code>, which preserves Perastage project context, layouts and project symbols. MVR is the exchange format. Perastage stores its own exchange metadata in standards-compatible, application-owned UserData; other applications may not retain that metadata.</p>
+<p>Imported FocusPoint objects with direct geometry retain their identities,
+transforms and fixture Focus links through project save/reopen and MVR export.
+Standard Class definitions and Classing links on supported objects are retained
+across layers, project save/reopen, MVR export and merge, including unused classes.
+Class names are preserved; there are no class visibility controls yet.
+MVR Symdef definitions and nested Symbol instances retain names, UUIDs, shared
+references and geometry placements, including unused definitions. VideoScreen
+and Projector data, file-based media, and children of parametric objects survive
+normal PSTG save/reopen and canonical MVR export even though they have no
+editor. Model textures and other relative dependencies travel with their model;
+the imported archive remains unchanged. Editing an instance&#39;s geometry keeps
+its original definition and gives the edited instance a separate definition.</p>
+<p>Repeated imported object UUIDs are repaired per occurrence while retaining
+separate instances, placements and Class assignments. Empty optional GDTF
+fields are normalized away. An incomplete optional Truss/Support GDTF binding
+is omitted with a warning, including any Network assignments that depend on
+it; geometry and DMX addresses remain. Review the log and export warning details.
+The imported MVR is never overwritten by these operations.</p>
+<p>Recoverable import anomalies are repaired on an export copy. Invalid or
+unavailable relationships and resources are omitted only where necessary, with
+precise warnings in the log and MVR export details. A missing required fixture
+profile can use a provisional cube. Its DMX footprint is unknown. The source
+reference, mode and addresses stay available. Check the download queue for
+unresolved modes and choose the correct profile before using the patch.
+Warnings and original field evidence survive reopening; missing asset bytes
+still require the original source package. Saving never changes the imported MVR.
+See the <a href="https://github.com/PeramatoG/Perastage/blob/v1.8.0/docs/audits/mvr-1.6-data-integrity-and-roundtrip.md">data-integrity coverage report</a>
+for verified interchange coverage.</p>
+<p>Authored FixtureID, FixtureIDNumeric and UnitNumber values retain optional
+presence, zero and duplicates. Valid integers beyond the editor&#39;s numeric range
+are preserved as standard text without implicit renumbering. Explicit edits
+remain possible. Malformed source fields are disclosed individually.</p>
+<h2 id="project-recovery">Project recovery</h2>
+<p>If a normal save fails, Perastage attempts to save your current work in a
+separate <code>.recovery.pstg</code> file and shows its full path. The previous project
+file remains unchanged and the editing session stays unsaved. Open the file
+shown in the message with <strong>File → Open</strong>, then use <strong>Save As</strong> to create a
+normal project once the reported issue is resolved. If a referenced resource
+was already missing, find the original file and restore the link.</p>
+<p>If a regular save reports scene repairs, reopen the saved project to continue
+editing with the repaired scene. The diagnostic log lists the repairs.</p>
 <h2 id="export-mvr">Export MVR</h2>
 <ol>
 <li>Choose <strong>File → Export MVR...</strong>.</li>
@@ -95,6 +150,9 @@ preserves the authored layer name independently of that display label.</p>
 <li>Export and check the result in the receiving application.</li>
 </ol>
 <p><a href="preferences.html#mvr-import--export">Preferences</a> offers a truss-geometry compatibility option. Project symbols saved in PSTG are not exported into MVR or embedded GDTFs.</p>
+<p>Screens created in Perastage keep their editable width, height and depth when exported and imported again. Leave <strong>Omit extended UserData</strong> unchecked to retain the link to the original primitive. If the link is missing, Perastage can still recognize its own unchanged cube resource. Other screen models keep their imported geometry.</p>
+<p>Normal export always uses canonical MVR, matching <code>scene.mvr</code> saved in PSTG for the same scene state. To create an alternate file, enable <strong>Use compatibility export for this file</strong> in the export dialog and choose the representation. The saved preference suggests that choice; it does not enable compatibility export automatically. Direct Geometry3D expands truss Symbol/Symdef references without changing the project scene or its identifiers.</p>
+<p>After a successful import, you can work in the scene while the summary groups recoverable findings by code. Choose <strong>Details</strong> to read individual messages. Fatal errors still stop the import and preserve the previous scene. Cancelling the GDTF queue keeps the original MVR profiles or the existing fallback.</p>
 </div>
 <a class="back-top" href="#top">Back to top</a>
 </main>

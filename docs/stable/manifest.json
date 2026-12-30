@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "1.7.0",
-  "source_ref": "v1.7.0",
-  "source_commit": "db77c5e1124a0a9cbff14f2f9736524eb1d7584f",
+  "version": "1.8.0",
+  "source_ref": "v1.8.0",
+  "source_commit": "14cc9973da8e783c7e02ba4e11348b11e48c556b",
   "user_index": "# User Documentation\n\n## Getting Started\n\n- [Installation](installation.md)\n- [Quick Start](quick-start.md)\n- [Opening MVR Files](opening-mvr-files.md)\n\n## Workflows\n\n- [GDTF Download](gdtf-download.md)\n- [MVR / GDTF Inspector](inspector.md)\n- [Create from Text](create-from-text.md)\n- [Views](views.md)\n- [Layouts and PDF](layouts.md)\n\n## Reference\n\n- [Preferences](preferences.md)\n- [Shortcuts and Command Bar](shortcuts-and-command-bar.md)\n- [Feature Overview](features.md)\n\n## Help\n\n- [FAQ](faq.md)\n- [Troubleshooting](troubleshooting.md)\n\n## Developer documentation\n\nSource builds, integrations and technical contracts have a separate [developer entry point](../developer/index.md).\n",
   "pages": [
     "create-from-text.html",
@@ -21,19 +21,19 @@
     "views.html"
   ],
   "artifacts": {
-    "create-from-text.html": "cf65019540e669cc75ca986e84afe9c4a756c6d0e2812c6c9a41c10a4b4835f0",
-    "documentation.html": "df7b954a7214827027904ceab9e1c59842abeb23a84456fcab837c87553d70a4",
-    "faq.html": "515ef882b849453f92fd163f9fb221ce0c5b0fb5f09398bf4a2e6a8c6389d2e4",
-    "features.html": "6b2ed6849a4f9523cff1fb99779869cf4feff1074a23295771309cd51827d7d8",
-    "gdtf-download.html": "e84eaf0367b5018f51edcdc256bc19fa96c873c8db5639cb89f8003a4d9d379c",
-    "inspector.html": "756ebccce45ed84edf31b417d8c3c117201e2e7c428ba792033b753b9ec76e37",
-    "installation.html": "6bb4cc68ca456630e70560627594cd3bc704ca9524dbc1b57c80a3649964321c",
-    "layouts.html": "bf10be9c83e4a4fc893f3ad416e9097d2765c7c4625ea2f2fefcb3d029311d4a",
-    "opening-mvr-files.html": "29e038954b5f580b42ddca37ae823a513f6f7e37d39f1b69ecae3b5f70d03995",
-    "preferences.html": "f7808975021ad623b2e491388a4b0a38a8dd74c87ce6c372af98a4c253a05ddc",
-    "quick-start.html": "b45f4e3e53845bd17748e5cd2bdfb4235ac1bcecb232eb1dccf3fe83c42c6c55",
-    "shortcuts-and-command-bar.html": "7ebdd53eaba1ce0a18a8033dddd8606cbede123563dd411e429e49786955c3e8",
-    "troubleshooting.html": "bcd1c907b30a871773bf12e397696a9db098823cac6f70a6870d98dc94558bb0",
-    "views.html": "1d2efba936e8eb589b96f329b4f8f04388ee0be3d2d794393f8d36a0048ac333"
+    "create-from-text.html": "2ffd7fb7f2dd7b5ac2af11287e9a1156eab84f5bedd91dd932bb5f083e40fd4c",
+    "documentation.html": "767307be242f166054651201c44fa9372580050ecf664abf82237635dd126c65",
+    "faq.html": "abb9186f6c972f64bcda07eb865c262ad2854fc11944a46708a697004bef7f99",
+    "features.html": "824afaf83c98b666a8dd8dca1d8acd6e318bf7ab3ee6b17c8b1b14d8e4d3604d",
+    "gdtf-download.html": "d7267ec83a8c437c5bf2a8e58da00cda2bf03c25d640d362f2cbecd2ef434bb9",
+    "inspector.html": "37405b0e78ea364d3fd0f9dea5e1695796e726fda9c56e6bdad4bfd9c731f807",
+    "installation.html": "215dbd27cf4bdd8d14e6e191cd3c94b068cb22434b2dfa071ab72d972dfa24b8",
+    "layouts.html": "49fd1dbc446896e72c953a250460f19336f256f5f71e219aa99174207d86458c",
+    "opening-mvr-files.html": "7162b563e42306f48764fafe3af19324bea28f8ada22d182885ddeba7d034de2",
+    "preferences.html": "8cfc2b72c3b14442d090392128186e70222b36a42ed8a567a8812edba4b34cb2",
+    "quick-start.html": "c02ff84685090c1c9049931aaecfcb9d33143f34b8d76dd38f7f613b31e40d8b",
+    "shortcuts-and-command-bar.html": "9a438219f30757dfec95ad108c55ea47a6188152e2e85ef4ebe8b01fdfd943f8",
+    "troubleshooting.html": "1d76ad660f48ea7d03cb69a53406ee0b78438696cd5d92a21e196a14bb906e8b",
+    "views.html": "9a7b9aa469e5b603aa0941ec88e67818c13a959f5bfd588d647689dffc383601"
   }
 }
