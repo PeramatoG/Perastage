@@ -202,8 +202,9 @@ void CheckScene(const MvrScene &scene, const std::map<int, std::string> &hashes)
       assert(fixture.gdtfMode == (instance % 2 ? "Extended 17" : "Basic"));
       assert(fixture.fixtureId == 7 && fixture.fixtureIdText == "007" && fixture.fixtureIdNumeric == 7);
       assert(fixture.unitNumber == 9 && fixture.dmxAddresses && fixture.dmxAddresses->networks.empty());
-      assert(fixture.dmxAddresses->entries.size() == 2);
-      assert(fixture.dmxAddresses->entries.back() == (FixtureDmxAddress{"1", "2000"}));
+      assert(fixture.dmxAddresses->entries.size() == (type == 1 ? 1 : 2));
+      if (type != 1)
+        assert(fixture.dmxAddresses->entries.back() == (FixtureDmxAddress{"1", "2000"}));
       assert(fixture.address == "1." + std::to_string(type * 100 + instance * 17));
       assert((fixture.GetPosition() == std::array<float, 3>{123.0f, 456.0f, 789.0f}));
       const auto source = PathUtils::ResolveSceneResourcePath(fixture.gdtfSpec, PathUtils::PathFromUtf8(scene.basePath));
@@ -314,7 +315,9 @@ void VerifyGdtfReplacementPersistence() {
     for (int instance = 0; instance < 6; ++instance)
       fixtures += "<Fixture uuid='" + FixtureId(type, instance) + "' name='Instance " + std::to_string(type) + "-" + std::to_string(instance) + "'><Matrix>{1,0,0}{0,1,0}{0,0,1}{123,456,789}</Matrix>"
           "<GDTFSpec>original" + std::to_string(type) + ".gdtf</GDTFSpec><GDTFMode>Basic</GDTFMode><Addresses><Address>" +
-          std::to_string(type * 100 + instance * 17) + "</Address><Address break='1'>2000</Address>"
+          std::to_string(type * 100 + instance * 17) + "</Address>" +
+          // Type 1 also exercises the live editor's single-break replacement contract.
+          (type == 1 ? "" : "<Address break='1'>2000</Address>") +
           "<Network geometry=''/></Addresses><FixtureID>007</FixtureID><FixtureIDNumeric>0</FixtureIDNumeric>"
           "<UnitNumber>9</UnitNumber><Protocols><Protocol/></Protocols></Fixture>";
   const auto geometry = "<Geometries><Geometry3D fileName='body.3ds'/></Geometries>";
@@ -403,6 +406,7 @@ void VerifyGdtfReplacementPersistence() {
   assert(blocked.gdtfSpec == original.gdtfSpec && blocked.gdtfMode == original.gdtfMode);
   assert(result.diagnostics.back().code == "gdtf_binding_rejected");
   assert(blocked.dmxAddresses->networks.size() == 1 && blocked.address == original.address);
+  result.scene.Clear(); // Release the test copy's resource lease before project close.
   fs::remove_all(root / "downloads");
   fs::remove(imported);
   CheckScene(scene, hashes);
