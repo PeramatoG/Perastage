@@ -1,5 +1,6 @@
 #include "gdtf/editor/project_fixture_gdtf_apply_adapter.h"
 
+#include "filesystem_path_utils.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -81,7 +82,9 @@ gdtf::ProjectFixtureGdtfApplyServices MakeServices(bool failDerivative = false,
 
 // Creates a temporary GDTF file path for filesystem preflight.
 std::filesystem::path MakeTempGdtf() {
-  auto path = std::filesystem::temp_directory_path() / "perastage-apply-adapter-ü.gdtf";
+  auto dir = std::filesystem::temp_directory_path() / "perastage-apply-adapter-ü";
+  std::filesystem::create_directories(dir);
+  auto path = dir / "source.gdtf";
   std::ofstream(path).put('x');
   return path;
 }
@@ -100,7 +103,7 @@ int main() {
   request.stableHostId = "a";
   request.sourcePath = source;
   request.sourceKind = gdtf::GdtfSourceKind::PerastageGeneratedDerivative;
-  request.writePolicy = gdtf::GdtfWritePolicy::OverwriteOwnedFile;
+  request.writePolicy = gdtf::GdtfWritePolicy::CreateDerivativeBeforeMutation;
   request.values.fixtureTypeName = "Type";
   request.values.modeName = "Mode A";
   request.values.sourceFileReference = "source.gdtf";
@@ -108,14 +111,14 @@ int main() {
   request.values.powerConsumptionW = 100.0f;
 
   gdtf::ProjectFixtureGdtfApplyAdapter adapter(MakeServices());
-  auto result = adapter.Apply({request, &fixtures});
+  auto result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success);
   assert(!result.common.projectDirtyStateMustBeUpdated);
 
   fixtures["a"].package = {"source.gdtf", "Acme Beam.gdtf", "share", "123"};
   request.changedContextFields.insert(gdtf::GdtfFieldId::ModeName);
   request.values.modeName = "Mode B";
-  result = adapter.Apply({request, &fixtures});
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success);
   assert(fixtures["a"].gdtfMode == "Mode A");
   assert(result.updatedFixtures.at("a").gdtfMode == "Mode B");
@@ -126,12 +129,16 @@ int main() {
   assert(result.derivedChannelCount == 12);
 
   request.values.modeName = "Missing";
-  result = adapter.Apply({request, &fixtures});
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(!result.common.success);
   assert(fixtures["a"].gdtfMode == "Mode B");
 
-  fixtures["b"].typeName = "Type";
-  fixtures["b"].gdtfSpec = "source.gdtf";
+  fixtures["b"].typeName = "Alias";
+  fixtures["b"].gdtfSpec = PathUtils::PathToUtf8(source);
+  fixtures["b"].SetPlanningPowerOverride(314);
+  fixtures["b"].visualColorHex = "#123456";
+  fixtures["b"].mvrFixtureColorHex = "#FF00FF";
+  fixtures["c"] = MakeFixture("c", "Type", "unrelated/source.gdtf");
   request.values.modeName = "Mode B";
   request.changedDocumentFields.insert(gdtf::GdtfFieldId::Weight);
   request.values.weightKg = 12.0f;
@@ -148,29 +155,56 @@ int main() {
     return true;
   };
   gdtf::ProjectFixtureGdtfApplyAdapter protectedAdapter(std::move(protectedServices));
-  const auto denied = protectedAdapter.Apply({request, &fixtures});
+  const auto denied = protectedAdapter.Apply({request, &fixtures, source.parent_path()});
   assert(!denied.common.success && denied.updatedFixtures.empty() && writes == 0);
   assert(fixtures.at("a").weightKg == 10.0f && fixtures.at("b").weightKg == 10.0f);
 
-  result = adapter.Apply({request, &fixtures});
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success);
   assert(std::fabs(fixtures["a"].weightKg - 10.0f) < 0.001f);
   assert(std::fabs(result.updatedFixtures.at("a").weightKg - 12.0f) < 0.001f);
   assert(std::fabs(result.updatedFixtures.at("b").weightKg - 12.0f) < 0.001f);
-  for (const auto &[uuid, fixture] : result.updatedFixtures)
-    fixtures[uuid] = fixture;
+  assert(result.updatedFixtures.size() == 2 && !result.updatedFixtures.contains("c"));
+  assert(result.updatedFixtures.at("b").typeName == "Alias");
+  assert(result.updatedFixtures.at("b").gdtfMode == "Mode A");
+  assert(result.updatedFixtures.at("b").planningPowerOverrideW == 314);
+  assert(result.updatedFixtures.at("b").visualColorHex == "#123456");
+  assert(result.updatedFixtures.at("b").mvrFixtureColorHex == "#FF00FF");
+  assert(std::ifstream(source).get() == 'x');
+  std::filesystem::remove(source.parent_path() / "derived.gdtf");
   assert(result.changedWeightPositionNames.count("Front") == 1);
   assert(result.changedWeightPositionNames.count("Back") == 1);
 
+  gdtf::ProjectFixtureGdtfApplyInput stale{request, &fixtures, source.parent_path()};
+  stale.preview = adapter.Plan(stale);
+  stale.stillCurrent = [] { return false; };
+  assert(!adapter.Apply(stale).common.success);
+  assert(!std::filesystem::exists(source.parent_path() / "derived.gdtf.working.1"));
+  assert(!std::filesystem::exists(source.parent_path() / "derived.gdtf"));
+  stale.stillCurrent = {};
+  fixtures["b"].gdtfSpec = "other.gdtf";
+  assert(!adapter.Apply(stale).common.success);
+  fixtures["b"].gdtfSpec = PathUtils::PathToUtf8(source);
+  stale.request.changedContextFields.insert(gdtf::GdtfFieldId::SourceFileReference);
+  assert(!adapter.Apply(stale).common.success);
   request.values.weightKg = -1.0f;
-  result = adapter.Apply({request, &fixtures});
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(!result.common.success);
 
   request.values.weightKg = 14.0f;
+  fixtures["b"].gdtfMode = "Missing";
+  assert(!adapter.Apply({request, &fixtures, source.parent_path()}).common.success);
+  fixtures["b"].gdtfMode = "Mode A";
+  fixtures["c"].gdtfSpec = "derived.gdtf";
+  assert(!adapter.Apply({request, &fixtures, source.parent_path()}).common.success);
+  fixtures["c"].gdtfSpec = "other.gdtf";
+  request.createFixtureVariant = true;
   request.writePolicy = gdtf::GdtfWritePolicy::CreateDerivativeBeforeMutation;
-  result = adapter.Apply({request, &fixtures});
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success);
   assert(result.common.derivativeCreated);
+  assert(result.updatedFixtures.size() == 1 && result.updatedFixtures.contains("a"));
+  std::filesystem::remove(source.parent_path() / "derived.gdtf");
   assert(result.updatedFixtures.at("a").package.source == "perastage");
   assert(result.updatedFixtures.at("a").package.revisionId.empty());
   assert(result.updatedFixtures.at("a").ModelFileName().find("derived.gdtf") != std::string::npos);
@@ -182,7 +216,7 @@ int main() {
   const std::string referenceBeforeFailedPublication = fixtures["a"].gdtfSpec;
   gdtf::ProjectFixtureGdtfApplyAdapter publishFailing(
       MakeServices(false, false, true));
-  result = publishFailing.Apply({request, &fixtures});
+  result = publishFailing.Apply({request, &fixtures, source.parent_path()});
   assert(!result.common.success);
   assert(fixtures["a"].gdtfSpec == referenceBeforeFailedPublication);
   assert(result.updatedFixtures.empty());
@@ -190,12 +224,12 @@ int main() {
                                   "derived.gdtf.working.1"));
 
   request.stableHostId = "missing";
-  result = adapter.Apply({request, &fixtures});
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(!result.common.success);
 
   request.stableHostId = "a";
   gdtf::ProjectFixtureGdtfApplyAdapter failing(MakeServices(false, true));
-  result = failing.Apply({request, &fixtures});
+  result = failing.Apply({request, &fixtures, source.parent_path()});
   assert(!result.common.success);
   assert(!result.externalFileCreatedOrModified);
   assert(fixtures["a"].gdtfSpec.find(".working") == std::string::npos);
@@ -205,9 +239,9 @@ int main() {
   request.sourcePath.clear();
   request.writePolicy = gdtf::GdtfWritePolicy::ReadOnly;
   gdtf::ProjectFixtureGdtfApplyAdapter missingAccess({});
-  assert(!missingAccess.Apply({request, &fixtures}).common.success);
+  assert(!missingAccess.Apply({request, &fixtures, source.parent_path()}).common.success);
   gdtf::ProjectFixtureGdtfApplyAdapter overrideAdapter(MakeServices());
-  result = overrideAdapter.Apply({request, &fixtures});
+  result = overrideAdapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success);
   assert(result.updatedFixtures.at("a").powerConsumptionW == 380);
   assert(result.updatedFixtures.at("a").planningPowerOverrideW == 380);
@@ -219,7 +253,7 @@ int main() {
   request.changedDocumentFields = {gdtf::GdtfFieldId::PowerConsumption};
   request.sourcePath = source;
   gdtf::ProjectFixtureGdtfApplyAdapter unsafeAdapter(unsafeServices);
-  result = unsafeAdapter.Apply({request, &fixtures});
+  result = unsafeAdapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success && !result.common.diagnostics.empty());
   assert(result.updatedFixtures.at("a").planningPowerOverrideW == 380);
   assert(!result.physicalPropertiesWritten && !result.externalFileCreatedOrModified);
@@ -228,7 +262,7 @@ int main() {
   request.changedDocumentFields.clear();
   request.changedContextFields = {gdtf::GdtfFieldId::PowerConsumption};
   request.values.powerConsumptionW.reset();
-  result = overrideAdapter.Apply({request, &fixtures});
+  result = overrideAdapter.Apply({request, &fixtures, source.parent_path()});
   assert(result.common.success && !result.updatedFixtures.at("a").planningPowerOverrideW);
   assert(result.updatedFixtures.at("a").powerConsumptionW == 100);
   return 0;

@@ -36,7 +36,17 @@ enum class GdtfFieldId {
   FixtureTypeDescription,
   TrussCrossSectionType,
   TrussCrossSection,
-  TrussLoad
+  TrussLoad,
+  FixtureIdNumeric,
+  UnitNumber,
+  CustomId,
+  CustomIdType,
+  Classing,
+  Group,
+  Focus,
+  Function,
+  DmxInvertPan,
+  DmxInvertTilt
 };
 
 enum class GdtfFieldOwnership {

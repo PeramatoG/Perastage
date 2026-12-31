@@ -26,6 +26,7 @@ struct Options {
   std::string sourceLabel;
   bool projectUnsupportedFixtureTypeContent = false;
   bool omitGeneratedRevisionDate = false;
+  bool revisionAlreadyRecorded = false;
 };
 
 using DescriptionMutator =

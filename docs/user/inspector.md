@@ -30,16 +30,24 @@ Use source search, folding and copy controls to examine XML. Large documents may
 
 **Issues** groups reported problems; **Diagnostics** provides more detail for investigation. A preview limitation alone does not mean the file is invalid. The Inspector does not repair packages or download missing resources. Use the normal editing workflows for corrections, or [export a diagnostic report](troubleshooting.md#logs-and-diagnostic-reports) when reporting a problem.
 
+## Editing a fixture
+
+In **Edit Fixture**, use **Fixture instance** for the selected fixture’s name, patch, transform, layer, position, group, class and focus point. FixtureID keeps text such as `LX-007`. Edit FixtureIDNumeric, Unit Number, Custom ID and Custom ID Type separately. The visual color is a project preference independent of the MVR color filter.
+
+Choose the assigned file and mode on the instance side. Apply a file change before editing the definition. Browsing other modes and channels leaves the assignment intact.
+
+**GDTF definition** shows how many fixtures use the file. Changing the description or weight updates all of them by default, including fixtures in different modes. Select **Create variant for this fixture only** to give the selected fixture a separate definition. Review the differences and affected count before confirming. Perastage writes a project copy and keeps the original file. Undo restores the previous assignment.
+
 ## Fixture planning power
 
 Fixture power is the maximum input consumption used for planning. A missing value
-is shown as **—** in the fixture editor and table; an explicitly declared zero stays
+appears as **Unknown** in Edit Fixture and **—** in the table. An explicitly declared zero stays
 zero. Beam power is informational and never substitutes for missing input power.
 The GDTF overview shows the electrical source and informational Beam total. Review
 Issues/Diagnostics for ambiguous inputs, conflicting declarations or Beam totals
 above declared input.
 
-Editing power in the normal fixture editor or table creates a project correction
+Edit Fixture shows input power as read-only and flags a differing project override separately. It preserves existing overrides. Editing power in the table creates a project correction
 for that fixture. Calculations use it immediately, and saving the PSTG preserves
 it without changing the source archive. Other instances keep their own values.
 Explicit GDTF document corrections require an existing safe electrical field;

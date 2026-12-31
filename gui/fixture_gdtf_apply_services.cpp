@@ -103,6 +103,11 @@ gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
   services.readPlanningPower = [](const std::filesystem::path &path) {
     return gdtf::ReadGdtfDescription(gdtf::ReadGdtfArchive(path).descriptionXml).electricalPower.planningW;
   };
+  services.readWeight = [](const std::filesystem::path &path) -> std::optional<float> {
+    const auto description = gdtf::ReadGdtfDescription(gdtf::ReadGdtfArchive(path).descriptionXml);
+    if (description.weightKgPresent) return description.weightKg;
+    return std::nullopt;
+  };
   services.canWritePlanningPower = [](const std::filesystem::path &path) {
     const auto archive = gdtf::ReadGdtfArchive(path);
     tinyxml2::XMLDocument document;
@@ -114,7 +119,7 @@ gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
   services.modeExists = [](const std::filesystem::path &path,
                            const std::string &mode) {
     const auto modes = GetGdtfModes(PathUtils::PathToUtf8(path));
-    return std::find(modes.begin(), modes.end(), mode) != modes.end();
+    return std::count(modes.begin(), modes.end(), mode) == 1;
   };
   services.channelCount = [](const std::filesystem::path &path,
                              const std::string &mode) {
@@ -132,13 +137,14 @@ gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
     mutation.powerSet = request.changedDocumentFields.count(
                             gdtf::GdtfFieldId::PowerConsumption) > 0;
     mutation.powerW = request.values.powerConsumptionW.value_or(0.0f);
+    mutation.createFixtureVariant = request.createFixtureVariant;
     mutation.revisionText = BuildFixtureDocumentRevisionText(request);
     const GdtfDocumentMutationResult result = MutateGdtfDocumentWithResult(
         PathUtils::PathToUtf8(path), mutation,
         GdtfMutationAudit::BuildPerastageModifiedBy());
     if (!result.success)
       diagnostic = BuildMutationDiagnostic(path, result);
-    return result.success;
+    return result.success && result.changed;
   };
   services.prepareDerivative = [](const std::filesystem::path &source,
                                  const std::string &fixtureType,
@@ -151,10 +157,10 @@ gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
     }
     const MvrScene &scene = GetDefaultGuiConfigServices().Project().GetScene();
     return fixture_gdtf::PrepareProjectDerivative(
-        source, std::filesystem::path(scene.basePath),
+        source, PathUtils::PathFromUtf8(scene.basePath),
         GdtfDictionary::BuildPerastageCanonicalGdtfFileName(
             PathUtils::PathToUtf8(source)),
-        prepared, diagnostic);
+        prepared, diagnostic, true);
   };
   services.publishDerivative = fixture_gdtf::PublishPreparedDerivative;
   services.discardDerivative = fixture_gdtf::DiscardPreparedDerivative;

@@ -19,6 +19,7 @@ struct ProjectFixtureGdtfApplyServices {
   std::function<std::optional<std::string>(std::span<const std::string>)> checkWriteTargets;
   std::function<bool(const std::filesystem::path &)> canWritePlanningPower;
   std::function<std::optional<float>(const std::filesystem::path &)> readPlanningPower;
+  std::function<std::optional<float>(const std::filesystem::path &)> readWeight;
   std::function<bool(const std::filesystem::path &, const std::string &)> modeExists;
   std::function<int(const std::filesystem::path &, const std::string &)> channelCount;
   std::function<bool(const std::filesystem::path &, const GdtfApplyRequest &, std::string &)> writeDocumentMutation;
@@ -32,9 +33,19 @@ struct ProjectFixtureGdtfApplyServices {
   std::function<fixture_network::Result(const Fixture &, const std::filesystem::path &)> inspectNetworks;
 };
 
+struct FixtureEditPlan {
+  std::vector<std::string> users;
+  std::vector<std::string> targets;
+  std::string error;
+  bool operator==(const FixtureEditPlan &) const = default;
+};
+
 struct ProjectFixtureGdtfApplyInput {
   GdtfApplyRequest request;
   const std::unordered_map<std::string, Fixture> *fixtures = nullptr;
+  std::filesystem::path sceneRoot;
+  std::optional<FixtureEditPlan> preview;
+  std::function<bool()> stillCurrent;
 };
 
 struct ProjectFixtureGdtfApplyResult {
@@ -59,6 +70,7 @@ struct ProjectFixtureGdtfApplyResult {
 class ProjectFixtureGdtfApplyAdapter {
 public:
   explicit ProjectFixtureGdtfApplyAdapter(ProjectFixtureGdtfApplyServices services);
+  static FixtureEditPlan Plan(const ProjectFixtureGdtfApplyInput &input);
   ProjectFixtureGdtfApplyResult Apply(const ProjectFixtureGdtfApplyInput &input) const;
 
 private:

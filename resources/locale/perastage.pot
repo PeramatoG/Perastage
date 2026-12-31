@@ -1865,14 +1865,72 @@ msgstr ""
 msgid "Fixture instance"
 msgstr ""
 
-#: gui/fixtureeditdialog.cpp:471
-msgid "Mode channels"
+#: gui/gdtf/fixture_instance_fields.h:72
+msgid "Custom ID"
 msgstr ""
 
-#: gui/fixtureeditdialog.cpp:481
-msgid ""
-"Type, source, and mode controls select project fixture context. Power and "
-"weight edits update the GDTF file and append a revision entry."
+#: gui/gdtf/fixture_instance_fields.h:73
+msgid "Custom ID Type"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:216 gui/fixtureeditdialog.cpp:822
+#: gui/fixtureeditdialog.cpp:831
+msgid "Edit Fixture"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:425
+msgid "Power"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:407 gui/fixtureeditdialog.cpp:892
+msgid "GDTF definition"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:409
+#, c-format
+msgid "Shared by %d fixtures"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:258
+msgid "Create variant for this fixture only"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:408
+msgid "Apply the source change first"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:410
+msgid "Unresolved resource"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:418
+#, c-format
+msgid "Project power override (%g W)"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:893
+#, c-format
+msgid "Affected fixtures (%d)"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:515
+msgid "Apply or discard definition edits before changing the source."
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:831
+msgid "Check the fixture identifiers, patch, transform and organization."
+msgstr ""
+
+#: gui/gdtf/fixture_instance_fields.h:91
+msgid "Invert pan"
+msgstr ""
+
+#: gui/gdtf/fixture_instance_fields.h:92
+msgid "Invert tilt"
+msgstr ""
+
+#: gui/fixtureeditdialog.cpp:822
+msgid "The scene or GDTF changed. Reopen the fixture."
 msgstr ""
 
 #: gui/fixtureeditdialog.cpp:500

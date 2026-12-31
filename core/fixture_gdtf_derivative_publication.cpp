@@ -223,7 +223,7 @@ bool PrepareProjectDerivative(const std::filesystem::path &sourcePath,
                               const std::filesystem::path &projectBasePath,
                               const std::filesystem::path &canonicalFileName,
                               PreparedDerivative &prepared,
-                              std::string &errorMessage) {
+                              std::string &errorMessage, bool fresh) {
   namespace fs = std::filesystem;
   prepared = {};
   if (sourcePath.empty() || projectBasePath.empty() ||
@@ -233,7 +233,7 @@ bool PrepareProjectDerivative(const std::filesystem::path &sourcePath,
   }
   const fs::path fixtureDirectory = projectBasePath / "fixtures";
   fs::path publishedPath = fixtureDirectory / canonicalFileName.filename();
-  if (IsOwnedProjectDerivative(sourcePath, fixtureDirectory)) {
+  if (!fresh && IsOwnedProjectDerivative(sourcePath, fixtureDirectory)) {
     publishedPath = sourcePath;
   } else {
     std::error_code ec;
@@ -260,10 +260,12 @@ bool PrepareProjectDerivative(const std::filesystem::path &sourcePath,
       return false;
     }
   }
-  return PrepareOwnedDerivative(sourcePath, publishedPath,
+  const bool ready = PrepareOwnedDerivative(sourcePath, publishedPath,
                                 NormalizeReference((fs::path("fixtures") /
                                     publishedPath.filename()).string()),
                                 prepared, errorMessage);
+  prepared.requireNewFile = fresh;
+  return ready;
 }
 
 bool PrepareOwnedDerivative(const std::filesystem::path &sourcePath,
@@ -289,7 +291,7 @@ bool PrepareOwnedDerivative(const std::filesystem::path &sourcePath,
   prepared.workingPath = publishedPath;
   prepared.workingPath += ".working." + std::to_string(nextWorkingId.fetch_add(1));
   fs::copy_file(sourcePath, prepared.workingPath,
-                fs::copy_options::overwrite_existing, ec);
+                fs::copy_options::none, ec);
   if (ec) {
     prepared = {};
     errorMessage = "Could not prepare the private fixture GDTF working derivative.";
@@ -335,6 +337,23 @@ bool PublishPreparedDerivative(const PreparedDerivative &prepared,
   }
   if (!ValidatePublishedDerivative(canonicalWorkingPath.string(), errorMessage)) {
     fs::remove(canonicalWorkingPath);
+    return false;
+  }
+  if (prepared.requireNewFile) {
+    // Publish a completed file without replacing a concurrent destination.
+    std::error_code ec;
+#ifdef _WIN32
+    if (MoveFileExW(canonicalWorkingPath.c_str(), prepared.publishedPath.c_str(), MOVEFILE_WRITE_THROUGH))
+      return true;
+#else
+    fs::create_hard_link(canonicalWorkingPath, prepared.publishedPath, ec);
+    if (!ec) {
+      fs::remove(canonicalWorkingPath, ec);
+      return true;
+    }
+#endif
+    fs::remove(canonicalWorkingPath, ec);
+    errorMessage = "Could not publish a distinct project fixture resource.";
     return false;
   }
   if (ReplacePublishedArchive(canonicalWorkingPath, prepared.publishedPath,

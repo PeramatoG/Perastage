@@ -44,8 +44,8 @@ if rg -q "new GdtfMetadataPanel\(this\)" "$fixture_source" "$truss_source"; then
   echo "Host dialogs must not construct GdtfMetadataPanel directly." >&2
   exit 1
 fi
-if [[ $(rg -c "UpdateMetadataSummary\(\);" "$fixture_source") -ne 2 ]]; then
-  echo "Fixture Edit must retain its two metadata refresh points." >&2
+if [[ $(rg -c "UpdateMetadataSummary\(\);" "$fixture_source") -ne 3 ]]; then
+  echo "Fixture Edit must refresh metadata on open, browse and commit." >&2
   exit 1
 fi
 if [[ $(rg -c "UpdateMetadataSummary\(\);" "$truss_source") -ne 2 ]]; then

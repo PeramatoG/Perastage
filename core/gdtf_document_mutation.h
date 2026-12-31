@@ -27,6 +27,7 @@ struct DocumentMutationRequest {
   bool powerSet = false;
   float powerW = 0.0f;
   std::string revisionText;
+  bool createFixtureVariant = false;
 };
 
 // Mutates and atomically publishes selected FixtureType document fields.

@@ -5,9 +5,9 @@
 namespace gdtf {
 namespace {
 
-constexpr std::array<GdtfFieldDescriptor, 31> kDescriptors = {{
+constexpr std::array<GdtfFieldDescriptor, 41> kDescriptors = {{
     {GdtfFieldId::FixtureId, GdtfFieldOwnership::MvrProjectInstanceLevel,
-     GdtfFieldValueKind::HostProjectValue, "fixture_id", "Fixture ID", true,
+     GdtfFieldValueKind::HostProjectValue, "fixture_id", "FixtureID", true,
      false, false, false},
     {GdtfFieldId::FixtureInstanceName,
      GdtfFieldOwnership::MvrProjectInstanceLevel,
@@ -56,7 +56,7 @@ constexpr std::array<GdtfFieldDescriptor, 31> kDescriptors = {{
      GdtfFieldValueKind::HostProjectValue, "yaw", "Yaw", true, false,
      false, false},
     {GdtfFieldId::PowerConsumption, GdtfFieldOwnership::GdtfTypeLevel,
-     GdtfFieldValueKind::DocumentValue, "power_consumption", "Power", true,
+     GdtfFieldValueKind::DocumentValue, "power_consumption", "Power", false,
      true, false, false},
     {GdtfFieldId::Weight, GdtfFieldOwnership::GdtfTypeLevel,
      GdtfFieldValueKind::DocumentValue, "weight", "Weight", true, true, false,
@@ -102,6 +102,26 @@ constexpr std::array<GdtfFieldDescriptor, 31> kDescriptors = {{
     {GdtfFieldId::TrussLoad, GdtfFieldOwnership::DerivedReadOnly,
      GdtfFieldValueKind::DerivedReadOnly, "truss_load", "Load", false, false,
      true, false},
+    {GdtfFieldId::FixtureIdNumeric, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "fixture_id_numeric", "FixtureIDNumeric", true},
+    {GdtfFieldId::UnitNumber, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "unit_number", "Unit Number", true},
+    {GdtfFieldId::CustomId, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "custom_id", "Custom ID", true},
+    {GdtfFieldId::CustomIdType, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "custom_id_type", "Custom ID Type", true},
+    {GdtfFieldId::Classing, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "classing", "Class", true},
+    {GdtfFieldId::Group, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "group", "Group", true},
+    {GdtfFieldId::Focus, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "focus", "Focus Point", true},
+    {GdtfFieldId::Function, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "function", "Function", true},
+    {GdtfFieldId::DmxInvertPan, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "dmx_invert_pan", "Invert pan", true},
+    {GdtfFieldId::DmxInvertTilt, GdtfFieldOwnership::MvrProjectInstanceLevel,
+     GdtfFieldValueKind::HostProjectValue, "dmx_invert_tilt", "Invert tilt", true},
 }};
 
 } // namespace
@@ -115,7 +135,7 @@ const GdtfFieldDescriptor *FindGdtfFieldDescriptor(GdtfFieldId id) {
   return nullptr;
 }
 
-// Returns the fields currently shown by Edit Fixture in table-column order.
+// Project fields are host-owned. Keep the existing descriptor order stable.
 std::vector<GdtfFieldDescriptor> CurrentFixtureEditFieldDescriptors() {
   return {{*FindGdtfFieldDescriptor(GdtfFieldId::FixtureId),
            *FindGdtfFieldDescriptor(GdtfFieldId::FixtureInstanceName),
@@ -138,7 +158,17 @@ std::vector<GdtfFieldDescriptor> CurrentFixtureEditFieldDescriptors() {
            *FindGdtfFieldDescriptor(GdtfFieldId::Weight),
            *FindGdtfFieldDescriptor(GdtfFieldId::FixtureCategory),
            *FindGdtfFieldDescriptor(GdtfFieldId::VisualColor),
-           *FindGdtfFieldDescriptor(GdtfFieldId::MvrFixtureColor)}};
+           *FindGdtfFieldDescriptor(GdtfFieldId::MvrFixtureColor),
+           *FindGdtfFieldDescriptor(GdtfFieldId::FixtureIdNumeric),
+           *FindGdtfFieldDescriptor(GdtfFieldId::UnitNumber),
+           *FindGdtfFieldDescriptor(GdtfFieldId::CustomId),
+           *FindGdtfFieldDescriptor(GdtfFieldId::CustomIdType),
+           *FindGdtfFieldDescriptor(GdtfFieldId::Classing),
+           *FindGdtfFieldDescriptor(GdtfFieldId::Group),
+           *FindGdtfFieldDescriptor(GdtfFieldId::Focus),
+           *FindGdtfFieldDescriptor(GdtfFieldId::Function),
+           *FindGdtfFieldDescriptor(GdtfFieldId::DmxInvertPan),
+           *FindGdtfFieldDescriptor(GdtfFieldId::DmxInvertTilt)}};
 }
 
 // Returns the fields currently shown by Edit Truss in table-column order plus cross section.

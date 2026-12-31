@@ -241,6 +241,19 @@ int main() {
   assert(ReadFileBytes(published) == previousBytes);
   assert(ReadFileBytes(authoredComplete) == authoredBytes);
 
+  const auto owned = successfulPreparation.publishedPath;
+  const auto ownedBytes = ReadFileBytes(owned);
+  fixture_gdtf::PreparedDerivative next;
+  assert(fixture_gdtf::PrepareProjectDerivative(owned, project, owned.filename(), next, error, true));
+  assert(next.publishedPath != owned);
+  assert(fixture_gdtf::PublishPreparedDerivative(next, error));
+  assert(ReadFileBytes(owned) == ownedBytes);
+  assert(fixture_gdtf::PrepareProjectDerivative(owned, project, owned.filename(), next, error, true));
+  std::ofstream(next.publishedPath) << "concurrent";
+  assert(!fixture_gdtf::PublishPreparedDerivative(next, error));
+  assert(ReadFileBytes(next.publishedPath) == "concurrent");
+  assert(!fs::exists(next.workingPath));
+
   const fs::path legacySource = root / "LegacySource.gdtf";
   const fs::path canonicalDestination = root / "Legacy@Perastage.gdtf";
   tests::gdtf::BuildMinimalValidFixture()

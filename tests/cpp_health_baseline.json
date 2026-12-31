@@ -25,9 +25,6 @@
   "core/diagnostics/DiagnosticLogger.cpp": {
     "Logger::Instance": 8
   },
-  "core/gdtf/editor/project_fixture_gdtf_apply_adapter.cpp": {
-    "lines ProjectFixtureGdtfApplyAdapter::Apply": 215
-  },
   "core/gdtf_catalog_service.cpp": {
     "Logger::Instance": 3
   },
@@ -99,12 +96,6 @@
   },
   "gui/fixture_patch_workflow.cpp": {
     "ConsolePanel::Instance": 4
-  },
-  "gui/fixtureeditdialog.cpp": {
-    "Viewer2DPanel::Instance": 3,
-    "Viewer3DPanel::Instance": 3,
-    "lines FixtureEditDialog::ApplyChanges": 240,
-    "lines FixtureEditDialog::FixtureEditDialog": 306
   },
   "gui/fixturetable/fixture_table_edit_service.cpp": {
     "ConsolePanel::Instance": 6

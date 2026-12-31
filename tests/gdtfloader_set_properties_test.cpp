@@ -350,6 +350,32 @@ int main() {
 
   const auto validation = GdtfCanonicalizer::ValidateArchive(gdtfPath);
   assert(validation.success);
+  const std::string originalId = fixtureType->Attribute("FixtureTypeID");
+  GdtfDocumentMutationRequest combined;
+  combined.weightSet = combined.descriptionSet = true;
+  combined.weightKg = 42;
+  combined.description = "Revised fixture";
+  auto checkRevision = [&](bool variant, int expectedCount) {
+    combined.createFixtureVariant = variant;
+    assert(MutateGdtfDocumentWithResult(gdtfPath, combined, "Perastage Tests").success);
+    const auto files = ReadArchiveEntries(gdtfPath);
+    assert(files.at("resources/sentinel.bin") == "sentinel-resource-bytes");
+    tinyxml2::XMLDocument updated;
+    assert(updated.Parse(files.at("description.xml").c_str()) == tinyxml2::XML_SUCCESS);
+    auto *type = updated.RootElement()->FirstChildElement("FixtureType");
+    assert(type && type->Attribute("Description", combined.description.c_str()));
+    assert((originalId != type->Attribute("FixtureTypeID")) == variant);
+    auto *history = type->FirstChildElement("Revisions");
+    int count = 0;
+    for (auto *r = history->FirstChildElement("Revision"); r; r = r->NextSiblingElement("Revision"))
+      ++count;
+    assert(count == expectedCount);
+  };
+  int oldCount = 0;
+  for (auto *r = revision; r; r = r->NextSiblingElement("Revision")) ++oldCount;
+  checkRevision(false, oldCount + 1);
+  combined.description = "Variant";
+  checkRevision(true, oldCount + 2);
 
   std::error_code ec;
   fs::remove(gdtfPath, ec);

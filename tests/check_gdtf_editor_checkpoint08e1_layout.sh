@@ -96,11 +96,11 @@ expected_fixture = ['GdtfEditorSection::TypeIdentity', 'GdtfEditorSection::Metad
 positions = [fixture_block.find(token) for token in expected_fixture]
 require(all(pos >= 0 for pos in positions) and positions == sorted(positions),
         'Fixture section order must be Type, Metadata, Physical in overview and Modes in workspace.')
-require('fixtureChannelSummaryPanel = new GdtfChannelSummaryPanel(fixtureScroll)' in fixture and
+require('fixtureChannelSummaryPanel' not in fixture and 'SetModeBrowserNodes' in fixture and
         'gdtfConfiguration.channelSummary.visible = false' in fixture,
-        'The quick channel summary belongs to the compact fixture context pane.')
+        'Fixture channel inspection must use a single mode browser.')
 require(fixture_block.count('GdtfEditorPane::Workspace') == 1 and 'GdtfEditorSection::Modes' in fixture_block,
-        'Fixture browser must be isolated in the workspace pane while the quick summary stays in overview.')
+        'Fixture browser must be isolated in the workspace pane.')
 
 truss_order = truss.find('gdtfConfiguration.twoPaneOrder')
 require(truss_order >= 0, 'Truss must configure typed two-pane section order.')

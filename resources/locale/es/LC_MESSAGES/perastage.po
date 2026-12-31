@@ -2002,18 +2002,73 @@ msgstr "Símbolo no disponible"
 msgid "Fixture instance"
 msgstr "Instancia de accesorio"
 
-#: gui/fixtureeditdialog.cpp:471
-msgid "Mode channels"
-msgstr "Canales de modo"
+#: gui/gdtf/fixture_instance_fields.h:72
+msgid "Custom ID"
+msgstr "ID personalizado"
 
-#: gui/fixtureeditdialog.cpp:481
-msgid ""
-"Type, source, and mode controls select project fixture context. Power and "
-"weight edits update the GDTF file and append a revision entry."
-msgstr ""
-"Los controles de tipo, fuente y modo seleccionan el contexto del dispositivo "
-"del proyecto. Las ediciones de potencia y peso actualizan el archivo GDTF y "
-"agregan una entrada de revisión."
+#: gui/gdtf/fixture_instance_fields.h:73
+msgid "Custom ID Type"
+msgstr "Tipo de ID personalizado"
+
+#: gui/fixtureeditdialog.cpp:216 gui/fixtureeditdialog.cpp:822
+#: gui/fixtureeditdialog.cpp:831
+msgid "Edit Fixture"
+msgstr "Editar aparato"
+
+#: gui/fixtureeditdialog.cpp:425
+msgid "Power"
+msgstr "Potencia"
+
+#: gui/fixtureeditdialog.cpp:407 gui/fixtureeditdialog.cpp:892
+msgid "GDTF definition"
+msgstr "Definición GDTF"
+
+#: gui/fixtureeditdialog.cpp:409
+#, c-format
+msgid "Shared by %d fixtures"
+msgstr "Aparatos que usan el archivo (%d)"
+
+#: gui/fixtureeditdialog.cpp:258
+msgid "Create variant for this fixture only"
+msgstr "Crear una variante solo para este aparato"
+
+#: gui/fixtureeditdialog.cpp:408
+msgid "Apply the source change first"
+msgstr "Aplica primero el cambio de archivo"
+
+#: gui/fixtureeditdialog.cpp:410
+msgid "Unresolved resource"
+msgstr "Recurso sin resolver"
+
+#: gui/fixtureeditdialog.cpp:418
+#, c-format
+msgid "Project power override (%g W)"
+msgstr "Potencia personalizada del proyecto (%g W)"
+
+#: gui/fixtureeditdialog.cpp:893
+#, c-format
+msgid "Affected fixtures (%d)"
+msgstr "Aparatos afectados (%d)"
+
+#: gui/fixtureeditdialog.cpp:515
+msgid "Apply or discard definition edits before changing the source."
+msgstr "Aplica o descarta los cambios de la definición antes de cambiar el archivo."
+
+#: gui/fixtureeditdialog.cpp:831
+msgid "Check the fixture identifiers, patch, transform and organization."
+msgstr "Revisa los identificadores, el patch, la transformación y la organización del aparato."
+
+#: gui/gdtf/fixture_instance_fields.h:91
+msgid "Invert pan"
+msgstr "Invertir panorámica"
+
+#: gui/gdtf/fixture_instance_fields.h:92
+msgid "Invert tilt"
+msgstr "Invertir inclinación"
+
+#: gui/fixtureeditdialog.cpp:822
+msgid "The scene or GDTF changed. Reopen the fixture."
+msgstr "La escena o el GDTF ha cambiado. Vuelve a abrir el aparato."
 
 #: gui/fixtureeditdialog.cpp:500
 #: gui/inspection/inspector_workspace_panel.cpp:544
