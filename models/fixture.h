@@ -98,24 +98,12 @@ struct Fixture {
     bool dmxInvertPan = false;    // Pan inversion flag
     bool dmxInvertTilt = false;   // Tilt inversion flag
 
-    float powerConsumptionW = 0.0f; // Power consumption in watts
-    bool powerConsumptionWPresent = false;
+    // Derived exclusively from the bound GDTF. Zero is distinct from unknown.
     std::optional<float> sourcePowerConsumptionW;
-    std::optional<float> planningPowerOverrideW;
-    bool HasPlanningPower() const {
-      return planningPowerOverrideW.has_value() || powerConsumptionWPresent || powerConsumptionW != 0.0f;
-    }
+    std::optional<float> InputPowerW() const { return sourcePowerConsumptionW; }
+    bool HasPlanningPower() const { return InputPowerW().has_value(); }
     void SetSourcePlanningPower(std::optional<float> value) {
       sourcePowerConsumptionW = value;
-      powerConsumptionWPresent = planningPowerOverrideW.has_value() || value.has_value();
-      powerConsumptionW = planningPowerOverrideW.value_or(value.value_or(0.0f));
-    }
-    void SetPlanningPowerOverride(float value) {
-      planningPowerOverrideW = value;
-      powerConsumptionW = value;
-      powerConsumptionWPresent = true;
-      physicalPropertiesSource = FixturePhysicalPropertiesSource::Manual;
-      physicalPropertiesDirty = true;
     }
     float weightKg = 0.0f;          // Fixture weight in kilograms
     FixturePhysicalPropertiesSource physicalPropertiesSource =

@@ -12,7 +12,7 @@ constexpr size_t Count() { return static_cast<size_t>(Column::Count); }
 
 std::optional<Column> FromIndex(int index);
 constexpr bool IsReadOnly(Column column) {
-  return column == Column::FocusPoint || column == Column::FixtureIdText ||
+  return column == Column::Power || column == Column::FocusPoint || column == Column::FixtureIdText ||
          column == Column::FixtureIdNumeric;
 }
 bool IsInteger(Column column);

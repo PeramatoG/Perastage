@@ -2002,10 +2002,21 @@ msgstr "请先应用源文件更改"
 msgid "Unresolved resource"
 msgstr "无法解析资源"
 
-#: gui/fixtureeditdialog.cpp:418
-#, c-format
-msgid "Project power override (%g W)"
-msgstr "项目指定功率 (%g W)"
+#: gui/fixtureeditdialog.cpp:430
+msgid "Emitter total"
+msgstr "发光器总功率"
+
+#: gui/fixtureeditdialog.cpp:433
+msgid "No existing GDTF input to correct"
+msgstr "没有可修改的 GDTF 输入"
+
+#: gui/fixtureeditdialog.cpp:433
+msgid "Check wiring, references and conflicting inputs"
+msgstr "检查接线、引用和冲突的输入"
+
+#: gui/scene_properties_provider.cpp:280
+msgid "Use GDTF definition in Edit Fixture to correct input power."
+msgstr "请在编辑灯具 → GDTF 定义中修正输入功率。"
 
 #: gui/fixtureeditdialog.cpp:893
 #, c-format

@@ -19,17 +19,11 @@ void WriteFixturePlanningMetadata(tinyxml2::XMLDocument &doc,
   for (const auto &[id, fixture] : fixtures) {
     auto *entry = doc.NewElement("FixturePlanning");
     entry->SetAttribute("uuid", id.c_str());
-    entry->SetAttribute("powerPresent", fixture->powerConsumptionWPresent);
     const auto set = [&](const char *name, float value) {
       if (std::isfinite(value) && value >= 0)
         entry->SetAttribute(name, publication::PlanningNumber(value).c_str());
     };
     set("weightKg", fixture->weightKg);
-    set("powerW", fixture->powerConsumptionW);
-    if (fixture->sourcePowerConsumptionW)
-      set("sourcePowerW", *fixture->sourcePowerConsumptionW);
-    if (fixture->planningPowerOverrideW)
-      set("overridePowerW", *fixture->planningPowerOverrideW);
     map->InsertEndChild(entry);
   }
   provider.InsertEndChild(map);
@@ -62,18 +56,8 @@ void ReadFixturePlanningMetadata(const tinyxml2::XMLElement &root,
                    ? std::optional<float>{number}
                    : std::nullopt;
       };
-      bool present = false;
-      if (entry->QueryBoolAttribute("powerPresent", &present) ==
-          tinyxml2::XML_SUCCESS)
-        fixture.powerConsumptionWPresent = present;
       if (auto weight = read("weightKg"))
         fixture.weightKg = *weight;
-      if (auto source = read("sourcePowerW"))
-        fixture.sourcePowerConsumptionW = *source;
-      if (auto overrideValue = read("overridePowerW"))
-        fixture.SetPlanningPowerOverride(*overrideValue);
-      else if (auto power = read("powerW"))
-        fixture.powerConsumptionW = *power;
     }
   }
 }

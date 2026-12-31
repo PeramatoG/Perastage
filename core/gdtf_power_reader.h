@@ -59,6 +59,7 @@ struct RawPowerValue {
   std::optional<float> watts;
 };
 struct GdtfPowerSnapshot {
+  bool canCorrectInput = false;
   std::optional<float> planningW;
   std::optional<float> beamTotalW;
   PlanningPowerSource source = PlanningPowerSource::Unknown;

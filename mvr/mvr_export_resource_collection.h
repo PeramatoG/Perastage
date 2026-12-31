@@ -59,8 +59,6 @@ struct GdtfRewriteRequest {
   std::string color;
   bool hasWeightKg{false};
   float weightKg{0.0f};
-  bool hasPowerW{false};
-  float powerW{0.0f};
   bool hasLengthMm{false};
   float lengthMm{0.0f};
   bool hasWidthMm{false};

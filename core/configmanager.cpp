@@ -40,7 +40,6 @@
 #include "project_recovery.h"
 #include "apppaths.h"
 #include "filesystem_path_utils.h"
-#include "fixture_power_project_metadata.h"
 #include "selection_movement_settings.h"
 #include "focus/focus_preferences.h"
 #include "uuidutils.h"
@@ -811,7 +810,7 @@ bool ConfigManager::WriteProject(const std::string &path,
         if (auto perspective = serializationSnapshot.GetValue("layout_perspective"))
           serializationSnapshot.SetValue("layout_perspective",
                                          WithoutObjectPropertiesPane(WithoutLayoutPropertiesPane(std::move(*perspective))));
-        serializationSnapshot.SetValue(fixture_power::kProjectKey, fixture_power::SerializeOverrides(GetScene()));
+        serializationSnapshot.RemoveKey("fixture_planning_power_overrides");
         if (!recoveryIntendedPath) {
           const auto normalization =
               project_identity::NormalizeFixtureLabelOverrides(
@@ -1074,8 +1073,8 @@ bool ConfigManager::LoadProject(const std::string &path,
       migrated = true;
     }
     if (migrated) preferencesStore.SetValue(dimensions::kProjectKey, dimensions::Write(annotations));
+    preferencesStore.RemoveKey("fixture_planning_power_overrides");
     if (!recovered) {
-      fixture_power::RestoreOverrides(GetScene(), GetValue(fixture_power::kProjectKey).value_or("{}"));
       const auto normalization =
           project_identity::NormalizeFixtureLabelOverrides(
               GetValue(project_identity::kFixtureLabelOverridesConfigKey),

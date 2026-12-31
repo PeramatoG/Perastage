@@ -1,6 +1,6 @@
 #include "gdtf_description_reader.h"
 #include "gdtf_mutation_audit.h"
-#include "fixture_power_project_metadata.h"
+#include "fixture.h"
 #include <cassert>
 #include <cmath>
 
@@ -36,6 +36,7 @@ int main() {
     assert(both.electricalPower.properties.front().text == value);
   }
   auto multiple = Read(Properties("100") + "<Geometries><Geometry>" + Consumer("20") + Consumer("30") + "</Geometry></Geometries>");
+  assert(!multiple.electricalPower.canCorrectInput);
   assert(!multiple.powerConsumptionWPresent && Has(multiple, PowerDiagnosticCode::AmbiguousConsumers));
   for (const auto &value : {"garbage", "-1", "nan", "inf"}) {
     auto invalid = Read("<Geometries><Geometry>" + Consumer(value) + "</Geometry></Geometries>");
@@ -91,15 +92,27 @@ int main() {
   assert(fixture->FirstChildElement("Geometries")->FirstChildElement()->FirstChildElement()->FloatAttribute("ElectricalPayLoad") == 380);
   assert(!fixture->FirstChildElement("PhysicalDescriptions"));
 
-  MvrScene scene;
-  Fixture f; f.uuid = "fixture"; f.SetSourcePlanningPower(100.0f); f.SetPlanningPowerOverride(380.0f);
-  f.SetSourcePlanningPower(200.0f); assert(f.powerConsumptionW == 380 && f.sourcePowerConsumptionW == 200);
-  scene.fixtures.emplace(f.uuid, f);
-  auto stored = fixture_power::SerializeOverrides(scene);
-  scene.fixtures.at(f.uuid).planningPowerOverrideW.reset();
-  scene.fixtures.at(f.uuid).SetSourcePlanningPower(200.0f);
-  fixture_power::RestoreOverrides(scene, stored);
-  assert(scene.fixtures.at(f.uuid).powerConsumptionW == 380);
-  scene.fixtures.at(f.uuid).SetPlanningPowerOverride(0.0f);
-  assert(scene.fixtures.at(f.uuid).HasPlanningPower());
+  for (auto payload : {"", " ElectricalPayLoad='bad'", " ElectricalPayLoad='0'"}) {
+    doc.Clear();
+    const auto body = std::string("<Geometries><Geometry><WiringObject ComponentType='Consumer'") +
+        payload + " VoltageRangeMax='240'/><Beam PowerConsumption='12'/></Geometry></Geometries>";
+    assert(Read(body).electricalPower.canCorrectInput);
+    assert(!Read(Properties("40") + body).electricalPower.canCorrectInput);
+    doc.Parse(("<FixtureType>" + body + "</FixtureType>").c_str());
+    fixture = doc.FirstChildElement();
+    assert(GdtfMutationAudit::ApplyPhysicalProperties(fixture, doc, {}, 321.125f));
+    auto verified = ReadGdtfPower(fixture);
+    assert(verified.planningW == 321.125f && verified.beamTotalW == 12);
+    assert(fixture->FirstChildElement()->FirstChildElement()->FirstChildElement()->Attribute("VoltageRangeMax", "240"));
+  }
+  assert(!instancedInput.electricalPower.canCorrectInput);
+  assert(!beam.electricalPower.canCorrectInput);
+  Fixture f;
+  f.SetSourcePlanningPower(100);
+  f.SetSourcePlanningPower(200);
+  assert(f.InputPowerW() == 200);
+  f.SetSourcePlanningPower({});
+  assert(!f.HasPlanningPower());
+  f.SetSourcePlanningPower(0);
+  assert(f.HasPlanningPower() && f.InputPowerW() == 0);
 }

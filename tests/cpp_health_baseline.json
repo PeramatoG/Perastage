@@ -115,7 +115,7 @@
     "SummaryPanel::Instance": 6,
     "Viewer2DPanel::Instance": 5,
     "Viewer3DPanel::Instance": 7,
-    "lines FixtureTablePanel::OnContextMenu": 732
+    "lines FixtureTablePanel::OnContextMenu": 724
   },
   "gui/gdtf_share_download_workflow.cpp": {
     "lines RunGdtfShareDownloadWorkflow": 447
@@ -345,7 +345,7 @@
     "Logger::Instance": 1
   },
   "mvr/mvr_publication_repair.cpp": {
-    "lines RepairNative": 364
+    "lines RepairNative": 356
   },
   "mvr/mvr_publication_resource_repair.cpp": {
     "lines RepairResources": 207
@@ -357,11 +357,11 @@
     "lines ReadAcquiredMvrPackage": 1006
   },
   "mvr/mvr_scene_node_reader.cpp": {
-    "lines ReadMvrSceneNodes": 1380
+    "lines ReadMvrSceneNodes": 1362
   },
   "mvr/mvrexporter.cpp": {
     "Logger::Instance": 13,
-    "lines MvrExporter::SerializeSnapshotToFile": 1275,
+    "lines MvrExporter::SerializeSnapshotToFile": 1272,
     "lines ValidateMvr16Export": 591
   },
   "mvr/mvrexporter_application.cpp": {

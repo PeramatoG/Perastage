@@ -34,7 +34,6 @@ bool EditNode(MvrScene &scene, const ObjectReference &target, auto edit) {
 std::optional<FixtureAttribute> GetFixtureAttribute(std::string_view property) {
   if (property == "fixture.type_color") return FixtureAttribute::TypeColor;
   if (property == "fixture.color_filter") return FixtureAttribute::ColorFilter;
-  if (property == "electrical.power") return FixtureAttribute::Power;
   if (property == "physical.weight") return FixtureAttribute::Weight;
   return {};
 }
@@ -87,10 +86,6 @@ bool ApplyFixtureAttribute(MvrScene &scene, const scene_access::Index &access,
     case FixtureAttribute::ColorFilter:
       if (fixture.mvrFixtureColorHex == *hex) return false;
       if (apply) fixture.mvrFixtureColorHex = *hex;
-      break;
-    case FixtureAttribute::Power:
-      if (fixture.planningPowerOverrideW == static_cast<float>(*number)) return false;
-      if (apply) fixture.SetPlanningPowerOverride(static_cast<float>(*number));
       break;
     case FixtureAttribute::Weight:
       if (fixture.weightKg == static_cast<float>(*number)) return false;

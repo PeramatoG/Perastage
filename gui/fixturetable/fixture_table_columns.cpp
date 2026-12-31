@@ -44,7 +44,7 @@ bool IsPhysicalProperty(Column column) {
 
 // Checks whether edits propagate to fixtures sharing the same type.
 bool IsTypeLevelPropagated(Column column) {
-  return IsPhysicalProperty(column) || IsCategory(column) ||
+  return column == Column::Weight || IsCategory(column) ||
          IsVisualColor(column);
 }
 

@@ -37,7 +37,6 @@ inline ConversionResult InspectFixtureToSupport(const MvrScene &scene,
       std::pair{"DMXInvertTilt", fixture.dmxInvertTilt},
       std::pair{"ProjectColor", !fixture.visualColorHex.empty() || fixture.visualColorState != FixtureProjectColorState::Missing},
       std::pair{"ProjectSymbol", !fixture.projectSymbolDefinitionId.empty()},
-      std::pair{"PlanningPowerOverride", fixture.planningPowerOverrideW.has_value()},
       std::pair{"PhysicalProperties", fixture.physicalPropertiesDirty ||
           fixture.physicalPropertiesSource == FixturePhysicalPropertiesSource::Manual ||
           fixture.physicalPropertiesSource == FixturePhysicalPropertiesSource::LegacyMvrFixtureNode}})

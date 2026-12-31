@@ -38,7 +38,10 @@ GdtfEditorContext BuildProjectFixtureGdtfEditorContext(
       MakeDocumentEditCapability();
   context.fieldCapabilities[GdtfFieldId::Weight] = MakeDocumentEditCapability();
   context.fieldCapabilities[GdtfFieldId::PowerConsumption] =
-      MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);
+      description.electricalPower.canCorrectInput &&
+              input.writePolicy == GdtfWritePolicy::CreateDerivativeBeforeMutation
+          ? MakeDocumentEditCapability()
+          : MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);
   if (input.writePolicy == GdtfWritePolicy::ReadOnly || input.writePolicy == GdtfWritePolicy::UnsupportedNotYetAvailable) {
     context.fieldCapabilities[GdtfFieldId::Weight] = MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);
     context.fieldCapabilities[GdtfFieldId::FixtureTypeDescription] = MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);

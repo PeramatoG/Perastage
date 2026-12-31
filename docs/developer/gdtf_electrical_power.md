@@ -29,27 +29,14 @@ Input above emitter total is allowed. The Inspector shows resolved power,
 canonical source path, informational Beam total and diagnostics. Core diagnostics
 are technical English; labels are localized at the GUI boundary.
 
-`Fixture::planningPowerOverrideW` takes precedence over separately retained
-`sourcePowerConsumptionW`. The existing effective `powerConsumptionW` remains
-usable by calculation consumers. Edit Fixture displays the canonical input as read-only, distinguishes unknown from zero and labels a differing project override separately. Applying changes in this dialog preserves any override, including during source reassignment. The table and other legacy entry points retain their existing behavior. Table power edits are instance overrides and
-they do not require writable archives or propagate to other fixture instances.
-Clearing the project power edit removes its override and restores the source value.
-PSTG stores overrides by fixture UUID in `fixture_planning_power_overrides` in
-project configuration, and restores them after importing its scene. Undo snapshots
-include the fixture model. The separate Replace Fixture operation clears its previous power override.
-MVR export does not automatically embed project power overrides into GDTFs.
+## Fixture input and editing
 
-Explicit GDTF document writes prefer one existing Consumer that is not instanced
-through references. Otherwise they require one existing Properties/PowerConsumption
-with valid nonnegative Value and a nonempty canonical Connector. Attributes such
-as Connector, PowerFactor, voltage and frequency are preserved. No new topology
-or incomplete PowerConsumption element is created. Unsafe writes fail before any
-weight/description mutation is published, leaving the project override available.
-Every correction uses the existing standard Revision infrastructure with effective
-change recording; repeated correction actions get separate revisions. No private
-GDTF XML is introduced.
+`Fixture::InputPowerW()` returns the optional GDTF input cached on each bound instance. Replacement and document edits refresh it from the definition. Undo and recovery snapshots carry this optional value with the binding. The fixture table, properties, labels and layouts consume it without writing formatted values back. Missing input stays unknown, including when a Beam has a valid rating.
 
-Conservative limitations: different mode geometry roots are unresolved at type
-level; multiple Consumers are not classified automatically into alternative inputs
-or subsystems. Correct planning values in the project when vendor topology cannot
-be interpreted safely. There is no new electrical topology editor in this change.
+Edit Fixture routes power through the same shared-resource or explicit variant plan as description and weight. A single unreferenced GDTF 1.2 WiringObject Consumer can receive an ElectricalPayLoad correction even if the numeric attribute was missing or malformed. An existing Properties/PowerConsumption with a valid Connector can receive a Value correction when it is the sole declaration. Preserve other electrical attributes. Reject competing declarations, multiple or referenced Consumers and unknown document versions. Missing wiring must be authored separately.
+
+The project editor checks the staged archive against the bundled XSD for GDTF 1.2. Earlier supported Properties representations retain their version and use the existing structural checks. The adapter verifies the canonical reread before publishing a fresh file. One effective document commit records one standard Revision. Cancellation and failed checks retain the old binding and archive.
+
+## Previous project data
+
+Older manual watt values are ignored and dropped on save. The obsolete PSTG key `fixture_planning_power_overrides` is excluded. Perastage FixturePlanningMetadataMap still carries weight. Its former power attributes and nonstandard Fixture/PowerConsumption are ignored. MVR exchange uses the bound GDTF and never patches electrical properties from a scene value. Foreign provider data remains independent.

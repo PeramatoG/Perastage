@@ -56,7 +56,7 @@ constexpr std::array<GdtfFieldDescriptor, 41> kDescriptors = {{
      GdtfFieldValueKind::HostProjectValue, "yaw", "Yaw", true, false,
      false, false},
     {GdtfFieldId::PowerConsumption, GdtfFieldOwnership::GdtfTypeLevel,
-     GdtfFieldValueKind::DocumentValue, "power_consumption", "Power", false,
+     GdtfFieldValueKind::DocumentValue, "power_consumption", "Power", true,
      true, false, false},
     {GdtfFieldId::Weight, GdtfFieldOwnership::GdtfTypeLevel,
      GdtfFieldValueKind::DocumentValue, "weight", "Weight", true, true, false,

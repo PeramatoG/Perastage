@@ -134,14 +134,12 @@ static bool FixtureNeedsPhysicalGdtfPatch(const Fixture &fixture,
     return false;
 
   float gdtfWeightKg = 0.0f;
-  float gdtfPowerW = 0.0f;
   const gdtf::ArchiveReadResult archive = gdtf::ReadGdtfArchive(gdtfPath);
   const gdtf::GdtfDescriptionSnapshot description =
       gdtf::ReadGdtfDescription(archive.descriptionXml);
   const bool hasGdtfProperties = archive.Success() && description.Success();
   if (hasGdtfProperties) {
     gdtfWeightKg = description.weightKg;
-    gdtfPowerW = description.powerConsumptionW;
   }
 
   bool needsPatch = false;
@@ -150,13 +148,6 @@ static bool FixtureNeedsPhysicalGdtfPatch(const Fixture &fixture,
        !NearlyEqualPhysicalValue(fixture.weightKg, gdtfWeightKg))) {
     overrides.hasWeightKg = true;
     overrides.weightKg = fixture.weightKg;
-    needsPatch = true;
-  }
-  if (!fixture.planningPowerOverrideW && fixture.powerConsumptionW > 0.0f &&
-      (!hasGdtfProperties ||
-       !NearlyEqualPhysicalValue(fixture.powerConsumptionW, gdtfPowerW))) {
-    overrides.hasPowerW = true;
-    overrides.powerW = fixture.powerConsumptionW;
     needsPatch = true;
   }
   return needsPatch;
@@ -1745,10 +1736,7 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
       patchKey << resourceCollection.BuildSourceIdentity(fixtureSourceGdtf)
                << '|'
                << (fixtureOverrides.hasWeightKg ? fixtureOverrides.weightKg
-                                                : -1.0f)
-               << '|'
-               << (fixtureOverrides.hasPowerW ? fixtureOverrides.powerW
-                                              : -1.0f);
+                                                : -1.0f);
       auto patchIt = physicalPatchArchiveByKey.find(patchKey.str());
       if (patchIt != physicalPatchArchiveByKey.end()) {
         fixtureGdtfArchivePath = patchIt->second;

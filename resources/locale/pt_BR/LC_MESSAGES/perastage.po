@@ -2039,10 +2039,21 @@ msgstr "Aplique primeiro a alteração de arquivo"
 msgid "Unresolved resource"
 msgstr "Recurso não encontrado"
 
-#: gui/fixtureeditdialog.cpp:418
-#, c-format
-msgid "Project power override (%g W)"
-msgstr "Potência definida no projeto (%g W)"
+#: gui/fixtureeditdialog.cpp:430
+msgid "Emitter total"
+msgstr "Total dos emissores"
+
+#: gui/fixtureeditdialog.cpp:433
+msgid "No existing GDTF input to correct"
+msgstr "Não há entrada GDTF para corrigir"
+
+#: gui/fixtureeditdialog.cpp:433
+msgid "Check wiring, references and conflicting inputs"
+msgstr "Verifique a fiação, as referências e as entradas em conflito"
+
+#: gui/scene_properties_provider.cpp:280
+msgid "Use GDTF definition in Edit Fixture to correct input power."
+msgstr "Para corrigir a potência de entrada, abra Editar aparelho → Definição GDTF."
 
 #: gui/fixtureeditdialog.cpp:893
 #, c-format

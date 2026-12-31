@@ -42,8 +42,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Fixture,
     visualColorHex, visualColorState, automaticVisualColorHex, mvrFixtureColorHex,
     mvrFixtureColorCie, mvrFixtureColorAtImport, identifierSource, fixtureIdText,
     fixtureId, fixtureIdNumeric, unitNumber, customId, customIdType, dmxInvertPan,
-    dmxInvertTilt, powerConsumptionW, powerConsumptionWPresent,
-    sourcePowerConsumptionW, planningPowerOverrideW, weightKg,
+    dmxInvertTilt, sourcePowerConsumptionW, weightKg,
     physicalPropertiesSource, physicalPropertiesDirty, category, categorySource,
     categorySourceReason)
 
