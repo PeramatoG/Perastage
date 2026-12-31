@@ -65,7 +65,7 @@ def main():
         edited, _ = package(directory / 'edited.mvr')
         edited_values = identifiers(edited)
         selected = '40000000-0000-4000-8000-000000000001'
-        assert edited_values.pop(selected) == ('Fixture', '42', 42, 0)
+        assert edited_values.pop(selected) == ('Fixture', '  House & 1  ', 42, 0)
         actual.pop(selected)
         assert edited_values == actual
         numeric, _ = package(directory / 'numeric-edited.mvr')

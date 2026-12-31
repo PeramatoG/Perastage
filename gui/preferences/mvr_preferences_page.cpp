@@ -17,6 +17,10 @@ MvrPreferencesPage::MvrPreferencesPage(wxWindow *parent)
       this, wxID_ANY,
       _("Automatically close the GDTF download window when finished"));
   mvrSizer->Add(autoCloseGdtfDownloadWindow, 0, wxALL | wxEXPAND, 10);
+  completeIds = new wxCheckBox(this, wxID_ANY, _("Complete missing fixture identifiers"));
+  normalizeIds = new wxCheckBox(this, wxID_ANY, _("Use numeric ID for conflicts (replaces text IDs)"));
+  mvrSizer->Add(completeIds, 0, wxALL | wxEXPAND, 10);
+  mvrSizer->Add(normalizeIds, 0, wxALL | wxEXPAND, 10);
   wxStaticBoxSizer *mvrExportSizer =
       new wxStaticBoxSizer(wxVERTICAL, this, _("Export"));
   wxFlexGridSizer *mvrExportGrid = new wxFlexGridSizer(1, 2, 10, 10);
@@ -54,6 +58,9 @@ MvrPreferencesPage::MvrPreferencesPage(wxWindow *parent)
 }
 
 void MvrPreferencesPage::LoadPreferences(const IGuiPreferencesService &cfg) {
+  const auto options = mvr::preferences::LoadImportOptions(cfg);
+  completeIds->SetValue(options.completeFixtureIds);
+  normalizeIds->SetValue(options.normalizeFixtureIdConflicts);
   autoCloseGdtfDownloadWindow->SetValue(
       mvr::preferences::AutoCloseGdtfDownloadWindow(cfg));
   const MvrExportOptions mvrExportOptions =
@@ -66,6 +73,8 @@ void MvrPreferencesPage::LoadPreferences(const IGuiPreferencesService &cfg) {
 }
 
 void MvrPreferencesPage::ApplyPreferences(IGuiPreferencesService &cfg) {
+  cfg.SetValue(mvr::preferences::kCompleteIds, completeIds->GetValue() ? "1" : "0");
+  cfg.SetValue(mvr::preferences::kNormalizeIds, normalizeIds->GetValue() ? "1" : "0");
   mvr::preferences::SaveAutoCloseGdtfDownloadWindow(
       cfg, autoCloseGdtfDownloadWindow->GetValue());
   MvrExportOptions mvrExportOptions;

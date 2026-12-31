@@ -12,6 +12,8 @@ public:
   void ApplyPreferences(IGuiPreferencesService &preferences) override;
 
 private:
+  wxCheckBox *completeIds = nullptr;
+  wxCheckBox *normalizeIds = nullptr;
   wxCheckBox *autoCloseGdtfDownloadWindow = nullptr;
   wxChoice *mvrTrussGeometryExportModeChoice = nullptr;
 };

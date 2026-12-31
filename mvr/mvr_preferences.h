@@ -19,11 +19,23 @@
 
 #include "configmanager.h"
 #include "mvr_export_options.h"
+#include "mvr_import_types.h"
 
 #include <optional>
 #include <string>
 
 namespace mvr::preferences {
+inline constexpr auto kCompleteIds = "mvr_complete_fixture_ids";
+inline constexpr auto kNormalizeIds = "mvr_normalize_fixture_ids";
+
+template <class Store>
+inline MvrImportOptions LoadImportOptions(const Store &store) {
+  MvrImportOptions options;
+  options.completeFixtureIds = store.GetValue(kCompleteIds) != "0";
+  options.normalizeFixtureIdConflicts = store.GetValue(kNormalizeIds) == "1";
+  return options;
+}
+
 
 // GUI window policy only; headless resolution does not consume this setting.
 constexpr const char *kAutoCloseGdtfDownloadWindowKey =

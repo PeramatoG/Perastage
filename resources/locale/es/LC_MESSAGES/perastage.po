@@ -9753,9 +9753,79 @@ msgstr "Descargados %d   Listos %d   Revisar %d   Alternativos %d"
 msgid "MVR import"
 msgstr "Importación MVR"
 
+#: gui/preferences/mvr_preferences_page.cpp:20
+msgid "Complete missing fixture identifiers"
+msgstr "Completar los identificadores de luminaria que faltan"
+
+#: gui/preferences/mvr_preferences_page.cpp:21
+msgid "Use numeric ID for conflicts (replaces text IDs)"
+msgstr "Usar el ID numérico en caso de conflicto (sustituye los ID de texto)"
+
+#: gui/mvr_import_report.h:52
 #, c-format
-msgid "MVR import completed. Findings: %d"
-msgstr "Importación MVR finalizada. Incidencias: %d"
+msgid "Closing in %d s"
+msgstr "Se cerrará en %d s"
+
+#: gui/mvr_import_report.h:62
+msgid "Missing IDs filled from the other ID field"
+msgstr "ID completados a partir del otro campo"
+
+#: gui/mvr_import_report.h:63
+msgid "Conflicting text IDs replaced by numeric IDs"
+msgstr "ID de texto en conflicto sustituidos por ID numéricos"
+
+#: gui/mvr_import_report.h:64
+msgid "Invalid numeric IDs left unassigned"
+msgstr "ID numéricos inválidos sin asignar"
+
+#: gui/mvr_import_report.h:65
+msgid "Empty network or protocol entries removed"
+msgstr "Entradas vacías de red o protocolo eliminadas"
+
+#: gui/mvr_import_report.h:66
+msgid "Symbol references repaired"
+msgstr "Referencias de símbolos reparadas"
+
+#: gui/mvr_import_report.h:67
+msgid "GDTF replacements retained"
+msgstr "Reemplazos GDTF conservados"
+
+#: gui/mvr_import_report.h:68
+msgid "GDTF replacements validated and applied"
+msgstr "Reemplazos GDTF validados y aplicados"
+
+#: gui/mvr_import_report.h:69
+msgid "Fixtures without an available GDTF"
+msgstr "Luminarias sin GDTF disponible"
+
+#: gui/mvr_import_report.h:70
+msgid "Incompatible GDTF replacements skipped"
+msgstr "Reemplazos GDTF incompatibles omitidos"
+
+#: gui/mvr_import_report.h:71
+msgid "Errors requiring review"
+msgstr "Errores que requieren revisión"
+
+#: gui/mvr_import_report.h:72
+msgid "Other warnings"
+msgstr "Otros avisos"
+
+#: gui/mvr_import_report.h:119
+msgid "MVR import completed"
+msgstr "Importación MVR completada"
+
+#: gui/mvr_import_report.h:121
+#, c-format
+msgid "Fixtures %d · DMX assignments %d"
+msgstr "Luminarias %d · Asignaciones DMX %d"
+
+#: core/tables/table_schema.cpp:101
+msgid "FixtureID"
+msgstr "FixtureID"
+
+#: core/tables/table_schema.cpp:103
+msgid "FixtureIDNumeric"
+msgstr "FixtureIDNumeric"
 
 msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr "Revisa los aparatos seleccionados antes de sustituir sus perfiles. Cancelar conserva todas las asignaciones actuales."

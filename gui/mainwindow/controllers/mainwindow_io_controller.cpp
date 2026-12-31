@@ -1,5 +1,6 @@
 #include "mainwindow_io_controller.h"
 #include "mvr_import_report.h"
+#include "mvr_preferences.h"
 
 #include "mainwindow.h"
 
@@ -249,7 +250,7 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
     wxON_BLOCK_EXIT0(unlock);
     gui::MvrImportReport::Capture capture(report);
     imported = MvrImporter().ImportFromFile(pathUtf8, result, MvrImportMode::ReplaceProject,
-                                            true, true, progressCallback);
+        mvr::preferences::LoadImportOptions(owner->guiConfigServices->Preferences()), progressCallback);
   }
   mark("reader returned");
 
@@ -316,7 +317,7 @@ bool MainWindowIoController::ImportMvrFromPath(const std::string &pathUtf8) {
   owner->NotifyFixtureSymbolProjectReplaced(true);
   owner->RecordRecentFile(pathUtf8);
   mark("modeless report begin");
-  report.Present(owner, true, result.diagnostics);
+  report.Present(owner, true, result.diagnostics, &cfg.GetScene());
   mark("modeless report shown, diagnostics begin");
   MvrImporter::LogMvrImportDiagnostics(result.diagnostics);
   mark("diagnostics queued");
@@ -432,7 +433,7 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
   MvrImportResult importResult;
   MvrImporter mergeImporter;
   owner->LockViewportInteraction();
-  MvrImportOptions importOptions;
+  auto importOptions = mvr::preferences::LoadImportOptions(owner->guiConfigServices->Preferences());
   importOptions.sourceKind = MvrImportSourceKind::MergeImport;
   gui::MvrImportReport report;
   bool imported;
@@ -442,7 +443,7 @@ bool MainWindowIoController::MergeMvrFromPath(const std::string &pathUtf8) {
         pathUtf8, importResult, MvrImportMode::ParseOnly, importOptions);
   }
   owner->UnlockViewportInteraction();
-  report.Present(owner, imported, importResult.diagnostics);
+  report.Present(owner, imported, importResult.diagnostics, &importResult.scene);
   MvrImporter::LogMvrImportDiagnostics(importResult.diagnostics);
 
   if (!imported) {

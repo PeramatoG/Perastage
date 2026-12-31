@@ -85,8 +85,7 @@ inline FixturePatchResult PatchFailure(const Node &fixture, FixturePatchConflict
 // duplicates after integer normalization are ambiguous and are never repaired.
 template <class Node>
 inline FixturePatchResult InspectFixtureAddresses(const Node &fixture) {
-  if (const auto network = fixture_network::Validate(fixture); !network)
-    return PatchFailure(fixture, FixturePatchConflict::InvalidNetworkAssignment, network.detail);
+  // Network bindings are checked independently at profile and publication boundaries.
   FixturePatchResult result;
   result.fixtureUuid = fixture.uuid;
   result.addresses = fixture.dmxAddresses;

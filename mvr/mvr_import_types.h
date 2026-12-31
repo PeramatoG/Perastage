@@ -32,6 +32,8 @@ struct MvrImportOptions {
   bool preserveMvrGdtfReferences = true;
   bool allowDummyFallback = true;
   MvrImportSourceKind sourceKind = MvrImportSourceKind::ExternalImport;
+  bool completeFixtureIds = true;
+  bool normalizeFixtureIdConflicts = false;
 };
 
 struct MvrImportDiagnostic {

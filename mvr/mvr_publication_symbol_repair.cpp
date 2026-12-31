@@ -46,7 +46,7 @@ void RepairSymbols(MvrScene &scene, Findings &out) {
     }
     definitionIds[raw] = id;
     scene.symdefs.emplace(id, std::move(definition));
-    if (raw != id)
+    if (CanonicalizeUuid(raw) != id)
       Note(out, "Symdef", id, "@uuid", "Reassigned definition identity", raw,
            MvrExportDiagnosticImpact::IdentityChanged);
   }
@@ -75,7 +75,7 @@ void RepairSymbols(MvrScene &scene, Findings &out) {
     const auto id =
         identities.ResolveStableUuid({"Symbol", owner, {}, {}, normalized, {}});
     instances[key] = id;
-    if (id != raw)
+    if (id != normalized)
       Note(out, "Symbol", owner, "Geometries/Symbol/@uuid",
            "Reassigned geometric instance identity to " + id, raw,
            MvrExportDiagnosticImpact::IdentityChanged);

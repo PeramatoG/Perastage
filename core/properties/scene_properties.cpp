@@ -1,5 +1,6 @@
 // This file is part of Perastage. License: GPL-3.0-or-later.
 #include "properties/scene_properties.h"
+#include "fixture_identifier_values.h"
 
 #include "layer_identity.h"
 #include "matrixutils.h"
@@ -51,6 +52,8 @@ constexpr PropertyDescriptor kProperties[] = {
     Provided({"video.fixture_id_numeric", "Numeric Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
     Provided({"video.unit_number", "Unit Number", VT::Integer, D::None, C::Identity, P::Mvr, A::ReadOnly, O}),
     Provided({"video.network_count", "Network assignments", VT::Integer, D::None, C::Patch, P::Mvr, A::ReadOnly, O}),
+    {"fixture.id_text", "FixtureID", VT::Text, D::None, C::Identity, P::Mvr, A::ReadOnly, F},
+    {"fixture.id_numeric", "FixtureIDNumeric", VT::Integer, D::None, C::Identity, P::Mvr, A::ReadOnly, F},
     {"fixture.id", "Fixture ID", VT::Integer, D::None, C::Identity, P::Mvr, A::Specialized, F},
     Provided({"fixture.type", "Type", VT::Text, D::None, C::Identity, P::Gdtf | P::Project, A::Specialized, F}),
     Provided({"support.id", "Support ID", VT::Integer, D::None, C::Identity, P::Computed, A::ReadOnly, S}),
@@ -193,6 +196,10 @@ template <class Entity> PropertyResult ReadRow(const MvrScene &scene,
         return {PropertyStatus::Missing, {}, row.focus};
       return {PropertyStatus::Value, row.focus};
     }
+    if (id == "fixture.id_text")
+      return {PropertyStatus::Value, fixture_identity::Resolve(row).text};
+    if (id == "fixture.id_numeric")
+      return {PropertyStatus::Value, std::int64_t(fixture_identity::Resolve(row).numeric)};
     if (id == "fixture.id")
       return {PropertyStatus::Value, static_cast<std::int64_t>(row.fixtureId)};
     if (id == "fixture.color_filter")

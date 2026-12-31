@@ -6142,9 +6142,78 @@ msgstr ""
 msgid "MVR import"
 msgstr ""
 
-#: gui/mvr_import_report.h:53
+#: gui/preferences/mvr_preferences_page.cpp:20
+msgid "Complete missing fixture identifiers"
+msgstr ""
+
+#: gui/preferences/mvr_preferences_page.cpp:21
+msgid "Use numeric ID for conflicts (replaces text IDs)"
+msgstr ""
+
+#: gui/mvr_import_report.h:52
 #, c-format
-msgid "MVR import completed. Findings: %d"
+msgid "Closing in %d s"
+msgstr ""
+
+#: gui/mvr_import_report.h:62
+msgid "Missing IDs filled from the other ID field"
+msgstr ""
+
+#: gui/mvr_import_report.h:63
+msgid "Conflicting text IDs replaced by numeric IDs"
+msgstr ""
+
+#: gui/mvr_import_report.h:64
+msgid "Invalid numeric IDs left unassigned"
+msgstr ""
+
+#: gui/mvr_import_report.h:65
+msgid "Empty network or protocol entries removed"
+msgstr ""
+
+#: gui/mvr_import_report.h:66
+msgid "Symbol references repaired"
+msgstr ""
+
+#: gui/mvr_import_report.h:67
+msgid "GDTF replacements retained"
+msgstr ""
+
+#: gui/mvr_import_report.h:68
+msgid "GDTF replacements validated and applied"
+msgstr ""
+
+#: gui/mvr_import_report.h:69
+msgid "Fixtures without an available GDTF"
+msgstr ""
+
+#: gui/mvr_import_report.h:70
+msgid "Incompatible GDTF replacements skipped"
+msgstr ""
+
+#: gui/mvr_import_report.h:71
+msgid "Errors requiring review"
+msgstr ""
+
+#: gui/mvr_import_report.h:72
+msgid "Other warnings"
+msgstr ""
+
+#: gui/mvr_import_report.h:119
+msgid "MVR import completed"
+msgstr ""
+
+#: gui/mvr_import_report.h:121
+#, c-format
+msgid "Fixtures %d · DMX assignments %d"
+msgstr ""
+
+#: core/tables/table_schema.cpp:101
+msgid "FixtureID"
+msgstr ""
+
+#: core/tables/table_schema.cpp:103
+msgid "FixtureIDNumeric"
 msgstr ""
 
 #: gui/mvrxchange/mvr_xchange_dialog.cpp:102

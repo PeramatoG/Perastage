@@ -107,8 +107,7 @@
     "lines FixtureEditDialog::FixtureEditDialog": 306
   },
   "gui/fixturetable/fixture_table_edit_service.cpp": {
-    "ConsolePanel::Instance": 6,
-    "lines ApplyFullRowChanges": 204
+    "ConsolePanel::Instance": 6
   },
   "gui/fixturetable/fixture_table_highlight.cpp": {
     "SceneObjectTablePanel::Instance": 1,
@@ -364,10 +363,10 @@
     "lines RepairSource": 262
   },
   "mvr/mvr_read_service.cpp": {
-    "lines ReadAcquiredMvrPackage": 1012
+    "lines ReadAcquiredMvrPackage": 1006
   },
   "mvr/mvr_scene_node_reader.cpp": {
-    "lines ReadMvrSceneNodes": 1381
+    "lines ReadMvrSceneNodes": 1380
   },
   "mvr/mvrexporter.cpp": {
     "Logger::Instance": 13,
@@ -381,7 +380,7 @@
     "ConfigManager::Get": 3,
     "ConsolePanel::Instance": 2,
     "Logger::Instance": 2,
-    "lines ApplyApplicationDictionaryMappings": 361
+    "lines ApplyApplicationDictionaryMappings": 349
   },
   "mvr/xchange/mvr_xchange_mdns_service.cpp": {
     "Logger::Instance": 3

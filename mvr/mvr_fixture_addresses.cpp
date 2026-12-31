@@ -69,6 +69,8 @@ void ReadAddresses(const tinyxml2::XMLElement &node, Node &fixture, MvrScene &sc
     if (!TextOnly(*entry, value.value)) Issue(*entry, fixture, scene, "Address contains unsupported child structure.");
     fixture.dmxAddresses->entries.push_back(std::move(value));
   }
+  if (const auto network = fixture_network::Validate(fixture); !network)
+    Issue(*container, fixture, scene, network.detail);
   const auto result = perastage::patch::InspectFixtureAddresses(fixture);
   if (!result) Issue(*container, fixture, scene, result.detail);
   else if constexpr (requires { fixture.address; }) fixture.address = result.primary;

@@ -3,7 +3,7 @@
 #include <tinyxml2.h>
 #include <tuple>
 #include <algorithm>
-#include <charconv>
+#include "fixture_identifier_values.h"
 #include <string_view>
 #include <unordered_set>
 
@@ -87,16 +87,7 @@ bool MatchesInteger(const tinyxml2::XMLElement &owner, const MvrScene &scene,
 
 // Decimal conversion is checked before any narrowing or legacy fallback.
 bool ParseInteger(const std::string &text, int &value) {
-  const auto first = text.find_first_not_of(" \t\r\n");
-  if (first == std::string::npos) return false;
-  auto input = std::string_view(text).substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
-  if (input.front() == '+') {
-    input.remove_prefix(1);
-    if (!input.empty() && input.front() == '-') return false;
-  }
-  if (input.empty()) return false;
-  const auto result = std::from_chars(input.data(), input.data() + input.size(), value);
-  return result.ec == std::errc{} && result.ptr == input.data() + input.size();
+  return fixture_identity::ParseInteger(text, value);
 }
 
 std::optional<int> ReadOptionalInteger(const tinyxml2::XMLElement &node, const char *name) {
@@ -110,7 +101,7 @@ void Read(const tinyxml2::XMLElement &node, std::string &text, int &numeric,
   text = Text(node.FirstChildElement("FixtureID"));
   if (const auto *number = node.FirstChildElement("FixtureIDNumeric"))
     ParseInteger(Text(number), numeric);
-  else
+  else if (std::string_view(node.Name()) != "Fixture")
     ParseInteger(text, numeric); // Explicit compatibility for older incomplete sources.
   const auto *unitNode = node.FirstChildElement("UnitNumber");
   if (unitNode) ParseInteger(Text(unitNode), unit);

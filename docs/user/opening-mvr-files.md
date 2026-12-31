@@ -86,10 +86,26 @@ still require the original source package. Saving never changes the imported MVR
 See the [data-integrity coverage report](../audits/mvr-1.6-data-integrity-and-roundtrip.md)
 for verified interchange coverage.
 
-Authored FixtureID, FixtureIDNumeric and UnitNumber values retain optional
-presence, zero and duplicates. Valid integers beyond the editor's numeric range
-are preserved as standard text without implicit renumbering. Explicit edits
-remain possible. Malformed source fields are disclosed individually.
+### Fixture identifiers
+
+The primary ID column uses a positive FixtureIDNumeric first. Otherwise, the
+entire FixtureID must be a positive integer in range. Spaces around a number
+and leading zeros are fine. Labels such as LX-12 and 109.1 remain text.
+UnitNumber is independent. Duplicate IDs can refer to distinct fixtures.
+Show the optional **FixtureID** and **FixtureIDNumeric** columns or open
+**Object Properties** to inspect both values.
+
+Under **Preferences → MVR**, **Complete missing fixture identifiers** is on by
+default. It fills an unassigned ID from the other field when possible.
+Turn it off to keep a zero numeric field even when the text gives a usable
+selection ID. **Use numeric ID for conflicts** is off by default. Enabling
+it can replace meaningful text such as LX-12 with the numeric ID. These
+preferences apply when importing or merging an MVR. Reopening a saved
+project keeps the choices made at import.
+
+Empty network and protocol placeholders are removed. A network assignment
+with real settings is checked separately when changing profiles. You can
+still edit the primary DMX address without losing the other breaks.
 
 ## Project recovery
 
@@ -115,4 +131,7 @@ Screens created in Perastage keep their editable width, height and depth when ex
 
 Normal export always uses canonical MVR, matching `scene.mvr` saved in PSTG for the same scene state. To create an alternate file, enable **Use compatibility export for this file** in the export dialog and choose the representation. The saved preference suggests that choice; it does not enable compatibility export automatically. Direct Geometry3D expands truss Symbol/Symdef references without changing the project scene or its identifiers.
 
-After a successful import, you can work in the scene while the summary groups recoverable findings by code. Choose **Details** to read individual messages. Fatal errors still stop the import and preserve the previous scene. Cancelling the GDTF queue keeps the original MVR profiles or the existing fallback.
+After a successful import, the summary shows fixture and DMX counts, repairs,
+and unresolved profiles. It closes after ten seconds unless an error requires
+review. Interact with the report or choose **Details** to keep it open and
+read individual messages. Fatal errors still stop the import and preserve the previous scene. Cancelling the GDTF queue keeps the original MVR profiles or the existing fallback.

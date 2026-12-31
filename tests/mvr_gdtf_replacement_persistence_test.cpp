@@ -10,7 +10,7 @@
 #include "file_import_utils.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_resolution_resources.h"
-#include "mvr_import_resource_resolver.h"
+#include "mvr_import_bindings.h"
 #include "mvrexporter.h"
 #include "mvrimporter.h"
 #include "mvr_exporter_geometry_test_support.h"
@@ -23,6 +23,7 @@
 #include <cassert>
 #include <fstream>
 #include <cstdlib>
+#include <cstdio>
 #include <iterator>
 #include <map>
 #include <string>
@@ -199,6 +200,10 @@ void CheckScene(const MvrScene &scene, const std::map<int, std::string> &hashes)
       assert(fixture.instanceName == "Instance " + std::to_string(type) + "-" + std::to_string(instance));
       assert(fixture.layerUuid == layerId && fixture.parentGroupUuid == groupId);
       assert(fixture.gdtfMode == (instance % 2 ? "Extended 17" : "Basic"));
+      assert(fixture.fixtureId == 7 && fixture.fixtureIdText == "007" && fixture.fixtureIdNumeric == 7);
+      assert(fixture.unitNumber == 9 && fixture.dmxAddresses && fixture.dmxAddresses->networks.empty());
+      assert(fixture.dmxAddresses->entries.size() == 2);
+      assert(fixture.dmxAddresses->entries.back() == (FixtureDmxAddress{"1", "2000"}));
       assert(fixture.address == "1." + std::to_string(type * 100 + instance * 17));
       assert((fixture.GetPosition() == std::array<float, 3>{123.0f, 456.0f, 789.0f}));
       const auto source = PathUtils::ResolveSceneResourcePath(fixture.gdtfSpec, PathUtils::PathFromUtf8(scene.basePath));
@@ -309,7 +314,9 @@ void VerifyGdtfReplacementPersistence() {
     for (int instance = 0; instance < 6; ++instance)
       fixtures += "<Fixture uuid='" + FixtureId(type, instance) + "' name='Instance " + std::to_string(type) + "-" + std::to_string(instance) + "'><Matrix>{1,0,0}{0,1,0}{0,0,1}{123,456,789}</Matrix>"
           "<GDTFSpec>original" + std::to_string(type) + ".gdtf</GDTFSpec><GDTFMode>Basic</GDTFMode><Addresses><Address>" +
-          std::to_string(type * 100 + instance * 17) + "</Address></Addresses></Fixture>";
+          std::to_string(type * 100 + instance * 17) + "</Address><Address break='1'>2000</Address>"
+          "<Network geometry=''/></Addresses><FixtureID>007</FixtureID><FixtureIDNumeric>0</FixtureIDNumeric>"
+          "<UnitNumber>9</UnitNumber><Protocols><Protocol/></Protocols></Fixture>";
   const auto geometry = "<Geometries><Geometry3D fileName='body.3ds'/></Geometries>";
   const auto xml = "<GeneralSceneDescription verMajor='1' verMinor='6'><Scene><Layers><Layer uuid='" +
       std::string(layerId) + "' name='Replacement test'><ChildList><GroupObject uuid='" + groupId +
@@ -355,26 +362,47 @@ void VerifyGdtfReplacementPersistence() {
   }
   mvr::MvrImportResourceResolver resolver(PathUtils::PathFromUtf8(scene.basePath));
   std::map<int, std::string> hashes;
-  for (int type = 1; type <= 3; ++type) {
-    const auto download = root / "downloads" / (std::to_string(type) + ".gdtf");
-    Replacement(download, type);
-    hashes[type] = *FileImportUtils::ComputeFileSha256(download);
-    assert(gdtf_resolution::HasMode(gdtf_resolution::ReadProfile(download), "Extended 17"));
-    std::string diagnostic;
-    // Exercise download/local copy and the application-library external ownership path.
-    const auto selected = type == 3 ? download : gdtf_resolution::CopyIntoScene(
-        download, PathUtils::PathFromUtf8(scene.basePath), diagnostic);
-    assert(!selected.empty());
-    for (int instance = 0; instance < 6; ++instance) {
-      auto &fixture = scene.fixtures.at(FixtureId(type, instance));
-      fixture.gdtfSpec = resolver.MakeSceneRelative(selected);
-      if (type <= 2)
-        fixture.package = {fixture.gdtfSpec, "Stage Spot.gdtf", "share", std::to_string(type)};
-      fixture.gdtfMode = instance % 2 ? "Extended 17" : "Basic";
+  MvrImportResult result;
+  result.scene = scene;
+  auto choose = [&] {
+    for (int type = 1; type <= 3; ++type) {
+      const auto download = root / "downloads" / (std::to_string(type) + ".gdtf");
+      Replacement(download, type);
+      hashes[type] = *FileImportUtils::ComputeFileSha256(download);
+      assert(gdtf_resolution::HasMode(gdtf_resolution::ReadProfile(download), "Extended 17"));
+      std::string diagnostic;
+      // Exercise download/local copy and the application-library external ownership path.
+      const auto selected = type == 3 ? download : gdtf_resolution::CopyIntoScene(
+          download, PathUtils::PathFromUtf8(scene.basePath), diagnostic);
+      assert(!selected.empty());
+      for (int instance = 0; instance < 6; ++instance) {
+        auto &fixture = result.scene.fixtures.at(FixtureId(type, instance));
+        fixture.gdtfSpec = resolver.MakeSceneRelative(selected);
+        if (type <= 2)
+          fixture.package = {fixture.gdtfSpec, "Stage Spot.gdtf", "share", std::to_string(type)};
+        fixture.gdtfMode = instance % 2 ? "Extended 17" : "Basic";
+      }
     }
-  }
+  };
   std::string diagnostic;
-  assert(resolver.RetainSceneGdtfs(scene, diagnostic));
+  size_t available = 0;
+  assert(mvr::ResolveBindings(result, resolver, choose, available, diagnostic));
+  assert(available == 3 && diagnostic.empty());
+  for (const auto &d : result.diagnostics)
+    if (d.code == "gdtf_binding_rejected") std::fprintf(stderr, "%s\n", d.message.c_str());
+  assert(std::count_if(result.diagnostics.begin(), result.diagnostics.end(),
+                       [](const auto &d) { return d.code == "gdtf_retained"; }) == 18);
+  scene = result.scene;
+  auto &blocked = result.scene.fixtures.at(FixtureId(1, 0));
+  const auto original = blocked;
+  blocked.dmxAddresses->networks.push_back({"unavailable"});
+  assert(mvr::ResolveBindings(result, resolver, [&] {
+    blocked.gdtfSpec = result.scene.fixtures.at(FixtureId(2, 0)).gdtfSpec;
+    blocked.gdtfMode = "Extended 17";
+  }, available, diagnostic));
+  assert(blocked.gdtfSpec == original.gdtfSpec && blocked.gdtfMode == original.gdtfMode);
+  assert(result.diagnostics.back().code == "gdtf_binding_rejected");
+  assert(blocked.dmxAddresses->networks.size() == 1 && blocked.address == original.address);
   fs::remove_all(root / "downloads");
   fs::remove(imported);
   CheckScene(scene, hashes);

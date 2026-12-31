@@ -215,10 +215,16 @@ void RunTrussAddressCases(const fs::path &dir, const FixtureNetworkTestServices 
       assert(config.GetScene().trusses.at(id).dmxAddresses == truss.dmxAddresses);
     }
   }
+  Archive(dir / "truss-placeholder.mvr",
+          Source("<Addresses><Address>513</Address><Network/></Addresses>", true), services);
+  const auto cleaned = services.import(dir / "truss-placeholder.mvr");
+  const auto &addresses = cleaned.trusses.at(id).dmxAddresses;
+  assert(addresses && addresses->networks.empty() && addresses->entries.front().value == "513");
+  assert(!cleaned.opaqueUserDataBlocks.empty());
   for (const auto *assignments : {"<Addresses/><Addresses/>", "<Addresses future='x'/>",
       "<Addresses><Address future='x'>17</Address></Addresses>",
       "<Addresses><Address break='7'>1</Address><Address break='+007'>2</Address></Addresses>",
-      "<Addresses><Network/></Addresses>", "<Addresses><Network geometry='ethernet_1' future='x'/></Addresses>",
+      "<Addresses><Network geometry='ethernet_1' future='x'/></Addresses>",
       "<Addresses><Network geometry='ethernet_1'/><Address>17</Address></Addresses>",
       "<Addresses><Network geometry='ethernet_1'><Child/></Network></Addresses>"}) {
     Archive(dir / "truss-invalid.mvr", Source(assignments, true), services);

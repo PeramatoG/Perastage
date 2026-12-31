@@ -161,10 +161,16 @@ void RunSupportAddressCases(const fs::path &dir, const FixtureNetworkTestService
       assert(config.GetScene().supports.at(uuid).dmxAddresses == support.dmxAddresses);
     }
   }
+  Archive(dir / "support-placeholder.mvr",
+          Source("<Addresses><Address>513</Address><Network/></Addresses>"), services);
+  const auto cleaned = services.import(dir / "support-placeholder.mvr");
+  const auto &addresses = cleaned.supports.at(uuid).dmxAddresses;
+  assert(addresses && addresses->networks.empty() && addresses->entries.front().value == "513");
+  assert(!cleaned.opaqueUserDataBlocks.empty());
   for (const auto *content : {"<Addresses/><Addresses/>", "<Addresses future='x'/>",
       "<Addresses><Address future='x'>17</Address></Addresses>",
       "<Addresses><Address break='7'>1</Address><Address break='+007'>2</Address></Addresses>",
-      "<Addresses><Network/></Addresses>", "<Addresses><Network geometry='ethernet_1' future='x'/></Addresses>",
+      "<Addresses><Network geometry='ethernet_1' future='x'/></Addresses>",
       "<Addresses><Network geometry='ethernet_1'/><Address>17</Address></Addresses>",
       "<Addresses><Network geometry='ethernet_1'><Child/></Network></Addresses>"}) {
     Archive(dir / "support-invalid.mvr", Source(content), services);

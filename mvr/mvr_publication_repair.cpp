@@ -87,7 +87,6 @@ void Addresses(Node &node, const char *type, Findings &out) {
                          : std::optional<std::string>{"0"};
     auto candidate = node;
     candidate.dmxAddresses->entries = {entry};
-    candidate.dmxAddresses->networks.clear();
     const auto validation =
         perastage::patch::InspectFixtureAddresses(candidate);
     if (key && validation && breaks.insert(*key).second)
@@ -99,15 +98,8 @@ void Addresses(Node &node, const char *type, Findings &out) {
     return true;
   });
   if constexpr (requires { node.address; }) {
-    auto withoutNetworks = node;
-    withoutNetworks.dmxAddresses->networks.clear();
-    const auto standard =
-        perastage::patch::InspectFixtureAddresses(withoutNetworks);
-    if (standard && !fixture_network::Validate(node) && node.address.empty())
-      node.address = standard.primary;
-    withoutNetworks.address = node.address;
-    const auto reconciliation =
-        perastage::patch::ResolveFixturePatch(withoutNetworks);
+    const auto standard = perastage::patch::InspectFixtureAddresses(node);
+    const auto reconciliation = perastage::patch::ResolveFixturePatch(node);
     if (!reconciliation && standard) {
       const auto requested =
           perastage::patch::ParseFixturePatchAddress(node.address);
