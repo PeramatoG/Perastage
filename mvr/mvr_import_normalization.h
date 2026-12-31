@@ -83,14 +83,16 @@ inline void Normalize(Element &scene, const MvrImportOptions &options,
             write(text, "FixtureID", *numeric, "fixture_id_completed");
           else if (!missing && options.normalizeFixtureIdConflicts && textual != numeric)
             write(text, "FixtureID", *numeric, "fixture_id_conflict");
-        } else if (options.completeFixtureIds && textual.value_or(0) > 0) {
-          write(number, "FixtureIDNumeric", *textual, "fixture_id_completed");
-        } else if (number && (!numeric || *numeric < 0)) {
-          // A wide, nonnegative XML integer remains projectable by the
-          // preservation service even though the editor cannot select it.
-          const std::string raw = number->GetText() ? number->GetText() : "";
-          if ((options.completeFixtureIds && raw.find('-') != std::string::npos) ||
-              !mvr_identifiers::IsIntegerLexical(raw))
+        } else {
+          const std::string raw = number && number->GetText() ? number->GetText() : "";
+          // An out-of-range nonnegative integer is valid MVR. Preserve its
+          // spelling even when the editor uses the text ID for selection.
+          const bool lexical = mvr_identifiers::IsIntegerLexical(raw);
+          const bool negative = raw.find('-') != std::string::npos;
+          const bool wide = !numeric && lexical && !negative;
+          if (!wide && options.completeFixtureIds && textual.value_or(0) > 0)
+            write(number, "FixtureIDNumeric", *textual, "fixture_id_completed");
+          else if (number && (!lexical || (options.completeFixtureIds && negative)))
             write(number, "FixtureIDNumeric", 0, "fixture_id_invalid");
         }
       }
