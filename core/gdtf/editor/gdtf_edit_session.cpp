@@ -58,6 +58,15 @@ bool GdtfEditSession::SetValue(GdtfFieldId fieldId, const std::string &value) {
   if (!capability || !SupportsEditableSessionValue(*capability) ||
       !IsGdtfSessionValueSupported(fieldId))
     return false;
+  // Undo back to an originally absent numeric input must restore unknown.
+  if (context_.kind == GdtfEditorContextKind::StandaloneFile && value.empty() &&
+      (fieldId == GdtfFieldId::PowerConsumption || fieldId == GdtfFieldId::Weight) &&
+      !GetEditableValue(initialValues_, fieldId)) {
+    if (fieldId == GdtfFieldId::Weight) currentValues_.weightKg.reset();
+    else currentValues_.powerConsumptionW.reset();
+    RecomputeDirtyFields();
+    return true;
+  }
   if (fieldId == GdtfFieldId::PowerConsumption && value.empty()) return false;
   auto nextValues = currentValues_;
   if (!SetEditableValue(nextValues, fieldId, value))

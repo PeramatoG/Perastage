@@ -1,6 +1,8 @@
 #pragma once
 
 #include <functional>
+#include <optional>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -28,7 +30,11 @@ struct DocumentMutationRequest {
   float powerW = 0.0f;
   std::string revisionText;
   bool createFixtureVariant = false;
+  std::optional<std::string> name, manufacturer, shortName, longName;
 };
+
+bool ReplaceArchiveAtomically(const std::filesystem::path &stage,
+                              const std::filesystem::path &target, std::string &error);
 
 // Mutates and atomically publishes selected FixtureType document fields.
 DocumentMutationResult MutateDocument(

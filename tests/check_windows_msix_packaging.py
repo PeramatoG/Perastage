@@ -128,8 +128,8 @@ class StorePackagingTests(unittest.TestCase):
             self.assertEqual(app.get(f"{{{NS['uap10']}}}RuntimeBehavior"), "packagedClassicApp")
             self.assertEqual(app.get(f"{{{NS['uap10']}}}TrustLevel"), "mediumIL")
         associations = apps[0].findall("f:Extensions/uap3:Extension/uap3:FileTypeAssociation", NS)
-        self.assertEqual(len(associations), 2)
-        self.assertEqual([a.findtext("uap:SupportedFileTypes/uap:FileType", namespaces=NS) for a in associations], [".pstg", ".mvr"])
+        self.assertEqual(len(associations), 3)
+        self.assertEqual([a.findtext("uap:SupportedFileTypes/uap:FileType", namespaces=NS) for a in associations], [".pstg", ".mvr", ".gdtf"])
         for association in associations:
             self.assertEqual(association.get("Parameters"), '"%1"')
             self.assertEqual(association.get("MultiSelectModel"), "Single")
@@ -168,6 +168,7 @@ class StorePackagingTests(unittest.TestCase):
         self.assertIn("desktop7", tree.get("IgnorableNamespaces").split())
         associations = tree.findall("f:Applications/f:Application/f:Extensions/uap3:Extension/uap3:FileTypeAssociation", NS)
         expected = {"perastage.project": ("ProjectFile", "PerastageProject.ico"),
+                    "perastage.gdtf": ("MvrFile", "PerastageMVR.ico"),
                     "perastage.mvr": ("MvrFile", "PerastageMVR.ico")}
         MSIX.prepare(self.stage, self.layout, "1.7.0", IDENTITY, VCLIBS_VERSION)
         for association in associations:

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import plistlib
 import re
 import sys
 from pathlib import Path
@@ -158,6 +159,26 @@ def main() -> int:
         errors.append("Inno Setup must consume the complete staged runtime payload")
     if re.search(r"^Name:.*perastage-cli", inno, re.MULTILINE | re.IGNORECASE):
         errors.append("Inno Setup must not create CLI shortcuts")
+
+    if 'AssocGdtfExt}\\OpenWithProgids' not in inno or 'Tasks: assoc_gdtf' not in inno:
+        errors.append("Inno must offer optional GDTF activation")
+    if 'AssocGdtfExt}"; ValueType: string; ValueName: ""' in inno or "HKCR '.gdtf' ''" in packaging_cmake:
+        errors.append("GDTF registration must preserve existing defaults")
+    if packaging_cmake.count(r".gdtf\\\\OpenWithProgids") != 2:
+        errors.append("NSIS must register and remove only its own GDTF Open With value")
+    bundle = plistlib.loads((ROOT / "cmake/PerastageInfo.plist.in").read_bytes())
+    if not any("gdtf" in doc.get("CFBundleTypeExtensions", []) and
+               "com.perastage.gdtf" in doc["LSItemContentTypes"] for doc in bundle["CFBundleDocumentTypes"]):
+        errors.append("GDTF document type is missing")
+    if not any(doc["UTTypeIdentifier"] == "com.perastage.gdtf" and
+               "gdtf" in doc["UTTypeTagSpecification"]["public.filename-extension"]
+               for doc in bundle["UTImportedTypeDeclarations"]):
+        errors.append("GDTF UTI is missing")
+    mime = "application/x-perastage-gdtf"
+    for artifact in ("packaging/linux/perastage.desktop.in", "packaging/linux/perastage-mime.xml",
+                     ".github/workflows/linux-installer.yml"):
+        if mime not in (ROOT / artifact).read_text():
+            errors.append(f"{artifact} must advertise GDTF")
 
     install_cmake = (ROOT / "cmake/PerastageInstall.cmake").read_text(encoding="utf-8")
     if "option(PERASTAGE_BUILD_MCP " not in install_cmake:

@@ -6,6 +6,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     local_live_controller.h
     osc_controller.cpp
     osc_controller.h
+    open_request.h
     perastage_app.cpp
     perastage_app.h
 )

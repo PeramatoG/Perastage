@@ -18,6 +18,19 @@ if(WIN32)
         "DeleteRegKey HKCR 'Perastage.MVR'\\n"
         "DeleteRegValue HKCR '.mvr' ''\\n"
     )
+    option(PERASTAGE_ASSOCIATE_GDTF "Offer Open With for GDTF in NSIS" ON)
+    if(PERASTAGE_ASSOCIATE_GDTF)
+        string(APPEND CPACK_NSIS_EXTRA_INSTALL_COMMANDS
+            "WriteRegStr HKCR '.gdtf\\\\OpenWithProgids' 'Perastage.GDTF' ''\\n"
+            "WriteRegStr HKCR 'Perastage.GDTF' '' 'GDTF Definition'\\n"
+            "WriteRegStr HKCR 'Perastage.GDTF\\\\DefaultIcon' '' '$INSTDIR\\\\Perastage.exe,0'\\n"
+            "WriteRegStr HKCR 'Perastage.GDTF\\\\shell\\\\open\\\\command' '' '\\\"$INSTDIR\\\\Perastage.exe\\\" \\\"%1\\\"'\\n"
+        )
+        string(APPEND CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS
+            "DeleteRegKey HKCR 'Perastage.GDTF'\\n"
+            "DeleteRegValue HKCR '.gdtf\\\\OpenWithProgids' 'Perastage.GDTF'\\n"
+        )
+    endif()
     if(PERASTAGE_ASSOCIATE_PSTG)
         string(APPEND CPACK_NSIS_EXTRA_INSTALL_COMMANDS
             "WriteRegStr HKCR '.pstg' '' 'Perastage.Project'\\n"

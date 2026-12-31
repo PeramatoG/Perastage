@@ -17,6 +17,10 @@ ToFieldId(GdtfTypeIdentityField field) {
     return gdtf::GdtfFieldId::FixtureTypeName;
   case GdtfTypeIdentityField::Manufacturer:
     return gdtf::GdtfFieldId::Manufacturer;
+  case GdtfTypeIdentityField::ShortName:
+    return gdtf::GdtfFieldId::ShortName;
+  case GdtfTypeIdentityField::LongName:
+    return gdtf::GdtfFieldId::LongName;
   case GdtfTypeIdentityField::ModelName:
     return gdtf::GdtfFieldId::ModelName;
   case GdtfTypeIdentityField::SourceFileReference:

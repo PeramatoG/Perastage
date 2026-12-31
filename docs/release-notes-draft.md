@@ -8,6 +8,8 @@
 
 ## MVR & GDTF
 
+- Open a GDTF directly or choose **File → Open GDTF**. Inspect the model, modes and resources, edit names, description, weight and input power, then validate and save a revision or a separate copy.
+
 - Correct input power in the GDTF definition for all linked fixtures or one variant. Older manual watt values are ignored and dropped on save, so check project totals before replacing older files.
 
 - Edit fixture IDs, organization and mode independently. Review shared GDTF description and weight changes or create a variant for one fixture while keeping the original file.

@@ -8,4 +8,8 @@
     <comment>Perastage project archive</comment>
     <glob pattern="*.pstg"/>
   </mime-type>
+  <mime-type type="application/x-perastage-gdtf">
+    <comment>General Device Type Format definition</comment>
+    <glob pattern="*.gdtf"/>
+  </mime-type>
 </mime-info>

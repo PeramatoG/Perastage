@@ -50,6 +50,7 @@ struct GdtfPhysicalPropertyPresentation {
   std::string unitSuffix;
   std::string helpText;
   std::vector<std::string> choices;
+  bool compactNumeric = false;
 };
 
 class GdtfPhysicalPropertiesPanel : public wxPanel {

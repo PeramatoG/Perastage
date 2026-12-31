@@ -158,6 +158,12 @@ Perastage version is defined in one place:
 
 When you want a new global version for generated artifacts, update that file only. The root CMake configuration reads it into `project(Perastage VERSION ...)`, and the helper script `packaging/windows/get_project_version.cmake` passes it to Inno Setup (`/DMyAppVersion=...`).
 
+### GDTF documents
+
+The optional Inno task `assoc_gdtf` and NSIS option `PERASTAGE_ASSOCIATE_GDTF` register the quoted executable and file argument through OpenWithProgids. Uninstall removes Perastage's own entries. MSIX adds a single-file association using the existing document artwork and package identity. Finder uses an imported `com.perastage.gdtf` type with alternate handler rank. Linux desktops and AppImage advertise `application/x-perastage-gdtf`. Arch installs the shared desktop and MIME files.
+
+Check installed activation with a Unicode filename containing spaces and a pre-existing default handler. Verify direct opening, launching from a running project and uninstall without changing another application's defaults.
+
 ### Enabling `.mvr` association in the installer
 
 The Inno Setup script already includes an optional task named `assoc_mvr`.

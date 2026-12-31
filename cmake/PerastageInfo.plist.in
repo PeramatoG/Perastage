@@ -30,6 +30,26 @@
   <array>
     <dict>
       <key>CFBundleTypeName</key>
+      <string>GDTF Definition</string>
+
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.perastage.gdtf</string>
+      </array>
+
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>gdtf</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
       <string>MVR Scene</string>
 
       <key>CFBundleTypeRole</key>
@@ -68,6 +88,33 @@
       <array>
         <string>pstg</string>
       </array>
+    </dict>
+  </array>
+
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>com.perastage.gdtf</string>
+
+      <key>UTTypeDescription</key>
+      <string>GDTF Definition</string>
+
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.data</string>
+      </array>
+
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>gdtf</string>
+        </array>
+
+        <key>public.mime-type</key>
+        <string>application/x-perastage-gdtf</string>
+      </dict>
     </dict>
   </array>
 

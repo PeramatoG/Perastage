@@ -21,7 +21,7 @@
 #include "localization/localization_manager.h"
 #include "startup_profile.h"
 #include <atomic>
-#include <deque>
+#include "open_request.h"
 #include <memory>
 #include <optional>
 #include <string>
@@ -53,14 +53,12 @@ public:
 #endif
 
 private:
-  void FinalizeStartupOpenResolution(
-      const wxWeakRef<MainWindow> &mainWindowRef,
-      const std::optional<std::string> &cliStartupPath,
-      const std::optional<std::string> &lastPathOpt);
-  void HandleExternalOpenPath(const std::string &pathUtf8);
-  void StorePendingStartupExternalOpenPath(const std::string &pathUtf8);
-  std::optional<std::string> ConsumePendingStartupExternalOpenPath();
-  std::optional<std::string> ConsumePendingExternalOpenPath();
+  void StartProject(const std::optional<std::string> &path);
+  void StopProject();
+  void HandleExternalOpenPath(const wxString &path);
+  wxWeakRef<MainWindow> project_;
+  std::filesystem::path launchDirectory_;
+  std::vector<startup::OpenRequest> pending_;
   void QueueProjectLoadedEvent(const wxWeakRef<MainWindow> &mainWindowRef,
                                bool loaded, bool clearLastProject,
                                const std::string &path = {});
@@ -71,8 +69,6 @@ private:
   std::string last_event_summary_;
   std::atomic<bool> project_load_event_sent_{false};
   std::atomic<bool> startup_resolution_pending_{true};
-  std::optional<std::string> explicit_startup_open_path_;
-  std::deque<std::string> pending_external_open_paths_;
   bool localization_fallback_warning_shown_ = false;
   std::shared_ptr<startup::Metrics> startup_metrics_;
   std::unique_ptr<LocalLiveController> local_live_controller_;

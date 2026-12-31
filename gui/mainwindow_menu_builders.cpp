@@ -1,6 +1,7 @@
 #include "mainwindow_menu_builders.h"
 
 #include "mainwindow.h"
+#include "gdtf/standalone_editor.h"
 #include "ui_feature_flags.h"
 
 #include <wx/intl.h>
@@ -13,6 +14,10 @@ wxMenu *BuildFileMenu(wxMenu *recent) {
   fileMenu->Append(ID_File_New, _("New\tCtrl+N"));
   fileMenu->AppendSeparator();
   fileMenu->Append(ID_File_Load, _("Load\tCtrl+L"));
+  const auto openDefinition = fileMenu->Append(wxID_ANY, _("Open GDTF..."));
+  fileMenu->Bind(wxEVT_MENU, [fileMenu](wxCommandEvent &) {
+    gui::ChooseDefinition(fileMenu->GetWindow());
+  }, openDefinition->GetId());
   if (recent) fileMenu->AppendSubMenu(recent, _("Recent Files"));
   fileMenu->Append(ID_File_Save, _("Save\tCtrl+S"));
   fileMenu->Append(ID_File_SaveAs, _("Save As..."));

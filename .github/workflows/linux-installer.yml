@@ -342,7 +342,7 @@ jobs:
             'Icon=Perastage' \
             'Terminal=false' \
             'Categories=Graphics;Utility;' \
-            'MimeType=application/x-perastage-mvr;application/x-perastage-project;' \
+            'MimeType=application/x-perastage-mvr;application/x-perastage-project;application/x-perastage-gdtf;' \
             'StartupNotify=true' > "$APPDIR/Perastage.desktop"
 
           cp "$APPDIR/Perastage.desktop" "$APPDIR/usr/share/applications/Perastage.desktop"

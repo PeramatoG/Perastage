@@ -34,6 +34,8 @@ enum class GdtfTypeIdentityField {
   FixtureTypeName,
   Manufacturer,
   ModelName,
+  ShortName,
+  LongName,
   SourceFileReference
 };
 

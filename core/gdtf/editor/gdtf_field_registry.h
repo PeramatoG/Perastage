@@ -29,6 +29,8 @@ enum class GdtfFieldId {
   MvrFixtureColor,
   Manufacturer,
   ModelName,
+  ShortName,
+  LongName,
   TrussName,
   TrussLength,
   TrussWidth,

@@ -1,6 +1,8 @@
 /*
  * This file is part of Perastage.
  */
+#include "gdtf/editor/standalone_save.h"
+#include "../app/open_request.h"
 #include <algorithm>
 #include <cassert>
 #include <chrono>
@@ -264,10 +266,134 @@ void VerifyPhysicalMutationStandardizesLegacySymbols() {
 } // namespace
 
 // Runs the GDTF property mutation publication regression test.
+static void VerifyRouting() {
+  using namespace startup;
+  const auto cwd = fs::current_path();
+  const auto direct = LocalOpen(L"\"sub/../L\\u00e1mpara 3.GdTf\"", cwd);
+  assert(direct && direct->kind == OpenKind::Gdtf);
+  assert(PathUtils::PathFromUtf8(direct->path).parent_path() == cwd);
+  const auto url = LocalOpen("file://localhost/show/My%20Lamp.gdtf", cwd);
+  assert(url && url->path.ends_with("My Lamp.gdtf"));
+  assert(!LocalOpen("file://remote/show/private.gdtf", cwd));
+  assert(!LocalOpen("https://example.org/a.gdtf", cwd));
+  assert(!LocalOpen("unknown.xyz", cwd));
+  const auto project = LocalOpen("show.PSTG", cwd);
+  const auto mvr = LocalOpen("'show.MVR'", cwd);
+  assert(project && project->kind == OpenKind::Project && mvr && mvr->kind == OpenKind::Mvr);
+  assert(Plan({}, {}).NeedsProject() && !Plan({}, {}).project);
+  assert(!Plan({}, {*direct}).NeedsProject());
+  const auto finder = Plan({*direct, *url, *direct}, {*project});
+  assert(!finder.NeedsProject() && finder.definitions.size() == 2);
+  assert(Plan({*mvr}, {*project}).project == mvr->path);
+  assert(Plan({}, {*project, *direct}).project == project->path);
+}
+
+static void VerifyPassiveAndComplex() {
+  using namespace gdtf;
+  const auto path = MakeBaseGdtf(false);
+  auto xml = tests::gdtf::BuildMinimalValidFixture().BuildDescriptionXml();
+  xml.replace(xml.find("<DMXModes>"), xml.find("</DMXModes>") + 11 - xml.find("<DMXModes>"), "<DMXModes/>");
+  xml.replace(xml.find("<Wheels/>"), 9, "<Wheels><Wheel Name='Color'><Slot Name='Blue'/></Wheel></Wheels>");
+  std::string error;
+  const auto model = tests::gdtf::BuildMinimalValidGlb();
+  assert(tests::archive::WriteStoredZipWithRawNames(path, {{"description.xml", xml},
+      {"models/gltf/body.glb", model}, {"wheels/blue.png", "resource"}}, error));
+  const auto before = FileVersion(path);
+  auto draft = BuildStandaloneGdtfEditSession(path, GdtfWritePolicy::OverwriteOwnedFile);
+  assert(!draft.InitialValues().weightKg && !draft.InitialValues().powerConsumptionW);
+  assert(!draft.SetValue(GdtfFieldId::PowerConsumption, "12"));
+  assert(draft.SetValue(GdtfFieldId::Weight, "0") && draft.IsDirty());
+  assert(draft.SetValue(GdtfFieldId::Weight, "") && !draft.IsDirty());
+  assert(draft.SetValue(GdtfFieldId::ShortName, "Passive"));
+  assert(FileVersion(path) == before);
+  error = PublishStandalone(draft, {path, before, before});
+  if (!error.empty()) std::cerr << error << '\n';
+  assert(error.empty());
+  const auto document = LoadGdtfDocument(path);
+  assert(document.Modes().empty() && document.Description().wheels.size() == 1);
+  assert(document.Description().shortName == "Passive" && !document.Description().weightKgPresent);
+  const auto files = ReadArchiveEntries(path);
+  assert(files.at("models/gltf/body.glb") == model && files.at("wheels/blue.png") == "resource");
+  fs::remove(path);
+}
+
+static void VerifyStandalone(const std::string &source) {
+  using namespace gdtf;
+  using F = GdtfFieldId;
+  const auto original = ReadFileBytes(source);
+  const fs::path copy = source + ".copy.gdtf";
+  auto draft = BuildStandaloneGdtfEditSession(source, GdtfWritePolicy::OverwriteOwnedFile);
+  assert(draft.InitialValues().weightKg == 12 && draft.InitialValues().powerConsumptionW == 380.125f);
+  assert(draft.InitialValues().fixtureTypeDescription == "Corrected input");
+  StandaloneSave save{source, FileVersion(source), FileVersion(source)};
+  assert(PublishStandalone(draft, save).empty() && ReadFileBytes(source) == original);
+  save.destination = copy;
+  save.confirmedVersion = FileVersion(copy);
+  auto error = PublishStandalone(draft, save);
+  if (!error.empty()) std::cerr << error << '\n';
+  assert(error.empty() && ReadFileBytes(copy.string()) == original);
+  assert(draft.SetValue(F::ShortName, "Mini") && draft.SetValue(F::LongName, "Long name"));
+  assert(draft.SetValue(F::Manufacturer, "Maker") && draft.SetValue(F::FixtureTypeName, "Name"));
+  assert(draft.SetValue(F::FixtureTypeDescription, "Standalone"));
+  assert(draft.SetValue(F::Weight, "0") && draft.SetValue(F::PowerConsumption, "0"));
+  assert(ValidateStandalone(draft, save.openedVersion).empty());
+  assert(draft.IsDirty() && ReadFileBytes(source) == original);
+  assert(!PublishStandalone(draft, save).empty()); // Destination appeared after confirmation.
+  save.confirmedVersion = FileVersion(copy);
+  save.protectedRoots = {copy.parent_path()};
+  assert(!PublishStandalone(draft, save).empty());
+  save.protectedRoots.clear();
+  save.backup = true;
+  error = PublishStandalone(draft, save);
+  if (!error.empty()) std::cerr << error << '\n';
+  assert(error.empty() && ReadFileBytes(source) == original);
+  assert(ReadFileBytes(copy.string() + ".bak") == original);
+  const auto saved = LoadGdtfDocument(copy);
+  const auto &s = saved.Description();
+  assert(s.shortName == "Mini" && s.longName == "Long name" && s.manufacturer == "Maker");
+  assert(s.fixtureTypeName == "Name" && s.description == "Standalone" && s.weightKgPresent && s.weightKg == 0);
+  assert(s.electricalPower.planningW == 0 && s.electricalPower.beamTotalW == 60);
+  assert(s.fixtureTypeId == draft.Document().Description().fixtureTypeId);
+  assert(s.revisions.size() == draft.Document().Description().revisions.size() + 1);
+  assert(ReadArchiveEntries(copy.string()).at("resources/sentinel.bin") == "sentinel-resource-bytes");
+  assert(!PublishStandalone(draft, save).empty());
+  draft.Reset();
+  assert(!draft.IsDirty());
+  auto other = BuildStandaloneGdtfEditSession(copy, GdtfWritePolicy::OverwriteOwnedFile);
+  auto competing = other;
+  const auto version = FileVersion(copy);
+  StandaloneSave replace{copy, version, version};
+  assert(other.SetValue(F::LongName, "Revision two"));
+  auto lockPath = copy;
+  lockPath += ".perastage-lock";
+  assert(fs::create_directory(lockPath));
+  assert(!PublishStandalone(other, replace).empty() && FileVersion(copy) == version);
+  assert(fs::remove(lockPath));
+  assert(PublishStandalone(other, replace).empty());
+  assert(competing.SetValue(F::LongName, "Conflict"));
+  assert(!PublishStandalone(competing, replace).empty());
+  assert(LoadGdtfDocument(copy).Description().longName == "Revision two");
+  tests::gdtf::WriteInvalidGuidArchive(copy);
+  auto invalid = BuildStandaloneGdtfEditSession(copy, GdtfWritePolicy::OverwriteOwnedFile);
+  const auto badId = FileVersion(copy);
+  assert(!PublishStandalone(invalid, {source, badId, save.openedVersion}).empty());
+  assert(ReadFileBytes(source) == original);
+  tests::gdtf::WriteMalformedXmlArchive(copy);
+  auto broken = BuildStandaloneGdtfEditSession(copy, GdtfWritePolicy::OverwriteOwnedFile);
+  assert(!broken.Context().editingAllowed);
+  const auto malformed = FileVersion(copy);
+  assert(!PublishStandalone(broken, {copy, malformed, malformed}).empty());
+  assert(FileVersion(copy) == malformed);
+  fs::remove(copy);
+  fs::remove(copy.string() + ".bak");
+}
+
 int main() {
   wxInitializer initializer;
   assert(initializer.IsOk());
 
+  VerifyRouting();
+  VerifyPassiveAndComplex();
   VerifyInjectedPublicationFailurePreservesOriginal();
   VerifyPhysicalMutationStandardizesLegacySymbols();
   const auto unsafePath = MakeBaseGdtf(false);
@@ -288,6 +414,7 @@ int main() {
   correction.description = "Corrected input";
   correction.powerW = 380.125f;
   assert(MutateGdtfDocumentWithResult(wired, correction, "Perastage Tests").success);
+  VerifyStandalone(wired);
   const auto files = ReadArchiveEntries(wired);
   const auto &xml = files.at("description.xml");
   const auto snapshot = gdtf::ReadGdtfDescription(xml);

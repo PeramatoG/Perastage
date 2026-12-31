@@ -3,6 +3,14 @@
 This document defines how Perastage writes and version-stamps GDTF files, with a focus on `description.xml` mutations and long-term compatibility behavior. The [GDTF symbol ownership and mutation contract](gdtf_symbol_ownership_and_mutation_contract.md) is the product/architecture source of truth: project symbols belong to PSTG; only version-valid standard resources belong to derived GDTFs.
 
 
+## Standalone editor
+
+`MakeStandaloneContext` binds a document snapshot to the session. Name, Manufacturer, ShortName, LongName and Description have separate fields. Weight and canonical input use the existing physical mutation path. Unavailable inputs stay unknown and ambiguous wiring stays read-only. Mode selection belongs to inspection.
+
+`ValidateStandalone` exercises the draft on a disposable copy. `PublishStandalone` stages a sibling, applies one combined mutation, re-inspects the archive and checks identity, version, field values and revision count. GDTF 1.2 requires the pinned schema. Older supported versions receive archive and semantic checks. A passive device may have an empty DMXModes collection. Unchanged copies preserve bytes.
+
+The host passes protected installation, library, cache and temporary roots. The adapter checks resolved ancestors and rejects linked destinations. Source and destination tokens include filesystem metadata and SHA-256. A sibling lock directory serializes final comparison and replacement between cooperating editors. An existing backup or lock prevents replacement. After a crash, check that no editor is saving before removing a stale `.perastage-lock` directory. Only a successful publication triggers a reload. Project scope and variant rules stay in their own adapters.
+
 ## Export canonicalization policy
 
 Perastage is permissive when importing GDTF/MVR data and strict when exporting it. Loading a legacy or externally generated GDTF must not rewrite the user's source file just because it was read, and every published GDTF passes the shared `core/gdtf_canonicalizer` validation boundary. An already canonical description with canonical archive paths is copied byte-for-byte, preserving unchanged authored GDTFs in project/MVR packaging. Effective standardization repairs still use canonical rewriting and revisions.

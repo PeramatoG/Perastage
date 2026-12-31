@@ -6,7 +6,7 @@
     "ConfigManager::Get": 1
   },
   "app/perastage_app.cpp": {
-    "ConfigManager::Get": 3,
+    "ConfigManager::Get": 2,
     "LocalizationManager::Get": 1
   },
   "core/configmanager.cpp": {

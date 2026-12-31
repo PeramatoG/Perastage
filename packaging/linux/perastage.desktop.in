@@ -7,5 +7,5 @@ Exec=Perastage %f
 Icon=perastage
 Terminal=false
 Categories=Graphics;Utility;
-MimeType=application/x-perastage-mvr;application/x-perastage-project;
+MimeType=application/x-perastage-mvr;application/x-perastage-project;application/x-perastage-gdtf;
 StartupNotify=true

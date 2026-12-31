@@ -9894,3 +9894,71 @@ msgstr "自动配接"
 #: gui/tableprinter.cpp:215
 msgid "Replace existing files?"
 msgstr "替换现有文件？"
+
+#: gui/gdtf/standalone_editor.cpp:220
+msgid "File unavailable or changed on disk."
+msgstr "文件不可用或已在磁盘上更改。"
+
+#: gui/gdtf/standalone_editor.cpp:124
+msgid "Save As...\tCtrl+Shift+S"
+msgstr "另存为...\tCtrl+Shift+S"
+
+#: gui/gdtf/standalone_editor.cpp:38 gui/gdtf/standalone_editor.cpp:212
+#: gui/mainwindow_menu_builders.cpp:17
+msgid "Open GDTF..."
+msgstr "打开 GDTF..."
+
+#: gui/gdtf/standalone_editor.cpp:122
+msgid "Open GDTF...\tCtrl+O"
+msgstr "打开 GDTF...\tCtrl+O"
+
+#: gui/gdtf/standalone_editor.cpp:387
+msgid "Replace existing file?"
+msgstr "替换现有文件？"
+
+#: gui/gdtf/standalone_editor.cpp:302 gui/gdtf/standalone_editor.cpp:350
+msgid "Read-only"
+msgstr "只读"
+
+#: gui/gdtf/standalone_editor.cpp:200 gui/gdtf/standalone_editor.cpp:324
+msgid "Revisions / Validation"
+msgstr "修订与验证"
+
+#: gui/gdtf/standalone_editor.cpp:198 gui/gdtf/standalone_editor.cpp:307
+msgid "Visual resources"
+msgstr "视觉资源"
+
+#: gui/gdtf/standalone_editor.cpp:389
+msgid "Save with backup"
+msgstr "保存并备份"
+
+#: gui/gdtf/standalone_editor.cpp:115 gui/gdtf/standalone_editor.cpp:216
+#: gui/gdtf/standalone_editor.cpp:220 gui/gdtf/standalone_editor.cpp:352
+#: gui/gdtf/standalone_editor.cpp:361 gui/gdtf/standalone_editor.cpp:372
+#: gui/gdtf/standalone_editor.cpp:388 gui/gdtf/standalone_editor.cpp:397
+msgid "GDTF Editor"
+msgstr "GDTF 编辑器"
+
+#: gui/gdtf/standalone_editor.cpp:127
+msgid "Close\tCtrl+W"
+msgstr "关闭\tCtrl+W"
+
+#: gui/gdtf/standalone_editor.cpp:179
+msgid "General / Physical"
+msgstr "常规和物理属性"
+
+#: gui/gdtf/standalone_editor.cpp:361
+msgid "Save changes?"
+msgstr "保存更改？"
+
+#: gui/gdtf/standalone_editor.cpp:166
+msgid "Overview"
+msgstr "概览"
+
+#: gui/gdtf/standalone_editor.cpp:125
+msgid "Reset changes"
+msgstr "重置更改"
+
+#: gui/gdtf/standalone_editor.cpp:304
+msgid "Revisions"
+msgstr "修订"

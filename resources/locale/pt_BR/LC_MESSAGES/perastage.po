@@ -9545,3 +9545,71 @@ msgstr "Patch automático"
 #: gui/tableprinter.cpp:215
 msgid "Replace existing files?"
 msgstr "Substituir os arquivos existentes?"
+
+#: gui/gdtf/standalone_editor.cpp:220
+msgid "File unavailable or changed on disk."
+msgstr "Arquivo indisponível ou alterado no disco."
+
+#: gui/gdtf/standalone_editor.cpp:124
+msgid "Save As...\tCtrl+Shift+S"
+msgstr "Salvar como...\tCtrl+Shift+S"
+
+#: gui/gdtf/standalone_editor.cpp:38 gui/gdtf/standalone_editor.cpp:212
+#: gui/mainwindow_menu_builders.cpp:17
+msgid "Open GDTF..."
+msgstr "Abrir GDTF..."
+
+#: gui/gdtf/standalone_editor.cpp:122
+msgid "Open GDTF...\tCtrl+O"
+msgstr "Abrir GDTF...\tCtrl+O"
+
+#: gui/gdtf/standalone_editor.cpp:387
+msgid "Replace existing file?"
+msgstr "Substituir o arquivo existente?"
+
+#: gui/gdtf/standalone_editor.cpp:302 gui/gdtf/standalone_editor.cpp:350
+msgid "Read-only"
+msgstr "Somente leitura"
+
+#: gui/gdtf/standalone_editor.cpp:200 gui/gdtf/standalone_editor.cpp:324
+msgid "Revisions / Validation"
+msgstr "Revisões e validação"
+
+#: gui/gdtf/standalone_editor.cpp:198 gui/gdtf/standalone_editor.cpp:307
+msgid "Visual resources"
+msgstr "Recursos visuais"
+
+#: gui/gdtf/standalone_editor.cpp:389
+msgid "Save with backup"
+msgstr "Salvar com backup"
+
+#: gui/gdtf/standalone_editor.cpp:115 gui/gdtf/standalone_editor.cpp:216
+#: gui/gdtf/standalone_editor.cpp:220 gui/gdtf/standalone_editor.cpp:352
+#: gui/gdtf/standalone_editor.cpp:361 gui/gdtf/standalone_editor.cpp:372
+#: gui/gdtf/standalone_editor.cpp:388 gui/gdtf/standalone_editor.cpp:397
+msgid "GDTF Editor"
+msgstr "Editor GDTF"
+
+#: gui/gdtf/standalone_editor.cpp:127
+msgid "Close\tCtrl+W"
+msgstr "Fechar\tCtrl+W"
+
+#: gui/gdtf/standalone_editor.cpp:179
+msgid "General / Physical"
+msgstr "Geral e propriedades físicas"
+
+#: gui/gdtf/standalone_editor.cpp:361
+msgid "Save changes?"
+msgstr "Salvar alterações?"
+
+#: gui/gdtf/standalone_editor.cpp:166
+msgid "Overview"
+msgstr "Visão geral"
+
+#: gui/gdtf/standalone_editor.cpp:125
+msgid "Reset changes"
+msgstr "Redefinir alterações"
+
+#: gui/gdtf/standalone_editor.cpp:304
+msgid "Revisions"
+msgstr "Revisões"
