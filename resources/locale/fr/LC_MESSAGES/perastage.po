@@ -9317,9 +9317,79 @@ msgstr "Téléchargés %d   Prêts %d   À vérifier %d   Repli %d"
 msgid "MVR import"
 msgstr "Importation MVR"
 
+#: gui/preferences/mvr_preferences_page.cpp:20
+msgid "Complete missing fixture identifiers"
+msgstr "Compléter les identifiants de projecteur manquants"
+
+#: gui/preferences/mvr_preferences_page.cpp:21
+msgid "Use numeric ID for conflicts (replaces text IDs)"
+msgstr "Utiliser l’ID numérique en cas de conflit (remplace les ID textuels)"
+
+#: gui/mvr_import_report.h:52
 #, c-format
-msgid "MVR import completed. Findings: %d"
-msgstr "Importation MVR terminée. Signalements : %d"
+msgid "Closing in %d s"
+msgstr "Fermeture dans %d s"
+
+#: gui/mvr_import_report.h:62
+msgid "Missing IDs filled from the other ID field"
+msgstr "ID manquants complétés à partir de l’autre champ"
+
+#: gui/mvr_import_report.h:63
+msgid "Conflicting text IDs replaced by numeric IDs"
+msgstr "ID textuels en conflit remplacés par les ID numériques"
+
+#: gui/mvr_import_report.h:64
+msgid "Invalid numeric IDs left unassigned"
+msgstr "ID numériques incorrects laissés sans affectation"
+
+#: gui/mvr_import_report.h:65
+msgid "Empty network or protocol entries removed"
+msgstr "Entrées réseau ou protocole vides supprimées"
+
+#: gui/mvr_import_report.h:66
+msgid "Symbol references repaired"
+msgstr "Références de symboles réparées"
+
+#: gui/mvr_import_report.h:67
+msgid "GDTF replacements retained"
+msgstr "Remplacements GDTF conservés"
+
+#: gui/mvr_import_report.h:68
+msgid "GDTF replacements validated and applied"
+msgstr "Remplacements GDTF validés et appliqués"
+
+#: gui/mvr_import_report.h:69
+msgid "Fixtures without an available GDTF"
+msgstr "Projecteurs sans GDTF disponible"
+
+#: gui/mvr_import_report.h:70
+msgid "Incompatible GDTF replacements skipped"
+msgstr "Remplacements GDTF incompatibles ignorés"
+
+#: gui/mvr_import_report.h:71
+msgid "Errors requiring review"
+msgstr "Erreurs à vérifier"
+
+#: gui/mvr_import_report.h:72
+msgid "Other warnings"
+msgstr "Autres avertissements"
+
+#: gui/mvr_import_report.h:119
+msgid "MVR import completed"
+msgstr "Importation MVR terminée"
+
+#: gui/mvr_import_report.h:121
+#, c-format
+msgid "Fixtures %d · DMX assignments %d"
+msgstr "Projecteurs %d · Affectations DMX %d"
+
+#: core/tables/table_schema.cpp:101
+msgid "FixtureID"
+msgstr "FixtureID"
+
+#: core/tables/table_schema.cpp:103
+msgid "FixtureIDNumeric"
+msgstr "FixtureIDNumeric"
 
 msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr "Vérifiez les appareils sélectionnés avant de remplacer leurs profils. Annuler conserve toutes les affectations actuelles."

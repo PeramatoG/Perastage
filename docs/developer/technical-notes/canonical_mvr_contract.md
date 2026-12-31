@@ -198,8 +198,14 @@ not generated output with imported XML. Project documentation, styles,
 visibility presets and preferences belong outside scene.mvr.
 
 FixtureID and FixtureIDNumeric are selection labels, independent of persistent
-UUID identity. Authored duplicates, zero, empty strings and optional presence
-retain the bounded #2484 policy. Future allocation/duplicate repair must be an
+UUID identity. External imports complete unassigned counterparts by default.
+Conflict normalization requires explicit opt-in. The working XML is normalized
+before typed projection and retained structure capture. Recovery disclosures
+retain the original field and correction. Project restore skips ID completion.
+The selection value is derived from a positive in-range numeric ID or a complete
+positive decimal text value. The import baseline distinguishes that projection
+from later edits. A renumber updates a linked label while keeping unrelated
+text. UnitNumber and duplicate IDs remain independent. Future allocation/duplicate repair must be an
 explicit reusable plan, with diagnostics and Undo/Redo when applied to the live
 scene. Import repair changes state at an explicit command boundary; canonical
 export only derives a private snapshot; compatibility export is a named alternate

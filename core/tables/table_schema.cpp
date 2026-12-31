@@ -98,6 +98,10 @@ constexpr Column kFixture[] = {
                         135, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), false),
     WithVisibility(Bind(FixtureField::Function, "fixture.function", TableLabel("Function"),
                         150, Sort::NaturalText, Suffix::None, Role::Text, Edit::Direct), false),
+    WithVisibility(Bind(FixtureField::FixtureIdText, "fixture.id_text", TableLabel("FixtureID"),
+                        120, Sort::NaturalText, Suffix::None, Role::Text, Edit::ReadOnly), false),
+    WithVisibility(Bind(FixtureField::FixtureIdNumeric, "fixture.id_numeric", TableLabel("FixtureIDNumeric"),
+                        145, Sort::Integer, Suffix::None, Role::Text, Edit::ReadOnly), false),
 };
 static_assert(Complete<FixtureField>(kFixture));
 

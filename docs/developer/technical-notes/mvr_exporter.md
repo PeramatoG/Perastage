@@ -107,7 +107,17 @@ Standalone export and project `scene.mvr` now share the Perastage Canonical MVR 
 
 The parameterless exporter APIs, project `scene.mvr`, MVR-xchange, and canonical snapshots use `CanonicalMvrExportOptions()` and preserve the standard Symbol/Symdef truss representation when possible. File > Export MVR resolves the persisted standalone-export preference explicitly: **Standard MVR representation** uses that canonical policy, while **Direct Geometry3D for truss symbols** expands supported Symbol/Symdef geometry on the exporter's private scene copy. The latter is a standards-valid MVR 1.6 compatibility representation for applications with incomplete Symbol/Symdef support; it does not mutate or replace the canonical scene.
 
-Invalid or missing `visualColorHex` values are ignored with the structured `invalid_project_fixture_visual_color` diagnostic. Standalone MVR identifier serialization treats `FixtureID` text independently from `FixtureIDNumeric`: duplicate numeric values are repaired to globally unique positive integers, while meaningful non-numeric text is preserved. Empty text and numeric fallback text follow the repaired numeric value. These standards-compliant exported substitutions do not overwrite project-owned identifiers when a `.pstg` project is restored, so intentional zero values and duplicate programming identifiers remain unchanged until the user edits them.
+Invalid or missing `visualColorHex` values are ignored with the structured `invalid_project_fixture_visual_color` diagnostic. Standalone export preserves duplicate IDs and independent textual labels.
+Selection is derived from the standard fields. Legacy provider ID metadata
+cannot override a later standard-field edit. See the canonical contract for
+import preferences and explicit renumbering.
+
+Empty Network and Protocol entries are disclosed during import. DMX projection
+checks ordered breaks separately from network reference validation. A GDTF
+candidate must pass profile, mode and network checks before retention in the
+scene workspace. An unavailable original remains eligible for provisional
+publication with its source reference and mode. Retention errors are reported
+separately from missing definitions.
 
 ## Symbol/Symdef UUID handling
 

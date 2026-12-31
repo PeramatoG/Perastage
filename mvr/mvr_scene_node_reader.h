@@ -39,6 +39,7 @@ struct ImportGdtfMetadata {
   float powerW = 0.0f;
   bool powerPresent = false;
   bool hasProperties = false;
+  std::vector<std::string> modeNames;
 };
 
 struct SceneReadLegacyFixtureIdentity {

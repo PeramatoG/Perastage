@@ -11,6 +11,10 @@ constexpr int ToIndex(Column column) { return static_cast<int>(column); }
 constexpr size_t Count() { return static_cast<size_t>(Column::Count); }
 
 std::optional<Column> FromIndex(int index);
+constexpr bool IsReadOnly(Column column) {
+  return column == Column::FocusPoint || column == Column::FixtureIdText ||
+         column == Column::FixtureIdNumeric;
+}
 bool IsInteger(Column column);
 bool IsNumeric(Column column);
 bool IsPosition(Column column);

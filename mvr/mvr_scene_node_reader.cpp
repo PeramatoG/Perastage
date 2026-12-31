@@ -253,11 +253,10 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
           fixture.instanceName = legacyIdentity.instanceName;
 
         mvr_identifiers::Read(*node, fixture);
-        fixture.fixtureId = fixture.fixtureIdNumeric;
-        // Provider metadata restores only the application alias, never standard fields.
+        int fallback = 0;
+        fixture.fixtureId = fixture.fixtureIdNumeric > 0 ? fixture.fixtureIdNumeric :
+            (mvr_identifiers::ParseInteger(fixture.fixtureIdText, fallback) && fallback > 0 ? fallback : 0);
         const auto projectIdentifiersIt = projectFixtureIdentifiersByUuid.find(fixture.uuid);
-        if (projectIdentifiersIt != projectFixtureIdentifiersByUuid.end())
-          fixture.fixtureId = projectIdentifiersIt->second.fixtureId;
         fixture.identifierSource->selectionIdAtImport = fixture.fixtureId;
         fixture.customId = mvr_identifiers::ReadOptionalInteger(*node, "CustomId").value_or(0);
         fixture.customIdType = mvr_identifiers::ReadOptionalInteger(*node, "CustomIdType").value_or(0);

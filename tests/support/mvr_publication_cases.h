@@ -310,11 +310,13 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
       if (mode == "addresses") {
         auto *addresses = node->FirstChildElement("Addresses");
         assert(addresses && !addresses->FirstChildElement("Network"));
-        int count = 0;
-        for (auto *address = addresses->FirstChildElement("Address"); address;
-             address = address->NextSiblingElement("Address"))
-          ++count;
-        assert(count == 2);
+        auto *primary = addresses->FirstChildElement("Address");
+        assert(primary && primary->Attribute("break", "0") &&
+               primary->GetText() && std::string(primary->GetText()) == "1");
+        auto *secondary = primary->NextSiblingElement("Address");
+        assert(secondary && secondary->Attribute("break", "7") &&
+               secondary->GetText() && std::string(secondary->GetText()) == "1025");
+        assert(!secondary->NextSiblingElement("Address"));
       }
       if (mode == "acquisition")
         assert(std::string(node->FirstChildElement("GDTFSpec")->GetText()) !=
@@ -398,6 +400,12 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
       assert(!screen.video->sources || screen.video->sources->empty());
   }
   const auto &fixture = cfg.GetScene().fixtures.at(fixtureId);
+  if (mode == "range")
+    assert(fixture.fixtureId == 1 && fixture.fixtureIdNumeric == 0 &&
+           fixture.fixtureIdText == "1");
+  if (mode == "addresses")
+    assert(fixture.address == "1.1" && fixture.dmxAddresses &&
+           fixture.dmxAddresses->entries.size() == 2);
   if (mode == "gdtf") {
     auto *bundle = cfg.GetProjectFixtureSymbols().FindForFixture(fixture);
     assert(bundle && *bundle == customSymbol);

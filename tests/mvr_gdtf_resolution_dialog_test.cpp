@@ -840,6 +840,10 @@ int main(int argc, char **argv) {
     auto *summary = report.Present(&owner, true, issues);
     assert(summary && summary->IsShown() && !summary->IsModal());
     assert(owner.IsEnabled() && issues.size() == 1356);
+    assert(!summary->IsCountingDown());
+    const mvr::ImportSummary grouped(issues, nullptr);
+    assert(grouped.counts.at(mvr::Finding::Symbol) == 1353);
+    assert(grouped.counts.at(mvr::Finding::Error) == 3);
     issues.clear();
     auto *expand = summary->FindWindow(wxID_MORE);
     wxCommandEvent click(wxEVT_BUTTON, wxID_MORE);
@@ -854,6 +858,27 @@ int main(int argc, char **argv) {
     summary->Close();
     wxTheApp->ProcessPendingEvents();
     assert(owner.IsEnabled());
+  }
+  {
+    wxDialog owner(nullptr, wxID_ANY, "Report");
+    gui::MvrImportReport report;
+    std::vector<MvrImportDiagnostic> issues{{"empty_network", "Recovered"}};
+    auto *summary = report.Present(&owner, true, issues);
+    assert(summary->IsCountingDown());
+    wxCommandEvent click(wxEVT_BUTTON, wxID_MORE);
+    summary->FindWindow(wxID_MORE)->GetEventHandler()->ProcessEvent(click);
+    assert(!summary->IsCountingDown());
+    summary->Close();
+    auto *timed = report.Present(&owner, true, issues);
+    assert(timed->IsCountingDown());
+    wxTimer clock(timed);
+    wxTimerEvent tick(clock);
+    for (int i = 0; i < 10; ++i) {
+      assert(timed->IsCountingDown());
+      timed->GetEventHandler()->ProcessEvent(tick);
+    }
+    assert(!timed->IsCountingDown());
+    wxTheApp->ProcessPendingEvents();
   }
   SharedRevisionWithOverlappingPatch();
   SharedRevisionWithOverlappingPatch(true);

@@ -143,6 +143,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     }
     if (canceled())
       return result;
+    log("Downloaded GDTF revision " + choice.revisionId);
     *stage = CatalogStage::Validate;
     result.profile = gdtf_resolution::ReadProfile(temporary, canceled);
     if (!result.profile.usable) {
@@ -153,6 +154,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     }
     if (canceled())
       return result;
+    log("Validated GDTF profile " + choice.revisionId);
     result.packageName = downloaded.originalFilename.empty()
         ? gdtf_download_filename::BuildReadableFileName(result.profile.manufacturer, result.profile.model)
         : downloaded.originalFilename;
@@ -205,7 +207,7 @@ RunMvrGdtfResolution(wxWindow *parent,
     }
   for (const auto &[type, result] : results) {
     log("GDTF resolution type='" + type + "'; selected-rid='" + result.selected.revisionId +
-        "'; applied-rid='" + result.applied.revisionId + "'; mode='" + result.applied.mode +
+        "'; candidate-rid='" + result.applied.revisionId + "'; mode='" + result.applied.mode +
         "'; source=" + std::to_string(static_cast<int>(result.applied.source)));
     log(result.ranking.diagnostics);
     for (const auto &diagnostic : result.diagnostics)

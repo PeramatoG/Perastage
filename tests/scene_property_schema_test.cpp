@@ -18,7 +18,7 @@ using scene_identity::ObjectReference;
 
 namespace {
 void CheckSchemas() {
-  constexpr std::array<std::size_t, 10> sizes{25, 20, 20, 11, 5, 5, 5, 13, 19, 22};
+  constexpr std::array<std::size_t, 10> sizes{27, 20, 20, 11, 5, 5, 5, 13, 19, 22};
   assert(tables::Registry().size() == sizes.size());
   std::unordered_set<std::string_view> tableIds;
   std::size_t i = 0;
@@ -45,6 +45,12 @@ void CheckSchemas() {
         assert(property->readSource == ReadSource::Scene);
       }
     }
+  }
+  const auto &fixtures = tables::GetSchema(tables::Id::Fixtures);
+  for (const auto index : {25, 26}) {
+    const auto &field = fixtures.columns[index];
+    assert(!field.visible && field.edit == tables::Edit::ReadOnly);
+    assert(std::string_view(field.label) == (index == 25 ? "FixtureID" : "FixtureIDNumeric"));
   }
   const auto &supports = tables::GetSchema(tables::Id::Supports);
   const std::array preferences{

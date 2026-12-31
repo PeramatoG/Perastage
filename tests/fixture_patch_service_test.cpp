@@ -8,10 +8,14 @@ int main() {
   fixture.dmxAddresses = FixtureDmxAddresses{{
       {std::string("7"), "2049"}, {std::nullopt, "1025"}, {std::string("19"), "9.512"}}};
   fixture.address = "3.1";
+  fixture.dmxAddresses->networks.push_back({""});
+  fixture.dmxAddresses->networks.back().hostname = "preserve-me";
+  assert(!fixture_network::Validate(fixture));
   const auto initial = fixture;
   assert(ResolveFixturePatch(fixture));
   assert(SetFixturePrimaryPatch(fixture, "4.17"));
   assert(fixture.address == "4.17");
+  assert(fixture.dmxAddresses->networks == initial.dmxAddresses->networks);
   assert(fixture.dmxAddresses->entries[0] == initial.dmxAddresses->entries[0]);
   assert(fixture.dmxAddresses->entries[2] == initial.dmxAddresses->entries[2]);
   assert(fixture.dmxAddresses->entries[1].value == "1553");

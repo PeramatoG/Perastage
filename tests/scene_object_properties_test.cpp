@@ -204,11 +204,14 @@ void CheckValueEdits() {
   assert(EditUnitNumber(scene, access, ref, 0, snapshot));
   assert(source.identifierSource && source.identifierSource->unitNumberPresent);
   assert(fixture_identity::Resolve(source).text == "S-24");
+  assert(std::get<std::string>(Get(sheet, "fixture.id_text").value) == "S-24");
+  assert(std::get<std::int64_t>(Get(sheet, "fixture.id_numeric").value) == 24);
   assert(EditUnitNumber(scene, access, ref, 0, snapshot) && writes == 1);
   assert(EditUnitNumber(scene, access, ref, 42, snapshot) && source.unitNumber == 42);
   assert(EditFixtureId(scene, access, ref, 25, snapshot) && source.fixtureId == 25);
   assert(source.address == "3.20" && source.unitNumber == 42 && writes == 3);
   assert(fixture_identity::Resolve(source).numeric == 25);
+  assert(fixture_identity::Resolve(source).text == "S-24");
 
   const auto weights = FixtureAttributeTargets(scene, ref, FixtureAttribute::Weight);
   const auto colors = FixtureAttributeTargets(scene, ref, FixtureAttribute::TypeColor);

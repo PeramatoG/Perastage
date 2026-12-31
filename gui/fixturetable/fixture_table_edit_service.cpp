@@ -3,6 +3,7 @@
 #include "fixture_table_edit_service.h"
 #include "properties/scene_property_edits.h"
 #include "fixture_patch_service.h"
+#include "fixture_identifier_values.h"
 #include "fixture_network_reference.h"
 #include "filesystem_path_utils.h"
 
@@ -159,6 +160,23 @@ ResolveTargetRows(wxDataViewListCtrl *table,
   return rows;
 }
 
+// Keep the two optional standard columns in sync during in-place ID edits.
+void ReadFixtureId(wxDataViewListCtrl &table, unsigned row, Fixture &fixture) {
+  using namespace FixtureTableColumns;
+  wxVariant value;
+  table.GetValue(value, row, ToIndex(Column::FixtureId));
+  const int selected = static_cast<int>(value.GetLong());
+  if (selected == fixture.fixtureId) return;
+  fixture.fixtureId = selected;
+  if (!selected && !fixture.identifierSource) {
+    fixture.fixtureIdText = "0";
+    fixture.fixtureIdNumeric = 0;
+  }
+  const auto ids = fixture_identity::Resolve(fixture);
+  table.SetValue(wxString::FromUTF8(ids.text), row, ToIndex(Column::FixtureIdText));
+  table.SetValue(wxString::Format("%d", ids.numeric), row, ToIndex(Column::FixtureIdNumeric));
+}
+
 // Applies full fixture table rows back into the scene while preserving stable
 // resource references.
 void ApplyFullRowChanges(
@@ -214,12 +232,8 @@ void ApplyFullRowChanges(
       next.instanceName = std::string(v.GetString().ToUTF8());
     }
 
-    if (reads(Column::FixtureId)) {
-      table->GetValue(
-          v, i,
-          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::FixtureId));
-      next.fixtureId = static_cast<int>(v.GetLong());
-    }
+    if (reads(Column::FixtureId))
+      ReadFixtureId(*table, i, next);
 
     if (reads(Column::Layer)) {
       table->GetValue(

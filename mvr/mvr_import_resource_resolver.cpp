@@ -367,6 +367,7 @@ MvrImportResourceResolver::FixtureMetadata(const std::string &path) {
   if (metadata.fixtureTypeId.empty())
     metadata.fixtureTypeId = rawId;
   metadata.hasProperties = archive.Success() && description.Success();
+  metadata.modeNames = description.dmxModeNames;
   metadata.provisional = recovery::Recognize(archive.descriptionXml);
   metadata.weightKg = description.weightKg;
   metadata.powerW = description.powerConsumptionW;

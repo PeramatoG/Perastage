@@ -137,13 +137,26 @@ void RunFixtureNetworkCases(const fs::path &dir, const MvrScene &scene,
   assert(!rejected.common.success && rejected.networkConflict);
   assert(rejected.updatedFixtures.empty() && fixtures.at(multi).gdtfSpec == previous.gdtfSpec);
 
+  for (const auto *empty : {"<Network/>", "<Network geometry=' '/>"}) {
+    services.archive(dir / "placeholder.mvr", services.source(
+        std::string("<Addresses><Address>513</Address>") + empty + "</Addresses>"));
+    const auto normalized = services.import(dir / "placeholder.mvr");
+    const auto &fixture = normalized.fixtures.at(multi);
+    assert(fixture.address == "2.1" && fixture.dmxAddresses->networks.empty());
+    assert(!normalized.opaqueUserDataBlocks.empty());
+  }
+  services.archive(dir / "bad-binding.mvr", services.source(
+      "<Addresses><Address>513</Address><Network geometry='' hostname='Rig'/></Addresses>"));
+  auto invalidBinding = services.import(dir / "bad-binding.mvr");
+  auto &editable = invalidBinding.fixtures.at(multi);
+  assert(editable.address == "2.1" && !fixture_network::Validate(editable));
+  assert(perastage::patch::SetFixturePrimaryPatch(editable, "3.4"));
+  assert(editable.dmxAddresses->networks.front().hostname == "Rig");
   const auto retained = dir / "network-retained.pstg";
   config.GetScene() = scene;
   assert(config.SaveProject(retained.string()));
   const auto originalBytes = Bytes(retained);
   for (const auto *content : {
-      "<Addresses><Network/></Addresses>",
-      "<Addresses><Network geometry=' '/></Addresses>",
       "<Addresses><Network geometry='ethernet_1' future='x'/></Addresses>",
       "<Addresses><Network Interface='ethernet_1' IPv4='127.0.0.1'/></Addresses>",
       "<Addresses><Network geometry='ethernet_1' ipv4='999.1.2.3'/></Addresses>",

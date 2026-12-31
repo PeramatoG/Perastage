@@ -9448,9 +9448,79 @@ msgstr "已下载 %d   就绪 %d   待审核 %d   回退 %d"
 msgid "MVR import"
 msgstr "MVR 导入"
 
+#: gui/preferences/mvr_preferences_page.cpp:20
+msgid "Complete missing fixture identifiers"
+msgstr "补全缺失的灯具标识符"
+
+#: gui/preferences/mvr_preferences_page.cpp:21
+msgid "Use numeric ID for conflicts (replaces text IDs)"
+msgstr "冲突时使用数字 ID（替换文本 ID）"
+
+#: gui/mvr_import_report.h:52
 #, c-format
-msgid "MVR import completed. Findings: %d"
-msgstr "MVR 导入完成。问题数：%d"
+msgid "Closing in %d s"
+msgstr "%d 秒后关闭"
+
+#: gui/mvr_import_report.h:62
+msgid "Missing IDs filled from the other ID field"
+msgstr "已从另一个字段补全缺失的 ID"
+
+#: gui/mvr_import_report.h:63
+msgid "Conflicting text IDs replaced by numeric IDs"
+msgstr "已用数字 ID 替换冲突的文本 ID"
+
+#: gui/mvr_import_report.h:64
+msgid "Invalid numeric IDs left unassigned"
+msgstr "无效的数字 ID 保持未分配"
+
+#: gui/mvr_import_report.h:65
+msgid "Empty network or protocol entries removed"
+msgstr "已移除空网络或协议条目"
+
+#: gui/mvr_import_report.h:66
+msgid "Symbol references repaired"
+msgstr "已修复符号引用"
+
+#: gui/mvr_import_report.h:67
+msgid "GDTF replacements retained"
+msgstr "已保留替换的 GDTF"
+
+#: gui/mvr_import_report.h:68
+msgid "GDTF replacements validated and applied"
+msgstr "已验证并应用替换的 GDTF"
+
+#: gui/mvr_import_report.h:69
+msgid "Fixtures without an available GDTF"
+msgstr "无可用 GDTF 的灯具"
+
+#: gui/mvr_import_report.h:70
+msgid "Incompatible GDTF replacements skipped"
+msgstr "已跳过不兼容的 GDTF 替换"
+
+#: gui/mvr_import_report.h:71
+msgid "Errors requiring review"
+msgstr "需要检查的错误"
+
+#: gui/mvr_import_report.h:72
+msgid "Other warnings"
+msgstr "其他警告"
+
+#: gui/mvr_import_report.h:119
+msgid "MVR import completed"
+msgstr "MVR 导入完成"
+
+#: gui/mvr_import_report.h:121
+#, c-format
+msgid "Fixtures %d · DMX assignments %d"
+msgstr "灯具 %d · DMX 分配 %d"
+
+#: core/tables/table_schema.cpp:101
+msgid "FixtureID"
+msgstr "FixtureID"
+
+#: core/tables/table_schema.cpp:103
+msgid "FixtureIDNumeric"
+msgstr "FixtureIDNumeric"
 
 msgid "Review selected fixtures before replacing their profiles. Cancel keeps all current bindings."
 msgstr "替换配置前请检查所选灯具。取消将保留所有当前绑定。"

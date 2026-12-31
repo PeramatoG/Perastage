@@ -1,5 +1,6 @@
 #include "support/mvr_recovery_assertions.h"
-#include "mvr_identifier_preservation.h"
+#include "fixture_identifier_values.h"
+#include "uuidutils.h"
 /* This file is part of Perastage. */
 #include "configmanager.h"
 #include "inspection/xml_schema_validation.h"
@@ -47,6 +48,7 @@ static MvrScene Import(const fs::path &path) {
   MvrImporter importer;
   MvrImportResult result;
   MvrImportOptions options;
+  options.completeFixtureIds = false; // Exercise exact source preservation.
   options.promptConflicts = false;
   options.applyDictionary = false;
   assert(importer.ImportFromFile(path.string(), result, MvrImportMode::ParseOnly, options));
@@ -61,12 +63,74 @@ static void WriteSource(const fs::path &dir, const std::string &xml) {
        {"fixture.gdtf", std::string(gdtf.begin(), gdtf.end())}}, error));
 }
 
+static void CheckSelections(const fs::path &dir) {
+  struct Case { const char *label, *number; int expected; };
+  const Case cases[] = {
+      {"101","101",101}, {"102","202",202}, {"103","0",103}, {"0","204",204},
+      {"","205",205}, {"LX-106","206",206}, {"LX-107","0",0}, {"00108","208",208},
+      {"109.1","209",209}, {"0","0",0}, {"","0",0}, {"112",nullptr,112},
+      {"00113","113",113}, {"LX-12-114","0",0}, {" 115 ","0",115}, {"FOH-L","0",0},
+      {"301","301",301}, {nullptr,"302",302}, {"303","",303}, {nullptr,nullptr,0},
+      {"305"," ",305}, {"306","ABC",306}, {"307","-307",307}, {"103","12junk",103},
+      {"-4","0",0}, {"12.3","0",0}, {"2147483648","0",0}, {"42","4294967296",42},
+      {"00101",nullptr,101}, {" +2147483647 ","0",2147483647}};
+  std::string xml = Source(), fixtures;
+  std::vector<std::string> ids;
+  for (const auto &c : cases) {
+    ids.push_back(DeriveDeterministicUuid(std::to_string(ids.size())));
+    fixtures += "<Fixture uuid='" + ids.back() + "'><GDTFSpec>fixture.gdtf</GDTFSpec><GDTFMode>Mode</GDTFMode>";
+    if (c.label) fixtures += std::string("<FixtureID>") + c.label + "</FixtureID>";
+    if (c.number) fixtures += std::string("<FixtureIDNumeric>") + c.number + "</FixtureIDNumeric>";
+    fixtures += "<UnitNumber>77</UnitNumber></Fixture>";
+  }
+  xml.replace(xml.find("<Fixture "), xml.find("<Truss ") - xml.find("<Fixture "), fixtures);
+  WriteSource(dir, xml);
+  for (bool complete : {true, false}) for (bool conflicts : {false, true}) {
+    MvrImportOptions options;
+    options.applyDictionary = options.promptConflicts = false;
+    options.completeFixtureIds = complete;
+    options.normalizeFixtureIdConflicts = conflicts;
+    MvrImportResult result;
+    assert(MvrImporter().ImportFromFile((dir / "source.mvr").string(), result, MvrImportMode::ParseOnly, options));
+    auto &scene = result.scene;
+    assert(scene.fixtures.size() == ids.size());
+    for (size_t i = 0; i < ids.size(); ++i) {
+      const auto &f = scene.fixtures.at(ids[i]);
+      assert(f.fixtureId == cases[i].expected && f.unitNumber == 77);
+      assert(fixture_identity::Resolve(f).numeric == f.fixtureIdNumeric);
+    }
+    assert(scene.fixtures.at(ids[1]).fixtureIdText == (conflicts ? "202" : "102"));
+    assert(scene.fixtures.at(ids[2]).fixtureIdNumeric == (complete ? 103 : 0));
+    assert(scene.fixtures.at(ids[3]).fixtureIdText == (complete ? "204" : "0"));
+    assert(scene.fixtures.at(ids[5]).fixtureIdText == (conflicts ? "206" : "LX-106"));
+    assert(scene.fixtures.at(ids[12]).fixtureIdText == "00113");
+    assert(scene.fixtures.at(ids[21]).fixtureIdNumeric == (complete ? 306 : 0));
+    if (complete && !conflicts) {
+      const auto path = (dir / "normalized.mvr").string();
+      assert(MvrExporter().ExportCanonicalSnapshotToFile(scene, path));
+      MvrImportResult again;
+      assert(MvrImporter().ImportFromFile(path, again, MvrImportMode::ParseOnly, options));
+      for (const auto &d : again.diagnostics) assert(!d.code.starts_with("fixture_id_"));
+      for (const auto &[id, f] : scene.fixtures) {
+        const auto &other = again.scene.fixtures.at(id);
+        assert(other.fixtureId == f.fixtureId && other.fixtureIdText == f.fixtureIdText);
+        assert(other.fixtureIdNumeric == f.fixtureIdNumeric && other.unitNumber == f.unitNumber);
+      }
+    }
+    auto &edited = scene.fixtures.at(ids[1]);
+    edited.fixtureId = 99;
+    assert(fixture_identity::Resolve(edited).text == (conflicts ? "99" : "102"));
+    assert(!result.diagnostics.empty());
+  }
+}
+
 int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
   const fs::path dir = argc > 1 ? fs::path(argv[1]) : fs::temp_directory_path() / "perastage_mvr_identifier_integrity";
   fs::create_directories(dir);
   tests::gdtf::BuildMinimalValidFixture().WithDmxMode("Mode", "Root").WriteArchive(dir / "fixture.gdtf");
+  CheckSelections(dir);
   const auto xml = Source();
   using namespace perastage::inspection;
   assert(ValidateXmlAgainstSchema(xml, Mvr16Schema()).schema.status == ValidationStatus::Valid);

@@ -34,7 +34,8 @@
 #include "dummyprofilelibrary.h"
 #include "gdtfdictionary.h"
 #include "fixture_visual_color.h"
-#include "fixture_network_reference.h"
+#include "mvr_import_bindings.h"
+#include "mvr_import_summary.h"
 #include "gdtf_fixture_category.h"
 #include "gdtf_import_matching.h"
 #include "gdtf_patch_evidence.h"
@@ -447,7 +448,11 @@ void MvrImporter::LogMvrImportDiagnostics(const std::vector<MvrImportDiagnostic>
   for (const auto &issue : diagnostics) {
     auto &count = counts[issue.code];
     const auto suffix = count > 1 ? " (" + std::to_string(count) + " total)" : "";
-    LogMessage(Logger::Level::Warn, "MVR metadata diagnostic [" + issue.code +
+    const auto kind = mvr::Classify(issue.code);
+    const auto level = kind == mvr::Finding::Error ? Logger::Level::Error :
+        kind == mvr::Finding::Warning || kind == mvr::Finding::Missing ||
+        kind == mvr::Finding::Rejected ? Logger::Level::Warn : Logger::Level::Info;
+    LogMessage(level, "MVR metadata diagnostic [" + issue.code +
                "]: " + issue.message + suffix,
                count ? ConsoleOutput::GroupedDiagnostic : ConsoleOutput::LogOnly);
     count = 0;
@@ -709,11 +714,9 @@ static void ApplyApplicationDictionaryMappings(
               };
               if (const auto match = perMode.find({typeKey, f.gdtfMode}); match != perMode.end()) {
                 const auto &[path, mode] = match->second;
-                if (const auto check = fixture_network::InspectReferences(f, PathUtils::PathFromUtf8(path)); check) {
-                  f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(path));
-                  bindPackage(path);
-                  f.gdtfMode = mode;
-                } else reportProgress(check.detail);
+                f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(path));
+                bindPackage(path);
+                f.gdtfMode = mode;
                 continue;
               }
               const auto selectedPathIt = selectedPathByType.find(typeKey);
@@ -721,11 +724,6 @@ static void ApplyApplicationDictionaryMappings(
                 continue;
               if (selectedPathIt->second.empty())
                 continue;
-              if (const auto check = fixture_network::InspectReferences(f,
-                    PathUtils::PathFromUtf8(resolveFixtureGdtfPathForRead(selectedPathIt->second))); !check) {
-                reportProgress(check.detail);
-                continue;
-              }
               f.gdtfSpec = selectedPathIt->second;
               f.gdtfSpec = resources.MakeSceneRelative(PathUtils::PathFromUtf8(
                   resolveFixtureGdtfPathForRead(f.gdtfSpec)));
@@ -792,11 +790,6 @@ static void ApplyApplicationDictionaryMappings(
                     ? getGdtfModeChannelCountCached(resolvedGdtfPath,
                                                     f.gdtfMode)
                     : -1;
-            if (const auto check = fixture_network::InspectReferences(f,
-                  PathUtils::PathFromUtf8(dictionaryResolvedPath)); !check) {
-              reportProgress(check.detail);
-              continue;
-            }
             f.gdtfSpec = resources.MakeSceneRelative(
                 PathUtils::PathFromUtf8(dictionaryResolvedPath));
             if (f.gdtfMode.empty())
@@ -1164,42 +1157,15 @@ bool MvrImporter::ImportFromStreamIntoResult(
       });
   if (!parsed)
     return false;
-  // Snapshot only scene-owned bindings before applying external selections.
-  std::unordered_map<std::string, std::pair<std::string, std::string>> originals;
-  std::unordered_map<std::string, bool> available;
-  for (const auto &[id, fixture] : importResult.scene.fixtures) {
-    if (fixture.gdtfSpec.empty()) continue;
-    auto [entry, first] = available.try_emplace(fixture.gdtfSpec);
-    if (first)
-      entry->second = resources.FixtureMetadata(
-          resources.ResolveGdtfPath(fixture.gdtfSpec)).hasProperties;
-    if (entry->second)
-      originals.emplace(id, std::make_pair(fixture.gdtfSpec, fixture.gdtfMode));
-  }
-  const auto originalAvailable = std::count_if(available.begin(), available.end(),
-      [](const auto &entry) { return entry.second; });
-  ApplyApplicationDictionaryMappings(importResult, resources, readContext,
-                                     options, progressCallback);
+  size_t originalAvailable = 0;
   std::string retentionDiagnostic;
-  if (!resources.RetainSceneGdtfs(importResult.scene, retentionDiagnostic)) {
+  if (!mvr::ResolveBindings(importResult, resources, [&] {
+        ApplyApplicationDictionaryMappings(importResult, resources, readContext,
+                                           options, progressCallback);
+      }, originalAvailable, retentionDiagnostic)) {
     LogMessage(Logger::Level::Error, retentionDiagnostic);
     reportProgress(retentionDiagnostic);
     return false;
-  }
-  if (!retentionDiagnostic.empty()) {
-    for (const auto &[id, binding] : originals) {
-      auto &fixture = importResult.scene.fixtures.at(id);
-      if (!fixture.gdtfSpec.empty()) continue;
-      const auto &path = resources.ResolveGdtfPath(binding.first);
-      const auto &modes = resources.GdtfModes(path);
-      if (resources.GdtfFileExists(path) &&
-          std::count(modes.begin(), modes.end(), binding.second) == 1) {
-        fixture.gdtfSpec = binding.first;
-        fixture.gdtfMode = binding.second;
-        retentionDiagnostic += "Restored original binding for " + id + "\n";
-      }
-    }
-    importResult.diagnostics.push_back({"gdtf_retention_failed", retentionDiagnostic});
   }
   ApplyApplicationSceneEnrichment(importResult, options.applyDictionary, resources, progressCallback);
   LogApplicationGdtfResolutionSummary(importResult, originalAvailable, options);

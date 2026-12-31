@@ -8,6 +8,8 @@
 
 ## MVR & GDTF
 
+- Restored numeric fixture selection and DMX patch editing in MVR files with incomplete IDs or empty network entries. Import preferences control ID completion and conflict handling. The import summary groups repairs and flags unavailable GDTFs.
+
 - Fixed missing video screens in older MVR files. Static 3DS images now appear on the correct faces and travel with the model through project saves and MVR exports.
 
 ## Layouts & Technical Documentation

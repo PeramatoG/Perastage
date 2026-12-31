@@ -50,6 +50,7 @@
 #include "table_transform_edit.h"
 #include "patchmanager.h"
 #include "fixture_patch_edit_plan.h"
+#include "fixture_identifier_values.h"
 #include "projectutils.h"
 #include "riggingpanel.h"
 #include "selection_origin_token.h"
@@ -353,15 +354,7 @@ void FixtureTablePanel::ReloadData() {
     wxString layer = fixture->layerUuid == layerdomain::DefaultLayerUuid()
                          ? wxString()
                          : wxString::FromUTF8(fixture->layer);
-    long universe = 0;
-    long channel = 0;
-    if (!fixture->address.empty()) {
-      wxStringTokenizer tk(wxString::FromUTF8(fixture->address), ".");
-      if (tk.HasMoreTokens())
-        tk.GetNextToken().ToLong(&universe);
-      if (tk.HasMoreTokens())
-        tk.GetNextToken().ToLong(&channel);
-    }
+    const auto [universe, channel] = FixtureTableParser::ParseAddress(fixture->address);
     std::string fullPath;
     if (!fixture->gdtfSpec.empty()) {
       const std::string &base =
@@ -464,6 +457,9 @@ void FixtureTablePanel::ReloadData() {
     row.push_back(focus != objects.end() && focus->second.kind == SceneObjectKind::FocusPoint
         ? wxString::FromUTF8(focus->second.name) : wxString::FromUTF8(fixture->focus));
     row.push_back(wxString::FromUTF8(fixture->function));
+    const auto ids = fixture_identity::Resolve(*fixture);
+    row.push_back(wxString::FromUTF8(ids.text));
+    row.push_back(wxString::Format("%d", ids.numeric));
     const wxUIntPtr rowKey = nextRowKey++;
     store->AppendItem(row, rowKey);
     rowUuids.push_back(uuid);
@@ -494,7 +490,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxDataViewItem item = event.GetItem();
   int col = ColumnUtils::ModelIndex(event);
   const auto namedColumn = FixtureTableColumns::FromIndex(col);
-  if (UuidForItem(item).empty() || !namedColumn || *namedColumn == FixtureTableColumns::Column::FocusPoint ||
+  if (UuidForItem(item).empty() || !namedColumn || FixtureTableColumns::IsReadOnly(*namedColumn) ||
       static_cast<size_t>(col) >= columnLabels.size())
     return;
 

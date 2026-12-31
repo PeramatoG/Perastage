@@ -9,6 +9,7 @@
  * (at your option) any later version.
  */
 #include "mvr_read_service.h"
+#include "mvr_import_normalization.h"
 #include "../models/gdtf_share_filename.h"
 
 #include "filesystem_path_utils.h"
@@ -158,6 +159,18 @@ std::string RemapPackagePath(const mvr::ImportPackage &package,
 } // namespace
 
 namespace mvr {
+
+static void RepairImportedSymbols(MvrImportResult &importResult) {
+  auto &scene = importResult.scene;
+  // Resolve occurrence identities only after definitions and all native/source
+  // projections exist. Share the canonical repair so expanded meshes of one
+  // Symbol keep the same identity without coalescing distinct occurrences.
+  publication::Findings symbolRepairs;
+  publication::RepairSymbols(scene, symbolRepairs);
+  publication::RetainDisclosure(scene, symbolRepairs);
+  for (const auto &finding : symbolRepairs)
+    importResult.diagnostics.push_back({"symbol_identity_recovery", finding.technicalDetail});
+}
 
 // Parses one acquired package without applying it to application state.
 bool ReadAcquiredMvrPackage(const ImportPackage &package,
@@ -1053,6 +1066,7 @@ bool ReadAcquiredMvrPackage(const ImportPackage &package,
        categoryInferenceByResolvedPath, consumedProjectFixtureColorUuids},
       {consumedRootTrussInfoUuids, consumedRootHoistInfoUuids}};
   mvr::MvrSceneReadMetrics sceneReadMetrics;
+  normalization::Normalize(*sceneNode, options, importResult);
   mvr::ReadMvrSceneNodes(sceneNode, scene, importResult, options,
                          sceneReadServices, sceneReadMetadata, sceneReadState,
                          sceneReadMetrics);
@@ -1067,14 +1081,7 @@ bool ReadAcquiredMvrPackage(const ImportPackage &package,
   CaptureSourceStructure(*sceneNode, scene, [&](const std::string &path) {
     return RemapPackagePath(package, path);
   });
-  // Resolve occurrence identities only after definitions and all native/source
-  // projections exist. Share the canonical repair so expanded meshes of one
-  // Symbol keep the same identity without coalescing distinct occurrences.
-  publication::Findings symbolRepairs;
-  publication::RepairSymbols(scene, symbolRepairs);
-  publication::RetainDisclosure(scene, symbolRepairs);
-  for (const auto &finding : symbolRepairs)
-    importResult.diagnostics.push_back({"symbol_identity_recovery", finding.technicalDetail});
+  RepairImportedSymbols(importResult);
 
   if (matrixScaleAggregation.acceptedTinyUniformScaleCount > 0) {
     logMessage(MvrReadLogLevel::Info,
