@@ -42,9 +42,16 @@ for path, name in [('gui/fixtureeditdialog.cpp','FixtureEditDialog::ApplyChanges
     assert apply_pos >= 0, f'{path} must invoke adapter before committing table state'
     assert set_pos < 0 or apply_pos < set_pos, f'{path} writes table before adapter success'
     if 'fixture' in path:
+        host = Path(path).read_text()
+        inspection = host.split('SetModeSelectionCallback(', 1)[1].split('});', 1)[0]
+        assert 'SetSessionValue' not in inspection and 'UpdateChannels' in inspection
+        assert 'assignedMode->Bind(wxEVT_CHOICE' in host
+        assert 'SetSessionValue(gdtf::GdtfFieldId::PowerConsumption' not in host
+        assert b.index('ConfirmDefinition(') < apply_pos
         cache_pos = b.find('gdtfPaths')
         assert cache_pos < 0 or apply_pos < cache_pos, 'Fixture path cache is updated before adapter success'
-        assert 'updatedFixtures' in b and 'UpdateSceneData(true' in b
+        assert 'updatedFixtures' in b and 'UpdateSceneData(' not in b
+        assert apply_pos < b.index('PushUndoState(') < b.index('config.GetScene() = std::move(draft)')
     else:
         assert 'PushUndoState(\n        "edit truss")' in b
 

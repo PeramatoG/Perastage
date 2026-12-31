@@ -74,6 +74,7 @@ struct GdtfApplyRequest {
   GdtfEditableValues values;
   std::set<GdtfFieldId> changedDocumentFields;
   std::set<GdtfFieldId> changedContextFields;
+  bool createFixtureVariant = false;
 };
 
 struct GdtfApplyResult {

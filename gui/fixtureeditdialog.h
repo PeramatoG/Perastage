@@ -37,7 +37,7 @@ class FixtureThumbnailPreviewPanel;
 class wxPanel;
 class wxNotebook;
 class wxSplitterWindow;
-class GdtfChannelSummaryPanel;
+namespace gui { class FixtureInstanceFields; }
 class GdtfEditorPanel;
 namespace gdtf { class GdtfEditSession; }
 
@@ -48,12 +48,14 @@ public:
     bool WasApplied() const { return applied; }
 
 private:
-    void MarkColumnModified(size_t index);
+    void RefreshDefinition();
+    void SetupAssignment(wxWindow *host, wxFlexGridSizer *grid);
+    bool ConfirmDefinition(size_t count);
     void OnApply(wxCommandEvent& evt);
     void OnOk(wxCommandEvent& evt);
     void OnCancel(wxCommandEvent& evt);
     void OnBrowse(wxCommandEvent& evt);
-    void OnModeChanged(wxCommandEvent& evt);
+
     void UpdateChannels(bool markChannelCountDirty = false);
     void UpdateVisualizers();
     void UpdateMetadataSummary();
@@ -61,7 +63,7 @@ private:
     bool ApplyChanges();
     void BuildEditSession();
     std::filesystem::path GetActiveResolvedGdtfPath() const;
-    void SyncSessionDirtyToLegacyFlags();
+
     bool SetSessionValue(gdtf::GdtfFieldId fieldId, const std::string& value);
     bool ValidateSessionBeforeApply();
     void ClearSessionValidation();
@@ -75,8 +77,13 @@ private:
     std::string targetUuid;
     std::size_t sceneEpoch = 0;
     std::size_t sceneRevision = 0;
-    std::vector<wxControl*> ctrls;
-    GdtfChannelSummaryPanel* fixtureChannelSummaryPanel = nullptr;
+    std::unique_ptr<gui::FixtureInstanceFields> instance;
+    wxTextCtrl *type = nullptr;
+    wxTextCtrl *source = nullptr;
+    wxChoice *assignedMode = nullptr;
+    wxCheckBox *variant = nullptr;
+    wxStaticText *scope = nullptr;
+    std::string sourceFingerprint;
     GdtfEditorPanel* gdtfEditorPanel = nullptr;
     GdtfWheelInspectorPanel* gdtfWheelInspectorPanel = nullptr;
     std::unique_ptr<gdtf::GdtfEditSession> gdtfEditSession;
@@ -93,8 +100,4 @@ private:
     gdtf::GdtfModeChannelDocument cachedModeChannelDocument;
     gdtf::GdtfWheelCatalog cachedWheelCatalog;
     GdtfResourceBitmapCache wheelBitmapCache;
-    wxString originalType;
-    float originalPowerW = 0.0f;
-    float originalWeightKg = 0.0f;
-    std::vector<bool> modifiedColumns;
 };

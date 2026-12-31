@@ -31,12 +31,12 @@ are technical English; labels are localized at the GUI boundary.
 
 `Fixture::planningPowerOverrideW` takes precedence over separately retained
 `sourcePowerConsumptionW`. The existing effective `powerConsumptionW` remains
-usable by calculation consumers. Table/editor power edits are instance overrides;
+usable by calculation consumers. Edit Fixture displays the canonical input as read-only, distinguishes unknown from zero and labels a differing project override separately. Applying changes in this dialog preserves any override, including during source reassignment. The table and other legacy entry points retain their existing behavior. Table power edits are instance overrides and
 they do not require writable archives or propagate to other fixture instances.
 Clearing the project power edit removes its override and restores the source value.
 PSTG stores overrides by fixture UUID in `fixture_planning_power_overrides` in
 project configuration, and restores them after importing its scene. Undo snapshots
-include the fixture model. Replacing a fixture clears its previous power override.
+include the fixture model. The separate Replace Fixture operation clears its previous power override.
 MVR export does not automatically embed project power overrides into GDTFs.
 
 Explicit GDTF document writes prefer one existing Consumer that is not instanced

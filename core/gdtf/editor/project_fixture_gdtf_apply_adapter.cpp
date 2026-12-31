@@ -2,6 +2,7 @@
 
 #include "filesystem_path_utils.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <system_error>
@@ -39,17 +40,6 @@ bool HasOnlySupportedFields(const GdtfApplyRequest &request,
   return true;
 }
 
-// Reports whether the fixture belongs to the same resulting type/source family.
-bool MatchesResultingFamily(const Fixture &fixture,
-                            const std::string &originalSource,
-                            const std::string &resultingSource,
-                            const std::string &resultingType) {
-  if (!resultingSource.empty() && fixture.gdtfSpec == resultingSource)
-    return true;
-  return !originalSource.empty() && fixture.gdtfSpec == originalSource &&
-         !resultingType.empty() && fixture.typeName == resultingType;
-}
-
 // Adds a validation message to a failed fixture apply result.
 ProjectFixtureGdtfApplyResult Fail(std::string message) {
   ProjectFixtureGdtfApplyResult result;
@@ -64,12 +54,80 @@ std::string EffectivePositionName(const Fixture &fixture) {
   return fixture.positionName.empty() ? "Unassigned" : fixture.positionName;
 }
 
+// Never mutate the bound file. It may be external or referenced by undo.
+std::string StageDefinition(const ProjectFixtureGdtfApplyServices &services,
+                            const ProjectFixtureGdtfApplyInput &input,
+                            const ProjectFixtureGdtfApplyResult &result,
+                            fixture_gdtf::PreparedDerivative &prepared) {
+  const auto &request = input.request;
+  if (request.writePolicy != GdtfWritePolicy::CreateDerivativeBeforeMutation)
+    return "Project fixture edits require a private derivative.";
+  if (!services.prepareDerivative || !services.publishDerivative ||
+      !services.discardDerivative || !services.writeDocumentMutation)
+    return "Derivative publication services are not available.";
+  std::string diagnostic;
+  if (!services.prepareDerivative(request.sourcePath, result.resultingType,
+                                  result.resultingMode, prepared, diagnostic))
+    return diagnostic.empty() ? "Could not prepare a private GDTF derivative." : diagnostic;
+  for (const auto &[id, member] : *input.fixtures) {
+    std::error_code ec;
+    const auto bound = PathUtils::ResolveSceneResourcePath(member.gdtfSpec, input.sceneRoot);
+    if (member.gdtfSpec == prepared.publishedReference ||
+        (!bound.empty() && PathUtils::AreFilesystemPathsEquivalent(
+            bound, prepared.publishedPath, ec)) || ec) {
+      services.discardDerivative(prepared);
+      return "The destination is already bound to a fixture or cannot be verified.";
+    }
+  }
+  if (!services.writeDocumentMutation(prepared.workingPath, request, diagnostic)) {
+    services.discardDerivative(prepared);
+    return diagnostic.empty() ? "Could not update GDTF document fields." : diagnostic;
+  }
+  return {};
+}
+
 } // namespace
 
 // Stores the injected non-GUI services used by the fixture apply adapter.
 ProjectFixtureGdtfApplyAdapter::ProjectFixtureGdtfApplyAdapter(
     ProjectFixtureGdtfApplyServices services)
     : services_(std::move(services)) {}
+
+// Resolve the original resource before allocating any destination. Bindings
+// may differ by relative path, native spelling or filesystem alias.
+FixtureEditPlan ProjectFixtureGdtfApplyAdapter::Plan(const ProjectFixtureGdtfApplyInput &input) {
+  FixtureEditPlan plan;
+  const auto &request = input.request;
+  if (!input.fixtures || !input.fixtures->contains(request.stableHostId)) {
+    plan.error = "Missing fixture binding.";
+    return plan;
+  }
+  const auto &owner = input.fixtures->at(request.stableHostId);
+  const auto resolve = [&](const Fixture &f) {
+    return PathUtils::ResolveSceneResourcePath(f.gdtfSpec, input.sceneRoot);
+  };
+  const auto source = resolve(owner);
+  std::error_code ec;
+  if (owner.gdtfSpec.empty() || source.empty() ||
+      !PathUtils::AreFilesystemPathsEquivalent(source, request.sourcePath, ec) || ec) {
+    plan.error = "The selected GDTF does not match the project binding.";
+    return plan;
+  }
+  for (const auto &[id, f] : *input.fixtures) {
+    if (f.gdtfSpec.empty()) continue;
+    const auto path = resolve(f);
+    if (path.empty()) {
+      if (f.gdtfSpec == owner.gdtfSpec) plan.error = "Invalid project binding.";
+      continue;
+    }
+    if (PathUtils::AreFilesystemPathsEquivalent(source, path, ec))
+      plan.users.push_back(id);
+    if (ec) plan.error = "Ambiguous project GDTF binding.";
+  }
+  std::sort(plan.users.begin(), plan.users.end());
+  plan.targets = request.createFixtureVariant ? std::vector{request.stableHostId} : plan.users;
+  return plan;
+}
 
 // Applies a session request to fixture project data after policy preflight.
 ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
@@ -110,16 +168,27 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   const bool sourceChanged = ContainsField(request.changedContextFields, GdtfFieldId::SourceFileReference);
   const bool modeChanged = ContainsField(request.changedContextFields, GdtfFieldId::ModeName);
 
+  if (weightChanged && !request.values.weightKg)
+    return Fail("A weight edit requires a numeric value.");
+  if (documentChanged && sourceChanged)
+    return Fail("Apply or discard the source change before editing the definition.");
+  FixtureEditPlan plan;
+  plan.targets = {request.stableHostId};
+  if (documentChanged) {
+    plan = Plan(input);
+    if (!plan.error.empty()) return Fail(plan.error);
+    if (input.preview && *input.preview != plan) return Fail("Fixture bindings changed.");
+  }
   const Fixture original = targetIt->second;
   const std::string resultingType = request.values.fixtureTypeName.value_or(original.typeName);
   const std::string resultingMode = request.values.modeName.value_or(original.gdtfMode);
-  const std::string resultingSource = request.values.sourceFileReference.value_or(original.gdtfSpec);
+  const std::string resultingSource = sourceChanged ? request.values.sourceFileReference.value_or("") : original.gdtfSpec;
   const float resultingWeight = request.values.weightKg.value_or(original.weightKg);
   const float resultingPower = request.values.powerConsumptionW.value_or(original.powerConsumptionW);
 
   if (!services_.checkWriteTargets)
     return Fail("Project fixture editing requires an access policy.");
-  if (auto denial = services_.checkWriteTargets(std::span(&request.stableHostId, 1)))
+  if (auto denial = services_.checkWriteTargets(plan.targets))
     return Fail(*denial);
 
   if (resultingType.empty())
@@ -135,9 +204,12 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
     return Fail("Resolved GDTF source path is not an existing regular file.");
 
   if (sourceChanged || documentChanged) {
-    for (const auto &[uuid, fixture] : *input.fixtures) {
-      if (uuid != request.stableHostId && (!documentChanged ||
-          !MatchesResultingFamily(fixture, original.gdtfSpec, resultingSource, resultingType))) continue;
+    for (const auto &uuid : plan.targets) {
+      const auto &fixture = input.fixtures->at(uuid);
+      const auto &mode = uuid == request.stableHostId ? resultingMode : fixture.gdtfMode;
+      if (documentChanged && !mode.empty() &&
+          (!services_.modeExists || !services_.modeExists(request.sourcePath, mode)))
+        return Fail("Incompatible fixture mode: " + mode);
       auto check = fixture_network::CheckBindingReference(fixture, resultingSource);
       if (check) check = services_.inspectNetworks ? services_.inspectNetworks(fixture, request.sourcePath)
           : fixture_network::CheckReferences(fixture, std::nullopt);
@@ -159,68 +231,19 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   result.resultingWeightKg = resultingWeight;
   result.resultingPowerConsumptionW = resultingPower;
 
-  if ((modeChanged || sourceChanged || documentChanged) && !resultingMode.empty() && services_.modeExists &&
-      !services_.modeExists(request.sourcePath, resultingMode))
+  if ((modeChanged || sourceChanged || documentChanged) && !resultingMode.empty() &&
+      (!services_.modeExists || !services_.modeExists(request.sourcePath, resultingMode)))
     return Fail("Selected GDTF mode does not exist in the resolved document.");
   if ((modeChanged || sourceChanged || documentChanged) && !resultingMode.empty() && services_.channelCount)
     result.derivedChannelCount = services_.channelCount(request.sourcePath, resultingMode);
 
-  std::filesystem::path writablePath = request.sourcePath;
   fixture_gdtf::PreparedDerivative preparedDerivative;
   if (documentChanged) {
-    if (request.writePolicy == GdtfWritePolicy::ReadOnly)
-      return Fail("Read-only GDTF sources cannot be mutated.");
-    if (request.writePolicy == GdtfWritePolicy::CreateDerivativeBeforeMutation) {
-      if (!services_.prepareDerivative || !services_.publishDerivative)
-        return Fail("Derivative publication services are not available.");
-      std::string diagnostic;
-      if (!services_.prepareDerivative(request.sourcePath, resultingType,
-                                       resultingMode, preparedDerivative,
-                                       diagnostic))
-        return Fail(diagnostic.empty() ? "Could not prepare a private GDTF derivative." : diagnostic);
-      writablePath = preparedDerivative.workingPath;
-    } else if (request.writePolicy != GdtfWritePolicy::OverwriteOwnedFile) {
-      return Fail("The GDTF write policy is not supported for fixture mutation.");
-    } else if (request.sourceKind != GdtfSourceKind::PerastageGeneratedDerivative) {
-      return Fail("OverwriteOwnedFile requires an explicitly owned Perastage derivative source.");
-    }
-    const auto &publishedReference = preparedDerivative.publishedReference.empty()
-                                         ? resultingSource : preparedDerivative.publishedReference;
-    std::vector<std::string> affected{request.stableHostId};
-    for (const auto &[uuid, fixture] : *input.fixtures) {
-      if (uuid != request.stableHostId &&
-          MatchesResultingFamily(fixture, original.gdtfSpec, publishedReference, resultingType))
-        affected.push_back(uuid);
-    }
-    if (auto denial = services_.checkWriteTargets(affected)) {
-      if (services_.discardDerivative)
-        services_.discardDerivative(preparedDerivative);
-      return Fail(*denial);
-    }
-    if (!services_.writeDocumentMutation) {
-      if (services_.discardDerivative)
-        services_.discardDerivative(preparedDerivative);
-      return Fail("GDTF document mutation service is not available.");
-    }
-    std::string diagnostic;
-    if (!services_.writeDocumentMutation(writablePath, request, diagnostic)) {
-      if (services_.discardDerivative)
-        services_.discardDerivative(preparedDerivative);
-      auto failed = Fail(diagnostic.empty() ? "Could not update GDTF document fields." : diagnostic);
-      return failed;
-    }
-    if (request.writePolicy == GdtfWritePolicy::CreateDerivativeBeforeMutation) {
-      if (!services_.publishDerivative(preparedDerivative, diagnostic)) {
-        if (services_.discardDerivative)
-          services_.discardDerivative(preparedDerivative);
-        return Fail(diagnostic.empty()
-                        ? "Could not validate and publish the GDTF derivative."
-                        : diagnostic);
-      }
-      result.common.derivativeCreated = true;
-      result.common.resultingGdtfPath = preparedDerivative.publishedPath;
-      result.resultingSourceReference = preparedDerivative.publishedReference;
-    }
+    const auto error = StageDefinition(services_, input, result, preparedDerivative);
+    if (!error.empty()) return Fail(error);
+    result.common.derivativeCreated = true;
+    result.common.resultingGdtfPath = preparedDerivative.publishedPath;
+    result.resultingSourceReference = preparedDerivative.publishedReference;
     result.physicalPropertiesWritten = true;
     result.externalFileCreatedOrModified = true;
     result.common.changedGdtfFields = request.changedDocumentFields;
@@ -235,30 +258,33 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
                               "local", {}};
   if (sourceChanged && services_.readPlanningPower)
     preparedTarget.SetSourcePlanningPower(services_.readPlanningPower(request.sourcePath));
+  if (sourceChanged && services_.readWeight) {
+    if (const auto weight = services_.readWeight(request.sourcePath); weight && *weight != original.weightKg) {
+      preparedTarget.weightKg = result.resultingWeightKg = *weight;
+      result.weightChangedFixtureUuids.insert(request.stableHostId);
+      result.changedWeightPositionNames.insert(EffectivePositionName(original));
+    }
+  }
   result.contextSelectionChanged = typeChanged || sourceChanged || modeChanged || result.common.derivativeCreated;
 
   if (documentChanged) {
-    for (const auto &[uuid, fixture] : *input.fixtures) {
-      if (!MatchesResultingFamily(fixture, original.gdtfSpec,
-                                  result.resultingSourceReference,
-                                  resultingType) &&
-          uuid != request.stableHostId)
-        continue;
-      Fixture updated = fixture;
-      if (std::fabs(updated.weightKg - resultingWeight) > 0.001f) {
+    for (const auto &uuid : plan.targets) {
+      Fixture updated = uuid == request.stableHostId ? preparedTarget : input.fixtures->at(uuid);
+      if (weightChanged && updated.weightKg != resultingWeight) {
         result.weightChangedFixtureUuids.insert(uuid);
         result.changedWeightPositionNames.insert(EffectivePositionName(updated));
       }
-      updated.typeName = resultingType;
       updated.gdtfSpec = result.resultingSourceReference;
       updated.package = {updated.gdtfSpec, gdtf_package::Leaf(updated.gdtfSpec), "perastage", {}};
-      updated.weightKg = resultingWeight;
+      if (weightChanged) updated.weightKg = resultingWeight;
       if (powerChanged) {
         updated.SetSourcePlanningPower(resultingPower);
       }
-      updated.physicalPropertiesSource = FixturePhysicalPropertiesSource::Gdtf;
-      updated.physicalPropertiesDirty = updated.planningPowerOverrideW.has_value();
-      if (updated.planningPowerOverrideW) updated.physicalPropertiesSource = FixturePhysicalPropertiesSource::Manual;
+      if (weightChanged || powerChanged) {
+        updated.physicalPropertiesDirty = updated.planningPowerOverrideW.has_value();
+        updated.physicalPropertiesSource = updated.physicalPropertiesDirty
+            ? FixturePhysicalPropertiesSource::Manual : FixturePhysicalPropertiesSource::Gdtf;
+      }
       preparedUpdates.emplace(uuid, std::move(updated));
       result.affectedFixtureUuids.insert(uuid);
     }
@@ -284,6 +310,15 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   result.common.viewerRefreshRequired = changed;
   result.common.hoistLoadRecalculationRequired = !result.changedWeightPositionNames.empty();
   result.common.projectDirtyStateMustBeUpdated = changed;
+  if (documentChanged) {
+    std::string diagnostic;
+    if ((input.stillCurrent && !input.stillCurrent()) || Plan(input) != plan ||
+        services_.checkWriteTargets(plan.targets) ||
+        !services_.publishDerivative(preparedDerivative, diagnostic)) {
+      services_.discardDerivative(preparedDerivative);
+      return Fail(diagnostic.empty() ? "Could not validate and publish the GDTF derivative." : diagnostic);
+    }
+  }
   result.updatedFixtures = std::move(preparedUpdates);
   return result;
 }

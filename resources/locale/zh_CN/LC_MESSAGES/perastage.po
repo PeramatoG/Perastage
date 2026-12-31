@@ -1964,17 +1964,73 @@ msgstr "符号不可用"
 msgid "Fixture instance"
 msgstr "灯具类型"
 
-#: gui/fixtureeditdialog.cpp:471
-msgid "Mode channels"
-msgstr "通道"
+#: gui/gdtf/fixture_instance_fields.h:72
+msgid "Custom ID"
+msgstr "自定义 ID"
 
-#: gui/fixtureeditdialog.cpp:481
-msgid ""
-"Type, source, and mode controls select project fixture context. Power and "
-"weight edits update the GDTF file and append a revision entry."
-msgstr ""
-"类型、源和模式控件选择项目夹具上下文。功率和重量编辑更新 GDTF 文件并附加修订"
-"条目。"
+#: gui/gdtf/fixture_instance_fields.h:73
+msgid "Custom ID Type"
+msgstr "自定义 ID 类型"
+
+#: gui/fixtureeditdialog.cpp:216 gui/fixtureeditdialog.cpp:822
+#: gui/fixtureeditdialog.cpp:831
+msgid "Edit Fixture"
+msgstr "编辑灯具"
+
+#: gui/fixtureeditdialog.cpp:425
+msgid "Power"
+msgstr "功率"
+
+#: gui/fixtureeditdialog.cpp:407 gui/fixtureeditdialog.cpp:892
+msgid "GDTF definition"
+msgstr "GDTF 定义"
+
+#: gui/fixtureeditdialog.cpp:409
+#, c-format
+msgid "Shared by %d fixtures"
+msgstr "使用此文件的灯具数 (%d)"
+
+#: gui/fixtureeditdialog.cpp:258
+msgid "Create variant for this fixture only"
+msgstr "仅为此灯具创建变体"
+
+#: gui/fixtureeditdialog.cpp:408
+msgid "Apply the source change first"
+msgstr "请先应用源文件更改"
+
+#: gui/fixtureeditdialog.cpp:410
+msgid "Unresolved resource"
+msgstr "无法解析资源"
+
+#: gui/fixtureeditdialog.cpp:418
+#, c-format
+msgid "Project power override (%g W)"
+msgstr "项目指定功率 (%g W)"
+
+#: gui/fixtureeditdialog.cpp:893
+#, c-format
+msgid "Affected fixtures (%d)"
+msgstr "受影响的灯具 (%d)"
+
+#: gui/fixtureeditdialog.cpp:515
+msgid "Apply or discard definition edits before changing the source."
+msgstr "更改源文件前请应用或放弃定义更改。"
+
+#: gui/fixtureeditdialog.cpp:831
+msgid "Check the fixture identifiers, patch, transform and organization."
+msgstr "请检查灯具标识、配接、变换和组织关系。"
+
+#: gui/gdtf/fixture_instance_fields.h:91
+msgid "Invert pan"
+msgstr "反转水平旋转"
+
+#: gui/gdtf/fixture_instance_fields.h:92
+msgid "Invert tilt"
+msgstr "反转俯仰"
+
+#: gui/fixtureeditdialog.cpp:822
+msgid "The scene or GDTF changed. Reopen the fixture."
+msgstr "场景或 GDTF 已更改。请重新打开灯具。"
 
 #: gui/fixtureeditdialog.cpp:500
 #: gui/inspection/inspector_workspace_panel.cpp:544

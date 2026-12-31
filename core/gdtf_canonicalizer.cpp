@@ -420,7 +420,7 @@ Result CanonicalizeDescription(tinyxml2::XMLDocument &doc, const Options &option
   result.changed = ReorderFixtureTypeChildren(fixtureType) || result.changed;
 
   const std::string afterStructure = PrintDocument(doc);
-  if (result.changed || before != afterStructure) {
+  if (!options.revisionAlreadyRecorded && (result.changed || before != afterStructure)) {
     GdtfMutationAudit::AppendRevision(
         fixtureType, doc, kCanonicalizationRevisionText,
         GdtfMutationAudit::BuildPerastageModifiedBy(), 0, "",

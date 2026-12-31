@@ -31,7 +31,14 @@ gdtf::GdtfEditorContext MakeFixtureContext() {
 // Verifies fixture field ownership and value kind are independent concepts.
 void AssertFixtureFieldClassification() {
   const auto fields = gdtf::CurrentFixtureEditFieldDescriptors();
-  assert(fields.size() == 22);
+  assert(fields.size() == 32);
+  for (auto id : {gdtf::GdtfFieldId::FixtureIdNumeric, gdtf::GdtfFieldId::UnitNumber,
+                  gdtf::GdtfFieldId::CustomId, gdtf::GdtfFieldId::CustomIdType,
+                  gdtf::GdtfFieldId::Focus, gdtf::GdtfFieldId::Classing}) {
+    const auto *field = gdtf::FindGdtfFieldDescriptor(id);
+    assert(field && field->hostDialogEditable && !field->sessionValueSupported);
+    assert(field->ownership == gdtf::GdtfFieldOwnership::MvrProjectInstanceLevel);
+  }
   const auto *fixtureId =
       gdtf::FindGdtfFieldDescriptor(gdtf::GdtfFieldId::FixtureId);
   assert(fixtureId->ownership ==
@@ -87,6 +94,30 @@ void AssertRejectedFixtureSessionFields() {
   assert(request.changedContextFields.empty());
 }
 
+// A project override is not the document value, including for a declared zero.
+void AssertFixtureDefinitionBaseline() {
+  using Field = gdtf::GdtfFieldId;
+  gdtf::ProjectFixtureGdtfContextInput input;
+  input.fixture = Fixture{};
+  input.fixture.SetPlanningPowerOverride(500);
+  input.fixture.weightKg = 2.5f;
+  assert(!gdtf::BuildProjectFixtureGdtfEditorContext(input).initialValues.powerConsumptionW);
+  gdtf::GdtfDescriptionSnapshot snapshot;
+  snapshot.electricalPower.planningW = 0.0f;
+  snapshot.weightKgPresent = true;
+  snapshot.weightKg = 0.00000034f;
+  input.document = gdtf::GdtfDocument({}, snapshot);
+  auto session = gdtf::BuildProjectFixtureGdtfEditSession(input);
+  assert(session.CurrentValues().powerConsumptionW == 0.0f);
+  assert(!session.SetValue(Field::PowerConsumption, ""));
+  assert(session.CurrentValues().weightKg == snapshot.weightKg);
+  assert(session.SetValue(Field::Weight, "0.00000035"));
+  assert(session.IsFieldDirty(Field::Weight));
+  assert(session.SetValue(Field::Weight, "0.00000034"));
+  assert(!session.IsDirty());
+  assert(input.fixture.planningPowerOverrideW == 500);
+}
+
 // Verifies dirty tracking follows every successful editable field exactly.
 void AssertDirtyTracking() {
   gdtf::GdtfEditSession session(MakeFixtureContext());
@@ -98,12 +129,12 @@ void AssertDirtyTracking() {
   assert(session.IsFieldDirty(gdtf::GdtfFieldId::Weight));
   assert(session.SetValue(gdtf::GdtfFieldId::Weight, "20"));
   assert(!session.IsDirty());
-  assert(session.SetValue(gdtf::GdtfFieldId::PowerConsumption, "600"));
-  assert(session.IsFieldDirty(gdtf::GdtfFieldId::PowerConsumption));
+  assert(!session.SetValue(gdtf::GdtfFieldId::PowerConsumption, "600"));
+  assert(!session.IsFieldDirty(gdtf::GdtfFieldId::PowerConsumption));
   assert(session.SetValue(gdtf::GdtfFieldId::ModeName, "Mode 2"));
   assert(session.IsFieldDirty(gdtf::GdtfFieldId::ModeName));
   const auto request = session.BuildApplyRequest();
-  assert(request.changedContextFields.count(gdtf::GdtfFieldId::PowerConsumption));
+  assert(!request.changedContextFields.count(gdtf::GdtfFieldId::PowerConsumption));
   assert(request.changedContextFields.count(gdtf::GdtfFieldId::ModeName));
   session.Reset();
   assert(!session.IsDirty());
@@ -195,8 +226,8 @@ void AssertFixtureSessionCheckpoint08A() {
   assert(editable.IsFieldDirty(gdtf::GdtfFieldId::SourceFileReference));
   assert(editable.SetValue(gdtf::GdtfFieldId::ModeName, "Mode 2"));
   assert(editable.IsFieldDirty(gdtf::GdtfFieldId::ModeName));
-  assert(editable.SetValue(gdtf::GdtfFieldId::PowerConsumption, "650"));
-  assert(editable.BuildApplyRequest().changedContextFields.count(
+  assert(!editable.SetValue(gdtf::GdtfFieldId::PowerConsumption, "650"));
+  assert(!editable.BuildApplyRequest().changedContextFields.count(
       gdtf::GdtfFieldId::PowerConsumption));
   assert(!editable.SetValue(gdtf::GdtfFieldId::Weight, "bad"));
   assert(editable.SetValue(gdtf::GdtfFieldId::Weight, "-2"));
@@ -253,16 +284,16 @@ void AssertTrussSessionCheckpoint08A() {
 // Verifies source rebinding replaces document context without changing baseline.
 void AssertSourceRebindingCheckpoint08A() {
   gdtf::GdtfEditSession session(MakeFixtureContext());
-  assert(session.SetValue(gdtf::GdtfFieldId::PowerConsumption, "700"));
+  assert(session.SetValue(gdtf::GdtfFieldId::Weight, "700"));
   auto rebound = MakeFixtureContext();
   rebound.sourcePath = "/tmp/other.gdtf";
   session.RebindContextPreservingValues(std::move(rebound));
   assert(session.Context().sourcePath == std::filesystem::path("/tmp/other.gdtf"));
-  assert(session.IsFieldDirty(gdtf::GdtfFieldId::PowerConsumption));
+  assert(session.IsFieldDirty(gdtf::GdtfFieldId::Weight));
   session.AcceptCurrentValues();
   assert(!session.IsDirty());
-  assert(session.SetValue(gdtf::GdtfFieldId::PowerConsumption, "800"));
-  assert(session.IsFieldDirty(gdtf::GdtfFieldId::PowerConsumption));
+  assert(session.SetValue(gdtf::GdtfFieldId::Weight, "800"));
+  assert(session.IsFieldDirty(gdtf::GdtfFieldId::Weight));
   session.Reset();
   assert(!session.IsDirty());
 }
@@ -315,7 +346,7 @@ void AssertProjectFixtureCapabilities() {
   assert(gdtf::FindFieldCapability(context, gdtf::GdtfFieldId::Weight)
              ->operation == gdtf::GdtfFieldEditOperation::DocumentMutation);
   assert(gdtf::FindFieldCapability(context, gdtf::GdtfFieldId::PowerConsumption)
-             ->operation == gdtf::GdtfFieldEditOperation::ContextSelection);
+             ->operation == gdtf::GdtfFieldEditOperation::ReadOnly);
   assert(gdtf::FindFieldCapability(context, gdtf::GdtfFieldId::FixtureTypeName)
              ->operation == gdtf::GdtfFieldEditOperation::ContextSelection);
   assert(gdtf::FindFieldCapability(context, gdtf::GdtfFieldId::FixtureTypeName)
@@ -440,6 +471,7 @@ int main() {
   AssertFixtureFieldClassification();
   AssertTrussFieldClassification();
   AssertRejectedFixtureSessionFields();
+  AssertFixtureDefinitionBaseline();
   AssertDirtyTracking();
   AssertEditableNumericParsing();
   AssertEditableNumericSessionSemantics();

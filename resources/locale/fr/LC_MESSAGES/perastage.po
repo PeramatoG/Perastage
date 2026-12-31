@@ -2002,18 +2002,73 @@ msgstr "Symbole indisponible"
 msgid "Fixture instance"
 msgstr "Instance du projecteur"
 
-#: gui/fixtureeditdialog.cpp:471
-msgid "Mode channels"
-msgstr "Canaux du mode"
+#: gui/gdtf/fixture_instance_fields.h:72
+msgid "Custom ID"
+msgstr "ID personnalisé"
 
-#: gui/fixtureeditdialog.cpp:481
-msgid ""
-"Type, source, and mode controls select project fixture context. Power and "
-"weight edits update the GDTF file and append a revision entry."
-msgstr ""
-"Les contrôles de type, de source et de mode sélectionnent le contexte du "
-"projecteur dans le projet. Les modifications de puissance et de poids "
-"mettent à jour le fichier GDTF et ajoutent une révision."
+#: gui/gdtf/fixture_instance_fields.h:73
+msgid "Custom ID Type"
+msgstr "Type d’ID personnalisé"
+
+#: gui/fixtureeditdialog.cpp:216 gui/fixtureeditdialog.cpp:822
+#: gui/fixtureeditdialog.cpp:831
+msgid "Edit Fixture"
+msgstr "Modifier le projecteur"
+
+#: gui/fixtureeditdialog.cpp:425
+msgid "Power"
+msgstr "Puissance"
+
+#: gui/fixtureeditdialog.cpp:407 gui/fixtureeditdialog.cpp:892
+msgid "GDTF definition"
+msgstr "Définition GDTF"
+
+#: gui/fixtureeditdialog.cpp:409
+#, c-format
+msgid "Shared by %d fixtures"
+msgstr "Projecteurs utilisant le fichier (%d)"
+
+#: gui/fixtureeditdialog.cpp:258
+msgid "Create variant for this fixture only"
+msgstr "Créer une variante pour ce projecteur uniquement"
+
+#: gui/fixtureeditdialog.cpp:408
+msgid "Apply the source change first"
+msgstr "Appliquez d’abord le changement de fichier"
+
+#: gui/fixtureeditdialog.cpp:410
+msgid "Unresolved resource"
+msgstr "Ressource introuvable"
+
+#: gui/fixtureeditdialog.cpp:418
+#, c-format
+msgid "Project power override (%g W)"
+msgstr "Puissance définie dans le projet (%g W)"
+
+#: gui/fixtureeditdialog.cpp:893
+#, c-format
+msgid "Affected fixtures (%d)"
+msgstr "Projecteurs concernés (%d)"
+
+#: gui/fixtureeditdialog.cpp:515
+msgid "Apply or discard definition edits before changing the source."
+msgstr "Appliquez ou annulez les modifications de la définition avant de changer de fichier."
+
+#: gui/fixtureeditdialog.cpp:831
+msgid "Check the fixture identifiers, patch, transform and organization."
+msgstr "Vérifiez les identifiants, le patch, la transformation et l’organisation du projecteur."
+
+#: gui/gdtf/fixture_instance_fields.h:91
+msgid "Invert pan"
+msgstr "Inverser le panoramique"
+
+#: gui/gdtf/fixture_instance_fields.h:92
+msgid "Invert tilt"
+msgstr "Inverser l’inclinaison"
+
+#: gui/fixtureeditdialog.cpp:822
+msgid "The scene or GDTF changed. Reopen the fixture."
+msgstr "La scène ou le GDTF a changé. Rouvrez le projecteur."
 
 #: gui/fixtureeditdialog.cpp:500
 #: gui/inspection/inspector_workspace_panel.cpp:544

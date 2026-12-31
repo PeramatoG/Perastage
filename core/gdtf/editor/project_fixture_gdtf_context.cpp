@@ -12,7 +12,7 @@ GdtfEditorContext BuildProjectFixtureGdtfEditorContext(
   context.sourceKind = input.sourceKind;
   context.writePolicy = input.writePolicy;
   context.document = input.document;
-  context.editingAllowed = true; // Project planning overrides do not require archive write access.
+  context.editingAllowed = true;
   context.stableHostId = input.fixture.uuid;
   context.hostLabel = input.fixture.instanceName.empty()
                           ? input.fixture.typeName
@@ -20,9 +20,9 @@ GdtfEditorContext BuildProjectFixtureGdtfEditorContext(
   context.initialValues.fixtureTypeName = input.fixture.typeName;
   context.initialValues.modeName = input.fixture.gdtfMode;
   context.initialValues.fixtureTypeDescription = input.document.Description().description;
-  context.initialValues.weightKg = input.fixture.weightKg;
-  if (input.fixture.HasPlanningPower())
-    context.initialValues.powerConsumptionW = input.fixture.powerConsumptionW;
+  const auto &description = input.document.Description();
+  context.initialValues.weightKg = description.weightKgPresent ? description.weightKg : input.fixture.weightKg;
+  context.initialValues.powerConsumptionW = description.electricalPower.planningW;
   context.initialValues.sourceFileReference =
       !input.editorSourceFileReference.empty()
           ? input.editorSourceFileReference
@@ -38,7 +38,7 @@ GdtfEditorContext BuildProjectFixtureGdtfEditorContext(
       MakeDocumentEditCapability();
   context.fieldCapabilities[GdtfFieldId::Weight] = MakeDocumentEditCapability();
   context.fieldCapabilities[GdtfFieldId::PowerConsumption] =
-      MakeContextSelectionCapability();
+      MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);
   if (input.writePolicy == GdtfWritePolicy::ReadOnly || input.writePolicy == GdtfWritePolicy::UnsupportedNotYetAvailable) {
     context.fieldCapabilities[GdtfFieldId::Weight] = MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);
     context.fieldCapabilities[GdtfFieldId::FixtureTypeDescription] = MakeReadOnlyCapability(GdtfFieldValueKind::DocumentValue);

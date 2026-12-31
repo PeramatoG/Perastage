@@ -1,4 +1,5 @@
 #include "gdtf_document_mutation.h"
+#include "uuidutils.h"
 
 #include "filesystem_path_utils.h"
 #include "gdtf_archive_reader.h"
@@ -370,6 +371,8 @@ DocumentMutationResult MutateDocument(
     return result;
   }
 
+  if (request.createFixtureVariant)
+    fixtureType->SetAttribute("FixtureTypeID", GenerateUuid().c_str());
   std::vector<GdtfCanonicalizer::ResourceMutation> privateResources;
   std::string resourceError;
   if (!fixture_gdtf::BuildStandardPublicationResourceMutations(
@@ -407,6 +410,7 @@ DocumentMutationResult MutateDocument(
       modifiedByProgram, 0, "", GdtfMutationAudit::RevisionPolicy::RecordEffectiveChange);
   GdtfCanonicalizer::Options canonicalOptions;
   canonicalOptions.allowFixtureTypeIdRepair = true;
+  canonicalOptions.revisionAlreadyRecorded = true;
   canonicalOptions.stableIdSeed = gdtfPath;
   canonicalOptions.sourceLabel = gdtfPath;
   const GdtfCanonicalizer::Result canonicalResult =

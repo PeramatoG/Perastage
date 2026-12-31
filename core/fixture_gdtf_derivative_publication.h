@@ -9,6 +9,7 @@ struct PreparedDerivative {
   std::filesystem::path workingPath;
   std::filesystem::path publishedPath;
   std::string publishedReference;
+  bool requireNewFile = false;
 };
 
 // Exact standard mutation revisions establish provenance without SVG markers.
@@ -31,7 +32,7 @@ bool PrepareProjectDerivative(const std::filesystem::path &sourcePath,
                               const std::filesystem::path &projectBasePath,
                               const std::filesystem::path &canonicalFileName,
                               PreparedDerivative &prepared,
-                              std::string &errorMessage);
+                              std::string &errorMessage, bool fresh = false);
 
 // Validates and atomically publishes a prepared canonical derivative.
 bool PublishPreparedDerivative(const PreparedDerivative &prepared,

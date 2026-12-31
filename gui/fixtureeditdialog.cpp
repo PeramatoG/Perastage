@@ -26,7 +26,8 @@
 #include "fixturetablepanel.h"
 #include "fixtures/fixture_gdtf_resolution.h"
 #include "gdtf/gdtf_color_cie.h"
-#include "gdtf/gdtf_channel_summary_panel.h"
+#include "gdtf/fixture_instance_fields.h"
+#include "scene_view_refresh.h"
 #include "gdtf/gdtf_editor_panel.h"
 #include "gdtf/gdtf_wheel_inspector_panel.h"
 #include "gdtf/gdtf_mode_browser_presenter.h"
@@ -35,7 +36,6 @@
 #include "gdtf/gdtf_editor_visual_metrics.h"
 #include "gdtf_source_fingerprint.h"
 #include "gdtf/gdtf_session_panel_binding.h"
-#include "gdtf_mutation_audit.h"
 #include "gdtf_metadata_summary.h"
 #include "gdtf/editor/gdtf_document.h"
 #include "gdtf/editor/project_fixture_gdtf_apply_adapter.h"
@@ -48,8 +48,6 @@
 #include "symbolcache.h"
 #include "symbols/project_fixture_symbol_runtime.h"
 #include "units/units.h"
-#include "viewer2dpanel.h"
-#include "viewer3dpanel.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -60,7 +58,6 @@
 #include "gdtf/fixture_thumbnail_preview.h"
 #include <unordered_map>
 #include <unordered_set>
-#include <wx/clrpicker.h>
 #include <wx/datetime.h>
 #include <wx/dcbuffer.h>
 #include <wx/filedlg.h>
@@ -127,32 +124,6 @@ std::filesystem::path PathFromWxString(const wxString &path) {
 }
 
 // Parses a floating-point value while preserving the previous value on failure.
-bool ParseFloatOrDefault(const wxString &text, float &out) {
-  double parsed = 0.0;
-  if (!text.ToDouble(&parsed))
-    return false;
-  out = static_cast<float>(parsed);
-  return true;
-}
-
-// Updates a fixture table row with a rendered color swatch cell.
-void SetFixtureColorCell(wxDataViewListCtrl *table, int row,
-                         const std::string &hexColor) {
-  if (!table || row == wxNOT_FOUND || hexColor.empty())
-    return;
-  wxBitmap colorSwatch(16, 16);
-  {
-    wxMemoryDC dc(colorSwatch);
-    dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.SetBrush(wxBrush(wxColour(wxString::FromUTF8(hexColor))));
-    dc.DrawRectangle(0, 0, 16, 16);
-    dc.SelectObject(wxNullBitmap);
-  }
-  wxVariant colorValue;
-  colorValue << wxDataViewIconText(wxString::FromUTF8(hexColor), colorSwatch);
-  table->SetValue(colorValue, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::VisualColor));
-}
-
 } // namespace
 
 // Destroys the host-owned GDTF edit session after the dialog closes.
@@ -201,6 +172,7 @@ void FixtureEditDialog::BuildEditSession() {
   input.writePolicy = gdtf::GdtfWritePolicy::CreateDerivativeBeforeMutation;
   gdtfEditSession = std::make_unique<gdtf::GdtfEditSession>(
       gdtf::BuildProjectFixtureGdtfEditSession(input));
+  sourceFingerprint = gui::BuildGdtfSourceFingerprint(resolvedPath);
 }
 
 // Returns the active resolved GDTF path used for all Fixture Edit file I/O.
@@ -237,7 +209,7 @@ std::filesystem::path FixtureEditDialog::GetActiveResolvedGdtfPath() const {
 
 // Builds the fixture editing dialog and arranges fixture, GDTF, and preview panels.
 FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
-    : wxDialog(p, wxID_ANY, "Edit Fixture", wxDefaultPosition,
+    : wxDialog(p, wxID_ANY, _("Edit Fixture"), wxDefaultPosition,
                wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER | wxMAXIMIZE_BOX),
       panel(p), row(r) {
   if (panel && row >= 0 && static_cast<std::size_t>(row) < panel->rowUuids.size())
@@ -263,98 +235,10 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   fixtureSpecificSizer->Add(fixtureTitle, 0, wxEXPAND | wxBOTTOM, gui::gdtf_layout::SectionPadding(this));
   wxFlexGridSizer *fixtureGrid = new wxFlexGridSizer(2, gui::gdtf_layout::CompactFieldGap(this), gui::gdtf_layout::CompactLabelGap(this));
   fixtureGrid->AddGrowableCol(1, 1);
-  wxWindow *fixtureSpecificParent = fixtureScroll;
-
-  auto *table = panel->table; // friend access
-  ctrls.resize(panel->columnLabels.size(), nullptr);
-  modifiedColumns.assign(panel->columnLabels.size(), false);
-
-  wxVariant initType;
-  table->GetValue(initType, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
-  originalType = initType.GetString();
-
-  const std::set<size_t> gdtfColumns = {};
-  auto addLabeledControl = [&](size_t index, wxWindow *controlWindow,
-                               wxSizer *nestedSizer, bool isGdtfField) {
-    (void)isGdtfField;
-    fixtureGrid->Add(new wxStaticText(fixtureSpecificParent, wxID_ANY,
-                                       panel->columnLabels[index]),
-                     0, wxALIGN_CENTER_VERTICAL);
-    if (nestedSizer)
-      fixtureGrid->Add(nestedSizer, 1, wxEXPAND);
-    else
-      fixtureGrid->Add(controlWindow, 1, wxEXPAND);
-  };
-
-  for (size_t i = 0; i < panel->columnLabels.size(); ++i) {
-    wxVariant v;
-    table->GetValue(v, row, i);
-    wxWindow *controlWindow = nullptr;
-    wxSizer *nestedSizer = nullptr;
-    if (i == 2 || i == 7 || i == 8 || i == 9 || i == 16 || i == 17) {
-      continue;
-    } else if (i == 18) {
-      auto *category = new wxChoice(fixtureSpecificParent, wxID_ANY);
-      const wxArrayString values = {
-          "Beam",         "Blinder", "Conventional", "FX",    "Hoist",
-          "Hybrid",       "Laser",   "LED",          "Smoke", "Spot",
-          "Strobe",       "Unknown", "Video",        "Wash"};
-      for (const auto &entry : values)
-        category->Append(entry);
-      int selection = category->FindString(v.GetString());
-      if (selection != wxNOT_FOUND)
-        category->SetSelection(selection);
-      category->Bind(wxEVT_CHOICE,
-                     [this, i](wxCommandEvent &) { MarkColumnModified(i); });
-      ctrls[i] = category;
-      controlWindow = category;
-    } else if (i == static_cast<size_t>(FixtureTableColumns::ToIndex(
-                        FixtureTableColumns::Column::VisualColor)) ||
-               i == static_cast<size_t>(FixtureTableColumns::ToIndex(
-                        FixtureTableColumns::Column::MvrColor))) {
-      wxString colorString;
-      if (v.GetType() == "wxDataViewIconText") {
-        wxDataViewIconText icon;
-        icon << v;
-        colorString = icon.GetText();
-      } else {
-        colorString = v.GetString();
-      }
-      wxColour initial(colorString);
-      if (colorString.IsEmpty() || !initial.IsOk())
-        initial = *wxWHITE;
-      auto *picker =
-          new wxColourPickerCtrl(fixtureSpecificParent, wxID_ANY, initial);
-      picker->Bind(wxEVT_COLOURPICKER_CHANGED,
-                   [this, i](wxColourPickerEvent &) { MarkColumnModified(i); });
-      ctrls[i] = picker;
-      controlWindow = picker;
-    } else {
-      wxTextCtrl *tc =
-          new wxTextCtrl(fixtureSpecificParent, wxID_ANY, v.GetString());
-      tc->Bind(wxEVT_TEXT,
-               [this, i](wxCommandEvent &) { MarkColumnModified(i); });
-      ctrls[i] = tc;
-      controlWindow = tc;
-    }
-    addLabeledControl(i, controlWindow, nestedSizer, gdtfColumns.count(i) > 0);
-  }
-
-  const std::filesystem::path initialGdtfPath = GetActiveResolvedGdtfPath();
-
-  wxVariant typeValue;
-  table->GetValue(typeValue, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
-  wxVariant powerValue;
-  wxVariant weightValue;
-  table->GetValue(powerValue, row, FixtureTableColumns::ToIndex(
-                                FixtureTableColumns::Column::Power));
-  table->GetValue(weightValue, row, FixtureTableColumns::ToIndex(
-                                 FixtureTableColumns::Column::Weight));
-  ParseFloatOrDefault(powerValue.GetString(), originalPowerW);
-  ParseFloatOrDefault(weightValue.GetString(), originalWeightKg);
-  wxVariant modeValue;
-  table->GetValue(modeValue, row, FixtureTableColumns::ToIndex(
-                               FixtureTableColumns::Column::Mode));
+  instance = std::make_unique<gui::FixtureInstanceFields>(
+      fixtureScroll, fixtureGrid, config.GetScene(), config.GetScene().fixtures.at(targetUuid),
+      panel->columnLabels, *panel->table, row);
+  SetupAssignment(fixtureScroll, fixtureGrid);
 
   auto *workspacePanel = new wxPanel(contextSplitter, wxID_ANY);
   auto *workspaceSizer = new wxBoxSizer(wxVERTICAL);
@@ -364,6 +248,12 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   auto *gdtfPanelHost = new wxPanel(visualSplitter, wxID_ANY);
   auto *gdtfHostSizer = new wxBoxSizer(wxVERTICAL);
   gdtfPanelHost->SetSizer(gdtfHostSizer);
+  scope = new wxStaticText(gdtfPanelHost, wxID_ANY, "", wxDefaultPosition,
+                           wxDefaultSize, wxST_ELLIPSIZE_MIDDLE);
+  scope->SetFont(fixtureTitleFont);
+  variant = new wxCheckBox(gdtfPanelHost, wxID_ANY, _("Create variant for this fixture only"));
+  gdtfHostSizer->Add(scope, 0, wxEXPAND | wxALL, FromDIP(4));
+  gdtfHostSizer->Add(variant, 0, wxLEFT, FromDIP(4));
   gdtfEditorPanel = new GdtfEditorPanel(gdtfPanelHost);
   GdtfEditorPanelConfiguration gdtfConfiguration;
   gdtfConfiguration.layout = GdtfEditorPanelLayout::TwoPane;
@@ -374,80 +264,13 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
       {GdtfEditorPane::Overview, GdtfEditorSection::PhysicalProperties, 0},
       {GdtfEditorPane::Workspace, GdtfEditorSection::Modes, 1}};
   gdtfConfiguration.metadata.title = "GDTF metadata";
-  gdtfConfiguration.typeIdentity.title = "Fixture type";
+  gdtfConfiguration.typeIdentity.visible = false;
   gdtfConfiguration.physicalProperties.title = "Physical properties";
   gdtfConfiguration.channelSummary.visible = false;
   gdtfConfiguration.channelSummary.title = "Mode channels";
   gdtfConfiguration.modes.title = "Modes and channels";
   gdtfEditorPanel->Configure(gdtfConfiguration);
-  const auto &sessionValues =
-      gdtfEditSession ? gdtfEditSession->CurrentValues()
-                      : gdtf::GdtfEditableValues{};
-  gdtfEditorPanel->SetMetadataDescriptionEditable(
-      gdtfEditSession && gui::gdtf_binding::IsEditable(
-                             *gdtfEditSession,
-                             gdtf::GdtfFieldId::FixtureTypeDescription));
-  gdtfEditorPanel->SetPresentation({
-      false,
-      {},
-      {
-          {GdtfTypeIdentityField::FixtureTypeName, "Type",
-           gui::gdtf_binding::ValueText(
-               sessionValues, gdtf::GdtfFieldId::FixtureTypeName,
-               std::string(typeValue.GetString().ToUTF8())),
-           true,
-           gdtfEditSession &&
-               gui::gdtf_binding::IsEditable(
-                   *gdtfEditSession, gdtf::GdtfFieldId::FixtureTypeName)},
-          {GdtfTypeIdentityField::SourceFileReference, "Model file",
-           gui::gdtf_binding::ValueText(
-               sessionValues, gdtf::GdtfFieldId::SourceFileReference,
-               PathUtils::PathToUtf8(initialGdtfPath)),
-           true,
-           gdtfEditSession &&
-               gui::gdtf_binding::IsEditable(
-                   *gdtfEditSession, gdtf::GdtfFieldId::SourceFileReference),
-           true, "..."},
-      },
-      {
-          {GdtfPhysicalPropertyField::PowerConsumption, "Power",
-           gui::gdtf_binding::ValueText(
-               sessionValues, gdtf::GdtfFieldId::PowerConsumption,
-               std::string("—")),
-           true,
-           gdtfEditSession &&
-               gui::gdtf_binding::IsEditable(
-                   *gdtfEditSession, gdtf::GdtfFieldId::PowerConsumption),
-           "W"},
-          {GdtfPhysicalPropertyField::Weight, "Weight",
-           gui::gdtf_binding::ValueText(
-               sessionValues, gdtf::GdtfFieldId::Weight,
-               std::string(weightValue.GetString().ToUTF8())),
-           true,
-           gdtfEditSession &&
-               gui::gdtf_binding::IsEditable(*gdtfEditSession,
-                                             gdtf::GdtfFieldId::Weight),
-           "kg"},
-      },
-      {initialGdtfPath.empty() ? std::vector<std::string>()
-                               : GetGdtfModes(PathUtils::PathToUtf8(initialGdtfPath)),
-       gui::gdtf_binding::ValueText(
-           sessionValues, gdtf::GdtfFieldId::ModeName,
-           std::string(modeValue.GetString().ToUTF8())),
-       std::string(),
-       {}}});
-  gdtfEditorPanel->SetIdentityChangeCallback(
-      [this](GdtfTypeIdentityField field, const std::string &value) {
-        if (auto fieldId = gui::gdtf_binding::ToFieldId(field))
-          SetSessionValue(*fieldId, value);
-      });
-  gdtfEditorPanel->SetIdentityActionCallback(
-      [this](GdtfTypeIdentityField field) {
-        if (field == GdtfTypeIdentityField::SourceFileReference) {
-          wxCommandEvent event;
-          OnBrowse(event);
-        }
-      });
+  RefreshDefinition();
   gdtfEditorPanel->SetPhysicalPropertyChangeCallback(
       [this](GdtfPhysicalPropertyField field, const std::string &value) {
         if (auto fieldId = gui::gdtf_binding::ToFieldId(field))
@@ -457,9 +280,8 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
       [this](const std::string &value) {
         SetSessionValue(gdtf::GdtfFieldId::FixtureTypeDescription, value);
       });
-  gdtfEditorPanel->SetModeSelectionCallback([this](const std::string &value) {
-    SetSessionValue(gdtf::GdtfFieldId::ModeName, value);
-    UpdateChannels(true);
+  gdtfEditorPanel->SetModeSelectionCallback([this](const std::string &) {
+    UpdateChannels(false);
   });
   gdtfEditorPanel->SetWheelInspectionCallback([this](const GdtfWheelInspectorPresentation &presentation) {
     if (gdtfWheelInspectorPanel)
@@ -467,19 +289,9 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   });
 
   fixtureSpecificSizer->Add(fixtureGrid, 0, wxEXPAND | wxALL, gui::gdtf_layout::SectionPadding(this));
-  auto *modeChannelsSizer = new wxStaticBoxSizer(wxVERTICAL, fixtureScroll,
-                                                 _("Mode channels"));
-  fixtureChannelSummaryPanel = new GdtfChannelSummaryPanel(fixtureScroll);
-  modeChannelsSizer->Add(fixtureChannelSummaryPanel, 1, wxEXPAND | wxALL,
-                         gui::gdtf_layout::SectionPadding(this));
-  fixtureSpecificSizer->Add(modeChannelsSizer, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM,
-                            gui::gdtf_layout::SectionPadding(this));
   fixtureScroll->SetMinSize(wxSize(gui::gdtf_layout::MinimumContextPaneWidth(this), -1));
 
   gdtfHostSizer->Add(gdtfEditorPanel, 1, wxEXPAND | wxALL, gui::gdtf_layout::SectionPadding(this));
-  gdtfHostSizer->Add(new wxStaticText(gdtfPanelHost, wxID_ANY,
-                                      _("Type, source, and mode controls select project fixture context. Power and weight edits update the GDTF file and append a revision entry.")),
-                     0, wxLEFT | wxRIGHT | wxBOTTOM, gui::gdtf_layout::SectionPadding(this));
 
   auto *visualPanel = new wxPanel(visualSplitter, wxID_ANY);
   auto *visualSizer = new wxBoxSizer(wxVERTICAL);
@@ -543,29 +355,75 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   UpdateMetadataSummary();
 }
 
-void FixtureEditDialog::MarkColumnModified(size_t index) {
-  if (index < modifiedColumns.size())
-    modifiedColumns[index] = true;
+void FixtureEditDialog::SetupAssignment(wxWindow *host, wxFlexGridSizer *grid) {
+  instance->Label(_("Type"));
+  type = new wxTextCtrl(host, wxID_ANY);
+  grid->Add(type, 1, wxEXPAND);
+  type->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
+    SetSessionValue(gdtf::GdtfFieldId::FixtureTypeName, type->GetValue().ToStdString(wxConvUTF8));
+  });
+  instance->Label(_("Model file"));
+  auto *line = new wxBoxSizer(wxHORIZONTAL);
+  source = new wxTextCtrl(host, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_READONLY);
+  auto *browse = new wxButton(host, wxID_ANY, _("..."), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+  browse->Bind(wxEVT_BUTTON, &FixtureEditDialog::OnBrowse, this);
+  line->Add(source, 1, wxEXPAND);
+  line->Add(browse);
+  grid->Add(line, 1, wxEXPAND);
+  instance->Label(_("Mode"));
+  assignedMode = new wxChoice(host, wxID_ANY);
+  grid->Add(assignedMode, 1, wxEXPAND);
+  assignedMode->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
+    const auto mode = assignedMode->GetStringSelection().ToStdString(wxConvUTF8);
+    SetSessionValue(gdtf::GdtfFieldId::ModeName, mode);
+    gdtfEditorPanel->SetSelectedMode(mode);
+    UpdateChannels();
+  });
 }
 
-// Mirrors authoritative session dirty fields into legacy table-column flags.
-void FixtureEditDialog::SyncSessionDirtyToLegacyFlags() {
-  if (!gdtfEditSession)
-    return;
-  auto setFlag = [this](FixtureTableColumns::Column column,
-                        gdtf::GdtfFieldId fieldId) {
-    const size_t index =
-        static_cast<size_t>(FixtureTableColumns::ToIndex(column));
-    if (index < modifiedColumns.size())
-      modifiedColumns[index] = gdtfEditSession->IsFieldDirty(fieldId);
-  };
-  setFlag(FixtureTableColumns::Column::Type, gdtf::GdtfFieldId::FixtureTypeName);
-  setFlag(FixtureTableColumns::Column::Mode, gdtf::GdtfFieldId::ModeName);
-  setFlag(FixtureTableColumns::Column::ModelFile,
-          gdtf::GdtfFieldId::SourceFileReference);
-  setFlag(FixtureTableColumns::Column::Power,
-          gdtf::GdtfFieldId::PowerConsumption);
-  setFlag(FixtureTableColumns::Column::Weight, gdtf::GdtfFieldId::Weight);
+void FixtureEditDialog::RefreshDefinition() {
+  using Field = gdtf::GdtfFieldId;
+  const auto &scene = GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
+  const auto &fixture = scene.fixtures.at(targetUuid);
+  const auto &values = gdtfEditSession->CurrentValues();
+  const auto path = GetActiveResolvedGdtfPath();
+  const auto modes = path.empty() ? std::vector<std::string>{} : GetGdtfModes(PathUtils::PathToUtf8(path));
+  const auto mode = values.modeName.value_or("");
+  assignedMode->Clear();
+  for (const auto &name : modes) assignedMode->Append(wxString::FromUTF8(name));
+  if (!assignedMode->SetStringSelection(wxString::FromUTF8(mode)) && !mode.empty())
+    assignedMode->SetSelection(assignedMode->Append(wxString::FromUTF8(mode)));
+  type->ChangeValue(wxString::FromUTF8(values.fixtureTypeName.value_or("")));
+  source->ChangeValue(wxString::FromUTF8(values.sourceFileReference.value_or("")));
+  source->SetToolTip(source->GetValue());
+  const bool pending = gdtfEditSession->IsFieldDirty(Field::SourceFileReference);
+  const auto plan = gdtf::ProjectFixtureGdtfApplyAdapter::Plan(
+      {gdtfEditSession->BuildApplyRequest(), &scene.fixtures, PathUtils::PathFromUtf8(scene.basePath)});
+  const bool editable = !pending && plan.error.empty() && gdtfEditSession->Document().Valid();
+  wxString title = _("GDTF definition") + " — " + wxString::FromUTF8(PathUtils::PathToUtf8(path.filename()));
+  title += " — " + (pending ? _("Apply the source change first") :
+      editable ? wxString::Format(_("Shared by %d fixtures"), static_cast<int>(plan.users.size())) :
+                 _("Unresolved resource"));
+  auto display = values;
+  if (pending) {
+    const auto &description = gdtfEditSession->Document().Description();
+    display.powerConsumptionW = description.electricalPower.planningW;
+    display.weightKg = description.weightKg;
+  }
+  if (fixture.planningPowerOverrideW && fixture.planningPowerOverrideW != display.powerConsumptionW)
+    title += " — " + wxString::Format(_("Project power override (%g W)"), *fixture.planningPowerOverrideW);
+  scope->SetLabelText(title);
+  scope->SetToolTip(title);
+  variant->SetValue(false);
+  variant->Enable(editable);
+  gdtfEditorPanel->SetMetadataDescriptionEditable(editable);
+  gdtfEditorPanel->SetPresentation({false, {}, {}, {
+      {GdtfPhysicalPropertyField::PowerConsumption, _("Power").ToStdString(wxConvUTF8),
+       gui::gdtf_binding::ValueText(display, Field::PowerConsumption, _("Unknown").ToStdString(wxConvUTF8)),
+       true, false, "W"},
+      {GdtfPhysicalPropertyField::Weight, _("Weight").ToStdString(wxConvUTF8),
+       gui::gdtf_binding::ValueText(display, Field::Weight, ""), true, editable, "kg"}},
+      {modes, mode, {}, {}}});
 }
 
 // Clears session validation tooltips from the GDTF editor presentation.
@@ -595,7 +453,6 @@ bool FixtureEditDialog::SetSessionValue(gdtf::GdtfFieldId fieldId,
     else if (fieldId == gdtf::GdtfFieldId::Weight)
       gdtfEditorPanel->SetPhysicalPropertyValidation(
           GdtfPhysicalPropertyField::Weight, "Enter a valid numeric weight.");
-    SyncSessionDirtyToLegacyFlags();
     return false;
   }
   rejectedSessionInputs.erase(fieldId);
@@ -608,7 +465,6 @@ bool FixtureEditDialog::SetSessionValue(gdtf::GdtfFieldId fieldId,
       gdtfEditorPanel->SetPhysicalPropertyValidation(
           GdtfPhysicalPropertyField::Weight, entry.second);
   }
-  SyncSessionDirtyToLegacyFlags();
   return true;
 }
 
@@ -651,78 +507,44 @@ void FixtureEditDialog::OnBrowse(wxCommandEvent &) {
                     wxFD_OPEN | wxFD_FILE_MUST_EXIST);
   if (fdlg.ShowModal() != wxID_OK)
     return;
-  wxString path = fdlg.GetPath();
-  pendingSelectedGdtfPath = PathFromWxString(path);
+  if (!gdtfEditSession->BuildApplyRequest().changedDocumentFields.empty() || !rejectedSessionInputs.empty()) {
+    wxMessageBox(_("Apply or discard definition edits before changing the source."), _("GDTF update"), wxOK, this);
+    return;
+  }
+  const auto &scene = GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
+  if (!scene.fixtures.contains(targetUuid)) return;
+  gdtf::ProjectFixtureGdtfContextInput input;
+  input.fixture = scene.fixtures.at(targetUuid);
+  input.resolvedGdtfPath = PathFromWxString(fdlg.GetPath());
+  input.editorSourceFileReference = PathUtils::PathToUtf8(input.resolvedGdtfPath);
+  if (input.resolvedGdtfPath == GetActiveResolvedGdtfPath()) return;
+  input.document = gdtf::LoadGdtfDocument(input.resolvedGdtfPath);
+  if (!input.document.Valid()) {
+    wxMessageBox(_("Unresolved resource"), _("GDTF update"), wxOK | wxICON_WARNING, this);
+    return;
+  }
+  input.sourceKind = IsUserFixtureLibraryPath(input.editorSourceFileReference)
+                         ? gdtf::GdtfSourceKind::PerastageFixtureLibraryFile
+                         : gdtf::GdtfSourceKind::Unknown;
+  input.writePolicy = gdtf::GdtfWritePolicy::CreateDerivativeBeforeMutation;
+  gdtfEditSession->RebindContextPreservingValues(gdtf::BuildProjectFixtureGdtfEditorContext(input));
+  pendingSelectedGdtfPath = input.resolvedGdtfPath;
   cachedModeChannelSource.clear();
-  cachedModeChannelDocument = {};
-  cachedWheelCatalog = {};
   wheelBitmapCache.Clear();
-  if (gdtfEditSession && panel && row >= 0 &&
-      static_cast<size_t>(row) < panel->rowUuids.size()) {
-    const auto &scene =
-        GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
-    auto it = scene.fixtures.find(panel->rowUuids[static_cast<size_t>(row)]);
-    if (it != scene.fixtures.end()) {
-      gdtf::ProjectFixtureGdtfContextInput input;
-      input.fixture = it->second;
-      input.resolvedGdtfPath = pendingSelectedGdtfPath;
-      input.editorSourceFileReference = PathUtils::PathToUtf8(input.resolvedGdtfPath);
-      if (IsExistingRegularFile(input.resolvedGdtfPath))
-        input.document = gdtf::LoadGdtfDocument(input.resolvedGdtfPath);
-      input.sourceKind =
-          IsUserFixtureLibraryPath(PathUtils::PathToUtf8(input.resolvedGdtfPath))
-              ? gdtf::GdtfSourceKind::PerastageFixtureLibraryFile
-              : gdtf::GdtfSourceKind::Unknown;
-      input.writePolicy = gdtf::GdtfWritePolicy::CreateDerivativeBeforeMutation;
-      gdtfEditSession->RebindContextPreservingValues(
-          gdtf::BuildProjectFixtureGdtfEditorContext(input));
-    }
-  }
-  gdtfEditorPanel->SetIdentityValue(GdtfTypeIdentityField::SourceFileReference, std::string(path.ToUTF8()));
-  SetSessionValue(gdtf::GdtfFieldId::SourceFileReference,
-                  std::string(path.ToUTF8()));
-  if (preview)
-    preview->LoadFixture(std::string(path.ToUTF8()));
-  // update type/power/weight fields
-  if (ctrls.size() > 2) {
-    wxString typeName =
-        wxString::FromUTF8(GetGdtfFixtureName(std::string(path.ToUTF8())));
-    if (typeName.empty())
-      typeName = fdlg.GetFilename();
-    gdtfEditorPanel->SetIdentityValue(GdtfTypeIdentityField::FixtureTypeName, std::string(typeName.ToUTF8()));
-    SetSessionValue(gdtf::GdtfFieldId::FixtureTypeName,
-                    std::string(typeName.ToUTF8()));
-    const auto description = gdtfEditSession ? gdtfEditSession->Document().Description() : gdtf::GdtfDescriptionSnapshot{};
-    const float w = description.weightKg;
-    const auto power = gdtf::GetEditableValue(gdtf::GdtfEditableValues{.powerConsumptionW = description.electricalPower.planningW}, gdtf::GdtfFieldId::PowerConsumption);
-    if (ctrls.size() > 16) {
-      gdtfEditorPanel->SetPhysicalPropertyValue(GdtfPhysicalPropertyField::PowerConsumption, power.value_or("—"));
-      SetSessionValue(gdtf::GdtfFieldId::PowerConsumption, power.value_or(""));
-    }
-    if (ctrls.size() > 17)
-      gdtfEditorPanel->SetPhysicalPropertyValue(
-          GdtfPhysicalPropertyField::Weight,
-          std::string(wxString::Format("%.2f", w).ToUTF8()));
-    if (ctrls.size() > 17)
-      SetSessionValue(gdtf::GdtfFieldId::Weight,
-                      std::string(wxString::Format("%.2f", w).ToUTF8()));
-  }
-  // repopulate modes
-  if (gdtfEditorPanel) {
-    auto modes = GetGdtfModes(std::string(path.ToUTF8()));
-    gdtfEditorPanel->SetModes(modes);
-    if (!modes.empty()) {
-      gdtfEditorPanel->SetSelectedMode(modes.front());
-      SetSessionValue(gdtf::GdtfFieldId::ModeName, modes.front());
-    }
-  }
-  UpdateChannels(true);
+  const auto reference = PathUtils::PathToUtf8(pendingSelectedGdtfPath);
+  sourceFingerprint = gui::BuildGdtfSourceFingerprint(pendingSelectedGdtfPath);
+  SetSessionValue(gdtf::GdtfFieldId::SourceFileReference, reference);
+  auto name = GetGdtfFixtureName(reference);
+  if (name.empty()) name = fdlg.GetFilename().ToStdString(wxConvUTF8);
+  SetSessionValue(gdtf::GdtfFieldId::FixtureTypeName, name);
+  const auto modes = GetGdtfModes(reference);
+  const auto mode = gdtfEditSession->CurrentValues().modeName.value_or("");
+  if (std::find(modes.begin(), modes.end(), mode) == modes.end())
+    SetSessionValue(gdtf::GdtfFieldId::ModeName, modes.empty() ? "" : modes.front());
+  RefreshDefinition();
+  UpdateChannels();
   UpdateVisualizers();
   UpdateMetadataSummary();
-}
-
-void FixtureEditDialog::OnModeChanged(wxCommandEvent &) {
-  UpdateChannels(true);
 }
 
 // Refreshes each fixture preview from the active resolved GDTF resource.
@@ -765,8 +587,6 @@ void FixtureEditDialog::UpdateChannels(bool markChannelCountDirty) {
       gdtfEditorPanel->ClearModeDetails();
       gdtfEditorPanel->SetInspectionData(nullptr, nullptr);
     }
-    if (fixtureChannelSummaryPanel)
-      fixtureChannelSummaryPanel->ClearChannels();
     return;
   }
   if (cachedModeChannelSource != gdtfPath)
@@ -778,8 +598,6 @@ void FixtureEditDialog::UpdateChannels(bool markChannelCountDirty) {
     gdtfEditorPanel->SetInspectionData(modeNode, &cachedWheelCatalog);
     gdtfEditorPanel->SetModeBrowserNodes(BuildGdtfModeBrowserPresentation(modeNode));
     gdtfEditorPanel->SetChannels(channelSummary);
-    if (fixtureChannelSummaryPanel)
-      fixtureChannelSummaryPanel->SetChannels(channelSummary);
   }
   const int chCount = modeNode ? modeNode->calculatedFootprint
                                : GetGdtfModeChannelCount(PathUtils::PathToUtf8(gdtfPath), modeName);
@@ -981,240 +799,97 @@ void FixtureEditDialog::OnCancel(wxCommandEvent &) {
 bool FixtureEditDialog::ApplyChanges() {
   if (!panel)
     return true;
-  SyncSessionDirtyToLegacyFlags();
-  if (!ValidateSessionBeforeApply())
-    return false;
-  const auto &config = GetDefaultGuiConfigServices().LegacyConfigManager();
-  if (config.GetSceneEpoch() != sceneEpoch || config.GetRenderRevision() != sceneRevision)
-    return false;
-  const auto targetRow = panel->identityIndex.ModelRowForUuid(targetUuid);
-  if (!targetRow) return false;
-  row = static_cast<int>(*targetRow);
-  auto *table = panel->table;
-  std::filesystem::path gdtfPath = GetActiveResolvedGdtfPath();
-
-  std::vector<std::string> selectedUuids;
-  if ((size_t)row < panel->rowUuids.size())
-    selectedUuids.push_back(panel->rowUuids[row]);
-
-  const bool hasUserChanges =
-      std::any_of(modifiedColumns.begin(), modifiedColumns.end(),
-                                          [](bool modified) { return modified; });
-  if (!hasUserChanges)
+  if (!instance->Dirty() && !gdtfEditSession->IsDirty() && rejectedSessionInputs.empty())
     return true;
-
+  if ((gdtfEditSession->IsDirty() || !rejectedSessionInputs.empty()) && !ValidateSessionBeforeApply()) return false;
+  auto &config = GetDefaultGuiConfigServices().LegacyConfigManager();
+  const auto access = config.GetSceneAccessRevision();
+  const auto current = [&] {
+    return config.GetSceneEpoch() == sceneEpoch && config.GetRenderRevision() == sceneRevision &&
+           config.GetSceneAccessRevision() == access &&
+           gui::BuildGdtfSourceFingerprint(GetActiveResolvedGdtfPath()) == sourceFingerprint;
+  };
+  if (!current() || !config.GetScene().fixtures.contains(targetUuid)) {
+    wxMessageBox(_("The scene or GDTF changed. Reopen the fixture."), _("Edit Fixture"), wxOK, this);
+    return false;
+  }
   const perastage::scene_identity::ObjectReference target{
       perastage::scene_identity::ObjectKind::Fixture, targetUuid};
   if (!gui::organization::CheckTargetsEditable(*this, config, std::span(&target, 1), false))
     return false;
-
-  const auto colorColumn = static_cast<std::size_t>(
-      FixtureTableColumns::ToIndex(FixtureTableColumns::Column::VisualColor));
-  if (gdtfEditorPanel && colorColumn < modifiedColumns.size() &&
-      modifiedColumns[colorColumn]) {
-    const auto &fixtures = config.GetScene().fixtures;
-    const auto &fixture = fixtures.at(targetUuid);
-    const auto type = gdtfEditorPanel->GetIdentityValue(GdtfTypeIdentityField::FixtureTypeName)
-                          .value_or(fixture.typeName);
-    const auto mode = gdtfEditorPanel->GetSelectedMode();
-    std::vector<perastage::scene_identity::ObjectReference> propagated;
-    for (const auto &[uuid, member] : fixtures)
-      if (member.typeName == type && member.gdtfMode == mode)
-        propagated.push_back({perastage::scene_identity::ObjectKind::Fixture, uuid});
-    if (!gui::organization::CheckTargetsEditable(*this, config, propagated, false))
-      return false;
+  auto draft = config.GetScene();
+  if (instance->Dirty() && !instance->Stage(draft, config, target)) {
+    wxMessageBox(_("Check the fixture identifiers, patch, transform and organization."), _("Edit Fixture"), wxOK, this);
+    return false;
   }
-
   perastage::organization::PositionKeys changedWeightPositions;
-  gdtf::ProjectFixtureGdtfApplyResult fixtureApplyResult;
-  if (gdtfEditSession) {
+  if (gdtfEditSession->IsDirty()) {
     auto request = gdtfEditSession->BuildApplyRequest();
-    const bool hasAdapterChanges = !request.changedDocumentFields.empty() ||
-                                   !request.changedContextFields.empty();
-    if (hasAdapterChanges) {
-      gdtf::ProjectFixtureGdtfApplyAdapter adapter(
-          gui::MakeFixtureGdtfApplyServices(config));
-      const auto &scene =
-          GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
-      gdtf::ProjectFixtureGdtfApplyInput applyInput;
-      applyInput.request = request;
-      applyInput.fixtures = &scene.fixtures;
-      fixtureApplyResult = adapter.Apply(applyInput);
-      if (!fixtureApplyResult.common.success) {
-        const std::string message = fixtureApplyResult.common.diagnostics.empty()
-                                        ? "Could not apply fixture GDTF changes."
-                                        : fixtureApplyResult.common.diagnostics.front();
-        wxMessageBox(wxString::FromUTF8(message), _("GDTF update"),
-                     wxOK | wxICON_WARNING, this);
+    request.createFixtureVariant = variant->GetValue();
+    gdtf::ProjectFixtureGdtfApplyInput input{request, &draft.fixtures, PathUtils::PathFromUtf8(draft.basePath)};
+    input.stillCurrent = current;
+    if (!request.changedDocumentFields.empty()) {
+      input.preview = gdtf::ProjectFixtureGdtfApplyAdapter::Plan(input);
+      if (!input.preview->error.empty()) {
+        wxMessageBox(wxString::FromUTF8(input.preview->error), _("GDTF update"), wxOK, this);
         return false;
       }
-      if (!fixtureApplyResult.common.diagnostics.empty())
-        wxMessageBox(wxString::FromUTF8(fixtureApplyResult.common.diagnostics.front()), _("GDTF update"), wxOK | wxICON_WARNING, this);
-      gdtfPath = fixtureApplyResult.common.resultingGdtfPath.empty()
-                     ? gdtfPath
-                     : fixtureApplyResult.common.resultingGdtfPath;
-      pendingSelectedGdtfPath = gdtfPath;
-      cachedModeChannelSource.clear();
-      cachedModeChannelDocument = {};
-      cachedWheelCatalog = {};
-      wheelBitmapCache.Clear();
-      const perastage::organization::PositionIndex positions(scene);
-      for (const auto &uuid : fixtureApplyResult.weightChangedFixtureUuids)
-        if (const auto found = scene.fixtures.find(uuid); found != scene.fixtures.end())
-          changedWeightPositions.insert(positions.For(found->second));
-      originalPowerW = fixtureApplyResult.resultingPowerConsumptionW;
-      originalWeightKg = fixtureApplyResult.resultingWeightKg;
+      if (!ConfirmDefinition(input.preview->targets.size()) || !current()) return false;
     }
-  }
-
-  for (size_t i = 0; i < ctrls.size(); ++i) {
-    if (i >= modifiedColumns.size() || !modifiedColumns[i])
-      continue;
-    if (i == 7 && gdtfEditorPanel) {
-      table->SetValue(wxVariant(wxString::FromUTF8(gdtfEditorPanel->GetSelectedMode())), row, i);
-    } else if (i == 8 && gdtfEditorPanel) {
-      int chCount = gdtfPath.empty()
-                        ? -1
-                        : GetGdtfModeChannelCount(
-                              PathUtils::PathToUtf8(gdtfPath),
-                              gdtfEditorPanel->GetSelectedMode());
-      table->SetValue(wxVariant(chCount >= 0 ? wxString::Format("%d", chCount)
-                                             : wxString()),
-                      row, i);
-    } else if (i == 9 && gdtfEditorPanel) {
-      wxFileName fn(wxString::FromUTF8(PathUtils::PathToUtf8(gdtfPath)));
-      table->SetValue(wxVariant(fn.GetFullName()), row, i);
-      panel->SetGdtfPathForRow(row, wxString::FromUTF8(PathUtils::PathToUtf8(gdtfPath)));
-    } else if (i == 2 && gdtfEditorPanel) {
-      auto value = gdtfEditorPanel->GetIdentityValue(
-          GdtfTypeIdentityField::FixtureTypeName);
-      table->SetValue(
-          wxVariant(wxString::FromUTF8(value.value_or(std::string()).c_str())), row,
-          i);
-    } else if (i == 16 && gdtfEditorPanel) {
-      auto value = gdtfEditorPanel->GetPhysicalPropertyValue(
-          GdtfPhysicalPropertyField::PowerConsumption);
-      table->SetValue(
-          wxVariant(wxString::FromUTF8(value.value_or(std::string()).c_str())), row,
-          i);
-    } else if (i == 17 && gdtfEditorPanel) {
-      auto value = gdtfEditorPanel->GetPhysicalPropertyValue(
-          GdtfPhysicalPropertyField::Weight);
-      table->SetValue(
-          wxVariant(wxString::FromUTF8(value.value_or(std::string()).c_str())), row,
-          i);
-    } else if (i == 18) {
-      auto *category = wxDynamicCast(ctrls[i], wxChoice);
-      if (category)
-        table->SetValue(wxVariant(category->GetStringSelection()), row, i);
-    } else if (i == static_cast<size_t>(FixtureTableColumns::ToIndex(
-                        FixtureTableColumns::Column::VisualColor)) ||
-               i == static_cast<size_t>(FixtureTableColumns::ToIndex(
-                        FixtureTableColumns::Column::MvrColor))) {
-      auto *picker = wxDynamicCast(ctrls[i], wxColourPickerCtrl);
-      if (picker) {
-        wxColour selectedColor = picker->GetColour();
-        wxString colorText = selectedColor.GetAsString(wxC2S_HTML_SYNTAX);
-        wxBitmap colorSwatch(16, 16);
-        {
-          wxMemoryDC dc(colorSwatch);
-          dc.SetPen(*wxTRANSPARENT_PEN);
-          dc.SetBrush(wxBrush(selectedColor));
-          dc.DrawRectangle(0, 0, 16, 16);
-          dc.SelectObject(wxNullBitmap);
-        }
-        wxVariant colorValue;
-        colorValue << wxDataViewIconText(colorText, colorSwatch);
-        table->SetValue(colorValue, row, i);
-      }
-    } else {
-      wxTextCtrl *tc = wxDynamicCast(ctrls[i], wxTextCtrl);
-      if (tc) {
-        wxString txt = tc->GetValue();
-        if (i == 0 || i == 5 || i == 6) {
-          long val = 0;
-          txt.ToLong(&val);
-          table->SetValue(wxVariant(val), row, i);
-        } else {
-          table->SetValue(wxVariant(txt), row, i);
-        }
-      }
+    gdtf::ProjectFixtureGdtfApplyAdapter adapter(gui::MakeFixtureGdtfApplyServices(config));
+    auto result = adapter.Apply(input);
+    if (!result.common.success) {
+      wxMessageBox(result.common.diagnostics.empty() ? _("GDTF update") :
+                   wxString::FromUTF8(result.common.diagnostics.front()), _("GDTF update"), wxOK | wxICON_WARNING, this);
+      return false;
     }
+    for (auto &[id, fixture] : result.updatedFixtures)
+      draft.fixtures.at(id) = std::move(fixture);
+    const perastage::organization::PositionIndex positions(draft);
+    for (const auto &id : result.weightChangedFixtureUuids)
+      changedWeightPositions.insert(positions.For(draft.fixtures.at(id)));
   }
-  const bool gdtfMetadataChanged =
-      (modifiedColumns.size() > 2 && modifiedColumns[2]) ||
-      (modifiedColumns.size() > 7 && modifiedColumns[7]) ||
-      (modifiedColumns.size() > 9 && modifiedColumns[9]) ||
-      (modifiedColumns.size() > 18 && modifiedColumns[18]);
-  const bool gdtfPhysicalCandidateChanged =
-      (modifiedColumns.size() > 16 && modifiedColumns[16]) ||
-      (modifiedColumns.size() > 17 && modifiedColumns[17]);
-  const bool gdtfTypeOrModelChanged =
-      (modifiedColumns.size() > 2 && modifiedColumns[2]) ||
-      (modifiedColumns.size() > 9 && modifiedColumns[9]);
-  const bool fixtureColorChanged =
-      (modifiedColumns.size() >
-           static_cast<size_t>(FixtureTableColumns::ToIndex(
-               FixtureTableColumns::Column::VisualColor)) &&
-       modifiedColumns[static_cast<size_t>(FixtureTableColumns::ToIndex(
-           FixtureTableColumns::Column::VisualColor))]);
-
-  if (gdtfTypeOrModelChanged && !fixtureColorChanged) {
-    wxVariant typeVar;
-    table->GetValue(typeVar, row, FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
-    const std::string currentType = std::string(typeVar.GetString().ToUTF8());
-    if (auto dictEntry = GdtfDictionary::Get(currentType)) {
-      if (!dictEntry->visualColorHex.empty())
-        SetFixtureColorCell(table, row, dictEntry->visualColorHex);
-    }
-  }
-
-  if (fixtureColorChanged) {
-    wxDataViewItemArray colorSource;
-    colorSource.Add(table->RowToItem(row));
-    panel->PropagateTypeValues(
-        colorSource,
-        FixtureTableColumns::ToIndex(
-            FixtureTableColumns::Column::VisualColor));
-  }
-  panel->RestoreTableSelection(selectedUuids);
-  auto updateType = FixtureTablePanel::SceneDataUpdateType::kVisualLabelOnly;
-  for (size_t i = 0; i < modifiedColumns.size(); ++i) {
-    if (!modifiedColumns[i])
-      continue;
-    updateType = FixtureTablePanel::CombineUpdateTypes(
-        updateType,
-        FixtureTablePanel::UpdateTypeForColumn(static_cast<int>(i)));
-  }
-  panel->UpdateSceneData(true, updateType);
-  if (!fixtureApplyResult.updatedFixtures.empty()) {
-    auto &fixtures =
-        GetDefaultGuiConfigServices().LegacyConfigManager().GetScene().fixtures;
-    for (const auto &[uuid, fixture] : fixtureApplyResult.updatedFixtures)
-      fixtures[uuid] = fixture;
-  }
-  HoistLoadRecalculationPrompt::PromptAndApply(
-      GetDefaultGuiConfigServices().LegacyConfigManager(), panel,
-      changedWeightPositions);
-  sceneRevision = config.GetRenderRevision();
+  config.PushUndoState("Edit fixture");
+  config.GetScene() = std::move(draft);
+  const auto &fixture = config.GetScene().fixtures.at(targetUuid);
+  if (instance->VisualChanged())
+    GdtfDictionary::UpdateVisualColor(fixture.typeName, fixture.visualColorHex);
+  instance->AcceptBaseline();
   applied = true;
-  const bool requiresFullSceneUpdate =
-      FixtureTablePanel::RequiresFullViewerSceneUpdate(updateType);
-  if (Viewer3DPanel::Instance()) {
-    if (requiresFullSceneUpdate) {
-      Viewer3DPanel::Instance()->UpdateScene();
-    }
-    Viewer3DPanel::Instance()->Refresh();
-  } else if (Viewer2DPanel::Instance()) {
-    if (requiresFullSceneUpdate)
-      Viewer2DPanel::Instance()->UpdateScene();
-    else
-      Viewer2DPanel::Instance()->UpdateScene(false);
+  HoistLoadRecalculationPrompt::PromptAndApply(config, panel, changedWeightPositions);
+  panel->ReloadData();
+  panel->RestoreTableSelection({targetUuid});
+  gui::sceneviewrefresh::RefreshSceneViewsAfterTableEdit(panel, gui::sceneviewrefresh::SceneUpdateScope::Full);
+  sceneRevision = config.GetRenderRevision();
+  const auto targetRow = panel->identityIndex.ModelRowForUuid(targetUuid);
+  if (!targetRow) {
+    CallAfter([this] { if (IsModal()) EndModal(wxID_OK); });
+    return true;
   }
-  std::fill(modifiedColumns.begin(), modifiedColumns.end(), false);
-  if (gdtfEditSession) {
-    BuildEditSession();
-    SyncSessionDirtyToLegacyFlags();
-  }
+  row = static_cast<int>(*targetRow);
+  pendingSelectedGdtfPath.clear();
+  cachedModeChannelSource.clear();
+  wheelBitmapCache.Clear();
+  BuildEditSession();
+  RefreshDefinition();
+  UpdateChannels();
+  UpdateVisualizers();
+  UpdateMetadataSummary();
   return true;
+}
+
+bool FixtureEditDialog::ConfirmDefinition(size_t count) {
+  using Field = gdtf::GdtfFieldId;
+  wxString message = variant->GetValue() ? variant->GetLabel() : _("GDTF definition");
+  message += "\n" + wxString::Format(_("Affected fixtures (%d)"), static_cast<int>(count));
+  for (auto field : {Field::FixtureTypeDescription, Field::Weight}) {
+    if (!gdtfEditSession->IsFieldDirty(field)) continue;
+    const auto value = [field](const auto &values) {
+      return wxString::FromUTF8(gui::gdtf_binding::ValueText(values, field, "—"));
+    };
+    message += "\n" + (field == Field::Weight ? _("Weight") : _("Description")) + "  " +
+               value(gdtfEditSession->InitialValues()) + " → " + value(gdtfEditSession->CurrentValues());
+    if (field == Field::Weight) message += " kg";
+  }
+  return wxMessageBox(message, _("GDTF update"), wxYES_NO | wxNO_DEFAULT, this) == wxYES;
 }

@@ -1,5 +1,6 @@
 #include "gdtf_editable_values.h"
 
+#include <charconv>
 #include <cmath>
 #include <locale>
 #include <sstream>
@@ -30,7 +31,11 @@ std::optional<float> ParseFloat(const std::string &text) {
 }
 
 // Formats a floating-point value for stable session comparisons.
-std::string FormatFloat(float value) { return std::to_string(value); }
+std::string FormatFloat(float value) {
+  char buffer[64];
+  const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::general);
+  return std::string(buffer, result.ptr);
+}
 
 } // namespace
 
