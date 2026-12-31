@@ -3,7 +3,7 @@
 #include "fixture_network_reference.h"
 
 #include "gdtf_mutation_audit.h"
-#include "gdtf_power_write_target.h"
+#include "inspection/xml_schema_validation.h"
 #include "gdtf_archive_reader.h"
 #include "gdtf_description_reader.h"
 #include "gdtfdictionary.h"
@@ -110,11 +110,7 @@ gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
   };
   services.canWritePlanningPower = [](const std::filesystem::path &path) {
     const auto archive = gdtf::ReadGdtfArchive(path);
-    tinyxml2::XMLDocument document;
-    if (!archive.Success() || document.Parse(archive.descriptionXml.c_str()) != tinyxml2::XML_SUCCESS) return false;
-    auto *root = document.FirstChildElement("GDTF");
-    const char *attribute = nullptr;
-    return gdtf::FindPowerWriteTarget(root ? root->FirstChildElement("FixtureType") : nullptr, attribute) != nullptr;
+    return archive.Success() && gdtf::ReadGdtfDescription(archive.descriptionXml).electricalPower.canCorrectInput;
   };
   services.modeExists = [](const std::filesystem::path &path,
                            const std::string &mode) {
@@ -142,6 +138,23 @@ gdtf::ProjectFixtureGdtfApplyServices MakeFixtureGdtfApplyServices(
     const GdtfDocumentMutationResult result = MutateGdtfDocumentWithResult(
         PathUtils::PathToUtf8(path), mutation,
         GdtfMutationAudit::BuildPerastageModifiedBy());
+    if (result.success && mutation.powerSet) {
+      const auto archive = gdtf::ReadGdtfArchive(path);
+      const auto snapshot = gdtf::ReadGdtfDescription(archive.descriptionXml);
+      if (!archive.Success() || !snapshot.Success() || snapshot.electricalPower.planningW != mutation.powerW) {
+        diagnostic = "The corrected GDTF could not be read back.";
+        return false;
+      }
+      if (snapshot.dataVersion == "1.2") {
+        using namespace perastage::inspection;
+        const auto check = ValidateXmlAgainstSchema(archive.descriptionXml, Gdtf12Schema());
+        if (check.schema.status != ValidationStatus::Valid) {
+          diagnostic = "The corrected GDTF failed 1.2 validation.";
+          if (!check.schema.diagnostics.empty()) diagnostic += " " + check.schema.diagnostics.front().message;
+          return false;
+        }
+      }
+    }
     if (!result.success)
       diagnostic = BuildMutationDiagnostic(path, result);
     return result.success && result.changed;

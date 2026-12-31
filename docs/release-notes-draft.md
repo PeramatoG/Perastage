@@ -8,6 +8,8 @@
 
 ## MVR & GDTF
 
+- Correct input power in the GDTF definition for all linked fixtures or one variant. Older manual watt values are ignored and dropped on save, so check project totals before replacing older files.
+
 - Edit fixture IDs, organization and mode independently. Review shared GDTF description and weight changes or create a variant for one fixture while keeping the original file.
 
 - Restored numeric fixture selection and DMX patch editing in MVR files with incomplete IDs or empty network entries. Import preferences control ID completion and conflict handling. The import summary groups repairs and flags unavailable GDTFs.

@@ -15,6 +15,8 @@
 #include "gdtf_mutation_audit.h"
 #include "gdtfdictionary.h"
 #include "gdtfloader.h"
+#include "gdtf_archive_reader.h"
+#include "gdtf_description_reader.h"
 #include "matrixutils.h"
 #include "scene_grouping.h"
 #include "scene_node_operations.h"
@@ -219,6 +221,8 @@ void ApplyFullRowChanges(
     if (next.gdtfSpec != old.gdtfSpec) {
       auto path = PathUtils::PathFromUtf8(next.gdtfSpec);
       if (!path.is_absolute()) path = PathUtils::PathFromUtf8(scene.basePath) / path;
+      const auto archive = gdtf::ReadGdtfArchive(path);
+      next.SetSourcePlanningPower(gdtf::ReadGdtfDescription(archive.descriptionXml).electricalPower.planningW);
       const auto check = fixture_network::InspectReferences(next, path);
       if (!check) {
         if (ConsolePanel::Instance()) ConsolePanel::Instance()->AppendMessage(wxString::FromUTF8(check.detail));
@@ -269,17 +273,6 @@ void ApplyFullRowChanges(
     const bool transformChanged = gui::TableTransformChanged(next.transform, old.transform);
 
     const bool changingMode = reads(Column::Mode) || replacingModel;
-    bool powerChanged = false;
-    if (reads(Column::Power) || changingMode) {
-      table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Power));
-      double power;
-      if (v.GetString().ToDouble(&power) && std::isfinite(power) && power >= 0 &&
-          power <= std::numeric_limits<float>::max()) {
-        powerChanged = old.powerConsumptionW != static_cast<float>(power) ||
-                       !old.HasPlanningPower();
-        next.powerConsumptionW = static_cast<float>(power);
-      }
-    }
     if (reads(Column::Weight) || changingMode) {
       table->GetValue(v, i, FixtureTableColumns::ToIndex(Column::Weight));
       if (const auto parsed = Units::ParseWeightToKilograms(
@@ -288,7 +281,6 @@ void ApplyFullRowChanges(
     }
     const bool weightChanged = !Units::NearlyEqualWeightKilograms(
         old.weightKg, next.weightKg, 0.001);
-    if (powerChanged) next.SetPlanningPowerOverride(next.powerConsumptionW);
     if (weightChanged) {
       next.physicalPropertiesSource = FixturePhysicalPropertiesSource::Manual;
       next.physicalPropertiesDirty = true;
@@ -343,7 +335,7 @@ void ApplyFullRowChanges(
         old.fixtureId != next.fixtureId || old.layer != next.layer || old.layerUuid != next.layerUuid ||
         old.address != next.address ||
         old.typeName != next.typeName || old.gdtfMode != next.gdtfMode ||
-        transformChanged || old.powerConsumptionW != next.powerConsumptionW ||
+        transformChanged || old.InputPowerW() != next.InputPowerW() ||
         !Units::NearlyEqualWeightKilograms(old.weightKg, next.weightKg,
                                            0.001) ||
         old.category != next.category ||

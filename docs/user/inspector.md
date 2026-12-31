@@ -47,14 +47,16 @@ The GDTF overview shows the electrical source and informational Beam total. Revi
 Issues/Diagnostics for ambiguous inputs, conflicting declarations or Beam totals
 above declared input.
 
-Edit Fixture shows input power as read-only and flags a differing project override separately. It preserves existing overrides. Editing power in the table creates a project correction
-for that fixture. Calculations use it immediately, and saving the PSTG preserves
-it without changing the source archive. Other instances keep their own values.
-Explicit GDTF document corrections require an existing safe electrical field;
-Perastage preserves connector information and records a standard Revision. If no
-safe field exists, keep the correction in the project rather than inventing a
-connector or power-input topology. Project power overrides are not automatically
-written into GDTFs during MVR export.
+To correct input power, open **Edit Fixture → GDTF definition**. Check the source
+and diagnostics, enter the verified watts and review the affected fixtures.
+Choose a variant for a single fixture. An existing, unambiguous electrical input
+is required. If the field is locked, check the wiring in the source definition.
+The table and Object Properties show the GDTF value for comparison.
+
+**Older projects** may show different totals. Perastage ignores manual watts
+stored in older projects and MVR metadata. Saving drops those values. Keep a
+copy of the original project if you need to consult them. MVR export uses the
+assigned GDTF definition.
 
 ## Fixture Editor previews
 

@@ -27,6 +27,12 @@ inline std::string Source(const std::string &mode) {
   if (mode == "class")
     Replace(source, "<Classing>72000000-0000-4000-8000-000000000001</Classing>",
             "<Classing>72000000-0000-4000-8000-000000000099</Classing>");
+  if (mode == "power-edits")
+    Replace(source, "<Scene>", "<UserData><Data provider='Perastage' ver='1'>"
+        "<FixturePlanningMetadataMap schemaVersion='1'><FixturePlanning "
+        "uuid='51000000-0000-4000-8000-000000000001' powerPresent='true' "
+        "powerW='321.125' sourcePowerW='350' overridePowerW='321.125' weightKg='17'/>"
+        "</FixturePlanningMetadataMap></Data></UserData><Scene>");
   if (mode == "focus")
     Replace(source, "<FixtureID>1</FixtureID>",
             "<Focus>72000000-0000-4000-8000-000000000099</Focus><FixtureID>1</"
@@ -197,11 +203,10 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
     }
   }
   if (mode == "power-edits")
-    scene.fixtures.at(fixtureId).SetPlanningPowerOverride(321.125f);
+    assert(!scene.fixtures.at(fixtureId).HasPlanningPower() && scene.fixtures.at(fixtureId).weightKg == 17);
   if (mode == "power-physical") {
     auto &f = scene.fixtures.at(fixtureId);
-    f.powerConsumptionW = 321.125f;
-    f.powerConsumptionWPresent = true;
+    f.SetSourcePlanningPower(321.125f);
     f.physicalPropertiesDirty = true;
     f.physicalPropertiesSource = FixturePhysicalPropertiesSource::Manual;
   }
@@ -242,7 +247,7 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
   }
   // Object Symbol occurrence recovery now happens during import. Its retained
   // disclosure is checked below; unchanged export needs no new repair warning.
-  if (!mode.starts_with("range") && mode != "power-edits" && mode != "object-symbol")
+  if (!mode.starts_with("range") && mode != "power-edits" && mode != "power-physical" && mode != "object-symbol")
     assert(warning);
   std::string embedded;
   assert(zip::ReadEntry(target, "scene.mvr", &embedded));
@@ -259,6 +264,8 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
            standalone[i].payload == inside[i].payload);
   std::string xml;
   assert(zip::ReadEntry(output, "GeneralSceneDescription.xml", &xml));
+  assert(xml.find("overridePowerW=") == std::string::npos);
+  assert(xml.find("sourcePowerW=") == std::string::npos);
   tinyxml2::XMLDocument document;
   assert(document.Parse(xml.c_str()) == tinyxml2::XML_SUCCESS);
   auto *root = document.RootElement();
@@ -271,7 +278,7 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
                       "org.perastage.canonical-recovery";
     root->DeleteChild(data);
   }
-  if (!mode.starts_with("range") && mode != "power-edits")
+  if (!mode.starts_with("range") && mode != "power-edits" && mode != "power-physical")
     assert(evidence);
   int fixtures = 0, objects = 0;
   std::set<std::string> ids;
@@ -418,17 +425,16 @@ inline void Check(ConfigManager &cfg, const std::filesystem::path &target,
     if (item.name == page.name)
       layout = item.textViews.at(0).text == text.text;
   assert(layout);
-  if (!mode.starts_with("range") && mode != "power-edits") {
+  if (!mode.starts_with("range") && mode != "power-edits" && mode != "power-physical") {
     bool retained = false;
     for (const auto &block : cfg.GetScene().opaqueUserDataBlocks)
       retained |= block.provider == "org.perastage.canonical-recovery";
     assert(retained);
   }
-  if (mode == "power-edits")
-    assert(fixture.planningPowerOverrideW == std::optional<float>{321.125f} &&
-           fixture.powerConsumptionW == 321.125f);
-  if (mode == "power-physical")
-    assert(fixture.powerConsumptionW == 321.125f);
+  if (mode == "power-edits" || mode == "power-physical") {
+    assert(!fixture.HasPlanningPower());
+    if (mode == "power-edits") assert(fixture.weightKg == 17);
+  }
   if (mode == "truss-edits" || mode == "truss-zero") {
     for (int cycle = 0; cycle < 3; ++cycle) {
       const auto &truss = cfg.GetScene().trusses.at(editedTruss);

@@ -25,6 +25,7 @@
 #include "inspection/mvr_inspection.h"
 #include "fixture.h"
 #include "gdtf_test_fixture_builder.h"
+#include "support/archive_entry_test_utils.h"
 #include "layer.h"
 #include "mvr_export_options.h"
 #include "mvrexporter.h"
@@ -435,10 +436,18 @@ int main() {
 
   const fs::path caseAPath = workspace.Path() / "case_a" / "CaseOnly.gdtf";
   const fs::path caseBPath = workspace.Path() / "case_b" / "caseonly.gdtf";
-  tests::gdtf::BuildMinimalValidFixture()
+  auto definition = tests::gdtf::BuildMinimalValidFixture()
       .WithFixtureIdentity("Case A", "Acme",
                            "cccccccc-cccc-4ccc-8ccc-ccccccccccc3")
-      .WriteArchive(caseAPath);
+      .BuildDescriptionXml();
+  const auto rootEnd = definition.find("/></Geometries>");
+  assert(rootEnd != std::string::npos);
+  definition.replace(rootEnd, 2, "><WiringObject Name='Input' ComponentType='Consumer' "
+                     "ElectricalPayLoad='417.125'/></Geometry>");
+  fs::create_directories(caseAPath.parent_path());
+  std::string archiveError;
+  assert(tests::archive::WriteStoredZipWithRawNames(
+      caseAPath, {{"description.xml", definition}}, archiveError));
   tests::gdtf::BuildMinimalValidFixture()
       .WithFixtureIdentity("Case B", "Acme",
                            "dddddddd-dddd-4ddd-8ddd-ddddddddddd4")
@@ -631,9 +640,10 @@ int main() {
 
   std::string powerFixtureUuid;
   for (auto &[uuid, fixture] : config.GetScene().fixtures) {
-    if (fixture.instanceName == "Fixture A") { powerFixtureUuid = uuid; fixture.SetPlanningPowerOverride(380); }
+    if (fixture.instanceName == "Fixture A") powerFixtureUuid = uuid;
   }
   assert(!powerFixtureUuid.empty());
+  config.SetValue("fixture_planning_power_overrides", "{\"" + powerFixtureUuid + "\":380}");
   const fs::path firstProject = workspace.Path() / "first.pera";
   assert(config.SaveProject(firstProject.string()));
   const SceneSignature firstSignature =
@@ -651,9 +661,11 @@ int main() {
   config.Reset();
   assert(config.LoadProject(firstProject.string()));
   AssertRestoredScene(config.GetScene());
-  assert(config.GetScene().fixtures.at(powerFixtureUuid).planningPowerOverrideW == 380);
-  assert(config.GetScene().fixtures.at(powerFixtureUuid).powerConsumptionW == 380);
-  config.GetScene().fixtures.at(powerFixtureUuid).SetPlanningPowerOverride(0);
+  assert(!config.GetValue("fixture_planning_power_overrides"));
+  assert(config.GetScene().fixtures.at(powerFixtureUuid).InputPowerW() == 417.125f);
+  assert(firstProjectMvr.sceneXml.find("overridePowerW=") == std::string::npos);
+  assert(firstProjectMvr.sceneXml.find("sourcePowerW=") == std::string::npos);
+  assert(firstProjectMvr.sceneXml.find("powerW=") == std::string::npos);
 
   const fs::path secondProject = workspace.Path() / "second.pera";
   assert(config.SaveProject(secondProject.string()));
@@ -669,7 +681,14 @@ int main() {
   config.Reset();
   assert(config.LoadProject(secondProject.string()));
   AssertRestoredScene(config.GetScene());
-  assert(config.GetScene().fixtures.at(powerFixtureUuid).planningPowerOverrideW == 0);
-  assert(config.GetScene().fixtures.at(powerFixtureUuid).HasPlanningPower());
+  assert(config.GetScene().fixtures.at(powerFixtureUuid).InputPowerW() == 417.125f);
+  config.PushUndoState("Change fixture binding");
+  auto &selected = config.GetScene().fixtures.at(powerFixtureUuid);
+  selected.gdtfSpec = caseBReference;
+  selected.SetSourcePlanningPower(std::nullopt);
+  config.Undo();
+  assert(config.GetScene().fixtures.at(powerFixtureUuid).InputPowerW() == 417.125f);
+  config.Redo();
+  assert(!config.GetScene().fixtures.at(powerFixtureUuid).HasPlanningPower());
   return 0;
 }

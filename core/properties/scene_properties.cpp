@@ -104,7 +104,7 @@ constexpr PropertyDescriptor kProperties[] = {
     {"transform.rotation.yaw", "Yaw (Z)", VT::Number, D::Angle,
      C::Transform, P::Computed, A::Specialized, sceneRows | G},
     Provided({"electrical.power", "Power (W)", VT::Number, D::Power,
-              C::Physical, P::Gdtf | P::Project, A::Specialized, F, true}),
+              C::Physical, P::Gdtf, A::ReadOnly, F, true}),
     Provided({"physical.weight", "Weight", VT::Number, D::Mass,
               C::Physical, P::Gdtf | P::Project, A::Specialized, F | T | S, true}),
     Provided({"physical.length", "Length", VT::Number, D::Distance,

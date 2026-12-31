@@ -20,10 +20,10 @@
   "hotspots": {
     "core/riderimporter.cpp": 3251,
     "gui/dictionaryeditdialog.cpp": 2325,
-    "gui/fixturetablepanel.cpp": 1896,
+    "gui/fixturetablepanel.cpp": 1888,
     "gui/layoutviewerpanel.cpp": 2875,
     "gui/mainwindow.cpp": 1767,
-    "mvr/mvrexporter.cpp": 2722,
+    "mvr/mvrexporter.cpp": 2710,
     "tests/mvr_exporter_compliance_test.cpp": 1624,
     "viewer2d/viewer2dpanel.cpp": 3700,
     "viewer3d/gdtfloader.cpp": 2057,

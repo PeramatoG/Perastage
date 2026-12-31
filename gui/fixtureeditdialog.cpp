@@ -123,7 +123,6 @@ std::filesystem::path PathFromWxString(const wxString &path) {
   return PathUtils::PathFromUtf8(std::string(path.ToUTF8()));
 }
 
-// Parses a floating-point value while preserving the previous value on failure.
 } // namespace
 
 // Destroys the host-owned GDTF edit session after the dialog closes.
@@ -254,6 +253,9 @@ FixtureEditDialog::FixtureEditDialog(FixtureTablePanel *p, int r)
   variant = new wxCheckBox(gdtfPanelHost, wxID_ANY, _("Create variant for this fixture only"));
   gdtfHostSizer->Add(scope, 0, wxEXPAND | wxALL, FromDIP(4));
   gdtfHostSizer->Add(variant, 0, wxLEFT, FromDIP(4));
+  electrical = new wxStaticText(gdtfPanelHost, wxID_ANY, "", wxDefaultPosition,
+                                wxDefaultSize, wxST_ELLIPSIZE_END);
+  gdtfHostSizer->Add(electrical, 0, wxEXPAND | wxALL, FromDIP(4));
   gdtfEditorPanel = new GdtfEditorPanel(gdtfPanelHost);
   GdtfEditorPanelConfiguration gdtfConfiguration;
   gdtfConfiguration.layout = GdtfEditorPanelLayout::TwoPane;
@@ -384,7 +386,6 @@ void FixtureEditDialog::SetupAssignment(wxWindow *host, wxFlexGridSizer *grid) {
 void FixtureEditDialog::RefreshDefinition() {
   using Field = gdtf::GdtfFieldId;
   const auto &scene = GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
-  const auto &fixture = scene.fixtures.at(targetUuid);
   const auto &values = gdtfEditSession->CurrentValues();
   const auto path = GetActiveResolvedGdtfPath();
   const auto modes = path.empty() ? std::vector<std::string>{} : GetGdtfModes(PathUtils::PathToUtf8(path));
@@ -400,8 +401,11 @@ void FixtureEditDialog::RefreshDefinition() {
   const auto plan = gdtf::ProjectFixtureGdtfApplyAdapter::Plan(
       {gdtfEditSession->BuildApplyRequest(), &scene.fixtures, PathUtils::PathFromUtf8(scene.basePath)});
   const bool editable = !pending && plan.error.empty() && gdtfEditSession->Document().Valid();
-  wxString title = _("GDTF definition") + " — " + wxString::FromUTF8(PathUtils::PathToUtf8(path.filename()));
-  title += " — " + (pending ? _("Apply the source change first") :
+  // Narrow UTF-8 punctuation is otherwise decoded using the Windows locale.
+  const wxString separator(L" \u2014 ");
+  const wxString bullet(L"  \u00B7  ");
+  wxString title = _("GDTF definition") + separator + wxString::FromUTF8(PathUtils::PathToUtf8(path.filename()));
+  title += separator + (pending ? _("Apply the source change first") :
       editable ? wxString::Format(_("Shared by %d fixtures"), static_cast<int>(plan.users.size())) :
                  _("Unresolved resource"));
   auto display = values;
@@ -410,8 +414,32 @@ void FixtureEditDialog::RefreshDefinition() {
     display.powerConsumptionW = description.electricalPower.planningW;
     display.weightKg = description.weightKg;
   }
-  if (fixture.planningPowerOverrideW && fixture.planningPowerOverrideW != display.powerConsumptionW)
-    title += " — " + wxString::Format(_("Project power override (%g W)"), *fixture.planningPowerOverrideW);
+  const auto &power = gdtfEditSession->Document().Description().electricalPower;
+  const bool writable = editable && power.canCorrectInput;
+  const auto watts = [](std::optional<float> value) -> wxString {
+    if (!value) return _("Unknown");
+    gdtf::GdtfEditableValues numbers;
+    numbers.powerConsumptionW = value;
+    return wxString::FromUTF8(gui::gdtf_binding::ValueText(numbers, Field::PowerConsumption)) + " W";
+  };
+  wxString info = _("Unknown");
+  if (power.source == gdtf::PlanningPowerSource::WiringConsumer ||
+      (writable && !power.consumers.empty()))
+    info = "WiringObject / ElectricalPayLoad";
+  else if (power.source == gdtf::PlanningPowerSource::Properties ||
+           (writable && !power.properties.empty()))
+    info = "Properties / PowerConsumption";
+  if (power.beamTotalW) info += bullet + _("Emitter total") + " " + watts(power.beamTotalW);
+  if (!power.canCorrectInput) {
+    info += bullet + (power.consumers.empty() && power.properties.empty()
+        ? _("No existing GDTF input to correct") : _("Check wiring, references and conflicting inputs"));
+  }
+  wxString details = info;
+  for (const auto &finding : power.diagnostics)
+    details += "\n" + wxString::FromUTF8(finding.message);
+  if (!power.diagnostics.empty()) info += bullet + _("Diagnostics");
+  electrical->SetLabelText(info);
+  electrical->SetToolTip(details);
   scope->SetLabelText(title);
   scope->SetToolTip(title);
   variant->SetValue(false);
@@ -420,7 +448,7 @@ void FixtureEditDialog::RefreshDefinition() {
   gdtfEditorPanel->SetPresentation({false, {}, {}, {
       {GdtfPhysicalPropertyField::PowerConsumption, _("Power").ToStdString(wxConvUTF8),
        gui::gdtf_binding::ValueText(display, Field::PowerConsumption, _("Unknown").ToStdString(wxConvUTF8)),
-       true, false, "W"},
+       true, writable, "W", details.ToStdString(wxConvUTF8)},
       {GdtfPhysicalPropertyField::Weight, _("Weight").ToStdString(wxConvUTF8),
        gui::gdtf_binding::ValueText(display, Field::Weight, ""), true, editable, "kg"}},
       {modes, mode, {}, {}}});
@@ -834,7 +862,8 @@ bool FixtureEditDialog::ApplyChanges() {
         wxMessageBox(wxString::FromUTF8(input.preview->error), _("GDTF update"), wxOK, this);
         return false;
       }
-      if (!ConfirmDefinition(input.preview->targets.size()) || !current()) return false;
+      if (!ConfirmDefinition(input.preview->targets.size()) ||
+          !current()) return false;
     }
     gdtf::ProjectFixtureGdtfApplyAdapter adapter(gui::MakeFixtureGdtfApplyServices(config));
     auto result = adapter.Apply(input);
@@ -882,14 +911,15 @@ bool FixtureEditDialog::ConfirmDefinition(size_t count) {
   using Field = gdtf::GdtfFieldId;
   wxString message = variant->GetValue() ? variant->GetLabel() : _("GDTF definition");
   message += "\n" + wxString::Format(_("Affected fixtures (%d)"), static_cast<int>(count));
-  for (auto field : {Field::FixtureTypeDescription, Field::Weight}) {
+  for (auto field : {Field::FixtureTypeDescription, Field::Weight, Field::PowerConsumption}) {
     if (!gdtfEditSession->IsFieldDirty(field)) continue;
     const auto value = [field](const auto &values) {
-      return wxString::FromUTF8(gui::gdtf_binding::ValueText(values, field, "—"));
+      return wxString::FromUTF8(gui::gdtf_binding::ValueText(values, field, "\xE2\x80\x94"));
     };
-    message += "\n" + (field == Field::Weight ? _("Weight") : _("Description")) + "  " +
-               value(gdtfEditSession->InitialValues()) + " → " + value(gdtfEditSession->CurrentValues());
+    message += "\n" + (field == Field::Weight ? _("Weight") : field == Field::PowerConsumption ? _("Power") : _("Description")) + "  " +
+               value(gdtfEditSession->InitialValues()) + wxString(L" \u2192 ") + value(gdtfEditSession->CurrentValues());
     if (field == Field::Weight) message += " kg";
+    if (field == Field::PowerConsumption) message += " W";
   }
   return wxMessageBox(message, _("GDTF update"), wxYES_NO | wxNO_DEFAULT, this) == wxYES;
 }

@@ -24,7 +24,7 @@ bool HasOnlySupportedFields(const GdtfApplyRequest &request,
       GdtfFieldId::PowerConsumption};
   const std::set<GdtfFieldId> contextFields = {
       GdtfFieldId::FixtureTypeName, GdtfFieldId::SourceFileReference,
-      GdtfFieldId::ModeName, GdtfFieldId::PowerConsumption};
+      GdtfFieldId::ModeName};
   for (const auto field : request.changedDocumentFields) {
     if (!documentFields.count(field)) {
       unsupportedField = std::to_string(static_cast<int>(field));
@@ -149,20 +149,13 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
 
   if (ContainsField(request.changedDocumentFields, GdtfFieldId::PowerConsumption) && !request.values.powerConsumptionW)
     return Fail("A GDTF power correction requires an explicit numeric value.");
-  if (ContainsField(request.changedDocumentFields, GdtfFieldId::PowerConsumption) &&
-      services_.canWritePlanningPower && !services_.canWritePlanningPower(request.sourcePath)) {
-    auto corrected = input;
-    corrected.request.changedDocumentFields.erase(GdtfFieldId::PowerConsumption);
-    corrected.request.changedContextFields.insert(GdtfFieldId::PowerConsumption);
-    auto retained = Apply(corrected);
-    retained.common.diagnostics.push_back("Planning power was retained as a project override; the GDTF has no safe canonical electrical write target.");
-    return retained;
-  }
   const bool descriptionChanged = ContainsField(
       request.changedDocumentFields, GdtfFieldId::FixtureTypeDescription);
   const bool weightChanged = ContainsField(request.changedDocumentFields, GdtfFieldId::Weight);
   const bool powerChanged = ContainsField(request.changedDocumentFields, GdtfFieldId::PowerConsumption);
-  const bool powerOverrideChanged = ContainsField(request.changedContextFields, GdtfFieldId::PowerConsumption);
+  if (powerChanged && (!services_.canWritePlanningPower || !services_.readPlanningPower ||
+                       !services_.canWritePlanningPower(request.sourcePath)))
+    return Fail("No unambiguous writable GDTF input. Check Consumers, references and conflicting declarations.");
   const bool documentChanged = descriptionChanged || weightChanged || powerChanged;
   const bool typeChanged = ContainsField(request.changedContextFields, GdtfFieldId::FixtureTypeName);
   const bool sourceChanged = ContainsField(request.changedContextFields, GdtfFieldId::SourceFileReference);
@@ -184,7 +177,7 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   const std::string resultingMode = request.values.modeName.value_or(original.gdtfMode);
   const std::string resultingSource = sourceChanged ? request.values.sourceFileReference.value_or("") : original.gdtfSpec;
   const float resultingWeight = request.values.weightKg.value_or(original.weightKg);
-  const float resultingPower = request.values.powerConsumptionW.value_or(original.powerConsumptionW);
+  const auto resultingPower = powerChanged ? request.values.powerConsumptionW : original.InputPowerW();
 
   if (!services_.checkWriteTargets)
     return Fail("Project fixture editing requires an access policy.");
@@ -195,7 +188,7 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
     return Fail("Fixture type name cannot be empty.");
   if (!std::isfinite(resultingWeight) || resultingWeight < 0.0f)
     return Fail("Weight must be finite and non-negative.");
-  if (!std::isfinite(resultingPower) || resultingPower < 0.0f)
+  if (powerChanged && (!std::isfinite(*resultingPower) || *resultingPower < 0.0f))
     return Fail("Power consumption must be finite and non-negative.");
 
   std::error_code ec;
@@ -238,9 +231,18 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
     result.derivedChannelCount = services_.channelCount(request.sourcePath, resultingMode);
 
   fixture_gdtf::PreparedDerivative preparedDerivative;
+  std::optional<float> stagedPower;
   if (documentChanged) {
     const auto error = StageDefinition(services_, input, result, preparedDerivative);
     if (!error.empty()) return Fail(error);
+    if (services_.readPlanningPower) {
+      stagedPower = services_.readPlanningPower(preparedDerivative.workingPath);
+      result.resultingPowerConsumptionW = stagedPower;
+    }
+    if (powerChanged && stagedPower != request.values.powerConsumptionW) {
+      services_.discardDerivative(preparedDerivative);
+      return Fail("The staged GDTF input does not match the requested watts.");
+    }
     result.common.derivativeCreated = true;
     result.common.resultingGdtfPath = preparedDerivative.publishedPath;
     result.resultingSourceReference = preparedDerivative.publishedReference;
@@ -256,8 +258,11 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
   if (sourceChanged && !preparedTarget.package.Matches(preparedTarget.gdtfSpec))
     preparedTarget.package = {preparedTarget.gdtfSpec, gdtf_package::Leaf(preparedTarget.gdtfSpec),
                               "local", {}};
-  if (sourceChanged && services_.readPlanningPower)
-    preparedTarget.SetSourcePlanningPower(services_.readPlanningPower(request.sourcePath));
+  if (sourceChanged) {
+    result.resultingPowerConsumptionW = services_.readPlanningPower
+        ? services_.readPlanningPower(request.sourcePath) : std::nullopt;
+    preparedTarget.SetSourcePlanningPower(result.resultingPowerConsumptionW);
+  }
   if (sourceChanged && services_.readWeight) {
     if (const auto weight = services_.readWeight(request.sourcePath); weight && *weight != original.weightKg) {
       preparedTarget.weightKg = result.resultingWeightKg = *weight;
@@ -277,35 +282,22 @@ ProjectFixtureGdtfApplyResult ProjectFixtureGdtfApplyAdapter::Apply(
       updated.gdtfSpec = result.resultingSourceReference;
       updated.package = {updated.gdtfSpec, gdtf_package::Leaf(updated.gdtfSpec), "perastage", {}};
       if (weightChanged) updated.weightKg = resultingWeight;
-      if (powerChanged) {
-        updated.SetSourcePlanningPower(resultingPower);
-      }
-      if (weightChanged || powerChanged) {
-        updated.physicalPropertiesDirty = updated.planningPowerOverrideW.has_value();
-        updated.physicalPropertiesSource = updated.physicalPropertiesDirty
-            ? FixturePhysicalPropertiesSource::Manual : FixturePhysicalPropertiesSource::Gdtf;
+      if (services_.readPlanningPower) updated.SetSourcePlanningPower(stagedPower);
+      if (weightChanged) {
+        updated.physicalPropertiesDirty = false;
+        updated.physicalPropertiesSource = FixturePhysicalPropertiesSource::Gdtf;
       }
       preparedUpdates.emplace(uuid, std::move(updated));
       result.affectedFixtureUuids.insert(uuid);
     }
     result.physicalPropagationOccurred = !result.affectedFixtureUuids.empty();
-  } else if (result.contextSelectionChanged || powerOverrideChanged) {
+  } else if (result.contextSelectionChanged) {
 
     preparedUpdates.emplace(request.stableHostId, std::move(preparedTarget));
     result.affectedFixtureUuids.insert(request.stableHostId);
   }
 
-  if (powerOverrideChanged) {
-    auto &target = preparedUpdates[request.stableHostId];
-    if (target.uuid.empty()) target = preparedTarget;
-    if (request.values.powerConsumptionW) target.SetPlanningPowerOverride(*request.values.powerConsumptionW);
-    else {
-      target.planningPowerOverrideW.reset();
-      target.SetSourcePlanningPower(preparedTarget.sourcePowerConsumptionW);
-    }
-    result.resultingPowerConsumptionW = target.powerConsumptionW;
-  }
-  const bool changed = documentChanged || result.contextSelectionChanged || powerOverrideChanged;
+  const bool changed = documentChanged || result.contextSelectionChanged;
   result.common.projectInstanceResynchronizationRequired = changed;
   result.common.viewerRefreshRequired = changed;
   result.common.hoistLoadRecalculationRequired = !result.changedWeightPositionNames.empty();

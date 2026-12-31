@@ -348,8 +348,9 @@ DocumentMutationResult MutateDocument(
   }
 
   const char *powerAttribute = nullptr;
-  if (request.powerSet && !gdtf::FindPowerWriteTarget(fixtureType, powerAttribute)) {
-    result.errors.push_back("Planning power cannot safely be written to GDTF: no canonical electrical target; retain the project override.");
+  if (request.powerSet && (!gdtf::FindPowerWriteTarget(fixtureType, powerAttribute) ||
+                           !gdtf::ReadGdtfPower(fixtureType).canCorrectInput)) {
+    result.errors.push_back("No safe GDTF input target. Check Consumer references and competing declarations.");
     return result;
   }
   bool mutated = false;
@@ -365,6 +366,10 @@ DocumentMutationResult MutateDocument(
                   request.powerSet ? std::optional<float>(request.powerW)
                                    : std::nullopt) ||
               mutated;
+  }
+  if (request.powerSet && gdtf::ReadGdtfPower(fixtureType).planningW != request.powerW) {
+    result.errors.push_back("GDTF input power could not be verified.");
+    return result;
   }
   if (!mutated) {
     result.success = true;

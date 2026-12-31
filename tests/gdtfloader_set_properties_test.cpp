@@ -10,6 +10,7 @@
 #include <limits>
 #include <fstream>
 #include <iterator>
+#include <iostream>
 #include <unordered_map>
 #include <filesystem>
 #include <memory>
@@ -25,6 +26,8 @@
 #include "support/gdtf_test_fixture_builder.h"
 
 #include "../core/gdtf_canonicalizer.h"
+#include "gdtf_description_reader.h"
+#include "inspection/xml_schema_validation.h"
 #include "../core/wx_path_utils.h"
 #include "../viewer3d/gdtfloader.h"
 
@@ -47,13 +50,18 @@ std::string ReadCurrentZipEntry(wxZipInputStream &zip) {
 }
 
 // Writes a canonical minimal GDTF 1.2 archive for mutation tests.
-std::string MakeBaseGdtf(bool withPowerTarget = true) {
+std::string MakeBaseGdtf(bool withPowerTarget = true, const std::string &children = {}) {
   const fs::path outPath = fs::temp_directory_path() /
                            (std::string("makebasegdtf_") +
                             std::to_string(std::chrono::system_clock::now().time_since_epoch().count()) +
                             ".gdtf");
   auto builder = tests::gdtf::BuildMinimalValidFixture();
   std::string xml = builder.BuildDescriptionXml();
+  if (!children.empty()) {
+    const auto at = xml.find("/></Geometries>");
+    assert(at != std::string::npos);
+    xml.replace(at, 2, ">" + children + "</Geometry>");
+  }
   if (withPowerTarget) xml.insert(xml.find("</PhysicalDescriptions>"), "<Properties><PowerConsumption Connector=\"PowerCON\" Value=\"100\"/></Properties>");
   wxFileOutputStream output(WxPathUtils::WxStringFromFilesystemPath(outPath));
   wxZipOutputStream zip(output);
@@ -272,6 +280,38 @@ int main() {
   assert(!unsafeResult.errors.empty());
   assert(ReadFileBytes(unsafePath) == unsafeBefore);
   fs::remove(unsafePath);
+  const std::string consumer =
+      "<WiringObject Name='Input' ComponentType='Consumer' ConnectorType='PowerCON' VoltageRangeMax='240'/>";
+  const auto wired = MakeBaseGdtf(false, consumer + "<Beam Name='Emitter' PowerConsumption='60'/>");
+  auto correction = unsafeRequest;
+  correction.descriptionSet = true;
+  correction.description = "Corrected input";
+  correction.powerW = 380.125f;
+  assert(MutateGdtfDocumentWithResult(wired, correction, "Perastage Tests").success);
+  const auto files = ReadArchiveEntries(wired);
+  const auto &xml = files.at("description.xml");
+  const auto snapshot = gdtf::ReadGdtfDescription(xml);
+  assert(snapshot.electricalPower.planningW == 380.125f && snapshot.electricalPower.beamTotalW == 60);
+  assert(snapshot.description == correction.description && snapshot.weightKg == 12);
+  assert(files.at("resources/sentinel.bin") == "sentinel-resource-bytes");
+  assert(xml.find("ConnectorType=\"PowerCON\"") != std::string::npos);
+  assert(xml.find("VoltageRangeMax=\"240\"") != std::string::npos);
+  using namespace perastage::inspection;
+  const auto validation12 = ValidateXmlAgainstSchema(xml, Gdtf12Schema());
+  for (const auto &finding : validation12.schema.diagnostics)
+    std::cerr << finding.message << '\n';
+  assert(validation12.schema.status == ValidationStatus::Valid);
+  tinyxml2::XMLDocument verified;
+  assert(verified.Parse(xml.c_str()) == tinyxml2::XML_SUCCESS);
+  auto *first = verified.RootElement()->FirstChildElement("FixtureType")
+      ->FirstChildElement("Revisions")->FirstChildElement("Revision");
+  assert(first && !first->NextSiblingElement("Revision"));
+  fs::remove(wired);
+  const auto ambiguous = MakeBaseGdtf(true, consumer + consumer);
+  const auto bytes = ReadFileBytes(ambiguous);
+  assert(!MutateGdtfDocumentWithResult(ambiguous, correction, "Tests").success);
+  assert(ReadFileBytes(ambiguous) == bytes);
+  fs::remove(ambiguous);
   VerifyFiniteFloatSerialization(0.0f);
 
   VerifyFiniteFloatSerialization(12.345f);

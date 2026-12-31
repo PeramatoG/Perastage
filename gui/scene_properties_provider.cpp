@@ -276,6 +276,8 @@ properties::Sheet Build(const MvrScene &scene, const Projection &projection,
     }
     if (!row.editable) row.reason = (reason.empty() ? _("Read only") : reason) + "\n";
     row.reason += OriginInfo(descriptor.origin);
+    if (descriptor.id == "electrical.power")
+      row.reason += "\n" + _("Use GDTF definition in Edit Fixture to correct input power.");
     if (row.editable && !descriptor.referenceKind)
       row.reason += "\n" + _("Press Enter to apply or Esc to cancel.");
     if (row.editable && row.stepper && !row.compactGroup.empty())

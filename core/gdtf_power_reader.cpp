@@ -1,4 +1,5 @@
 #include "gdtf_power_reader.h"
+#include "gdtf_power_write_target.h"
 #include <tinyxml2.h>
 #include <algorithm>
 #include <cmath>
@@ -117,6 +118,9 @@ GdtfPowerSnapshot ReadGdtfPower(const Element *fixtureType) {
 
   const bool ambiguousConsumers = result.consumers.size() > 1 || consumerInstances > 1 ||
                                  (!result.consumers.empty() && (!safe || consumerInstances != 1));
+  const char *attribute = nullptr;
+  result.canCorrectInput = !ambiguousConsumers &&
+      FindPowerWriteTarget(fixtureType, attribute) != nullptr;
   if (ambiguousConsumers)
     warn(PowerDiagnosticCode::AmbiguousConsumers, "Multiple or unresolved Consumer inputs; no automatic sum is used.");
   if (result.properties.size() > 1)

@@ -308,8 +308,6 @@ void RepairNative(MvrScene &scene, Findings &out) {
       };
       if constexpr (requires { node.weightKg; })
         number(node.weightKg, "Weight");
-      if constexpr (requires { node.powerConsumptionW; })
-        number(node.powerConsumptionW, "Power");
       if constexpr (requires { node.lengthMm; }) {
         number(node.lengthMm, "Length");
         number(node.widthMm, "Width");
@@ -320,12 +318,6 @@ void RepairNative(MvrScene &scene, Findings &out) {
       if constexpr (requires { node.capacityKg; }) {
         number(node.capacityKg, "Capacity");
         number(node.loadKg, "Load");
-      }
-      if constexpr (requires { node.planningPowerOverrideW; }) {
-        if (node.planningPowerOverrideW)
-          number(*node.planningPowerOverrideW, "PlanningPowerOverride");
-        if (node.sourcePowerConsumptionW)
-          number(*node.sourcePowerConsumptionW, "SourcePower");
       }
       if constexpr (requires { node.mvrFixtureColorCie; }) {
         tinyxml2::XMLDocument color;

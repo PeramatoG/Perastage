@@ -46,7 +46,10 @@ for path, name in [('gui/fixtureeditdialog.cpp','FixtureEditDialog::ApplyChanges
         inspection = host.split('SetModeSelectionCallback(', 1)[1].split('});', 1)[0]
         assert 'SetSessionValue' not in inspection and 'UpdateChannels' in inspection
         assert 'assignedMode->Bind(wxEVT_CHOICE' in host
-        assert 'SetSessionValue(gdtf::GdtfFieldId::PowerConsumption' not in host
+        assert 'Field::PowerConsumption' in host and 'power.canCorrectInput' in host
+        assert 'Field::PowerConsumption' in host.split('bool FixtureEditDialog::ConfirmDefinition(', 1)[1]
+        table = Path('gui/fixturetable/fixture_table_edit_service.cpp').read_text()
+        assert 'reads(Column::Power)' not in table and 'SetPlanningPowerOverride' not in table
         assert b.index('ConfirmDefinition(') < apply_pos
         cache_pos = b.find('gdtfPaths')
         assert cache_pos < 0 or apply_pos < cache_pos, 'Fixture path cache is updated before adapter success'

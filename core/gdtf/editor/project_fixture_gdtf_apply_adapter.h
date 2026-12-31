@@ -58,7 +58,7 @@ struct ProjectFixtureGdtfApplyResult {
   std::string resultingMode;
   std::string resultingSourceReference;
   float resultingWeightKg = 0.0f;
-  float resultingPowerConsumptionW = 0.0f;
+  std::optional<float> resultingPowerConsumptionW;
   int derivedChannelCount = -1;
   bool physicalPropertiesWritten = false;
   bool contextSelectionChanged = false;

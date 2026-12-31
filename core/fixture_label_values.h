@@ -58,9 +58,9 @@ inline std::string Value(Field field, const Fixture &f, const MvrScene &scene,
              + " " + Units::WeightUnitSuffix(units);
     break;
   case Field::Power:
-    if (f.HasPlanningPower() && std::isfinite(f.powerConsumptionW) && f.powerConsumptionW >= 0) {
+    if (const auto watts = f.InputPowerW(); watts && std::isfinite(*watts) && *watts >= 0) {
       char buffer[64];
-      const auto number = std::to_chars(buffer, buffer + sizeof(buffer), f.powerConsumptionW);
+      const auto number = std::to_chars(buffer, buffer + sizeof(buffer), *watts);
       if (number.ec == std::errc{}) return std::string(buffer, number.ptr) + " W";
     }
     break;

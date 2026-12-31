@@ -32,7 +32,7 @@ ReadValue ReadFixture(const Fixture &fixture, std::string_view id, const Footpri
     return Text(fixture.visualColorHex.empty() ? fixture.automaticVisualColorHex : fixture.visualColorHex);
   }
   if (id == "electrical.power")
-    return fixture.HasPlanningPower() ? Number(fixture.powerConsumptionW) : ReadValue{Availability::Missing};
+    return fixture.HasPlanningPower() ? Number(*fixture.InputPowerW()) : ReadValue{Availability::Missing};
   if (id == "physical.weight") return Number(fixture.weightKg);
   if (id == "resource.gdtf") return Text(fixture.ModelFileName());
   if (id == "dmx.universe" || id == "dmx.channel") {

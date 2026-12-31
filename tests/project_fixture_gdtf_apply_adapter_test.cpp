@@ -18,7 +18,7 @@ Fixture MakeFixture(std::string uuid, std::string type, std::string source) {
   fixture.gdtfSpec = std::move(source);
   fixture.gdtfMode = "Mode A";
   fixture.weightKg = 10.0f;
-  fixture.powerConsumptionW = 100.0f;
+  fixture.SetSourcePlanningPower(100.0f);
   fixture.positionName = fixture.uuid == "a" ? "Front" : "Back";
   return fixture;
 }
@@ -31,6 +31,8 @@ gdtf::ProjectFixtureGdtfApplyServices MakeServices(bool failDerivative = false,
   services.checkWriteTargets = [](std::span<const std::string>) {
     return std::optional<std::string>{};
   };
+  services.canWritePlanningPower = [](const auto &) { return true; };
+  services.readPlanningPower = [](const auto &) { return std::optional<float>{380.125f}; };
   services.modeExists = [](const std::filesystem::path &, const std::string &mode) {
     return mode == "Mode A" || mode == "Mode B";
   };
@@ -135,13 +137,17 @@ int main() {
 
   fixtures["b"].typeName = "Alias";
   fixtures["b"].gdtfSpec = PathUtils::PathToUtf8(source);
-  fixtures["b"].SetPlanningPowerOverride(314);
+  fixtures["b"].SetSourcePlanningPower(100);
   fixtures["b"].visualColorHex = "#123456";
   fixtures["b"].mvrFixtureColorHex = "#FF00FF";
   fixtures["c"] = MakeFixture("c", "Type", "unrelated/source.gdtf");
   request.values.modeName = "Mode B";
   request.changedDocumentFields.insert(gdtf::GdtfFieldId::Weight);
   request.values.weightKg = 12.0f;
+  request.changedDocumentFields.insert(gdtf::GdtfFieldId::FixtureTypeDescription);
+  request.values.fixtureTypeDescription = "Verified input";
+  request.changedDocumentFields.insert(gdtf::GdtfFieldId::PowerConsumption);
+  request.values.powerConsumptionW = 380.125f;
   auto protectedServices = MakeServices();
   protectedServices.checkWriteTargets = [](std::span<const std::string> uuids)
       -> std::optional<std::string> {
@@ -167,7 +173,9 @@ int main() {
   assert(result.updatedFixtures.size() == 2 && !result.updatedFixtures.contains("c"));
   assert(result.updatedFixtures.at("b").typeName == "Alias");
   assert(result.updatedFixtures.at("b").gdtfMode == "Mode A");
-  assert(result.updatedFixtures.at("b").planningPowerOverrideW == 314);
+  assert(result.updatedFixtures.at("b").InputPowerW() == 380.125f);
+  assert(result.updatedFixtures.at("a").InputPowerW() == 380.125f);
+  assert(fixtures.at("b").InputPowerW() == 100);
   assert(result.updatedFixtures.at("b").visualColorHex == "#123456");
   assert(result.updatedFixtures.at("b").mvrFixtureColorHex == "#FF00FF");
   assert(std::ifstream(source).get() == 'x');
@@ -187,6 +195,8 @@ int main() {
   fixtures["b"].gdtfSpec = PathUtils::PathToUtf8(source);
   stale.request.changedContextFields.insert(gdtf::GdtfFieldId::SourceFileReference);
   assert(!adapter.Apply(stale).common.success);
+  gdtf::ProjectFixtureGdtfApplyInput resolve{request, &fixtures, source.parent_path()};
+  resolve.preview = adapter.Plan(resolve);
   request.values.weightKg = -1.0f;
   result = adapter.Apply({request, &fixtures, source.parent_path()});
   assert(!result.common.success);
@@ -205,6 +215,8 @@ int main() {
   assert(result.common.derivativeCreated);
   assert(result.updatedFixtures.size() == 1 && result.updatedFixtures.contains("a"));
   std::filesystem::remove(source.parent_path() / "derived.gdtf");
+  assert(result.updatedFixtures.at("a").InputPowerW() == 380.125f);
+  assert(fixtures.at("b").InputPowerW() == 100);
   assert(result.updatedFixtures.at("a").package.source == "perastage");
   assert(result.updatedFixtures.at("a").package.revisionId.empty());
   assert(result.updatedFixtures.at("a").ModelFileName().find("derived.gdtf") != std::string::npos);
@@ -233,37 +245,23 @@ int main() {
   assert(!result.common.success);
   assert(!result.externalFileCreatedOrModified);
   assert(fixtures["a"].gdtfSpec.find(".working") == std::string::npos);
+  assert(fixtures.at("a").InputPowerW() == 100);
+  auto unsafe = MakeServices();
+  unsafe.canWritePlanningPower = [](const auto &) { return false; };
+  assert(!gdtf::ProjectFixtureGdtfApplyAdapter(unsafe).Apply(resolve).common.success);
+  auto mismatch = MakeServices();
+  mismatch.readPlanningPower = [](const auto &) { return std::optional<float>{381}; };
+  result = gdtf::ProjectFixtureGdtfApplyAdapter(mismatch).Apply(resolve);
+  assert(!result.common.success && result.updatedFixtures.empty());
+  assert(!std::filesystem::exists(source.parent_path() / "derived.gdtf.working.1"));
   request.changedDocumentFields.clear();
   request.changedContextFields = {gdtf::GdtfFieldId::PowerConsumption};
-  request.values.powerConsumptionW = 380.0f;
-  request.sourcePath.clear();
-  request.writePolicy = gdtf::GdtfWritePolicy::ReadOnly;
+  assert(!adapter.Apply({request, &fixtures, source.parent_path()}).common.success);
+  request.changedContextFields = {gdtf::GdtfFieldId::SourceFileReference};
+  request.values.sourceFileReference = PathUtils::PathToUtf8(source);
+  result = adapter.Apply({request, &fixtures, source.parent_path()});
+  assert(result.common.success && result.updatedFixtures.at("a").InputPowerW() == 380.125f);
   gdtf::ProjectFixtureGdtfApplyAdapter missingAccess({});
   assert(!missingAccess.Apply({request, &fixtures, source.parent_path()}).common.success);
-  gdtf::ProjectFixtureGdtfApplyAdapter overrideAdapter(MakeServices());
-  result = overrideAdapter.Apply({request, &fixtures, source.parent_path()});
-  assert(result.common.success);
-  assert(result.updatedFixtures.at("a").powerConsumptionW == 380);
-  assert(result.updatedFixtures.at("a").planningPowerOverrideW == 380);
-  assert(!result.externalFileCreatedOrModified);
-  assert(result.updatedFixtures.size() == 1);
-  auto unsafeServices = MakeServices(false, true);
-  unsafeServices.canWritePlanningPower = [](const auto &) { return false; };
-  request.changedContextFields.clear();
-  request.changedDocumentFields = {gdtf::GdtfFieldId::PowerConsumption};
-  request.sourcePath = source;
-  gdtf::ProjectFixtureGdtfApplyAdapter unsafeAdapter(unsafeServices);
-  result = unsafeAdapter.Apply({request, &fixtures, source.parent_path()});
-  assert(result.common.success && !result.common.diagnostics.empty());
-  assert(result.updatedFixtures.at("a").planningPowerOverrideW == 380);
-  assert(!result.physicalPropertiesWritten && !result.externalFileCreatedOrModified);
-  fixtures["a"] = result.updatedFixtures.at("a");
-  fixtures["a"].sourcePowerConsumptionW = 100.0f;
-  request.changedDocumentFields.clear();
-  request.changedContextFields = {gdtf::GdtfFieldId::PowerConsumption};
-  request.values.powerConsumptionW.reset();
-  result = overrideAdapter.Apply({request, &fixtures, source.parent_path()});
-  assert(result.common.success && !result.updatedFixtures.at("a").planningPowerOverrideW);
-  assert(result.updatedFixtures.at("a").powerConsumptionW == 100);
   return 0;
 }

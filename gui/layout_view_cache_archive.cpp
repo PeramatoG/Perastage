@@ -301,7 +301,7 @@ nlohmann::json SceneToHashJson(const MvrScene &scene) {
                         fixture_identity::Resolve(fixture).text, fixture.unitNumber,
                         fixture.identifierSource && fixture.identifierSource->unitNumberPresent,
                         fixture.focus, fixture.category, fixture.function, fixture.mvrFixtureColorHex,
-                        fixture.weightKg, fixture.HasPlanningPower(), fixture.powerConsumptionW,
+                        fixture.weightKg, fixture.HasPlanningPower(), fixture.InputPowerW().value_or(0.0f),
                         MatrixToJson(fixture.transform)});
   }
   auto trusses = nlohmann::json::array();

@@ -285,18 +285,6 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
           fixture.mvrFixtureColorCie = colorNode->GetText() ? colorNode->GetText() : "";
           fixture.mvrFixtureColorAtImport = fixture.mvrFixtureColorHex;
         }
-        float legacyPowerConsumptionW = 0.0f;
-        bool hasLegacyPowerConsumption = false;
-        if (tinyxml2::XMLElement *pcNode =
-                node->FirstChildElement("PowerConsumption")) {
-          if (const char *txt = pcNode->GetText()) {
-            float parsed = 0.0f;
-            if (TryParseFloat(txt, parsed)) {
-              legacyPowerConsumptionW = parsed;
-              hasLegacyPowerConsumption = true;
-            }
-          }
-        }
         float legacyWeightKg = 0.0f;
         bool hasLegacyWeight = false;
         if (tinyxml2::XMLElement *wNode = node->FirstChildElement("Weight")) {
@@ -351,12 +339,6 @@ void ReadMvrSceneNodes(tinyxml2::XMLElement *sceneNode, MvrScene &scene,
                 ? nullptr : &projectIdentifiersIt->second);
         if (fixture.weightKg <= 0.0f && hasLegacyWeight) {
           fixture.weightKg = legacyWeightKg;
-          fixture.physicalPropertiesSource =
-              FixturePhysicalPropertiesSource::LegacyMvrFixtureNode;
-        }
-        if (!fixture.HasPlanningPower() && hasLegacyPowerConsumption) {
-          fixture.powerConsumptionW = legacyPowerConsumptionW;
-          fixture.powerConsumptionWPresent = true;
           fixture.physicalPropertiesSource =
               FixturePhysicalPropertiesSource::LegacyMvrFixtureNode;
         }

@@ -830,8 +830,7 @@ void MainWindow::OnExportFixture(wxCommandEvent &WXUNUSED(event)) {
   fs::path effectiveSrc = originalSrc;
   bool usingDerivative =
       GdtfDictionary::IsPerastageNamedGdtfFile(effectiveSrc.string());
-  if (!usingDerivative &&
-      (chosen->weightKg != 0.0f || chosen->powerConsumptionW != 0.0f)) {
+  if (!usingDerivative && chosen->weightKg != 0.0f) {
     auto derivative = GdtfDictionary::CreateOrUpdatePerastageLibraryDerivative(
         chosenTypeName, effectiveSrc.string(), chosen->gdtfMode,
         chosen->category);
@@ -842,9 +841,11 @@ void MainWindow::OnExportFixture(wxCommandEvent &WXUNUSED(event)) {
     }
     effectiveSrc = PathUtils::PathFromUtf8(derivative->path);
     usingDerivative = true;
-    if (!SetGdtfProperties(effectiveSrc.string(), chosen->weightKg,
-                           chosen->powerConsumptionW,
-                           GdtfMutationAudit::BuildPerastageModifiedBy())) {
+    GdtfDocumentMutationRequest mutation;
+    mutation.weightSet = true;
+    mutation.weightKg = chosen->weightKg;
+    if (!MutateGdtfDocument(effectiveSrc.string(), mutation,
+                            GdtfMutationAudit::BuildPerastageModifiedBy())) {
       wxMessageBox(_("Could not update the Perastage fixture derivative."),
                    _("Export Fixture"), wxOK | wxICON_ERROR);
       return;

@@ -20,7 +20,7 @@ gdtf::GdtfEditorContext MakeFixtureContext() {
   fixture.gdtfSpec = "profile.gdtf";
   fixture.gdtfMode = "Mode 1";
   fixture.weightKg = 20.0f;
-  fixture.powerConsumptionW = 500.0f;
+  fixture.SetSourcePlanningPower(500.0f);
   gdtf::ProjectFixtureGdtfContextInput input;
   input.fixture = fixture;
   input.resolvedGdtfPath = "/tmp/profile.gdtf";
@@ -94,28 +94,34 @@ void AssertRejectedFixtureSessionFields() {
   assert(request.changedContextFields.empty());
 }
 
-// A project override is not the document value, including for a declared zero.
+// The document is authoritative even when a cached value is stale.
 void AssertFixtureDefinitionBaseline() {
   using Field = gdtf::GdtfFieldId;
   gdtf::ProjectFixtureGdtfContextInput input;
   input.fixture = Fixture{};
-  input.fixture.SetPlanningPowerOverride(500);
+  input.fixture.SetSourcePlanningPower(500);
   input.fixture.weightKg = 2.5f;
   assert(!gdtf::BuildProjectFixtureGdtfEditorContext(input).initialValues.powerConsumptionW);
   gdtf::GdtfDescriptionSnapshot snapshot;
   snapshot.electricalPower.planningW = 0.0f;
+  snapshot.electricalPower.canCorrectInput = true;
   snapshot.weightKgPresent = true;
   snapshot.weightKg = 0.00000034f;
   input.document = gdtf::GdtfDocument({}, snapshot);
   auto session = gdtf::BuildProjectFixtureGdtfEditSession(input);
   assert(session.CurrentValues().powerConsumptionW == 0.0f);
   assert(!session.SetValue(Field::PowerConsumption, ""));
+  assert(session.SetValue(Field::PowerConsumption, "380.125"));
+  assert(session.BuildApplyRequest().changedDocumentFields.contains(Field::PowerConsumption));
+  assert(session.BuildApplyRequest().changedContextFields.empty());
+  assert(session.SetValue(Field::PowerConsumption, "0"));
+  assert(!session.IsDirty());
   assert(session.CurrentValues().weightKg == snapshot.weightKg);
   assert(session.SetValue(Field::Weight, "0.00000035"));
   assert(session.IsFieldDirty(Field::Weight));
   assert(session.SetValue(Field::Weight, "0.00000034"));
   assert(!session.IsDirty());
-  assert(input.fixture.planningPowerOverrideW == 500);
+  assert(input.fixture.InputPowerW() == 500);
 }
 
 // Verifies dirty tracking follows every successful editable field exactly.

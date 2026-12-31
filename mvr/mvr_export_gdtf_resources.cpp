@@ -22,7 +22,6 @@
 #include "gdtf_canonicalizer.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_mutation_audit.h"
-#include "gdtf_power_write_target.h"
 
 #include <algorithm>
 #include <array>
@@ -109,9 +108,7 @@ tinyxml2::XMLElement *InsertFixtureTypeChildInOrder(
 // Applies an explicit export rewrite request to a GDTF description document.
 bool ApplyRewriteRequest(
     tinyxml2::XMLDocument &document,
-    const mvr_export_resources::GdtfRewriteRequest &request,
-    const mvr_export_resources::DiagnosticSink &diagnostics,
-    const std::string &archivePath) {
+    const mvr_export_resources::GdtfRewriteRequest &request) {
   tinyxml2::XMLElement *fixtureType = document.FirstChildElement("GDTF");
   if (fixtureType)
     fixtureType = fixtureType->FirstChildElement("FixtureType");
@@ -120,23 +117,6 @@ bool ApplyRewriteRequest(
   if (!fixtureType)
     return false;
 
-  const char *powerAttribute = nullptr;
-  const bool writablePower =
-      !request.hasPowerW ||
-      gdtf::FindPowerWriteTarget(fixtureType, powerAttribute);
-  if (!writablePower && diagnostics)
-    diagnostics({MvrExportDiagnosticCode::GdtfPatchFailed,
-                 MvrExportDiagnosticSeverity::Warning,
-                 MvrExportDiagnosticImpact::RequestNotHonored,
-                 true,
-                 "Fixture",
-                 {},
-                 {},
-                 archivePath,
-                 "Retained requested planning power in Perastage metadata; "
-                 "source GDTF has no existing standard power owner. Definition "
-                 "power was not invented. Requested watts=" +
-                     std::to_string(request.powerW)});
   bool patched = false;
   if (!request.color.empty()) {
     tinyxml2::XMLElement *models = fixtureType->FirstChildElement("Models");
@@ -151,11 +131,8 @@ bool ApplyRewriteRequest(
   }
   const std::optional<float> weight =
       request.hasWeightKg ? std::optional<float>(request.weightKg) : std::nullopt;
-  const std::optional<float> power = request.hasPowerW && writablePower
-                                         ? std::optional<float>(request.powerW)
-                                         : std::nullopt;
   patched = GdtfMutationAudit::ApplyPhysicalProperties(
-                fixtureType, document, weight, power) ||
+                fixtureType, document, weight, std::nullopt) ||
             patched;
   if (!request.manufacturer.empty()) {
     fixtureType->SetAttribute("Manufacturer", request.manufacturer.c_str());
@@ -184,7 +161,7 @@ bool ApplyRewriteRequest(
   if (patched) {
     GdtfMutationAudit::AppendRevision(
         fixtureType, document,
-        (request.hasWeightKg || request.hasPowerW)
+        request.hasWeightKg
             ? kPhysicalPropertiesRevisionText
             : "Patched fixture metadata for MVR export",
         GdtfMutationAudit::BuildPerastageModifiedBy(), 0, "",
@@ -227,8 +204,7 @@ GdtfPreparationResult ResourceCollection::PrepareGdtfResources(
           GdtfCanonicalizer::RewriteArchiveDescription(
               entry.sourcePath, patchedPath,
               [&](tinyxml2::XMLDocument &document) {
-                return ApplyRewriteRequest(document, rewrite->second,
-                                           m_diagnosticSink, entry.archivePath);
+                return ApplyRewriteRequest(document, rewrite->second);
               });
       if (!patchResult.success) {
         if (m_diagnosticSink) {

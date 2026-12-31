@@ -40,6 +40,10 @@ void CheckSchemas() {
       }
       const auto *property = FindProperty(column.property);
       assert(property);
+      if (column.property == "electrical.power") {
+        assert(column.edit == tables::Edit::ReadOnly);
+        assert(property->access == Access::ReadOnly && !property->multiEdit);
+      }
       if (column.edit == tables::Edit::Direct) {
         assert(property->access == Access::Direct && property->multiEdit);
         assert(property->readSource == ReadSource::Scene);
@@ -154,6 +158,11 @@ void CheckReadAndEdit() {
   const std::array duplicate{failing.front(), failing.front()};
   assert(ApplyPropertyEdits(scene, duplicate, StandalonePropertyDocument{}, undo).status == PropertyStatus::Invalid);
   assert(scene.fixtures.at("fixture").instanceName.empty() && undoCount == 0);
+  const std::array powerBatch{
+      failing.front(), PropertyEdit{fixture, "electrical.power", 500.0}};
+  const auto rejected = ApplyPropertyEdits(scene, powerBatch, StandalonePropertyDocument{}, undo);
+  assert(rejected.status == PropertyStatus::Unsupported && undoCount == 0);
+  assert(scene.fixtures.at("fixture").instanceName.empty() && !scene.fixtures.at("fixture").HasPlanningPower());
   const std::array valid{PropertyEdit{fixture, "transform.position.x", 601.125},
       PropertyEdit{truss, "object.name", std::string("Truss")},
       PropertyEdit{support, "object.name", std::string("Support")},

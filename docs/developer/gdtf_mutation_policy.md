@@ -217,15 +217,15 @@ A GDTF mutation change is accepted only if all conditions below hold:
 
 ## Project Fixture apply adapter policy
 
-Edit Fixture assigns the type label, source and mode to the selected UUID. The mode browser is read-only inspection. The host stages changed instance fields on a scene snapshot and keeps power read-only. Source replacement must finish before definition edits.
+Edit Fixture assigns the type label, source and mode to the selected UUID. The mode browser is read-only inspection. The host stages changed instance fields on a scene snapshot and exposes input power only for safe GDTF correction. Source replacement must finish before definition edits.
 
-For Description and Weight, `ProjectFixtureGdtfApplyAdapter::Plan` resolves the original resource against the scene root and compares filesystem identities. The default scope includes aliases across modes and labels. The optional single-fixture variant receives a new FixtureTypeID. The host confirms the field diff and target count. The adapter verifies permissions, mode compatibility and network references before staging, then rechecks the plan and project state before publication.
+For Description, Weight and input power, `ProjectFixtureGdtfApplyAdapter::Plan` resolves the original resource against the scene root and compares filesystem identities. The default scope includes aliases across modes and labels. The optional single-fixture variant receives a new FixtureTypeID. The host confirms the field diff and target count. The adapter verifies permissions, mode compatibility and network references before staging, then rechecks the plan and project state before publication.
 
 Only `CreateDerivativeBeforeMutation` is accepted for project document edits. Each effective commit publishes a fresh project file and retains the previous file for undo. A failed operation discards private staging. The host commits the prepared fixtures together with the instance edits under one undo entry and refreshes the session. Hoist recalculation uses positions whose actual weight changed.
 
 ## Project apply adapters
 
-Fixture Edit routes session-backed type, source, mode, Description and Weight changes through the non-GUI ProjectFixtureGdtfApplyAdapter, and Project Truss GDTF type edits route through ProjectTrussGdtfApplyAdapter. Truss generation is controlled by dirty GDTF type fields; geometry-only and MVR-only edits remain non-generating. Operational resource paths are resolved separately from portable project references. Adapter failures do not commit project, table, or session state, while UI messages, preview refresh, and viewer refresh remain host-owned. Direct `.gdtf` opening remains unsupported.
+Fixture Edit routes session-backed type, source, mode, Description, Weight and input power changes through the non-GUI ProjectFixtureGdtfApplyAdapter, and Project Truss GDTF type edits route through ProjectTrussGdtfApplyAdapter. Truss generation is controlled by dirty GDTF type fields; geometry-only and MVR-only edits remain non-generating. Operational resource paths are resolved separately from portable project references. Adapter failures do not commit project, table, or session state, while UI messages, preview refresh, and viewer refresh remain host-owned. Direct `.gdtf` opening remains unsupported.
 
 ## Apply transaction policy
 
@@ -233,7 +233,7 @@ Adapters validate requests, perform required external file preparation, and retu
 
 ## Editable document fields and truss cross-section metadata
 
-Perastage GDTF edit sessions now expose `FixtureType/@Description` as a document-level editable string for project fixtures and project trusses. Fixture edits submit Description and Weight through a shared document mutation request so one Apply operation rewrites `description.xml` at most once and appends at most one standard `Revision` for the combined document changes. Revision `Text` summarizes the actual edited fields, including FixtureType Description when it changed.
+Perastage GDTF edit sessions now expose `FixtureType/@Description` as a document-level editable string for project fixtures and project trusses. Fixture edits submit Description, Weight and input power through a shared document mutation request so one Apply operation rewrites `description.xml` at most once and appends at most one standard `Revision` for the combined document changes. Revision `Text` summarizes the actual edited fields, including FixtureType Description when it changed.
 
 Project truss generation appends a standard revision whose `Text` summarizes the dirty GDTF fields instead of always using the initial generation text. Project truss generation records `Structure/@CrossSectionType` using the official GDTF 1.2 enum values `TrussFramework` and `Tube`. `Structure/@TrussCrossSection` is preserved as the truss cross-section name and is written only when CrossSectionType is `TrussFramework`; when CrossSectionType is `Tube`, the editor/project state preserves the name but generated GDTF omits the attribute. Tube-specific `CrossSectionHeight` and `CrossSectionWallThickness` remain unsupported.
 
@@ -246,7 +246,7 @@ GDTF archive entry names written by Perastage remain canonical ZIP logical paths
 ## Electrical planning and corrections
 
 See [GDTF electrical power](gdtf_electrical_power.md) for input-power precedence,
-separate emitter totals, project overrides, presence and diagnostics. Power writes
-never fabricate topology or a PowerConsumption without Connector. Unsafe project
-corrections remain project overrides; effective GDTF corrections append standard
-Revisions.
+separate emitter totals, presence and diagnostics. An unsafe correction blocks
+the entire document edit. Existing topology and connectors are preserved.
+Only GDTF definitions supply input power. Project or exchange metadata cannot
+supply or override it.

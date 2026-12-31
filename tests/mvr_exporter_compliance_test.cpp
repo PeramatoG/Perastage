@@ -380,7 +380,7 @@ int main(int argc, char **argv) {
   f3.address = "6.121";
   f3.mvrFixtureColorHex = "#00FF00";
   f3.weightKg = 12.5f;
-  f3.powerConsumptionW = 450.0f;
+  f3.SetSourcePlanningPower(450.0f);
   scene.fixtures[f3.uuid] = f3;
 
   Fixture fLong;

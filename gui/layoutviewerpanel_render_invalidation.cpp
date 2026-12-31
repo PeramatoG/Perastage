@@ -94,7 +94,7 @@ size_t HashFixtureValue(const Fixture &fixture) {
   HashCombine(hash, fixture.unitNumber);
   HashCombine(hash, fixture.identifierSource && fixture.identifierSource->unitNumberPresent);
   HashCombineFloat(hash, fixture.weightKg);
-  HashCombineFloat(hash, fixture.powerConsumptionW);
+  HashCombineFloat(hash, fixture.InputPowerW().value_or(0.0f));
   HashCombine(hash, fixture.HasPlanningPower());
   HashCombine(hash, HashMatrixValue(fixture.transform));
   return hash;

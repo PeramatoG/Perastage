@@ -83,6 +83,7 @@ private:
     wxChoice *assignedMode = nullptr;
     wxCheckBox *variant = nullptr;
     wxStaticText *scope = nullptr;
+    wxStaticText *electrical = nullptr;
     std::string sourceFingerprint;
     GdtfEditorPanel* gdtfEditorPanel = nullptr;
     GdtfWheelInspectorPanel* gdtfWheelInspectorPanel = nullptr;

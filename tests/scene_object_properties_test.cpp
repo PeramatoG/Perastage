@@ -73,6 +73,11 @@ void CheckProperties() {
   assert(Get(fixtures, "transform.position.x").editable);
   assert(!Get(fixtures, "transform.rotation.yaw").editable);
   const auto one = Inspect(scene, std::span(&first, 1), access);
+  assert(Get(one, "electrical.power").availability == Availability::Missing);
+  f1.SetSourcePlanningPower(0);
+  const auto zero = Inspect(scene, std::span(&first, 1), access);
+  assert(std::get<double>(Get(zero, "electrical.power").value) == 0);
+  assert(!Get(zero, "electrical.power").editable);
   assert(Get(one, "dmx.footprint").availability == Availability::Unavailable);
   assert(Get(one, "fixture.focus.reference").availability == Availability::Unassigned);
   f1.focus = "missing-focus";
@@ -197,7 +202,7 @@ void CheckValueEdits() {
   scene_access::Index access(scene, {});
   const auto sheet = Inspect(scene, std::span(&ref, 1), access);
   assert(Get(sheet, "fixture.id").editable && Get(sheet, "object.unit_number").editable);
-  assert(Get(sheet, "layer.reference").editable && Get(sheet, "electrical.power").editable);
+  assert(Get(sheet, "layer.reference").editable && !Get(sheet, "electrical.power").editable);
 
   int writes = 0;
   const auto snapshot = [&] { ++writes; };
@@ -227,8 +232,8 @@ void CheckValueEdits() {
   assert(ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Weight, 16.25, snapshot));
   assert(source.weightKg == 16.25f && other.weightKg == 16.25f && unrelated.weightKg == 0.0f);
   assert(ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Weight, 16.25, snapshot) && writes == 4);
-  assert(ApplyFixtureAttribute(scene, access, weights, FixtureAttribute::Power, 300.0, snapshot));
-  assert(same.planningPowerOverrideW == 300.0f && !unrelated.planningPowerOverrideW);
+  assert(!GetFixtureAttribute("electrical.power"));
+  assert(!same.HasPlanningPower() && !unrelated.HasPlanningPower());
   assert(ApplyFixtureAttribute(scene, access, colors, FixtureAttribute::TypeColor, std::string("#3456AB"), snapshot));
   assert(same.visualColorHex == "#3456AB" && other.visualColorHex.empty());
   assert(ApplyFixtureAttribute(scene, access, filters, FixtureAttribute::ColorFilter, std::string("#FFC010"), snapshot));

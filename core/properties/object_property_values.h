@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace perastage::object_properties {
-enum class FixtureAttribute { TypeColor, ColorFilter, Power, Weight };
+enum class FixtureAttribute { TypeColor, ColorFilter, Weight };
 
 std::optional<FixtureAttribute> GetFixtureAttribute(std::string_view property);
 std::vector<scene_identity::ObjectReference> FixtureAttributeTargets(

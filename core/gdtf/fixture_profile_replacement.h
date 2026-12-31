@@ -57,9 +57,8 @@ inline void ApplyPhysicalProperties(Fixture &candidate,
     const gdtf::GdtfDescriptionSnapshot &description, const std::string &replacementColor) {
   candidate.weightKg = description.weightKg;
   candidate.SetSourcePlanningPower(description.electricalPower.planningW);
-  candidate.physicalPropertiesSource = candidate.planningPowerOverrideW
-      ? FixturePhysicalPropertiesSource::Manual : FixturePhysicalPropertiesSource::Gdtf;
-  candidate.physicalPropertiesDirty = candidate.planningPowerOverrideW.has_value();
+  candidate.physicalPropertiesSource = FixturePhysicalPropertiesSource::Gdtf;
+  candidate.physicalPropertiesDirty = false;
   candidate.automaticVisualColorHex = replacementColor;
 }
 

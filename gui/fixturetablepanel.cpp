@@ -39,6 +39,7 @@
 #include "fixturetable/fixture_table_parser.h"
 #include "fixturetablepanel_ui_helpers.h"
 #include "fixturetablepanel_update_types.h"
+#include "filesystem_path_utils.h"
 #include "gdtf_fixture_category.h"
 #include "gdtfdictionary.h"
 #include "gdtfloader.h"
@@ -359,9 +360,8 @@ void FixtureTablePanel::ReloadData() {
     if (!fixture->gdtfSpec.empty()) {
       const std::string &base =
           guiConfigServices->LegacyConfigManager().GetScene().basePath;
-      fs::path p = base.empty() ? fs::path(fixture->gdtfSpec)
-                                : fs::path(base) / fixture->gdtfSpec;
-      fullPath = p.string();
+      fullPath = PathUtils::PathToUtf8(PathUtils::ResolveSceneResourcePath(
+          fixture->gdtfSpec, PathUtils::PathFromUtf8(base)));
     }
     wxString gdtfFull = wxString::FromUTF8(fullPath);
     gdtfPaths.push_back(gdtfFull);
@@ -402,7 +402,7 @@ void FixtureTablePanel::ReloadData() {
     row.push_back(roll);
     row.push_back(pitch);
     row.push_back(yaw);
-    wxString power = fixture->HasPlanningPower() ? wxString::Format("%.1f", fixture->powerConsumptionW) : wxString::FromUTF8("—");
+    wxString power = fixture->HasPlanningPower() ? wxString::Format("%.1f", *fixture->InputPowerW()) : wxString::FromUTF8("—");
     wxString weight = wxString::FromUTF8(Units::FormatWeightFromKilograms(
         fixture->weightKg, weightUnit, Units::ValueFormatContext::Table));
     wxString category = wxString::FromUTF8(fixture->category);
@@ -490,6 +490,10 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
   wxDataViewItem item = event.GetItem();
   int col = ColumnUtils::ModelIndex(event);
   const auto namedColumn = FixtureTableColumns::FromIndex(col);
+  if (namedColumn == FixtureTableColumns::Column::Power && !UuidForItem(item).empty()) {
+    OnItemActivated(event);
+    return;
+  }
   if (UuidForItem(item).empty() || !namedColumn || FixtureTableColumns::IsReadOnly(*namedColumn) ||
       static_cast<size_t>(col) >= columnLabels.size())
     return;
@@ -608,11 +612,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
             wxVariant(typeName), r,
             FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
 
-        wxString pstr = wxString::Format("%.1f", p);
         wxString wstr = wxString::Format("%.2f", w);
-        table->SetValue(
-            wxVariant(pstr), r,
-            FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Power));
         table->SetValue(
             wxVariant(wstr), r,
             FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Weight));
@@ -657,11 +657,7 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
             wxVariant(typeName), i,
             FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Type));
 
-        wxString pstr = wxString::Format("%.1f", p);
         wxString wstr = wxString::Format("%.2f", w);
-        table->SetValue(
-            wxVariant(pstr), i,
-            FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Power));
         table->SetValue(
             wxVariant(wstr), i,
             FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Weight));
@@ -670,8 +666,6 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
         changed = true;
       }
 
-      PropagateTypeValues(selections, FixtureTableColumns::ToIndex(
-                                          FixtureTableColumns::Column::Power));
       PropagateTypeValues(selections, FixtureTableColumns::ToIndex(
                                           FixtureTableColumns::Column::Weight));
 
@@ -689,12 +683,10 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     if (!changed)
       return;
     RestoreTableSelection(selectedUuids);
-    const auto updateType =
-        CombineUpdateTypes(UpdateTypeForColumn(FixtureTableColumns::ToIndex(
-                               FixtureTableColumns::Column::ModelFile)),
-                           UpdateTypeForColumn(FixtureTableColumns::ToIndex(
-                               FixtureTableColumns::Column::Power)));
+    const auto updateType = UpdateTypeForColumn(col);
     UpdateSceneData(true, updateType, nullptr, col);
+    ReloadData();
+    RestoreTableSelection(selectedUuids);
     RefreshViewersForFixtureUpdate(updateType);
     return;
   }
