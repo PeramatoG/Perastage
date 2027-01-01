@@ -95,6 +95,12 @@ def main() -> int:
     # Arch package and CI assertions must agree with the canonical offline bundle.
     pkgbuild = (ROOT / "packaging/arch/PKGBUILD").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/arch-package.yml").read_text(encoding="utf-8")
+    for icon in ("apps/perastage.png", "mimetypes/application-x-perastage-gdtf.png"):
+        path = f"usr/share/icons/hicolor/1024x1024/{icon}"
+        if path not in pkgbuild or workflow.count(f"grep -Fqx '{path}' arch-package-contents.txt") != 1:
+            errors.append(f"Arch CI must check the packaged icon exactly once: {icon}")
+    if workflow.count("- name: Collect Arch Linux symbols") != 1:
+        errors.append("Arch CI must collect debug symbols exactly once")
     for page in ("index.md", "shortcuts-and-command-bar.md"):
         if f'test -f "$pkgdir/opt/perastage/help/en/{page}"' not in pkgbuild:
             errors.append(f"Arch package must require English manual page: {page}")
