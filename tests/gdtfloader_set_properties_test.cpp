@@ -269,9 +269,9 @@ void VerifyPhysicalMutationStandardizesLegacySymbols() {
 static void VerifyRouting() {
   using namespace startup;
   const auto cwd = fs::current_path();
-  const auto direct = LocalOpen(L"\"sub/../L\\u00e1mpara 3.GdTf\"", cwd);
+  const auto direct = LocalOpen(L"\"sub/../L\u00e1mpara 3.GdTf\"", cwd);
   assert(direct && direct->kind == OpenKind::Gdtf);
-  assert(PathUtils::PathFromUtf8(direct->path).parent_path() == cwd);
+  assert(PathUtils::PathFromUtf8(direct->path) == cwd / u8"L\u00e1mpara 3.GdTf");
   const auto url = LocalOpen("file://localhost/show/My%20Lamp.gdtf", cwd);
   assert(url && url->path.ends_with("My Lamp.gdtf"));
   assert(!LocalOpen("file://remote/show/private.gdtf", cwd));
