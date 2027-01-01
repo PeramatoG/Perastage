@@ -9102,3 +9102,71 @@ msgstr ""
 #: gui/tableprinter.cpp:215
 msgid "Replace existing files?"
 msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:220
+msgid "File unavailable or changed on disk."
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:124
+msgid "Save As...\tCtrl+Shift+S"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:38 gui/gdtf/standalone_editor.cpp:212
+#: gui/mainwindow_menu_builders.cpp:17
+msgid "Open GDTF..."
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:122
+msgid "Open GDTF...\tCtrl+O"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:387
+msgid "Replace existing file?"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:302 gui/gdtf/standalone_editor.cpp:350
+msgid "Read-only"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:200 gui/gdtf/standalone_editor.cpp:324
+msgid "Revisions / Validation"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:198 gui/gdtf/standalone_editor.cpp:307
+msgid "Visual resources"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:389
+msgid "Save with backup"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:115 gui/gdtf/standalone_editor.cpp:216
+#: gui/gdtf/standalone_editor.cpp:220 gui/gdtf/standalone_editor.cpp:352
+#: gui/gdtf/standalone_editor.cpp:361 gui/gdtf/standalone_editor.cpp:372
+#: gui/gdtf/standalone_editor.cpp:388 gui/gdtf/standalone_editor.cpp:397
+msgid "GDTF Editor"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:127
+msgid "Close\tCtrl+W"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:179
+msgid "General / Physical"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:361
+msgid "Save changes?"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:166
+msgid "Overview"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:125
+msgid "Reset changes"
+msgstr ""
+
+#: gui/gdtf/standalone_editor.cpp:304
+msgid "Revisions"
+msgstr ""

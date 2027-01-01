@@ -421,12 +421,12 @@ void AssertStandaloneContext() {
   const auto *editableType =
       gdtf::FindFieldCapability(editable, gdtf::GdtfFieldId::FixtureTypeName);
   assert(editableType);
-  assert(editableType->operation == gdtf::GdtfFieldEditOperation::DocumentMutation);
+  assert(!editableType->editable);
   assert(editableType->valueKind == gdtf::GdtfFieldValueKind::DocumentValue);
   for (const auto &[fieldId, capability] : editable.fieldCapabilities)
     AssertCapabilityInvariant(capability);
   gdtf::GdtfEditSession editableSession(editable);
-  assert(editableSession.SetValue(gdtf::GdtfFieldId::FixtureTypeName, "New"));
+  assert(!editableSession.SetValue(gdtf::GdtfFieldId::FixtureTypeName, "New"));
   assert(!editableSession.SetValue(gdtf::GdtfFieldId::ModeName, "Mode 2"));
   assert(!editableSession.SetValue(gdtf::GdtfFieldId::SourceFileReference,
                                    "other.gdtf"));

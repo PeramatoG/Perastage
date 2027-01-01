@@ -41,6 +41,13 @@ def check() -> list[str]:
         errors.append("app/perastage_app.h must own the MyApp declaration")
     if "MyApp::OnInit" not in implementation or "MyApp::OnExit" not in implementation:
         errors.append("app/perastage_app.cpp must own the MyApp lifecycle implementation")
+    init = implementation.partition("bool MyApp::OnInit()")[2].partition("void MyApp::StartProject(")[0]
+    for project_only in ("new MainWindow", "RunStartupLibraryBootstrap", "LoadLastProjectPath",
+                         "ConfigManager::Get()", "OscController", "LocalLiveController"):
+        if project_only in init:
+            errors.append(f"Standalone startup must skip {project_only}")
+    if "plan.NeedsProject()" not in init or "gui::OpenDefinition" not in init:
+        errors.append("Startup must choose the shell before project initialization")
     if "wxIMPLEMENT_APP(MyApp)" not in main:
         errors.append("main.cpp must retain the wxWidgets application-entry macro")
     if re.search(r"\bMyApp::", main) or re.search(r"class\s+MyApp\b", main):

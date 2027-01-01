@@ -10,7 +10,7 @@ namespace gdtf {
 struct GdtfEditableValues {
   std::optional<std::string> fixtureTypeName;
   std::optional<std::string> manufacturer;
-  std::optional<std::string> modelName;
+  std::optional<std::string> modelName, shortName, longName;
   std::optional<std::string> modeName;
   std::optional<std::string> fixtureTypeDescription;
   std::optional<float> weightKg;

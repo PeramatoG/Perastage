@@ -3185,6 +3185,12 @@ add_test(NAME GdtfLoaderFileModelCacheIdentity
 set_library_env(GdtfLoaderFileModelCacheIdentity)
 
 add_executable(gdtfloader_set_properties_test gdtfloader_set_properties_test.cpp
+               ../core/gdtf/editor/standalone_save.cpp
+               ../core/gdtf/editor/standalone_gdtf_context.cpp
+               ../core/gdtf/editor/gdtf_edit_session.cpp
+               ../core/gdtf/editor/gdtf_editable_values.cpp
+               ../core/gdtf/editor/gdtf_editor_context.cpp
+               ../core/gdtf/editor/gdtf_field_registry.cpp
                support/gdtf_test_fixture_builder.cpp
                build_info_stub.cpp
                ../core/runtime_storage.cpp
@@ -3193,7 +3199,7 @@ add_executable(gdtfloader_set_properties_test gdtfloader_set_properties_test.cpp
                ${PERASTAGE_TEST_GDTFLOADER_OBJECTS})
 target_include_directories(gdtfloader_set_properties_test PRIVATE
                            . ../core ../viewer3d ../models ../gui ../third_party)
-target_link_libraries(gdtfloader_set_properties_test PRIVATE ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2 perastage_test_gdtf_archive_reader)
+target_link_libraries(gdtfloader_set_properties_test PRIVATE perastage_inspection_gdtf ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2 perastage_test_gdtf_archive_reader)
 add_test(NAME GdtfLoaderSetPropertiesMutation COMMAND gdtfloader_set_properties_test)
 set_library_env(GdtfLoaderSetPropertiesMutation)
 

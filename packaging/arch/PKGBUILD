@@ -114,6 +114,9 @@ package() {
   if [[ -f "$pkgdir/opt/perastage/share/icons/hicolor/1024x1024/apps/perastage.png" ]]; then
     mv "$pkgdir/opt/perastage/share/icons/hicolor/1024x1024/apps/perastage.png" "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/perastage.png"
   fi
+  install -d "$pkgdir/usr/share/icons/hicolor/1024x1024/mimetypes"
+  mv "$pkgdir/opt/perastage/share/icons/hicolor/1024x1024/mimetypes/application-x-perastage-gdtf.png" \
+    "$pkgdir/usr/share/icons/hicolor/1024x1024/mimetypes/application-x-perastage-gdtf.png"
   rm -rf "$pkgdir/opt/perastage/share"
 
   install -d "$pkgdir/usr/share/licenses/$pkgname"
@@ -137,4 +140,5 @@ package() {
   test -f "$pkgdir/usr/share/applications/perastage.desktop"
   test -f "$pkgdir/usr/share/mime/packages/perastage-mime.xml"
   test -f "$pkgdir/usr/share/icons/hicolor/1024x1024/apps/perastage.png"
+  test -f "$pkgdir/usr/share/icons/hicolor/1024x1024/mimetypes/application-x-perastage-gdtf.png"
 }

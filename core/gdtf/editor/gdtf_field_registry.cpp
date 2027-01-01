@@ -5,7 +5,7 @@
 namespace gdtf {
 namespace {
 
-constexpr std::array<GdtfFieldDescriptor, 41> kDescriptors = {{
+constexpr std::array<GdtfFieldDescriptor, 43> kDescriptors = {{
     {GdtfFieldId::FixtureId, GdtfFieldOwnership::MvrProjectInstanceLevel,
      GdtfFieldValueKind::HostProjectValue, "fixture_id", "FixtureID", true,
      false, false, false},
@@ -75,6 +75,10 @@ constexpr std::array<GdtfFieldDescriptor, 41> kDescriptors = {{
     {GdtfFieldId::Manufacturer, GdtfFieldOwnership::GdtfTypeLevel,
      GdtfFieldValueKind::DocumentValue, "manufacturer", "Manufacturer", true,
      true, false, false},
+    {GdtfFieldId::ShortName, GdtfFieldOwnership::GdtfTypeLevel,
+     GdtfFieldValueKind::DocumentValue, "short_name", "Short name", true, true, false, false},
+    {GdtfFieldId::LongName, GdtfFieldOwnership::GdtfTypeLevel,
+     GdtfFieldValueKind::DocumentValue, "long_name", "Long name", true, true, false, false},
     {GdtfFieldId::ModelName, GdtfFieldOwnership::GdtfTypeLevel,
      GdtfFieldValueKind::DocumentValue, "model_name", "Model", true, true,
      false, false},

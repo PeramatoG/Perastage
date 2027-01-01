@@ -41,7 +41,8 @@ def exercise(cmake: str, scenario: str, runtime_probe: Path | None = None) -> No
             shutil.copytree(ROOT / name, source / name)
         (source / 'licenses').mkdir()
         (source / 'resources').mkdir()
-        (source / 'resources/Perastage_logo_1024.png').write_bytes(b'fixture')
+        for icon in ('Perastage_logo_1024.png', 'PerastageGDTF.png'):
+            shutil.copyfile(ROOT / 'resources' / icon, source / 'resources' / icon)
         for name in ('LICENSE.txt', 'THIRD_PARTY_NOTICES.md'):
             shutil.copyfile(ROOT / name, source / name)
         (source / 'dummy.gdtf').write_bytes(b'fixture')
@@ -93,6 +94,13 @@ include(cmake/PerastageInstall.cmake)
             installed /= 'Perastage.app/Contents/Resources'
         check_bundle(runtime, expected)
         check_bundle(installed, expected)
+        if sys.platform.startswith('linux') and scenario == 'complete':
+            icons = installed / 'share/icons/hicolor/1024x1024'
+            for original, relative in (
+                ('Perastage_logo_1024.png', 'apps/perastage.png'),
+                ('PerastageGDTF.png', 'mimetypes/application-x-perastage-gdtf.png'),
+            ):
+                assert (icons / relative).read_bytes() == (ROOT / 'resources' / original).read_bytes(), relative
         if scenario == 'complete' and runtime_probe:
             for payload in (runtime, installed):
                 executable_dir = payload

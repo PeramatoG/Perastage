@@ -2,9 +2,13 @@
 
 Perastage creates an application-owned `startup::Metrics` context at the start
 of `OnInit`. The context follows configuration setup, window construction,
-startup-path resolution, project loading, and the final UI commit. MainWindow
-exists as the application top window but remains hidden while the splash owns
-the visible startup experience.
+startup-path resolution, project loading, and the final UI commit. The project shell keeps MainWindow hidden until startup composition completes.
+
+## Native document routing
+
+`startup::LocalOpen` resolves CLI paths against the launch directory and accepts local Finder file URLs. The app reads user preferences for language and cache limits. On macOS two event turns allow initial Finder requests to take precedence. `startup::Plan` deduplicates definitions and preserves project precedence. Only `StartProject` loads a last-project fallback, bootstraps the library, constructs MainWindow and connects OSC and local live access. A definitions-only launch skips that entire path.
+
+Each external GDTF opens in a top-level frame. A later PSTG or MVR request creates the project shell when needed or uses its deferred open queue. The app tracks the project window through a weak reference and detaches its controllers on destruction. The last top-level window ends the application. CLI and MCP transports do not route through the GUI document opener.
 
 ## Restore phases
 

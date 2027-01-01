@@ -17,6 +17,7 @@
  */
 #include "gdtf_physical_properties_panel.h"
 
+#include <algorithm>
 #include <utility>
 
 #include <wx/sizer.h>
@@ -39,6 +40,11 @@ void GdtfPhysicalPropertiesPanel::ConfigureFields(
     const std::vector<GdtfPhysicalPropertyPresentation> &fields) {
   updating = true;
   ClearFields();
+  const bool compact = !fields.empty() && std::ranges::all_of(fields, [](const auto &field) {
+    return field.compactNumeric;
+  });
+  if (compact && grid->IsColGrowable(1)) grid->RemoveGrowableCol(1);
+  if (!compact && !grid->IsColGrowable(1)) grid->AddGrowableCol(1);
   for (const auto &field : fields) {
     if (!field.visible)
       continue;
@@ -60,6 +66,10 @@ void GdtfPhysicalPropertiesPanel::ConfigureFields(
       grid->Add(row.choice, 1, wxEXPAND);
     } else {
       row.value = new wxTextCtrl(this, wxID_ANY, wxString::FromUTF8(field.value));
+      if (field.compactNumeric) {
+        row.value->SetMinSize(FromDIP(wxSize(140, -1)));
+        row.value->SetHint(_("Unknown"));
+      }
       row.value->Enable(field.editable);
       row.value->Bind(wxEVT_TEXT, [this, id = field.field](wxCommandEvent &) {
         NotifyFieldChanged(id);

@@ -10,6 +10,18 @@ divider to allocate more space to the XML source or preview.
 - The current-project view is a snapshot, not a continuously updating scene. Use **Refresh** after editing to capture the latest project state.
 - Use **Open external...** to inspect an external `.mvr` or `.gdtf` without importing it.
 
+## Edit a standalone GDTF
+
+Choose **File → Open GDTF** or use **Open with → Perastage** in your file manager. Opening a definition leaves your project and recent projects alone. Dropping a GDTF on the viewport still inserts it into the scene.
+
+1. Review the type ID, version, thumbnail and model in **Overview**. Turn off **Preview** to make more room. Choose a part to inspect it in isolation.
+2. Select a mode in **Modes and channels** to inspect its footprint and DMX mappings. Browse wheels and symbols under **Visual resources**. Changing the inspection mode leaves the definition unchanged.
+3. Edit the type name, manufacturer, short and long names, description, weight or input watts under **General / Physical**. Unknown weight and power are distinct from zero. Input power requires an unambiguous electrical target. A lamp's emitter power does not establish device input.
+4. Choose **File → GDTF validation** to check a draft. **Revisions / Validation** shows findings for the opened file and its history. Use **Reset changes** to undo the draft.
+5. **Save** updates an external file. **Save with backup** keeps the previous file beside it with a `.bak` suffix. Move an existing backup first. **Save As** copies the same type and keeps its ID. Use a separate external destination for protected, extracted or read-only resources. If another editor changed the file, reopen it before editing again.
+
+Use **Edit Fixture** or **Edit Truss** for project changes, including shared revisions and fixture variants. The standalone editor never assigns its changes to project instances.
+
 ## Browse MVR and GDTF content
 
 You can expand folders in **Package** while inspection continues. Resource

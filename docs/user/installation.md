@@ -14,6 +14,8 @@ Update Perastage through [Microsoft Store](https://apps.microsoft.com/detail/9NM
 
 Do not disable Windows Defender or SmartScreen.
 
+The direct installer offers GDTF file integration by default. You can uncheck it without affecting other features. Microsoft Store registers GDTF support automatically. Choose Perastage in **Open with** to launch the standalone GDTF editor. Existing default applications remain under your control. On macOS and native Linux packages, GDTF is advertised as a supported file type. AppImage file-manager integration depends on the desktop integration tool.
+
 ## macOS
 
 1. Choose **macOS 15 — Apple Silicon (Compatibility Build)** for macOS 15 or **macOS 26 — Apple Silicon** for macOS 26. Both builds target ARM64; Intel Macs are not supported by these packages.

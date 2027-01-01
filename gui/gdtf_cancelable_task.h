@@ -25,9 +25,10 @@ namespace gui {
 // The caller owns the inputs until the worker finishes. Only the modal
 // progress loop touches wx controls, including when a transfer is stopping.
 template<class Work>
-bool RunGdtfTask(wxWindow *parent, const wxString &message, Work work) {
+bool RunGdtfTask(wxWindow *parent, const wxString &message, Work work,
+                 const wxString &title = _("GDTF Share")) {
   std::atomic<bool> stop{false};
-  wxProgressDialog progress(_("GDTF Share"), message, 100, parent,
+  wxProgressDialog progress(title, message, 100, parent,
                             wxPD_APP_MODAL | wxPD_CAN_ABORT | wxPD_SMOOTH);
   try {
     auto task = std::async(std::launch::async, [&] {
@@ -40,7 +41,7 @@ bool RunGdtfTask(wxWindow *parent, const wxString &message, Work work) {
     task.get();
     return !stop;
   } catch (const std::exception &error) {
-    wxMessageBox(wxString::FromUTF8(error.what()), _("GDTF Share"),
+    wxMessageBox(wxString::FromUTF8(error.what()), title,
                  wxOK | wxICON_ERROR, &progress);
     return false;
   }

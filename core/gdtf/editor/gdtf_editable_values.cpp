@@ -51,6 +51,12 @@ bool SetEditableValue(GdtfEditableValues &values, GdtfFieldId fieldId,
   case GdtfFieldId::Manufacturer:
     values.manufacturer = value;
     return true;
+  case GdtfFieldId::ShortName:
+    values.shortName = value;
+    return true;
+  case GdtfFieldId::LongName:
+    values.longName = value;
+    return true;
   case GdtfFieldId::ModelName:
     values.modelName = value;
     return true;
@@ -117,6 +123,10 @@ std::optional<std::string> GetEditableValue(const GdtfEditableValues &values,
     return values.manufacturer;
   case GdtfFieldId::ModelName:
     return values.modelName;
+  case GdtfFieldId::ShortName:
+    return values.shortName;
+  case GdtfFieldId::LongName:
+    return values.longName;
   case GdtfFieldId::ModeName:
     return values.modeName;
   case GdtfFieldId::FixtureTypeDescription:
@@ -156,6 +166,7 @@ std::optional<std::string> GetEditableValue(const GdtfEditableValues &values,
 bool operator==(const GdtfEditableValues &lhs, const GdtfEditableValues &rhs) {
   return lhs.fixtureTypeName == rhs.fixtureTypeName &&
          lhs.manufacturer == rhs.manufacturer &&
+         lhs.shortName == rhs.shortName && lhs.longName == rhs.longName &&
          lhs.modelName == rhs.modelName && lhs.modeName == rhs.modeName &&
          lhs.fixtureTypeDescription == rhs.fixtureTypeDescription &&
          lhs.weightKg == rhs.weightKg &&

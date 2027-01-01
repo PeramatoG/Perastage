@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import plistlib
 import re
 import sys
 from pathlib import Path
@@ -94,6 +95,12 @@ def main() -> int:
     # Arch package and CI assertions must agree with the canonical offline bundle.
     pkgbuild = (ROOT / "packaging/arch/PKGBUILD").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/arch-package.yml").read_text(encoding="utf-8")
+    for icon in ("apps/perastage.png", "mimetypes/application-x-perastage-gdtf.png"):
+        path = f"usr/share/icons/hicolor/1024x1024/{icon}"
+        if path not in pkgbuild or workflow.count(f"grep -Fqx '{path}' arch-package-contents.txt") != 1:
+            errors.append(f"Arch CI must check the packaged icon exactly once: {icon}")
+    if workflow.count("- name: Collect Arch Linux symbols") != 1:
+        errors.append("Arch CI must collect debug symbols exactly once")
     for page in ("index.md", "shortcuts-and-command-bar.md"):
         if f'test -f "$pkgdir/opt/perastage/help/en/{page}"' not in pkgbuild:
             errors.append(f"Arch package must require English manual page: {page}")
@@ -158,6 +165,34 @@ def main() -> int:
         errors.append("Inno Setup must consume the complete staged runtime payload")
     if re.search(r"^Name:.*perastage-cli", inno, re.MULTILINE | re.IGNORECASE):
         errors.append("Inno Setup must not create CLI shortcuts")
+
+    gdtf_task = next((line for line in inno.splitlines() if line.startswith('Name: "assoc_gdtf";')), "")
+    if not gdtf_task or "unchecked" in gdtf_task:
+        errors.append("Inno must enable GDTF Open With by default")
+    if 'ValueData: "{app}\\resources\\{#GdtfFileIconName}"; Tasks: assoc_gdtf' not in inno:
+        errors.append("Inno must register the dedicated GDTF icon")
+    if "PerastageGDTF.ico" not in packaging_cmake:
+        errors.append("NSIS must register the dedicated GDTF icon")
+    if 'AssocGdtfExt}\\OpenWithProgids' not in inno or 'Tasks: assoc_gdtf' not in inno:
+        errors.append("Inno must offer optional GDTF activation")
+    if 'AssocGdtfExt}"; ValueType: string; ValueName: ""' in inno or "HKCR '.gdtf' ''" in packaging_cmake:
+        errors.append("GDTF registration must preserve existing defaults")
+    if packaging_cmake.count(r".gdtf\\\\OpenWithProgids") != 2:
+        errors.append("NSIS must register and remove only its own GDTF Open With value")
+    bundle = plistlib.loads((ROOT / "cmake/PerastageInfo.plist.in").read_bytes())
+    if not any("gdtf" in doc.get("CFBundleTypeExtensions", []) and
+               "com.perastage.gdtf" in doc["LSItemContentTypes"] and
+               doc.get("CFBundleTypeIconFile") == "PerastageGDTF.icns" for doc in bundle["CFBundleDocumentTypes"]):
+        errors.append("GDTF document type is missing")
+    if not any(doc["UTTypeIdentifier"] == "com.perastage.gdtf" and
+               "gdtf" in doc["UTTypeTagSpecification"]["public.filename-extension"]
+               for doc in bundle["UTImportedTypeDeclarations"]):
+        errors.append("GDTF UTI is missing")
+    mime = "application/x-perastage-gdtf"
+    for artifact in ("packaging/linux/perastage.desktop.in", "packaging/linux/perastage-mime.xml",
+                     ".github/workflows/linux-installer.yml"):
+        if mime not in (ROOT / artifact).read_text():
+            errors.append(f"{artifact} must advertise GDTF")
 
     install_cmake = (ROOT / "cmake/PerastageInstall.cmake").read_text(encoding="utf-8")
     if "option(PERASTAGE_BUILD_MCP " not in install_cmake:

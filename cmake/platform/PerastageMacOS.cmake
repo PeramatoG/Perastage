@@ -7,6 +7,7 @@ set(PERASTAGE_MACOS_RESOURCES
     "${CMAKE_SOURCE_DIR}/resources/Perastage.icns"
     "${CMAKE_SOURCE_DIR}/resources/PerastageProject.icns"
     "${CMAKE_SOURCE_DIR}/resources/PerastageMVR.icns"
+    "${CMAKE_SOURCE_DIR}/resources/PerastageGDTF.icns"
 )
 
 target_sources(${PROJECT_NAME} PRIVATE

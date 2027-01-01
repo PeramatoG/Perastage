@@ -26,6 +26,10 @@ if(UNIX AND NOT APPLE)
         DESTINATION share/icons/hicolor/1024x1024/apps
         RENAME perastage.png
     )
+    install(FILES "${CMAKE_SOURCE_DIR}/resources/PerastageGDTF.png"
+        DESTINATION share/icons/hicolor/1024x1024/mimetypes
+        RENAME application-x-perastage-gdtf.png
+    )
     install(CODE [[
         execute_process(
             COMMAND update-mime-database "${CMAKE_INSTALL_PREFIX}/share/mime"

@@ -15,12 +15,17 @@
 #define AssocProjectProgId "Perastage.Project"
 #define AssocProjectName "Perastage Project"
 
+#define AssocGdtfExt ".gdtf"
+#define AssocGdtfProgId "Perastage.GDTF"
+#define AssocGdtfName "GDTF Definition"
+
 #define AssocMvrExt ".mvr"
 #define AssocMvrProgId "Perastage.MVR"
 #define AssocMvrName "MVR Scene"
 
 #define ProjectFileIconName "PerastageProject.ico"
 #define MvrFileIconName "PerastageMVR.ico"
+#define GdtfFileIconName "PerastageGDTF.ico"
 
 #define RepoRoot "..\\.."
 #define StageDir RepoRoot + "\\out\\install\\Release"
@@ -58,6 +63,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
+Name: "assoc_gdtf"; Description: "Offer {#MyAppName} in Open with for .gdtf files"; GroupDescription: "Optional integrations"
 Name: "assoc_mvr"; Description: "Associate .mvr files with {#MyAppName} (recommended for direct MVR viewing)"; GroupDescription: "Optional integrations"
 
 [Files]
@@ -67,6 +73,7 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Excludes: "{#MyAppExeName}"; Flags: i
 ; Dedicated file-type icons stored in the repository resources folder.
 Source: "{#RepoResourcesDir}\{#ProjectFileIconName}"; DestDir: "{app}\resources"; Flags: ignoreversion
 Source: "{#RepoResourcesDir}\{#MvrFileIconName}"; DestDir: "{app}\resources"; Flags: ignoreversion
+Source: "{#RepoResourcesDir}\{#GdtfFileIconName}"; DestDir: "{app}\resources"; Flags: ignoreversion
 
 [Registry]
 ; Mandatory .pstg registration
@@ -76,6 +83,13 @@ Root: HKA; Subkey: "Software\Classes\{#AssocProjectProgId}\shell\open\command"; 
 
 Root: HKA; Subkey: "Software\Classes\{#AssocProjectExt}\OpenWithProgids"; ValueType: string; ValueName: "{#AssocProjectProgId}"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\{#AssocProjectExt}"; ValueType: string; ValueName: ""; ValueData: "{#AssocProjectProgId}"; Flags: uninsdeletevalue
+
+; Optional .gdtf registration
+Root: HKA; Subkey: "Software\Classes\{#AssocGdtfProgId}"; ValueType: string; ValueName: ""; ValueData: "{#AssocGdtfName}"; Tasks: assoc_gdtf; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#AssocGdtfProgId}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\resources\{#GdtfFileIconName}"; Tasks: assoc_gdtf; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\{#AssocGdtfProgId}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: assoc_gdtf; Flags: uninsdeletekey
+
+Root: HKA; Subkey: "Software\Classes\{#AssocGdtfExt}\OpenWithProgids"; ValueType: string; ValueName: "{#AssocGdtfProgId}"; ValueData: ""; Tasks: assoc_gdtf; Flags: uninsdeletevalue
 
 ; Optional .mvr registration
 Root: HKA; Subkey: "Software\Classes\{#AssocMvrProgId}"; ValueType: string; ValueName: ""; ValueData: "{#AssocMvrName}"; Flags: uninsdeletekey

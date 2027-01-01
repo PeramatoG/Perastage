@@ -87,14 +87,12 @@ private:
 // Parses XML while retaining the established escaped-control compatibility fallback.
 bool ParseXmlWithEscapedControlFallback(const fs::path &filePath,
                                         tinyxml2::XMLDocument &document) {
-  if (document.LoadFile(filePath.string().c_str()) == tinyxml2::XML_SUCCESS)
-    return true;
-
   std::ifstream input(filePath, std::ios::binary);
   if (!input.is_open())
     return false;
   const std::string raw((std::istreambuf_iterator<char>(input)),
                         std::istreambuf_iterator<char>());
+  if (document.Parse(raw.data(), raw.size()) == tinyxml2::XML_SUCCESS) return true;
   if (raw.empty() || (raw.find("\\n") == std::string::npos &&
                       raw.find("\\r") == std::string::npos &&
                       raw.find("\\t") == std::string::npos))
@@ -120,7 +118,8 @@ bool ParseXmlWithEscapedControlFallback(const fs::path &filePath,
 
 // Reports whether an archive-relative path is portable and safe to publish.
 bool IsSafeArchiveRelativePath(const fs::path &path) {
-  const std::string value = path.generic_string();
+  const auto logical = path.generic_u8string();
+  const std::string value(logical.begin(), logical.end());
   if (value.empty() || value.front() == '/' || value.find('\\') != std::string::npos)
     return false;
   std::stringstream stream(value);
@@ -137,15 +136,14 @@ fs::path MakeUniqueSiblingArchivePath(const fs::path &targetPath) {
   const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
   std::random_device device;
   for (int attempt = 0; attempt < 100; ++attempt) {
-    const fs::path candidate =
-        targetPath.parent_path() /
-        (targetPath.filename().string() + ".tmp." + std::to_string(now) + "." +
-         std::to_string(device()) + "." + std::to_string(attempt));
+    fs::path candidate = targetPath;
+    candidate += ".tmp." + std::to_string(now) + "." + std::to_string(device()) +
+                 "." + std::to_string(attempt);
     std::error_code error;
     if (!fs::exists(candidate, error))
       return candidate;
   }
-  return targetPath.parent_path() / (targetPath.filename().string() + ".tmp");
+  return targetPath.parent_path() / GenerateUuid();
 }
 
 // Removes a temporary archive without throwing during cleanup.
@@ -193,12 +191,12 @@ ArchivePublicationResult WriteDirectoryArchive(
   std::sort(files.begin(), files.end(),
             [](const fs::directory_entry &left,
                const fs::directory_entry &right) {
-              return left.path().generic_string() < right.path().generic_string();
+              return left.path().native() < right.path().native();
             });
 
   if (!AllowPublicationStage(hooks, "BeforeOpenTemporaryArchive", result))
     return result;
-  wxFileOutputStream output(result.tempPath.string());
+  wxFileOutputStream output(wxString::FromUTF8(PathUtils::PathToUtf8(result.tempPath)));
   if (!output.IsOk()) {
     result.stage = "OpenTemporaryArchive";
     result.diagnostic = "could not open temporary GDTF archive for writing";
@@ -211,23 +209,23 @@ ArchivePublicationResult WriteDirectoryArchive(
       result.stage = "ValidateArchiveEntryPath";
       result.diagnostic = error ? error.message()
                                 : "unsafe archive entry path: " +
-                                      relative.generic_string();
+                                      PathUtils::PortablePathToUtf8(relative);
       return result;
     }
     if (!AllowPublicationStage(hooks, "BeforePutNextEntry", result))
       return result;
-    auto *entry = new wxZipEntry(relative.generic_string());
+    auto *entry = new wxZipEntry(wxString::FromUTF8(PathUtils::PortablePathToUtf8(relative)));
     entry->SetMethod(wxZIP_METHOD_DEFLATE);
     if (!zip.PutNextEntry(entry)) {
       result.stage = "PutNextEntry";
       result.diagnostic = "could not create archive entry: " +
-                          relative.generic_string();
+                          PathUtils::PortablePathToUtf8(relative);
       return result;
     }
     std::ifstream input(file.path(), std::ios::binary);
     if (!input.is_open()) {
       result.stage = "OpenArchiveInput";
-      result.diagnostic = "could not open archive input: " + file.path().string();
+      result.diagnostic = "could not open archive input: " + PathUtils::PathToUtf8(file.path());
       return result;
     }
     char buffer[4096];
@@ -242,19 +240,19 @@ ArchivePublicationResult WriteDirectoryArchive(
       if (zip.LastWrite() != static_cast<std::size_t>(count)) {
         result.stage = "WriteEntryBytes";
         result.diagnostic = "could not write archive entry bytes: " +
-                            relative.generic_string();
+                            PathUtils::PortablePathToUtf8(relative);
         return result;
       }
     }
     if (!input.eof()) {
       result.stage = "ReadArchiveInput";
-      result.diagnostic = "could not read archive input: " + file.path().string();
+      result.diagnostic = "could not read archive input: " + PathUtils::PathToUtf8(file.path());
       return result;
     }
     if (!zip.CloseEntry()) {
       result.stage = "CloseArchiveEntry";
       result.diagnostic = "could not close archive entry: " +
-                          relative.generic_string();
+                          PathUtils::PortablePathToUtf8(relative);
       return result;
     }
   }
@@ -290,6 +288,8 @@ bool ValidateFinitePhysicalPropertyInputs(const DocumentMutationRequest &request
   return valid;
 }
 
+} // namespace
+
 // Replaces the target archive with a completed sibling archive.
 bool ReplaceArchiveAtomically(const fs::path &tempPath,
                               const fs::path &targetPath, std::string &error) {
@@ -313,7 +313,6 @@ bool ReplaceArchiveAtomically(const fs::path &tempPath,
   return true;
 }
 
-} // namespace
 
 // Mutates and atomically publishes selected FixtureType document fields.
 DocumentMutationResult MutateDocument(
@@ -354,6 +353,16 @@ DocumentMutationResult MutateDocument(
     return result;
   }
   bool mutated = false;
+  const auto set = [&](const char *name, const std::optional<std::string> &value) {
+    if (value) {
+      fixtureType->SetAttribute(name, value->c_str());
+      mutated = true;
+    }
+  };
+  set("Name", request.name);
+  set("Manufacturer", request.manufacturer);
+  set("ShortName", request.shortName);
+  set("LongName", request.longName);
   if (request.descriptionSet) {
     fixtureType->SetAttribute("Description", request.description.c_str());
     mutated = true;
@@ -426,13 +435,17 @@ DocumentMutationResult MutateDocument(
     result.errors = canonicalResult.errors;
     return result;
   }
-  if (document.SaveFile(descriptionPath.string().c_str()) !=
-      tinyxml2::XML_SUCCESS) {
+  tinyxml2::XMLPrinter printer;
+  document.Print(&printer);
+  std::ofstream output(descriptionPath, std::ios::binary | std::ios::trunc);
+  output.write(printer.CStr(), printer.CStrSize() - 1);
+  output.close();
+  if (!output) {
     result.errors.push_back("Could not save canonical description.xml");
     return result;
   }
 
-  const fs::path targetPath(gdtfPath);
+  const auto targetPath = PathUtils::PathFromUtf8(gdtfPath);
   ArchivePublicationResult publication = WriteDirectoryArchive(
       extraction.Path(), targetPath, publicationHooks);
   if (!publication.success) {

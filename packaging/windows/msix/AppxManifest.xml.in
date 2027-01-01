@@ -53,6 +53,14 @@
             <uap:SupportedFileTypes><uap:FileType>.mvr</uap:FileType></uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
         </uap3:Extension>
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="perastage.gdtf" Parameters="&quot;%1&quot;" MultiSelectModel="Single">
+            <uap:DisplayName>GDTF Definition</uap:DisplayName>
+            <uap:Logo>StoreAssets\GdtfFile.png</uap:Logo>
+            <desktop7:Logo>StoreAssets\GdtfFile.ico</desktop7:Logo>
+            <uap:SupportedFileTypes><uap:FileType>.gdtf</uap:FileType></uap:SupportedFileTypes>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
         <uap5:Extension Category="windows.appExecutionAlias" Executable="perastage-cli.exe"
                         uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
           <uap5:AppExecutionAlias uap10:Subsystem="console">

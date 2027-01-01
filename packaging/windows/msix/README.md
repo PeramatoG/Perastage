@@ -68,12 +68,12 @@ is used. See [Store version numbering][requirements].
   HKCU-backed MVR-xchange settings, including persistence after uninstall. Explain
   that scope to Partner Center if capability review is requested. It grants no
   elevation, HKLM access or package-directory writes. See [flexible virtualization][virtualization].
-- `.pstg` and `.mvr` use `uap3:FileTypeAssociation`, `MultiSelectModel="Single"`
+- `.pstg`, `.mvr` and `.gdtf` use `uap3:FileTypeAssociation`, `MultiSelectModel="Single"`
   and quoted `Parameters="\"%1\""` (XML-escaped in the source). They inherit
   the GUI executable, passing a filesystem path to the existing startup parser.
-  No URL activation or registry takeover/migration declarations. Both become
+  No URL activation or registry takeover/migration declarations. All three become
   available in Open With; Windows/user consent controls defaults. MSIX has no
-  Inno-style optional association checkbox, so MVR registration is present but
+  Inno-style optional association checkbox, so MVR and GDTF registration is present but
   users choose whether to use it. See [FileTypeAssociation schema][association].
 - The single GUI Application owns one console `uap5:Extension` targeting
   `perastage-cli.exe` with `packagedClassicApp` and `mediumIL`.
@@ -100,7 +100,7 @@ native size variants and uses Windows' packaged PNG document presentation;
 transparent margins can make the artwork look smaller still.
 Each association now declares both a legacy `uap:Logo` PNG and a
 [desktop7:Logo][desktop-logo] ICO. On Windows builds supporting desktop7 (19645
-and later), the dedicated `StoreAssets/ProjectFile.ico` and `MvrFile.ico` reuse
+and later), the dedicated `StoreAssets/ProjectFile.ico`, `MvrFile.ico` and `GdtfFile.ico` reuse
 the original Inno artwork byte-for-byte, including 16/32/48/64/128/256px images.
 No PNG target-size/scale variants or resource-index generation are needed for
 this native multi-image ICO path. App tile/Store logos are unchanged.
