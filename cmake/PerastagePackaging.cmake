@@ -23,7 +23,7 @@ if(WIN32)
         string(APPEND CPACK_NSIS_EXTRA_INSTALL_COMMANDS
             "WriteRegStr HKCR '.gdtf\\\\OpenWithProgids' 'Perastage.GDTF' ''\\n"
             "WriteRegStr HKCR 'Perastage.GDTF' '' 'GDTF Definition'\\n"
-            "WriteRegStr HKCR 'Perastage.GDTF\\\\DefaultIcon' '' '$INSTDIR\\\\Perastage.exe,0'\\n"
+            "WriteRegStr HKCR 'Perastage.GDTF\\\\DefaultIcon' '' '$INSTDIR\\\\resources\\\\PerastageGDTF.ico'\\n"
             "WriteRegStr HKCR 'Perastage.GDTF\\\\shell\\\\open\\\\command' '' '\\\"$INSTDIR\\\\Perastage.exe\\\" \\\"%1\\\"'\\n"
         )
         string(APPEND CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS

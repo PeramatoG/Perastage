@@ -32,6 +32,9 @@
       <key>CFBundleTypeName</key>
       <string>GDTF Definition</string>
 
+      <key>CFBundleTypeIconFile</key>
+      <string>PerastageGDTF.icns</string>
+
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
 

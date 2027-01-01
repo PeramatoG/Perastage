@@ -56,8 +56,8 @@
         <uap3:Extension Category="windows.fileTypeAssociation">
           <uap3:FileTypeAssociation Name="perastage.gdtf" Parameters="&quot;%1&quot;" MultiSelectModel="Single">
             <uap:DisplayName>GDTF Definition</uap:DisplayName>
-            <uap:Logo>StoreAssets\MvrFile.png</uap:Logo>
-            <desktop7:Logo>StoreAssets\MvrFile.ico</desktop7:Logo>
+            <uap:Logo>StoreAssets\GdtfFile.png</uap:Logo>
+            <desktop7:Logo>StoreAssets\GdtfFile.ico</desktop7:Logo>
             <uap:SupportedFileTypes><uap:FileType>.gdtf</uap:FileType></uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
         </uap3:Extension>

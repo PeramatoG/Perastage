@@ -349,6 +349,8 @@ jobs:
           cp Perastage_logo_512.png "$APPDIR/Perastage.png"
           cp Perastage_logo_512.png "$APPDIR/usr/share/icons/hicolor/512x512/apps/Perastage.png"
           cp packaging/linux/perastage-mime.xml "$APPDIR/usr/share/mime/packages/perastage-mime.xml"
+          mkdir -p "$APPDIR/usr/share/icons/hicolor/512x512/mimetypes"
+          convert resources/PerastageGDTF.png -resize 512x512 "$APPDIR/usr/share/icons/hicolor/512x512/mimetypes/application-x-perastage-gdtf.png"
 
           mkdir -p "$APPDIR/usr/lib"
           for LIB_NAME in libgpg-error.so.0 libgcrypt.so.20; do
@@ -416,6 +418,8 @@ jobs:
           desktop-file-validate squashfs-root/Perastage.desktop
           grep -q 'application/x-perastage-mvr' squashfs-root/usr/share/mime/packages/perastage-mime.xml || { echo "MIME type for .mvr is missing"; exit 1; }
           grep -q 'application/x-perastage-project' squashfs-root/usr/share/mime/packages/perastage-mime.xml || { echo "MIME type for .pstg is missing"; exit 1; }
+          grep -q 'application/x-perastage-gdtf' squashfs-root/usr/share/mime/packages/perastage-mime.xml
+          test -f squashfs-root/usr/share/icons/hicolor/512x512/mimetypes/application-x-perastage-gdtf.png
           python3 packaging/verify_localization.py --asset-root "squashfs-root/usr/bin"
 
           echo "---- Extracted Perastage RPATH ----"

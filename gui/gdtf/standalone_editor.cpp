@@ -12,6 +12,7 @@
 #include "projectutils.h"
 #include <wx/wx.h>
 #include <wx/notebook.h>
+#include <wx/iconbndl.h>
 #include <wx/stdpaths.h>
 #include <wx/weakref.h>
 
@@ -115,6 +116,11 @@ private:
 };
 
 DefinitionFrame::DefinitionFrame() : wxFrame(nullptr, wxID_ANY, _("GDTF Editor")) {
+  const auto iconPath = ProjectUtils::ResolveResourcePath("PerastageGDTF.ico");
+  if (!iconPath.empty()) {
+    const wxIconBundle icons(Text(iconPath), wxBITMAP_TYPE_ICO);
+    if (!icons.IsEmpty()) SetIcons(icons);
+  }
   const auto area = wxGetClientDisplayRect();
   const auto desired = FromDIP(wxSize(1080, 670));
   SetSize(std::min(area.width, desired.x), std::min(area.height, desired.y));

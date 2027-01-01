@@ -18,7 +18,8 @@ def main() -> None:
     for name, size in (("StoreLogo.png", 50), ("Square44x44Logo.png", 44),
                        ("Square150x150Logo.png", 150)):
         source.resize((size, size), Image.Resampling.LANCZOS).save(assets / name)
-    for icon, name in (("PerastageProject.ico", "ProjectFile.png"), ("PerastageMVR.ico", "MvrFile.png")):
+    for icon, name in (("PerastageProject.ico", "ProjectFile.png"), ("PerastageMVR.ico", "MvrFile.png"),
+                       ("PerastageGDTF.ico", "GdtfFile.png")):
         shutil.copyfile(RESOURCES / icon, assets / Path(name).with_suffix(".ico"))
         with Image.open(RESOURCES / icon) as image:
             source = image.ico.getimage(max(image.ico.sizes(), key=lambda size: size[0])).convert("RGBA")

@@ -160,6 +160,13 @@ def main() -> int:
     if re.search(r"^Name:.*perastage-cli", inno, re.MULTILINE | re.IGNORECASE):
         errors.append("Inno Setup must not create CLI shortcuts")
 
+    gdtf_task = next((line for line in inno.splitlines() if line.startswith('Name: "assoc_gdtf";')), "")
+    if not gdtf_task or "unchecked" in gdtf_task:
+        errors.append("Inno must enable GDTF Open With by default")
+    if 'ValueData: "{app}\\resources\\{#GdtfFileIconName}"; Tasks: assoc_gdtf' not in inno:
+        errors.append("Inno must register the dedicated GDTF icon")
+    if "PerastageGDTF.ico" not in packaging_cmake:
+        errors.append("NSIS must register the dedicated GDTF icon")
     if 'AssocGdtfExt}\\OpenWithProgids' not in inno or 'Tasks: assoc_gdtf' not in inno:
         errors.append("Inno must offer optional GDTF activation")
     if 'AssocGdtfExt}"; ValueType: string; ValueName: ""' in inno or "HKCR '.gdtf' ''" in packaging_cmake:
@@ -168,7 +175,8 @@ def main() -> int:
         errors.append("NSIS must register and remove only its own GDTF Open With value")
     bundle = plistlib.loads((ROOT / "cmake/PerastageInfo.plist.in").read_bytes())
     if not any("gdtf" in doc.get("CFBundleTypeExtensions", []) and
-               "com.perastage.gdtf" in doc["LSItemContentTypes"] for doc in bundle["CFBundleDocumentTypes"]):
+               "com.perastage.gdtf" in doc["LSItemContentTypes"] and
+               doc.get("CFBundleTypeIconFile") == "PerastageGDTF.icns" for doc in bundle["CFBundleDocumentTypes"]):
         errors.append("GDTF document type is missing")
     if not any(doc["UTTypeIdentifier"] == "com.perastage.gdtf" and
                "gdtf" in doc["UTTypeTagSpecification"]["public.filename-extension"]
