@@ -1,5 +1,5 @@
 /* This file is part of Perastage. License: GPL-3.0-or-later. */
-#include "patch/dmx_patch_snapshot.h"
+#include "patch/fixture_breaks.h"
 #include "patch/interactive_patch.h"
 #include "support/gdtf_channel_footprint_cases.h"
 #include <cassert>
@@ -34,7 +34,7 @@ void CheckPlanning() {
   auto snapshot = [&] {
     return BuildSnapshot(scene, 1, [&](const Fixture &f) { return f.uuid == "a" ? wide : narrow; });
   };
-  auto prepare = [&] { return Prepare(scene, snapshot(), {"a", "b", "a"}, true, {}); };
+  auto prepare = [&] { return Prepare(scene, snapshot(), {"a", "b", "a"}, true); };
   auto plan = prepare().At({1, 508});
   assert(plan.Changed() && plan.spans.size() == 2 && plan.spans.front().width == 5);
   assert((plan.spans.back().start == Address{2, 1}));
@@ -44,9 +44,9 @@ void CheckPlanning() {
   assert(prepare().At({1, 513}).error == Rejection::Range);
   assert(prepare().At({1, 3}).spans.back().start.channel == 8);
   assert(a.address == "1.1" && scene.fixtures.at("b").address.empty());
-  assert(!Prepare(scene, snapshot(), {"a"}, true, {}).At({1, 1}).Changed());
-  assert(Prepare(scene, snapshot(), {"a", "b"}, false, {}).error == Rejection::Locked);
-  assert(Prepare(scene, snapshot(), {"a", "gone"}, true, {}).error == Rejection::Missing);
+  assert(!Prepare(scene, snapshot(), {"a"}, true).At({1, 1}).Changed());
+  assert(Prepare(scene, snapshot(), {"a", "b"}, false).error == Rejection::Locked);
+  assert(Prepare(scene, snapshot(), {"a", "gone"}, true).error == Rejection::Missing);
   scene.fixtures["c"] = Make("c", "1.12");
   auto gap = prepare().At({1, 11});
   assert(gap.Changed() && !gap.conflict);
@@ -75,26 +75,75 @@ void CheckPlanning() {
   assert(prepare().error == Rejection::NoPrimary);
   wide = Document(Channel("1", "Dimmer") + Channel("1", "Red", 2));
   a.dmxAddresses = FixtureDmxAddresses{{{"0", "1"}, {"1", "520"}}, {{"Port", "192.0.2.1"}}};
-  assert(prepare().error == Rejection::Network);
-  auto checked = Prepare(scene, snapshot(), {"a", "b"}, true, [](const Fixture &) { return true; });
-  for (int start : {7, 8}) {
-    const auto shared = checked.At({2, start});
-    assert(shared.Changed() && (shared.conflict == Address{2, 8}));
-  }
-  auto changes = Stage(scene, checked.At({2, 7}));
-  assert(changes.size() == 2 && changes[0].patch.primary == "2.7");
+  assert(prepare().error == Rejection::MultipleBreaks);
+  a.dmxAddresses->networks.push_back({""});
+  auto checked = Prepare(scene, snapshot(), {"a"}, true);
+  auto shared = checked.At({2, 8});
+  assert(shared.Changed() && (shared.conflict == Address{2, 8}));
+  auto changes = Stage(scene, shared);
+  assert(changes.size() == 1 && changes[0].patch.primary == "2.8");
   assert(changes[0].patch.addresses->entries[1].value == "520");
   assert(changes[0].patch.addresses->networks == a.dmxAddresses->networks);
-  scene.fixtures.erase("b");
-  assert(Stage(scene, checked.At({2, 10})).empty() && a.address == "1.1");
+  auto stale = scene;
+  stale.fixtures.erase("a");
+  assert(Stage(stale, shared).empty() && a.address == "1.1");
   auto invalid = snapshot();
   invalid.allocations.at("a").offsets["0"].insert(513);
-  assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::TooLarge);
+  assert(Prepare(scene, invalid, {"a"}, true).error == Rejection::TooLarge);
   invalid.allocations.at("a").unresolved = true;
-  assert(Prepare(scene, invalid, {"a"}, true, {}).error == Rejection::Unresolved);
+  assert(Prepare(scene, invalid, {"a"}, true).error == Rejection::Unresolved);
 }
 
 // Keep the 512-cell snapshots from independent cases in separate stack frames.
+void CheckBreakEditing() {
+  using namespace perastage::patch;
+  MvrScene scene;
+  auto &a = scene.fixtures["a"] = Make("a", "");
+  a.dmxAddresses = FixtureDmxAddresses{{{"+007", "513"}, {"19", "2.1"}}, {{""}}};
+  auto &b = scene.fixtures["b"] = Make("b", "2.1");
+  const auto multi = Document(Channel("1", "Dimmer") + Channel("1,4", "Red", 8) +
+                              Channel("1", "Blue", 20) + Channel("None", "Virtual", 3));
+  const auto single = Document(Channel("1", "Dimmer"));
+  const auto snapshot = BuildSnapshot(scene, 2, [&](const Fixture &f) { return f.uuid == "a" ? multi : single; });
+  auto first = InspectBreaks(a, snapshot.allocations.at("a"));
+  auto second = InspectBreaks(b, snapshot.allocations.at("b"));
+  assert(first.rows.size() == 3 && first.rows.at("0").address.empty());
+  assert(first.rows.at("7").width == 4 && first.rows.at("7").address == "2.1");
+  assert(first.rows.at("7").overlap && first.rows.at("19").overlap && second.rows.at("0").overlap);
+  assert(snapshot.conflicts == 1 && snapshot.occupied == 2);
+  assert(!SelectBreaks({}).visible && !SelectBreaks({second}, "7").visible);
+  auto choices = SelectBreaks({first, second}, "7");
+  assert(choices.visible && choices.Selected()->id == "7" && choices.Selected()->supported == 1);
+  assert(!choices.Selected()->editable && choices.choices.front().mixedAddress);
+  assert(SelectBreaks({first}, "3").Selected()->id == "0");
+  assert(DisplayBreak("99999999999999999999") == "100000000000000000000");
+  const auto before = a.dmxAddresses;
+  assert(!StageBreaks(scene, snapshot, {{"a", {{"7","3.2"}}}, {"b", {{"7","3.3"}}}}));
+  auto batch = StageBreaks(scene, snapshot, {{"a", {{"0","1.512"},{"7","4.1"},{"19",""}}}});
+  assert(batch && batch.changes.size() == 1);
+  const auto &result = batch.changes.front();
+  assert(result.primary == "1.512" && result.addresses->entries.size() == 2);
+  assert(result.addresses->entries[0].breakId == "+007" && result.addresses->entries[0].value == "1537");
+  assert(result.addresses->entries[1].breakId == "0" && result.addresses->networks == before->networks);
+  assert(a.dmxAddresses == before && a.address.empty());
+  assert(UnsafePlacement(snapshot, {"b"}));
+  a.dmxAddresses->entries.push_back({"7", "1.10"});
+  assert(!StageBreaks(scene, snapshot, {{"a", {{"0","1.1"}}}}));
+  assert(!PrepareBreakEdits(a, {}, {{"7","1.1"}}));
+  a.dmxAddresses->entries.push_back({"bad","invalid"});
+  const auto other = PrepareBreakEdits(a, {}, {{"19","1.8"}});
+  assert(other && other.addresses->entries.back() == a.dmxAddresses->entries.back());
+  assert(!PrepareBreakEdits(a, {}, {{"3","1.1"}}));
+  assert(!PrepareBreakEdits(a, {}, {{"19","1.513"}}));
+  const auto unknown = InspectBreaks(a, {});
+  assert(unknown.rows.at("7").duplicate && !unknown.rows.at("19").width && unknown.unmapped.size() == 1);
+  assert(!unknown.rows.contains("0") && SelectBreaks({unknown}).visible);
+  scene.fixtures.erase("b");
+  a.dmxAddresses->entries = {{"7","2.510"}, {"19","2.510"}};
+  const auto overlap = BuildSnapshot(scene, 2, [&](const Fixture &) { return multi; });
+  assert(overlap.conflicts == 1 && InspectBreaks(a, overlap.allocations.at("a")).rows.at("7").overflow);
+}
+
 void CheckOccupancy() {
   MvrScene scene;
   auto document = Document(Channel("1", "Dimmer"));
@@ -239,6 +288,7 @@ void CheckFootprintCorpus() {
 } // namespace
 
 int main() {
+  CheckBreakEditing();
   CheckPlanning();
   CheckOccupancy();
   CheckBreaksAndAddresses();

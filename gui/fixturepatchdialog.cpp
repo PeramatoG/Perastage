@@ -20,10 +20,10 @@
 #include <limits>
 
 FixturePatchDialog::FixturePatchDialog(wxWindow* parent, const Fixture& fixture,
-    const std::vector<std::pair<wxString, std::string>>& layers, const std::string& current)
+    const std::vector<std::pair<wxString, std::string>>& layers, const std::string& current, const MvrScene &scene)
     : wxDialog(parent, wxID_ANY,
         wxString::FromUTF8(fixture.instanceName),
-        wxDefaultPosition, wxDefaultSize)
+        wxDefaultPosition, wxDefaultSize), draft(fixture)
 {
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
 
@@ -32,19 +32,7 @@ FixturePatchDialog::FixturePatchDialog(wxWindow* parent, const Fixture& fixture,
     idCtrl = new wxTextCtrl(this, wxID_ANY, wxString::Format("%d", fixture.fixtureId));
     grid->Add(idCtrl, 1, wxEXPAND);
 
-    long uni = 0, ch = 0;
-    if (!fixture.address.empty()) {
-        wxStringTokenizer tk(wxString::FromUTF8(fixture.address), ".");
-        if (tk.HasMoreTokens()) tk.GetNextToken().ToLong(&uni);
-        if (tk.HasMoreTokens()) tk.GetNextToken().ToLong(&ch);
-    }
-    grid->Add(new wxStaticText(this, wxID_ANY, _("Universe:")), 0, wxALIGN_CENTER_VERTICAL);
-    uniCtrl = new wxTextCtrl(this, wxID_ANY, wxString::Format("%ld", uni));
-    grid->Add(uniCtrl, 1, wxEXPAND);
-
-    grid->Add(new wxStaticText(this, wxID_ANY, _("Channel:")), 0, wxALIGN_CENTER_VERTICAL);
-    chCtrl = new wxTextCtrl(this, wxID_ANY, wxString::Format("%ld", ch));
-    grid->Add(chCtrl, 1, wxEXPAND);
+    patch.Add(this, grid, gui::patching::View(scene, fixture), _("Universe:"), _("Channel:"));
 
     grid->Add(new wxStaticText(this, wxID_ANY, _("Name")), 0, wxALIGN_CENTER_VERTICAL);
     nameCtrl = new wxTextCtrl(this, wxID_ANY, wxString::FromUTF8(fixture.instanceName),
@@ -69,21 +57,10 @@ FixturePatchDialog::FixturePatchDialog(wxWindow* parent, const Fixture& fixture,
 int FixturePatchDialog::GetFixtureId() const {
     long v = 0; idCtrl->GetValue().ToLong(&v); return static_cast<int>(v);
 }
-int FixturePatchDialog::GetUniverse() const {
-    long v = 0; uniCtrl->GetValue().ToLong(&v); return static_cast<int>(v);
-}
-int FixturePatchDialog::GetChannel() const {
-    long v = 0; chCtrl->GetValue().ToLong(&v); return static_cast<int>(v);
-}
-
 bool FixturePatchDialog::Validate() {
-    long id = 0, universe = 0, channel = 0;
+    long id = 0;
     if (!idCtrl->GetValue().ToLong(&id) || id < 0 ||
-        id > std::numeric_limits<int>::max() ||
-        !uniCtrl->GetValue().ToLong(&universe) || universe < 0 ||
-        universe > std::numeric_limits<int>::max() ||
-        !chCtrl->GetValue().ToLong(&channel) || channel < 0 || channel > 512 ||
-        ((universe == 0) != (channel == 0))) {
+        id > std::numeric_limits<int>::max() || !patch.Stage(draft)) {
         wxMessageBox(_("Enter a non-negative fixture ID and a positive universe with channel 1–512, or 0/0 to unpatch."),
                      _("Edit DMX Patch"), wxOK | wxICON_ERROR, this);
         return false;

@@ -32,6 +32,11 @@ bool LoadGdtf(const std::string&, std::vector<GdtfObject>&, std::string*) {
     return false;
 }
 int GetGdtfModeChannelCount(const std::string&, const std::string&) { return 0; }
+namespace dmx_patch {
+int AutomaticWidth(const std::string &path, const std::string &mode) {
+  return GetGdtfModeChannelCount(path, mode);
+}
+}
 std::vector<std::string> GetGdtfModes(const std::string&) { return {}; }
 std::vector<GdtfChannelInfo> GetGdtfModeChannels(const std::string&, const std::string&) { return {}; }
 std::string GetGdtfFixtureName(const std::string& gdtfPath) { return gdtfPath; }

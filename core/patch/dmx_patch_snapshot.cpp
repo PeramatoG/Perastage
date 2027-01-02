@@ -23,7 +23,8 @@ std::optional<Address> ReadAddress(const std::string &raw) {
 }
 bool Cell::Conflict() const {
   return !occupants.empty() && std::any_of(occupants.begin(), occupants.end(),
-      [&](const auto &entry) { return entry.uuid != occupants.front().uuid; });
+      [&](const auto &entry) { return entry.uuid != occupants.front().uuid ||
+          entry.gdtfBreak != occupants.front().gdtfBreak; });
 }
 namespace {
 std::string Join(const std::set<std::string> &values) {
@@ -35,15 +36,52 @@ std::string Join(const std::set<std::string> &values) {
   return result;
 }
 }
+const gdtf::GdtfDmxModeNode *ResolveAllocation(const gdtf::GdtfModeChannelDocument &doc,
+                                              const std::string &name, Allocation &allocation) {
+  if (name.empty()) return nullptr;
+  const gdtf::GdtfDmxModeNode *mode = nullptr;
+  for (const auto &candidate : doc.modes) {
+    if (candidate.name != name) continue;
+    if (mode) return nullptr;
+    mode = &candidate;
+  }
+  if (!mode) return nullptr;
+  allocation.known = true;
+  for (const auto &channel : mode->channels) {
+    if (channel.virtualChannel) continue;
+    if (!channel.effectiveDmxBreak || *channel.effectiveDmxBreak < 1) {
+      allocation.unresolved = true;
+      continue;
+    }
+    const auto id = perastage::patch::MvrBreak(*channel.effectiveDmxBreak);
+    allocation.declared.insert(id);
+    if (channel.offsets.empty()) allocation.uncertainBreaks.insert(id);
+    for (const auto &offset : channel.offsets) {
+      if (!offset.valid || !offset.normalized || *offset.normalized < 1 ||
+          *offset.normalized > std::numeric_limits<int>::max())
+        allocation.uncertainBreaks.insert(id);
+      else allocation.offsets[id].insert(static_cast<int>(*offset.normalized));
+    }
+  }
+  allocation.unresolved |= !allocation.uncertainBreaks.empty();
+  return mode;
+}
+
 Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentResolver &resolve, Preview preview) {
   Snapshot result;
   result.universe = universe;
   std::vector<const Fixture *> fixtures;
   for (const auto &[uuid, fixture] : scene.fixtures) fixtures.push_back(&fixture);
   std::sort(fixtures.begin(), fixtures.end(), [](auto a, auto b) { return a->uuid < b->uuid; });
+  // Index only physical bytes, including those outside the displayed universe.
+  std::map<std::pair<Universe, int>, std::pair<Allocation *, std::string>> owners;
   for (const auto *fixture : fixtures) {
     const auto &f = *fixture;
     auto &allocation = result.allocations[f.uuid];
+    allocation.mode = f.gdtfMode;
+    allocation.spec = f.gdtfSpec;
+    allocation.primary = f.address;
+    allocation.original = f.dmxAddresses;
     std::set<std::pair<Issue, std::string>> reported;
     auto issue = [&](Issue code, const std::string &detail = {}) {
       if (code == Issue::InvalidBreak || code == Issue::InvalidAddress) allocation.invalid = true;
@@ -87,16 +125,8 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
     }
     if (starts.empty()) issue(Issue::Unpatched);
     const auto document = resolve ? resolve(f) : nullptr;
-    const gdtf::GdtfDmxModeNode *mode = nullptr;
-    if (document) {
-      for (const auto &candidate : document->modes)
-        if (candidate.name == f.gdtfMode) {
-          if (mode) { mode = nullptr; break; }
-          mode = &candidate;
-        }
-    }
+    const auto *mode = document ? ResolveAllocation(*document, f.gdtfMode, allocation) : nullptr;
     if (!mode) { issue(Issue::UnresolvedDefinition); continue; }
-    allocation.known = true;
     // Compatibility is an explicitly requested source-layout preview, never a
     // repair or an alternative physical break allocation. Only declared bytes
     // of unresolved channels are shown relative to the existing primary start.
@@ -132,14 +162,7 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
         previewChannel(channel);
         continue;
       }
-      const auto key = std::to_string(*channel.effectiveDmxBreak - 1);
-      for (const auto &offset : channel.offsets) {
-        if (!offset.valid || !offset.normalized || *offset.normalized < 1 ||
-            *offset.normalized > std::numeric_limits<int>::max())
-          allocation.unresolved = true;
-        else
-          allocation.offsets[key].insert(static_cast<int>(*offset.normalized));
-      }
+      const auto key = perastage::patch::MvrBreak(*channel.effectiveDmxBreak);
       const auto start = starts.find(key);
       if (start == starts.end()) {
         result.diagnostics.push_back({f.uuid, Issue::Unpatched, key, source});
@@ -159,6 +182,13 @@ Snapshot BuildSnapshot(const MvrScene &scene, Universe universe, const DocumentR
             *offset.normalized > std::numeric_limits<int>::max()) { unresolved = true; continue; }
         const auto physical = static_cast<std::uint64_t>(start->second.channel) + *offset.normalized - 1;
         if (physical > 512) { overflow = true; continue; }
+        const auto [owner, first] = owners.try_emplace(
+            std::pair{start->second.universe, static_cast<int>(physical)}, &allocation, key);
+        const auto &[other, otherKey] = owner->second;
+        if (!first && (other != &allocation || key != otherKey)) {
+          allocation.overlaps.insert(key);
+          other->overlaps.insert(otherKey);
+        }
         if (start->second.universe != universe) continue;
         result.cells[physical - 1].occupants.push_back({f.uuid, *channel.effectiveDmxBreak,
             static_cast<int>(*offset.normalized), static_cast<int>(byte), Join(attributes), Join(functions)});

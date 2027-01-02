@@ -5171,6 +5171,7 @@ set_library_env(DmxPatchSnapshot)
 set_perastage_test_labels(DmxPatchSnapshot LAYER unit DOMAINS core gdtf mvr)
 
 add_executable(dmx_patch_canvas_test dmx_patch_canvas_test.cpp
+               ../gui/patch/break_editor.cpp
                ../gui/patch/dmx_patch_canvas.cpp ../gui/patch/dmx_patch_highlight.cpp
                ../gui/patch/viewport_patch_workspace.cpp)
 target_include_directories(dmx_patch_canvas_test PRIVATE ../gui)

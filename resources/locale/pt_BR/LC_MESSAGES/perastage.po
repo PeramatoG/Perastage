@@ -6855,10 +6855,6 @@ msgstr "A pegada excede 512 canais"
 msgid "Cannot preserve the DMX assignments"
 msgstr "Não é possível preservar as atribuições do DMX"
 
-#: gui/patch/dmx_patch_drag.cpp:31
-msgid "Cannot verify network geometry"
-msgstr "Não é possível verificar a geometria da rede"
-
 #: gui/patch/dmx_patch_drag.cpp:32
 msgid "First fixture exceeds this universe"
 msgstr "Primeiro dispositivo excede este universo"
@@ -9681,3 +9677,57 @@ msgstr "Verifique os campos do GDTF."
 #: gui/gdtf/standalone_editor.cpp:133
 msgid "New GDTF...\tCtrl+N"
 msgstr "Novo GDTF...\tCtrl+N"
+
+#: gui/patch/dmx_patch_drag.cpp:31
+msgid "Move one multibreak fixture at a time."
+msgstr "Mova uma luminária com vários breaks de cada vez."
+
+#: gui/patch/break_editor.cpp:28
+msgid "Duplicate break ID"
+msgstr "ID de break duplicado"
+
+#: gui/patch/break_editor.cpp:39
+msgid "DMX footprint exceeds this universe"
+msgstr "A faixa DMX excede este universo"
+
+#: gui/fixturetablepanel_patch_diagnostics.cpp:106
+#: gui/fixturetablepanel_patch_diagnostics.cpp:122
+#: gui/patch/break_editor.cpp:29
+msgid "Invalid address"
+msgstr "Endereço inválido"
+
+#: gui/patch/break_editor.cpp:38
+msgid "Break absent from mode"
+msgstr "Break ausente no modo"
+
+#: gui/patch/break_editor.cpp:10
+msgid "Select fixtures with the same unambiguous DMX break."
+msgstr "Selecione luminárias com o mesmo break DMX sem ambiguidade."
+
+#: gui/patch/break_editor.cpp:44 gui/patch/break_editor.cpp:153
+#: gui/patch/break_properties.cpp:33
+msgid "Invalid break ID"
+msgstr "ID de break inválido"
+
+#: gui/patch/break_editor.cpp:11
+msgid ""
+"Automatic placement needs known single-break footprints. Edit DMX breaks "
+"manually."
+msgstr "A alocação automática exige um único break de tamanho conhecido. Edite os breaks DMX manualmente."
+
+#: gui/patch/break_editor.cpp:90
+msgid "Enter 0/0 to unpatch this break."
+msgstr "Insira 0/0 para remover o patch deste break."
+
+#: gui/patch/break_editor.cpp:40
+msgid "DMX overlap"
+msgstr "Sobreposição DMX"
+
+#: gui/patch/break_editor.cpp:13 gui/patch/break_editor.cpp:50
+#: gui/patch/break_editor.cpp:156 gui/patch/break_properties.cpp:37
+msgid "DMX Break"
+msgstr "Break DMX"
+
+#: gui/patch/break_editor.cpp:16
+msgid "Invalid"
+msgstr "Inválido"

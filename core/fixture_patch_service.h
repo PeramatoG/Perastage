@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <map>
+#include <set>
 #include <unordered_set>
 
 namespace perastage::patch {
@@ -105,6 +107,67 @@ inline FixturePatchResult InspectFixtureAddresses(const Node &fixture) {
   }
   return result;
 }
+// Interoperability convention used by the resolved GDTF channel browser.
+inline std::string MvrBreak(int effective) { return std::to_string(effective - 1); }
+inline std::string DisplayBreak(std::string id) {
+  for (auto i = id.rbegin(); i != id.rend(); ++i) {
+    if (*i != '9') { ++*i; return id; }
+    *i = '0';
+  }
+  return "1" + id;
+}
+using BreakIds = std::set<std::string>;
+using BreakEdits = std::map<std::string, std::string>;
+
+// Only explicit instance edits can add a missing declared break. Compatibility
+// export remains strict. Never normalize unrelated entries or Network evidence.
+inline FixturePatchResult PrepareBreakEdits(const Fixture &fixture, const BreakIds &declared,
+                                             const BreakEdits &edits) {
+  FixturePatchResult result;
+  result.fixtureUuid = fixture.uuid;
+  result.addresses = fixture.dmxAddresses;
+  result.primary = fixture.address;
+  if (edits.empty()) return result;
+  if (!result.addresses) {
+    result.addresses.emplace();
+    if (!fixture.address.empty())
+      result.addresses->entries.push_back({std::string("0"), fixture.address});
+  }
+  auto &entries = result.addresses->entries;
+  const bool legacy = declared.empty() && entries.empty();
+  for (const auto &[id, value] : edits) {
+    if (DmxInteger(id, false) != id)
+      return PatchFailure(fixture, FixturePatchConflict::InvalidBreak, "Select a valid DMX break.");
+    auto target = entries.end();
+    for (auto it = entries.begin(); it != entries.end(); ++it) {
+      if (DmxInteger(it->breakId.value_or("0"), false) != id) continue;
+      if (target != entries.end())
+        return PatchFailure(fixture, FixturePatchConflict::DuplicateBreak, "Ambiguous DMX break " + id);
+      target = it;
+    }
+    if (target == entries.end() && !declared.contains(id) && !(legacy && id == "0"))
+      return PatchFailure(fixture, FixturePatchConflict::InvalidBreak, "No matching DMX break " + id);
+    const auto old = target == entries.end() ? std::string{} : DmxPrimaryProjection(target->value);
+    if (target != entries.end() && old.empty())
+      return PatchFailure(fixture, FixturePatchConflict::InvalidValue, "Uneditable source address on break " + id);
+    const auto next = DmxPrimaryProjection(value);
+    if (!value.empty() && next.empty())
+      return PatchFailure(fixture, FixturePatchConflict::InvalidValue, "Use a positive address or universe.channel (1-512).");
+    if (id == "0") result.primary = next;
+    if (old == next) continue;
+    if (next.empty()) entries.erase(target);
+    else {
+      const auto parsed = *ParseFixturePatchAddress(next);
+      const auto absolute = std::to_string((std::int64_t(parsed.universe) - 1) * 512 + parsed.channel);
+      if (target == entries.end()) entries.push_back({id, absolute});
+      else target->value = absolute;
+    }
+  }
+  if (!fixture.dmxAddresses && result.primary == fixture.address && entries.size() <= 1 &&
+      (entries.empty() || entries.front().breakId == "0")) result.addresses.reset();
+  return result;
+}
+
 // Applies an explicit primary edit on a private value before publication.
 inline FixturePatchResult PrepareFixturePrimaryPatch(const Fixture &fixture,
                                                       const std::string &requested) {

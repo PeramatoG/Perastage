@@ -9625,10 +9625,6 @@ msgid "Cannot preserve the DMX assignments"
 msgstr "无法保留 DMX 分配"
 
 #: gui/patch/dmx_patch_drag.cpp
-msgid "Cannot verify network geometry"
-msgstr "无法验证网络几何体"
-
-#: gui/patch/dmx_patch_drag.cpp
 msgid "First fixture exceeds this universe"
 msgstr "当前宇宙容不下第一个灯具"
 
@@ -10030,3 +10026,57 @@ msgstr "请检查 GDTF 字段。"
 #: gui/gdtf/standalone_editor.cpp:133
 msgid "New GDTF...\tCtrl+N"
 msgstr "新建 GDTF...\tCtrl+N"
+
+#: gui/patch/dmx_patch_drag.cpp:31
+msgid "Move one multibreak fixture at a time."
+msgstr "每次只能移动一台具有多个 DMX 分段的灯具。"
+
+#: gui/patch/break_editor.cpp:28
+msgid "Duplicate break ID"
+msgstr "分段 ID 重复"
+
+#: gui/patch/break_editor.cpp:39
+msgid "DMX footprint exceeds this universe"
+msgstr "DMX 范围超出此域"
+
+#: gui/fixturetablepanel_patch_diagnostics.cpp:106
+#: gui/fixturetablepanel_patch_diagnostics.cpp:122
+#: gui/patch/break_editor.cpp:29
+msgid "Invalid address"
+msgstr "地址无效"
+
+#: gui/patch/break_editor.cpp:38
+msgid "Break absent from mode"
+msgstr "模式中没有此分段"
+
+#: gui/patch/break_editor.cpp:10
+msgid "Select fixtures with the same unambiguous DMX break."
+msgstr "请选择具有相同且明确的 DMX 分段的灯具。"
+
+#: gui/patch/break_editor.cpp:44 gui/patch/break_editor.cpp:153
+#: gui/patch/break_properties.cpp:33
+msgid "Invalid break ID"
+msgstr "分段 ID 无效"
+
+#: gui/patch/break_editor.cpp:11
+msgid ""
+"Automatic placement needs known single-break footprints. Edit DMX breaks "
+"manually."
+msgstr "自动分配要求只有一个宽度已知的分段。请手动编辑 DMX 分段。"
+
+#: gui/patch/break_editor.cpp:90
+msgid "Enter 0/0 to unpatch this break."
+msgstr "输入 0/0 取消此分段的配接。"
+
+#: gui/patch/break_editor.cpp:40
+msgid "DMX overlap"
+msgstr "DMX 重叠"
+
+#: gui/patch/break_editor.cpp:13 gui/patch/break_editor.cpp:50
+#: gui/patch/break_editor.cpp:156 gui/patch/break_properties.cpp:37
+msgid "DMX Break"
+msgstr "DMX 分段"
+
+#: gui/patch/break_editor.cpp:16
+msgid "Invalid"
+msgstr "无效"

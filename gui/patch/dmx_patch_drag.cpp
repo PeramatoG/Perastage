@@ -28,7 +28,7 @@ wxString Reason(dmx_patch::Rejection error) {
   case NoPrimary: return _("No primary DMX channels");
   case TooLarge: return _("Footprint exceeds 512 channels");
   case InvalidAssignment: return _("Cannot preserve the DMX assignments");
-  case Network: return _("Cannot verify network geometry");
+  case MultipleBreaks: return _("Move one multibreak fixture at a time.");
   case FirstOverflow: return _("First fixture exceeds this universe");
   case Range: return _("Universe outside editable range");
   case Uncertain: return _("Unverified channel occupancy");
@@ -165,11 +165,7 @@ void DmxPatchPanel::Motion(wxPoint screen) {
     }
     gesture_->ordered = std::move(ids);
     gesture_->prepared = dmx_patch::Prepare(config_.GetScene(), *snapshot_, gesture_->ordered,
-        gui::CanEditFixtureSelection(config_, gesture_->ordered), [&](const Fixture &f) {
-          const auto path = paths_.find(f.gdtfSpec);
-          if (path == paths_.end() || !cache_.contains(path->second)) return false;
-          return bool(fixture_network::CheckReferences(f, cache_.at(path->second).wires));
-        });
+        gui::CanEditFixtureSelection(config_, gesture_->ordered));
     if (!badge_) {
       badge_ = new wxPopupWindow(this, wxBORDER_SIMPLE);
       caption_ = new wxStaticText(badge_, wxID_ANY, "", FromDIP(wxPoint(6, 4)));

@@ -137,6 +137,7 @@ private:
     void ApplyModeForGdtf(const wxString& path, const wxString& preferredMode = wxString());
     void HighlightDuplicateFixtureIds();
     void HighlightPatchConflicts();
+    void EditPatchCells(const std::vector<std::string> &ids, const std::string &current);
     void HighlightAutoFallbackCategories();
     void RunValidationHighlights(SceneDataUpdateType updateType);
 

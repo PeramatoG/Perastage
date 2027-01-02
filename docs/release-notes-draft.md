@@ -4,6 +4,8 @@
 
 ## DMX & Fixture Management
 
+- Inspect and edit individual DMX breaks without moving the others. The fixture table warns about conflicts on any break and blocks unsafe automatic placement.
+
 - Fixed selection order across viewports and tables so sequential edits and DMX drag-and-drop patching follow your selection.
 
 ## MVR & GDTF

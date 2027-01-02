@@ -26,8 +26,25 @@ The existing scalar channel-count API and browser's calculatedFootprint expose
 sum separate breaks or take the maximum across unrelated breaks. The browser
 retains `footprintsByBreak` and each channel's `effectiveDmxBreak`; public channel
 rows retain `dmxBreak`. A multi-break mode generates a technical diagnostic.
-Displaying/editing all break footprints and addresses in the GUI remains a
-separate task; the single Ch Count column is not a complete multi-break summary.
+### Instance patch and roadmap
+
+Perastage maps effective GDTF break n to MVR break n−1 as an interoperability
+convention. The UI displays the GDTF number. Never infer numbers from list order.
+`InspectBreaks` joins resolved IDs and imported assignments. `SelectBreaks`
+projects them for an editor without storing UI state in the scene. The desktop
+cache keys parsed profiles by resolved path, file timestamp and size. Mode and
+assignment projections are rebuilt from the current scene. `StageBreaks` checks
+the original assignments and profile selection before preparing a whole batch.
+
+The snapshot checks occupied physical offsets scene-wide, including collisions
+between breaks on one fixture. Width includes gaps. Virtual channels consume no
+slots. Missing profiles leave occupancy unknown. Primary-only automatic operations
+reject multibreak targets and patched multibreak neighbours until PR2 can plan
+around each break. Explicit single-fixture dragging moves only the primary when
+safe. Individual break drags, atomic whole-fixture moves, arbitrary CLI/MCP break
+targets, GDTF structure authoring and Peraviz routing remain future work.
+
+See the [manual interoperability corpus](dmx_multibreak_corpus.md).
 
 For compatibility, files omitting DMXMode.Geometry retain direct channel
 addresses, with a diagnostic. Omitted channel geometry retains a direct address

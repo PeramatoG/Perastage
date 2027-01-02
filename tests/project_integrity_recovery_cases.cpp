@@ -19,6 +19,7 @@
 #include <cassert>
 #include <filesystem>
 #include <fstream>
+#include <utility>
 
 namespace {
 namespace fs = std::filesystem;
@@ -184,21 +185,52 @@ void CheckPatchHistory(ConfigManager &cfg, const fs::path &dir) {
     offset.normalized = 1;
     offset.valid = true;
   }
-  auto snapshot = dmx_patch::BuildSnapshot(scene, 3, [&](const Fixture &) { return doc; });
-  auto plan = dmx_patch::Prepare(scene, snapshot, drag, true, {}).At({3, 10});
+  const auto snapshot = dmx_patch::BuildSnapshot(scene, 3, [&](const Fixture &) { return doc; });
   const auto before = scene.fixtures;
+  const auto checkOriginalPatch = [&] {
+    for (const auto &id : ids) {
+      assert(scene.fixtures.at(id).address == before.at(id).address);
+      assert(scene.fixtures.at(id).dmxAddresses == before.at(id).dmxAddresses);
+    }
+  };
+  const auto blocked = dmx_patch::Prepare(scene, snapshot, drag, true).At({3, 10});
+  assert(blocked.error == dmx_patch::Rejection::MultipleBreaks);
+  assert(!dmx_patch::Commit(cfg, blocked) && !cfg.CanUndo());
+  checkOriginalPatch();
+
+  // A single-break batch still follows the sweep order, independent of fixture IDs.
+  MvrScene single;
+  for (const auto &id : ids) {
+    auto fixture = before.at(id);
+    fixture.dmxAddresses->entries.resize(1);
+    single.fixtures.emplace(id, std::move(fixture));
+  }
+  auto profile = std::make_shared<gdtf::GdtfModeChannelDocument>(*doc);
+  profile->modes.front().channels.resize(1);
+  const auto simple = dmx_patch::BuildSnapshot(single, 3, [&](const Fixture &) { return profile; });
+  const auto batch = dmx_patch::Prepare(single, simple, drag, true).At({3, 10});
+  const auto changes = dmx_patch::Stage(single, batch);
+  assert(changes.size() == ids.size());
+  for (size_t i = 0; i < ids.size(); ++i) {
+    assert(changes[i].uuid == ids[i]);
+    assert(changes[i].patch.primary == "3." + std::to_string(10 + i));
+  }
+
+  // Move one primary in the original multibreak scene and retain the selection.
+  const auto plan = dmx_patch::Prepare(scene, snapshot, {ids.front()}, true).At({3, 10});
   assert(!cfg.CanUndo() && dmx_patch::Commit(cfg, plan));
   assert(cfg.GetSelectedFixtures() == ids);
   assert(cfg.Undo() == "interactive DMX patch" && !cfg.CanUndo());
-  for (const auto &id : ids) assert(scene.fixtures.at(id).address == before.at(id).address);
+  checkOriginalPatch();
   assert(cfg.GetSelectedFixtures() == ids);
   assert(cfg.Redo() == "interactive DMX patch");
   assert(dmx_patch::OrderedFixtures(scene, selection, cfg.GetOrderedSelection()) == ids);
   auto check = [&](const MvrScene &result) {
     for (size_t i = 0; i < ids.size(); ++i) {
       const auto &f = result.fixtures.at(ids[i]);
-      assert(f.address == "3." + std::to_string(10 + i));
-      assert(f.dmxAddresses->entries.at(1).value == before.at(ids[i]).dmxAddresses->entries.at(1).value);
+      const auto &original = before.at(ids[i]);
+      assert(f.address == (i == 0 ? "3.10" : original.address));
+      assert(f.dmxAddresses->entries.at(1) == original.dmxAddresses->entries.at(1));
     }
   };
   check(scene);

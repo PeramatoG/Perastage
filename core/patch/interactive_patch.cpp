@@ -9,14 +9,12 @@ constexpr Universe last = std::numeric_limits<int>::max();
 std::string Text(Address address) {
   return std::to_string(address.universe) + "." + std::to_string(address.channel);
 }
-Rejection Check(const Fixture &fixture, const Allocation &a, const NetworkCheck &network) {
+Rejection Check(const Allocation &a) {
   if (!a.known) return Rejection::UnknownMode;
   if (a.unresolved) return Rejection::Unresolved;
   if (a.invalid) return Rejection::InvalidAssignment;
   if (!a.offsets.contains("0")) return Rejection::NoPrimary;
   if (*a.offsets.at("0").rbegin() > 512) return Rejection::TooLarge;
-  if (fixture.dmxAddresses && !fixture.dmxAddresses->networks.empty() &&
-      (!network || !network(fixture))) return Rejection::Network;
   for (const auto &[key, start] : a.starts) {
     if (key == "0") continue;
     if (!a.offsets.contains(key) || *a.offsets.at(key).rbegin() > 513 - start.channel)
@@ -32,7 +30,7 @@ Rejection Check(const Fixture &fixture, const Allocation &a, const NetworkCheck 
 }
 }
 Prepared Prepare(const MvrScene &scene, const Snapshot &snapshot,
-                 const std::vector<std::string> &ordered, bool editable, const NetworkCheck &network) {
+                 const std::vector<std::string> &ordered, bool editable) {
   Prepared result;
   if (!editable) { result.error = Rejection::Locked; return result; }
   std::set<std::string> moved;
@@ -43,8 +41,12 @@ Prepared Prepare(const MvrScene &scene, const Snapshot &snapshot,
       return result;
     }
     const auto &a = snapshot.allocations.at(id);
-    result.error = Check(scene.fixtures.at(id), a, network);
+    result.error = Check(a);
     if (result.error != Rejection::None) return result;
+    if (ordered.size() > 1 && a.offsets.size() != 1) {
+      result.error = Rejection::MultipleBreaks;
+      return result;
+    }
     result.targets.push_back({id, a.offsets.at("0"),
         a.starts.contains("0") ? std::optional(a.starts.at("0")) : std::nullopt});
   }

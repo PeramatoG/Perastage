@@ -4,7 +4,7 @@
 #include "configmanager.h"
 #include "fixturetablepanel.h"
 #include "performance_metrics.h"
-#include "fixtures/fixture_gdtf_resolution.h"
+#include "patch/break_editor.h"
 #include "gdtf_archive_reader.h"
 #include "fixture_network_reference.h"
 #include "filesystem_path_utils.h"
@@ -120,42 +120,14 @@ void DmxPatchPanel::DisplayUniverse(const wxString &value) {
   stale_ = true;
   QueueRefresh();
 }
-std::shared_ptr<const gdtf::GdtfModeChannelDocument> DmxPatchPanel::Resolve(const Fixture &fixture) {
-  auto path = paths_.find(fixture.gdtfSpec);
-  if (path == paths_.end()) {
-    gui::fixtures::FixtureGdtfResolution resolution;
-    std::string error;
-    gui::fixtures::ResolveFixtureGdtfDeterministic(fixture, static_cast<const ConfigManager &>(config_).GetScene(), resolution, error, "DMX Patch");
-    path = paths_.emplace(fixture.gdtfSpec, resolution.selectedPath).first;
-  }
-  if (path->second.empty()) return {};
-  std::error_code error;
-  const auto physical = PathUtils::PathFromUtf8(path->second);
-  const auto modified = std::filesystem::last_write_time(physical, error);
-  if (error) return {};
-  const auto size = std::filesystem::file_size(physical, error);
-  if (error) return {};
-  auto &cached = cache_[path->second];
-  if (!cached.document || cached.modified != modified || cached.size != size) {
-    const auto archive = gdtf::ReadGdtfArchive(physical);
-    auto document = std::make_shared<gdtf::GdtfModeChannelDocument>();
-    if (archive.Success()) *document = gdtf::ReadGdtfModeChannelDocument(archive.descriptionXml);
-    cached = {modified, size, std::move(document), {}, false};
-  }
-  if (!cached.checkedWires && fixture.dmxAddresses && !fixture.dmxAddresses->networks.empty()) {
-    cached.wires = fixture_network::ReadWireNames(physical);
-    cached.checkedWires = true;
-  }
-  return cached.document;
-}
 void DmxPatchPanel::RefreshSnapshot() {
   CancelGesture();
   const auto &scene = static_cast<const ConfigManager &>(config_).GetScene();
   const bool newProject = !projectKnown_ || projectBase_ != scene.basePath;
   projectKnown_ = true;
-  if (newProject) { projectBase_ = scene.basePath; universe_ = 1; cache_.clear(); }
-  paths_.clear();
-  auto resolver = [this](const Fixture &f) { return Resolve(f); };
+  if (newProject) { projectBase_ = scene.basePath; universe_ = 1; }
+  cache_.clear();
+  auto resolver = gui::patching::Resolver(scene, &cache_);
   const auto preview = compatibility_->GetValue() ? dmx_patch::Preview::DeclaredOffsets : dmx_patch::Preview::ResolvedOnly;
   const auto buildSnapshot = [&] {
     performance::Scope metric(performance::Work::PlacementPatchSnapshot,
@@ -166,10 +138,6 @@ void DmxPatchPanel::RefreshSnapshot() {
   if (newProject && !snapshot->universes.empty() && !snapshot->universes.contains(universe_)) {
     universe_ = *snapshot->universes.begin();
     *snapshot = buildSnapshot();
-  }
-  for (auto it = cache_.begin(); it != cache_.end();) {
-    const bool used = std::any_of(paths_.begin(), paths_.end(), [&](const auto &entry) { return entry.second == it->first; });
-    if (!used) it = cache_.erase(it); else ++it;
   }
   if (listedUniverses_ != snapshot->universes) {
     listedUniverses_ = snapshot->universes;

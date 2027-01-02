@@ -490,6 +490,29 @@ static bool PlanAutoPatchSelection(MvrScene &scene,
   return true;
 }
 
+// The legacy planner has only a primary width. It cannot reserve a second
+// start or distinguish ambiguous source values, even on stationary fixtures.
+static perastage::patch::FixturePatchResult CheckAssignments(
+    const MvrScene &scene, const Footprint &count, const std::unordered_set<std::string> *targets) {
+  using namespace perastage::patch;
+  for (const auto &[id, f] : scene.fixtures) {
+    auto patch = ResolveFixturePatch(f);
+    if (!patch) return patch;
+    if (patch.addresses && std::ranges::any_of(patch.addresses->entries, [](const auto &entry) {
+          return DmxInteger(entry.breakId.value_or("0"), false) != "0";
+        }))
+      return PatchFailure(f, FixturePatchConflict::InvalidBreak,
+                          "Auto Patch requires a single primary break. Edit DMX breaks manually.");
+    if (targets && !targets->contains(id) && patch.primary.empty() &&
+        (!patch.addresses || patch.addresses->entries.empty())) continue;
+    const auto width = count(scene, f);
+    if (width <= 0 || width > 512 || (!patch.primary.empty() && !ParseFixturePatchAddress(patch.primary)) ||
+        (patch.addresses && !patch.addresses->entries.empty() && patch.primary.empty()))
+      return PatchFailure(f, FixturePatchConflict::InvalidValue, "Resolve the DMX footprint and address first.");
+  }
+  return {};
+}
+
 // The existing packing algorithm produces a private plan. Publish only after
 // every primary edit has passed the shared assignment policy.
 static perastage::patch::FixturePatchResult CommitPlan(MvrScene &scene, MvrScene planned) {
@@ -505,6 +528,7 @@ static perastage::patch::FixturePatchResult CommitPlan(MvrScene &scene, MvrScene
   return {};
 }
 perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, int channel, const Footprint &count) {
+  if (auto result = CheckAssignments(scene, count, nullptr); !result) return result;
   auto planned = scene;
   if (!PlanAutoPatch(planned, universe, channel, count))
     return perastage::patch::PatchFailure(Fixture{},
@@ -513,6 +537,12 @@ perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, in
 }
 perastage::patch::FixturePatchResult AutoPatchSelection(MvrScene &scene,
     const std::vector<std::string> &selection, const Footprint &count) {
+  if (selection.empty()) return {};
+  const std::unordered_set<std::string> targets(selection.begin(), selection.end());
+  for (const auto &id : targets)
+    if (!scene.fixtures.contains(id)) return perastage::patch::PatchFailure(Fixture{},
+        perastage::patch::FixturePatchConflict::InvalidValue, "Fixture selection changed.");
+  if (auto result = CheckAssignments(scene, count, &targets); !result) return result;
   auto planned = scene;
   if (!PlanAutoPatchSelection(planned, selection, count))
     return perastage::patch::PatchFailure(Fixture{},

@@ -74,7 +74,7 @@ void RunFixtureNetworkCases(const fs::path &dir, const MvrScene &scene,
     assert(config.GetScene().fixtures.at(multi).dmxAddresses == imported.fixtures.at(multi).dmxAddresses);
     if (name == "only") {
       auto autoOnly = imported;
-      assert(AutoPatcher::AutoPatchSelection(autoOnly, {multi}));
+      assert(!AutoPatcher::AutoPatchSelection(autoOnly, {multi}));
       services.exportScene(autoOnly, dir / "network-auto-only.mvr");
       assert(perastage::patch::SetFixturePrimaryPatch(imported.fixtures.at(multi), "2.17"));
       services.exportScene(imported, dir / "network-added-primary.mvr");

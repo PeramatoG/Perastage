@@ -3,9 +3,10 @@
 #include <functional>
 #include <string>
 class ConfigManager;
+struct Fixture;
 class wxWindow;
 namespace gui::viewport {
-struct QuickEdit { std::string name, layer; };
+struct QuickEdit { std::string name, layer; const Fixture *patched = nullptr; };
 bool ApplyFixturePatch(ConfigManager &config, const std::string &uuid,
                        int fixtureId, const std::string &address,
                        std::string &error, const QuickEdit *edit = nullptr);

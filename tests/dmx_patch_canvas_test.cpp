@@ -2,6 +2,9 @@
 #include "patch/dmx_patch_canvas.h"
 #include "patch/dmx_patch_gesture.h"
 #include "patch/viewport_patch_workspace.h"
+#include "patch/break_editor.h"
+#include <wx/choice.h>
+#include <wx/textctrl.h>
 #include <cassert>
 #include <wx/app.h>
 #include <wx/aui/aui.h>
@@ -10,10 +13,55 @@
 class PatchTestApp final : public wxApp { public: bool OnInit() override { return true; } };
 wxIMPLEMENT_APP_NO_MAIN(PatchTestApp);
 void Flush() { wxTheApp->ProcessPendingEvents(); wxYield(); }
+void CheckBreakControls(wxWindow *parent) {
+  wxPanel host(parent);
+  auto *grid = new wxFlexGridSizer(2, 5, 5);
+  host.SetSizer(grid);
+  Fixture f;
+  f.address = "1.42";
+  f.dmxAddresses = FixtureDmxAddresses{{{"7", "513"}, {"0", "1.42"}}};
+  dmx_patch::Allocation source;
+  source.known = true;
+  source.declared = {"0", "7", "19"};
+  source.offsets = {{"0", {1}}, {"7", {1, 4}}, {"19", {1}}};
+  const auto view = dmx_patch::InspectBreaks(f, source);
+  gui::patching::BreakFields fields;
+  fields.Add(&host, grid, view, "Universe", "Channel");
+  auto *selector = dynamic_cast<wxChoice *>(grid->GetItem(size_t(1))->GetWindow());
+  auto *u = dynamic_cast<wxTextCtrl *>(grid->GetItem(size_t(3))->GetWindow());
+  auto *c = dynamic_cast<wxTextCtrl *>(grid->GetItem(size_t(5))->GetWindow());
+  assert(selector && selector->IsShown() && selector->GetCount() == 3);
+  assert(u && c && c->GetValue() == "42");
+  auto select = [&](int index) {
+    selector->SetSelection(index);
+    wxCommandEvent event(wxEVT_CHOICE, selector->GetId());
+    event.SetInt(index);
+    selector->GetEventHandler()->ProcessEvent(event);
+  };
+  select(1);
+  assert(!fields.Dirty() && u->GetValue() == "2" && c->GetValue() == "1");
+  c->ChangeValue("7");
+  select(2);
+  assert(fields.Dirty() && u->GetValue().empty() && c->GetValue().empty());
+  select(1);
+  assert(c->GetValue() == "7" && fields.Stage(f));
+  assert(f.address == "1.42" && f.dmxAddresses->entries.front().value == "519");
+  assert(f.dmxAddresses->entries.back().value == "1.42");
+  Fixture ordinary;
+  ordinary.address = "2.5";
+  auto one = dmx_patch::InspectBreaks(ordinary, {});
+  fields.Accept(one);
+  assert(!selector->IsShown() && !fields.Dirty() && c->GetValue() == "5");
+  fields.ForSelection({one, view});
+  assert(selector->IsShown() && u->GetValue().empty());
+  select(1);
+  assert(!u->IsEnabled() && !c->IsEnabled() && !fields.Dirty());
+}
 int main(int argc, char **argv) {
   assert(wxEntryStart(argc, argv));
   assert(wxTheApp->CallOnInit());
   auto *frame = new wxFrame(nullptr, wxID_ANY, "DMX Patch smoke", wxDefaultPosition, wxSize(1200, 800));
+  CheckBreakControls(frame);
   wxAuiManager manager(frame);
   auto *three = new ViewportPatchWorkspace(frame);
   auto *two = new ViewportPatchWorkspace(frame);

@@ -16,13 +16,14 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "autopatcher.h"
+#include "patch/automatic_footprint.h"
 #include "fixture.h"
 #include "mvrscene.h"
 #include <cassert>
 #include <string>
 
 // Stub GDTF channel count lookup
-int GetGdtfModeChannelCount(const std::string &, const std::string &mode) {
+int dmx_patch::AutomaticWidth(const std::string &, const std::string &mode) {
   return mode.empty() ? 1 : std::stoi(mode);
 }
 

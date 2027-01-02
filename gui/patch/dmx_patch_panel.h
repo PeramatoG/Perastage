@@ -4,7 +4,7 @@
 #include "scene_grouping.h"
 #include "fixturetable/fixture_table_highlight_event.h"
 #include "patch/dmx_patch_gesture.h"
-#include "fixture_network_service.h"
+#include "patch/break_editor.h"
 #include "mouse_capture_ownership.h"
 #include <wx/eventfilter.h>
 #include <wx/timer.h>
@@ -31,13 +31,6 @@ public:
   bool Interactive() const { return interactive_; }
   void CancelGesture();
 private:
-  struct CachedDocument {
-    std::filesystem::file_time_type modified;
-    std::uintmax_t size = 0;
-    std::shared_ptr<const gdtf::GdtfModeChannelDocument> document;
-    std::optional<fixture_network::WireNames> wires;
-    bool checkedWires = false;
-  };
   using Revision = dmx_patch_ui::Revision;
   using Gesture = dmx_patch_ui::Gesture;
   Revision Current() const;
@@ -61,7 +54,6 @@ private:
   void OnHoverHighlight(wxThreadEvent &event);
   void RefreshHighlights();
   void PickFixtures(const std::vector<std::string> &uuids, bool shift, bool control, bool record = true);
-  std::shared_ptr<const gdtf::GdtfModeChannelDocument> Resolve(const Fixture &fixture);
   ConfigManager &config_;
   SelectionPublisher publishSelection_;
   std::size_t subscription_ = 0;
@@ -69,8 +61,7 @@ private:
   dmx_patch::Universe universe_ = 1;
   bool projectKnown_ = false;
   std::string projectBase_;
-  std::map<std::string, CachedDocument> cache_;
-  std::map<std::string, std::string> paths_;
+  gui::patching::Revisions cache_;
   wxComboBox *universeControl_;
   wxStaticText *status_;
   DmxPatchCanvas *canvas_;
