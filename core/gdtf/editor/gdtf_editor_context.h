@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -51,6 +52,8 @@ struct GdtfFieldCapability {
   GdtfFieldEditOperation operation = GdtfFieldEditOperation::Unsupported;
 };
 
+struct NewDefinition;
+
 struct GdtfEditorContext {
   GdtfEditorContextKind kind = GdtfEditorContextKind::StandaloneFile;
   std::filesystem::path sourcePath;
@@ -63,6 +66,7 @@ struct GdtfEditorContext {
   std::string stableHostId;
   std::string hostLabel;
   std::vector<std::string> diagnostics;
+  std::shared_ptr<const NewDefinition> creation;
 };
 
 struct GdtfApplyRequest {

@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "gdtf/basic_fallback.h"
 #include "gdtfdictionary.h"
 #include "fixture_gdtf_derivative_contract.h"
 #include "fixture_gdtf_derivative_publication.h"
@@ -236,14 +237,14 @@ bool IsDummy1ChFallbackType(const std::string &type) {
 bool IsDummy1ChFallbackPath(const std::string &gdtfPath) {
   if (gdtfPath.empty())
     return false;
-  const std::string fileName =
-      PathUtils::PathFromUtf8(gdtfPath).filename().string();
-  const std::string normalizedFileName = NormalizeAsciiKey(fileName);
-  return normalizedFileName == "dummy1ch.gdtf" ||
-         normalizedFileName == "generic1ch.gdtf" ||
-         normalizedFileName == "perastagedummy1chperastage.gdtf" ||
-         normalizedFileName == "unknowndummy1chperastage.gdtf" ||
-         normalizedFileName == "genericgeneric1chperastage.gdtf";
+  const auto file = PathUtils::PathFromUtf8(gdtfPath).filename();
+  auto key = NormalizeAsciiKey(PathUtils::PathToUtf8(file));
+  std::erase(key, '@');
+  return std::ranges::any_of(gdtf::fallback::names, [&](const char *name) {
+    auto alias = NormalizeAsciiKey(name);
+    std::erase(alias, '@');
+    return key == alias;
+  });
 }
 
 std::optional<std::string>

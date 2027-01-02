@@ -38,6 +38,9 @@ struct ResourceMutation {
   std::optional<std::string> bytes;
 };
 
+// Only for fresh archives in an owned temporary workspace.
+Result WriteNewDefinition(tinyxml2::XMLDocument &doc, const std::filesystem::path &path);
+
 // Canonicalizes a parsed GDTF description.xml document in memory.
 Result CanonicalizeDescription(tinyxml2::XMLDocument &doc,
                                const Options &options = {});

@@ -388,10 +388,16 @@ static void VerifyStandalone(const std::string &source) {
   fs::remove(copy.string() + ".bak");
 }
 
-int main() {
+void VerifyBasicDefinitions(const fs::path &fallback);
+
+int main(int argc, char **argv) {
   wxInitializer initializer;
   assert(initializer.IsOk());
 
+  if (argc == 3 && std::string(argv[1]) == "--basic") {
+    VerifyBasicDefinitions(argv[2]);
+    return 0;
+  }
   VerifyRouting();
   VerifyPassiveAndComplex();
   VerifyInjectedPublicationFailurePreservesOriginal();

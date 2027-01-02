@@ -14,6 +14,10 @@ wxMenu *BuildFileMenu(wxMenu *recent) {
   fileMenu->Append(ID_File_New, _("New\tCtrl+N"));
   fileMenu->AppendSeparator();
   fileMenu->Append(ID_File_Load, _("Load\tCtrl+L"));
+  const auto newDefinition = fileMenu->Append(wxID_ANY, _("New GDTF..."));
+  fileMenu->Bind(wxEVT_MENU, [fileMenu](wxCommandEvent &) {
+    gui::NewDefinition(fileMenu->GetWindow());
+  }, newDefinition->GetId());
   const auto openDefinition = fileMenu->Append(wxID_ANY, _("Open GDTF..."));
   fileMenu->Bind(wxEVT_MENU, [fileMenu](wxCommandEvent &) {
     gui::ChooseDefinition(fileMenu->GetWindow());

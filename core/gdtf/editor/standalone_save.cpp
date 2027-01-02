@@ -1,4 +1,4 @@
-#include "standalone_save.h"
+#include "basic_definition.h"
 #include "source_fingerprint.h"
 #include "file_import_utils.h"
 #include "gdtf_document_mutation.h"
@@ -67,7 +67,7 @@ DocumentMutationRequest Mutation(const GdtfApplyRequest &draft) {
 
 std::string Verify(const fs::path &stage, const GdtfEditSession &session) {
   auto report = InspectGdtf(stage);
-  if (!report.Success()) return "Unable to inspect staged GDTF.";
+  if (auto error = CheckDefinition(report); !error.empty()) return error;
   const auto standard = GdtfCanonicalizer::ValidateArchive(stage);
   if (!standard.success)
     return standard.errors.empty() ? "Invalid GDTF archive." : standard.errors.front();
@@ -77,18 +77,7 @@ std::string Verify(const fs::path &stage, const GdtfEditSession &session) {
       before.dataVersion != after.dataVersion || after.fixtureTypeName.empty() ||
       !report.document->Archive().standardsCompliantDescriptionLocation)
     return "Invalid GDTF identity, version or description location.";
-  for (const auto &check : report.validation) {
-    if (check.layer == ValidationLayer::Schema && after.dataVersion != "1.2") continue;
-    if (check.status == ValidationStatus::Valid) continue;
-    // The schema permits an empty DMXModes collection on a passive device.
-    if (check.layer == ValidationLayer::SemanticInteroperability &&
-        report.modeChannels && report.modeChannels->modes.empty() &&
-        !check.diagnostics.empty() && std::ranges::all_of(check.diagnostics, [](const auto &d) {
-          return d.severity < DiagnosticSeverity::Error || d.code == "gdtf.description.missing_usable_dmx_mode";
-        })) continue;
-    return check.diagnostics.empty() ? "GDTF validation failed." : check.diagnostics.front().message;
-  }
-  if (after.revisions.size() != before.revisions.size() + (session.IsDirty() ? 1 : 0))
+  if (after.revisions.size() != before.revisions.size() + (session.RequiresApply() ? 1 : 0))
     return "Unexpected revision count.";
   const auto reread = MakeStandaloneContext(std::move(*report.document), GdtfWritePolicy::ReadOnly);
   for (const auto &[field, capability] : session.Context().fieldCapabilities) {
@@ -104,8 +93,14 @@ std::string Prepare(const fs::path &stage, const GdtfEditSession &session,
   std::error_code ec;
   fs::permissions(stage, fs::perms::owner_write, fs::perm_options::add, ec);
   if (ec) return ec.message();
-  if (session.IsDirty()) {
-    const auto result = MutateDocument(PathUtils::PathToUtf8(stage), Mutation(draft), "Perastage");
+  if (session.RequiresApply()) {
+    auto mutation = Mutation(draft);
+    if (const auto &creation = session.Context().creation) {
+      mutation.recordCreation = true;
+      mutation.revisionText = creation->revision +
+          (session.IsDirty() ? ". " + mutation.revisionText : "");
+    }
+    const auto result = MutateDocument(PathUtils::PathToUtf8(stage), mutation, "Perastage");
     if (!result.success || !result.changed)
       return result.errors.empty() ? "GDTF mutation failed." : result.errors.front();
   }
@@ -118,6 +113,33 @@ bool Current(const fs::path &source, const StandaloneSave &save) {
       FileVersion(save.destination) == save.confirmedVersion;
 }
 } // namespace
+
+bool HasEmptyModeCollection(const GdtfDocument &document) {
+  if (!document.Valid() || !document.Modes().empty()) return false;
+  tinyxml2::XMLDocument xml;
+  if (xml.Parse(document.Archive().descriptionXml.c_str()) != tinyxml2::XML_SUCCESS) return false;
+  const auto *root = xml.FirstChildElement("GDTF");
+  const auto *fixture = root ? root->FirstChildElement("FixtureType") : nullptr;
+  const auto *modes = fixture ? fixture->FirstChildElement("DMXModes") : nullptr;
+  return modes && !modes->FirstChildElement() && !modes->NextSiblingElement("DMXModes");
+}
+
+std::string CheckDefinition(const perastage::inspection::GdtfInspectionResult &report) {
+  if (!report.Success()) return "Unable to inspect staged GDTF.";
+  const auto &after = report.document->Description();
+  for (const auto &check : report.validation) {
+    if (check.layer == ValidationLayer::Schema && after.dataVersion != "1.2") continue;
+    if (check.status == ValidationStatus::Valid) continue;
+    // The schema permits an empty DMXModes collection on a passive device.
+    if (check.layer == ValidationLayer::SemanticInteroperability &&
+        HasEmptyModeCollection(*report.document) &&
+        !check.diagnostics.empty() && std::ranges::all_of(check.diagnostics, [](const auto &d) {
+          return d.severity < DiagnosticSeverity::Error || d.code == "gdtf.description.missing_usable_dmx_mode";
+        })) continue;
+    return check.diagnostics.empty() ? "GDTF validation failed." : check.diagnostics.front().message;
+  }
+  return {};
+}
 
 std::string FileVersion(const fs::path &path) {
   std::error_code ec;
@@ -169,6 +191,11 @@ std::string PublishStandalone(const GdtfEditSession &session, const StandaloneSa
   if (!ExternalDestination(target, save.protectedRoots))
     return "Protected destination. Choose another file.";
   std::error_code ec;
+  if (const auto &creation = session.Context().creation; creation && !creation->original.empty()) {
+    if (PathUtils::BuildFilesystemIdentityKey(creation->original) == PathUtils::BuildFilesystemIdentityKey(target) ||
+        fs::equivalent(creation->original, target, ec))
+      return "Choose a destination different from the original definition.";
+  }
   const bool same = fs::equivalent(source, target, ec);
   if (same && draft.writePolicy != GdtfWritePolicy::OverwriteOwnedFile)
     return "Choose a separate external file.";

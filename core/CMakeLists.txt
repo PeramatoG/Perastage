@@ -605,6 +605,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf/editor/project_truss_gdtf_apply_adapter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf/editor/standalone_gdtf_context.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtf/editor/standalone_save.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/gdtf/editor/basic_definition.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gdtfnet.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geometry/RdpSimplifier.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/guiconfigservices.cpp
@@ -692,6 +693,12 @@ target_include_directories(perastage_uuid PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+# Embed the same one-channel XML that the deterministic package consumes.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PERASTAGE_DUMMY_GDTF_DESCRIPTION}")
+file(READ "${PERASTAGE_DUMMY_GDTF_DESCRIPTION}" BASIC_DIMMER_XML)
+configure_file(gdtf/basic_dimmer.h.in generated/basic_dimmer.h @ONLY)
+set_source_files_properties(gdtf/editor/basic_definition.cpp TARGET_DIRECTORY ${PROJECT_NAME}
+    PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/diagnostics

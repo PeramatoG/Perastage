@@ -11,6 +11,14 @@ This document defines how Perastage writes and version-stamps GDTF files, with a
 
 The host passes protected installation, library, cache and temporary roots. The adapter checks resolved ancestors and rejects linked destinations. Source and destination tokens include filesystem metadata and SHA-256. A sibling lock directory serializes final comparison and replacement between cooperating editors. An existing backup or lock prevents replacement. After a crash, check that no editor is saving before removing a stale `.perastage-lock` directory. Only a successful publication triggers a reload. Project scope and variant rules stay in their own adapters.
 
+### New definitions and fallback fixtures
+
+`GenerateBasicDefinition` uses the installed dimmer's XML template embedded at configure time. Only the installed archive keeps its fixed ID. The generator assigns a fresh UUID, converts millimetres to metres for the Cube model and leaves electrical input unknown. The passive profile contains an empty DMXModes collection. The RGB profile adds ColorAdd_R, ColorAdd_G and ColorAdd_B at offsets 2 through 4 after Dimmer.
+
+A creation session owns its temporary preview archive. `RequiresApply` stays true even after resetting field changes. The first publication combines creation and edits into one Revision. Reopening the published archive ends creation. Save As retains the type ID. `DuplicateDefinition` rewrites only the ID in a separate workspace, preserves resources and history, and records the source name and ID on publication. Its original path is excluded as a destination.
+
+`gdtf::fallback::names` defines the ordered fallback filenames for application export and dictionary filtering. The installed Dummy 1ch stays a last resort for export. Keep provisional rider and scene fixtures eligible for matching. Never assign a generated profile during import or export. Explicitly saved types use the normal fixture assignment path.
+
 ## Export canonicalization policy
 
 Perastage is permissive when importing GDTF/MVR data and strict when exporting it. Loading a legacy or externally generated GDTF must not rewrite the user's source file just because it was read, and every published GDTF passes the shared `core/gdtf_canonicalizer` validation boundary. An already canonical description with canonical archive paths is copied byte-for-byte, preserving unchanged authored GDTFs in project/MVR packaging. Effective standardization repairs still use canonical rewriting and revisions.
