@@ -8,6 +8,8 @@
 
 ## MVR & GDTF
 
+- Fixed the garbled separator between fixture and DMX assignment counts in the Windows MVR import summary.
+
 - Create a passive device, a one-channel dimmer or a dimmer with RGB from **File → New GDTF**. Duplicate an existing definition as a new fixture type while keeping its resources and revision history.
 
 - Dedicated GDTF file icons and default-enabled Open With integration in the Windows installer, including GDTF support in the Microsoft Store package.

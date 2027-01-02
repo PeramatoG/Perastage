@@ -863,7 +863,11 @@ int main(int argc, char **argv) {
     wxDialog owner(nullptr, wxID_ANY, "Report");
     gui::MvrImportReport report;
     std::vector<MvrImportDiagnostic> issues{{"empty_network", "Recovered"}};
-    auto *summary = report.Present(&owner, true, issues);
+    MvrScene scene;
+    scene.fixtures["fixture"].dmxAddresses.emplace().entries.resize(2);
+    auto *summary = report.Present(&owner, true, issues, &scene);
+    auto *label = Find<wxStaticText>(*summary);
+    assert(label && label->GetLabel().Contains(L"Fixtures 1 \u00B7 DMX assignments 2"));
     assert(summary->IsCountingDown());
     wxCommandEvent click(wxEVT_BUTTON, wxID_MORE);
     summary->FindWindow(wxID_MORE)->GetEventHandler()->ProcessEvent(click);
