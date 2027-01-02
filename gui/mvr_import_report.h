@@ -118,7 +118,7 @@ public:
     const mvr::ImportSummary report(issues, scene);
     wxString summary = _("MVR import completed");
     if (scene)
-      summary += "\n" + wxString::Format(_("Fixtures %d · DMX assignments %d"),
+      summary += "\n" + wxString::Format(_(L"Fixtures %d \u00B7 DMX assignments %d"),
                                            int(scene->fixtures.size()), report.assignments);
     for (const auto &[group, count] : report.counts)
       summary += "\n" + FindingLabel(group) + wxString::Format(" (%d)", count);
