@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <GDTF DataVersion="1.2">
-  <FixtureType Name="Dummy 1ch" ShortName="Dummy 1ch" Manufacturer="Perastage" FixtureTypeID="11111111-2222-4333-8444-555555555555">
+  <FixtureType Name="Dummy 1ch" ShortName="Dummy 1ch" Manufacturer="Perastage" Description="" FixtureTypeID="11111111-2222-4333-8444-555555555555">
     <AttributeDefinitions>
       <ActivationGroups/>
       <FeatureGroups>
@@ -32,7 +32,7 @@
         <DMXChannels>
           <DMXChannel Offset="1" Geometry="Root">
             <LogicalChannel Attribute="Dimmer">
-              <ChannelFunction Name="Dimmer" Attribute="Dimmer" DMXFrom="0/1"/>
+              <ChannelFunction Name="Dimmer" Attribute="Dimmer" DMXFrom="0/1" Default="0/1"/>
             </LogicalChannel>
           </DMXChannel>
         </DMXChannels>

@@ -9845,3 +9845,71 @@ msgstr "Annuler les modifications"
 #: gui/gdtf/standalone_editor.cpp:304
 msgid "Revisions"
 msgstr "Révisions"
+
+#: gui/gdtf/new_definition_dialog.cpp:17 gui/mainwindow_menu_builders.cpp:17
+msgid "New GDTF..."
+msgstr "Nouveau GDTF..."
+
+#: gui/gdtf/standalone_editor.cpp:134
+msgid "Duplicate as new type..."
+msgstr "Dupliquer comme nouveau type..."
+
+#: gui/gdtf/standalone_editor.cpp:150
+msgid "Save or reset changes before duplicating."
+msgstr "Enregistrez ou annulez les modifications avant de dupliquer."
+
+#: gui/gdtf/standalone_editor.cpp:422
+msgid "Unsaved"
+msgstr "Non enregistré"
+
+#: gui/gdtf/new_definition_dialog.cpp:34
+msgid "Passive device"
+msgstr "Appareil passif"
+
+#: gui/gdtf/new_definition_dialog.cpp:35
+msgid "Generic 1ch Dimmer"
+msgstr "Gradateur générique à 1 canal"
+
+#: gui/gdtf/new_definition_dialog.cpp:36
+msgid "Generic Dimmer + RGB"
+msgstr "Gradateur générique + RGB"
+
+#: gui/gdtf/new_definition_dialog.cpp:34 gui/gdtf/standalone_editor.cpp:385
+msgid "No DMX channels"
+msgstr "Aucun canal DMX"
+
+#: gui/gdtf/new_definition_dialog.cpp:41
+msgid "Starting profile"
+msgstr "Profil initial"
+
+#: gui/gdtf/new_definition_dialog.cpp:44
+msgid "DMX offsets"
+msgstr "Décalages DMX"
+
+#: gui/gdtf/new_definition_dialog.cpp:51
+msgid "Box (GDTF Cube)"
+msgstr "Pavé (Cube GDTF)"
+
+#: gui/gdtf/new_definition_dialog.cpp:57
+msgid "Input power is unknown until wiring is defined."
+msgstr "La puissance absorbée reste inconnue tant que le câblage est indéfini."
+
+#: gui/gdtf/new_definition_dialog.cpp:83
+msgid "Enter a manufacturer and name."
+msgstr "Indiquez le fabricant et le nom."
+
+#: gui/gdtf/new_definition_dialog.cpp:95
+msgid "Enter a dimension greater than zero."
+msgstr "Saisissez une dimension supérieure à zéro."
+
+#: gui/gdtf/new_definition_dialog.cpp:101
+msgid "Enter a non-negative weight or leave it blank."
+msgstr "Saisissez un poids positif ou nul ou laissez le champ vide."
+
+#: gui/gdtf/new_definition_dialog.cpp:106
+msgid "Check the GDTF fields."
+msgstr "Vérifiez les champs GDTF."
+
+#: gui/gdtf/standalone_editor.cpp:133
+msgid "New GDTF...\tCtrl+N"
+msgstr "Nouveau GDTF...\tCtrl+N"

@@ -352,7 +352,7 @@ DocumentMutationResult MutateDocument(
     result.errors.push_back("No safe GDTF input target. Check Consumer references and competing declarations.");
     return result;
   }
-  bool mutated = false;
+  bool mutated = request.recordCreation;
   const auto set = [&](const char *name, const std::optional<std::string> &value) {
     if (value) {
       fixtureType->SetAttribute(name, value->c_str());

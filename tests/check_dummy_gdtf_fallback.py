@@ -55,6 +55,8 @@ def validate_xml(xml: bytes) -> int:
     fixture = root.find("FixtureType")
     if fixture is None or fixture.attrib.get("FixtureTypeID") != EXPECTED_ID:
         return fail("fallback FixtureTypeID is not canonical")
+    if "Description" not in fixture.attrib:
+        return fail("GDTF 1.2 requires the FixtureType Description attribute")
     for section in ["AttributeDefinitions", "Wheels", "PhysicalDescriptions", "Models", "Geometries", "DMXModes"]:
         if fixture.find(section) is None:
             return fail(f"missing mandatory section: {section}")
@@ -66,7 +68,7 @@ def validate_xml(xml: bytes) -> int:
         return fail("fallback is not exactly one physical DMX address")
     logical = channels[0].find("LogicalChannel")
     function = logical.find("ChannelFunction") if logical is not None else None
-    if logical is None or logical.attrib.get("Attribute") != "Dimmer" or function is None or function.attrib.get("Attribute") != "Dimmer" or function.attrib.get("DMXFrom") != "0/1":
+    if logical is None or logical.attrib.get("Attribute") != "Dimmer" or function is None or function.attrib.get("Attribute") != "Dimmer" or function.attrib.get("DMXFrom") != "0/1" or function.attrib.get("Default") != "0/1":
         return fail("fallback Dimmer channel references are incoherent")
     return 0
 

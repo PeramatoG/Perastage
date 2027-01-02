@@ -512,6 +512,21 @@ Result CanonicalizeArchive(const fs::path &sourcePath, const fs::path &destinati
   return result;
 }
 
+// Writes a resource-free definition in a private staging workspace.
+Result WriteNewDefinition(tinyxml2::XMLDocument &doc, const fs::path &path) {
+  auto result = ValidateDescription(doc);
+  if (!result.success) return result;
+  std::error_code ec;
+  if (fs::exists(path, ec) || ec || !runtime_storage::IsInsideRuntimeRoot(path)) {
+    AddError(result, {}, "New definitions require an unused temporary path.");
+    result.success = false;
+    return result;
+  }
+  std::vector<ZipEntryData> entries{{"description.xml", PrintDocument(doc)}};
+  result.success = WriteZipEntries(path, entries, result);
+  return result;
+}
+
 // Rewrites a GDTF archive after applying a focused description mutation.
 Result RewriteArchiveDescription(const fs::path &sourcePath,
                                  const fs::path &destinationPath,

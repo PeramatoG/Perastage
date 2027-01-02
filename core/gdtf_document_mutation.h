@@ -30,6 +30,7 @@ struct DocumentMutationRequest {
   float powerW = 0.0f;
   std::string revisionText;
   bool createFixtureVariant = false;
+  bool recordCreation = false;
   std::optional<std::string> name, manufacturer, shortName, longName;
 };
 

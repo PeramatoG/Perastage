@@ -10,6 +10,16 @@ divider to allocate more space to the XML source or preview.
 - The current-project view is a snapshot, not a continuously updating scene. Use **Refresh** after editing to capture the latest project state.
 - Use **Open external...** to inspect an external `.mvr` or `.gdtf` without importing it.
 
+## Create a GDTF
+
+Choose **File → New GDTF** in the project or the GDTF editor. **Ctrl+N** starts a definition in the editor and a project in the main window.
+
+1. Choose a starting profile. **Passive device** has no DMX channels. **Generic 1ch Dimmer** uses offset 1. **Generic Dimmer + RGB** adds red, green and blue at offsets 2, 3 and 4. Check these mappings against your fixture before patching it.
+2. Enter the names and positive box dimensions in the units shown. Set dimensions here before creating the definition. Leave weight blank for unknown or enter zero for a known zero. Power stays unknown until the definition includes electrical wiring.
+3. Choose **OK** to open an unsaved definition in a separate editor. Review it and choose **Save** to create the file. Use **Add Fixture** or **Replace Fixture** to assign the saved file in a project.
+
+To base a new type on an existing one, open the saved GDTF and choose **File → Duplicate as new type**. The new type gets its own ID and retains the resources and previous revisions. Save it to a different file. Choose **Save As** to keep the same type ID.
+
 ## Edit a standalone GDTF
 
 Choose **File → Open GDTF** or use **Open with → Perastage** in your file manager. Opening a definition leaves your project and recent projects alone. Dropping a GDTF on the viewport still inserts it into the scene.

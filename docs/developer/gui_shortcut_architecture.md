@@ -7,7 +7,7 @@ validated and consistent across modules.
 
 ## Standalone GDTF frame
 
-The independent frame uses native File menu accelerators. Ctrl+O opens a definition, Ctrl+S saves, Ctrl+Shift+S saves a copy and Ctrl+W closes the editor. wxWidgets maps the primary modifier to Command on macOS. Text controls retain native edit and undo handling. These commands apply only while the editor has focus. MainWindow keeps its project bindings.
+The independent frame uses native File menu accelerators. Ctrl+N opens New GDTF in an independent window. The project File menu exposes New GDTF without a shortcut and retains Ctrl+N for New Project. Ctrl+O opens a definition, Ctrl+S saves, Ctrl+Shift+S saves a copy and Ctrl+W closes the editor. wxWidgets maps the primary modifier to Command on macOS. Text controls retain native edit and undo handling. These commands apply only while the editor has focus. MainWindow keeps its project bindings.
 
 ## Central registry
 

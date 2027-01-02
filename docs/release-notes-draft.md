@@ -7,6 +7,9 @@
 - Fixed selection order across viewports and tables so sequential edits and DMX drag-and-drop patching follow your selection.
 
 ## MVR & GDTF
+
+- Create a passive device, a one-channel dimmer or a dimmer with RGB from **File → New GDTF**. Duplicate an existing definition as a new fixture type while keeping its resources and revision history.
+
 - Dedicated GDTF file icons and default-enabled Open With integration in the Windows installer, including GDTF support in the Microsoft Store package.
 
 - Open a GDTF directly or choose **File → Open GDTF**. Inspect the model, modes and resources, edit names, description, weight and input power, then validate and save a revision or a separate copy.

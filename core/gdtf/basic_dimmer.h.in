@@ -1,0 +1,4 @@
+#pragma once
+namespace gdtf {
+inline constexpr char basicDimmerXml[] = R"GDTF(@BASIC_DIMMER_XML@)GDTF";
+}

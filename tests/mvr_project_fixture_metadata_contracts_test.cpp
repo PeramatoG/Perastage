@@ -20,6 +20,7 @@
 #include <wx/zipstrm.h>
 
 #include "configmanager.h"
+#include "gdtf/editor/basic_definition.h"
 #include "guiconfigservices.h"
 #include "inspector_project_source.h"
 #include "inspection/mvr_inspection.h"
@@ -448,10 +449,13 @@ int main() {
   std::string archiveError;
   assert(tests::archive::WriteStoredZipWithRawNames(
       caseAPath, {{"description.xml", definition}}, archiveError));
-  tests::gdtf::BuildMinimalValidFixture()
-      .WithFixtureIdentity("Case B", "Acme",
-                           "dddddddd-dddd-4ddd-8ddd-ddddddddddd4")
-      .WriteArchive(caseBPath);
+  fs::create_directories(caseBPath.parent_path());
+  auto authored = gdtf::GenerateBasicDefinition({gdtf::BasicProfile::DimmerRgb, "Acme",
+      "Case B", "B", "Case B RGB", "Authored", 250, 150, 100, std::nullopt});
+  assert(authored.session);
+  const auto authoredId = authored.session->Document().Description().fixtureTypeId;
+  assert(gdtf::PublishStandalone(*authored.session,
+      {caseBPath, authored.version, gdtf::FileVersion(caseBPath)}).empty());
 
   ConfigManager &config = ConfigManager::Get();
   config.Reset();
@@ -481,6 +485,7 @@ int main() {
   scene.fixtures.at("20000000-0000-4000-8000-000000000004").fixtureId = 909;
   AddFixture(scene, "20000000-0000-4000-8000-000000000005", "Case B",
              caseBPath, 202, "Case B ID", "");
+  scene.fixtures.at("20000000-0000-4000-8000-000000000005").gdtfMode = "Default";
   AddFixture(scene, "20000000-0000-4000-8000-000000000006", "Zero ID",
              caseAPath, 0, "0", "");
   scene.fixtures.at("20000000-0000-4000-8000-000000000006").unitNumber = 0;
@@ -636,7 +641,7 @@ int main() {
                         std::string("cccccccc-cccc-4ccc-8ccc-ccccccccccc3")));
   assert(ReadGdtfIdentity(explicitProject.entries.at(caseBReference)) ==
          std::make_pair(std::string("Case B"),
-                        std::string("dddddddd-dddd-4ddd-8ddd-ddddddddddd4")));
+                        authoredId));
 
   std::string powerFixtureUuid;
   for (auto &[uuid, fixture] : config.GetScene().fixtures) {
