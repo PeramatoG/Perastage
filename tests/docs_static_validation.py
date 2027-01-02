@@ -184,6 +184,10 @@ def validate_web_metadata(docs, cache, manifest, failures):
     expected = {origin}
     for file, page in cache.items():
         route = file.relative_to(resolved_docs).as_posix()
+        # Search Console ownership files are not indexable website pages.
+        if re.fullmatch(r'google[0-9a-f]+\.html', route):
+            if file.read_text(encoding='utf-8').strip() == f'google-site-verification: {route}':
+                continue
         if route.startswith('stable/'):
             if route in {'stable/' + name for name in manifest['pages']}:
                 if page.canonical != origin + route:

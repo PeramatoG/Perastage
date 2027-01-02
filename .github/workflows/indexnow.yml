@@ -1,0 +1,23 @@
+name: IndexNow website notifications
+on:
+  deployment_status:
+  workflow_dispatch:
+permissions:
+  contents: read
+  deployments: read
+concurrency:
+  group: indexnow-website
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'github-pages'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+          fetch-depth: 0
+      - name: Notify IndexNow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/notify_indexnow.py
