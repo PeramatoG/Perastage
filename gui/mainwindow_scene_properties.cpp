@@ -14,6 +14,7 @@
 #include "project_mutation_host.h"
 #include "properties/scene_property_edits.h"
 #include "scene_properties_provider.h"
+#include "patch/break_properties.h"
 #include "scene_focus_properties.h"
 #include "viewer2dpanel.h"
 #include "viewer3dpanel.h"
@@ -60,6 +61,7 @@ std::vector<scene_identity::ObjectReference> Selection(ConfigManager &config) {
 }
 
 struct PanelState {
+  gui::patching::BreakProperties breaks;
   std::optional<Stamp> stamp;
   object_properties::Projection projection;
   std::vector<std::string> dimensions;
@@ -134,6 +136,7 @@ void MainWindow::CreateObjectProperties() {
         if (pose) gui::sceneproperties::AppendFocusPose(sheet, *pose, fixture->second.focus);
       }
     }
+    state->breaks.Update(config.GetScene(), projection, sheet);
     const bool identityChanged = leftDimensions || !state->stamp || state->stamp->epoch != stamp.epoch ||
                                  state->projection.selection != projection.selection;
     sheet.generation = state->sheet.generation + static_cast<std::size_t>(identityChanged);
@@ -149,6 +152,11 @@ void MainWindow::CreateObjectProperties() {
     if (!state->dimensions.empty()) {
       if (!config.GetOrderedSelection().empty()) return false;
       return gui::dimension_properties::Apply(config, state->dimensions, id, value);
+    }
+    if (id == gui::patching::kBreakSelector) {
+      if (!state->breaks.Select(value)) return false;
+      state->stamp.reset();
+      return true;
     }
     const auto &targets = state->projection.selection;
     if (targets.empty() || config.GetSceneAccessIndex().Validate(targets, false, false)) return false;
@@ -171,6 +179,13 @@ void MainWindow::CreateObjectProperties() {
     const auto field = std::ranges::find(state->projection.fields, descriptor,
                                          &object_properties::Field::descriptor);
     if (field == state->projection.fields.end()) return false;
+    if (state->breaks.Visible() && (descriptor->id == "dmx.universe" || descriptor->id == "dmx.channel")) {
+      config.CancelScenePreview();
+      if (!isCurrent() || !state->breaks.Apply(config, state->projection, descriptor->id == "dmx.universe", value))
+        return false;
+      RefreshAfterPublishedSceneUpdate(false);
+      return true;
+    }
     if (targets.size() == 1 && targets.front().kind == scene_identity::ObjectKind::Fixture) {
       const auto &uuid = targets.front().uuid;
       if (descriptor->id == "dmx.mode") {

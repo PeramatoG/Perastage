@@ -7,11 +7,14 @@
 #include <wx/intl.h>
 
 namespace fixture_patch_workflow {
-bool AutoPatch(ConfigManager &config) {
+bool AutoPatch(ConfigManager &config, const AutoPatcher::Footprint &count) {
   auto candidate = config.GetScene();
   const auto selected = config.GetSelectedFixtures();
-  const auto result = selected.empty() ? AutoPatcher::AutoPatch(candidate)
-      : AutoPatcher::AutoPatchSelection(candidate, selected);
+  const auto result = count
+      ? (selected.empty() ? AutoPatcher::AutoPatch(candidate, 1, 1, count)
+                          : AutoPatcher::AutoPatchSelection(candidate, selected, count))
+      : (selected.empty() ? AutoPatcher::AutoPatch(candidate)
+                          : AutoPatcher::AutoPatchSelection(candidate, selected));
   if (!result) {
     if (ConsolePanel::Instance())
       ConsolePanel::Instance()->AppendMessage(wxString::FromUTF8(result.detail));

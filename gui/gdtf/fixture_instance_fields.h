@@ -9,6 +9,7 @@
 #include "properties/object_property_values.h"
 #include "scene_node_operations.h"
 #include "table_transform_edit.h"
+#include "patch/break_editor.h"
 #include <wx/clrpicker.h>
 #include <wx/wx.h>
 
@@ -24,6 +25,7 @@ class FixtureInstanceFields {
     bool Changed() const { return read() != initial; }
   };
   std::map<C, Field> fields;
+  patching::BreakFields patch;
   wxWindow *parent;
   wxFlexGridSizer *grid;
   enum : int { Unit = static_cast<int>(C::Count), Custom, CustomType, Pan, Tilt };
@@ -79,7 +81,9 @@ public:
     Text(C::Name, f.instanceName);
     label(C::Function);
     Text(C::Function, f.function);
-    for (auto key : {C::Universe, C::Channel, C::PositionX, C::PositionY, C::PositionZ,
+    patch.Add(parent, grid, patching::View(scene, f), labels.at(static_cast<int>(C::Universe)),
+              labels.at(static_cast<int>(C::Channel)));
+    for (auto key : {C::PositionX, C::PositionY, C::PositionZ,
                      C::Roll, C::Pitch, C::Yaw}) {
       label(key);
       wxVariant cell;
@@ -130,11 +134,13 @@ public:
   void Label(const wxString &title) {
     grid->Add(new wxStaticText(parent, wxID_ANY, title), 0, wxALIGN_CENTER_VERTICAL);
   }
-  void AcceptBaseline() {
+  void PatchMode(const MvrScene &scene, const Fixture &f) { patch.SelectMode(patching::View(scene, f)); }
+  void AcceptBaseline(const MvrScene &scene, const Fixture &f) {
+    patch.Accept(patching::View(scene, f));
     for (auto &[key, field] : fields) field.initial = field.read();
   }
   bool Dirty() const {
-    return std::any_of(fields.begin(), fields.end(), [](const auto &entry) { return entry.second.Changed(); });
+    return patch.Dirty() || std::any_of(fields.begin(), fields.end(), [](const auto &entry) { return entry.second.Changed(); });
   }
   bool VisualChanged() const { return Changed(C::VisualColor); }
 
@@ -156,11 +162,7 @@ public:
       f.visualColorState = FixtureProjectColorState::Present;
     }
     if (Changed(C::MvrColor)) f.mvrFixtureColorHex = Get(C::MvrColor);
-    if (Changed(C::Universe) || Changed(C::Channel)) {
-      const auto u = Get(C::Universe), c = Get(C::Channel);
-      if (!perastage::patch::SetFixturePrimaryPatch(f, u.empty() && c.empty() ? "" : u + "." + c))
-        return false;
-    }
+    if (!patch.Stage(f)) return false;
     return Transform(scene, f, Units::ParseDistanceUnitSystem(config.GetValue("ui_distance_unit_system")));
   }
 

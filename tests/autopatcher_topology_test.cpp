@@ -16,6 +16,7 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "autopatcher.h"
+#include "patch/automatic_footprint.h"
 #include "fixture.h"
 #include "mvrscene.h"
 #include <algorithm>
@@ -25,7 +26,7 @@
 #include <vector>
 
 // Supplies deterministic fixture footprints without requiring GDTF archives.
-int GetGdtfModeChannelCount(const std::string &, const std::string &mode) {
+int dmx_patch::AutomaticWidth(const std::string &, const std::string &mode) {
   return mode.empty() ? 1 : std::stoi(mode);
 }
 

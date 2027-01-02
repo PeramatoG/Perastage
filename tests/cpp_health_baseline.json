@@ -115,7 +115,7 @@
     "SummaryPanel::Instance": 6,
     "Viewer2DPanel::Instance": 5,
     "Viewer3DPanel::Instance": 7,
-    "lines FixtureTablePanel::OnContextMenu": 724
+    "lines FixtureTablePanel::OnContextMenu": 653
   },
   "gui/gdtf_share_download_workflow.cpp": {
     "lines RunGdtfShareDownloadWorkflow": 447

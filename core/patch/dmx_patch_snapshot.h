@@ -46,8 +46,14 @@ struct Allocation {
   std::map<std::string, Address> starts;
   std::map<std::string, std::set<int>> offsets;
   std::vector<Address> ambiguousStarts;
+  std::string mode, spec, primary;
+  std::optional<FixtureDmxAddresses> original;
+  std::set<std::string> declared, overlaps, uncertainBreaks;
   bool known = false, unresolved = false, invalid = false;
 };
+// Exact-name resolution only. Virtual channels never allocate DMX bytes.
+const gdtf::GdtfDmxModeNode *ResolveAllocation(const gdtf::GdtfModeChannelDocument &,
+                                              const std::string &name, Allocation &);
 struct Snapshot {
   std::map<std::string, Allocation> allocations;
   Universe universe = 1;

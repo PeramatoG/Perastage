@@ -82,11 +82,13 @@ presence, optional break attributes and authored values. Missing break means 0;
 break IDs identify assignments and never universes. Fixture.address is the
 compatibility projection of break 0 only. Unedited nonzero-only or out-of-editor-
 range assignments remain preservable without an invented primary assignment.
-Core `perastage::patch::SetFixturePrimaryPatch` edits only break 0. Explicit patching
-of an absent/empty list creates it; clearing removes only it and retains the
-container/other entries. A missing primary in a nonempty list, duplicate breaks
-or invalid values produces a structured conflict. Existing table/auto-patch
-workflows use that policy; auto-patch publication is atomic. Pending legacy
+The compatibility setter `SetFixturePrimaryPatch` requires an unambiguous
+primary for a nonempty address list. Explicit instance edits use
+`PrepareBreakEdits` to update or clear individual IDs. A missing assignment
+can be added for a declared effective break, including break 0 alongside
+existing secondary assignments. An empty legacy fixture retains its primary
+entry point. Duplicate or invalid targets block the transaction. Unrelated
+entries retain their spelling and order. Pending legacy
 scalar edits reconcile only on a private export snapshot with an unambiguous
 mapping. A final serialized projection check protects the complete ordered list.
 Fixture Network retains required case-sensitive GDTF wire-geometry names and

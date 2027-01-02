@@ -16,17 +16,29 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "autopatcher.h"
+#include "patch/automatic_footprint.h"
 #include "fixture.h"
 #include "mvrscene.h"
 #include <cassert>
 #include <string>
 
 // Stub GDTF channel count lookup
-int GetGdtfModeChannelCount(const std::string &, const std::string &mode) {
+int dmx_patch::AutomaticWidth(const std::string &, const std::string &mode) {
   return mode.empty() ? 1 : std::stoi(mode);
 }
 
 int main() {
+  {
+    MvrScene scene;
+    auto &fixture = scene.fixtures["wire"];
+    fixture.uuid = "wire";
+    fixture.dmxAddresses.emplace().networks.emplace_back();
+    assert(AutoPatcher::AutoPatch(scene, 1, 1));
+    assert(scene.fixtures.at("wire").address == "1.1");
+    assert(scene.fixtures.at("wire").dmxAddresses->networks.size() == 1);
+    assert(!AutoPatcher::AutoPatch(scene, 2, 1, [](const auto &, const auto &) { return -1; }));
+    assert(scene.fixtures.at("wire").address == "1.1");
+  }
   {
     MvrScene scene;
 

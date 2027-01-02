@@ -563,6 +563,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/truss_dimension_resolution.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/active_dictionary_storage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/autopatcher_defaults.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/patch/automatic_footprint.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/apppaths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_paths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cache_service.cpp ${CMAKE_CURRENT_SOURCE_DIR}/cache_limits.cpp
@@ -739,7 +740,7 @@ target_link_libraries(perastage_gdtf_resolution_resources
 target_link_libraries(${PROJECT_NAME} PRIVATE
     perastage_gdtf_resolution perastage_gdtf_resolution_resources)
 
-add_library(perastage_dmx_patch STATIC patch/dmx_patch_snapshot.cpp patch/interactive_patch.cpp)
+add_library(perastage_dmx_patch STATIC patch/dmx_patch_snapshot.cpp patch/interactive_patch.cpp patch/fixture_breaks.cpp)
 target_compile_features(perastage_dmx_patch PUBLIC cxx_std_20)
 target_include_directories(perastage_dmx_patch PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/models)
 target_link_libraries(perastage_dmx_patch PUBLIC perastage_mvr_core_support perastage_gdtf_read)

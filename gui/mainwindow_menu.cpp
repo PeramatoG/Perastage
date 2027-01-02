@@ -19,7 +19,7 @@
 #include "recent_files.h"
 #include "creation_layer.h"
 #include "layer_identity.h"
-#include "fixture_patch_workflow.h"
+#include "patch/break_editor.h"
 #include "about_dialog.h"
 #include "filesystem_path_utils.h"
 #include "gdtf_share_download_workflow.h"
@@ -485,7 +485,7 @@ void MainWindow::OnOpenUserLibraryFolder(wxCommandEvent &WXUNUSED(event)) {
 // Automatically assigns DMX patch values to fixtures.
 void MainWindow::OnAutoPatch(wxCommandEvent &WXUNUSED(event)) {
   ConfigManager &cfg = GetDefaultGuiConfigServices().LegacyConfigManager();
-  if (fixture_patch_workflow::AutoPatch(cfg)) RefreshAfterSceneChange();
+  if (gui::patching::AutoPatch(*this, cfg)) RefreshAfterSceneChange();
 }
 
 // Distributes rigging weight totals across selected hoists.

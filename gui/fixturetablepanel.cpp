@@ -25,7 +25,6 @@
 #include "dataview_sort_profiles.h"
 #include "table_presentation_controls.h"
 #include "scene_table_properties.h"
-#include "addressdialog.h"
 #include "configmanager.h"
 #include "consolepanel.h"
 #include "fixtureeditdialog.h"
@@ -50,7 +49,6 @@
 #include "mainwindow.h"
 #include "table_transform_edit.h"
 #include "patchmanager.h"
-#include "fixture_patch_edit_plan.h"
 #include "fixture_identifier_values.h"
 #include "projectutils.h"
 #include "riggingpanel.h"
@@ -773,79 +771,8 @@ void FixtureTablePanel::OnContextMenu(wxDataViewEvent &event) {
     return;
   }
 
-  // Channel column edits both universe and channel
-  if (col ==
-      FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel)) {
-    int r = table->ItemToRow(item);
-    if (r == wxNOT_FOUND)
-      return;
-
-    wxVariant vUni, vCh;
-    table->GetValue(
-        vUni, r,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe));
-    table->GetValue(
-        vCh, r,
-        FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel));
-    AddressDialog dlg(this, vUni.GetLong(), vCh.GetLong());
-    if (dlg.ShowModal() != wxID_OK || identityIndex.Generation() != generation || !editAccess.Validate())
-      return;
-
-    int newUni = dlg.GetUniverse();
-    int newCh = dlg.GetChannel();
-    if (newUni < 1 || newCh < 1 || newCh > 512)
-      return;
-
-    wxDataViewItemArray adrSelections;
-    table->GetSelections(adrSelections);
-    if (adrSelections.empty())
-      adrSelections.push_back(item);
-
-    std::vector<int> selectedRows;
-    for (const auto &itSel : adrSelections) {
-      int row = table->ItemToRow(itSel);
-      if (row != wxNOT_FOUND)
-        selectedRows.push_back(row);
-    }
-
-    auto orderedRows = FixtureTableEditService::BuildOrderedRows(
-        selectedRows,
-        BuildRowsFromSelectionOrderUuids(selectedUuids, identityIndex));
-
-    std::vector<int> counts;
-    counts.reserve(orderedRows.size());
-    for (int row : orderedRows) {
-      wxVariant vCount;
-      table->GetValue(vCount, row,
-                      FixtureTableColumns::ToIndex(
-                          FixtureTableColumns::Column::ChannelCount));
-      long c = 1;
-      if (!vCount.GetString().ToLong(&c))
-        c = 1;
-      if (c < 1)
-        c = 1;
-      counts.push_back(static_cast<int>(c));
-    }
-
-    // One explicit edit preserves its authored start; batches remain sequential.
-    const auto addrs = perastage::patch::PlanTablePatch(counts, newUni, newCh);
-    for (size_t i = 0; i < orderedRows.size() && i < addrs.size(); ++i) {
-      table->SetValue(
-          wxVariant(addrs[i].universe), orderedRows[i],
-          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe));
-      table->SetValue(
-          wxVariant(addrs[i].channel), orderedRows[i],
-          FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel));
-    }
-
-    RestoreTableSelection(selectedUuids);
-    const auto updateType =
-        CombineUpdateTypes(UpdateTypeForColumn(FixtureTableColumns::ToIndex(
-                               FixtureTableColumns::Column::Universe)),
-                           UpdateTypeForColumn(FixtureTableColumns::ToIndex(
-                               FixtureTableColumns::Column::Channel)));
-    UpdateSceneData(true, updateType, nullptr, col);
-    RefreshViewersForFixtureUpdate(updateType);
+  if (*namedColumn == EditColumn::Channel) {
+    EditPatchCells(selectedUuids, UuidForItem(item));
     return;
   }
 
@@ -1475,6 +1402,10 @@ void FixtureTablePanel::UpdateHoverTooltip(const wxPoint &position) {
       tooltip = gui::organization::ReferenceDetails(guiConfigServices->LegacyConfigManager().GetScene(),
           {perastage::scene_identity::ObjectKind::Fixture, UuidForItem(item)},
           modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Class) ? "class.reference" : "group.reference");
+    } else if (modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe) ||
+               modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel)) {
+      const auto found = patchWarnings.find(UuidForItem(item));
+      if (found != patchWarnings.end()) tooltip = found->second;
     } else if (IsRedCell(store, row, modelColumn)) {
       if (modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Category) && row >= 0 &&
           static_cast<size_t>(row) < rowUuids.size()) {
@@ -1483,14 +1414,7 @@ void FixtureTablePanel::UpdateHoverTooltip(const wxPoint &position) {
         auto it = fixtures.find(rowUuids[static_cast<size_t>(row)]);
         if (it != fixtures.end())
           tooltip = BuildCategoryFallbackTooltip(it->second);
-      } else {
-        if ((modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Universe) ||
-             modelColumn == FixtureTableColumns::ToIndex(FixtureTableColumns::Column::Channel)) && row >= 0 &&
-            static_cast<size_t>(row) < rowUuids.size()) {
-          const auto found = patchWarnings.find(rowUuids[row]);
-          if (found != patchWarnings.end()) tooltip = found->second;
-        } else tooltip = BuildFixtureTooltipForColumn(modelColumn);
-      }
+      } else tooltip = BuildFixtureTooltipForColumn(modelColumn);
     }
   }
 

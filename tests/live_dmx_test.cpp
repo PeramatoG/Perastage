@@ -249,6 +249,10 @@ void Modes() {
   s.Edit("scene.patch.update", {{"fixture_uuids", {"a"}}, {"addresses", {""}}});
   assert(f.dmxAddresses->entries.size() == 1 && f.dmxAddresses->entries.front() == original.entries.back());
   assert(f.dmxAddresses->networks == original.networks);
+  s.Edit("scene.patch.update", {{"fixture_uuids", {"a"}}, {"addresses", {"2.21"}}});
+  assert(f.address == "2.21" && f.dmxAddresses->entries.front() == original.entries.back());
+  const auto findings = s.Query("scene.patch.validate", {{"fixture_uuids", {"a"}}}).at("findings");
+  assert(findings.dump().find("overlap") != std::string::npos);
   f.gdtfSpec.clear();
   auto warnings = s.Query("scene.patch.validate", {{"fixture_uuids", {"a"}}}).at("findings").dump();
   assert(warnings.find("unresolved_definition") != std::string::npos);

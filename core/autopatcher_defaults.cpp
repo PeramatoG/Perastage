@@ -16,14 +16,14 @@
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
 #include "autopatcher.h"
-#include "gdtfloader.h"
+#include "patch/automatic_footprint.h"
 #include <filesystem>
 #include <map>
 
 namespace AutoPatcher {
 namespace {
 namespace fs = std::filesystem;
-// Resolves a fixture's footprint from its GDTF mode with a safe fallback.
+// Resolves a fixture's footprint from its GDTF mode without guessing a missing footprint.
 int ResolveFixtureChannelCount(const MvrScene &scene, const Fixture &fixture) {
   std::string fullPath;
   if (!fixture.gdtfSpec.empty()) {
@@ -34,8 +34,7 @@ int ResolveFixtureChannelCount(const MvrScene &scene, const Fixture &fixture) {
     const auto bytes = path.u8string();
     fullPath.assign(bytes.begin(), bytes.end());
   }
-  const int channelCount = GetGdtfModeChannelCount(fullPath, fixture.gdtfMode);
-  return channelCount > 0 ? channelCount : 1;
+  return dmx_patch::AutomaticWidth(fullPath, fixture.gdtfMode);
 }
 
 } // namespace
@@ -51,6 +50,11 @@ perastage::patch::FixturePatchResult AutoPatch(MvrScene &scene, int universe, in
 
 perastage::patch::FixturePatchResult AutoPatchSelection(
     MvrScene &scene, const std::vector<std::string> &selection) {
-  return AutoPatchSelection(scene, selection, ResolveFixtureChannelCount);
+  std::map<std::pair<std::string, std::string>, int> footprints;
+  return AutoPatchSelection(scene, selection, [&](const MvrScene &target, const Fixture &fixture) {
+    auto &size = footprints[{fixture.gdtfSpec, fixture.gdtfMode}];
+    if (!size) size = ResolveFixtureChannelCount(target, fixture);
+    return size;
+  });
 }
 } // namespace AutoPatcher

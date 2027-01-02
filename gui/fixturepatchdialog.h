@@ -17,26 +17,25 @@
  */
 #pragma once
 #include <wx/wx.h>
-#include "fixture.h"
+#include "patch/break_editor.h"
 
 class FixturePatchDialog : public wxDialog {
 public:
     FixturePatchDialog(wxWindow* parent, const Fixture& fixture,
                        const std::vector<std::pair<wxString, std::string>>& layers,
-                       const std::string& current);
+                       const std::string& current, const MvrScene &scene);
     std::string FixtureName() const { return nameCtrl->GetValue().utf8_string(); }
     std::string LayerId() const {
         return layerCtrl->GetSelection() == wxNOT_FOUND ? std::string{} : layerIds.at(layerCtrl->GetSelection());
     }
     int GetFixtureId() const;
-    int GetUniverse() const;
-    int GetChannel() const;
+    const Fixture &Patched() const { return draft; }
     bool Validate() override;
 private:
     wxTextCtrl* nameCtrl;
     wxChoice* layerCtrl;
     std::vector<std::string> layerIds;
     wxTextCtrl* idCtrl;
-    wxTextCtrl* uniCtrl;
-    wxTextCtrl* chCtrl;
+    Fixture draft;
+    gui::patching::BreakFields patch;
 };

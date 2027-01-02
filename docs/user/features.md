@@ -40,7 +40,11 @@ Perastage supports Windows, macOS and Linux and is licensed under GNU GPL versio
 
 ## Manual DMX patching
 
-Manual patching of one fixture preserves a valid Universe/Channel start (channel 1–512), even when its primary GDTF footprint exceeds that universe. A red Channel cell explains overflow, unresolved footprints or overlaps on hover. For example, 180 channels at 1.400 would span 1.400–1.512 and 2.1–2.67 under hypothetical continuous Auto Span routing. This is informational: standard MVR stores the start, does not guarantee that routing, and the receiving/controller application must support it. Secondary DMX breaks stay unchanged. AutoPatch and intentional multi-fixture sequential patching retain their existing universe-wrapping behavior.
+Universe, Channel and Ch Count describe the primary break. For fixtures with additional or unusual assignments, hover over Channel to inspect each break. Right-click Channel and choose **Edit DMX Patch...**, or select **DMX Break** in Object Properties or Edit Fixture. Switching the selector only changes the fields on screen. Break 1 corresponds to MVR break 0. A missing assignment may appear as Unassigned.
+
+Enter a universe and channel (1–512), or enter 0 in both fields to clear only the selected break. In the patch dialog, changes to several breaks apply together. On a mixed selection, check the number of applicable fixtures. A break must be available and unambiguous on every selected fixture for a batch edit. An explicit shared address may cause an overlap.
+
+A red Channel cell takes priority over the multibreak accent. Hover to check for overlapping channels, missing assignments, unknown footprints or overflow. A manual start remains valid even when its footprint exceeds the universe. Perastage does not route the excess into the next universe. Auto Patch and sequential edits require known single-break footprints for targets and patched fixtures that stay in place. Resolve missing profiles or edit breaks manually when placement is blocked.
 
 ## DMX Patch viewer
 
@@ -52,6 +56,6 @@ Each fixture name appears only on its first row; centered channel numbers, a box
 
 Enable **Patch** on the scene toolbar and choose the destination universe. Drag a fixture from the 2D or 3D viewport, the Fixtures table or an occupied grid cell. Dragging a selected fixture keeps the selection. Even a secondary cell moves only the primary assignment. Secondary breaks and network mappings stay in place.
 
-Drag any selected fixture to patch the entire selection in order, starting with the first fixture you selected. Rectangles follow the direction of your drag on screen. Table ranges follow the displayed rows in the direction you select them. Explicit groups expand in child order and duplicates count once. Each fixture reserves its full primary span including gaps. The first must fit at the exact drop address. Subsequent fixtures can start at channel 1 of the next universe. Check the range on the badge before releasing. Hold near a vertical edge to scroll.
+For a selection of fixtures with known single-break footprints, drag any selected fixture to patch the entire selection in order, starting with the first fixture you selected. Rectangles follow the direction of your drag on screen. Table ranges follow the displayed rows in the direction you select them. Explicit groups expand in child order and duplicates count once. Each fixture reserves its full primary span including gaps. The first must fit at the exact drop address. Subsequent fixtures can start at channel 1 of the next universe. Check the range on the badge before releasing. Hold near a vertical edge to scroll.
 
 Amber marks the first shared channel. Release to keep both fixtures on that channel. Red blocks a drop for reasons such as uncertain occupancy, a locked fixture or an unresolved mode. Press Escape or release outside the grid to cancel. Undo restores the whole batch. Turn **Patch** off to resume normal scene dragging while keeping the grid open. Closing the grid or leaving the scene turns the tool off.

@@ -63,9 +63,23 @@ not DMXValues: an address above 255 is not an 8-bit value overflow.</p>
 <strong>break 1 only</strong>, matching the existing single-address fixture table. They never
 sum separate breaks or take the maximum across unrelated breaks. The browser
 retains <code>footprintsByBreak</code> and each channel&#39;s <code>effectiveDmxBreak</code>; public channel
-rows retain <code>dmxBreak</code>. A multi-break mode generates a technical diagnostic.
-Displaying/editing all break footprints and addresses in the GUI remains a
-separate task; the single Ch Count column is not a complete multi-break summary.</p>
+rows retain <code>dmxBreak</code>. A multi-break mode generates a technical diagnostic.</p>
+<h3 id="instance-patch-and-roadmap">Instance patch and roadmap</h3>
+<p>Perastage maps effective GDTF break n to MVR break n−1 as an interoperability
+convention. The UI displays the GDTF number. Never infer numbers from list order.
+<code>InspectBreaks</code> joins resolved IDs and imported assignments. <code>SelectBreaks</code>
+projects them for an editor without storing UI state in the scene. The desktop
+cache keys parsed profiles by resolved path, file timestamp and size. Mode and
+assignment projections are rebuilt from the current scene. <code>StageBreaks</code> checks
+the original assignments and profile selection before preparing a whole batch.</p>
+<p>The snapshot checks occupied physical offsets scene-wide, including collisions
+between breaks on one fixture. Width includes gaps. Virtual channels consume no
+slots. Missing profiles leave occupancy unknown. Primary-only automatic operations
+reject multibreak targets and patched multibreak neighbours until PR2 can plan
+around each break. Explicit single-fixture dragging moves only the primary when
+safe. Individual break drags, atomic whole-fixture moves, arbitrary CLI/MCP break
+targets, GDTF structure authoring and Peraviz routing remain future work.</p>
+<p>See the <a href="dmx_multibreak_corpus.html">manual interoperability corpus</a>.</p>
 <p>For compatibility, files omitting DMXMode.Geometry retain direct channel
 addresses, with a diagnostic. Omitted channel geometry retains a direct address
 when the mode tree resolves. These are explicit legacy fallbacks, not claims of

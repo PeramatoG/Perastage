@@ -103,7 +103,7 @@ def main():
         assert assignments(root(directory / 'auto-gui.mvr')) == assignments(root(directory / 'auto-patched.mvr'))
         auto = assignments(root(directory / 'auto-patched.mvr'))
         assert auto[MULTI][1:] == source[MULTI][1:]
-        assert auto[MULTI][0] != source[MULTI][0]
+        assert auto[MULTI][0] == source[MULTI][0]
         assert auto[SINGLE] == source[SINGLE] and auto[NONZERO] == source[NONZERO]
         for name, factor in (('merged', 2), ('copied', 1)):
             actual = assignments(root(directory / f'{name}.mvr'))

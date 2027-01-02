@@ -193,16 +193,16 @@ int main(int argc, char **argv) {
   Export(copied, dir / "copied.mvr");
 
   auto fullyPatched = scene;
-  // Whole-scene AutoPatch remains primary-only and keeps every interface.
+  // Reject a primary-only automatic plan before touching any assignment.
   fullyPatched.fixtures.erase(nonzero);
-  assert(AutoPatcher::AutoPatch(fullyPatched));
+  assert(!AutoPatcher::AutoPatch(fullyPatched));
   Export(fullyPatched, dir / "auto-all.mvr");
   auto planned = scene;
-  assert(AutoPatcher::AutoPatchSelection(planned, {multi}));
+  assert(!AutoPatcher::AutoPatchSelection(planned, {multi}));
   Export(planned, dir / "auto-patched.mvr");
   const auto before = planned.fixtures.at(multi);
   const auto conflict = AutoPatcher::AutoPatchSelection(planned, {multi, nonzero});
-  assert(!conflict && conflict.conflict == perastage::patch::FixturePatchConflict::MissingPrimary);
+  assert(!conflict);
   assert(planned.fixtures.at(multi).address == before.address &&
          planned.fixtures.at(multi).dmxAddresses == before.dmxAddresses);
   assert(!perastage::patch::SetFixturePrimaryPatch(scene.fixtures.at(nonzero), "1.1"));
@@ -216,13 +216,24 @@ int main(int argc, char **argv) {
   assert(config.GetScene().fixtures.at(multi).address == scene.fixtures.at(multi).address);
   assert(config.GetSelectedFixtures() == std::vector<std::string>{multi});
   assert(!config.Undo().empty() && !config.CanUndo());
-  assert(fixture_patch_workflow::AutoPatch(config));
-  assert(config.CanUndo());
+  assert(!fixture_patch_workflow::AutoPatch(config));
+  assert(!config.CanUndo());
   Export(config.GetScene(), dir / "auto-gui.mvr");
+  const auto original = scene.fixtures.at(multi).dmxAddresses;
+  const auto edit = perastage::patch::PrepareBreakEdits(scene.fixtures.at(multi), {}, {{"7","6.17"}});
+  assert(edit && edit.primary == scene.fixtures.at(multi).address);
+  config.PushUndoState("edit secondary assignment");
+  config.GetScene().fixtures.at(multi).dmxAddresses = edit.addresses;
   config.Undo();
-  assert(config.GetScene().fixtures.at(multi).dmxAddresses == scene.fixtures.at(multi).dmxAddresses);
+  assert(config.GetScene().fixtures.at(multi).dmxAddresses == original);
   config.Redo();
-  assert(config.GetScene().fixtures.at(multi).dmxAddresses == planned.fixtures.at(multi).dmxAddresses);
+  assert(config.GetScene().fixtures.at(multi).dmxAddresses == edit.addresses);
+  assert(config.SaveProject((dir / "secondary.pstg").string()));
+  config.Reset(); assert(config.LoadProject((dir / "secondary.pstg").string()));
+  Export(config.GetScene(), dir / "secondary.mvr");
+  const auto reopened = Import(dir / "secondary.mvr");
+  assert(reopened.fixtures.at(multi).dmxAddresses == edit.addresses);
+  assert(reopened.fixtures.at(multi).address == edit.primary);
   config.Reset(); config.GetScene() = scene;
   config.SetSelectedFixtures({multi, nonzero});
   assert(!fixture_patch_workflow::AutoPatch(config));

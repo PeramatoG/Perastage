@@ -89,7 +89,7 @@ void Describe(Report &report, const Snapshot &snapshot, const Options &options,
         const int channel = start.channel + (offset - 1);
         auto &owner = slots[channel - 1];
         if (!owner) owner = &id;
-        else if (*owner != id) {
+        else {
           auto record = [&](const std::string &uuid, const std::string &other) {
             if (!conflicts.contains(uuid))
               conflicts.emplace(uuid, Finding{uuid, "overlap", {}, other,
@@ -267,14 +267,15 @@ Report Execute(const Options &o, ExecutionContext &context, const DocumentResolv
       } else {
         if (!value.empty() && !patch::ParseFixturePatchAddress(value))
           return Failure(o, "invalid_address", "Use universe.channel or an empty string.", id);
-        if (value.empty() && f.dmxAddresses) {
-          for (const auto &entry : f.dmxAddresses->entries)
-            if (patch::DmxInteger(entry.breakId.value_or("0"), true) == "0" &&
-                patch::DmxPrimaryProjection(entry.value).empty())
-              return Failure(o, "invalid_address", "Primary address outside editable range.", id);
+        Allocation allocation;
+        if (f.address.empty() && f.dmxAddresses && !f.dmxAddresses->entries.empty()) {
+          if (const auto doc = resolve ? resolve(f) : nullptr)
+            ResolveAllocation(*doc, f.gdtfMode, allocation);
         }
-        const auto result = patch::SetFixturePrimaryPatch(f, value);
+        const auto result = patch::PrepareBreakEdits(f, allocation.declared, {{"0", value}});
         if (!result) return Failure(o, "invalid_address", result.detail, id);
+        f.address = result.primary;
+        f.dmxAddresses = result.addresses;
       }
     }
   }

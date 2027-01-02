@@ -620,6 +620,13 @@ void FixtureEditDialog::UpdateChannels(bool markChannelCountDirty) {
   if (cachedModeChannelSource != gdtfPath)
     ReloadModeChannelDocument();
   const std::string modeName(mode.ToUTF8());
+  const auto &scene = GetDefaultGuiConfigServices().LegacyConfigManager().GetScene();
+  if (instance && scene.fixtures.contains(targetUuid)) {
+    auto preview = scene.fixtures.at(targetUuid);
+    preview.gdtfMode = modeName;
+    preview.gdtfSpec = PathUtils::PathToUtf8(gdtfPath);
+    instance->PatchMode(scene, preview);
+  }
   const auto *modeNode = cachedModeChannelDocument.FindMode(modeName);
   if (gdtfEditorPanel) {
     const auto channelSummary = BuildGdtfModeChannelSummaryPresentation(modeNode);
@@ -883,7 +890,7 @@ bool FixtureEditDialog::ApplyChanges() {
   const auto &fixture = config.GetScene().fixtures.at(targetUuid);
   if (instance->VisualChanged())
     GdtfDictionary::UpdateVisualColor(fixture.typeName, fixture.visualColorHex);
-  instance->AcceptBaseline();
+  instance->AcceptBaseline(config.GetScene(), fixture);
   applied = true;
   HoistLoadRecalculationPrompt::PromptAndApply(config, panel, changedWeightPositions);
   panel->ReloadData();

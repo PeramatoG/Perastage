@@ -379,11 +379,19 @@ void ApplyPatchChanges(FixtureTableEditService::ISceneAdapter &adapter,
   auto &scene = adapter.GetScene();
   SceneUpdateTracking tracking;
   const auto targetRows = ResolveTargetRows(table, rowUuids);
+  std::vector<std::pair<size_t, Fixture>> staged;
+  const auto restore = [&] {
+    for (auto index : targetRows)
+      if (scene.fixtures.contains(rowUuids[index]))
+        RestorePatchCells(table, index, scene.fixtures.at(rowUuids[index]));
+  };
 
   for (size_t row : targetRows) {
     auto it = scene.fixtures.find(rowUuids[row]);
-    if (it == scene.fixtures.end())
-      continue;
+    if (it == scene.fixtures.end()) {
+      restore();
+      return;
+    }
 
     const Fixture old = it->second;
     Fixture next = old;
@@ -404,16 +412,23 @@ void ApplyPatchChanges(FixtureTableEditService::ISceneAdapter &adapter,
     else
       next.address.clear();
 
+    if (universe < 0 || channel < 0 || channel > 512 || (universe > 0 && channel == 0)) {
+      restore();
+      return;
+    }
     if (old.address == next.address)
       continue;
-
     if (!ApplyPrimaryPatch(next, next.address)) {
-      RestorePatchCells(table, row, old);
-      continue;
+      restore();
+      return;
     }
+    staged.emplace_back(row, std::move(next));
+  }
+  for (auto &[row, next] : staged) {
     PushUndoIfNeeded(adapter, tracking);
-    it->second = std::move(next);
-    TrackUpdatedFixture(it->second, tracking, logChanges);
+    auto &fixture = scene.fixtures.at(rowUuids[row]);
+    fixture = std::move(next);
+    TrackUpdatedFixture(fixture, tracking, logChanges);
   }
 
   AppendChangeLogIfNeeded(tracking, logChanges);

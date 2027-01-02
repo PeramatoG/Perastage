@@ -48,7 +48,10 @@ bool ApplyFixturePatch(ConfigManager &config, const std::string &uuid,
   const auto found = scene.fixtures.find(uuid);
   if (found == scene.fixtures.end() || fixtureId < 0) return false;
   Fixture candidate = found->second;
-  if (address != candidate.address) {
+  if (edit && edit->patched) {
+    candidate.dmxAddresses = edit->patched->dmxAddresses;
+    candidate.address = edit->patched->address;
+  } else if (address != candidate.address) {
     const auto result = perastage::patch::SetFixturePrimaryPatch(candidate, address);
     if (!result) { error = result.detail; return false; }
   }
@@ -134,14 +137,12 @@ bool EditFixturePatch(wxWindow *parent, const std::string &uuid,
     if (option.id) layers.emplace_back(option.label, *option.id);
   const auto current = found->second.layerUuid.empty() ? fallback : found->second.layerUuid;
   const bool grouped = !found->second.parentGroupUuid.empty();
-  FixturePatchDialog dialog(parent, found->second, layers, current);
+  FixturePatchDialog dialog(parent, found->second, layers, current, config.GetScene());
   if (dialog.ShowModal() != wxID_OK || config.GetSceneEpoch() != epoch ||
       config.GetRenderRevision() != revision || (contextCurrent && !contextCurrent())) return false;
-  const int universe = dialog.GetUniverse(), channel = dialog.GetChannel();
-  const std::string address = universe == 0 ? std::string{}
-      : std::to_string(universe) + "." + std::to_string(channel);
+  const auto &address = dialog.Patched().address;
   std::string error;
-  QuickEdit edit{dialog.FixtureName(), dialog.LayerId()};
+  QuickEdit edit{dialog.FixtureName(), dialog.LayerId(), &dialog.Patched()};
   if (edit.layer == current) edit.layer.clear();
   if (grouped && !edit.layer.empty() &&
       wxMessageBox(_("Moving to another layer removes this object from its current group. Continue?"),

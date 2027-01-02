@@ -77,7 +77,7 @@ def verify_network_cases(directory, root, package, assignments):
     only = networks(root(directory / 'network-only-source.mvr'))
     assert networks(root(directory / 'network-auto-only.mvr')) == only
     auto_only = assignments(root(directory / 'network-auto-only.mvr'))[MULTI]
-    assert len(auto_only) == 1 and auto_only[0][0] == '0'
+    assert not auto_only
     for name in ('added', 'removed'):
         assert networks(root(directory / f'network-{name}-primary.mvr')) == only
     assert assignments(root(directory / 'network-added-primary.mvr'))[MULTI] == (('0', '529'),)

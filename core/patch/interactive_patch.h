@@ -7,7 +7,7 @@
 namespace dmx_patch {
 enum class Rejection {
   None, Missing, Locked, UnknownMode, Unresolved, NoPrimary, TooLarge,
-  InvalidAssignment, Network, FirstOverflow, Range, Uncertain
+  InvalidAssignment, MultipleBreaks, FirstOverflow, Range, Uncertain
 };
 struct Span {
   std::string uuid;
@@ -36,9 +36,8 @@ struct Prepared {
   Rejection error = Rejection::None;
   Plan At(Address start) const;
 };
-using NetworkCheck = std::function<bool(const Fixture &)>;
 Prepared Prepare(const MvrScene &, const Snapshot &, const std::vector<std::string> &ordered,
-                 bool editable, const NetworkCheck &network);
+                 bool editable);
 struct Change {
   std::string uuid;
   perastage::patch::FixturePatchResult patch;
