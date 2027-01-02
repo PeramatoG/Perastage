@@ -90,7 +90,7 @@ const std::set<GdtfFieldId> &GdtfEditSession::DirtyFields() const {
 }
 
 // Reports whether an explicit host apply/save operation is needed.
-bool GdtfEditSession::RequiresApply() const { return IsDirty(); }
+bool GdtfEditSession::RequiresApply() const { return context_.creation || IsDirty(); }
 
 // Validates current values without using GUI or project services.
 std::vector<GdtfValidationDiagnostic> GdtfEditSession::Validate() const {

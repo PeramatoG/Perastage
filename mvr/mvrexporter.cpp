@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Perastage. If not, see <https://www.gnu.org/licenses/>.
  */
+#include "gdtf/basic_fallback.h"
 #include "project_save_progress.h"
 #include "mvr_fixture_export_summary.h"
 #include "mvr_identifier_preservation.h"
@@ -111,16 +112,6 @@ static void AppendTrussInfoMetadata(tinyxml2::XMLDocument &doc,
                                     const std::string &auxGdtfArchivePath);
 static void LogLegacyPositionUuidWarning(const std::string &message);
 
-static constexpr const char *kDummyFallbackFixtureGdtfFileName =
-    "Dummy 1ch.gdtf";
-static constexpr const char *kPerastageNamedDummyFallbackFixtureGdtfFileName =
-    "Perastage@Dummy_1ch@Perastage.gdtf";
-static constexpr const char *kUnknownNamedDummyFallbackFixtureGdtfFileName =
-    "Unknown@Dummy_1ch@Perastage.gdtf";
-static constexpr const char *kLegacyFallbackFixtureGdtfFileName =
-    "Generic 1ch.gdtf";
-static constexpr const char *kPerastageNamedLegacyFallbackFixtureGdtfFileName =
-    "Generic@Generic_1ch@Perastage.gdtf";
 // Compares physical values using the exporter tolerance.
 static bool NearlyEqualPhysicalValue(float lhs, float rhs) {
   return std::fabs(lhs - rhs) <= 0.001f;
@@ -1673,8 +1664,8 @@ bool MvrExporter::SerializeSnapshotToFile(const MvrScene &sourceScene,
     if (fixtureSourceGdtf.empty()) {
       fixtureSourceGdtf = fixtureFallbackGdtf;
       const std::string fallbackHint =
-          std::string(kDummyFallbackFixtureGdtfFileName) +
-          " (legacy: " + kLegacyFallbackFixtureGdtfFileName + ")";
+          std::string(gdtf::fallback::primary) +
+          " (legacy: " + gdtf::fallback::legacy + ")";
       if (fixtureSourceGdtf.empty()) {
         std::ostringstream msg;
         msg << "Fixture '" << fixtureExportName << "' (uuid=" << f.uuid

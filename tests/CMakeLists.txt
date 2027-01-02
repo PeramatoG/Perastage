@@ -2159,7 +2159,17 @@ if(Python3_Interpreter_FOUND)
     set_perastage_test_labels(MvrFocusIndependent LAYER standard-strict DOMAINS mvr project zip)
 endif()
 
+set(standalone_definition_sources
+    ../core/gdtf/editor/basic_definition.cpp
+    ../core/gdtf/editor/standalone_save.cpp
+    ../core/gdtf/editor/standalone_gdtf_context.cpp
+    ../core/gdtf/editor/gdtf_edit_session.cpp
+    ../core/gdtf/editor/gdtf_editable_values.cpp
+    ../core/gdtf/editor/gdtf_editor_context.cpp
+    ../core/gdtf/editor/gdtf_field_registry.cpp)
 add_executable(mvr_project_fixture_metadata_contracts_test
+               ${standalone_definition_sources}
+               ../core/gdtf_document_mutation.cpp
                mvr_project_fixture_metadata_contracts_test.cpp
                ../gui/inspector_project_source.cpp
                support/gdtf_test_fixture_builder.cpp
@@ -2185,9 +2195,9 @@ add_executable(mvr_project_fixture_metadata_contracts_test
                ../core/logger.cpp gdtfloader_stub.cpp consolepanel_stub.cpp
                ../models/mvrscene.cpp ../models/fixture.cpp ../models/truss.cpp
                ../models/sceneobject.cpp ../models/layer.cpp ${LAYOUT_SOURCES})
-target_include_directories(mvr_project_fixture_metadata_contracts_test PRIVATE
+target_include_directories(mvr_project_fixture_metadata_contracts_test PRIVATE "${CMAKE_BINARY_DIR}/core/generated"
                            . support ../core ../models ../mvr ../gui ../third_party)
-target_link_libraries(mvr_project_fixture_metadata_contracts_test PRIVATE
+target_link_libraries(mvr_project_fixture_metadata_contracts_test PRIVATE perastage_inspection_gdtf
                       ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2
                       perastage_inspection_mvr)
 add_test(NAME MvrProjectFixtureMetadataContracts
@@ -3185,23 +3195,24 @@ add_test(NAME GdtfLoaderFileModelCacheIdentity
 set_library_env(GdtfLoaderFileModelCacheIdentity)
 
 add_executable(gdtfloader_set_properties_test gdtfloader_set_properties_test.cpp
-               ../core/gdtf/editor/standalone_save.cpp
-               ../core/gdtf/editor/standalone_gdtf_context.cpp
-               ../core/gdtf/editor/gdtf_edit_session.cpp
-               ../core/gdtf/editor/gdtf_editable_values.cpp
-               ../core/gdtf/editor/gdtf_editor_context.cpp
-               ../core/gdtf/editor/gdtf_field_registry.cpp
+               ${standalone_definition_sources}
+               gdtf_basic_definition_test.cpp
                support/gdtf_test_fixture_builder.cpp
                build_info_stub.cpp
                ../core/runtime_storage.cpp
                ../core/logger.cpp
                consolepanel_stub.cpp
                ${PERASTAGE_TEST_GDTFLOADER_OBJECTS})
-target_include_directories(gdtfloader_set_properties_test PRIVATE
+target_include_directories(gdtfloader_set_properties_test PRIVATE "${CMAKE_BINARY_DIR}/core/generated"
                            . ../core ../viewer3d ../models ../gui ../third_party)
 target_link_libraries(gdtfloader_set_properties_test PRIVATE perastage_inspection_gdtf ${wxWidgets_LIBRARIES} tinyxml2::tinyxml2 perastage_test_gdtf_archive_reader)
 add_test(NAME GdtfLoaderSetPropertiesMutation COMMAND gdtfloader_set_properties_test)
 set_library_env(GdtfLoaderSetPropertiesMutation)
+add_dependencies(gdtfloader_set_properties_test perastage_generated_dummy_gdtf)
+add_test(NAME GdtfBasicDefinition COMMAND gdtfloader_set_properties_test
+         --basic "${PERASTAGE_GENERATED_DUMMY_GDTF_ARCHIVE}")
+set_library_env(GdtfBasicDefinition)
+set_perastage_test_labels(GdtfBasicDefinition LAYER standard-strict DOMAINS core gdtf zip)
 
 add_library(perastage_test_fixture_symbol_diagnostics STATIC
             ../core/symbols/FixtureSymbolDiagnostics.cpp)

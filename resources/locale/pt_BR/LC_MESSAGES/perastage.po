@@ -9613,3 +9613,71 @@ msgstr "Redefinir alterações"
 #: gui/gdtf/standalone_editor.cpp:304
 msgid "Revisions"
 msgstr "Revisões"
+
+#: gui/gdtf/new_definition_dialog.cpp:17 gui/mainwindow_menu_builders.cpp:17
+msgid "New GDTF..."
+msgstr "Novo GDTF..."
+
+#: gui/gdtf/standalone_editor.cpp:134
+msgid "Duplicate as new type..."
+msgstr "Duplicar como novo tipo..."
+
+#: gui/gdtf/standalone_editor.cpp:150
+msgid "Save or reset changes before duplicating."
+msgstr "Salve ou desfaça as alterações antes de duplicar."
+
+#: gui/gdtf/standalone_editor.cpp:422
+msgid "Unsaved"
+msgstr "Não salvo"
+
+#: gui/gdtf/new_definition_dialog.cpp:34
+msgid "Passive device"
+msgstr "Dispositivo passivo"
+
+#: gui/gdtf/new_definition_dialog.cpp:35
+msgid "Generic 1ch Dimmer"
+msgstr "Dimmer genérico de 1 canal"
+
+#: gui/gdtf/new_definition_dialog.cpp:36
+msgid "Generic Dimmer + RGB"
+msgstr "Dimmer genérico + RGB"
+
+#: gui/gdtf/new_definition_dialog.cpp:34 gui/gdtf/standalone_editor.cpp:385
+msgid "No DMX channels"
+msgstr "Sem canais DMX"
+
+#: gui/gdtf/new_definition_dialog.cpp:41
+msgid "Starting profile"
+msgstr "Perfil inicial"
+
+#: gui/gdtf/new_definition_dialog.cpp:44
+msgid "DMX offsets"
+msgstr "Deslocamentos DMX"
+
+#: gui/gdtf/new_definition_dialog.cpp:51
+msgid "Box (GDTF Cube)"
+msgstr "Caixa (Cube GDTF)"
+
+#: gui/gdtf/new_definition_dialog.cpp:57
+msgid "Input power is unknown until wiring is defined."
+msgstr "Consumo desconhecido até a definição da fiação."
+
+#: gui/gdtf/new_definition_dialog.cpp:83
+msgid "Enter a manufacturer and name."
+msgstr "Informe o fabricante e o nome."
+
+#: gui/gdtf/new_definition_dialog.cpp:95
+msgid "Enter a dimension greater than zero."
+msgstr "Insira uma dimensão maior que zero."
+
+#: gui/gdtf/new_definition_dialog.cpp:101
+msgid "Enter a non-negative weight or leave it blank."
+msgstr "Insira um peso não negativo ou deixe o campo em branco."
+
+#: gui/gdtf/new_definition_dialog.cpp:106
+msgid "Check the GDTF fields."
+msgstr "Verifique os campos do GDTF."
+
+#: gui/gdtf/standalone_editor.cpp:133
+msgid "New GDTF...\tCtrl+N"
+msgstr "Novo GDTF...\tCtrl+N"

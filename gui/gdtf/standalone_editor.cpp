@@ -1,4 +1,6 @@
 #include "standalone_editor.h"
+#include "new_definition_dialog.h"
+#include "gdtf_filename_policy.h"
 #include "apppaths.h"
 #include "filesystem_path_utils.h"
 #include "fixture_part_navigator.h"
@@ -81,6 +83,7 @@ GdtfEditorPanelPresentation Present(const gdtf::GdtfEditSession &session) {
 class DefinitionFrame final : public wxFrame {
 public:
   DefinitionFrame();
+  static void ShowDraft(gdtf::DefinitionResult result);
   bool Load(const fs::path &path, bool published = false);
   fs::path source;
 private:
@@ -93,7 +96,7 @@ private:
   void Wheel(int selection);
   bool Confirm();
   bool Save(bool copy);
-  bool Dirty() const { return session && (session->IsDirty() || !invalid.empty()); }
+  bool Dirty() const { return session && (session->RequiresApply() || !invalid.empty()); }
 
   GdtfInspectionResult report;
   std::optional<gdtf::GdtfEditSession> session;
@@ -127,6 +130,8 @@ DefinitionFrame::DefinitionFrame() : wxFrame(nullptr, wxID_ANY, _("GDTF Editor")
   Centre();
   auto *bar = new wxMenuBar;
   auto *file = new wxMenu;
+  file->Append(wxID_NEW, _("New GDTF...\tCtrl+N"));
+  const int duplicate = file->Append(wxID_ANY, _("Duplicate as new type..."))->GetId();
   file->Append(wxID_OPEN, _("Open GDTF...\tCtrl+O"));
   file->Append(wxID_SAVE, _("Save\tCtrl+S"));
   file->Append(wxID_SAVEAS, _("Save As...\tCtrl+Shift+S"));
@@ -138,6 +143,20 @@ DefinitionFrame::DefinitionFrame() : wxFrame(nullptr, wxID_ANY, _("GDTF Editor")
   SetMenuBar(bar);
   CreateStatusBar();
   BuildPages();
+  Bind(wxEVT_MENU, [this](wxCommandEvent &) { NewDefinition(this); }, wxID_NEW);
+  Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+    if (!session || loading) return;
+    if (Dirty()) {
+      wxMessageBox(_("Save or reset changes before duplicating."), _("GDTF Editor"), wxOK, this);
+      return;
+    }
+    auto result = gdtf::DuplicateDefinition(*session, baseline);
+    if (!result.session) {
+      wxMessageBox(wxString::FromUTF8(result.error), _("GDTF Editor"), wxICON_ERROR, this);
+      return;
+    }
+    ShowDraft(std::move(result));
+  }, duplicate);
   Bind(wxEVT_MENU, [this](wxCommandEvent &) {
     const auto path = Choose(this);
     if (!path.empty() && Confirm()) Load(path);
@@ -259,6 +278,16 @@ bool DefinitionFrame::Load(const fs::path &path, bool published) {
   return true;
 }
 
+void DefinitionFrame::ShowDraft(gdtf::DefinitionResult result) {
+  auto *editor = new DefinitionFrame;
+  editor->source = result.session->Document().SourcePath();
+  editor->baseline = std::move(result.version);
+  editor->report = std::move(result.inspection);
+  editor->session = std::move(result.session);
+  editor->Show();
+  editor->RefreshDocument();
+}
+
 void DefinitionFrame::Mode(const std::string &name) {
   const auto *node = report.modeChannels ? report.modeChannels->FindMode(name) : nullptr;
   modes->SetInspectionData(node, report.wheelCatalog ? &*report.wheelCatalog : nullptr);
@@ -323,11 +352,14 @@ void DefinitionFrame::RefreshDocument() {
   modes->SetSelectedMode(first);
   Mode(first);
   wxString details;
-  for (const auto &finding : report.inspection.diagnostics)
+  const bool passive = gdtf::HasEmptyModeCollection(doc);
+  const auto append = [&](const auto &finding) {
+    if (passive && finding.code == "gdtf.description.missing_usable_dmx_mode") return;
     details += wxString::FromUTF8(finding.message) + "\n";
+  };
+  for (const auto &finding : report.inspection.diagnostics) append(finding);
   for (const auto &check : report.validation)
-    for (const auto &finding : check.diagnostics)
-      details += wxString::FromUTF8(finding.message) + "\n";
+    for (const auto &finding : check.diagnostics) append(finding);
   const wxString status = !session->Context().editingAllowed ? _("Read-only") :
       details.empty() ? _("OK") : _("Diagnostics");
   details = status + "\n" + details + "\n" + _("Revisions") + "\n";
@@ -349,7 +381,7 @@ void DefinitionFrame::RefreshDocument() {
     text += (s.electricalPower.consumers.empty() && s.electricalPower.properties.empty()
         ? _("No existing GDTF input to correct") : _("Check wiring, references and conflicting inputs")) + "\n";
   text += "\n" + _("Modes and channels") + "\n";
-  if (first.empty()) text += _("Unknown") + "\n";
+  if (first.empty()) text += (passive ? _("No DMX channels") : _("Unknown")) + "\n";
   modes->Enable(!first.empty());
   if (report.modeChannels)
     for (const auto &mode : report.modeChannels->modes)
@@ -383,17 +415,20 @@ void DefinitionFrame::Change(Field field, std::string text) {
 
 void DefinitionFrame::RefreshTitle() {
   const bool writable = session->Context().editingAllowed;
+  const bool draft = bool(session->Context().creation);
   wxString state;
   if (!invalid.empty() || !session->Validate().empty()) state = _("Invalid value");
+  else if (draft) state = _("Unsaved");
   else if (!writable) state = _("Read-only");
   else if (session->Context().writePolicy != Policy::OverwriteOwnedFile) state = _("Save As...");
-  const auto title = Text(source.filename()) + wxString(L" \u2014 ") + _("GDTF Editor");
+  const auto title = (draft ? Value(session->Document().Description().fixtureTypeName) :
+                              Text(source.filename())) + wxString(L" \u2014 ") + _("GDTF Editor");
   const wxString marker = Dirty() ? "* " : "";
   SetTitle(marker + title + "   " + state);
-  SetStatusText(state + "   " + Text(source));
+  SetStatusText(draft ? state : state + "   " + Text(source));
   GetMenuBar()->Enable(wxID_SAVE, writable && Dirty());
   GetMenuBar()->Enable(wxID_SAVEAS, writable);
-  GetMenuBar()->Enable(wxID_REVERT, Dirty());
+  GetMenuBar()->Enable(wxID_REVERT, session->IsDirty() || !invalid.empty());
 }
 
 bool DefinitionFrame::Confirm() {
@@ -416,8 +451,12 @@ bool DefinitionFrame::Save(bool copy) {
   auto path = source;
   const bool external = session->Context().writePolicy == Policy::OverwriteOwnedFile;
   if (copy || !external) {
+    const auto filename = session->Context().creation ?
+        wxString::FromUTF8(gdtf_filename_policy::BuildCanonicalFileName(
+            gdtf_binding::ValueText(session->CurrentValues(), Field::Manufacturer),
+            gdtf_binding::ValueText(session->CurrentValues(), Field::FixtureTypeName))) : Text(source.filename());
     wxFileDialog save(this, _("Save As..."), external ? Text(source.parent_path()) :
-        wxStandardPaths::Get().GetDocumentsDir(), Text(source.filename()), "GDTF (*.gdtf)|*.gdtf", wxFD_SAVE);
+        wxStandardPaths::Get().GetDocumentsDir(), filename, "GDTF (*.gdtf)|*.gdtf", wxFD_SAVE);
     if (save.ShowModal() != wxID_OK) return false;
     path = PathUtils::PathFromUtf8(Utf8(save.GetPath()));
     if (!path.has_extension()) path += ".gdtf";
@@ -457,6 +496,11 @@ void OpenDefinition(const fs::path &path) {
   editor->CallAfter([editor, path] {
     if (!editor->IsBeingDeleted() && !editor->Load(path)) editor->Destroy();
   });
+}
+
+void NewDefinition(wxWindow *parent) {
+  auto result = PromptForDefinition(parent);
+  if (result.session) DefinitionFrame::ShowDraft(std::move(result));
 }
 
 void ChooseDefinition(wxWindow *parent) {

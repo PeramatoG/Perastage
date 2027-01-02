@@ -9962,3 +9962,71 @@ msgstr "重置更改"
 #: gui/gdtf/standalone_editor.cpp:304
 msgid "Revisions"
 msgstr "修订"
+
+#: gui/gdtf/new_definition_dialog.cpp:17 gui/mainwindow_menu_builders.cpp:17
+msgid "New GDTF..."
+msgstr "新建 GDTF..."
+
+#: gui/gdtf/standalone_editor.cpp:134
+msgid "Duplicate as new type..."
+msgstr "复制为新类型..."
+
+#: gui/gdtf/standalone_editor.cpp:150
+msgid "Save or reset changes before duplicating."
+msgstr "复制前请保存或撤销更改。"
+
+#: gui/gdtf/standalone_editor.cpp:422
+msgid "Unsaved"
+msgstr "未保存"
+
+#: gui/gdtf/new_definition_dialog.cpp:34
+msgid "Passive device"
+msgstr "无源设备"
+
+#: gui/gdtf/new_definition_dialog.cpp:35
+msgid "Generic 1ch Dimmer"
+msgstr "通用单通道调光器"
+
+#: gui/gdtf/new_definition_dialog.cpp:36
+msgid "Generic Dimmer + RGB"
+msgstr "通用调光器 + RGB"
+
+#: gui/gdtf/new_definition_dialog.cpp:34 gui/gdtf/standalone_editor.cpp:385
+msgid "No DMX channels"
+msgstr "无 DMX 通道"
+
+#: gui/gdtf/new_definition_dialog.cpp:41
+msgid "Starting profile"
+msgstr "初始配置"
+
+#: gui/gdtf/new_definition_dialog.cpp:44
+msgid "DMX offsets"
+msgstr "DMX 偏移量"
+
+#: gui/gdtf/new_definition_dialog.cpp:51
+msgid "Box (GDTF Cube)"
+msgstr "长方体 (GDTF Cube)"
+
+#: gui/gdtf/new_definition_dialog.cpp:57
+msgid "Input power is unknown until wiring is defined."
+msgstr "定义接线之前，输入功率未知。"
+
+#: gui/gdtf/new_definition_dialog.cpp:83
+msgid "Enter a manufacturer and name."
+msgstr "请输入制造商和名称。"
+
+#: gui/gdtf/new_definition_dialog.cpp:95
+msgid "Enter a dimension greater than zero."
+msgstr "请输入大于零的尺寸。"
+
+#: gui/gdtf/new_definition_dialog.cpp:101
+msgid "Enter a non-negative weight or leave it blank."
+msgstr "请输入非负重量或留空。"
+
+#: gui/gdtf/new_definition_dialog.cpp:106
+msgid "Check the GDTF fields."
+msgstr "请检查 GDTF 字段。"
+
+#: gui/gdtf/standalone_editor.cpp:133
+msgid "New GDTF...\tCtrl+N"
+msgstr "新建 GDTF...\tCtrl+N"
